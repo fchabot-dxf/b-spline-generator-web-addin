@@ -46,7 +46,7 @@ import {
   ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, clampAccentLevel, ACCENT_TILE,
   ACCENT_TILE_LIMITS, ACCENT_TILE_UNITS, PATTERN_BUILDER_SCOPE, makeTile, tileOf, userPatternFrom, accentOfUserPattern,
   accentLayInput, BOND_CUSTOM, isCustomBondTile, blankBond, resizeBond, pieceOfCells, bondTogglePiece, bondJoin, bondSplit,
-  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById,
+  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById, accentPanelFor,
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
@@ -56,7 +56,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -599,7 +599,20 @@ export function syncAccentControls() {
   const choices = wallAccentChoices(pattern, a.preset);
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
   const row = document.getElementById('brickAccentLevelRow');
-  if (row) row.style.display = a.preset === 'none' ? 'none' : '';
+  if (row) row.style.display = a.preset === 'none' || accentPanelFor(a) ? 'none' : ''; // a panel's units stand at the relief rule's height
+  // brick-turned-units: a turned panel's Ridge angle (accent.params.ridgeAngle), after the Level row, shown for a panel only
+  const panel = accentPanelFor(a);
+  let ridge = document.getElementById('brickAccentRidgeRow');
+  if (!ridge && row && panel && panel.profile === 'turned') {
+    ridge = ridgeAngleRow('brickAccentRidge', panel.ridgeAngle, (v) => setAccentRidgeAngle(v), TOP_PROFILES.turned.ridgeAngle.label);
+    ridge.id = 'brickAccentRidgeRow';
+    ridge.setAttribute(BRICK_SETTING_ATTR, 'accent.params.ridgeAngle');
+    row.after(ridge);
+  }
+  if (ridge) {
+    ridge.style.display = panel && panel.profile === 'turned' ? '' : 'none';
+    if (panel) syncRidgeAngleRow('brickAccentRidge', panel.ridgeAngle);
+  }
   const level = document.getElementById('brickAccentLevel');
   if (level) {
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); // item 32: the declared range
@@ -623,12 +636,53 @@ function _accentChanged(commit, before = null) {
 }
 
 export function setAccentPreset(id, commit = 'surface') {
-  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id)) return;
+  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id) && !accentPanelFor({ preset: id })) return;
   if (id !== ACCENT_CUSTOM.id) _disarmAccentClick();
   if (_builder.open) { _builder.open = false; renderPatternBuilder(); } // a preset pick ends the builder's live tile
   const before = _cutsKey();
   P.brickSettings.accent = { ..._accent(), preset: id };
   _accentChanged(commit, before);
+}
+
+/** brick-turned-units: the Diamond dogtooth panel's Ridge angle -- accent.params.ridgeAngle (brick-accents.js accentPanelFor
+ *  merges it over the preset's). It is in the lay input, so the wall re-lays (_cutsKey). */
+export function setAccentRidgeAngle(deg, commit = 'surface') {
+  const v = Number(deg);
+  if (!Number.isFinite(v)) return;
+  const before = _cutsKey(), a = _accent();
+  P.brickSettings.accent = { ...a, params: { ...(a.params || {}), ridgeAngle: v } };
+  _accentChanged(commit, before);
+}
+
+/** brick-turned-units: a turned top's "Ridge angle" row -- the ONE builder for the panel accent's and each Dogtooth band's
+ *  (library.js TOP_PROFILES.turned.ridgeAngle: range, step, title): its label over the cad-slider pair (range + number,
+ *  ids <id>Slider / <id>), the value committed on release / change. */
+function ridgeAngleRow(id, value, onCommit, label) {
+  const R = TOP_PROFILES.turned.ridgeAngle;
+  const wrap = document.createElement('div');
+  wrap.title = R.title;
+  const lab = document.createElement('label');
+  lab.className = 'cad-label'; lab.htmlFor = id; lab.textContent = label;
+  const pair = document.createElement('div');
+  pair.className = 'cad-slider-row'; pair.style.marginBottom = '12px';
+  const range = { min: String(R.min), max: String(R.max), step: String(R.step), value: String(ridgeAngleOf(value)) };
+  const slider = Object.assign(document.createElement('input'), { type: 'range', id: `${id}Slider`, className: 'cad-slider', ...range });
+  slider.setAttribute('aria-label', label);
+  const box = document.createElement('div');
+  box.className = 'cad-stepper'; box.style.width = '75px';
+  const number = Object.assign(document.createElement('input'), { type: 'number', id, ...range });
+  number.setAttribute('aria-label', label);
+  box.appendChild(number);
+  pair.append(slider, box);
+  wrap.append(lab, pair);
+  slider.addEventListener('input', () => { number.value = slider.value; });
+  slider.addEventListener('change', () => onCommit(Number(slider.value)));
+  number.addEventListener('change', () => { slider.value = number.value; onCommit(Number(number.value)); });
+  return wrap;
+}
+function syncRidgeAngleRow(id, value) {
+  const v = String(ridgeAngleOf(value));
+  for (const el of [document.getElementById(id), document.getElementById(`${id}Slider`)]) if (el && document.activeElement !== el) el.value = v;
 }
 
 export function setAccentLevel(levelIn, commit = 'surface') {
@@ -2683,7 +2737,7 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
  *  A pattern change on one band keeps that band's accent (setFrameBandPattern does not read this). */
 // Brick frame redo (Fred 2026-12-26): + the bands' own style and courses (Edit bands) -- a "monk" on band 1 no longer lands on
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
-export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [] });
+export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [], frameBandRidgeAngle: () => [] });
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
@@ -3165,6 +3219,13 @@ function renderFrameBandPatternList(container) {
     }
 
     container.appendChild(row);
+    // brick-turned-units: a turned band (BAND_MOTIFS dogtooth) -- its Ridge angle (frameBandRidgeAngle[i])
+    if (band.motif && BAND_MOTIFS[band.motif] && BAND_MOTIFS[band.motif].top === 'turned') {
+      const own = Array.isArray(P.brickSettings.frameBandRidgeAngle) ? P.brickSettings.frameBandRidgeAngle[i] : null;
+      const ridge = ridgeAngleRow(`brickFrameBandRidge_${i}`, own, (v) => setFrameBandRidgeAngle(i, v), `Band ${i + 1}: ${TOP_PROFILES.turned.ridgeAngle.label.toLowerCase()}`);
+      ridge.setAttribute(BRICK_SETTING_ATTR, `frameBandRidgeAngle.${i}`);
+      container.appendChild(ridge);
+    }
     renderAccentRowFor(container, { kind: 'frameBand', band: i }, 16); // per-band accent (advisor)
   });
   if (typeof document !== 'undefined') attachNumberSteppers(document, container); // the courses' [-] [+] (main/stepper-steps.js, the one stepper)
@@ -3178,6 +3239,16 @@ export function setFrameBandRows(i, value, commit = 'generate') {
   if (!Array.isArray(P.brickSettings.frameBandRows)) P.brickSettings.frameBandRows = [];
   P.brickSettings.frameBandRows[i] = v;
   syncFramePresetButtons();
+  commitBrickSetting(commit);
+}
+
+/** brick-turned-units: band `i`'s ridge angle (a turned band) -- frameBandRidgeAngle[i] (editor-brick-tool.js frameBandsOf);
+ *  a new preset pick drops it (FRAME_PRESET_DROPS). One re-lay, one undo step. */
+export function setFrameBandRidgeAngle(i, deg, commit = 'generate') {
+  const v = Number(deg);
+  if (!Number.isFinite(v)) return;
+  if (!Array.isArray(P.brickSettings.frameBandRidgeAngle)) P.brickSettings.frameBandRidgeAngle = [];
+  P.brickSettings.frameBandRidgeAngle[i] = v;
   commitBrickSetting(commit);
 }
 

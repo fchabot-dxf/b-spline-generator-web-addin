@@ -43,7 +43,7 @@
  */
 import { curveIntersection, lineLineIntersection, lineCircleIntersections } from './curve-intersect.js';
 import { clipToHalfPlane, signedArea, polygonIntersection, sameParam } from './geometry.js';
-import { planCornerRun, mergeSlivers, pickSample } from './piece-plan.js';
+import { planCornerRun, fitRunLengths, mergeSlivers, pickSample } from './piece-plan.js';
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById } from './library.js';
 import { mulberry32, seedFor } from './rng.js';
@@ -1028,7 +1028,7 @@ const CLIP_EPS_IN = 0.02; // a small safety margin on the piece touching a corne
  *  codebase's always-closed frame contours, but handled honestly rather than assumed away).
  *  T86 item 2: `sequence`/`forcedFStart` pass straight through to `planCornerRun` (see its own
  *  header) -- both default to `undefined` there, reproducing today's exact uniform-pitch behaviour. */
-function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart) {
+function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart, runFit = null) {
   const dx = prim.p1.x - prim.p0.x, dy = prim.p1.y - prim.p0.y;
   const totalLen = Math.hypot(dx, dy);
   if (totalLen < 1e-6) return { pieces: [], nextId: startId };
@@ -1079,8 +1079,9 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
   const sEnd = jointEnd ? (endO === null ? endQ : Math.max(endO, endQ)) : totalLen;
   const loEnd = jointEnd ? (endO === null ? endQ : Math.min(endO, endQ)) : totalLen;
   const effectiveLen = sEnd - sStart;
+  // brick-turned-units: a `runFit` row (band-motif.js motifRowPlan, fit 'run') lays whole units fitted to this run instead
   const { lengths, jointWidth } = effectiveLen > 1e-6
-    ? planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, forcedFStart)
+    ? (runFit ? fitRunLengths(effectiveLen, runFit, nominalJoint) : planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, forcedFStart))
     : { lengths: [], jointWidth: nominalJoint };
 
   // build ONE piece's own clipped polygon for an arbitrary [sA,sB] span -- shared by the normal
@@ -1293,7 +1294,7 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  * @param {Set<number>} [blockOff] — 'block' corners laid as the mitre (ribbonJoints)
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null) {
+export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, runFit = null) {
   const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId };
   const m = liveIndices.length;
@@ -1323,7 +1324,7 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
     const jointStart = cutStart || mitreJointSide(jointBefore[k], jointFor(jointBefore[k], idx), 'keepRefAsStart', nominalJoint / 2, onConvexArc);
     const jointEnd = cutEnd || mitreJointSide(rawJointEnd, jointFor(rawJointEnd, idx), 'keepRefAsEnd', nominalJoint / 2, onConvexArc);
     const built = prim.type === 'line'
-      ? linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, nextId, sequence, forcedFStart)
+      ? linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, nextId, sequence, forcedFStart, runFit)
       : (() => {
         const centerlineR = prim.r - prim.radialSign * ((d0 + d1) / 2);
         return voussoirPieces(

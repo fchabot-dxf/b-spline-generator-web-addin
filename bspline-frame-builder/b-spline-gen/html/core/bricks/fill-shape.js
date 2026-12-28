@@ -27,7 +27,7 @@ import { assignPieces } from './pieces.js';
 import { computeSuppressedCells } from './suppression.js';
 import { assignSamples } from './samples.js';
 import { pointInPolygon, polygonIntersection, polygonDifference, polygonCentroid, signedArea, offsetPathInward, inwardSignFor, clipToHalfPlane, sameParam } from './geometry.js';
-import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RUSTIC } from './library.js';
+import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RUSTIC, RELIEF_LEVELS } from './library.js';
 import { WALL_REGION_PICK } from './region.js';
 import { minPieceAreaOf, fineCutAreaOf } from './piece-floor.js';
 import { appendPartCells, takeCellParts, isPartCellId } from './cell-parts.js';
@@ -287,7 +287,7 @@ export function bricksFillShape(polygon, holes, opts) {
   const layoutSet = def && (def.params || def.fixed) ? { ...set, layoutParams: {
     ...Object.fromEntries(Object.entries(def.params || {}).filter(([, p]) => p && 'default' in p).map(([k, p]) => [k, p.default])),
     ...(set.layoutParams || {}), ...(def.fixed || {}) } } : set;
-  const { cells: laidCells } = layoutFn(polygon, layoutSet, opts.zones, seed, opts.largeStones, opts.fences, { rustic: opts.rustic, accentCuts: opts.accentCuts, customBond: opts.customBond });
+  const { cells: laidCells } = layoutFn(polygon, layoutSet, opts.zones, seed, opts.largeStones, opts.fences, { rustic: opts.rustic, accentCuts: opts.accentCuts, customBond: opts.customBond, ...(opts.accentPanel ? { accentPanel: opts.accentPanel } : {}) });
   // Fred 2026-10-14 (pick A): a cell the region cut in two lays its other parts too, appended after the lay (cell-parts.js)
   const allCells = appendPartCells(laidCells, takeCellParts(laidCells));
   let cells = (holes && holes.length)
@@ -317,7 +317,10 @@ export function bricksFillShape(polygon, holes, opts) {
       heightOffset: (sample ? sample.heightOffset : 0)
         + (opts.rustic > 0 ? RUSTIC.levelIn * opts.rustic * (2 * hashedRandom(seed, 'rustic-level', cell.id) - 1) : 0), // T86 item 22
       ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}), // T86 item 26
+      // brick-turned-units: a panel unit (layouts/bond.js applyAccentPanel) keeps its top profile and its raised relief
+      ...(cell.top ? { top: cell.top, relief: cell.relief } : {}),
     });
+    if (cell.top && cell.relief) bricks[bricks.length - 1].heightOffset += RELIEF_LEVELS[cell.relief] || 0;
   }
   return { bricks };
 }
