@@ -742,6 +742,29 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   plain_header_3: withBestSize(0.5, [
     { widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'header' },
   ]),
+  // ORNAMENTAL BAND (Fred 2026-12-28, "Build: frame + corners first"; ornament-mock-evidence/NOTES.md): a strip, a course of
+  // square ornament tiles, a strip -- every motif an ORNAMENT_MOTIFS entry (core/bricks/ornaments.js) cut DOWN from a flat
+  // face (height-profile.js); the corners mitred (a corner ornament is the Corners picker's Rosette). `ornamentProfile` = the
+  // band's declared profile (absent = each motif's own); the user's override (brickSettings.frameOrnamentProfile) wins.
+  // photo 1's band: flower strips, Oak leaf cross / Rosette / plain tiles (the Rosette clean from 0.875 in: 1 in bricks)
+  ornamental_band: withBestSize(1, [
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_flower' },
+    { widthIn: 0.75, rows: 1, pattern: 'stretcher', motif: 'orn_tiles_photo' },
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_flower' },
+  ]),
+  // the bold motifs (clean at 0.625 in rounded) between a sawtooth strip and an egg-and-dart strip -- the egg-and-dart chip
+  // carved (NOTES.md: its strip is 0.47 in at 1.25 in bricks, under its 0.625 in rounded minimum; Beveled carves it clean)
+  ornamental_band_bold: withBestSize(1.25, [
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_sawtooth' },
+    { widthIn: 0.75, rows: 1, pattern: 'stretcher', motif: 'orn_tiles_bold' },
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_egg', ornamentProfile: 'beveled' },
+  ]),
+  // the same, chip-carved (Beveled): it carves clean from 0.375 in, so it suits smaller bricks
+  ornamental_band_beveled: withBestSize(1, [
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_sawtooth', ornamentProfile: 'beveled' },
+    { widthIn: 0.75, rows: 1, pattern: 'stretcher', motif: 'orn_tiles_bold', ornamentProfile: 'beveled' },
+    { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_egg', ornamentProfile: 'beveled' },
+  ]),
 }));
 
 /**
@@ -771,6 +794,9 @@ export const FRAME_PICKER = Object.freeze([
   // Fred 2026-12-28 ("C Arch head"): the arch over the head only, one plain course down the sides; lays where the frame has
   // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow)
   lookEntry('arch_head', 'Arch head', 'arch_head'),
+  // ornamental tiles (Fred 2026-12-28): the Ornamental band family, one tile per look
+  ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold'],
+    ['ornamental_beveled', 'Ornamental beveled', 'ornamental_band_beveled']].map(([id, label, preset]) => lookEntry(id, label, preset)),
 ]);
 /** The quoin system (Fred 2026-12-28): every quoin preset from before the Corners picker -> the plain bands it lays its stones
  *  on. A board saved on one loads as those bands + the Corners pick { type: 'plain', size, wrap: 'L' } (main/app-init.js
@@ -980,6 +1006,16 @@ export const BAND_MOTIFS = Object.freeze({
   slim_third_course: { unit: 'L', maxPieceFactor: 1.5, rowDepth: 0.6, rows: [{ seq: [[1 / 3, 'flush']] }] },
   // half bricks standing as soldiers across the band: one course height along, half a Set 1 brick length deep (0.375 / 0.2)
   half_soldier_raised: { unit: 'H', maxPieceFactor: 1.5, rowDepth: 1.875, rows: [{ seq: [[1, 'raised']] }], ends: 'raised' },
+  // ORNAMENTAL TILES (Fred 2026-12-28): a slot's optional THIRD entry names its ornament (core/bricks/ornaments.js
+  // ORNAMENT_MOTIFS; null = a plain tile); band-motif.js tagMotifRow puts it on the run's inner pieces (a corner / closer piece
+  // stays plain). Tiles are a brick length square (3.75 H = L - the joint); strips cut 3 cells long.
+  orn_strip_flower: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.5, 'flush', 'five_petal']] }] },
+  orn_strip_sawtooth: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[3.15, 'flush', 'sawtooth']] }] },
+  orn_strip_egg: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[3.825, 'flush', 'egg_dart']] }] },
+  orn_strip_bead: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.05, 'flush', 'bead']] }] },
+  orn_strip_bead_reel: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.95, 'flush', 'bead_reel']] }] },
+  orn_tiles_photo: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'leaf_cross'], [3.75, 'flush', 'rosette'], [3.75, 'flush', null]] }] },
+  orn_tiles_bold: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'bold_rosette'], [3.75, 'flush', 'tudor_rose'], [3.75, 'flush', null]] }] },
 });
 
 /**
