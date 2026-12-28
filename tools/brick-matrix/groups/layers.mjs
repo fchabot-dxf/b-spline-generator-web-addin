@@ -430,6 +430,7 @@ async function runBrickLayers() {
   // stamping -- the 3D changes, the toggle says off, the row stays selected; a second tap puts the 3D back exactly
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  const wall13 = await wallOverAdd();
   const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
   await apply(); const V0 = await heightsSettled(null);
   const vecRow = `edStackRow_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -450,9 +451,9 @@ async function runBrickLayers() {
   const r2 = await rowState();
   await apply(); const V2 = await heightsSettled(V1);
   checkRow('layers', 'Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back',
-    !!vecId && t1 === 'ok' && t2 === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && r1.rowSelected && !r1.onRow
+    !!vecId && wall13 === 'add' && t1 === 'ok' && t2 === 'ok' && r1.pressed === 'false' && r1.off && !r1.carve && r1.rowSelected && !r1.onRow
       && V1 !== V0 && r2.pressed === 'true' && r2.carve && r2.rowSelected && V2 === V0,
-    `Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected}, toggles on the row ${r1.onRow}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
+    `Wall over the Vector: ${wall13}; Vector layer ${vecId || 'none'}; tap ${t1}: pressed ${r1.pressed}, struck ${r1.off}, carve ${r1.carve}, row selected ${r1.rowSelected}, toggles on the row ${r1.onRow}; 3D ${V0} -> ${V1}; tap ${t2}: pressed ${r2.pressed}, carve ${r2.carve} -> 3D ${V2}`);
   // 14. Fred 2026-11-30 ("Remove hamburger and allow dragging from anywhere"; main/layer-stack.js ROW_DRAG): no ≡ on a row;
   // a REAL mouse press on the Vector row's NAME, moved past the Bricks row, reorders (the Bricks row stays selected: the
   // release is no click); one Ctrl+Z puts the order back
@@ -501,6 +502,15 @@ async function runBrickLayers() {
     `hold ${holdMs} ms; order ${seq0} -> swipe ${seqS} -> long-press drag ${seqL}`);
 }
 
+/** seedClearBoard's Wall fills the frame and stamps AFTER the Vector (its pass is the later one). On a new board the bricks are
+ *  on Cover (core/state.js brickSettings.cover, owner 2026-12-27 "layers follow terrain but not the other layers and features"):
+ *  where they are laid, the Vector below them no longer shows -- measured on 92f503ab: all 951 of the Pen stroke's points lie
+ *  under the Wall, and the heights are the same with or without the Vector pass. A row about the VECTOR's own carve sets the
+ *  Wall's "Over features below" to Add, through the card row's own setter (main/layer-stack.js FEATURE_TYPES.brick.rows.over),
+ *  so the Vector rides on the bricks and its carve shows, as on a saved board. Returns the Wall's setting after it ('add'). */
+const wallOverAdd = () => js(`(async()=>{ const S = await import('./main/layer-stack.js'); await S.FEATURE_TYPES.brick.rows.over.set(null, 'add');
+  await new Promise((r) => setTimeout(r, 600)); return S.FEATURE_TYPES.brick.rows.over.get(); })()`);
+
 // ---------------------------------------------------------------- a Vector's inner layers (VECTOR_LAYERS above)
 // the active layer, its feature (core/stamp/order.js editorLayerKey), that feature's editor row: its inner rows (names,
 // the selected one), its fold; the art on the active layer
@@ -518,6 +528,7 @@ async function runVectorInnerLayers() {
     'Vector inner layers: the chevron (real taps) folds / unfolds the Vector\'s inner rows, in the editor and the sidebar'];
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  const wallOver = await wallOverAdd();
   await apply(); const H0 = await heightsSettled(null);
   await openEditorTab('row:draw'); await sleep(600); // the Vector row selected: its Properties hold '＋ Layer'
   if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
@@ -533,8 +544,8 @@ async function runVectorInnerLayers() {
   checkRow('layers', names[0],
     tap === 'ok' && pen === 'ok' && s1.n === s0.n + 1 && s1.key === s0.key && s1.featureId === s0.key.slice('layer:'.length) && s1.layerName === 'Layer 2' && above
       && s1.inner.map((r) => r.name).join('|') === 'Layer 2|Layer 1' && !!s1.inner[0] && s1.inner[0].sel && s1.inner[0].id === s1.act
-      && s2.act === s1.act && s2.kids === 1 && H1 !== H0,
-    `+ Layer tap ${tap}: layers ${s0.n} -> ${s1.n}, feature ${s0.key} -> ${s1.key} (featureId ${s1.featureId}), new ${s1.act} '${s1.layerName}' above ${s0.act} ${above}; inner rows ${s1.inner.map((r) => `${r.name}${r.sel ? '*' : ''}`).join(', ')}; Pen ${pen}: ${s2.kids} element(s) on ${s2.act}; 3D ${H0} -> ${H1}`);
+      && s2.act === s1.act && s2.kids === 1 && wallOver === 'add' && H1 !== H0,
+    `Wall over the Vector: ${wallOver}; + Layer tap ${tap}: layers ${s0.n} -> ${s1.n}, feature ${s0.key} -> ${s1.key} (featureId ${s1.featureId}), new ${s1.act} '${s1.layerName}' above ${s0.act} ${above}; inner rows ${s1.inner.map((r) => `${r.name}${r.sel ? '*' : ''}`).join(', ')}; Pen ${pen}: ${s2.kids} element(s) on ${s2.act}; 3D ${H0} -> ${H1}`);
   // 2. the fold: the editor's chevron, then (the editor closed) the sidebar's
   await openEditorTab('row:draw'); await sleep(600);
   // the list is rebuilt on every tap: tag the chevron again before each one
