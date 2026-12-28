@@ -215,7 +215,7 @@ function measureBrickHeads() {
 function scrollTreeToPick(armed) {
   const doc = _state.doc || (typeof document !== 'undefined' ? document : null);
   const tree = doc && doc.getElementById('brickDrawerTree');
-  if (!tree) return;
+  if (!tree || !tree.getBoundingClientRect().height) return; // not laid out (the editor closed): nothing to scroll
   const go = () => {
     const shell = armed && armed !== 'general' ? doc.getElementById(brickBranchDomId(armed)) : null;
     const head = doc.getElementById('brickTab_general');

@@ -1,8 +1,8 @@
 /**
  * Fred 2026-12-27 (Editor, Bricks, iPad): "As we reduce the size of bricks it should also reduce their height, which I
  * still can't seem to find where it's set."
- *  1. The Height (brickSettings.reliefIn, #brickReliefHeight) is a row of each element's Size & joint section, right under
- *     Brick size (main/brick-tab-sections.js JOINT, a shared row: one node), and General's own while no region is up.
+ *  1. The Height (brickSettings.reliefIn, #brickReliefHeight) is ONE row, the feature block's Bricks section (the Bricks
+ *     regroup, Fred 2026-12-28: "one Height"; the feature block shows above every layer's block).
  *  2. A user's Brick size change scales the Height by the same ratio, in the same undo step; a load never does.
  *  3. The bricks' resolution notice (main/brick-panel.js RESOLUTION_HINTS 'bricks', detection only, the joints' notice
  *     mechanism): bricks too small for the resolution to carve as clean blocks, with a one-tap "Use" fix.
@@ -43,22 +43,20 @@ beforeAll(() => {
   initBrickPanel();
 });
 
-describe('the Height row is in the Size & joint section', () => {
-  it('a region (Wall / Frame / Strokes): right under Brick size, in that region\'s Size & joint', () => {
+describe('the Height row: one, in the feature block\'s Bricks section (Fred 2026-12-28)', () => {
+  it('a region (Wall / Frame / Strokes) picked: the Height stays in the feature block above it', () => {
     for (const region of ['wall', 'frame', 'strokes']) {
       selectBrickRegion(region);
-      const tab = region === 'strokes' ? 'brush' : region;
       const row = $('brickReliefHeightRow');
       expect(row, region).not.toBeNull();
-      expect(row.closest('.brick-sec')?.id, region).toBe(sectionDomId(tab, 'joint'));
-      expect(row.previousElementSibling?.id, region).toBe('brickSizeBlock');
+      expect(row.closest('.brick-sec')?.id, region).toBe(sectionDomId('general', 'bricks'));
       expect(row.contains($('brickReliefHeight')) && row.contains($('brickReliefHeightSlider')), region).toBe(true);
       expect(row.querySelector('[data-ui-label="brickHeight"]'), region).not.toBeNull(); // its label from core/frame-labels.js
     }
   });
-  it('no region (the Bricks row): General\'s own Height section -- one control, never two', () => {
+  it('no region (the Bricks row): the same row -- one control, never two', () => {
     selectBrickRegion(null);
-    expect($('brickReliefHeightRow').closest('.brick-sec')?.id).toBe(sectionDomId('general', 'height'));
+    expect($('brickReliefHeightRow').closest('.brick-sec')?.id).toBe(sectionDomId('general', 'bricks'));
     expect(document.querySelectorAll('#brickReliefHeight').length).toBe(1);
   });
 });
@@ -117,12 +115,12 @@ describe('the bricks\' resolution notice (detection only)', () => {
     $('sameAsDisplayResolution').checked = true;
     P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 };
   });
-  it('small bricks (0.375 in Set 1: a 0.1 in face): the notice in Size & joint + "Use 0.015 in" sets the Export resolution', () => {
+  it('small bricks (0.375 in Set 1: a 0.1 in face): the notice under the size (the layer\'s Bricks section) + "Use 0.015 in" sets the Export resolution', () => {
     P.brickSettings.sizeByElement = { wall: 0.375, frame: null, brush: null };
     lay('wall'); fire();
     const hint = $('brickSizeSpacingHint');
     expect(hint.style.display).not.toBe('none');
-    expect(hint.closest('.brick-sec')?.id).toBe(sectionDomId('wall', 'joint'));
+    expect(hint.closest('.brick-sec')?.id).toBe(sectionDomId('wall', 'bricks'));
     expect(hint.textContent).toContain('Bricks this small need a finer resolution to carve as clean blocks (now 0.05 in, needs 0.016 in or finer)');
     expect(P.spacing).toBe(0.05); // detection only
     const use = $('brickSizeSpacingHintUse');

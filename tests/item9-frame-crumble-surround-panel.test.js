@@ -118,9 +118,9 @@ describe('item 9: the Window surround block (Frame tab)', () => {
 });
 
 describe('item 9: Crumble top bias (General only)', () => {
-  it("lives in General's Crumble section (Brick-tab v2), labelled, with the tooltip naming the wall and frame crumble", () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'crumble').rows).toContain('brickTopBiasRow');
-    expect($('brickSec_general_crumble').contains($('brickTopBias'))).toBe(true);
+  it("lives in the feature block's More (the Bricks regroup 2026-12-28), labelled, with the tooltip naming the wall and frame crumble", () => {
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').rows).toContain('brickTopBiasRow');
+    expect($('brickSec_general_more').contains($('brickTopBias'))).toBe(true);
     const label = document.querySelector('label[for="brickTopBias"]');
     expect(label.textContent).toBe('Crumble top bias');
     expect(label.title).toMatch(/wall and frame crumble/);

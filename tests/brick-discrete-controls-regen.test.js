@@ -760,10 +760,10 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
   });
-  // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while NO region is selected (a region shows its own
-  // sections instead); the Wall / Frame / Strokes rows keep the size + joint as the region's own
-  it('brick regions: General shows while no region is selected, the selected region\'s sections instead otherwise', () => {
-    expect(onScreen('brickSharedLayout')).toBe(false); // General's host: a region (Wall) is selected
+  // brick regions (Fred 2026-12-25): the Wall / Frame / Strokes rows keep the size + joint as the region's own. The Bricks
+  // regroup (Fred 2026-12-28, "general above + layer"): General (the feature block) shows ABOVE the selected region's
+  it('brick regions: General always shows; the selected region\'s sections under it, none while no region is selected', () => {
+    expect(onScreen('brickSharedLayout')).toBe(true); // General's host: shown above the Wall's
     for (const id of ['brickSharedSet', 'brickSizeBlock', 'brickGroutWidthRow', 'brickWallSection', 'brickToolHint']) expect(onScreen(id), id).toBe(true);
     selectBrickRegion(null, { arm: true }); // the Bricks row
     expect(onScreen('brickSharedLayout')).toBe(true);
@@ -1002,13 +1002,12 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   it('N5: no Wall/Frame bricks -> the sidebar BRICK controls are greyed with a visible reason; a Generate enables them', () => {
     setup('brush');
     expect($('brickBtnReliefCarved').disabled).toBe(true);
-    expect($('brickQuick_set_4').disabled).toBe(true);
+    // (the board-wide quick Set left the page: the Bricks regroup, Fred 2026-12-28 -- Brick type is per layer only)
     expect($('brickBtnReliefCarved').title).toMatch(/No bricks on this board yet/);
     expect(shown('brickSidebarNoBricks')).toBe(true);
     selectBrickRegion('wall');
     $('brickGenerate').click();
     expect($('brickBtnReliefCarved').disabled).toBe(false);
-    expect($('brickQuick_set_4').disabled).toBe(false);
     expect(shown('brickSidebarNoBricks')).toBe(false);
   });
 

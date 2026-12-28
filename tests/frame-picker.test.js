@@ -207,8 +207,10 @@ describe('the Frame card', () => {
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
   });
   it('Easy shows the preset, its options, the Corner size and the Bottom edge (with the Set and the brick size)', () => {
-    const bands = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bands');
-    expect(bands.easyRows).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow']);
+    // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size)
+    const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
+    expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow']);
+    expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameCornerSizeRow', 'brickFrameCornerSize', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills']) expect(html).toContain(`id="${id}"`);
   });

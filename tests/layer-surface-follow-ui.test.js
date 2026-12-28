@@ -63,7 +63,9 @@ describe('the card rows', () => {
     }
     // the Bricks' Ground under it: a 'legacy' height model board's (a 'stand' board hides it, owner 2026-12-27 HEIGHT_MODELS)
     P.brickSettings = { ...(P.brickSettings || {}), heightModel: 'legacy' };
-    for (const key of ['bricks', 'stl:s1']) {
+    expect(Object.keys(FEATURE_TYPES.brick.rows)).toContain('ground'); // (the Bricks': its feature block's More, the regroup 2026-12-28)
+    expect(FEATURE_TYPES.brick.rows.ground.hidden()).toBe(false);
+    for (const key of ['stl:s1']) {
       openLayerStackItem(key);
       expect(wrap(key, 'follow'), key).toBeNull();
       expect(wrap(key, 'ground'), key).not.toBeNull();
