@@ -265,8 +265,8 @@ describe('a new board: Height = the bricks and their grout above the surface', (
     };
     const add = await run(false), cov = await run(true);
     expect(add.ks.length).toBeGreaterThan(2000);
-    expect(Math.max(...add.ks.map((k) => Math.abs(add.z[k] - t[k] - art - 0.08)))).toBeLessThanOrEqual(add.s.topRoundIn + 1e-4);
-    expect(Math.max(...cov.ks.map((k) => Math.abs(cov.z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(cov.s.topRoundIn + 1e-4);
+    expect(Math.max(...add.ks.map((k) => Math.abs(add.z[k] - t[k] - art - 0.08)))).toBeLessThanOrEqual(FACE_IN + 1e-4);
+    expect(Math.max(...cov.ks.map((k) => Math.abs(cov.z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(FACE_IN + 1e-4);
   });
 
   it('Wall sits Smooth: each brick top far closer to a plane than Follow terrain on the same hills; Flat tiles: planes', async () => {
