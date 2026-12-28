@@ -83,7 +83,8 @@ describe('item 24 step 2: wired (Fred: Raised = 3 bricks, the middle one raised)
     // every declared Brick tool (main/brick-panel.js BRICK_TOOLS) draws its OWN icon; brick regions (Fred 2026-12-25): Raised
     // is a Brush level now, not a tool -- the tool set has no Raised brush (its glyph stays for the Raised level)
     const block = brickPanel.slice(brickPanel.indexOf('const BRICK_TOOLS = ['), brickPanel.indexOf('\n];', brickPanel.indexOf('const BRICK_TOOLS = [')));
-    const tools = [...block.matchAll(/^  \{ id: '(\w+)'(.*)$/gm)].map((m) => [m[1], m[2]]);
+    // (a REGION tool, Fred 2026-12-28, wears a Lucide icon instead: its `uiIcon`, core/icons.js -- checked in brick-region-tools.test.js)
+    const tools = [...block.matchAll(/^  \{ id: '(\w+)'(.*)$/gm)].filter((m) => !/action: '/.test(m[2])).map((m) => [m[1], m[2]]);
     expect(tools.map(([id]) => id)).toEqual(['brush', 'groutCut', 'wall', 'frame', 'scissors']);
     for (const [id, rest] of tools) expect(rest, id).toContain(`iconSvg: () => brickToolIconSvg('${id}')`);
     for (const [id] of tools) expect(BRICK_TOOL_ICONS[id], id).toBeTruthy();

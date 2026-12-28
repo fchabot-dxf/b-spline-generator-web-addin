@@ -74,7 +74,7 @@ const FIXTURE = `
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
-  <div id="brickWallSection"><div id="brickSubTools_wall"></div></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
+  <div id="brickWallSection"></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
   <span id="stripeColoursLabel">Colours</span><input type="checkbox" id="stripeThree"><button id="stripeColorsReset"></button>
   <div id="stripeColorPresets"></div><div id="stripeColorSwatches"></div><div id="stripeBrickStyles" style="display:none;"></div>
@@ -957,17 +957,17 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
   it('Pick bricks (a Wall sub-tool, brick regions 2026-12-25) arms the canvas mode as Custom; another region or a preset disarms it', () => {
     const modes = [];
     window.svgEditor.setMode = (m) => { window.svgEditor._currentMode = m; modes.push(m); };
-    $('brickSubTool_wall_pick').click();
+    $('brickTool_pick').click();
     expect(P.brickSettings.accent.preset).toBe('custom');
     expect(window.svgEditor._currentMode).toBe('brickAccentClick');
-    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(true);
+    expect($('brickTool_pick').classList.contains('active')).toBe(true);
     $('brickAccent_checker').click();
     expect(window.svgEditor._currentMode).not.toBe('brickAccentClick'); // back to the Wall's own mode (Select)
-    $('brickSubTool_wall_pick').click();
+    $('brickTool_pick').click();
     expect(window.svgEditor._currentMode).toBe('brickAccentClick');
     selectBrickRegion('frame');
     expect(window.svgEditor._currentMode).not.toBe('brickAccentClick');
-    expect($('brickSubTool_wall_pick').classList.contains('active')).toBe(false);
+    expect($('brickTool_pick').classList.contains('active')).toBe(false);
   });
 });
 

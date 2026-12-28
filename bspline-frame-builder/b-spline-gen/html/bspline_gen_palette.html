@@ -2935,8 +2935,7 @@
                  what applies"): shown only while Wall is the active tool (main/brick-panel.js's
                  syncWallSection), same contextual-section convention brickBrushSection already set. -->
             <div id="brickWallSection">
-              <!-- F35 item 22: this element tool's sub-tools (main/brick-panel.js BRICK_SUB_TOOLS) + what the section edits -->
-              <div id="brickSubTools_wall" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
+              <!-- what the section edits (the Wall's canvas tools are top-bar tools, Fred 2026-12-28: main/brick-panel.js BRICK_TOOLS `action`) -->
               <div id="brickElementLabel_wall" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>
               <!-- F35 item 22 slice 2: the Area brush's width chips + Clear areas (main/brick-panel.js renderWallAreaRow); Area sub-tool only -->
               <!-- Fred 2026-10-11: the Heights sub-tool's row (main/brick-panel.js renderHeightPickRow) -->
@@ -3017,8 +3016,7 @@
             <!-- turn 195: the Stripe tool's own section -- main/editor-tabs.js (modeHosts) moves the stripe
                  settings (#editorStripePanelBody) in here while the Brick tab is active: one panel, not two -->
             <div id="brickFrameSection">
-              <!-- F35 item 22: this element tool's sub-tools (main/brick-panel.js BRICK_SUB_TOOLS) + what the section edits -->
-              <div id="brickSubTools_frame" style="display:flex; gap:6px; margin-bottom:4px; flex-wrap:wrap;"></div>
+              <!-- the Frame's canvas tools are top-bar tools (Fred 2026-12-28: main/brick-panel.js BRICK_TOOLS `action`); their rows park here -->
               <div id="brickHeightPickRow_frame" style="display:none; margin:0 0 10px;"></div>
               <div id="brickBlocksRow_frame" style="display:none; margin:0 0 10px;"></div>
               <div id="brickElementLabel_frame" style="font-size:11px; opacity:0.65; margin:0 0 10px;"></div>

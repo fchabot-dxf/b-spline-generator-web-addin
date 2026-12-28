@@ -34,8 +34,8 @@ const FIXTURE = `
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
-  <div id="brickFrameSection"><div id="brickSubTools_frame"></div><div id="brickHeightPickRow_frame" style="display:none;"></div><div id="brickBlocksRow_frame" style="display:none;"></div><div id="brickElementLabel_frame"></div></div><div id="brickFramePresetList"></div>
-  <div id="brickWallSection"><div id="brickSubTools_wall"></div><div id="brickElementLabel_wall"></div></div><div id="brickPatternList"></div>
+  <div id="brickFrameSection"><div id="brickHeightPickRow_frame" style="display:none;"></div><div id="brickBlocksRow_frame" style="display:none;"></div><div id="brickElementLabel_frame"></div></div><div id="brickFramePresetList"></div>
+  <div id="brickWallSection"><div id="brickElementLabel_wall"></div></div><div id="brickPatternList"></div>
   <div data-brick-lay-notes="frame"></div>
 `;
 
@@ -92,17 +92,19 @@ describe('Frame > Blocks: the one declared sub-tool, beside Select', () => {
   it('is declared once (a mode, a label), on the Frame only, after Select and Heights', () => {
     setup();
     expect(BRICK_SUB_TOOLS.blocks).toMatchObject({ label: 'Blocks', mode: 'brickBlocks' });
-    const frameButtons = [...$('brickSubTools_frame').querySelectorAll('button')].map((b) => b.textContent);
-    expect(frameButtons).toEqual(['Select', 'Heights', 'Blocks']);
-    expect($('brickSubTools_wall').querySelector('#brickSubTool_wall_blocks')).toBeNull();
+    // Fred 2026-12-28: the Frame's canvas tools are top-bar tools (main/brick-panel.js BRICK_TOOLS `action`), after the stroke tools
+    const shownTools = () => [...$('editorToolbarBrick').querySelectorAll('.ui-tab')].filter((b) => b.style.display !== 'none').map((b) => b.id);
+    expect(shownTools().slice(-3)).toEqual(['brickTool_select', 'brickTool_heights', 'brickTool_blocks']);
+    selectBrickRegion('wall');
+    expect(shownTools()).not.toContain('brickTool_blocks'); // the Frame's only
   });
   it('picking it arms the tap mode and shows the row with the hint; picking Select takes the row away', () => {
     setup();
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     expect(window.svgEditor.modes.at(-1)).toBe('brickBlocks');
     expect($('brickBlocksRow_frame').style.display).not.toBe('none');
     expect($('brickBlocksHint').textContent).toMatch(/1\.1 in square/);
-    $('brickSubTool_frame_select').click();
+    $('brickTool_select').click();
     expect($('brickBlocksRow_frame').style.display).toBe('none');
   });
 });
@@ -110,7 +112,7 @@ describe('Frame > Blocks: the one declared sub-tool, beside Select', () => {
 describe('tap places, tap again removes, clear all empties', () => {
   it('a tap on the run writes { id, x, y } and re-lays the Frame; the row counts it', async () => {
     setup();
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._brickBlockTap({ x: 5.5, y: 0.31234567 });
     await tick();
     expect(P.brickSettings.frameBlocks).toEqual([{ id: 'b1', x: 5.5, y: 0.3123 }]); // a stable id, the point to 4 decimals
@@ -122,7 +124,7 @@ describe('tap places, tap again removes, clear all empties', () => {
 
   it('a second block takes the next id; a block laid under the tap is removed by a tap on it', async () => {
     setup();
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._brickBlockTap({ x: 3.5, y: 0.3 });
     await tick();
     window.svgEditor._brickBlockTap({ x: 6.2, y: 0.3 }); // on the frame, away from any laid block
@@ -140,7 +142,7 @@ describe('tap places, tap again removes, clear all empties', () => {
   it('clear all empties the list and re-lays; the row goes back to the hint', async () => {
     setup();
     P.brickSettings.frameBlocks = [{ id: 'b1', x: 3.5, y: 0.3 }, { id: 'b4', x: 1, y: 1 }];
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     expect($('brickBlocksCount').textContent).toBe('2 blocks');
     $('brickBlocksClearAll').click();
     await tick();
@@ -153,7 +155,7 @@ describe('tap places, tap again removes, clear all empties', () => {
   it('ids keep counting from the highest stored one (a saved board with b7 gets b8, never a clash)', async () => {
     setup();
     P.brickSettings.frameBlocks = [{ id: 'b7', x: 6.5, y: 0.3 }];
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._brickBlockTap({ x: 1, y: 0.8 });
     await tick();
     expect(P.brickSettings.frameBlocks.map((b) => b.id)).toEqual(['b7', 'b8']);
@@ -163,7 +165,7 @@ describe('tap places, tap again removes, clear all empties', () => {
 describe('a tap off the frame is not a block', () => {
   it('a tap on the wall (no frame piece under it) places nothing and says where to tap; the engine is not asked', async () => {
     setup();
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._brickBlockTap({ x: 3.5, y: 5 });
     await tick();
     expect(P.brickSettings.frameBlocks).toEqual([]);
@@ -177,7 +179,7 @@ describe('a spot the engine refuses: nothing written, the reason said', () => {
   it('writes no block, lays nothing, and names the engine\'s reason in one line', async () => {
     setup();
     blocksRefusal.mockReturnValue([{ id: 'b1', why: 'too near a corner' }]);
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._brickBlockTap({ x: 0.2, y: 0.3 });
     await tick();
     expect(blocksRefusal).toHaveBeenCalledTimes(1);
@@ -202,7 +204,7 @@ describe('layer lock: a locked Frame layer refuses', () => {
   it('a tap places nothing and shows the lock toast; clear all refuses too', async () => {
     setup();
     P.brickSettings.frameBlocks = [{ id: 'b1', x: 3.5, y: 0.3 }];
-    $('brickSubTool_frame_blocks').click();
+    $('brickTool_blocks').click();
     window.svgEditor._layers[0].userLocked = true;
     window.svgEditor._brickBlockTap({ x: 6.2, y: 0.3 });
     await tick();
