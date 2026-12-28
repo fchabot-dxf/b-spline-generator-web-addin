@@ -710,7 +710,7 @@ class TestFrameHolds:
         "dim_rad_waist_R": "(0.016953 * (widthIn / 2 - boundingboxoffset))",
         "dim_rad_hip_R": "(0.005992 * (widthIn / 2 - boundingboxoffset))",
         "dim_waist_x_R": "(0.9 * (widthIn / 2 - boundingboxoffset))",
-        "dim_waist_y_R": "((heightIn / 2 - boundingboxoffset))",
+        "dim_shoulder_y_R": "((heightIn / 2 - boundingboxoffset) - 1.27 in)",
     }
 
     @staticmethod
@@ -730,12 +730,30 @@ class TestFrameHolds:
         for arc in arcs:
             assert (arc in held) != (mirror(arc) in held), arc
         assert held == {"arc_shoulder_R", "arc_waist_R", "arc_hip_R"}
-        # + the waist centre's x (its pin's length) and y: one hold per handle, nothing more
+        # + the waist centre's x (its pin's length) and the chain's height (on the shoulder centre: Fusion refuses a
+        # vertical dimension on the waist centre, measured live 2026-12-28): one hold per handle, nothing more
         assert len(holds) == len(spec["Frame"]["handles"]) == 5
         others = sorted((h["dim"]["Type"], tuple(h["dim"]["Targets"])) for h in holds if h["dim"]["Type"] != "Radius")
         assert others == [("HorizontalDistance", ("skel_waist_pin_R:S", "skel_waist_pin_R:E")),
-                          ("VerticalDistance", ("proj_off_corner_TR", "skel_waist_pin_R:E"))]
+                          ("VerticalDistance", ("proj_off_corner_TR", "skel_shoulder_pin_R:E"))]
         assert sorted(h["id"] for h in holds) == sorted(self.HOLD_EXPR)
+
+    def test_only_template_1_declares_holds_and_each_hold_targets_its_own_sketch_geometry(self):
+        from fb_engine.template_resolver import _ensure_template_registry
+        registry = _ensure_template_registry()
+        declaring = []
+        for tid in sorted(e["id"] for e in registry):
+            spec, _ = resolve_template(tid)
+            holds = (spec.get("Frame") or {}).get("holds") or []
+            if holds:
+                declaring.append(tid)
+            ids = {st.get("ID") for sk in spec.get("Sketches", []) for b in sk.get("Blocks", [])
+                   for st in b.get("BuildSequence") or []}
+            for h in holds:
+                for t in [h["dim"].get("Target")] + list(h["dim"].get("Targets") or []):
+                    if t:
+                        assert t.split(":")[0] in ids or t.startswith("proj_"), (tid, h["id"], t)
+        assert declaring == ["template_1"]
 
     def test_the_sent_holds_become_dimensions_after_the_welds_and_symmetry_and_only_when_sent(self):
         template, _ = resolve_template("template_1")
@@ -774,7 +792,7 @@ class TestFrameHolds:
         P = lambda x, y: types.SimpleNamespace(geometry=types.SimpleNamespace(x=x, y=y))
         arc = lambda: types.SimpleNamespace(geometry=types.SimpleNamespace(center=types.SimpleNamespace(x=7.0, y=1.0)))
         ents = {"arc_shoulder_R": arc(), "arc_waist_R": arc(), "arc_hip_R": arc(), "proj_off_corner_TR": P(8.3, 10.8),
-                "skel_waist_pin_R:S": P(0.0, 0.0), "skel_waist_pin_R:E": P(7.4, 0.0)}
+                "skel_waist_pin_R:S": P(0.0, 0.0), "skel_waist_pin_R:E": P(7.4, 0.0), "skel_shoulder_pin_R:E": P(6.7, 3.2)}
         made = []
 
         class Dim:
@@ -800,6 +818,6 @@ class TestFrameHolds:
             "dim_rad_hip_R": (("radial", ents["arc_hip_R"]), self.HOLD_EXPR["dim_rad_hip_R"]),
             "dim_waist_x_R": (("distance", ents["skel_waist_pin_R:S"], ents["skel_waist_pin_R:E"], "H"),
                               self.HOLD_EXPR["dim_waist_x_R"]),
-            "dim_waist_y_R": (("distance", ents["proj_off_corner_TR"], ents["skel_waist_pin_R:E"], "V"),
-                              self.HOLD_EXPR["dim_waist_y_R"]),
+            "dim_shoulder_y_R": (("distance", ents["proj_off_corner_TR"], ents["skel_shoulder_pin_R:E"], "V"),
+                                 self.HOLD_EXPR["dim_shoulder_y_R"]),
         }

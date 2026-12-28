@@ -195,9 +195,17 @@ FRAME_HOLDS = [
     {"id": "dim_waist_x_R", "sketch": "2_shape_outline", "prim": 2, "measure": "centerX", "follows": "waistCenterX",
      "dim": {"Type": "HorizontalDistance", "Targets": ["skel_waist_pin_R:S", "skel_waist_pin_R:E"],
              "Orientation": "Horizontal"}},
-    # ... its y is measured down from the safe zone's top corner (always > 0: a Y-axis distance flips at 0)
-    {"id": "dim_waist_y_R", "sketch": "2_shape_outline", "prim": 2, "measure": "centerDrop", "follows": "waistDrop",
-     "dim": {"Type": "VerticalDistance", "Targets": ["proj_off_corner_TR", "skel_waist_pin_R:E"],
+    # ... and the chain's height (the 5th free value: the whole right side slides up / down, the horns taking up the
+    # difference) is held on the SHOULDER centre (= skel_shoulder_pin_R:E, p02_10), measured down from the safe zone's
+    # top corner (= the top horn's length, always > 0: a Y-axis distance flips at 0). The app's rule for it is the
+    # waist centre's drop less the shoulder-waist tangency rise (FRAME_HOLD_FOLLOWS shoulderDrop), so it places the
+    # waist centre's y. MEASURED live 2026-12-28 (7x9, after the four holds above): a vertical dimension to the WAIST
+    # centre -- from the corner, the sketch origin, or on its pin's Y-axis end -- is refused VCS_SKETCH_OVER_CONSTRAINTS
+    # although that slide is free (pin_E.move(0, 0.05 in) moved the whole chain 0.05 in); the same dimension to the
+    # shoulder or hip centre, or a horn's length, is accepted.
+    {"id": "dim_shoulder_y_R", "sketch": "2_shape_outline", "prim": 1, "measure": "centerDrop",
+     "follows": "shoulderDrop",
+     "dim": {"Type": "VerticalDistance", "Targets": ["proj_off_corner_TR", "skel_shoulder_pin_R:E"],
              "Orientation": "Vertical"}},
 ]
 FRAME_FEATURES = COMMON_FRAME_FEATURES

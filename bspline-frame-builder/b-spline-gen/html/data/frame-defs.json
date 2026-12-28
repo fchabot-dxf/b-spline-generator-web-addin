@@ -70,7 +70,7 @@
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "a21d6d88d66eeb9aa9155d0ca2a2c4a586caaf90fca09cad15ff44c2d5257e57",
+  "sourceHash": "1f069278c23cd05aa5cc8972940806b8c42a032ef53b6e167a796c7a4ac09c2f",
   "templates": [
     {
       "features": [
@@ -194,14 +194,14 @@
             "Orientation": "Vertical",
             "Targets": [
               "proj_off_corner_TR",
-              "skel_waist_pin_R:E"
+              "skel_shoulder_pin_R:E"
             ],
             "Type": "VerticalDistance"
           },
-          "follows": "waistDrop",
-          "id": "dim_waist_y_R",
+          "follows": "shoulderDrop",
+          "id": "dim_shoulder_y_R",
           "measure": "centerDrop",
-          "prim": 2,
+          "prim": 1,
           "sketch": "2_shape_outline"
         }
       ],

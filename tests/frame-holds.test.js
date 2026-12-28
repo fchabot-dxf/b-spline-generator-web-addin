@@ -15,7 +15,7 @@ import { FRAME_SHAPE_FIT_TOL_IN } from '../bspline-frame-builder/b-spline-gen/ht
 
 const tplOf = (id) => FRAME_DEFS.templates.find((t) => t.id === id);
 const T1 = tplOf('template_1');
-const HOLDS = ['dim_rad_shoulder_R', 'dim_rad_waist_R', 'dim_rad_hip_R', 'dim_waist_x_R', 'dim_waist_y_R'];
+const HOLDS = ['dim_rad_shoulder_R', 'dim_rad_waist_R', 'dim_rad_hip_R', 'dim_waist_x_R', 'dim_shoulder_y_R'];
 
 /** A sent expression evaluated the way Fusion would on a W x H board ("N in" is inches; sqrt / abs are Fusion's). */
 const fusionValue = (expr, W, H, bbo) => Function('widthIn', 'heightIn', 'boundingboxoffset', 'sqrt', 'abs',
@@ -25,10 +25,10 @@ const fusionValue = (expr, W, H, bbo) => Function('widthIn', 'heightIn', 'boundi
  *  (its x from the centre line, its drop below the safe zone's top) -- the quantities each hold dimensions. */
 function appLays(rec, W, H) {
   const p = frameCutProfile(FRAME_DEFS, rec, { widthIn: W, heightIn: H });
-  const hh = p.region.h / 2, waist = p.primitives[2];
+  const hh = p.region.h / 2, waist = p.primitives[2], shoulder = p.primitives[1];
   return {
-    dim_rad_shoulder_R: p.primitives[1].rx, dim_rad_waist_R: waist.rx, dim_rad_hip_R: p.primitives[3].rx,
-    dim_waist_x_R: Math.abs(waist.cx - W / 2), dim_waist_y_R: hh - (H / 2 - waist.cy),
+    dim_rad_shoulder_R: shoulder.rx, dim_rad_waist_R: waist.rx, dim_rad_hip_R: p.primitives[3].rx,
+    dim_waist_x_R: Math.abs(waist.cx - W / 2), dim_shoulder_y_R: hh - (H / 2 - shoulder.cy),
   };
 }
 const sentAt = (rec, W, H) => frameSeedGeometry(T1, frameCutProfile(FRAME_DEFS, rec, { widthIn: W, heightIn: H }), W, H, rec);
@@ -94,10 +94,29 @@ describe('where holds come from', () => {
     expect(ids(geo2)).toEqual(tplOf('template_2').seedMap.map((e) => e.id).sort());
   });
 
+  it('of all templates, only T1 sends holds: every other one, with its record, sends exactly its own seed map', () => {
+    const withHolds = [];
+    for (const tpl of FRAME_DEFS.templates) {
+      const rec = normalizeFrameRecord({ templateId: tpl.id });
+      const prof = frameCutProfile(FRAME_DEFS, rec, { widthIn: 9, heightIn: 12 });
+      const geo = frameSeedGeometry(tpl, prof, 9, 12, rec);
+      const held = Object.entries(geo).filter(([, s]) => 'expression' in s).map(([k]) => k).sort();
+      if (held.length) withHolds.push([tpl.id, held]);
+      else expect(Object.keys(geo).sort(), tpl.id).toEqual(Object.keys(frameSeedGeometry(tpl, prof, 9, 12)).sort());
+    }
+    expect(withHolds).toEqual([['template_1', [...HOLDS].sort()]]);
+  });
+
   it('a value the app clamped at the sent size gets no hold (it stays free, as before), the others still do', () => {
     const rec = normalizeFrameRecord({ templateId: 'template_1', seeds: { cornerRadiusTop: 0.001 } }); // below the arc floor
     const sent = sentAt(rec, 7, 9);
     expect(sent.dim_rad_shoulder_R).toBeUndefined();
-    expect(Object.keys(sent).filter((k) => k.startsWith('dim_')).sort()).toEqual(HOLDS.filter((h) => h !== 'dim_rad_shoulder_R').sort());
+    // the chain's height hold is laid through the shoulder radius (shoulderDrop), so it goes with it
+    expect(sent.dim_shoulder_y_R).toBeUndefined();
+    const kept = HOLDS.filter((h) => !['dim_rad_shoulder_R', 'dim_shoulder_y_R'].includes(h));
+    expect(Object.keys(sent).filter((k) => k.startsWith('dim_')).sort()).toEqual(kept.sort());
+    // ... and every hold still sent is exactly the seeded shape at the sent size
+    const app = appLays(rec, 7, 9);
+    for (const id of kept) expect(Math.abs(fusionValue(sent[id].expression, 7, 9, 0.25) - app[id]), id).toBeLessThan(1e-9);
   });
 });

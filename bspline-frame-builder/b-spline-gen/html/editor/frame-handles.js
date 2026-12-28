@@ -479,8 +479,21 @@ export const FRAME_HOLD_FOLLOWS = {
     waistCenterX: (c) => _holdSum(_holdSum(_holdLine(1, 0), c.follow('waistRadius')), c.depth(), -1),
     // the waist centre below the top of the safe zone = hh + waistCenterY (y down)
     waistDrop: (c) => _holdSum(_holdLine(0, 1), c.handle('waistCenterY', c.feature('waistCy'))),
+    // the shoulder centre below the top of the safe zone (= the top horn's length): the waist centre's drop less the
+    // rise of the shoulder-waist tangency -- centres (hw - rs, ys) and (waistCx, waistCy), rs + rw apart. Fusion holds
+    // the chain's height here, not on the waist centre (template_data.py FRAME_HOLDS, measured live 2026-12-28).
+    shoulderDrop: (c) => _holdRise(c.follow('waistDrop'), _holdSum(c.follow('cornerRadiusTop'), c.follow('waistRadius')),
+      _holdSum(_holdSum(c.follow('waistCenterX'), _holdLine(1, 0), -1), c.follow('cornerRadiusTop'))),
   },
 };
+/** drop - sqrt(a^2 - b^2) (a tangency's rise between two centres a apart, b apart across), max(0, x) written
+ *  (x + abs(x)) / 2 as in _holdModelDepth. */
+function _holdRise(drop, a, b) {
+  if (!drop || !a || !b) return null;
+  const r = `(${a.text} * ${a.text} - ${b.text} * ${b.text})`;
+  return { text: `(${drop.text} - sqrt((${r} + abs(${r})) / 2))`,
+    at: (w, h) => drop.at(w, h) - Math.sqrt(Math.max(0, a.at(w, h) ** 2 - b.at(w, h) ** 2)) };
+}
 const _HOLD_MEASURE = {
   radius: (p) => (p.type === 'A' ? p.rx : NaN),
   centerX: (p, W) => (p.type === 'A' ? Math.abs(p.cx - W / 2) : NaN),
