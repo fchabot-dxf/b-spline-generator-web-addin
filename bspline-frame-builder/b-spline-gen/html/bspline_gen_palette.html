@@ -914,6 +914,11 @@
           </div>
           <div id="stampFileName" class="cad-status-text" style="font-size:10px; opacity:0.7; margin-bottom:12px;">No file chosen</div>
           </div>
+          <!-- the retired Mesh settings section's body (Fred 2026-12-28, "Mesh setting, don't need that, no?"; STL-RELIEF-DESIGN.md):
+               rendered by main/stl-panel.js renderStlPanel. Its board-wide block (#stlGlobal: Add Mesh, Browse 3D libraries, Fit new
+               Meshes, the totals) is hosted by a Mesh card's FEATURE block (layer-stack.js HOSTED); the open Mesh's settings
+               (#stlActive) by main/stl-panel.js syncStlPanel. No Mesh on the board: nothing about Mesh shows. -->
+          <div id="stlLayerBody" data-job-lock="stl"></div>
         </div>
       </div>
 
@@ -1384,14 +1389,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- STL-RELIEF (STL-RELIEF-DESIGN.md): an STL stamped into the surface -- place, size, rotate (X / Y / Z), Max / Add, Raised / Carved.
-           Rendered from main/stl-panel.js STL_CONTROLS; each STL is one record in P.stlLayers. Its header's icon is the Mesh
-           feature's (main/sidebar-tabs.js SIDEBAR_SECTION_FEATURES, main/feature-icons.js). -->
-      <div class="panel panel-stl">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">MESH SETTINGS</div>
-        <div class="panel-body hidden" id="stlLayerBody" data-job-lock="stl"></div>
       </div>
 
       <!-- 6. Sculpt Top -->
