@@ -306,7 +306,7 @@ function syncSetPicker() {
     btn.classList.toggle('active', id === current);
     btn.style.display = offered.includes(id) ? '' : 'none'; // item 61: the Frame lists every band-capable set
   }
-  syncControlRequiresSoon(); // bricks audit 2: the row's greys follow its element (White rocks on a band-less Frame)
+  if (_frameBandsMet() !== _frameBandsApplied) syncControlRequiresSoon(); // bricks audit 2: White rocks' grey follows the row's Frame
   syncQuickSettings();
   syncLargeStonesRow();
   syncRusticRows();
@@ -1818,6 +1818,10 @@ function fanFacts(editor) {
  *  4x CPU): its control requirements are synced once per animation frame, from the record as it is then -- the same
  *  end state as a sync per move. */
 let _requiresQueued = false;
+/** bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame. The value
+ *  the controls last showed (met until a sync says otherwise: every control starts live) */
+const _frameBandsMet = () => _setKind() !== 'frame' || frameBandsOf(P.brickSettings).length > 0;
+let _frameBandsApplied = true;
 function syncControlRequiresSoon() {
   if (_requiresQueued) return;
   _requiresQueued = true;
@@ -1832,7 +1836,7 @@ function syncControlRequires() {
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
   // bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame
-  const frameBands = _setKind() !== 'frame' || frameBandsOf(P.brickSettings).length > 0;
+  const frameBands = _frameBandsApplied = _frameBandsMet();
   const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands, ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
