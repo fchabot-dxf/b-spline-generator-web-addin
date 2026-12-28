@@ -19,7 +19,7 @@ import { mulberry32, seedFor } from './rng.js';
 import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION } from './library.js';
 import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
 import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
-import { quoinBlock } from './quoin-types.js';
+import { quoinBlock, springerQuoinOf } from './quoin-types.js';
 import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
@@ -60,6 +60,7 @@ export const ARCH_SPECS = Object.freeze({
     keystoneRelief: 'raised',
     keystoneHalfIn: 0.32,
     springerQuoin: 'plain', // the springer slot's quoin type (quoin-types.js QUOIN_TYPES): the one field the quoin table sets
+    // (the quoin system, Fred 2026-12-28: a board's Corners pick -- layArch opts.quoin -- replaces it: its look and relief)
     stoneSetId: 6,
     // sideRowH: the side course, one stretcher row this x H deep; jambRunL: the head's rows run this x L (+ a joint) down the
     // jamb past the deepest row's turn onto it (two quarter closers' worth: their last pieces on the jamb, never a sliver)
@@ -210,7 +211,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   if (spec.head && !jambs) return { fit: 'archNoJambs', pieces: [] };
   for (let step = 0; step < spec.ladder.length; step++) {
     const res = spec.head
-      ? tryHeadStack(spec, spec.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed })
+      ? tryHeadStack(spec, spec.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(spec.springerQuoin, opts.quoin || null) })
       : tryStack(spec, spec.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed });
     if (res) return { ...res, step };
   }
@@ -430,7 +431,7 @@ function nearestOnPrimitive(pr, p) {
  * jamb's level cut to the keystone's face; the side course as one open run (two with the bottom edge open) between the
  * springers' feet; the keystone and the two springers. null when this rung does not fit (the ladder tries the next).
  */
-function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed }) {
+function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick = spec.springerQuoin }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
   const head = [...fb, ...(rung.hood ? [hood] : [])];
@@ -453,9 +454,10 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     // the springer: a corner slot holding a quoin of the spec's type (quoin-types.js), standing on the jamb a joint below
     // the head's cut -- the rings end on its top, the side course starts under its foot
     const n = jb.n;
-    const { polygon: springer, clear, yFoot } = quoinBlock(spec.springerQuoin, { xo, n, y1: yCut + J, Dw, Sw, J });
+    // (the quoin system: the board's Corners pick when it has one -- the same stone, its look and relief on it)
+    const { polygon: springer, clear, yFoot, look: springerLook, relief: springerRelief } = quoinBlock(springerPick, { xo, n, y1: yCut + J, Dw, Sw, J });
     if (yFoot + 2 * MIN_CLOSER_FRACTION * L + J > jb.yBot) return null; // the jamb too short for the springer and a course below it
-    sides.push({ jb, xo, Dw, Sw, yCut, yFoot, springer, clear });
+    sides.push({ jb, xo, Dw, Sw, yCut, yFoot, springer, clear, springerLook, springerRelief });
   }
   // the keystone: the slab of the hood + rings at the top centre (as the full arch's), measured along the rings' mid line
   const M = plan([...head, row('soldier', (spec.ringDepthL * L * rung.rings) / 2)]);
@@ -572,7 +574,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   if (!(mv > 0) || mv > depth) return null;
   const under = { x: tp.x + (mTop.x - tp.x) * (2 + (2 * J) / mv), y: tp.y + (mTop.y - tp.y) * (2 + (2 * J) / mv) };
   if (!pointInPolygon(under.x, under.y, full) || !pointInPolygon(under.x, under.y, opening)) return null;
-  const stones = [{ polygon: keystone, part: 'keystone' }, ...sides.map((sd) => ({ polygon: sd.springer, part: 'springer' }))];
+  const stones = [{ polygon: keystone, part: 'keystone' }, ...sides.map((sd) => ({ polygon: sd.springer, part: 'springer', look: sd.springerLook, relief: sd.springerRelief }))];
   // a run's end piece a cut left under the run floor (MIN_PIECE_FRACTION of its row's own piece: a keystone face landing
   // just past a corner of the contour) is not laid -- it reads as a slightly wider joint beside the stone, the floor rule
   const faceOfPart = { hood: L * spec.hoodDepthH * H, ring: H * spec.ringDepthL * L, side: L * spec.head.sideRowH * H };
@@ -593,7 +595,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       const { sampleId, flip } = pickSample(stone, seed, 'arch-stone', id);
       return { id: `arch-stone-${id}`, polygon: st.polygon, pieceId: 'arch', sampleId, flip, part: st.part, setId: spec.stoneSetId,
         ...(st.part === 'keystone' ? { relief: spec.keystoneRelief } : {}),
-        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : 0) };
+        // a springer carrying a Corners pick's look / relief (quoin-types.js quoinBlock); the plain springer as before
+        ...(st.look ? { quoinLook: st.look } : {}), ...(st.relief && st.relief !== 'flush' ? { relief: st.relief } : {}),
+        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : st.relief && st.relief !== 'flush' ? RELIEF_LEVELS[st.relief] || 0 : 0) };
     }),
   ];
   return { pieces, region: [{ outer: archOuter, holes: [opening] }], opening };

@@ -128,7 +128,8 @@ export function generateBricks(input) {
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom }) : null;
+  // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 
@@ -186,7 +187,8 @@ export function generateBricks(input) {
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
     const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
-      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}) }); // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(frame.quoin ? { quoin: frame.quoin } : {}) }); // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)
     frameBricks = laidFrame.bricks;
     frameBlocksSkipped = laidFrame.blocksSkipped || null; // a block that placed nothing, and why (frame-blocks.js)
     // an added wall part (cell-parts.js) is cut clear of the band (a joint off: a tip the band took, a piece reaching past the

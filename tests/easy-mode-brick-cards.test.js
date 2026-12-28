@@ -36,7 +36,7 @@ const EASY_ROWS = Object.freeze({
   // + Fred 2026-12-27: the Height (it showed in Easy on the Bricks card) and the bricks' resolution notice under it
   general: ['brickBoardLookRow', 'brickReliefHeightRow', 'brickSeedRow'],
   wall: ['brickWallPatternRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, corner size, Bottom edge (portal)
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal)
   brush: ['brickSharedSet', 'brickSizeBlock', 'brickReliefHeightRow', 'brickSizeSpacingHint', 'brickRaisedLevelRow'],
 });
 

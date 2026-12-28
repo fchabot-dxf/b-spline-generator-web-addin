@@ -36,9 +36,11 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
+  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf,
 } from '../editor/editor-brick-tool.js';
+import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
@@ -56,7 +58,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -2120,6 +2122,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
     renderFrameOptions(document.getElementById('brickFrameOptionsList')); // brick frame redo: each option's fit on this board
+    syncFrameQuoinRow(); // the quoin system: the Corners row shows while the laid frame has a corner that takes a stone
     const next = counts.bandsReduced || null;
     if (JSON.stringify(next) !== JSON.stringify(_bandsReduced)) {
       _bandsReduced = next;
@@ -2600,27 +2603,151 @@ export function renderFrameOptions(container) {
   container.appendChild(note);
 }
 
-/** Fred 2026-12-26 ("allow to change size of corner pieces"): the Quoin preset's Corner size -- a multiple of the band
- *  stack's depth (brickSettings.frameCornerSize; editor-brick-tool.js frameCornerScaleOf). Shown while the preset lays
- *  corner stones; empty (its placeholder says so) on a quoin preset from before the redo with no size set -- those keep
- *  their 1.1 in stones. The stepper's range is library.js FRAME_CORNER_SIZE (a corner whose run is shorter than its stone
- *  takes the mitre, as ever -- the engine's own per-corner fallback, not a clamp). */
-export function setFrameCornerSize(value, commit = 'generate') {
-  const v = Number(value);
-  P.brickSettings.frameCornerSize = Number.isFinite(v) && v > 0 ? v : null;
-  syncFrameCornerSize();
+/** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js; quoin-mock-evidence/quoin_corners_ui.png): the Frame card's
+ *  CORNERS picker -- what stands at each corner of any brick frame (the frames lay bands only). One saved key,
+ *  brickSettings.frameQuoin (editor-brick-tool.js frameQuoinOf). Tiles (main/icon-select.js mountIconGrid, the one picker
+ *  system): None, the named types (QUOIN_TYPES, each icon laid by the engine), Custom (the parameter rows, generated from
+ *  QUOIN_PARAMS) and Generate (a seeded draw that STORES its parameters: a saved board never draws again; it draws again until
+ *  quoinRisks has no note -- Generate hands out good results). A named type shows its Corner size row; Custom and a generated
+ *  pick show every row that does something for the bundle. Combinations that may break the rules are said in the note under
+ *  the rows (DETECTION ONLY, frameQuoinRisksFor): Custom still reaches every one. The row is HIDDEN, not greyed, when the frame
+ *  has no corner that takes a stone (editor-brick-tool.js frameTakesQuoinFor: the engine's own corner count). */
+export const QUOIN_TILES = Object.freeze([...Object.keys(QUOIN_TYPES), QUOIN_CUSTOM, 'generate']);
+const QUOIN_TILE_LABEL = Object.freeze({ [QUOIN_CUSTOM]: 'Custom', generate: 'Generate' });
+const quoinTileLabel = (id) => (QUOIN_TYPES[id] ? QUOIN_TYPES[id].label : QUOIN_TILE_LABEL[id]);
+/** The Corners chip's name: the type's label, "Custom", "Generated" (with its seed). */
+export function quoinChipName(settings = P.brickSettings) {
+  const pick = settings && settings.frameQuoin, id = quoinPickId(pick);
+  if (id === QUOIN_GENERATED) return `Generated #${pick.seed}`;
+  return quoinTileLabel(id) || 'None';
+}
+/** The Corners pick, set: requests the frame lay and commits (one undo step, as every Frame card pick). */
+export function setFrameQuoin(pick, commit = 'generate') {
+  P.brickSettings.frameQuoin = pick == null || pick === 'none' ? null : pick;
+  requestLay('frame');
+  syncFrameQuoinRow();
   commitBrickSetting(commit);
 }
-function syncFrameCornerSize() {
-  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameCornerSizeRow') : null;
+/** The Generate button / tile: a new seeded draw, kept only once quoinRisks has no note on this frame (or the cleanest of
+ *  the draws tried), stored whole -- every parameter, its seed -- so the board never draws again. */
+export function generateFrameQuoin(seed = Math.floor(Math.random() * 1e9), commit = 'generate') {
+  const q = generateGoodQuoin(seed, frameQuoinRiskCtx(P.brickSettings));
+  setFrameQuoin({ ...quoinParamsOf(q), type: QUOIN_GENERATED, seed: q.seed }, commit);
+}
+/** One parameter edited: a named type keeps its id with its own value ({ type, size }); Custom or a generated pick becomes
+ *  Custom with every parameter stored. */
+export function setFrameQuoinParam(key, value, commit = 'generate') {
+  const pick = P.brickSettings.frameQuoin, id = quoinPickId(pick), cur = quoinParamsOf(pick);
+  if (!cur || !QUOIN_PARAMS[key]) return;
+  if (QUOIN_TYPES[id]) { setFrameQuoin({ ...(typeof pick === 'object' ? pick : {}), type: id, [key]: value }, commit); return; }
+  setFrameQuoin({ ...cur, type: QUOIN_CUSTOM, [key]: value }, commit);
+}
+function renderFrameQuoinList(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  const active = quoinPickId(P.brickSettings.frameQuoin);
+  for (const id of QUOIN_TILES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = id === active || (id === 'generate' && active === QUOIN_GENERATED);
+    btn.className = 'cad-btn brick-accent-icon' + (isActive ? ' active' : '');
+    btn.id = `brickFrameQuoin_${id}`;
+    const label = quoinTileLabel(id), term = QUOIN_TYPES[id] ? QUOIN_TYPES[id].term : id === 'generate' ? 'a new seeded quoin each tap' : 'set every parameter';
+    btn.dataset.name = label;
+    btn.title = `${label} · ${term}`;
+    btn.setAttribute('aria-label', label);
+    btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0; color:#333;';
+    btn.innerHTML = QUOIN_TYPES[id] ? (quoinIconSvg(id, 30) || label) : (uiIconSvg(id === 'generate' ? 'quoin-generate' : 'quoin-custom') || label);
+    btn.addEventListener('click', () => {
+      if (id === 'generate') { generateFrameQuoin(); return; }
+      if (id === QUOIN_CUSTOM) { setFrameQuoin({ ...(quoinParamsOf(P.brickSettings.frameQuoin) || quoinParamsOf('plain')), type: QUOIN_CUSTOM }); return; }
+      setFrameQuoin(id === 'none' ? null : id);
+    });
+    container.appendChild(btn);
+  }
+  mountIconGrid(container, { label: 'Corners', nameOf: () => quoinChipName(),
+    ids: { wrap: 'brickFrameQuoinTriggerWrap', chip: 'brickFrameQuoinTrigger', name: 'brickFrameQuoinTriggerName' } });
+}
+/** The rows under the Corners chip (QUOIN_PARAMS: number -> a stepper box, enum -> a segmented row), the risk note and the
+ *  Generate button. */
+function renderFrameQuoinParams(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  const pick = P.brickSettings.frameQuoin, id = quoinPickId(pick), q = quoinParamsOf(pick);
+  const keys = !q ? [] : QUOIN_TYPES[id] ? ['size'] : Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && (!QUOIN_PARAMS[k].shownWhen || QUOIN_PARAMS[k].shownWhen(q)));
+  for (const key of keys) {
+    const d = QUOIN_PARAMS[key];
+    const label = document.createElement('label');
+    label.className = 'cad-label';
+    label.textContent = d.label;
+    label.style.cssText = 'font-weight:600; opacity:0.75; margin-bottom:4px;';
+    if (d.title) label.title = d.title;
+    if (d.kind === 'enum') {
+      const group = document.createElement('div');
+      group.className = 'relief-toggle';
+      group.id = `brickFrameQuoinParam_${key}`;
+      group.style.cssText = 'margin-bottom:8px; flex-wrap:wrap;';
+      d.values.forEach((v, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'relief-toggle-btn' + (q[key] === v ? ' active' : '');
+        b.id = `brickFrameQuoinParam_${key}_${v}`;
+        b.textContent = d.labels[k];
+        b.title = `${d.label}: ${d.labels[k]}`;
+        b.style.minHeight = '28px';
+        b.addEventListener('click', () => setFrameQuoinParam(key, v));
+        group.appendChild(b);
+      });
+      container.append(label, group);
+    } else {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.id = `brickFrameQuoinParam_${key}`;
+      Object.assign(input, { min: String(d.min), max: String(d.max), step: String(d.step) });
+      input.style.cssText = 'width:100%; min-height:28px; margin-bottom:8px;';
+      input.value = q[key] > 0 || (d.kind === 'int' && q[key] === 0) ? String(q[key]) : '';
+      if (key === 'size' && !(q.size > 0)) input.placeholder = 'older: 1.1 in';
+      if (d.title) input.title = d.title;
+      label.htmlFor = input.id;
+      input.addEventListener('change', () => {
+        const v = Number(input.value);
+        if (Number.isFinite(v) && (v > 0 || (d.kind === 'int' && v === 0))) setFrameQuoinParam(key, d.kind === 'int' ? Math.round(v) : v);
+      });
+      container.append(label, input);
+    }
+  }
+  const risks = q ? frameQuoinRisksFor(P.brickSettings) : [];
+  const note = document.createElement('div');
+  note.id = 'brickFrameQuoinNote';
+  note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';
+  note.textContent = risks.join(' ');
+  note.style.display = risks.length ? '' : 'none';
+  container.appendChild(note);
+  const gen = document.createElement('button');
+  gen.type = 'button';
+  gen.id = 'brickFrameQuoinGenerate';
+  gen.className = 'cad-btn';
+  gen.textContent = 'Generate new quoin';
+  gen.title = 'A new seeded quoin (its parameters are kept with the board)';
+  gen.style.cssText = 'width:100%; min-height:32px; margin-bottom:12px;';
+  gen.addEventListener('click', () => generateFrameQuoin());
+  container.appendChild(gen);
+  attachNumberSteppers(document, container);
+}
+/** Shows the Corners row while the frame has a corner that takes a stone (hidden, not greyed -- detection, never a guard: a
+ *  board holding a pick on a frame with no corner keeps it, laid as no stone), and renders its tiles and rows. */
+export function syncFrameQuoinRow() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameQuoinRow') : null;
   if (!row) return;
-  const quoins = frameBandsOf(P.brickSettings).some((b) => b.cornerStyle === 'block');
-  row.style.display = quoins ? '' : 'none';
-  const input = document.getElementById('brickFrameCornerSize');
-  if (!input || document.activeElement === input) return;
-  const v = frameCornerScaleOf(P.brickSettings);
-  input.value = v ? String(v) : '';
-  input.placeholder = v ? '' : 'older: 1.1 in';
+  const now = _frameGeomNow();
+  let takes = null;
+  try { takes = now && now.geom ? frameTakesQuoinFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { takes = null; }
+  // no frame geometry to read (the editor not up yet): shown while the preset lays any band
+  if (takes === null) takes = (FRAME_PRESETS[P.brickSettings.frameBandPreset] || []).length > 0;
+  row.style.display = takes ? '' : 'none';
+  if (!takes) return;
+  renderFrameQuoinList(document.getElementById('brickFrameQuoinList'));
+  renderFrameQuoinParams(document.getElementById('brickFrameQuoinParams'));
 }
 
 /** Fred 2026-12-27 ("In frame I'd want option to remove bottom edge of frame for a portal look"; Brick frame only): the
@@ -2694,6 +2821,10 @@ export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
   P.brickSettings.frameBandPreset = presetId;
   for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
+  // the quoin system (Fred 2026-12-28): the Corners pick stays with the board across frame picks (any frame takes one), except a
+  // preset that suggests its own (library.js withDefaultQuoin, e.g. Dogtooth: Plain) -- on this fresh pick only, never on load
+  const suggested = (FRAME_PRESETS[presetId] || {}).defaultQuoin;
+  if (suggested) P.brickSettings.frameQuoin = suggested;
   if (_accentClickArmed && _accentClickTarget.kind === 'frameBand') _disarmAccentClick(); // its band's pick is gone
   // a rock frame stays rock with another band count: every band of the new preset fieldstone
   if (wasRock) P.brickSettings.frameBandPatterns = (FRAME_PRESETS[presetId] || []).map(() => 'fieldstone');
@@ -2717,7 +2848,7 @@ export function syncFramePresetButtons() {
     for (const b of container.querySelectorAll('[id^="brickFramePreset_"]')) b.classList.toggle('active', b.id === `brickFramePreset_${chipId}`);
     if (isIconGrid(container)) mountIconGrid(container); // a mounted grid refreshes its chip: the name follows an edit (custom)
   }
-  syncFrameCornerSize();
+  syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
   syncQuickSettings();
@@ -4247,7 +4378,6 @@ export function initBrickPanel() {
   renderToolList(document.getElementById('editorToolbarBrick'));
   syncToolButtons();
   renderFramePresetList(document.getElementById('brickFramePresetList'));
-  document.getElementById('brickFrameCornerSize')?.addEventListener('change', (e) => setFrameCornerSize(e.target.value)); // Fred 2026-12-26
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
   document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));

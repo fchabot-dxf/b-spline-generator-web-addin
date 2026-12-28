@@ -18,6 +18,7 @@
  */
 import { mulberry32, seedFor } from './rng.js';
 import { valueNoise2 } from './noise2d.js';
+import { QUOIN_MOTIFS } from './quoin-types.js'; // the quoin system's face motifs (the ornament table's hook)
 
 /** Perpendicular distance from (x,y) to the nearest EDGE of a convex polygon (every brick this
  *  engine produces -- a plain quad, or a mitred triangle/pentagon -- is convex). */
@@ -99,6 +100,51 @@ function roundDome(x, y, polygon, dist, maxDist) {
   return Math.sqrt(Math.max(0, 1 - q / 2)) * sineEase(dist / (maxDist / 3));
 }
 
+/** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the declared quoin LOOK's inches -- the FACE (tooled: a
+ *  drafted margin round a striated field; rock: a drafted margin round a rough boss; pillow: a cushion dome; diamond: a
+ *  pyramid to a point or ridge; motif: a QUOIN_MOTIFS field in a sunk panel inside the margin) and the EDGE (square; chamfer,
+ *  45 deg; bevel, a broad 1:2 slope; round, a quarter round; vjoint, down to the joint's floor so two stones meet in a V). */
+export const QUOIN_FACE = Object.freeze({ marginIn: 0.07, toolPitchIn: 0.07, toolDepthIn: 0.012, rockIn: 0.05, rockScaleIn: 0.14, pillowIn: 0.07, diamondIn: 0.11 });
+/** A quoin piece's height: the face and the edge cut DOWN from the stone's top -- its relief lift (heightOffset) over the
+ *  set's relief, never above the board's clamp (reliefMaxIn: engine.js sampleHeight) -- so the clamp never flattens a motif
+ *  or the tooling of a raised stone. A flat top otherwise (like a motif's topFlat plateau: no shoulder, crown or chips). */
+export function quoinTopHeight(x, y, brick, set, seed) {
+  const L = brick.quoinLook, P = brick.polygon, F = QUOIN_FACE;
+  const top = Math.min((set.reliefIn ?? 0.125) + (brick.heightOffset || 0), set.reliefMaxIn ?? 0.25);
+  const d = distanceToNearestEdge(x, y, P), m = maxInteriorDistanceOf(P), w = L.edgeIn > 0 ? L.edgeIn : 0.04;
+  const edged = L.edge === 'chamfer' || L.edge === 'bevel' || L.edge === 'round' || L.edge === 'vjoint' ? w : 0;
+  let h = top;
+  if (L.face === 'tooled' || L.face === 'rock') {
+    const inField = d > F.marginIn + edged;
+    if (L.face === 'tooled' && inField) h -= F.toolDepthIn * 0.5 * (1 - Math.cos((2 * Math.PI * (x - y)) / (F.toolPitchIn * Math.SQRT2)));
+    if (L.face === 'rock') {
+      const n = valueNoise2(seedFor(seed, 'quoin-rock', hashId(brick.id)), x / F.rockScaleIn, y / F.rockScaleIn);
+      const n2 = valueNoise2(seedFor(seed, 'quoin-rock2', hashId(brick.id)), x / (F.rockScaleIn / 3), y / (F.rockScaleIn / 3));
+      const rise = sineEase((d - F.marginIn - edged) / 0.03); // the margin drafted down, the boss rising off it over ~a joint
+      h -= F.rockIn * (1 - rise * (0.45 + 0.4 * n + 0.15 * n2));
+    }
+  } else if (L.face === 'pillow') h -= F.pillowIn * (1 - roundDome(x, y, P, d, m));
+  else if (L.face === 'diamond') h -= Math.min(F.diamondIn, 0.5 * m) * (1 - Math.min(1, d / m));
+  else if (L.face === 'motif' && QUOIN_MOTIFS[L.motif]) {
+    const motif = QUOIN_MOTIFS[L.motif], inset = F.marginIn + edged;
+    if (d > inset) { // the panel inside the margin: the motif's field, its ground sunk by the motif's depth
+      const xs = P.map((p) => p.x), ys = P.map((p) => p.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const half = Math.max(1e-6, Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 - inset);
+      const u = (x - cx) / half, v = (y - cy) / half;
+      const f = Math.abs(u) <= 1 && Math.abs(v) <= 1 ? Math.max(0, Math.min(1, motif.fieldAt(u, v))) : 0;
+      h -= motif.depthIn * (1 - f) * sineEase((d - inset) / 0.02);
+    }
+  }
+  // the edge, cut into whatever the face left
+  let cut = 0;
+  if (L.edge === 'chamfer') cut = Math.max(0, w - d);
+  else if (L.edge === 'vjoint') cut = top * Math.max(0, 1 - d / w);
+  else if (L.edge === 'bevel') cut = 0.5 * Math.max(0, 3 * w - d);
+  else if (L.edge === 'round') { const t = Math.max(0, Math.min(1, d / w)); cut = w * (1 - Math.sqrt(1 - (1 - t) * (1 - t))); }
+  return Math.min(h, top - cut);
+}
+
 /** A brick's own TILT (heightProfile.tiltIn, a split stone's face): a seeded direction and amount (0.5-1 x tiltIn), as
  *  { cx, cy, ux, uy, k } -- the height rises k inches per inch along (ux, uy) from the polygon's centroid, so the face
  *  drops / rises up to tiltIn / 2 at its farthest vertex. Per brick + seed (cached like the chip draw). */
@@ -128,6 +174,8 @@ function tiltOf(brick, seed, tiltIn) {
  * @returns {number} height in inches (shape + detail + this brick's own existing heightOffset)
  */
 export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
+  // the quoin system (Fred 2026-12-28): a quoin piece of a Corners pick with a declared look (quoin-types.js quoinLookOf)
+  if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed);
   // 2026-10-11 (Fred: a motif's raised pieces read as plateaus): a `topFlat` piece is flat at the relief -- no shoulder,
   // crown, photo detail or chips; its heightOffset still lifts it (as every brick's, below)
   if (brick.topFlat) return (set.reliefIn ?? 0.125) + (brick.heightOffset || 0);

@@ -488,19 +488,29 @@ function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, block
   if (dot > BUTT_SQUARE_MAX_DOT || !convex) return null; // the mitre
   // brick frame redo (Fred 2026-12-26, Corner size): a sized quoin preset passes its own block (contour-bands.js quoinScale x
   // the stack depth); null = the White rocks unit, every quoin from before
-  const blockSize = blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn;
+  // the quoin system (Fred 2026-12-28, quoin-types.js shape 'oblong'): blockIn = { long, short, longArm } -- the stone's side
+  // along the horizontal ('horizontal') or vertical ('vertical') arm is the long one; 'alternate' swaps it corner by corner.
+  // A number (or null) = the square stone, as before
+  const oblong = !!blockIn && typeof blockIn === 'object';
+  let sizePrev = oblong ? blockIn.short : blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn, sizeCur = sizePrev;
+  if (oblong) {
+    const prevHorizontal = Math.abs(tPrev.x) > Math.abs(tPrev.y);
+    let longOnPrev = blockIn.longArm === 'vertical' ? !prevHorizontal : prevHorizontal;
+    if (blockIn.longArm === 'alternate' && curIdx % 2 === 1) longOnPrev = !longOnPrev;
+    if (longOnPrev) sizePrev = blockIn.long; else sizeCur = blockIn.long;
+  }
   const prevPrim = primitives[prevIdx], curPrim = primitives[curIdx];
   // 21b: each run must be longer than the block plus a joint, or its cut lands past its own end and its pieces
   // lie under the block (T5 quoin 0.75 in: a 0.139 sq in overlap at each bottom corner, the bottom line shorter
   // than the 1.1 in block) -- such a corner takes the mitre
   const lenOf = (p) => Math.hypot(p.p1.x - p.p0.x, p.p1.y - p.p0.y);
-  if (Math.min(lenOf(prevPrim), lenOf(curPrim)) < blockSize + nominalJoint + MIN_LINE_RUN_IN) return null;
+  if (lenOf(prevPrim) < sizePrev + nominalJoint + MIN_LINE_RUN_IN || lenOf(curPrim) < sizeCur + nominalJoint + MIN_LINE_RUN_IN) return null;
   // The block's OWN face sits exactly `blockSize` from the corner (a quoin unit's own declared size,
   // unaffected by grout). The SURROUNDING band's own cut stops `nominalJoint` further out still,
   // leaving a real mortar-width gap between the block's own face and the band's own first piece --
   // same convention `buildButtJoint`'s own grout gap already established.
-  const blockPrevPoint = stepFrom(o, tPrev, -blockSize); // prevIdx ENDS at o -- step backward, away from it
-  const blockCurPoint = stepFrom(o, tCur, blockSize); // curIdx STARTS at o -- step forward, away from it
+  const blockPrevPoint = stepFrom(o, tPrev, -sizePrev); // prevIdx ENDS at o -- step backward, away from it
+  const blockCurPoint = stepFrom(o, tCur, sizeCur); // curIdx STARTS at o -- step forward, away from it
   // 21b: each run is cut parallel to the block face it meets (prev meets the face along tCur, cur the face along
   // tPrev), one joint off it measured square to that face; at a right angle that is the run's own normal, as before
   const sinCorner = Math.sqrt(Math.max(1 - dot * dot, 1e-12));
@@ -521,7 +531,7 @@ function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, block
   // to o. `inner` is `blockPrevPoint` stepped along curIdx's own tangent by `blockSize` -- exact at a
   // 90deg corner (the common case); a reasonable approximation at any other angle, matching how
   // `buildButtJoint`'s own square cut already isn't exact off-90deg either.
-  const inner = stepFrom(blockPrevPoint, tCur, blockSize);
+  const inner = stepFrom(blockPrevPoint, tCur, sizeCur);
   const blockPolygon = [o, blockPrevPoint, inner, blockCurPoint];
 
   return { isBlock: true, prevIdx, curIdx, forPrev, forCur, blockPolygon };
@@ -561,7 +571,7 @@ function buildCurveBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, 
   // convex: the run after the corner turns toward the inside (as buildBlockJoint), read against the side's normal
   const convex = line === prevPrim ? tCur.x * n.x + tCur.y * n.y > 0 : -(tPrev.x * n.x + tPrev.y * n.y) > 0;
   if (!convex) return null;
-  const s = blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn, J = nominalJoint; // (blockIn: buildBlockJoint's)
+  const s = blockIn && typeof blockIn === 'object' ? blockIn.short : blockIn > 0 ? blockIn : QUOIN_SET.brickLengthIn, J = nominalJoint; // (blockIn: buildBlockJoint's; an oblong: its short side)
   const c = { x: arc.cx, y: arc.cy }, rO = Math.hypot(o.x - c.x, o.y - c.y), thO = Math.atan2(o.y - c.y, o.x - c.x);
   const lineLen = Math.hypot(line.p1.x - line.p0.x, line.p1.y - line.p0.y), arcLen = Math.abs(arc.theta2 - arc.theta1) * rO;
   if (Math.min(lineLen, arcLen) < s + J + MIN_LINE_RUN_IN) return null;

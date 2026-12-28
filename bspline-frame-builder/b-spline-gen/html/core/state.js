@@ -213,6 +213,11 @@ export const DEFAULT = {
       // Fred 2026-12-26 ("allow to change size of corner pieces"): the quoin corner stones' size, a multiple of the band
       // stack's depth; null = the preset's own (library.js FRAME_CORNER_SIZE; every quoin preset from before: 1.1 in)
       frameCornerSize: null,
+      // the quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Frame card's CORNERS pick -- null / 'none' (no corner
+      // stone), a QUOIN_TYPES id, { type, ...own values } (a named type with its own size), { type: 'custom', ...params } or
+      // { type: 'generated', seed, ...params } (a draw that stores its parameters: never drawn again). The engine reads it as
+      // input.frame.quoin (editor-brick-tool.js frameQuoinOf). A board saved on an old quoin preset: MIGRATIONS 'quoin-picker'
+      frameQuoin: null,
       // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
       // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
       frameBottomEdge: true,

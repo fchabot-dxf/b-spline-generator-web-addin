@@ -21,7 +21,7 @@
 import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight } from '../core/bricks/index.js';
 import { uniformSet, shapedSet } from '../core/bricks/library.js';
 import { preloadSetDetail, sampleDetailAtFor } from './editor-brick-surface.js';
-import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR } from './editor-brick-tool.js';
+import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_QUOIN_LOOK_ATTR } from './editor-brick-tool.js';
 import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
 import { heightLevelsFor } from '../core/bricks/height-records.js';
@@ -44,7 +44,7 @@ const LOOK_KIND = Object.freeze({ raisedBrush: 'brush' });
  *  like sampleHeight. Flush grout fills a joint up to here (item 62). */
 export function brickFaceHeight(brick, set) {
   // a flat-topped piece (a motif's raisedTop 'flat') has no detail share: its face IS its plateau (height-profile.js)
-  const share = brick.topFlat ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
+  const share = brick.topFlat || brick.quoinLook ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
   const face = (set.reliefIn ?? 0.125) * (1 - share) + (brick.heightOffset || 0);
   return Math.max(0, Math.min(set.reliefMaxIn ?? 0.25, face));
 }
@@ -60,6 +60,11 @@ export function standSet(set, roundIn, wearIn) {
   const domeIn = (set.reliefIn ?? 0.125) * (hp.crown ?? 0);
   const R = T + Wr > 1e-9 ? T + Wr : 1e-9; // (nothing to round or wear: the dome alone, reliefIn x crown = domeIn)
   return { ...set, reliefIn: R, heightProfile: { ...hp, surfaceShare: Wr / R, crown: domeIn / R } };
+}
+
+/** A quoin piece's look attribute back (JSON); a broken one reads as no look (the set's own profile). */
+function parseQuoinLook(attr) {
+  try { const v = JSON.parse(attr); return v && typeof v === 'object' ? v : undefined; } catch (_) { return undefined; }
 }
 
 function parsePoints(pointsAttr) {
@@ -100,6 +105,9 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
       // a motif's raised look (2026-10-11): a flat-topped plateau (height-profile.js brickTopHeight), joined to its raised
       // neighbours (the joint fill below)
       topFlat: n.getAttribute(BRICK_TOP_FLAT_ATTR) === '1',
+      // the quoin system (Fred 2026-12-28): a quoin piece's declared look -- its face / edge cut down from its top
+      // (core/bricks/height-profile.js quoinTopHeight); absent on every other piece
+      ...(n.hasAttribute(BRICK_QUOIN_LOOK_ATTR) ? { quoinLook: parseQuoinLook(n.getAttribute(BRICK_QUOIN_LOOK_ATTR)) } : {}),
       joinRaised: n.getAttribute(BRICK_JOIN_RAISED_ATTR) === '1',
       // per-element accents on runs: the band / stroke it belongs to + its place on that run's own grid
       band: n.hasAttribute('data-brick-band') ? Number(n.getAttribute('data-brick-band')) : null,
@@ -293,7 +301,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
           const b = g.index.query(x, y).find((c) => pointInPolygon(x, y, c.polygon));
           if (!b) continue;
           if (flat) brickOf[k] = g.brickNo.get(b);
-          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat ? g.set.reliefIn : roundIn);
+          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat || b.quoinLook ? g.set.reliefIn : roundIn);
           body[k] = (standH + top) / hn;
           isStamped[k] = 1;
           break;

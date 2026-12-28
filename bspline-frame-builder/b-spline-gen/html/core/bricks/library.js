@@ -762,8 +762,8 @@ export const FRAME_PICKER = Object.freeze([
     options: Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((bands) => Object.freeze({ bands, style, preset: `plain_${style}_${bands}` })))) }),
   // Fred 2026-12-28 ("put back these in the picker"): a LOOK is its own tile (axes [] like None), not a Look row under one entry
   ...[['apron', 'Apron', 'craftsman_apron'], ['twin', 'Twin soldier', 'double_soldier'], ['english', 'English', 'english_frame']].map(([id, label, preset]) => lookEntry(id, label, preset)),
-  Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
-    options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
+  // the Quoin tile LEFT the picker (Fred 2026-12-28, the quoin system): a quoin is the Corners picker's (core/bricks/quoin-types.js),
+  // any brick frame takes one; the frames lay bands only. Its plain_soldier_<n>_quoin presets are legacy ids (QUOIN_LEGACY)
   // the only entries that raise bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
   ...[['dentil', 'Dentil', 'crenellated_battlement'], ['zigzag', 'Zigzag', 'zigzag_band'], ['diaper', 'Diaper', 'diaper_lattice']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
@@ -772,6 +772,18 @@ export const FRAME_PICKER = Object.freeze([
   // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow)
   lookEntry('arch_head', 'Arch head', 'arch_head'),
 ]);
+/** The quoin system (Fred 2026-12-28): every quoin preset from before the Corners picker -> the plain bands it lays its stones
+ *  on. A board saved on one loads as those bands + the Corners pick { type: 'plain', size, wrap: 'L' } (main/app-init.js
+ *  MIGRATIONS 'quoin-picker'), laying exactly as before (tests/frame-preset-saved-boards-pin.test.js); the ids stay declared. */
+export const QUOIN_LEGACY = Object.freeze({
+  ...Object.fromEntries(QUOIN_VARIANT_OF.map((id) => [`${id}_quoin`, id])),
+  quoin_corners: 'single_soldier',
+});
+/** The quoin system: a frame preset may SUGGEST a Corners pick (a quoin-types.js QUOIN_TYPES id) -- applied when the preset is
+ *  picked (main/brick-panel.js setFrameBandPreset), never on load. Non-enumerable like bestSize (e.g. the Dogtooth band: Plain). */
+export function withDefaultQuoin(typeId, bands) {
+  return Object.defineProperty(bands, 'defaultQuoin', { value: typeId, enumerable: false });
+}
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {
   for (const entry of FRAME_PICKER) {

@@ -10,6 +10,11 @@
  *  3. on an arc, a RADIAL WEDGE: its arc face on the run, radial sides, its inner face the arc's offset (buildCurveBlockJoint's
  *     construction).
  * A point with no run piece of the outer band near it (a corner's fan or quoin, a wall stroke) places nothing: `skipped`.
+ *
+ * The quoin system (Fred 2026-12-28, quoin-types.js): a CHAIN stone of a Corners pick (contour-bands.js quoinChainBlocks) is a
+ * block declaring its own length along the run (`sizeIn`, snapped to the run's joints as above) and depth (`depthIn`: a long
+ * & short chain's short stones) and `chain` ({ corner, arm, k }, carried on the piece as `quoinChain`); it never lays over a
+ * corner stone or an inner band's L round it ('meets a corner stone'). A block without them is laid exactly as before.
  */
 import { polygonIntersection, signedArea } from './geometry.js';
 
@@ -66,8 +71,12 @@ function blockPolygon(prim, a0, a1, depth) {
  */
 export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primitives, sizeIn, quoinSrc, minPieceSqIn = 0 }) {
   const gone = new Set(), added = [], skipped = [], trimmed = new Map(); // trimmed: piece -> what the blocks placed cut off it
+  const unitIn = sizeIn;
+  const quoinPolys = (blocks || []).some((b) => b && b.chain) ? quoinRibbons.flat().map((q) => bricks[q.at].polygon) : []; // (the corner stones, for a chain)
   for (const blk of blocks || []) {
     if (!blk || !Number.isFinite(blk.x) || !Number.isFinite(blk.y)) continue;
+    sizeIn = blk.sizeIn > 0 ? blk.sizeIn : unitIn; // a chain stone's own length along the run; else the quoin unit
+    const ownDepth = blk.depthIn > 0 ? blk.depthIn : sizeIn;
     const p = { x: blk.x, y: blk.y };
     let best = null;
     primitives.forEach((prim, i) => { const at = placeOn(prim, p); if (!best || at.dist < best.dist) best = { i, ...at }; });
@@ -84,7 +93,11 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
       const span = run[e].span[1] - run[s].span[0];
       wins.push({ s, e, span, miss: Math.abs(span - sizeIn), centre: Math.abs((run[e].span[1] + run[s].span[0]) / 2 - best.along) });
     }
-    wins.sort((a, b) => (Math.abs(a.miss - b.miss) > 1e-9 ? a.miss - b.miss : a.centre - b.centre));
+    // a chain stone starts where it is declared (the chain runs on from the corner stone, a joint between): its windows by how
+    // far their start is from the stone's declared start plus how far their span is from its length; every other block as before
+    const want0 = best.along - sizeIn / 2;
+    if (blk.chain) wins.sort((a, b) => (Math.abs(run[a.s].span[0] - want0) + a.miss) - (Math.abs(run[b.s].span[0] - want0) + b.miss));
+    else wins.sort((a, b) => (Math.abs(a.miss - b.miss) > 1e-9 ? a.miss - b.miss : a.centre - b.centre));
     const area = (q) => Math.abs(signedArea(q) || 0);
     let placed = null, why = 'run too short';
     for (const win of wins) {
@@ -93,7 +106,7 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
       // at least the pieces' own depth: a row deeper than the quoin unit (a soldier band at 1.25 in) would leave the strip
       // past the block's inner face bare -- the curved block's rule (primitive-ribbon.js: depth = max(s, the row's depth))
       const rowDepth = Math.max(...taken.flatMap((t) => bricks[t.k].polygon.map((q) => placeOn(prim, q).dist)));
-      const depth = Math.max(sizeIn, rowDepth);
+      const depth = Math.max(ownDepth, rowDepth);
       // an arc too tight for the block: its inner face at no radius (a convex corner fillet smaller than the unit) -- the
       // curved block's own rule (primitive-ribbon.js buildCurveBlockJoint: no inner arc, the mitre)
       if (prim.type === 'arc' && !(prim.r - prim.radialSign * depth > FRAME_BLOCK.arcStepIn)) { why = 'arc too tight'; continue; }
@@ -102,6 +115,7 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
       // neck's last piece, a triangle at the inner corner, left bare) -- that window is too near a corner
       if (taken.some((t) => area(polygonIntersection(polygon, bricks[t.k].polygon)) < FRAME_BLOCK.coverShare * area(bricks[t.k].polygon))) { why = 'too near a corner'; continue; }
       if (added.some((o) => area(polygonIntersection(o.brick.polygon, polygon)) > 1e-6)) { why = 'meets another block'; continue; }
+      if (blk.chain && quoinPolys.some((q) => area(polygonIntersection(q, polygon)) > 1e-6)) { why = 'meets a corner stone'; continue; }
       // another run's piece, in ANY band (a corner's fan, an inner band's mitred end), trimmed by this block and every block
       // placed before it together (MEASURED T5 9x12 1 in mixed_bands: two blocks either side of a corner each trimmed the
       // inner band's fan within the share, together they cut it under the floor)
@@ -128,7 +142,7 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
     if (!placed) { skipped.push({ id: blk.id, why }); continue; }
     const { taken, polygon } = placed;
     for (const t of taken) gone.add(t.k);
-    added.push({ brick: { ...bricks[taken[0].k], id: `block-${blk.id}`, polygon, frameBlock: blk.id }, curved: prim.type === 'arc' });
+    added.push({ brick: { ...bricks[taken[0].k], id: `block-${blk.id}`, polygon, frameBlock: blk.id, ...(blk.chain ? { quoinChain: blk.chain } : {}) }, curved: prim.type === 'arc' });
   }
   if (!added.length) return { bricks, origins, quoinRibbons, skipped };
   const map = new Map(), outBricks = [], outOrigins = [];
