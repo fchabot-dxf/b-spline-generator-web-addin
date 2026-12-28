@@ -71,7 +71,7 @@ describe('the last tab is remembered', () => {
 });
 
 describe('a tab with nothing to show is hidden', () => {
-  it('the Fusion tab loses its button when all of its rows are hidden, and its pane is never left active', () => {
+  it('the Fusion tab loses its button when both of its rows are hidden, and its pane is never left active', () => {
     localStorage.setItem(SETTINGS_TAB_KEY, 'fusion');
     const m = mount();
     expect(document.getElementById('settingsTab_fusion').hidden).toBe(false);

@@ -13,7 +13,7 @@ import {
 import { isHapticEnabled, setHapticEnabled } from '../bspline-frame-builder/b-spline-gen/html/core/haptics.js';
 import { isJobTimelineEnabled, setJobTimelineEnabled } from '../bspline-frame-builder/b-spline-gen/html/core/job-timeline-enabled.js';
 import { _fusionLayerPlainSvg } from '../bspline-frame-builder/b-spline-gen/html/main/export-flow.js';
-import { SETTINGS_TABS, mountSettingsTabs } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
+import { SETTINGS_TABS, mountSettingsTabs, rowShown } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
 
 const PALETTE = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const HEADER = readFileSync('bspline-frame-builder/b-spline-gen/html/main/header-controls.js', 'utf8');
@@ -100,6 +100,13 @@ describe('ONE renderer paints every declared row into its shell in the real Sett
     paint();
     mountSettingsTabs(document);
     expect(document.getElementById('sendCentrelines').closest('[data-settings-pane]').dataset.settingsPane).toBe('fusion');
+  });
+  it('the row is Fusion-mode only: shown in Fusion mode, hidden on the website', () => {
+    paint();
+    const row = document.getElementById('settingsSendCentrelinesRow');
+    expect(row.classList.contains('fusion-only')).toBe(true);
+    expect(rowShown(row, false)).toBe(false);
+    expect(rowShown(row, true)).toBe(true);
   });
   it('header-controls renders the table once; no hand-written switch wiring is left', () => {
     expect(HEADER).toMatch(/renderDeviceSettings\(document, \{ onChange: \{ jobTimelineEnabled: \(\) => renderJobStrips\(\) \} \}\)/);
