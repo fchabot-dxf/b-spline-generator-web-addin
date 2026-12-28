@@ -293,12 +293,13 @@ export const MIGRATIONS = [
   },
   {
     id: 'brick-cover-legacy',
-    // Fred 2026-12-27 ("Yes, Cover for all new layers", core/state.js brickSettings.cover): a NEW board's bricks are on Cover --
-    // they sit on the terrain where they are laid and hide the features below them. A board saved before has no key (a load
-    // replaces brickSettings whole) and keeps its bricks riding on what is below, exactly (tests/cover-all-types.test.js pins
-    // a board's heights against main e3e7bd04).
-    when: (p) => p.brickSettings && p.brickSettings.cover == null,
-    apply: (p) => { p.brickSettings.cover = false; },
+    // Fred 2026-12-27 made a NEW board's bricks Cover and this entry wrote false on a board saved before; Fred 2026-12-28 put
+    // the new-board default back to Add (core/state.js brickSettings.cover false). A board saved before has no key (a load
+    // replaces brickSettings whole), which reads Add (only === true is Cover) -- what it was saved with -- so this entry now
+    // writes nothing, DECLARED so the default is on the record (tests/cover-all-types.test.js still pins a saved board's
+    // heights against main e3e7bd04). The Cover default never went live (batch 1227f), so no saved board holds it from there.
+    when: () => false,
+    apply: () => {},
   },
   {
     id: 'layer-new-cover',

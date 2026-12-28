@@ -131,10 +131,11 @@ export const DEFAULT = {
       // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
       // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
       reliefRule: 'ratio',
-      // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): on a NEW board the bricks sit
-      // on the terrain where they are laid (their joints included), hiding the features below them; a saved board without the
-      // key keeps them riding on what is below (main/app-init.js MIGRATIONS 'brick-cover-legacy' writes false)
-      cover: true,
+      // COVER (core/stamp/pass-fields.js coverOf; the card's "Over features below"): true = the bricks sit on the terrain where
+      // they are laid (their joints included), hiding the features below them. Fred 2026-12-28: a NEW board's bricks start on
+      // ADD -- a wall shows the drawing raised on its bricks, as before (Vector / Lattice / Pixel / Mesh stay on Cover); a saved
+      // board without the key reads Add too (only === true is Cover)
+      cover: false,
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
