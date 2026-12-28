@@ -2316,9 +2316,14 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
  *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
  *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
  *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
- *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn.
+ *  Bricks audit bug 4 (owner 2026-12-28; the rule, from the layer block's own words "this layer only": a layer's setting
+ *  changes only its own layer): the Height is the FEATURE's, so a layer's size moves it only while no OTHER layer has bricks
+ *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
+ *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
 function heightFollowsSize(from, sizeIn) {
   if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
   setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
