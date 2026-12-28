@@ -1,0 +1,33 @@
+{
+  "facts": {
+    "rectangle": {
+      "pattern": "concentric",
+      "preset": "plain_soldier_1",
+      "wall": 568,
+      "frame": 132,
+      "W": 9
+    },
+    "T16": {
+      "pattern": "concentric",
+      "preset": "plain_soldier_1",
+      "wall": 288,
+      "frame": 119,
+      "W": 9
+    },
+    "T1": {
+      "pattern": "concentric",
+      "preset": "plain_soldier_1",
+      "wall": 468,
+      "frame": 142,
+      "W": 9
+    },
+    "T6": {
+      "pattern": "concentric",
+      "preset": "plain_soldier_1",
+      "wall": 414,
+      "frame": 132,
+      "W": 9
+    }
+  },
+  "errors": []
+}
