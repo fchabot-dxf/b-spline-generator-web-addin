@@ -81,7 +81,8 @@ describe('reworked filters: id, label, dropdown place, declared tweaks', () => {
   it('keep their id, label and place in the dropdown', () => {
     const ids = NoiseList.map((m) => m.id);
     expect(ids.slice(ids.indexOf('stone'), ids.indexOf('stone') + 3)).toEqual(['stone', 'faceted', 'sandstone']);
-    expect(ids.slice(ids.indexOf('glacier'))).toEqual(['glacier', 'mars', 'moon', 'venus', 'mycelium', 'dunes']);
+    // (+ the filters that came with Filter Terrain after them: Mountain Ridges, Reptile Scales)
+    expect(ids.slice(ids.indexOf('glacier'))).toEqual(['glacier', 'mars', 'moon', 'venus', 'mycelium', 'dunes', 'ridges', 'scales']);
     for (const id of IDS) {
       expect(NoiseList.find((m) => m.id === id).label, id).toBe(META[id][0]);
       expect(NoiseMetadata[id], id).toEqual({ cMultiplier: META[id][1], nominalRange: META[id][2] });

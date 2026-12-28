@@ -550,7 +550,12 @@ export function marsPlainsDetail(noiseFine, noiseWarp, fp, X, Y, amount, wrinkle
 
 const _uf = {}; // unfoldedUV's out
 
-export const fn = (su, sv, aspect, params, noiseRefs) => {
+/**
+ * The surface; `land` false = its LANDSCAPE level (Filter Terrain 0, core/noise/filter-terrain.js): the old crater clusters,
+ * the fresh big crater and the plain's undulation are left out, the plain at 0.5 with its own detail, the chaos patches,
+ * the fissures and the small craters. `land` true = the filter, every expression as before (fn: the heights to the bit).
+ */
+function surface(su, sv, aspect, params, noiseRefs, land) {
   const { scale, warpIntensity } = params;
   const { noiseFine, noiseWarp } = noiseRefs;
   const t = params.tweaks ?? {};
@@ -578,13 +583,13 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const Y = (gv + noiseWarp.fbm(gu * 1.1 + 5.2, gv * 1.1 + 9.4, 2) * wamp) * k;
 
   // ── 2. old craters first: their floors stay smooth (the chaos stops at the scarp) ──
-  const old = marsOldCraters(noiseFine, fp, X, Y, 4.2, craterAmount);
+  const old = marsOldCraters(noiseFine, fp, X, Y, 4.2, land ? craterAmount : 0); // (0: no crater, D far, no floor)
   const open = 1 - old.floor;
 
   // ── 1. plains: gentle undulation + dust, and the plain's own detail (Plains Detail): soft wrinkle ridges, flow fronts,
   //    low mounds and crater chains, on the open ground only (a crater floor stays smooth) ──
   const undN = noiseWarp.fbm(X * 1.4 + 31.1, Y * 1.4 + 17.3, 2);
-  let und = undN * (0.02 + 0.07 * plainRoughness);
+  let und = land ? undN * (0.02 + 0.07 * plainRoughness) : 0;
   if (plainsDetail > 0 && open > 0) {
     und += open * (marsPlainsDetail(noiseFine, noiseWarp, fp, X, Y, plainsDetail, wrinkleRidges, undN)
       + plainsDetail * (0.025 * marsMounds(fp, X, Y, 7.5, plainsDetail) + 0.045 * marsCraterChains(fp, X, Y, 2.6, plainsDetail)));
@@ -625,7 +630,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   }
 
   // ── 5. the fresh big crater: younger, it replaces the ground inside its rim ──
-  if (freshCraters > 0) {
+  if (land && freshCraters > 0) {
     const fresh = marsFreshCraters(noiseFine, fp, X, Y, 1.5, freshCraters);
     h = h * (1 - fresh.cover) + fresh.h;
   }
@@ -634,4 +639,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   if (smallCraters > 0 || plainsDetail > 0) h += marsSmallCraters(noiseFine, fp, X, Y, 10.0, smallCraters, plainsDetail);
 
   return 0.5 + h;
-};
+}
+export const fn = (su, sv, aspect, params, noiseRefs) => surface(su, sv, aspect, params, noiseRefs, true);
+/** Filter Terrain's `detail` (core/noise/filter-terrain.js FILTER_TERRAINS.mars): the surface with its landscape level. */
+export const detail = (su, sv, aspect, params, noiseRefs) => surface(su, sv, aspect, params, noiseRefs, false);

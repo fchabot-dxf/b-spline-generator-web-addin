@@ -25,15 +25,15 @@
  * The amount is the filter's own: P.filterTweaks[id].filterTerrain (absent = the declared default, so a saved board
  * builds as it did). Its sidebar row is drawn from filterTerrainRow(id) by core/noise/tweaks-ui.js.
  *
- * WHY A TABLE HERE and not an export of each filter module: Mars and Dunes are being re-tuned on another branch (their
- * files replaced whole), so their declarations must not live in those files. NOTE for that merge: `detail` below is the
- * filter's own fn with one term level -- when a filter's fn is rewritten, its `detail` here must be rewritten with it
- * (tests/filter-terrain.test.js pins each one at Filter Terrain 0.5 and fails until it is).
+ * THE TABLE lives here; a `detail` is declared here (Eroded Hills, Moon: a copy of the filter's fn with one term level) or
+ * exported by the filter's own module (Mountain Ridges; Wind Dunes and Mars Surface v2 since the filters rework merged:
+ * their fn and detail are one body with a `land` flag, so a re-tune moves both). When a filter's fn is rewritten, its
+ * `detail` must be rewritten with it (tests/filter-terrain.test.js pins each one at Filter Terrain 0.5).
  */
 import { foldSpecOf } from '../fold.js';
 import { craterModel } from './crater-model.js';
-import { craterField } from './craterField.js';
-import { _duneCrossSection } from './dunes.js';
+import * as dunes from './dunes.js';
+import * as mars from './mars.js';
 import * as ridges from './ridges.js';
 import * as scales from './scales.js';
 
@@ -97,66 +97,16 @@ const moonDetail = (su, sv, aspect, params, noiseRefs) => {
   return val;
 };
 
-// ── EMBEDDED: Wind Dunes. At the default scale one dune spans most of the board: the dune profile IS the landscape.
-//    detail = the cross-ripples (still strongest toward the hidden crests) and the sand grain on a level 0.25 ground.
-//    dunes.js's fn without its `dunes` term ───────────────────────────────────────────────────────────────────────────
-const dunesDetail = (su, sv, aspect, params, noiseRefs) => {
-  const { scale, warpIntensity } = params;
-  const { noiseFine, noiseWarp } = noiseRefs;
-  const t = params.tweaks ?? {};
-  const crestSharpness = t.crestSharpness ?? 1.8, windCurve = t.windCurve ?? 0.6, rippleStrength = t.rippleStrength ?? 0.04;
-  const ang = noiseWarp.fbm(su * 0.4, sv * 0.4, 2) * Math.PI * windCurve;
-  const ca = Math.cos(ang), sa = Math.sin(ang);
-  const wx = noiseWarp.fbm(su * 1.2, sv * 1.2, 3) * (warpIntensity * 1.5);
-  const wy = noiseWarp.fbm(su * 1.2 + 5, sv * 1.2 + 9, 3) * (warpIntensity * 1.5);
-  const u = ((su + wx) * ca - (sv + wy) * sa) * scale * 1.6;
-  const v = ((su + wx) * sa + (sv + wy) * ca) * scale * 0.30;
-  const phase = u + noiseFine.fbm(u * 0.3, v * 0.3, 3) * 1.6;
-  const sharpened = _duneCrossSection(phase / (Math.PI * 2), crestSharpness);
-  const ripples = Math.pow(Math.abs(Math.sin(v * scale * 24.0 + noiseFine.noise2(u, v) * 1.2)), 2.0) * rippleStrength * sharpened;
-  const grain = (noiseFine.fbm(u * 8.0, v * 8.0, 3) + 1) * 0.5 * 0.04;
-  return 0.25 + ripples + grain;
-};
-
-// ── EMBEDDED: Mars Surface. Landscape = the continental relief with its mesa terraces; detail = the dry channels (still
-//    carved where the hidden highlands are), the craters, wind streaks, rust ridges and dust, on ground level at the
-//    relief's mid value. mars.js's fn with `relief` level in the result ───────────────────────────────────────────────
-const MARS_TERRACE_LEVELS = 5; // mars.js
-const marsDetail = (su, sv, aspect, params, noiseRefs) => {
-  const { scale, warpIntensity } = params;
-  const { noiseFine, noiseWarp } = noiseRefs;
-  const t = params.tweaks ?? {};
-  const reliefHeight = t.reliefHeight ?? 0.55, riverDepth = t.riverDepth ?? 0.45, craterScale = t.craterScale ?? 0.18, ridgeAmount = t.ridgeAmount ?? 0.06;
-  const cf = scale * 0.42;
-  const wx = noiseWarp.fbm(su * 0.8, sv * 0.8, 2) * (warpIntensity * 1.0);
-  const wy = noiseWarp.fbm(su * 0.8 + 5, sv * 0.8 + 9, 2) * (warpIntensity * 1.0);
-  const reliefRaw = (noiseFine.fbm(su * cf * aspect + wx, sv * cf + wy, 5, 2.0, 0.5) + 1) * 0.5;
-  const mesaMask = smooth01((reliefRaw - 0.50) / 0.20);
-  const terracedRaw = Math.round(reliefRaw * MARS_TERRACE_LEVELS) / MARS_TERRACE_LEVELS;
-  const relief = Math.pow(reliefRaw * (1 - mesaMask) + terracedRaw * mesaMask, 1.3) * reliefHeight * 1.7;
-  const vf = scale * 2.2;
-  const vwx = noiseWarp.fbm(su * 1.6, sv * 1.6, 3) * (warpIntensity * 1.6);
-  const vwy = noiseWarp.fbm(su * 1.6 + 3, sv * 1.6 + 7, 3) * (warpIntensity * 1.6);
-  const drainA = noiseFine.fractalRidge2((su + vwx) * vf * aspect, (sv + vwy) * vf, 5);
-  const drainB = noiseFine.fractalRidge2((su + vwx) * vf * 1.7 * aspect + 4.4, (sv + vwy) * vf * 1.7 + 6.6, 4);
-  const drainage = Math.max(drainA, drainB * 0.7);
-  const valleys = -Math.pow(Math.max(0, drainage), 2.0) * riverDepth * 1.6 * Math.max(0, (relief - 0.08) / 0.45);
-  const craters = craterField(noiseFine, su, sv, aspect, scale, { craterDensity: 0.22, craterDepth: (craterScale / 0.18) * 0.8, rimHeight: 0.35, saltOffset: 5000 });
-  const windAngle = 0.4;
-  const wsx = su * Math.cos(windAngle) + sv * Math.sin(windAngle), wsy = -su * Math.sin(windAngle) + sv * Math.cos(windAngle);
-  const streaks = noiseFine.fbm(wsx * scale * 3.0, wsy * scale * 45.0, 2) * 0.012;
-  const rust = noiseFine.fractalRidge2(su * scale * 1.4 * aspect + wx * 0.5, sv * scale * 1.4 + wy * 0.5, 4) * ridgeAmount;
-  const dust = ((noiseFine.fbm(su * scale * 16.0 * aspect, sv * scale * 16.0, 3, 2.0, 0.45) + 1) * 0.5 - 0.5) * 0.04;
-  const level = Math.pow(0.5, 1.3) * reliefHeight * 1.7; // the relief at its mid value
-  return level + valleys + craters + streaks + rust + dust;
-};
+// ── EMBEDDED: Wind Dunes (v2) and Mars Surface (v2) declare their `detail` in their own modules (core/noise/dunes.js /
+//    mars.js: the filter's fn with its landscape left out -- the big dunes and flats; the old crater clusters, the fresh
+//    crater and the plain's undulation), one body each, so a re-tune of the filter moves its detail with it ─────────────
 
 /** The declared terrains, by filter id (see the header). A filter with no row: GENERIC_TERRAIN. */
 export const FILTER_TERRAINS = Object.freeze({
   eroded: Object.freeze({ kind: 'own', default: 1, detail: erodedDetail }),
-  dunes:  Object.freeze({ kind: 'own', default: 1, detail: dunesDetail }),
+  dunes:  Object.freeze({ kind: 'own', default: 1, detail: dunes.detail }), // v2: the small dunes + ripples on level sand
   moon:   Object.freeze({ kind: 'own', default: 1, detail: moonDetail }),
-  mars:   Object.freeze({ kind: 'own', default: 1, detail: marsDetail }),
+  mars:   Object.freeze({ kind: 'own', default: 1, detail: mars.detail }), // v2: the plains' detail, chaos, fissures, small craters
   // Mountain Ridges: landscape = the massifs (the DEM's low-pass, the split its Mirror Detail uses); detail = the ridges
   // and channels on level ground (core/noise/ridges.js detail)
   ridges: Object.freeze({ kind: 'own', default: 1, detail: ridges.detail }),

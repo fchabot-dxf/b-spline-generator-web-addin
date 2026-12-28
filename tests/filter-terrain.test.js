@@ -13,7 +13,7 @@
  *   3. the mechanism: the slider changes the heights, its ends are exact, a declared `detail` really is the filter with
  *      its landscape gone, the generic field is the same whatever grid is built.
  *   4. EMBEDDED DETAIL PINS: each declared `detail` is the filter's own fn with one term level. When a filter's fn is
- *      rewritten (Mars / Dunes are being re-tuned on another branch), its `detail` in core/noise/filter-terrain.js must be
+ *      rewritten (Mars / Dunes v2: their detail is the filter's own body with `land` off, dunes.js / mars.js), its `detail` in core/noise/filter-terrain.js must be
  *      rewritten WITH it -- then re-pin HALF below (PRINT_FILTER_TERRAIN=1 prints the table).
  *   5. the sidebar: the Filter Terrain row is drawn from the declaration under Texture Strength; Shape Amount in TERRAIN SHAPE.
  */
@@ -51,17 +51,20 @@ const MAIN_541E5614 = {
   sculptural: ['03d2f756321c2110', 'd5252277ba594534', '4b53e909444a92c1'],
   artifact: ['9cc51bcef2cde860', '4eaedff33a1a81fa', '0fbedc426175521d'],
   stone: ['f890475a9f454161', 'a2273304da1e2cfe', '48a172d8ec4d7d3d'],
-  faceted: ['52650b23029aefd5', '99bf820e936cdfa7', '83e9f847aeb64f19'],
+  faceted: ['5df084eba74aaa7d', '9b62efb6899df1b0', '124434c756315b1c'], // v2 (the filters rework, as Mars / Dunes below)
   sandstone: ['53753f41bf714b6e', '657f2f7ce629fa50', 'f0259592dd4a072e'],
   eroded: ['fb3378741323773e', '7176cb72b7e6f48c', '692dca422b277345'],
   magma: ['ecced39260437641', '1830986ce2b86255', 'c07ebaee140a9e17'],
   reef: ['7b4c54f81748dddb', 'a5ddfd254519ed11', '83eb1a73d687d562'],
   glacier: ['5e08f9c223be12e7', 'd146ed09569a5b43', '19618a29a1fc8758'],
-  mars: ['9e6ab5ad57a0718b', 'd4f914f8911a3ff1', '80eb6a9061e3ce00'],
+  // Mars / Dunes (and Faceted / Mycelium above): REPLACED by the filters rework (v2, owner override 2026-12-26: no old-look
+  // pin) -- their heights here are origin/filters-rework afb2b6b0's own on these boards (measured there, the same after
+  // the merge; tests/noise-rework-pins.test.js pins v2 too)
+  mars: ['05ce082d4446cf35', '1df26f987891002d', '83c9ba37a47f271e'],
   moon: ['616a24fc2d4ec0fd', '4198d942c2ca6565', '7e9b4e9bc3230831'],
   venus: ['a057b22d514ef0d9', 'e28ff76512900f9e', 'e9aa13d2decfce1c'],
-  mycelium: ['e3c44b954888348a', 'ed6ee166ac75ecd9', '36246599e3c976bf'],
-  dunes: ['c9e457ee712416ca', '8f497fdbf6a2725f', 'c018dd8f3af0c994'],
+  mycelium: ['d00d29f3d528e8e7', '1c3294d2a5671c9d', '3fbaac9345ecafc6'], // v2 (the filters rework)
+  dunes: ['92a2b3ca2bb54f8e', 'f58dc54977afb8e0', '2460928bcdd5ad38'],
 };
 // the filters that came with Filter Terrain or after it: their DEFAULT heights were never anything else
 const NEW_FILTERS = ['ridges', 'scales'];
@@ -211,7 +214,7 @@ describe('Shape Amount (P.shapeAmount): how much of the panel\'s hills', () => {
 
 // each declared `detail` at Filter Terrain 0.5 on the DEFAULT board (see the header, point 4)
 const HALF = {
-  eroded: '378c0e585ac8cd47', dunes: '4b1b51b4730bed10', moon: '7c4bb0ca4efc3556', mars: '52c16a4d4649498c', ridges: '2d7d2ddd16f9df75',
+  eroded: '378c0e585ac8cd47', dunes: '21886b8330b91d51', moon: '7c4bb0ca4efc3556', mars: '2dd03a95a7f2fa1a', ridges: '2d7d2ddd16f9df75', // dunes / mars: v2's detail (re-pinned 2026-12-28)
 };
 describe('embedded detail pins (re-pin when a filter\'s fn and its detail are rewritten together)', () => {
   it('Filter Terrain 0.5 on the DEFAULT board', () => {

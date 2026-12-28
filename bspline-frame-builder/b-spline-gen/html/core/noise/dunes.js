@@ -146,7 +146,16 @@ function duneLayer(noise, a, c, fa, fc, off, round, wide, forks, f2 = 1.15, cros
 
 const _uf = {}; // unfoldedUV's out
 
-export const fn = (su, sv, aspect, params, noiseRefs) => {
+/** Filter Terrain 0's level ground (core/noise/filter-terrain.js): the level that keeps the board's mean height when the
+ *  slider moves -- MEASURED 2026-12-28 at the default tweaks, seeds 42 / 1 / 7 x aspects 7:9 / 4:6 / 12:9 (70 x 90
+ *  samples): mean(fn) - mean(detail at 0) ran 0.13 .. 0.20, mean 0.16. */
+export const DUNES_LEVEL = 0.16;
+/**
+ * The sand sea; `land` false = its LANDSCAPE level (Filter Terrain 0): the big dunes and the interdune flats are left out
+ * -- the ground at DUNES_LEVEL, the small dunes and ripples laid on it as on open floor (no big crest to keep off). `land`
+ * true = the filter, every expression as before (fn: the heights to the bit).
+ */
+function sandSea(su, sv, aspect, params, noiseRefs, land) {
   const { scale, warpIntensity } = params;
   const { noiseFine, noiseWarp, noiseCoarse } = noiseRefs;
   const t = params.tweaks ?? {};
@@ -206,9 +215,9 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   // 6. interdune flats: the big dunes sink onto a floor where the slow noise is low (range rescaled: 1 still leaves dunes)
   const fl = nC * 0.5 + 0.5; // mostly 0.2 .. 0.8
   const fe = flats * 0.45;
-  const sink = fe * 0.9 * (1 - sstep(0.22 + fe * 0.25, 0.47 + fe * 0.4, fl));
-  const big = Math.max(0, mega - sink);
-  let h = big * 0.62;
+  const sink = land ? fe * 0.9 * (1 - sstep(0.22 + fe * 0.25, 0.47 + fe * 0.4, fl)) : 0;
+  const big = land ? Math.max(0, mega - sink) : 0;
+  let h = land ? big * 0.62 : DUNES_LEVEL;
 
   // a medium patch noise shared by the small dunes and the ripples
   const pw = (small > 0 || ripple > 0) ? noiseWarp.noise2(Fd.X * 1.3 + 3.1, Fd.Y * 1.3 + 8.8) : 0;
@@ -259,4 +268,7 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
     h += tri * ripple * 0.085 * (1 - 0.5 * big - 0.3 * lin * sstep(0, 0.4, big)) * rpatch * (1 - sstep(8, 11, dens));
   }
   return h;
-};
+}
+export const fn = (su, sv, aspect, params, noiseRefs) => sandSea(su, sv, aspect, params, noiseRefs, true);
+/** Filter Terrain's `detail` (core/noise/filter-terrain.js FILTER_TERRAINS.dunes): the sand sea with its landscape level. */
+export const detail = (su, sv, aspect, params, noiseRefs) => sandSea(su, sv, aspect, params, noiseRefs, false);
