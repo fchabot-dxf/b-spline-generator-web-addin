@@ -50,7 +50,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -274,10 +274,23 @@ const _pageWired = new Set();
 /** The editor's canvas mode (editor/editor.js setMode, on the real svgEditor): a stand-in editor without one (a test's, a
  *  page that never built the editor's methods) keeps its mode -- a region pick from a row still shows the region's panels. */
 function setEditorMode(editor, mode) { if (editor && typeof editor.setMode === 'function') editor.setMode(mode); }
-function onPageEvent(key, type, fn) {
+function onPageEvent(key, type, fn, opts) {
   if (_pageWired.has(key) || typeof document === 'undefined') return;
   _pageWired.add(key);
-  document.addEventListener(type, fn);
+  document.addEventListener(type, fn, opts);
+}
+
+/** Bricks audit 2 (2026-12-28): a tap on the choice a segmented row (.relief-toggle) already lights -- Wall sits "Smooth"
+ *  on a Smooth board -- ran its whole rebuild (~3 s behind the card) for nothing. Read before the button's own handler
+ *  (capture): the settings as they were. commitBrickSetting, the one place every Brick choice applies its value, then
+ *  re-lays / re-masks nothing when the pick left the settings exactly as they were. Display only: no value is touched. */
+let _samePick = null; // JSON of P.brickSettings when a tap landed on a lit choice, for that tap's dispatch only
+const _settingsJson = () => JSON.stringify(P.brickSettings || {});
+function _noteSamePick(e) {
+  const b = e.target && e.target.closest ? e.target.closest('.relief-toggle-btn') : null;
+  if (!b || b.disabled || !b.classList.contains('active') || !b.closest('.relief-toggle')) return;
+  _samePick = _settingsJson();
+  setTimeout(() => { _samePick = null; }, 0); // this tap's handlers (and their microtasks) only
 }
 
 function notifyChange() { saveLastSession(); _scheduleStrokeRestyle(); }
@@ -321,6 +334,7 @@ function syncSetPicker() {
     btn.classList.toggle('active', id === current);
     btn.style.display = offered.includes(id) ? '' : 'none'; // item 61: the Frame lists every band-capable set
   }
+  if (_frameBandsMet() !== _frameBandsApplied) syncControlRequiresSoon(); // bricks audit 2: White rocks' grey follows the row's Frame
   syncQuickSettings();
   syncLargeStonesRow();
   syncRusticRows();
@@ -1261,13 +1275,21 @@ function renderBrushStripesRow(container) {
     btn.className = 'relief-toggle-btn';
     btn.id = `brickBrushStripes_${n}`;
     btn.title = n === 1 ? 'One course of bricks along the stroke' : `${n} parallel courses of bricks along the stroke, a joint between them`;
-    const span = document.createElement('span');
-    span.textContent = String(n);
-    btn.appendChild(span);
+    btn.setAttribute('aria-label', `${n} ${n === 1 ? 'stripe' : 'stripes'}`);
+    btn.innerHTML = brushStripesIconSvg(n);
     btn.addEventListener('click', () => setBrushStripes(n));
     container.appendChild(btn);
   }
+  // bricks audit 2 (2026-12-28): the four chips ran the Brick stroke's bar off an 820 px screen -- one picker chip (THE
+  // picker, main/icon-select.js) showing the picked count's pictogram, its grid the four choices (ids + handlers kept)
+  mountIconGrid(container, { label: 'Stripes', ids: { chip: 'brickBrushStripesChip' } });
   syncBrushStripes();
+}
+/** A Stripes choice's pictogram: n courses side by side (the stroke runs left to right), its count under them. */
+export function brushStripesIconSvg(n) {
+  const gap = 1.5, h = (11 - gap * (n - 1)) / n;
+  const bars = Array.from({ length: n }, (_, i) => `<rect x="1.5" y="${(1 + i * (h + gap)).toFixed(2)}" width="21" height="${h.toFixed(2)}" rx="0.8" fill="currentColor"/>`).join('');
+  return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${bars}<text x="12" y="22.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${n}</text></svg>`;
 }
 /** Brick polish item 7's rule: an inert control says why ON its row -- Stripes set the courses of a Striped, one-band pattern. */
 export const STRIPES_INERT_NOTE = 'Striped, one-band patterns only';
@@ -1353,7 +1375,7 @@ function syncToolSections() {
     if (el) el.style.display = on ? '' : 'none';
   }
   const hint = document.getElementById('brickToolHint');
-  if (hint) hint.style.display = active ? '' : 'none';
+  if (hint) hint.style.display = active && !_hintOnBar(active.id) ? '' : 'none'; // (a tool whose bar row shows it: there)
   // Brick-tab v2: the armed tool's own sections (and the shared rows moved into them); General's always
   applyBrickTabSections(_activeTool || BRICK_GENERAL_TAB.id);
   syncBrickDrawerTree(activeBrickTab()); // phase 4: the armed element's branch opens (an accordion)
@@ -1752,6 +1774,7 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
   // A 3D-only / next-stroke commit that changed nothing (the active chip tapped again, a typed value committed twice) is no
   // step (setWallAreaWidth's rule); a re-lay is always one (its drawing may change with the same settings).
+  if (phase === 'onRelease' && _samePick !== null && _samePick === _settingsJson()) return; // the lit choice again: nothing to do
   const lays = (BRICK_COMMIT[commit] || BRICK_COMMIT.generate) === AUTO_COMMIT;
   if (phase === 'onRelease' && (lays || !boardMatchesNewestStep())) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
@@ -1823,6 +1846,10 @@ function fanFacts(editor) {
  *  4x CPU): its control requirements are synced once per animation frame, from the record as it is then -- the same
  *  end state as a sync per move. */
 let _requiresQueued = false;
+/** bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame. The value
+ *  the controls last showed (met until a sync says otherwise: every control starts live) */
+const _frameBandsMet = () => _setKind() !== 'frame' || frameBandsOf(P.brickSettings).length > 0;
+let _frameBandsApplied = true;
 function syncControlRequiresSoon() {
   if (_requiresQueued) return;
   _requiresQueued = true;
@@ -1836,7 +1863,9 @@ function syncControlRequires() {
   _requiresPending = false; // this sync covers a deferred one (a lay's own sync, after it: the staged flush is then a no-op)
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
-  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
+  // bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame
+  const frameBands = _frameBandsApplied = _frameBandsMet();
+  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands, ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
   for (const rule of BRICK_CONTROL_REQUIRES) {
@@ -2388,6 +2417,22 @@ function syncToolButtons() {
   syncGenerateVisibility();
   syncToolBar(); // the context bar follows the armed tool
 }
+/** Bricks audit 2 (2026-12-28): a tool with no settings shows its how-to on its bar row (EDITOR_TOOL_BAR.brick's
+ *  { widget: BRICK_BAR_TOOL_HINT }) -- the Grout cut's sat at the panel's top, under the drawer on a phone ("side stay." only).
+ *  The panel's copy hides while the bar shows it (one place). */
+export const BRICK_BAR_TOOL_HINT = 'toolHint';
+const _toolOfBarKey = (key) => BRICK_TOOLS.find((t) => t.id === String(key || '').split('.')[0]) || null;
+const _hintOnBar = (toolId) => ((EDITOR_TOOL_BAR.brick || {})[toolId] || []).some((it) => it.widget === BRICK_BAR_TOOL_HINT);
+function buildBrickBarItem(item) {
+  if (item.widget !== BRICK_BAR_TOOL_HINT) return null;
+  const n = document.createElement('span');
+  n.className = 'tool-bar-item tool-bar-note';
+  n.setAttribute('role', 'note');
+  return n;
+}
+function syncBrickBarItem(node, item, key) {
+  if (item.widget === BRICK_BAR_TOOL_HINT) node.textContent = (_toolOfBarKey(key) || {}).hint || '';
+}
 /** The context bar's key on the Brick tab (main/editor-tool-bar.js EDITOR_TOOL_BAR.brick): the armed tool, or
  *  `tool.subTool` where that sub-tool declares its own row (the Wall's Area, a Heights pick...). Null: no tool. */
 export function brickToolBarKey() {
@@ -2857,7 +2902,7 @@ function renderBrushPresetList(container) {
     });
     container.appendChild(btn);
   }
-  mountIconGrid(container, { label: 'Brush preset' }); // Fred: one chip + its name, tap opens the grid
+  mountIconGrid(container, { label: 'Brush preset', ids: { chip: 'brickBrushPresetChip' } }); // Fred: one chip + its name, tap opens the grid
 }
 
 function syncBrushPresetButtons() {
@@ -4301,7 +4346,7 @@ export function initBrickPanel() {
   renderStripeBrickStyles(document.getElementById('stripeBrickStyles'));
   document.getElementById('stripeThree')?.addEventListener('change', () => { syncStripeBrickStyles(); });
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
-  registerToolBarTab('brick', { tool: brickToolBarKey }); // the context bar's Brick rows follow the armed tool / sub-tool
+  registerToolBarTab('brick', { tool: brickToolBarKey, build: buildBrickBarItem, sync: syncBrickBarItem }); // the context bar's Brick rows follow the armed tool / sub-tool
   bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
   // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
   bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
@@ -4357,6 +4402,7 @@ export function initBrickPanel() {
   }
   onPageEvent('editorCommit', 'editorCommit', () => { _relayIfBrushChanged(); syncControlRequires(); syncStartHint(); syncWallAreaHint(); });
   onPageEvent('controlRequires', 'bricksGenerated', () => syncControlRequires()); // audit v2 N5: bricks now laid
+  onPageEvent('samePick', 'click', _noteSamePick, true); // bricks audit 2: a lit choice tapped again re-lays nothing
   onPageEvent('controlRequiresFrame', 'frameRecordChanged', () => syncControlRequiresSoon()); // item 74b: a new outline, new corner facts
   // Fred 2026-10-14 ("suggest, don't hide"): a new template re-ORDERS the preset list (its family's first) -- it never
   // changes the board's own preset (it used to rewrite frameBandPreset to the family default, on load too)

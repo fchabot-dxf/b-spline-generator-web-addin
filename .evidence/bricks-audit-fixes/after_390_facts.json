@@ -1,0 +1,97 @@
+{
+ "bar": {
+  "bar": [
+   8,
+   321
+  ],
+  "rowWidth": 550,
+  "barWidth": 313,
+  "fits": false,
+  "scrollsSideways": true,
+  "presetChip": {
+   "text": "1-wide (Stretcher)",
+   "w": 102,
+   "textW": 102
+  },
+  "stripes": 1,
+  "grid": [
+   329,
+   382
+  ]
+ },
+ "groutcut": [
+  {
+   "el": "tool-bar-item tool-bar-note",
+   "text": "Drag across bricks to cut a grout joint ",
+   "shown": true,
+   "onScreen": true,
+   "uncovered": true
+  },
+  {
+   "el": "brickToolHint",
+   "text": "Drag across bricks to cut a grout joint ",
+   "shown": false,
+   "onScreen": true,
+   "uncovered": false
+  }
+ ],
+ "arch": [
+  {
+   "id": "brickSet_1",
+   "text": "Red brick",
+   "active": true,
+   "disabled": false,
+   "title": ""
+  },
+  {
+   "id": "brickSet_3",
+   "text": "White rocks",
+   "active": false,
+   "disabled": true,
+   "title": "These stones lay the frame's bands -- this frame preset has none (the Arch's rings are brick courses)"
+  },
+  {
+   "id": "brickSet_4",
+   "text": "Grey brick",
+   "active": false,
+   "disabled": false,
+   "title": ""
+  },
+  {
+   "id": "brickSet_5",
+   "text": "Grey stone",
+   "active": false,
+   "disabled": false,
+   "title": ""
+  }
+ ],
+ "sits": [
+  {
+   "id": "brickBtnTopFlat",
+   "text": "Flat tiles",
+   "lines": 1,
+   "font": "11px",
+   "w": 107
+  },
+  {
+   "id": "brickBtnTopSmooth",
+   "text": "Smooth",
+   "lines": 1,
+   "font": "11px",
+   "w": 108
+  },
+  {
+   "id": "brickBtnTopOrganic",
+   "text": "Follow terrain",
+   "lines": 1,
+   "font": "11px",
+   "w": 108
+  }
+ ],
+ "same": {
+  "lit": "brickBtnTopSmooth",
+  "rebuilds": 0,
+  "loadingCardFrames": 0,
+  "waitedMs": 4598
+ }
+}

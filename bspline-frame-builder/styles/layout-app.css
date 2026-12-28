@@ -249,6 +249,11 @@ aside {
     font-size: 11px;
 }
 
+/* bricks audit 2 (2026-12-28): the Wall sits row (Flat tiles | Smooth | Follow terrain) in a 1400 px window's ~178 px sidebar:
+   three equal thirds wrapped "Follow terrain" onto two lines -- each choice at least its words' width, on one line, the font
+   kept; equal thirds again wherever the row has the room (a touch screen's 28 px minimum is below every word here) */
+#brickTopModeToggle > .relief-toggle-btn { flex: 1 1 0; min-width: max-content !important; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+
 .relief-toggle-btn + .relief-toggle-btn {
     border-left: 1px solid #bcbcbc;
 }

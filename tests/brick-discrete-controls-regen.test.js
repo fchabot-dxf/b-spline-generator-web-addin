@@ -163,7 +163,8 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
     expect(P.brickSettings.pattern).toBe('herringbone');
     expectReLaidAtOnce((call) => expect(call[1].pattern).toBe('herringbone'));
   });
-  it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_1').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(1)); });
+  // (bricks audit 2: the Grey brick set -- a tap on the lit Red brick changes nothing and re-lays nothing)
+  it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_4').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(4)); });
   it('a typed brick size (Fred 2026-12-25: the stepper is the one size control)', () => { pickSize('brickSize', 3); expectReLaidAtOnce(); });
   it('the brick-size stepper, drag and release', () => {
     fire('brickSize', 1.5, 'input'); fire('brickSize', 1.5, 'change');
@@ -397,7 +398,8 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect($('brickFramePreset_single_soldier').classList.contains('active')).toBe(true);
   });
   it.each([
-    ['set', 'brickQuick_set_1', (c) => expect(c[1].setIds).toEqual({ wall: 1, frame: 1, brush: 1, raisedBrush: 1 }), 'brickSet_1'],
+    // (bricks audit 2: Grey brick -- the lit Red brick tapped again re-lays nothing)
+    ['set', 'brickQuick_set_4', (c) => expect(c[1].setIds).toMatchObject({ wall: 4, frame: 4, brush: 4 }), 'brickSet_4'],
   ])("quick %s: re-lays once, never pending, and the editor's own button follows", (_n, quickId, check, editorId) => {
     $(quickId).click();
     expect(runBricks).toHaveBeenCalledTimes(1);

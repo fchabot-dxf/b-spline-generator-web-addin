@@ -50,7 +50,7 @@ export const CONTROL_HELP = Object.freeze({
   brickLevel_wall: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickLevel_frame: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickAccentLevel: 'Added to the accent bricks\' tops, over the Height: + raises them, - sinks them (3D only).',
-  brickRaisedLevel: 'Added to the picked bricks\' tops, over the Height: + proud of the other bricks, - sunk (3D only).',
+  brickRaisedLevel: 'Added to the stroke\'s brick tops, over the Height: + proud of the other bricks, - sunk, 0 = a plain stroke (3D only).',
   brickFrameOffsetDistance: 'How far in from the frame\'s outer edge the first band starts, seen from above (0 = at the edge).',
   // ── Vector stamp (the selected layer's settings: the Draw tab, an open Vector / Lattice card) ──
   stampHeight: 'Added onto the surface under the shape, point by point (it follows the terrain): Raised up, Carved down.',
