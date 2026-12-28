@@ -16,7 +16,7 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { ARCH_SPECS, CORNER_FAN_RULES, rungRows, layArch } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { FRAME_PRESETS, FRAME_PICKER, framePickOf, brickSetById, scaledSet, RELIEF_LEVELS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, FRAME_PICKER, framePickOf, brickSetById, scaledSet, RELIEF_LEVELS, BAND_MOTIFS, TOP_PROFILES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { brickRoleOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/colour-roles.js';
 import { signedArea, polygonIntersection, pointInPolygon, dedupePolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 import { polygonsOverlap, buildRibbonPrimitives, frameArchOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -25,7 +25,7 @@ import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
 const RED = brickSetById(1);
-const TYPES = ['arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped'];
+const TYPES = ['arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead'];
 const rectPoly = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 const tplPrims = (id, W, H) => buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: id }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
 const centroid = (poly) => ({ x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length });
@@ -99,7 +99,7 @@ describe('the declaration', () => {
   });
   it('the tiles follow Arch head in the picker', () => {
     const ids = FRAME_PICKER.map((e) => e.id);
-    expect(ids.slice(ids.indexOf('arch_head'), ids.indexOf('arch_head') + 5)).toEqual(['arch_head', ...TYPES]);
+    expect(ids.slice(ids.indexOf('arch_head'), ids.indexOf('arch_head') + 1 + TYPES.length)).toEqual(['arch_head', ...TYPES]);
   });
   it('a rung without declared rows is the hood + rings it always laid (C and the Keystone arch read the same bands)', () => {
     const L = 1.3, H = 0.4;
@@ -267,12 +267,42 @@ describe('H Stepped voussoirs', () => {
   });
 });
 
+describe('Bead arch', () => {
+  it('declared: every rung is a bead course (one stretcher row of the bullnose motif, BAND_MOTIFS.bullnose) outside the rings', () => {
+    expect(BAND_MOTIFS.bullnose.top).toBe('bullnose');
+    expect(TOP_PROFILES.bullnose.section).toBe('round');
+    for (const rung of ARCH_SPECS.arch_bead.ladder) {
+      const [bead, ...rest] = rung.rows;
+      expect([bead.pattern, bead.role, bead.motif]).toEqual(['stretcher', 'bead', 'bullnose']);
+      expect(rest.length).toBeGreaterThan(0);
+      for (const r of rest) expect([r.pattern, r.role, r.motif]).toEqual(['soldier', 'ring', undefined]);
+    }
+    expect(framePickOf('arch_bead').entry.label).toBe('Bead arch');
+  });
+  it.each(BOARDS)('%d x %d: a bullnose course runs the whole extrados, outside the rings -- every piece raised with a half-round top along the course', (W, H) => {
+    const res = lay('arch_bead', W, H), edge = res.interiorOutline;
+    const bead = res.archBricks.filter((b) => b.part === 'bead'), ring = res.archBricks.filter((b) => b.part === 'ring');
+    expect(bead.length).toBeGreaterThan(6);
+    for (const b of bead) {
+      expect(b.relief, b.id).toBe('raised');
+      expect(b.top && b.top.profile, b.id).toBe('bullnose');
+      expect(b.top.axis.a, b.id).toBeGreaterThan(0.03);
+      expect(b.top.axis.b, b.id).toBeCloseTo(b.top.axis.a, 6); // the round centred on the course
+    }
+    // on both sides of the keystone, and nearer the frame than any ring piece
+    const kx = centroid(res.archBricks.find((b) => b.part === 'keystone').polygon).x;
+    expect(bead.filter((b) => centroid(b.polygon).x < kx).length).toBeGreaterThanOrEqual(3);
+    expect(bead.filter((b) => centroid(b.polygon).x > kx).length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...bead.map((b) => distTo(centroid(b.polygon), edge)))).toBeLessThan(Math.min(...ring.map((b) => distTo(centroid(b.polygon), edge))));
+  });
+});
+
 describe('scaled sizes: each type ladders down instead of failing where C lays', () => {
   it.each([0.75, 1.25])('template_2 4x6 and 9x12 at %d in', (size) => {
     for (const [W, H] of BOARDS) {
       const c = lay('arch_head', W, H, size);
       if (c.archFit) continue;
-      for (const id of ['arch_alt', 'arch_gauged', 'arch_banded']) expect(lay(id, W, H, size).archFit, `${id} ${W}x${H}`).toBeUndefined();
+      for (const id of ['arch_alt', 'arch_gauged', 'arch_banded', 'arch_bead']) expect(lay(id, W, H, size).archFit, `${id} ${W}x${H}`).toBeUndefined();
     }
     expect(scaledSet(RED, size / 0.75).brickLengthIn).toBeGreaterThan(0);
   });

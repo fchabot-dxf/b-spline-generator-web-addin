@@ -95,6 +95,12 @@ export const ARCH_SPECS = Object.freeze({
     voussoirs: Object.freeze({ style: 'longShort', stepFrac: 0.35, longRelief: 'raised' }),
     ladder: rungs([0.9, 0.75, 0.6].map((d) => [['soldier', d, 0, 'ring']])),
   }),
+  // Bead arch (Fred 2026-12-28, "A bead?" -> "all of them actually"): C with its hood a BEAD -- one stretcher course of the
+  // bullnose motif (library.js BAND_MOTIFS.bullnose: raised, a half-round top along the course) round the extrados,
+  // the rowlock rings inside it; shrinks as C does (rings 2, 1), the bead kept on every rung
+  arch_bead: headVariant({
+    ladder: rungs([[0.6, 0.5, 2], [0.6, 0.5, 1], [0.5, 0.4, 1]].map(([b, r, n]) => [['stretcher', 0, b, 'bead', 'bullnose'], ...Array.from({ length: n }, () => ['soldier', r, 0, 'ring'])])),
+  }),
 });
 
 /** Pure: a declared C variant -- arch_head's fields (springer quoin, keystone, side course, stone set) and the overrides. */
