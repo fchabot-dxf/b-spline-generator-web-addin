@@ -399,8 +399,8 @@ async function runBrickLayers() {
     const before = await side();
     const tS = r0.name ? await realTap(r0.name) : 'no name'; await sleep(600);
     const a = await side(), ra = a.rows.find((x) => x.key === r0.key) || {};
-    // the list does not move: every row's top up to the tapped one the same (Fred 2026-12-26, STACK_VIEWS.sidebar
-    // rowTapFolds false: only the chevron folds in the sidebar; a row tap only selects)
+    // the list does not move: every row's top up to the tapped one the same (STACK_VIEWS rowTapOpens, Fred 2026-12-28: a
+    // row tap selects and opens a folded feature below its own head, never folds; only the chevron folds)
     const upTo = Math.max(0, before.keys.indexOf(r0.key));
     const shift = Math.max(0, ...before.tops.slice(0, upTo + 1).map((t, i) => Math.abs((a.tops[i] ?? t) - t)));
     const picked = tS === 'ok' && ra.selected && a.card === r0.key && !a.cardInList && shift === 0;
@@ -561,9 +561,9 @@ async function runVectorInnerLayers() {
   const u2 = q0 && q0.fold ? await realTap(q0.fold) : 'no chevron'; await sleep(600);
   const q2 = await side();
   const sideOk = !!q0 && u1 === 'ok' && u2 === 'ok' && q1.open === !q0.open && q2.open === q0.open && [q0, q1, q2].every((q) => q.inner === (q.open ? 2 : 0));
-  // the editor's fold starts where the re-pick above left it: a tap on the selected, open row folds it since 2026-12-25 (Fred
-  // "Clicking a feature or layer should expand, not only clicking the chevron"; main/layer-stack.js rowTapFolds) -- so, as
-  // for the sidebar, each chevron tap flips it from wherever it starts and the inner rows shown follow
+  // the editor's fold starts where the re-pick above left it (a row tap opens a folded feature and never folds one: Fred
+  // 2026-12-28, main/layer-stack.js rowTapOpens) -- so, as for the sidebar, each chevron tap flips it from wherever it starts
+  // and the inner rows shown follow
   const edOk = e1.subsOpen === !e0.subsOpen && e2.subsOpen === e0.subsOpen && [e0, e1, e2].every((s) => shown(s) === (s.subsOpen ? 2 : 0));
   checkRow('layers', names[1],
     t1 === 'ok' && t2 === 'ok' && edOk && sideOk,
