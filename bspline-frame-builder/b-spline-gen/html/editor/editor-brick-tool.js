@@ -60,7 +60,7 @@ import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -858,7 +858,7 @@ export function elementGroutProfile(settings, kind) {
 export function elementEdgeRadius(settings, kind) {
   const v = settings && settings.edgeByElement && settings.edgeByElement[JOINT_ELEMENT[kind] || kind];
   if (Number.isFinite(v)) return v;
-  const set = setForId(elementSetId(settings || {}, kind));
+  const set = shapedSet(setForId(elementSetId(settings || {}, kind)), setShapesOf(settings)); // the board's shape version
   return (set && set.heightProfile && set.heightProfile.edgeRadiusIn) ?? 0;
 }
 /** The settings an element is laid with: the shared ones, with that element's own set, size and joint. */

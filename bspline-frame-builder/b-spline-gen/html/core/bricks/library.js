@@ -839,6 +839,28 @@ export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 
  *  recess below the terrain -- today's maths exactly. */
 export const HEIGHT_MODELS = Object.freeze(['legacy', 'stand']);
 export const heightModelOf = (settings) => (settings && settings.heightModel === 'stand' ? 'stand' : 'legacy');
+/** The sets' SHAPES, by version (owner 2026-12-28: "Grey and white yes diff", picked C off
+ *  .evidence/brick-set-shapes/sheet_pairs_wear0.png): heightProfile values over a set's own declared ones, per set id
+ *  (core/bricks/height-profile.js reads them). brickSettings.setShapes names the version a board carves with: a NEW board 2
+ *  (core/state.js DEFAULT), a saved one 1 = every set as declared (main/app-init.js MIGRATIONS 'set-shapes-v1').
+ *    2: White rocks (3) round river rocks -- a round dome (crownRound), no ridges, crown 0.35, soft 0.08 in shoulder;
+ *       Grey stone (5) a level split slab -- crown 0.08 risen within a 0.04 in rim, crisp 0.02 in shoulder, each stone
+ *       leaning its own seeded way (tiltIn 0.05 in). */
+export const SET_SHAPES = Object.freeze({
+  1: Object.freeze({}),
+  2: Object.freeze({
+    3: Object.freeze({ crown: 0.35, edgeRadiusIn: 0.08, crownRound: true }),
+    5: Object.freeze({ crown: 0.08, edgeRadiusIn: 0.02, crownReachIn: 0.04, tiltIn: 0.05 }),
+  }),
+});
+/** The shape version a board's settings carve with: absent (a saved board, before its migration) = 1. */
+export const setShapesOf = (settings) => (settings && SET_SHAPES[settings.setShapes] ? settings.setShapes : 1);
+/** `set` in the shape version `version` (the one resolver: the height mask, the shoulder a board starts from). The set
+ *  itself when that version declares nothing for it. */
+export function shapedSet(set, version) {
+  const over = set && (SET_SHAPES[version] || {})[set.id];
+  return over ? { ...set, heightProfile: { ...(set.heightProfile || {}), ...over } } : set;
+}
 /** 'Wall sits' (owner 2026-12-27, replaces Top Follow / Flat and the card's Smooth ground): what the bricks stand on, one
  *  choice -- `id` is the value brickSettings.brickTopMode stores (absent = 'organic', a saved board's Follow terrain).
  *  `smoothIn`: the surface under the bricks is the terrain smoothed with this Gaussian sigma (inches) -- 0.5 in: about one

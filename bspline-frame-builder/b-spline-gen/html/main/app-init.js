@@ -943,6 +943,14 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.heightModel = 'legacy'; },
   },
   {
+    id: 'set-shapes-v1',
+    // Owner 2026-12-28 (core/bricks/library.js SET_SHAPES): a NEW board carves White rocks round and Grey stone as a leaning
+    // slab (setShapes 2); a board saved before has none and keeps every set as declared (tests/brick-set-shapes.test.js pins
+    // saved White rocks / Grey stone boards, legacy and stand).
+    when: (p) => p.brickSettings && p.brickSettings.setShapes == null,
+    apply: (p) => { p.brickSettings.setShapes = 1; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)
