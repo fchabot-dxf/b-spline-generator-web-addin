@@ -280,7 +280,9 @@ function renderSetRow(container) {
     const label = document.createElement('span');
     label.textContent = _setLabel(id);
     btn.appendChild(label);
-    btn.addEventListener('click', () => selectSet(id));
+    // the loading card first (the Bricks regroup 2026-12-28: each layer's Brick type is the only set pick now -- matrix blind
+    // measured 93 ms frozen before the card at phone CPU x4, as the retired quick Set row's own stage did)
+    btn.addEventListener('click', () => withLoadingStageShownFirst('bricks', () => selectSet(id)));
     container.appendChild(btn);
   }
 }
@@ -1725,7 +1727,7 @@ export function renderColourRow() {
     swatch.style.cssText = `width:34px; min-width:34px; height:24px; padding:0; background:${pal[role]};`;
     swatch.title = `${ROLE_LABELS[role]} colour ${pal[role]}`;
     swatch.setAttribute('aria-label', swatch.title);
-    swatch.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => setElementColour(kind, role, hex)); });
+    swatch.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => withLoadingStageShownFirst('heightMask', () => setElementColour(kind, role, hex))); }); // paint only: the re-mask's card first (matrix blind 105 ms)
     swatch.setAttribute(BRICK_SETTING_ATTR, `colourByElement.${kind}.${role}`); // Easy's "N changed" (BRICK_SETTING_OF)
     row.append(label, swatch);
     if (own[role]) {
@@ -4294,8 +4296,10 @@ export function initBrickPanel() {
   groutBox?.addEventListener('change', (e) => setElementGrout(_jointKind(), e.target.value, 'onRelease'));
   // F35 item 55: the grout paint -- the app's colour mosaic, None, and the Edge (paint inset)
   const swatch = document.getElementById('brickGroutColorSwatch');
-  swatch?.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => setGroutPaint({ color: hex })); });
-  document.getElementById('brickGroutColorNone')?.addEventListener('click', () => setGroutPaint({ color: null }));
+  // paint only: the re-mask's loading card first (the Bricks regroup 2026-12-28: the layer's grout colour is the only one now --
+  // matrix blind measured 124 ms frozen before the card at phone CPU x4, as the retired quick row's 'heightMask' stage did)
+  swatch?.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: hex }))); });
+  document.getElementById('brickGroutColorNone')?.addEventListener('click', () => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: null })));
   document.getElementById('brickGroutEdge')?.addEventListener('change', (e) => setGroutPaint({ paintInsetIn: e.target.value }));
   syncGroutPaintRow();
   document.getElementById('brickLook_colour')?.addEventListener('click', () => setLookMode('colour'));
