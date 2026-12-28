@@ -89,3 +89,24 @@ describe("'+ Brick': the region layers are made behind the 'bricks' card", () =>
     expect(seen).toEqual(['bricks']);
   });
 });
+
+// bricks-speed 2026-12-28 (PROFILED, phone CPU x4, the Bricks card's Height typed: its 'input' tick ran the requires sync and
+// the stack's rebuild in the tap, 51-72 ms before the release's 'bricks' card): a drag tick runs neither; the release does
+describe('a drag tick defers the requires sync and the stack summary to its release', () => {
+  it('no layerStackStale on the tick; one on the release', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      commitBrickSetting('surface', 'onDrag');
+      expect(stale).toBe(0);
+      commitBrickSetting('surface', 'onRelease');
+      await Promise.resolve(); await Promise.resolve();
+      expect(stale).toBe(1);
+    } finally { document.removeEventListener('layerStackStale', onStale); }
+  });
+});

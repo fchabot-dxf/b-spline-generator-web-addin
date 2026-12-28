@@ -1768,6 +1768,11 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
   if (ownStage) return;
+  // bricks-speed 2026-12-28 (phone CPU x4, PROFILED: a typed Height's 'input' tick ran the requires sync -- the frame's corner
+  // facts, a contour-band pass -- and the stack's rebuild before the release's card, 51-72 ms blind): a drag / typing tick
+  // only marks them; its release (a slider's 'change', a box's change or typing settle) runs them, behind its stage when
+  // it has one. A press before then flushes the requires first (flushControlRequires), as with a staged lay.
+  if (phase === 'onDrag') { _requiresPending = true; _stackStalePending = true; return; }
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
