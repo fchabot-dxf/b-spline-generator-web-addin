@@ -1,0 +1,250 @@
+/**
+ * Fred 2026-12-28 (arch types round 2: "build alternating and banded arches plus a bead arch, all of them actually"): the
+ * variants of C Arch head -- the same jambs, plain-quoin springers, keystone and side course; only the rows over the head
+ * change. Each is an ARCH_SPECS entry whose ladder rungs DECLARE their rows (arch-surround.js rungRows), a FRAME_PRESETS id
+ * and its own picker tile:
+ *   E arch_alt      hood + one full-depth ring, its voussoirs stone and brick in turn from the keystone (spec.voussoirs)
+ *   F arch_gauged   one deep ring of thin voussoirs (tileFactor 0.6), raised; a slim keystone; the fan rule declared OFF
+ *                   (Fred 2026-12-28: its re-cut wedges "are ugly") -- every board lays the voussoirs as cut
+ *   G arch_banded   rowlock ring + raised header course + rowlock ring, the keystone through all three
+ *   H arch_stepped  long (raised) and short voussoirs in turn, a flush step block over each short one
+ * Real app shapes: the frame contour of template_2 (the bottle) at 4x6 and 9x12, laid by generateBricks as the app lays it.
+ */
+import { describe, it, expect, vi } from 'vitest';
+import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
+import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
+import { ARCH_SPECS, FAN_MERGE, rungRows, layArch } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
+import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
+import { FRAME_PRESETS, FRAME_PICKER, framePickOf, brickSetById, scaledSet, RELIEF_LEVELS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { brickRoleOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/colour-roles.js';
+import { signedArea, polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
+import { polygonsOverlap, buildRibbonPrimitives, frameArchOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+
+const RED = brickSetById(1);
+const TYPES = ['arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped'];
+const rectPoly = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+const tplPrims = (id, W, H) => buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: id }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
+const centroid = (poly) => ({ x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length });
+const area = (poly) => Math.abs(signedArea(poly));
+const lay = (preset, W, H, size = 1) => generateBricks({ boardOutline: rectPoly(0, 0, W, H), set: RED, scale: size / 0.75, seed: 3,
+  frame: { primitives: tplPrims('template_2', W, H), bands: [...FRAME_PRESETS[preset]] }, arch: { spec: FRAME_PRESETS[preset].arch } });
+/** distance from p to the closed polyline Q */
+const distTo = (p, Q) => {
+  let best = Infinity;
+  for (let i = 0; i < Q.length; i++) {
+    const a = Q[i], b = Q[(i + 1) % Q.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    best = Math.min(best, Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y));
+  }
+  return best;
+};
+/** the arclength along closed polyline Q of the point nearest p */
+const paramOn = (p, Q) => {
+  let best = Infinity, s = 0, acc = 0;
+  for (let i = 0; i < Q.length; i++) {
+    const a = Q[i], b = Q[(i + 1) % Q.length], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1e-12;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (l * l)));
+    const d = Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+    if (d < best) { best = d; s = acc + t * l; }
+    acc += l;
+  }
+  return { s, per: acc };
+};
+/** a head run's pieces of `parts` in order out from the keystone (the run's own id prefix), by the arclength of their
+ *  centres along the arch's outer edge (the frame's inner edge) from the keystone's */
+const runFromKeystone = (res, run, parts) => {
+  const edge = res.archRegion[0].outer, k = paramOn(centroid(res.archBricks.find((b) => b.part === 'keystone').polygon), edge);
+  // a cut short voussoir (H) is placed by its whole footprint: the short piece and its step block(s)
+  const whole = (b) => (b.id.endsWith('~s') ? res.archBricks.filter((o) => o.id.startsWith(b.id.slice(0, -2) + '~')).flatMap((o) => o.polygon) : b.polygon);
+  return res.archBricks.filter((b) => b.id.startsWith(`arch-${run}-`) && parts.includes(b.part))
+    .map((b) => { const { s, per } = paramOn(centroid(whole(b)), edge), d = Math.abs(s - k.s); return { b, d: Math.min(d, per - d) }; })
+    .sort((u, v) => u.d - v.d).map((x) => x.b);
+};
+const BOARDS = [[4, 6], [9, 12]];
+/** neighbours: two pieces facing each other across a joint */
+const segD = (v, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((v.x - a.x) * dx + (v.y - a.y) * dy) / l2)); return Math.hypot(a.x + dx * t - v.x, a.y + dy * t - v.y); };
+const faces = (p, q, J) => {
+  // a shared JOINT along the run: the vertices of p near q's outline span more than six joints -- not two pieces of the
+  // two legs touching across a mitre's diagonal (MEASURED 9x12 H: a cut short's 0.19 in chamfer on the diagonal faces the
+  // other leg's short; a mitre puts both legs' pieces on it, their turns cannot match both ways)
+  const nv = p.filter((v) => q.some((a, i) => segD(v, a, q[(i + 1) % q.length]) < 1.5 * J));
+  return nv.some((u) => nv.some((v) => Math.hypot(u.x - v.x, u.y - v.y) > 6 * J));
+};
+/** every pair of neighbouring pieces of one row (of `parts`) in run `run` */
+const neighbourPairs = (res, run, parts, J) => {
+  const ps = res.archBricks.filter((b) => b.id.startsWith(`arch-${run}-`) && parts.includes(b.part)), out = [];
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+    if (ps[i].bandIndex === ps[j].bandIndex && (faces(ps[i].polygon, ps[j].polygon, J) || faces(ps[j].polygon, ps[i].polygon, J))) out.push([ps[i], ps[j]]);
+  }
+  return out;
+};
+const J1 = scaledSet(RED, 1 / 0.75).grout.widthIn;
+
+describe('the declaration', () => {
+  it.each(TYPES)('%s: a C variant (springer quoin, keystone set, side course as Arch head), no band of its own, best at 1 in, its own tile', (id) => {
+    const spec = ARCH_SPECS[id], C = ARCH_SPECS.arch_head;
+    for (const k of ['springerQuoin', 'stoneSetId', 'head', 'keystoneRelief']) expect(spec[k], k).toEqual(C[k]);
+    expect(spec.ladder.every((r) => Array.isArray(r.rows) && r.rows.length > 0)).toBe(true);
+    expect([...FRAME_PRESETS[id]]).toEqual([]);
+    expect([FRAME_PRESETS[id].arch, FRAME_PRESETS[id].bestSize]).toEqual([id, 1]);
+    expect(frameArchOf({ frameBandPreset: id })).toBe(id);
+    const { entry, legacy } = framePickOf(id);
+    expect(legacy).toBe(false);
+    expect(entry.axes).toEqual([]); // a tile: one look, no option row
+    expect(entry.options.map((o) => o.preset)).toEqual([id]);
+  });
+  it('the tiles follow Arch head in the picker', () => {
+    const ids = FRAME_PICKER.map((e) => e.id);
+    expect(ids.slice(ids.indexOf('arch_head'), ids.indexOf('arch_head') + 5)).toEqual(['arch_head', ...TYPES]);
+  });
+  it('a rung without declared rows is the hood + rings it always laid (C and the Keystone arch read the same bands)', () => {
+    const L = 1.3, H = 0.4;
+    expect(rungRows(ARCH_SPECS.arch_head, { hood: true, rings: 2 }, L, H)).toEqual({
+      bands: [{ pattern: 'stretcher', widthIn: 0.2, narrowedTo: 0.2, motif: 'raised' }, { pattern: 'soldier', widthIn: 0.65, narrowedTo: 0.65 }, { pattern: 'soldier', widthIn: 0.65, narrowedTo: 0.65 }],
+      roles: ['hood', 'ring', 'ring'] });
+    expect(rungRows(ARCH_SPECS.arch_banded, ARCH_SPECS.arch_banded.ladder[0], L, H).roles).toEqual(['ring', 'band', 'ring']);
+  });
+  it('no arch lays the fan rule (F declares it OFF: Fred 2026-12-28, "These are ugly"); its sizes stay declared in FAN_MERGE', () => {
+    expect(ARCH_SPECS.arch_gauged.fanMerge).toBe(false);
+    expect(FAN_MERGE).toEqual({ tipIn: 0.0625, pointIn: 0.002, apexIn: 0.125, minDeg: 15, maxTipDeg: 30, minTipDeg: 1 });
+    for (const id of Object.keys(ARCH_SPECS)) expect(ARCH_SPECS[id].fanMerge, id).toBeFalsy();
+  });
+});
+
+describe.each(TYPES)('%s on template_2', (id) => {
+  it.each(BOARDS)('%d x %d at 1 in: lays (keystone, two springers, the head, the side course), 0 overlaps, the wall clear of it', (W, H) => {
+    const res = lay(id, W, H);
+    expect(res.archFit).toBeUndefined();
+    const parts = (p) => res.archBricks.filter((b) => b.part === p);
+    expect([parts('keystone').length, parts('springer').length]).toEqual([1, 2]);
+    expect(parts('side').length).toBeGreaterThan(4);
+    expect(res.archBricks.length - parts('side').length - 3).toBeGreaterThan(10);
+    const a = res.archBricks;
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(polygonsOverlap(a[i].polygon, a[j].polygon), `${a[i].id} / ${a[j].id}`).toBe(false);
+    for (const w of res.bricks) for (const b of a) expect(polygonsOverlap(w.polygon, b.polygon)).toBe(false);
+    expect(res.bricks.length).toBeGreaterThan(10);
+  });
+});
+
+describe('E Alternating voussoirs', () => {
+  it.each(BOARDS)('%d x %d: out from the keystone the ring is brick, stone, brick, stone... on both runs; the stones Grey ashlar, raised, stone-coloured', (W, H) => {
+    const res = lay('arch_alt', W, H), v = ARCH_SPECS.arch_alt.voussoirs;
+    for (const run of [1, 2]) {
+      const ring = runFromKeystone(res, run, ['ring', 'voussoirStone']);
+      expect(ring.length).toBeGreaterThan(5);
+      expect(ring[0].part).toBe('ring'); // brick beside the stone keystone, then stone...
+      const pairs = neighbourPairs(res, run, ['ring', 'voussoirStone'], J1);
+      expect(pairs.length).toBeGreaterThanOrEqual(ring.length - 2);
+      for (const [a, b] of pairs) expect(a.part === b.part, `${a.id} / ${b.id} both ${a.part}`).toBe(false);
+    }
+    for (const b of res.archBricks.filter((p) => p.part === 'voussoirStone')) {
+      expect(b.setId).toBe(v.setId);
+      expect(b.relief).toBe('raised');
+      expect(b.heightOffset).toBeGreaterThan(RELIEF_LEVELS.raised / 2);
+      expect(brickRoleOf(b, 'frame')).toBe('stone');
+    }
+    for (const b of res.archBricks.filter((p) => p.part === 'ring')) expect(b.setId).toBeUndefined();
+  });
+});
+
+describe('F Gauged arch', () => {
+  it.each(BOARDS)('%d x %d: thin voussoirs (pitch 0.6 x the soldier ring\'s), the whole ring raised, the slim keystone', (W, H) => {
+    const res = lay('arch_gauged', W, H), C = lay('arch_head', W, H);
+    const ring = res.archBricks.filter((b) => b.part === 'ring');
+    expect(ring.every((b) => b.relief === 'raised')).toBe(true);
+    const key = res.archBricks.find((b) => b.part === 'keystone'), keyC = C.archBricks.find((b) => b.part === 'keystone');
+    const width = (q) => Math.max(...q.map((p) => p.x)) - Math.min(...q.map((p) => p.x));
+    expect(width(key.polygon)).toBeLessThan(width(keyC.polygon) * 0.8);
+    // more voussoirs per inch of run than a plain soldier ring of the same rows
+    const perRow = (r) => r.archBricks.filter((b) => b.part === 'ring').length / new Set(r.archBricks.filter((b) => b.part === 'ring').map((b) => b.bandIndex)).size;
+    expect(perRow(res)).toBeGreaterThan(perRow(C) * 1.3);
+  });
+  it('9x12 at 1 in (voussoirs ending on the rounded inner corner): the rule, even opted in, leaves it byte for byte as laid (Fred: "OFF")', () => {
+    const prims = tplPrims('template_2', 9, 12), o = { set: RED, scale: 1 / 0.75, seed: 3 };
+    const on = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: true }, prims, [], o), off = layArch('arch_gauged', prims, [], o);
+    expect(on.pieces.some((b) => b.id.includes('~fan'))).toBe(false);
+    expect(JSON.stringify(on)).toBe(JSON.stringify(off));
+  });
+  it('4x6 at 1 in: F lays every sliver as cut; a spec opting in re-cuts each fan run to one point into 4 EQUAL wedges a side, no overlap', () => {
+    const prims = tplPrims('template_2', 4, 6), o = { set: RED, scale: 1 / 0.75, seed: 3 };
+    const on = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: true }, prims, [], o), off = layArch('arch_gauged', prims, [], o);
+    expect(off.pieces.some((b) => b.id.includes('~fan'))).toBe(false);
+    const fans = on.pieces.filter((b) => b.id.includes('~fan'));
+    for (const run of ['arch-1-', 'arch-2-']) {
+      const w = fans.filter((b) => b.id.startsWith(run));
+      expect(w).toHaveLength(4);
+      // equal: the same area each (a fan's wedges share its apex and its outer edge's curve)
+      const areas = w.map((b) => area(b.polygon)), mean = areas.reduce((a, v) => a + v, 0) / areas.length;
+      for (const v of areas) expect(Math.abs(v - mean) / mean).toBeLessThan(0.25);
+    }
+    expect(off.pieces.length - on.pieces.length).toBe(2); // 5 slivers -> 4 wedges, each side
+    const a = on.pieces;
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(polygonsOverlap(a[i].polygon, a[j].polygon), `${a[i].id} / ${a[j].id}`).toBe(false);
+    for (const b of fans) { expect(b.relief).toBe('raised'); expect(b.part).toBe('ring'); }
+  });
+});
+
+describe('G Banded double ring', () => {
+  it.each(BOARDS)('%d x %d: a raised header course runs between the two rings, the whole way round the head', (W, H) => {
+    const res = lay('arch_banded', W, H);
+    expect(res.archStep).toBeLessThan(3); // a rung with the course
+    const outer = res.archRegion ? res.archRegion[0].outer : null;
+    const edge = outer || res.interiorOutline;
+    const band = res.archBricks.filter((b) => b.part === 'band'), ring = res.archBricks.filter((b) => b.part === 'ring');
+    expect(band.length).toBeGreaterThan(6);
+    for (const b of band) { expect(b.relief).toBe('raised'); expect(b.heightOffset).toBeGreaterThan(RELIEF_LEVELS.raised / 2); }
+    // three rows by depth: the ring pieces either side of the course, the course pieces between them
+    const rows = [...new Set([...band, ...ring].map((b) => b.bandIndex))].sort((a, z) => a - z);
+    expect(rows).toHaveLength(3);
+    expect(new Set(band.map((b) => b.bandIndex))).toEqual(new Set([rows[1]]));
+    const depth = (b) => distTo(centroid(b.polygon), edge);
+    const mean = (xs) => xs.reduce((a, v) => a + v, 0) / xs.length;
+    const [d0, d1, d2] = rows.map((r) => mean([...band, ...ring].filter((b) => b.bandIndex === r).map(depth)));
+    expect(d0).toBeLessThan(d1);
+    expect(d1).toBeLessThan(d2);
+    // both runs carry the course
+    expect(band.some((b) => b.id.startsWith('arch-1-')) && band.some((b) => b.id.startsWith('arch-2-'))).toBe(true);
+  });
+});
+
+describe('H Stepped voussoirs', () => {
+  it.each(BOARDS)('%d x %d: long (raised) and short voussoirs in turn out from the keystone, a flush step block outside each cut short one', (W, H) => {
+    const res = lay('arch_stepped', W, H), edge = res.interiorOutline;
+    const steps = res.archBricks.filter((b) => b.part === 'step');
+    expect(steps.length).toBeGreaterThan(6);
+    for (const run of [1, 2]) {
+      const ring = runFromKeystone(res, run, ['voussoirLong', 'voussoirShort']);
+      expect(ring.length).toBeGreaterThan(5);
+      expect(ring[0].part).toBe('voussoirShort'); // short beside the keystone, then long...
+      const pairs = neighbourPairs(res, run, ['voussoirLong', 'voussoirShort'], J1);
+      expect(pairs.length).toBeGreaterThanOrEqual(ring.length / 2);
+      for (const [a, b] of pairs) expect(a.part === b.part, `${a.id} / ${b.id} both ${a.part}`).toBe(false);
+    }
+    for (const b of res.archBricks.filter((p) => p.part === 'voussoirLong')) expect(b.relief).toBe('raised');
+    const shorts = res.archBricks.filter((p) => p.part === 'voussoirShort');
+    for (const st of steps) {
+      expect(st.relief).toBeUndefined(); // flush
+      const sh = shorts.find((p) => p.id === st.id.replace(/~t\d+$/, '~s'));
+      expect(sh, st.id).toBeTruthy();
+      // the step lies OUTSIDE its short voussoir (nearer the frame), a joint between them
+      expect(distTo(centroid(st.polygon), edge)).toBeLessThan(distTo(centroid(sh.polygon), edge));
+      expect(polygonsOverlap(st.polygon, sh.polygon)).toBe(false);
+      expect(area(polygonIntersection(st.polygon, sh.polygon))).toBeLessThan(1e-6);
+    }
+  });
+});
+
+describe('scaled sizes: each type ladders down instead of failing where C lays', () => {
+  it.each([0.75, 1.25])('template_2 4x6 and 9x12 at %d in', (size) => {
+    for (const [W, H] of BOARDS) {
+      const c = lay('arch_head', W, H, size);
+      if (c.archFit) continue;
+      for (const id of ['arch_alt', 'arch_gauged', 'arch_banded']) expect(lay(id, W, H, size).archFit, `${id} ${W}x${H}`).toBeUndefined();
+    }
+    expect(scaledSet(RED, size / 0.75).brickLengthIn).toBeGreaterThan(0);
+  });
+});

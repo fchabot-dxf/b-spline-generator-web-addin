@@ -123,7 +123,9 @@ describe('FRAME_PRESETS', () => {
       'tudor_frieze_quoin', 'corbelled_cornice_quoin',
       // Brick frame redo (Fred 2026-12-26): Plain = Bands 1/2/3 x Stretcher/Soldier/Header, and Quoin = Plain Soldier + corner stones
       'plain_stretcher_1', 'plain_stretcher_2', 'plain_stretcher_3', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3',
-      'plain_header_1', 'plain_header_2', 'plain_header_3', 'plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin'].sort());
+      'plain_header_1', 'plain_header_2', 'plain_header_3', 'plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin',
+      // Fred 2026-12-28 ("C Arch head", tests/bricks-arch-head.test.js): the arch over the head only, no band of its own
+      'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped'].sort());
     expect(FRAME_PRESETS.none).toEqual([]);
     expect([...FRAME_PRESETS.arch_keystone]).toEqual([]);
     for (const [name, bands] of Object.entries(FRAME_PRESETS)) {

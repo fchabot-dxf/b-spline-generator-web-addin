@@ -42,6 +42,9 @@ describe('the picker table', () => {
       ['dogtooth', 'Dogtooth', ''],
       ['bullnose', 'Bullnose', ''],
       ['arch', 'Arch', ''],
+      ['arch_head', 'Arch head', ''], // Fred 2026-12-28 ("C Arch head"; its own tile, one look: no Look row, as the Arch)
+      // Fred 2026-12-28 (arch types round 2): one tile each, no option row
+      ['arch_alt', 'Alternating arch', ''], ['arch_gauged', 'Gauged arch', ''], ['arch_banded', 'Banded arch', ''], ['arch_stepped', 'Stepped arch', ''],
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
       none: ['none'],
@@ -52,6 +55,8 @@ describe('the picker table', () => {
       chequer: ['chequer_band'],
       dogtooth: ['dogtooth_band'], bullnose: ['bullnose_band'], // brick-turned-units (Fred 2026-12-28)
       arch: ['arch_keystone'],
+      arch_head: ['arch_head'],
+      arch_alt: ['arch_alt'], arch_gauged: ['arch_gauged'], arch_banded: ['arch_banded'], arch_stepped: ['arch_stepped'],
     });
   });
   it('every id the picker could lay before (all 20 options) still resolves to its own tile and back to the same id', () => {
@@ -128,11 +133,11 @@ function setup(preset, over = {}) {
   selectBrickRegion('frame');
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
-const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'quoin', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch'];
+const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'quoin', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 13 tiles, the board’s own active, its options as segmented rows', () => {
+  it('lists the 18 tiles, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);

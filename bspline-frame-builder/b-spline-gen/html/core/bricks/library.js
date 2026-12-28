@@ -631,6 +631,15 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // 2026-10-11 (Fred, the mock's board 1; then "the large blocks should touch the edge of the frame directly"): no band of
   // its own -- the arch (withArch) is the frame, its hood and rings the outermost rows, its stones from the frame's edge
   arch_keystone: withBestSize(1, withArch('rowlock_keystone', [])),
+  // Fred 2026-12-28 ("C Arch head"): the same arch over the head only, one plain course down the jambs and along the sill,
+  // the rings ending on stone springers that stand on the jambs (arch-surround.js ARCH_SPECS arch_head); best at 1 in
+  arch_head: withBestSize(1, withArch('arch_head', [])),
+  // Fred 2026-12-28 (arch types round 2, "all of them"): C's variants -- only the rows over the head change (ARCH_SPECS
+  // arch_alt / arch_gauged / arch_banded / arch_stepped); best at 1 in, as C
+  arch_alt: withBestSize(1, withArch('arch_alt', [])),
+  arch_gauged: withBestSize(1, withArch('arch_gauged', [])),
+  arch_banded: withBestSize(1, withArch('arch_banded', [])),
+  arch_stepped: withBestSize(1, withArch('arch_stepped', [])),
   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
@@ -800,6 +809,9 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
  * option a pick of the entry lands on (an axis the current option shares, e.g. Bands, carries over). An id no option names
  * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
  */
+/** The round-2 arch types' picker tiles: [entry id, label, FRAME_PRESETS id]. */
+const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
+  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped']]);
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
 /** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
 const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
@@ -820,6 +832,12 @@ export const FRAME_PICKER = Object.freeze([
   ...[['dogtooth', 'Dogtooth', 'dogtooth_band'], ['bullnose', 'Bullnose', 'bullnose_band']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
   lookEntry('arch', 'Arch', 'arch_keystone'),
+  // Fred 2026-12-28 ("C Arch head"): the arch over the head only, one plain course down the sides; lays where the frame has
+  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow). Its
+  // own tile, one look (no Look row: the frame-looks-tiles rule, as the Arch)
+  lookEntry('arch_head', 'Arch head', 'arch_head'),
+  // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile (one look, no option row); they lay where C lays
+  ...ARCH_TYPE_TILES.map(([id, label, preset]) => lookEntry(id, label, preset)),
 ]);
 /** Fred 2026-12-28 (Uneven lengths on the Brick frame -- RUSTIC above, the Wall's running-bond rule): which bands and presets
  *  take it, declared ONCE (read by the engine, contour-bands.js, per band; by the app, editor-brick-tool.js _layInput and

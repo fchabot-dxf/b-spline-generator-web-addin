@@ -2296,6 +2296,9 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   { id: 'blocksSkipped', where: 'frame', text: (c) => blocksSkippedText(c.blocksSkipped), when: (c) => !!(c.blocksSkipped && c.blocksSkipped.length) },
   { id: 'archTooNarrow', where: 'frame', text: 'The arch does not fit inside this frame at this brick size: try a smaller brick size or a larger board.',
     when: (c) => c.archFit === 'archTooNarrow' },
+  // Fred 2026-12-28 (Arch head): an arch over the head only stands on straight jambs -- a frame with none says so, detection only
+  { id: 'archNoJambs', where: 'frame', text: 'Arch head needs straight vertical sides (jambs) for its springers to stand on: this frame has none. Try Arch.',
+    when: (c) => c.archFit === 'archNoJambs' },
 ]);
 // F35 item 35: the last lay's band-fit note (the Frame section greys out the bands it dropped)
 let _bandsReduced = null;
@@ -2783,10 +2786,12 @@ function _optionFit(id) {
   try { return frameOptionFitFor(now.editor, P.brickSettings, now.geom, id); } catch (_) { return null; }
 }
 export const FRAME_ARCH_UNFIT_NOTE = 'The arch does not fit inside this frame at this brick size (smaller bricks or a larger board).';
+export const FRAME_ARCH_NO_JAMBS_NOTE = 'Arch head needs straight vertical sides (jambs) for its springers to stand on: this frame has none.';
 /** The reason an option will not lay as declared here, or '' (it lays). */
 export function frameOptionReason(fit) {
   if (!fit) return '';
   if (fit.archFit === 'archTooNarrow') return FRAME_ARCH_UNFIT_NOTE;
+  if (fit.archFit === 'archNoJambs') return FRAME_ARCH_NO_JAMBS_NOTE;
   if (fit.kept < fit.requested) return `Lays ${fit.kept} of ${fit.requested} bands here: the board is too narrow for all of them at this brick size.`;
   return '';
 }
@@ -4084,6 +4089,11 @@ const FRAME_PRESET_LABELS = {
   soldier_string: 'Soldier string course',
   dentil_cornice: 'Dentil cornice',
   arch_keystone: 'Arch + keystone',
+  arch_head: 'Arch head',
+  arch_alt: 'Alternating arch',
+  arch_gauged: 'Gauged arch',
+  arch_banded: 'Banded arch',
+  arch_stepped: 'Stepped arch',
   greek_key_mosaic: 'Greek key mosaic',
   craftsman_apron: 'Craftsman apron',
   double_soldier: 'Double soldier',
