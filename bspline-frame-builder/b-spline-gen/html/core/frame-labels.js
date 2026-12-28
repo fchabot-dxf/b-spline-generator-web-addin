@@ -20,7 +20,8 @@ export const FRAME_LABELS = Object.freeze({
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
  *   crumble          General's amount (was "Remove bricks (fraction)")   (brickSoftenOutline / softenEdge retired 2026-12-28)
  *   liftIn           the Brick frame's own offset (was "Level (in)"; the Wall's retired 2026-12-28)   accentLift   was "Accent level (in)"
- *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)") and its parallel courses (Fred 2026-12-27)
+ *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)", then "Lift (in, ...)") and its parallel courses
+ *   unevenLengths    the Wall's / a stroke's varied brick lengths (was "Rustic")   pickAccentBricks   was "Pick bricks"
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
  *   surfaceFollow / surfaceTexture   a Vector / Lattice / Pixel layer's Organic <-> Flat and Texture sliders (Fred 2026-12-27)
@@ -41,9 +42,14 @@ export const UI_LABELS = Object.freeze({
   brickLift: 'Lift',
   brickSmoothGround: 'Smooth ground',
   crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
-  liftIn: 'Lift (in)',
+  liftIn: 'Frame lift (in)', // owner 2026-12-28 (naming): was 'Lift (in)' -- the Brick frame's own (the Wall's retired)
   accentLift: 'Accent lift (in)',
-  strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
+  strokeLift: 'Stroke lift (in)', // owner 2026-12-28 (naming): was 'Lift (in, proud of the other bricks · 0 = a plain stroke)'
+  strokeLiftHint: '0 = a plain stroke', // under Stroke lift
+  // owner 2026-12-28 (naming; was 'Rustic'): the Wall's and the stroke's brick LENGTHS varied within a course (0.6-1.4x at 1,
+  // the bond kept staggered) + a small up / down jitter (core/bricks/library.js RUSTIC) -- one action, one name
+  unevenLengths: 'Uneven lengths',
+  pickAccentBricks: 'Pick accent bricks', // owner 2026-12-28 (naming; was 'Pick bricks'): the Wall tool and an Accent row's button
   strokeStripes: 'Stripes',
   featureScope: 'Feature',
   // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices

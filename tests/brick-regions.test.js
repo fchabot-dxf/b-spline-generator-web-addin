@@ -115,7 +115,7 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
   });
   it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks', () => {
     const labels = (tool) => [...document.querySelectorAll(`[id^="brickSubTool_${tool}_"]`)].map((b) => b.textContent.trim());
-    expect(labels('wall')).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
+    expect(labels('wall')).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks']); // owner 2026-12-28 (naming)
     expect(labels('frame')).toEqual(['Select', 'Heights', 'Blocks']);
   });
   it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {

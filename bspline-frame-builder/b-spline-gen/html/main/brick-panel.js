@@ -1011,8 +1011,8 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
   click.type = 'button';
   click.className = 'cad-btn' + (a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _targetKey(_accentClickTarget) === key ? ' active' : '');
   click.id = `brickAccentClick_${key}`;
-  click.textContent = 'Pick bricks'; // brick polish item 9/10: a finger picks too ("Click" was a mouse word)
-  click.title = 'Pick bricks of this element on the canvas to raise / sink them';
+  click.textContent = UI_LABELS.pickAccentBricks; // brick polish item 9/10: a finger picks too; owner 2026-12-28: 'Pick accent bricks'
+  click.title = 'Pick accent bricks of this element on the canvas to raise / sink them';
   click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
@@ -3239,8 +3239,8 @@ export const BRICK_SUB_TOOLS = Object.freeze({
   blocks: { label: 'Blocks', mode: 'brickBlocks',
     title: 'Tap the frame\'s run where a block should go: it snaps to whole bricks, 1.1 in square, and clears what is under it. Tap a block to take it away.' },
   // brick regions (Fred 2026-12-25): the Custom accent's click mode is a Wall TOOL now (it was a button in the Accent section)
-  pick: { label: 'Pick bricks', mode: 'brickAccentClick',
-    title: 'Pick Wall bricks on the canvas to raise one, pick it again to lower it (the Accent becomes Custom).' },
+  pick: { label: UI_LABELS.pickAccentBricks, mode: 'brickAccentClick', // owner 2026-12-28 (naming): was 'Pick bricks'
+    title: 'Pick accent bricks: tap Wall bricks on the canvas to raise one, tap it again to lower it (the Accent becomes Custom).' },
   area: { label: 'Area', mode: 'brickWallArea',
     title: 'Paint an area: it fills with this wall -- once an area is painted, only painted areas get bricks. A stroke adds to the selected area; with none selected it starts a new one.' },
 });
