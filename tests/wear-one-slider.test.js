@@ -86,6 +86,31 @@ describe('the Wear slider writes both values', () => {
   });
 });
 
+describe('a Surface tap to Weathered puts the pair on the line (decision A, Fred 2026-12-28: ONE slider)', () => {
+  it('a new board (Clean, Wear 0.5, no depth), Surface Weathered tapped: Wear depth = 0.04 x 0.5, no Wear depth row', () => {
+    load(clone(DEFAULT.brickSettings));
+    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
+    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02 });
+    expect(shown('brickSurfaceWearRow')).toBe(true);
+    expect(shown('brickWearInRow')).toBe(false);
+  });
+  it('the board\'s own Wear is kept (0.8 -> 0.032); a load of the same pair writes nothing', () => {
+    load(standBoard({ surfaceStyle: 'clean', surfaceWear: 0.8, wearIn: 0 }));
+    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
+    expect([P.brickSettings.surfaceWear, P.brickSettings.wearIn]).toEqual([0.8, 0.032]);
+    const off = standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.8, wearIn: 0 });
+    load(off);
+    expect(JSON.stringify(P.brickSettings)).toBe(JSON.stringify(off));
+  });
+  it('Weathered tapped again on a saved board off the line changes nothing (its own pair, its row)', () => {
+    const off = standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.03 });
+    load(off);
+    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
+    expect(JSON.stringify(P.brickSettings)).toBe(JSON.stringify(off));
+    expect(shown('brickWearInRow')).toBe(true);
+  });
+});
+
 describe('Finish still sets the same values', () => {
   beforeEach(() => load(clone(DEFAULT.brickSettings)));
 

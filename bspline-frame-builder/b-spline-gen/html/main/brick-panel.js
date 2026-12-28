@@ -1211,7 +1211,17 @@ function syncSurfaceStyleToggle() {
 }
 
 export function setSurfaceStyle(styleId, commit = 'surface') {
+  const was = surfaceStyleById(P.brickSettings.surfaceStyle).id;
   _applySurfaceStyle(styleId);
+  // WEAR, ONE SLIDER (Fred 2026-12-28, decision A): the user picking a style with a Wear (Weathered) puts the pair on the line --
+  // its Wear depth follows its Wear (editor/brick-surface-styles.js wearInAtWear), so no stray Wear depth row. A user tap only:
+  // a load / undo never comes here; the lit style tapped again changes nothing (a saved board's own pair kept).
+  const style = surfaceStyleById(P.brickSettings.surfaceStyle);
+  if (style.wear && style.id !== was) {
+    const w = Number.isFinite(P.brickSettings.surfaceWear) ? P.brickSettings.surfaceWear : style.wear.default;
+    P.brickSettings.wearIn = wearInAtWear(w);
+    _wearDepthKept = false;
+  }
   syncSurfaceStyleToggle();
   commitBrickSetting(commit);
 }
