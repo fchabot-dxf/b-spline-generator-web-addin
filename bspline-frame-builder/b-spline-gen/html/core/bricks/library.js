@@ -748,6 +748,16 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   plain_header_3: withBestSize(0.5, [
     { widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'header' },
   ]),
+  // brick-turned-units (owner 2026-12-28, approved from the drawn mocks frame_E_v2 / frame_candidates D): two courses of turned
+  // units between stretcher borders, a plain quoin (QUOIN_TYPES.plain) in each corner square of the unit band; the borders
+  // mitre. The wall inside sits one step down with the borders (insideRelief), the arrises at Max Height (the ratio rule).
+  dogtooth_band: withBestSize(1, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+    { widthIn: 0.4, rows: 2, pattern: 'stretcher', motif: 'dogtooth', corner: 'plain' },
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher', insideRelief: 'recessed' },
+  ]),
+  // one course of bullnose bricks mitred at every corner like a picture-frame moulding, the wall one step below it
+  bullnose_band: withBestSize(1, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'bullnose', insideRelief: 'recessed' }]),
 }));
 
 /**
@@ -762,31 +772,29 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
 const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
   ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped']]);
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
+/** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
+const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
 export const FRAME_PICKER = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset: 'none' })]) }),
   Object.freeze({ id: 'plain', label: 'Plain', start: Object.freeze({ bands: 1, style: 'soldier' }),
     axes: Object.freeze([BANDS_AXIS, Object.freeze({ key: 'style', label: 'Style', values: Object.freeze(['stretcher', 'soldier', 'header']), labels: Object.freeze(['Stretcher', 'Soldier', 'Header']) })]),
     options: Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((bands) => Object.freeze({ bands, style, preset: `plain_${style}_${bands}` })))) }),
-  Object.freeze({ id: 'mixed', label: 'Mixed', start: Object.freeze({ look: 'apron' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['apron', 'twin', 'english']), labels: Object.freeze(['Apron', 'Twin soldier', 'English']) })]),
-    options: Object.freeze([Object.freeze({ look: 'apron', preset: 'craftsman_apron' }), Object.freeze({ look: 'twin', preset: 'double_soldier' }), Object.freeze({ look: 'english', preset: 'english_frame' })]) }),
+  // Fred 2026-12-28 ("put back these in the picker"): a LOOK is its own tile (axes [] like None), not a Look row under one entry
+  ...[['apron', 'Apron', 'craftsman_apron'], ['twin', 'Twin soldier', 'double_soldier'], ['english', 'English', 'english_frame']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
     options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
-  // the only entry that raises bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
-  Object.freeze({ id: 'raised', label: 'Raised', start: Object.freeze({ look: 'dentil' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['dentil', 'zigzag', 'diaper']), labels: Object.freeze(['Dentil', 'Zigzag', 'Diaper']) })]),
-    options: Object.freeze([Object.freeze({ look: 'dentil', preset: 'crenellated_battlement' }), Object.freeze({ look: 'zigzag', preset: 'zigzag_band' }), Object.freeze({ look: 'diaper', preset: 'diaper_lattice' })]) }),
+  // the only entries that raise bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
+  ...[['dentil', 'Dentil', 'crenellated_battlement'], ['zigzag', 'Zigzag', 'zigzag_band'], ['diaper', 'Diaper', 'diaper_lattice']].map(([id, label, preset]) => lookEntry(id, label, preset)),
+  // brick-turned-units (owner 2026-12-28): the turned-brick and bullnose looks (TOP_PROFILES), each its own tile
+  ...[['dogtooth', 'Dogtooth', 'dogtooth_band'], ['bullnose', 'Bullnose', 'bullnose_band']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
-  Object.freeze({ id: 'arch', label: 'Arch', start: Object.freeze({ look: 'keystone' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['keystone']), labels: Object.freeze(['Keystone']) })]),
-    options: Object.freeze([Object.freeze({ look: 'keystone', preset: 'arch_keystone' })]) }),
+  lookEntry('arch', 'Arch', 'arch_keystone'),
   // Fred 2026-12-28 ("C Arch head"): the arch over the head only, one plain course down the sides; lays where the frame has
-  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow)
-  Object.freeze({ id: 'arch_head', label: 'Arch head', start: Object.freeze({ look: 'head' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['head']), labels: Object.freeze(['Head']) })]),
-    options: Object.freeze([Object.freeze({ look: 'head', preset: 'arch_head' })]) }),
-  // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile (one look, no option row); they lay where C lays
-  ...ARCH_TYPE_TILES.map(([id, label, preset]) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) })),
+  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow).
+  // One look, so its own tile (brick-turned-units: "a LOOK is its own tile")
+  lookEntry('arch_head', 'Arch head', 'arch_head'),
+  // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile; they lay where C lays
+  ...ARCH_TYPE_TILES.map(([id, label, preset]) => lookEntry(id, label, preset)),
 ]);
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {
@@ -900,6 +908,37 @@ export function uniformSet(set) {
   const samples = Array.isArray(set.samples) && set.samples.some((x) => !x.odd) ? set.samples.filter((x) => !x.odd) : set.samples;
   return { ...set, samples, heightJitterIn: 0, oddSampleRate: 0, heightProfile: { ...(set.heightProfile || {}), chipRate: 0 } };
 }
+/** brick-turned-units (owner 2026-12-28, approved from drawn mocks: "brick is turn simply"): a piece's TOP PROFILE -- the
+ *  shape of its top across one line on the board (its AXIS), alongside today's plain and flat (topFlat) tops. A piece
+ *  carrying `top` = { profile, axis } rises from the JOINT FLOOR at its edges to its top (Max Height for a raised piece)
+ *  on the axis; `section` names the rise (height-profile.js topProfileShare):
+ *    ridge -- a plain brick turned 45 deg in plan: two sloped faces meeting at an ARRIS on the axis (not a pyramid)
+ *    round -- a half-round top (a bullnose), highest on the axis
+ *  Who lays it says where the axis runs: a band motif's `top` + `topAxis` ('across' the band through each piece, or
+ *  'along' the row's centre line), a Wall accent's units (the arris up the course). */
+export const TOP_PROFILES = Object.freeze({
+  // ridgeAngle (Fred 2026-12-28, "Can't it be 90?" -> a slider): the RIDGE ANGLE, 90 = a real turned brick (the arris a right
+  // angle, 45 deg faces: the valleys half a unit's width below the arris, ~0.29 in on a 1 in brick), lower = flatter (each
+  // face rises at half the angle; 20 = the first build's ~10 deg faces). The slope runs from the arris (at Max Height) down
+  // to the valley, below the joint floor and, deep enough, below the bricks' base: no clamp (the board's thin / through
+  // spot badge detects it). Per element: a Dogtooth band's frameBandRidgeAngle[i], a panel's accent.params.ridgeAngle.
+  turned: Object.freeze({ section: 'ridge', ridgeAngle: Object.freeze({ default: 90, min: 10, max: 90, step: 5, label: 'Ridge angle (°)',
+    title: '90° = a real turned brick (45° faces); lower = flatter' }) }),
+  bullnose: Object.freeze({ section: 'round' }),
+});
+/** The turned unit's pitch along a course, as a share of a wall brick's pitch (brick + joint): MEASURED on the owner's
+ *  photo (shots: presets-mock-evidence wall_F_v2), 63-65 px units against a ~105 px local brick pitch. */
+export const TURNED_UNIT_PITCH = 0.6;
+/** A turned top's ridge angle (deg): the element's own when a number, else the declared default (TOP_PROFILES.turned). */
+export const ridgeAngleOf = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : TOP_PROFILES.turned.ridgeAngle.default);
+/** brick-turned-units (owner 2026-12-28, "use a plain quoin on each corner, we'll get quoin types later"): the CORNER
+ *  TYPES a band can declare (`corner` on a FRAME_PRESETS band): its corner square is ONE block filling the band's depth
+ *  (contour-bands.js: row 0 lays it, the band's other rows stop square one joint off it; the bands outside and inside
+ *  keep their mitres). Each type is data: `relief` = the block's level (RELIEF_LEVELS), `top` = a TOP_PROFILES id or
+ *  null (a plain brick top). A new quoin type is one more entry here. */
+export const QUOIN_TYPES = Object.freeze({
+  plain: Object.freeze({ relief: 'flush', top: null }), // a flat square block at the borders' height
+});
 /** A motif tile's cell characters (BAND_MOTIFS grid tiles). */
 export const RELIEF_CHARS = Object.freeze({ R: 'raised', '.': 'flush', S: 'recessed' });
 
@@ -984,6 +1023,15 @@ export const BAND_MOTIFS = Object.freeze({
   slim_third_course: { unit: 'L', maxPieceFactor: 1.5, rowDepth: 0.6, rows: [{ seq: [[1 / 3, 'flush']] }] },
   // half bricks standing as soldiers across the band: one course height along, half a Set 1 brick length deep (0.375 / 0.2)
   half_soldier_raised: { unit: 'H', maxPieceFactor: 1.5, rowDepth: 1.875, rows: [{ seq: [[1, 'raised']] }], ends: 'raised' },
+  // brick-turned-units (owner 2026-12-28): two courses of TURNED units (TOP_PROFILES.turned, the arris across the band), the
+  // second offset half a unit. `fit: 'run'` (band-motif.js motifRowPlan): each straight run between two square ends lays a
+  // whole number of units, their pitch shared out from TURNED_UNIT_PITCH so the run comes out exact -- the first course
+  // whole units, the offset course a half unit (one face, its arris on the run's end) at each end; joints stay the joint
+  // (the joint rule). The slot length is the unit's pitch in brick lengths.
+  dogtooth: { unit: 'L', fit: 'run', top: 'turned', topAxis: 'across', rows: [{ seq: [[TURNED_UNIT_PITCH, 'raised']] }, { seq: [[TURNED_UNIT_PITCH, 'raised']] }], ends: 'raised' },
+  // a bullnose course: every piece raised with a half-round top along the row's centre line, so a mitred corner piece
+  // reads the same section as the run beside it (a moulding's mitre)
+  bullnose: { fill: 'raised', top: 'bullnose', topAxis: 'along' },
 });
 
 /**

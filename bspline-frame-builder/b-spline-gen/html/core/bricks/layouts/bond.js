@@ -36,8 +36,9 @@
  */
 import { rectPolygon } from '../geometry.js';
 import { clipBoardCellParts, recordCellParts, orphanParentId } from '../cell-parts.js';
-import { BRICK_PATTERNS, MIN_PIECE_FRACTION, RUSTIC, COURSE_ROW_ORIGIN } from '../library.js';
+import { BRICK_PATTERNS, MIN_PIECE_FRACTION, RUSTIC, COURSE_ROW_ORIGIN, ridgeAngleOf } from '../library.js';
 import { hashedRandom } from '../rng.js';
+import { SMALL_CUT_RULES } from '../small-cuts.js';
 
 function patternFor(name) {
   const p = BRICK_PATTERNS[name];
@@ -287,7 +288,60 @@ function applyAccentCuts(courses, accentCuts, minX, L, J) {
   });
 }
 
-export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fences, { rustic = 0, accentCuts, customBond } = {}) {
+/**
+ * brick-turned-units (owner 2026-12-28, approved from the drawn mock wall_F_v2): a PANEL of turned units set into the
+ * wall -- editor/brick-accents.js ACCENT_PRESETS 'dogtoothPanel' -> generateBricks `accentPanel` = { profile, units,
+ * unitPitch, x, y }. One row of units per course, `units` across the widest course (the course nearest the wall's height
+ * share `y`, centred at its width share `x`) and one fewer per course above and below, so the opening steps out HALF a
+ * unit per course into a diamond and each course is offset half a unit. A unit is unitPitch x a brick's pitch (L + J),
+ * less a joint, one course high; its arris runs up the course through its middle (library.js TOP_PROFILES). The wall's
+ * bricks stop SQUARE one joint off the opening, course by course: each brick across it is cut there, both ends kept as
+ * laid, unless the panel names a small-cut rule (`smallCuts`, small-cuts.js SMALL_CUT_RULES; Fred 2026-12-28 picked 'even':
+ * an end piece under a quarter brick and its neighbour become two equal pieces). Units come out `relief: 'raised'` with
+ * their `top`.
+ */
+function applyAccentPanel(courses, panel, minX, maxX, minY, maxY, L, J) {
+  const N = Math.max(1, Math.round(Number(panel.units) || 0)), P = (Number(panel.unitPitch) || 0.6) * (L + J);
+  const cx = minX + (Number.isFinite(panel.x) ? panel.x : 0.5) * (maxX - minX);
+  const yc = minY + (Number.isFinite(panel.y) ? panel.y : 0.5) * (maxY - minY);
+  const rowCy = courses.map((row) => (row.length ? row[0].cy : null));
+  let c0 = -1;
+  rowCy.forEach((cy, c) => { if (cy !== null && (c0 < 0 || Math.abs(cy - yc) < Math.abs(rowCy[c0] - yc))) c0 = c; });
+  if (c0 < 0) return courses;
+  return courses.map((row, c) => {
+    const n = N - Math.abs(c - c0);
+    if (n <= 0 || !row.length) return row;
+    const x0 = cx - (n * P) / 2, x1 = cx + (n * P) / 2;
+    const ys = row[0].polygon.map((q) => q.y), y0 = Math.min(...ys), y1 = Math.max(...ys), cy = (y0 + y1) / 2, hh = (y1 - y0) / 2;
+    const left = [], right = [];
+    for (const cell of row) {
+      const xs = cell.polygon.map((q) => q.x), a = Math.min(...xs), b = Math.max(...xs);
+      if (b <= x0 - J / 2) { left.push({ cell, a, b }); continue; }
+      if (a >= x1 + J / 2) { right.push({ cell, a, b }); continue; }
+      if (Math.min(b, x0 - J / 2) - a > 1e-9) left.push({ cell, a, b: x0 - J / 2, cut: true });
+      if (b - Math.max(a, x1 + J / 2) > 1e-9) right.push({ cell, a: Math.max(a, x1 + J / 2), b, cut: true });
+    }
+    const rule = panel.smallCuts && SMALL_CUT_RULES[panel.smallCuts];
+    const byX = (p, q) => p.a - q.a;
+    const runs = [left.sort(byX), right.sort(byX)];
+    const [lRun, rRun] = rule ? [rule(runs[0], L, J, { ends: 'end' }), rule(runs[1], L, J, { ends: 'start' })] : runs;
+    const out = [...lRun, ...rRun].map((p, k) => {
+      const was = (k < lRun.length ? runs[0] : runs[1])[k < lRun.length ? k : k - lRun.length];
+      if (!p.cut && p.a === was.a && p.b === was.b) return p.cell; // laid as it was
+      return { ...p.cell, cx: (p.a + p.b) / 2, polygon: rectPolygon((p.a + p.b) / 2, cy, (p.b - p.a) / 2, hh) };
+    });
+    for (let k = 0; k < n; k++) {
+      const ua = x0 + k * P + J / 2, ub = x0 + (k + 1) * P - J / 2, ux = (ua + ub) / 2;
+      out.push({ courseIndex: c, cx: ux, cy, polygon: rectPolygon(ux, cy, (ub - ua) / 2, hh), relief: 'raised',
+        top: { profile: panel.profile || 'turned', axis: { kind: 'line', ax: ux, ay: cy, ux: 1, uy: 0, a: (ub - ua) / 2, b: (ub - ua) / 2 },
+          angleDeg: ridgeAngleOf(panel.ridgeAngle) } }); // the panel's ridge angle (accent.params.ridgeAngle), else 90
+    }
+    out.sort((p, q) => p.cx - q.cx);
+    return out.map((cell, k) => ({ ...cell, colIndex: k }));
+  });
+}
+
+export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fences, { rustic = 0, accentCuts, customBond, accentPanel } = {}) {
   let below = []; // T86 item 22: the previous rustic course's joints
   const custom = customBond && Array.isArray(customBond.courses) && customBond.courses.length ? customBond : null;
   const xs = boardOutline.map((p) => p.x), ys = boardOutline.map((p) => p.y);
@@ -363,7 +417,8 @@ export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fe
     const last = courses.length - 1;
     courses.forEach((slot, c) => { courses[c] = customRow(tileRowOf(c, last), custom, minX, maxX, slot.courseCy, slot.cH, L, J); });
   }
-  const laid = accentCuts ? applyAccentCuts(courses, accentCuts, minX, L, J) : courses;
+  const cut = accentCuts ? applyAccentCuts(courses, accentCuts, minX, L, J) : courses;
+  const laid = accentPanel ? applyAccentPanel(cut, accentPanel, minX, maxX, minY, maxY, L, J) : cut; // brick-turned-units
   const cells = [];
   let nextId = 0;
   const idGrid = laid.map(() => []);
@@ -380,7 +435,8 @@ export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fe
       const id = nextId++;
       idGrid[c].push(id);
       const laidCell = { id, polygon: clipped, courseIndex: c, colIndex: k, cx: cell.cx, cy: cell.cy, neighbors: {},
-        ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}) };
+        ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}),
+        ...(cell.top ? { top: cell.top, relief: cell.relief } : {}) }; // brick-turned-units: a panel unit
       cells.push(laidCell);
       recordCellParts(cells, laidCell, extra);
     }

@@ -113,6 +113,8 @@ describe('FRAME_PRESETS', () => {
       'slim_runner', 'checker_tile_runner', 'twin_runner',
       // Fred 2026-10-14: the short-brick bands (tests/bricks-short-brick-bands.test.js)
       'half_running_bond', 'half_stack_bond', 'third_stepped_bond', 'half_slim_third', 'short_alternating', 'half_soldier_course',
+      // Fred 2026-12-28: the turned-unit frames (tests/brick-turned-units.test.js)
+      'dogtooth_band', 'bullnose_band',
       // Fred 2026-10-11 (a preset bundles its corner): the quoin variants (library.js QUOIN_VARIANT_OF)
       'soldier_stretcher_quoin', 'three_band_quoin', 'mixed_bands_quoin', 'recessed_panel_quoin',
       'craftsman_apron_quoin', 'double_soldier_quoin',

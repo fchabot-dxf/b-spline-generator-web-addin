@@ -12,8 +12,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 
 import {
   ACCENT_PRESETS, ACCENT_MOTIFS, ACCENT_ZONES, accentGrid, accentedBrickIndices, toggleAccentClick,
-  accentPresetsForPattern, PATTERN_ACCENT_PRESETS,
-} from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
+  accentPresetsForPattern, PATTERN_ACCENT_PRESETS, accentPanelFor } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { accentIconSvg, BRICK_GEN_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { generateBricks, polygonCentroid } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
@@ -204,6 +203,7 @@ describe('Per-pattern accent presets', () => {
     expect(bricks.length, `${pat} should have generated bricks`).toBeGreaterThan(10);
     const presets = accentPresetsForPattern(pat);
     for (const p of presets) {
+      if (accentPanelFor({ preset: p.id })) continue; // a panel raises the units it LAYS (tests/brick-turned-units.test.js)
       const raised = accentedBrickIndices(bricks, { preset: p.id }, { seed: 1 });
       expect(raised.size, `${pat} preset ${p.id} should raise bricks`).toBeGreaterThan(0);
       expect(raised.size, `${pat} preset ${p.id} should not raise all bricks`).toBeLessThan(bricks.length);

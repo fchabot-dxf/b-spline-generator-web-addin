@@ -55,7 +55,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf } from '../core/bricks/index.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
 import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
@@ -197,11 +197,18 @@ function drawBrick(editor, layer, brick, kind, setId, seed, reliefIn) {
   // 2026-10-11: a motif's raised look (band-motif.js): a flat-topped plateau, joined to its raised neighbours (the height mask)
   if (brick.topFlat) el.attr(BRICK_TOP_FLAT_ATTR, '1');
   if (brick.joinRaised) el.attr(BRICK_JOIN_RAISED_ATTR, '1');
+  // brick-turned-units: a piece's TOP PROFILE (core/bricks/library.js TOP_PROFILES) + its axis (the height mask)
+  if (brick.top && brick.top.profile && brick.top.axis) el.attr(BRICK_TOP_PROFILE_ATTR, brick.top.profile).attr(BRICK_TOP_AXIS_ATTR, encodeTopAxis(brick.top.axis));
+  if (brick.top && Number.isFinite(brick.top.angleDeg)) el.attr(BRICK_TOP_ANGLE_ATTR, brick.top.angleDeg); // a turned top's ridge angle
   return el;
 }
 /** 2026-10-11 (a motif's raisedTop 'flat' / joinRaised): the attributes the height mask reads (editor-brick-height-mask.js) */
 export const BRICK_TOP_FLAT_ATTR = 'data-brick-top-flat';
 export const BRICK_JOIN_RAISED_ATTR = 'data-brick-join-raised';
+/** brick-turned-units: a piece's top profile id and its axis (core/bricks/height-profile.js encodeTopAxis) */
+export const BRICK_TOP_PROFILE_ATTR = 'data-brick-top';
+export const BRICK_TOP_AXIS_ATTR = 'data-brick-top-axis';
+export const BRICK_TOP_ANGLE_ATTR = 'data-brick-top-angle';
 /** Per-element run accents: a band / stroke brick's place on its run's grid (the engine's band/row/piece). */
 function stampRunPlace(el, brick, fallbackPiece) {
   if (Number.isInteger(brick.bandIndex)) el.attr('data-brick-band', brick.bandIndex);
@@ -790,6 +797,8 @@ export function frameBandsOf(settings) {
     ...(tileFactors[i] != null ? { tileFactor: tileFactors[i] } : {}),
     ...(meanders[i] != null ? { meanderCurves: meanders[i] } : {}),
     ...(frameBandRowsOf(settings, i) ? { rows: frameBandRowsOf(settings, i) } : {}),
+    // brick-turned-units: a turned band's ridge angle (frameBandRidgeAngle[i]; absent = the declared 90)
+    ...(Array.isArray(settings && settings.frameBandRidgeAngle) && Number.isFinite(settings.frameBandRidgeAngle[i]) ? { ridgeAngle: settings.frameBandRidgeAngle[i] } : {}),
     // the corner stones' size (contour-bands.js): only on a band that lays quoins, only when sized (else the 1.1 in unit)
     ...(quoinScale && (corner || band.cornerStyle) === 'block' ? { quoinScale } : {}),
   }));
@@ -1200,6 +1209,7 @@ export function accentIconSvg(presetId, heightPx = 26, { sunk = false, bond = 's
     // item 31b / 31e: a tile at 1/2 or 1/4, or with its own custom bond, is drawn on the engine's own pieces
     const bricks = _iconBricks(ACCENT_ICON_BOARD, BRICK_PATTERNS[bond] ? bond : 'stretcher', 0.36, 0.03, accentLayInput(accent, ENGINE_OPTIONS));
     const raised = accentedBrickIndices(bricks, accent, { seed: 7, zone: [0, 1] });
+    bricks.forEach((b, k) => { if (b.top) raised.add(k); }); // brick-turned-units: a panel's units are drawn raised
     const flat = bricks.filter((b, k) => !raised.has(k)).map((b) => _iconPolygon(b)).join('');
     const up = bricks.filter((b, k) => raised.has(k));
     svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`
@@ -1335,6 +1345,9 @@ export function syncAccentHighlight(editor, accent, seed) {
   const nodes = wallBrickNodes(editor);
   const raised = accentedBrickIndices(nodes.map((n) => ({ polygon: _nodePolygon(n), ...markOf(n) })), accent, { seed: seed || 1 });
   ensureAccentOutlineStyle();
+  // brick-turned-units: a wall panel's units (a profiled top) are the accent's pieces too -- 2D only (the mask raises
+  // nothing for a panel: its units stand at the relief rule's height)
+  nodes.forEach((n, k) => { if (n.hasAttribute && n.hasAttribute(BRICK_TOP_PROFILE_ATTR)) raised.add(k); });
   nodes.forEach((n, k) => _markAccent(n, raised.has(k)));
   return raised.size;
 }

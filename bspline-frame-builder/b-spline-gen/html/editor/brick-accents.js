@@ -16,6 +16,7 @@
  */
 import { pointInPolygon, polygonCentroid, hashedRandom } from '../core/bricks/index.js';
 import { signedArea } from '../core/bricks/geometry.js';
+import { TURNED_UNIT_PITCH } from '../core/bricks/library.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
 
@@ -104,6 +105,24 @@ export const ACCENT_PRESETS = Object.freeze([
   { id: 'cross', label: 'Cross motif', motif: 'cross', params: { period: 6, arm: 1 }, zone: WHOLE },
   { id: 'diaperLattice', label: 'Diaper lattice', motif: 'diaperLattice', params: { period: 6 }, zone: WHOLE },
 ]);
+/** brick-turned-units (Fred 2026-12-28, the drawn mock wall_F_v2: "Yes, build them"): accent PANELS -- not a motif that
+ *  raises laid bricks but units the engine lays INTO the wall (generateBricks `accentPanel`, layouts/bond.js
+ *  applyAccentPanel), the wall's bricks stopping square against them. `panel` = the units' top profile (library.js
+ *  TOP_PROFILES); `params` = { units: across the widest course, unitPitch: a unit's share of a brick's pitch, x / y: the
+ *  panel's centre as shares of the wall's width / height, smallCuts: the small-cut rule its steps' wall pieces follow },
+ *  overridden per board by accent.params. A new panel = one entry
+ *  here + one in the pattern's PATTERN_ACCENT_PRESETS list (its Wall grid tile). */
+export const ACCENT_PANELS = Object.freeze([
+  Object.freeze({ id: 'dogtoothPanel', label: 'Diamond dogtooth panel', panel: 'turned',
+    // smallCuts 'even' (core/bricks/small-cuts.js, Fred 2026-12-28): a wall piece cut under 1/4 brick at a step is evened
+    // out with its neighbour into two equal pieces
+    params: Object.freeze({ units: 8, unitPitch: TURNED_UNIT_PITCH, x: 0.5, y: 0.5, smallCuts: 'even' }), zone: WHOLE }),
+]);
+/** The engine's accentPanel for an accent on a panel preset; null for any other accent. */
+export function accentPanelFor(accent) {
+  const preset = accent && typeof accent.preset === 'string' ? ACCENT_PANELS.find((p) => p.id === accent.preset) : null;
+  return preset ? { profile: preset.panel, ...preset.params, ...(accent.params || {}) } : null;
+}
 export const ACCENT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (pick bricks)' });
 export const DEFAULT_ACCENT = Object.freeze({ preset: 'none', levelIn: 0.0625, clicks: [] });
 
@@ -262,6 +281,8 @@ export function accentLayInput(accent, engineOptions = []) {
   if (cuts) out.accentCuts = cuts;
   const bond = engineOptions.includes('customBond') && accent && accent.preset === ACCENT_TILE.id ? customBondFor(accent.tile) : null;
   if (bond) out.customBond = bond;
+  const panel = engineOptions.includes('accentPanel') ? accentPanelFor(accent) : null; // brick-turned-units
+  if (panel) out.accentPanel = panel;
   return out;
 }
 /** The engine's per-brick mark, kept on each drawn Wall brick (editor-only: never baked) -- the 2D outline, the icons
@@ -742,6 +763,7 @@ export const PATTERN_ACCENT_PRESETS = Object.freeze({
     { id: 'zigzag', label: 'Stepped zigzag', motif: 'zigzag', params: { amp: 3, period: 8 }, zone: WHOLE },
     { id: 'crenellation', label: 'Dentil / crenellation', motif: 'crenellation', params: { every: 2 }, zone: WHOLE },
     { id: 'checker', label: 'Checkerboard', motif: 'checker', params: {}, zone: WHOLE },
+    ACCENT_PANELS[0], // brick-turned-units: the Diamond dogtooth panel
   ]),
   stack: Object.freeze([
     { id: 'stack_pilaster', label: 'Vertical pilasters', motif: 'columnStripe', params: { every: 3, count: 1 }, zone: WHOLE },
