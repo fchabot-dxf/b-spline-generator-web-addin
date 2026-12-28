@@ -33,6 +33,7 @@ import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
+import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
 import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
@@ -1036,6 +1037,10 @@ export async function initApp(preview, wireGlobalEvents) {
   setUndoRestoring(true);
   Object.keys(P).forEach(k => syncUItoParam(k, P[k]));
   setUndoRestoring(false);
+  // the Edit Filter rows: the restored filter's own, at its saved values. main.js rendered the panel once, before this
+  // restore, for the dropdown's first filter, and only a user pick rendered it again (measured 2026-12-28: a board restored on
+  // Mars showed Simplex's two rows). A render only READS P.filterTweaks: the loaded board's values are not touched.
+  renderTweaksPanel(P.noiseType);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons

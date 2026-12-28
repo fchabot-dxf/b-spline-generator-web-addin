@@ -21,6 +21,7 @@ import { syncBoardScaleUI } from './board-scale.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
+import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { requestPullAvailability } from './pull-availability.js';
 
@@ -117,6 +118,9 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   // The UI was synced from the saved values above; a migration can change
   // the filter (removed-noise-type-to-default), so re-sync the dropdown.
   syncUItoParam('noiseType', P.noiseType);
+  // the Edit Filter rows follow (a load, an undo / redo: the snapshot's filter and its saved tweak values; app-init.js initApp
+  // does the same after a session restore). A render only reads P.filterTweaks.
+  renderTweaksPanel(P.noiseType);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncBoardScaleUI(); // STOCK DIMENSIONS' "When the size changes" shows the restored choice
