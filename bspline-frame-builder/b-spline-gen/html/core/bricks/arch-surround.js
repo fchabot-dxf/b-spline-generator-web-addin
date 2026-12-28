@@ -76,10 +76,10 @@ export const ARCH_SPECS = Object.freeze({
     ladder: rungs([[['stretcher', 0, 0.5, 'hood', 'raised'], ['soldier', 0.75, 0, 'ring']], [['soldier', 0.75, 0, 'ring']], [['soldier', 0.5, 0, 'ring']]]),
   }),
   // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. fanMerge: the fan
-  // rule (FAN_MERGE) -- slivers run to one point re-cut into equal wedges (Fred 2026-12-28, marked on the F sheet)
+  // rule (FAN_MERGE) -- OFF: Fred 2026-12-28 saw its re-cut wedges ("These are ugly"); every board lays the voussoirs as cut
   arch_gauged: headVariant({
     keystoneHalfIn: 0.22,
-    fanMerge: true,
+    fanMerge: false,
     ladder: rungs([0.75, 0.6, 0.5].map((d) => [['soldier', d, 0, 'ring', 'raised', 0.6]])),
   }),
   // G: rowlock ring + a raised HEADER course + rowlock ring (bullseye), the keystone through all three; shrinks, then one ring
@@ -126,8 +126,8 @@ export function rungRows(spec, rung, L, H) {
   };
 }
 
-/** The FAN MERGE (a spec opts in by `fanMerge: true`; today only F, ARCH_SPECS.arch_gauged; Fred 2026-12-28, marked on the F
- *  sheet): voussoirs run to a POINT (their two joints meet: narrow end under pointIn) in a stretch whose points all lie within
+/** The FAN MERGE (a spec opts in by `fanMerge: true`; NO spec does today -- Fred 2026-12-28 turned it down for F, "These are
+ *  ugly"; kept declared for the comparison sheets): voussoirs run to a POINT (their two joints meet: narrow end under pointIn) in a stretch whose points all lie within
  *  apexIn of one apex, under maxTipDeg each, are re-cut from that apex into equal wedges of at least minDeg (MEASURED: template_2
  *  4x6 at 1 in, a 65 deg fan of 5 slivers -> 4 wedges of 16 deg, half the 24 deg rule's). Voussoirs ending along a rounded inner
  *  corner (narrow end a short edge: 9x12 at 1 in, 0.017 - 0.028 in) are not a point and stay as laid. tipIn (the 1/16 in ball)
