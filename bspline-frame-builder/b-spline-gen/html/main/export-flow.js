@@ -18,6 +18,8 @@ import { resolveGrid } from '../core/terrain.js';
 import { frameSendPayload, currentFrameSolidSpec, FRAME_PRE_CUT_KEY } from './frame-panel.js';
 import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
 import { mbText } from '../core/stl/libraries.js';
+import { meshFootprints, footprintSvg } from '../core/stl/footprint.js';
+import { frameLoopsWorld, windowHoleWorld } from '../core/preview/frame-mesh.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
 import { chooseSendTarget } from './send-ask.js';
@@ -734,6 +736,35 @@ export function stepDownloadTexts({ shared, heights, offsetPts, unstamped, selec
     return [{ name: downloadName(String(stamp), 'step', projectName, `B-Spline-${stamp}.step`), text: generateThickenedStep(heights, offsetPts, { ...shared, ...cut }, unstamped) }];
 }
 
+/** The Send's optional Mesh outline field (fb_engine/mesh_outlines.py MESH_OUTLINES_KEY, the same literal), in `stamp`
+ *  beside `brickOutlines`: [{ id, name, svg }], one row per visible Mesh whose footprint lands on the board. The add-in
+ *  imports each row as the sketch "Mesh outline · <name>" in the Stamped component, closed loops CAM can pick as a
+ *  machining boundary (Fred 2026-12-27). Absent = the add-in does nothing (every payload before this field). */
+export const MESH_OUTLINES_KEY = 'meshOutlines';
+
+/**
+ * The Mesh outline rows of this Send (before the SVG bake), or null when the field is left out: an append (the Stamped
+ * component is not rebuilt), no Stamped body in the Send (nowhere to put them), or no visible Mesh footprint on the
+ * board -- then the payload is the payload of before, byte for byte. Each row's loops: the Mesh's stamp coverage at the
+ * Send's own grid (`shared`, the export resolution), clipped to the board and, with a frame, to the panel's trim loop
+ * with the inset window's hole out (currentFrameSolidSpec: the STEP's and the 3D view's own trim). Returns
+ * [{ id, name, svg }] with the SVG in editor board inches (bakeSvgForCarving comes after, as for every sketch).
+ */
+export function fusionMeshOutlines({ shared, stepVariants, isAppend = false, layers = P.stlLayers }) {
+    if (isAppend || !Array.isArray(layers) || !layers.length) return null;
+    if (!(stepVariants || []).some((v) => v.name === 'Stamped')) return null;
+    const { widthIn: W, heightIn: H, nx, nz } = shared;
+    const clip = {};
+    const spec = currentFrameSolidSpec(W, H);
+    if (spec) {
+        clip.clipPoly = frameLoopsWorld(spec, { W, H, nx, nz }).panel;
+        clip.hole = windowHoleWorld(spec, W, H);
+    }
+    const rows = meshFootprints(layers, { nx, nz, widthIn: W, heightIn: H }, clip)
+        .map((f) => ({ id: f.id, name: f.name, svg: footprintSvg(f.loops, W, H) }));
+    return rows.length ? rows : null;
+}
+
 async function sendToFusion({ shared, heights, offsetPts, unstamped, options, layersToExport, isAppend, filename_hint, btn }) {
     flushSessionSave(); // a Send: the session copy is current first (state.js SESSION_SAVE)
     // Per-base STEP files. Each PRODUCT in its own file → Fusion's multi-
@@ -866,6 +897,19 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             if (typeof fusLog === 'function') fusLog('[EXPORT] Brick outlines failed: ' + (e && e.message));
         }
     }
+    // 2026-12-27 (Fred): each visible Mesh's outline, its own sketch in the Stamped component (fusionMeshOutlines). Left
+    // out (null) on append, without a Stamped body, with no Mesh, or on a failure: never a wrong removal, never fails a Send
+    let meshOutlines = null;
+    try {
+        const rows = fusionMeshOutlines({ shared, stepVariants, isAppend });
+        if (rows) {
+            meshOutlines = [];
+            for (const r of rows) meshOutlines.push({ ...r, svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96) });
+        }
+    } catch (e) {
+        meshOutlines = null;
+        if (typeof fusLog === 'function') fusLog('[EXPORT] Mesh outlines failed: ' + (e && e.message));
+    }
     const payload = JSON.stringify({
         params: { ...P },
         stepVariants,
@@ -886,10 +930,11 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             decal,
             bricks,
             brickOutlines,
+            ...(meshOutlines ? { [MESH_OUTLINES_KEY]: meshOutlines } : {}),
         },
     });
     if (typeof fusLog === 'function') {
-        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'}`);
+        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'} meshOutlines=${meshOutlines ? meshOutlines.length : 0}`);
     }
     // item 70: the transfer, then Fusion's first stage HELD and painted BEFORE generate_finish -- the add-in runs the
     // import from that call, and the palette must already say what Fusion is doing however long it takes
