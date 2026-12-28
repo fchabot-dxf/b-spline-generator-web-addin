@@ -2507,7 +2507,7 @@
 }
 .ed-stack-line .layer-card-name { cursor: default; }
 /* the Back line (main/layer-stack.js STACK_LINES): no handle (rows cross it); the rows under it carved in the back */
-.ed-stack .layer-card-handle-none { visibility: hidden; }
+.layer-line-slot { display: inline-block; width: 1em; flex: none; visibility: hidden; } /* the Back line's handle room (no handle) */
 .ed-stack .ed-stack-card.panel.layer-line-back > .layer-card-head {
     background: repeating-linear-gradient(45deg, rgba(90, 110, 140, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
 }

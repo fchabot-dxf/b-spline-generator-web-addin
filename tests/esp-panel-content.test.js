@@ -30,7 +30,7 @@ import { MOBILE_QUERY } from '../bspline-frame-builder/b-spline-gen/html/editor/
 import { PANEL_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-vendor/espPanel.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { getEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, openStackRowInEditor, openStackKey, openRowMenu } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { editorSelection, initLayerStack, refreshEditorStack, refreshLayerStack, stackSequence, THICKEN_LINE_KEY, BACK_LINE_KEY, openStackRowInEditor, openStackKey, openRowMenu } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -764,26 +764,26 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
   it('reorder (Move up / down, the finger drag): `to` = the row\'s new index, its inner rows travel with it; the drag\'s own path; never past the Wood frame; always answered', async () => {
     const board = await onBoard();
     const labels = () => board.value(LIST).rows.map((r) => r.label);
-    expect(labels()).toEqual([FRAME_LABELS.wood, 'Thicken', 'Beta', 'Layer 1', 'Alpha', 'Layer 1']);
-    expect(stackSequence($(LIST))).toEqual(['layer:1', 'layer:2', THICKEN_LINE_KEY]);
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Thicken', 'Beta', 'Layer 1', 'Alpha', 'Layer 1', 'Back']); // the Back line under the body (2026-12-28)
+    expect(stackSequence($(LIST))).toEqual([BACK_LINE_KEY, 'layer:1', 'layer:2', THICKEN_LINE_KEY]);
     // Alpha (with its inner row) dragged to index 1: above the Thicken line, its inner row with it
     const alpha = board.value(LIST).rows[4];
     board.event({ id: LIST, kind: 'reorder', row: alpha.id, to: 1 });
     await tick(CHANGE_WAIT);
-    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1']);
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1', 'Back']);
     // the stamp order a drag of Alpha above the line stores (stackSequence: the display reversed): top-only detail now
-    expect(stackSequence($(LIST))).toEqual(['layer:2', THICKEN_LINE_KEY, 'layer:1']);
+    expect(stackSequence($(LIST))).toEqual([BACK_LINE_KEY, 'layer:2', THICKEN_LINE_KEY, 'layer:1']);
     expect(rowNamed(board, 'Alpha')).toBeTruthy();
     // Move up on the top draggable row (Alpha, index 1 -> 0): past the Wood frame -> refused, unchanged, the rows sent again
     const layoutsBefore = board.sent.filter((m) => m.t === 'layout').length;
     board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[1].id, to: 0 });
     await tick(CHANGE_WAIT);
-    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1']);
+    expect(labels()).toEqual([FRAME_LABELS.wood, 'Alpha', 'Layer 1', 'Thicken', 'Beta', 'Layer 1', 'Back']);
     expect(board.sent.filter((m) => m.t === 'layout').length).toBeGreaterThan(layoutsBefore);
     // the Wood frame itself never moves
     board.event({ id: LIST, kind: 'reorder', row: board.value(LIST).rows[0].id, to: 3 });
     await tick(CHANGE_WAIT);
-    expect(stackSequence($(LIST))).toEqual(['layer:2', THICKEN_LINE_KEY, 'layer:1']);
+    expect(stackSequence($(LIST))).toEqual([BACK_LINE_KEY, 'layer:2', THICKEN_LINE_KEY, 'layer:1']);
   });
 
   // owner 2026-12-22 ("Open the 2D editor"): in the Canvas mode, linked, the editor closed, a feature's card opened in the

@@ -281,6 +281,27 @@ export function adaptiveCapIndices(pos, nx, nz, maxError) {
 }
 
 /**
+ * BACK FEATURES (Fred 2026-12-28): a solid's index (layout [Top (count), Bottom (count), SideTop (B), SideBot (B)]) split into
+ * the triangles OFF the bottom cap (`keep`) and ON it (`bottom`) -- the drape overlay of a board with back features paints
+ * the top's colours off the back, the back features' own colours on it (core/preview/index.js _rebuildDrapeMesh). Pure.
+ */
+export function bottomCapSplit(index, count) {
+  const keep = [], bottom = [];
+  const onBack = (v) => v >= count && v < 2 * count;
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    const a = index[t], b = index[t + 1], c = index[t + 2];
+    if (onBack(a) && onBack(b) && onBack(c)) bottom.push(a, b, c); else keep.push(a, b, c);
+  }
+  return { keep, bottom };
+}
+/** Pure: a uv array mirrored side to side (u -> 1 - u): the back features' texture is drawn as the back is seen. */
+export function mirroredUvs(uv) {
+  const out = new Float32Array(uv.length);
+  for (let i = 0; i < uv.length; i += 2) { out[i] = 1 - uv[i]; out[i + 1] = uv[i + 1]; }
+  return out;
+}
+
+/**
  * Cap index buffer (`caps`, extended in place) + side-wall index buffer for a
  * solid laid out as [Top (count), Bottom (count), SideTop (B), SideBot (B)].
  */

@@ -248,8 +248,8 @@ describe('the Wood frame row: fixed at the TOP of both stacks, no handle / pin /
   it('display only: the stored order, every placement and the stamp sequence are untouched', () => {
     mountStacks();
     const layersBefore = JSON.stringify(window.svgEditor._layers);
-    expect(stackSequence($('layerStackList'))).toEqual(['layer:0', 'bricks', 'height:h1', 'thicken']);
-    expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'bricks', 'height:h1', 'thicken']);
+    expect(stackSequence($('layerStackList'))).toEqual(['back', 'layer:0', 'bricks', 'height:h1', 'thicken']); // the Back line under the body (2026-12-28)
+    expect(stackSequence($('editorLayerStackList'))).toEqual(['back', 'layer:0', 'bricks', 'height:h1', 'thicken']);
     expect(P.layerOrder).toBeNull();
     expect(JSON.stringify(window.svgEditor._layers)).toBe(layersBefore);
     // a tap selects it like any row: its card under the list holds "Edit in 2D", nothing written

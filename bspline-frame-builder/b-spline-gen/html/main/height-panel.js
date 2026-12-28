@@ -45,6 +45,8 @@ import { mountIconGrid } from './icon-select.js';
 import { externalPressure } from '../core/height/pressure-source.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { downloadName } from '../core/download-name.js';
+import { setCanvasSideSource, syncCanvasSide, canvasSide, recordSide } from '../editor/back-view.js';
+import { applyLayerState } from '../editor/layers.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -1782,9 +1784,20 @@ export function setPatchShown(id, on) {
   setHeightStampField(id, 'visible', on ? undefined : false);
   syncHeightOverlay();
 }
+// The Pixel tab picks the canvas side (editor/back-view.js): its active patch's -- a patch carved in the back shows the back canvas.
+setCanvasSideSource('pixel', () => (getEditorTab() === 'height' ? recordSide(activeHeightLayer()) : null));
+/** The canvas follows the side its selection asks for; a change re-reads every layer's side classes (applyLayerState). */
+function followCanvasSide(ed) {
+  if (!ed || !ed._sketchLayer) return;
+  const before = canvasSide(ed);
+  syncCanvasSide(ed);
+  if (canvasSide(ed) !== before) applyLayerState(ed);
+}
 export function syncHeightOverlay() {
   ensureTool();
   const ed = editor();
+  followCanvasSide(ed);
+  const side = canvasSide(ed); // a patch shows on its own side's canvas only (the back's are drawn as the back is seen)
   const sketch = ed && ed._sketchLayer && ed._sketchLayer.node;
   const host = sketch && sketch.parentNode;
   if (!host) return;
@@ -1811,7 +1824,7 @@ export function syncHeightOverlay() {
       svgEl('rect', { fill: 'none', class: 'height-patch-outline' }, node);
     }
     node.setAttribute('transform', `translate(${fmt(P.widthIn / 2 + p.position.x)} ${fmt(P.heightIn / 2 - p.position.y)}) rotate(${fmt(-p.rotation)})`);
-    if (isPatchShown(rec.id)) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye
+    if (isPatchShown(rec.id) && recordSide(rec) === side) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye, its side
     const img = node.querySelector('image');
     for (const [k, v] of [['x', -p.sizeIn.w / 2], ['y', -p.sizeIn.h / 2], ['width', p.sizeIn.w], ['height', p.sizeIn.h]]) img.setAttribute(k, fmt(v));
     const wl = _work && _work.id === rec.id ? patchLayers(rec).find((l) => l.id === _work.layerId) : null;

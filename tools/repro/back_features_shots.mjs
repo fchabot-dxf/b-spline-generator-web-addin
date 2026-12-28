@@ -1,4 +1,4 @@
-// Back features mock (Fred 2026-12-28, "add a vector text or pixel on the back after thicken"): the Features list with the Back
+// Back features (Fred 2026-12-28, "add a vector text or pixel on the back after thicken"): the Features list with the Back
 // line, the 2D editor's back canvas, the 3D seen from below (Flat + Shell). Headless Chrome, hidden windows.
 //   node tools/repro/back_features_shots.mjs <outDir> [httpPort=9831] [cdpPort=9832]   (serves ./bspline-frame-builder of this repo)
 import { spawn } from 'node:child_process';
@@ -68,12 +68,10 @@ console.log('make', await ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(
   const s=ed._sketchLayer, Wd=P.widthIn, Hd=P.heightIn;
   s.circle(1.4).center(Wd*0.5, Hd*0.25).fill('#000').attr('data-layer', top.id);
   C.commitEdit(ed); L.renameLayer && L.renameLayer(ed, top.id, 'Vector 2'); L.setLayerPlacement(ed, top.id, 'afterBack'); await W(600);
-  // its colour off: the 3D paints the top's colours on the back cap too (pre-existing 'caps' drape), which would cover the back
-  L.setLayerShowColor(ed, top.id, false); await W(300);
   // the back label: drawn in the back's own coordinates (as the back is seen)
   L.addLayer(ed, {}); const lay=ed._layers[ed._layers.length-1]; L.setActiveLayer(ed, lay.id);
   // off centre on purpose (x = 46 % of the width, as the back is seen): the mirror is checked by where it lands
-  const t=s.text('TULIP 2026').font({ family: ed._fontFamily || 'sans-serif', size: 0.7, anchor: 'middle', weight: 'bold' }).fill('#000');
+  const t=s.text('TULIP 2026').font({ family: ed._fontFamily || 'sans-serif', size: 0.7, anchor: 'middle', weight: 'bold' }).fill('#c62828'); // its own colour: the 3D back shows it
   t.attr('data-layer', lay.id); t.center(Wd*0.46, Hd*0.30);
   C.commitEdit(ed); L.renameLayer && L.renameLayer(ed, lay.id, 'Vector 3'); await W(400);
   L.setLayerStampField(ed, lay.id, 'depth', -0.06); await W(400);
@@ -99,6 +97,12 @@ await ev(`(async()=>{ const ed=window.svgEditor, L=await import('/b-spline-gen/h
 await viewport(390, 844, true); await sleep(2500);
 await shot('editor-back-canvas-390');
 await viewport(1400, 900, false); await sleep(1500);
+// the Pixel tab with the back patch active: the back canvas too (the patch's side; SIDE_SOURCES 'pixel')
+console.log('pixel side', await ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const F=await import('/b-spline-gen/html/main/frame-panel.js'); F.setEditorTab('height'); await W(1500);
+  const hp=await import('/b-spline-gen/html/main/height-panel.js'); const { P } = ${ST}; const rec=P.heightLayers.find(x=>x.placement==='onBack'); hp.pickHeightPatch(rec.id); await W(2000);
+  return window.svgEditor._canvasSide; })()`));
+await shot('editor-pixel-back-canvas-1400');
+await ev(`(async()=>{ const F=await import('/b-spline-gen/html/main/frame-panel.js'); F.setEditorTab('artwork'); await new Promise(r=>setTimeout(r,1500)); return 1; })()`);
 await closeEditor();
 await settle();
 
@@ -116,6 +120,11 @@ async function featuresShot(w, h, mobile, name) {
 }
 await featuresShot(390, 844, true, 'features-list-390');
 await featuresShot(820, 1180, true, 'features-list-820');
+// a refused drop (the Thicken line dragged under the Back line): the declared reason as a toast, nothing written
+await viewport(390, 844, true); await sleep(1500);
+console.log('refused', await ev(`(async()=>{ const S=await import('/b-spline-gen/html/main/layer-stack.js'); const seq=S.stackSequence().filter(k=>k!==S.THICKEN_LINE_KEY);
+  const r=await S.applyStackDrop([S.THICKEN_LINE_KEY, ...seq]); await new Promise(r=>setTimeout(r,400)); return JSON.stringify(r); })()`));
+await shot('features-refused-toast-390');
 console.log('stack', await ev(`(async()=>[...document.querySelectorAll('#layerStackList > [data-stack-key], #layerStackList > [data-stack-fixed]')].map(c=>(c.dataset.stackKey||c.dataset.stackFixed)+(c.classList.contains('layer-card-back')?' [back]':'')+(c.classList.contains('layer-card-after')?' [top]':'')).join(' | '))()`));
 
 // ── 3D from below: Flat and Shell ──────────────────────────────────────────────────────────────────────────────
@@ -132,8 +141,6 @@ for (const mode of ['flat', 'shell']) {
   await shot(`3d-from-below-${mode}`, clip);
   await ev(`(async()=>{ const o=window.__preview._orbit; o.animateTo(Math.PI/4, 2.2); await new Promise(r=>setTimeout(r,2500)); return 1; })()`);
   await shot(`3d-below-angle-${mode}`, clip);
-  await ev(`(async()=>{ window.__preview._orbit.goHome && window.__preview._orbit.goHome(); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
-  await shot(`3d-top-${mode}`, clip);
   // the editor's back canvas on this back
   await openEditor();
   await ev(`(async()=>{ const ed=window.svgEditor, L=await import('/b-spline-gen/html/editor/layers.js'); const lay=ed._layers.find(l=>l.placement==='onBack'); L.setActiveLayer(ed, lay.id);

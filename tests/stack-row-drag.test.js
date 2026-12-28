@@ -14,7 +14,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
-  initLayerStack, refreshEditorStack, refreshLayerStack, editorSelection, selectEditorRow, stackSequence, THICKEN_LINE_KEY, ROW_DRAG, openStackKey,
+  initLayerStack, refreshEditorStack, refreshLayerStack, editorSelection, selectEditorRow, stackSequence, THICKEN_LINE_KEY, BACK_LINE_KEY, ROW_DRAG, openStackKey,
   _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
@@ -77,7 +77,7 @@ describe('no ≡ handle on a feature row, in either stack (the Thicken line keep
         const head = c.querySelector(':scope > .layer-card-head');
         if (c.dataset.stackKey === THICKEN_LINE_KEY) { expect(head.querySelector('.layer-card-handle').textContent, list).toBe('≡'); continue; }
         expect(head.querySelector('.layer-card-handle, .layer-card-handle-space'), `${list} ${c.dataset.stackKey || c.dataset.stackFixed}`).toBeNull();
-        expect(head.classList.contains('layer-card-drag'), `${list} ${c.dataset.stackKey || c.dataset.stackFixed}`).toBe(!c.dataset.stackFixed);
+        expect(head.classList.contains('layer-card-drag'), `${list} ${c.dataset.stackKey || c.dataset.stackFixed}`).toBe(!c.dataset.stackFixed && c.dataset.stackKey !== BACK_LINE_KEY); // the Back line (2026-12-28) never drags: rows cross it
       }
     }
     expect(ROW_DRAG.holdMs).toBe(MULTISELECT_HOLD_MS); // the context menu's own long-press
@@ -88,7 +88,7 @@ describe('a mouse drag from the row body: the same drop as the old handle drag; 
   it('editor: Draw 1 dragged UP by its NAME above Draw 2 = stamped later + drawn on top, ONE editor step; the release selects nothing', async () => {
     const ed = mount();
     const L = 'editorLayerStackList';
-    expect(shown(L)).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0']);
+    expect(shown(L)).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0', BACK_LINE_KEY]);
     await selectEditorRow('layer:1');
     const steps = ed.pushState.mock.calls.length;
     layout(L);

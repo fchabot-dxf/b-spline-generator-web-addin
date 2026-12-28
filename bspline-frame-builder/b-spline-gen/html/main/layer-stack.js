@@ -83,8 +83,8 @@ export const STACK_ZONES = Object.freeze(['afterBack', 'withSurface', 'onBack'])
  * The LINE rows of the stack (ONE row builder, lineRow; ONE drop rule, applyStackDrop). Each sits between its `above` and
  * `below` zones:
  *   handle    the line itself drags by its ≡ (the Thicken line, as before); none: rows cross it, the line stays
- *   accepts   the feature types that may sit BELOW it (null = every type); a drop of another type there is refused, said
- *   refuse    the one-line reason a refused drop shows (a toast)
+ *   accepts   the feature types that may sit BELOW it (null = every type); a drop of another type there is refused
+             (STACK_DROP_RULES 'backTypes')
  *   greys     (P) => the line has no effect now: its row greys with `note` (DISPLAY ONLY, as main/back-flat-ui.js greys rows)
  *   opens     the row a tap on the line selects (its settings card): the Back line opens the Thicken card (its Back: Shell /
  *             Flat / Rim live there)
@@ -96,12 +96,34 @@ export const STACK_LINES = Object.freeze([
     stateIds: Object.freeze({ sidebar: 'layerStackThickenState', editor: 'editorLayerStackThickenState' }), accepts: null, opens: THICKEN_LINE_KEY }),
   Object.freeze({ key: BACK_LINE_KEY, above: 'withSurface', below: 'onBack', title: 'Back', icon: 'back-line', theme: 'thicken',
     type: '↓ carved in the back', tip: 'Back: Vector and Pixel features below the line are carved into the back, drawn as the back is seen (the piece flipped over)',
-    handle: false, stateIds: null, accepts: Object.freeze(['draw', 'height']),
-    refuse: 'Only Vector and Pixel features can be carved in the back',
+    handle: false, stateIds: null, accepts: Object.freeze(['draw', 'height', 'lattice']),
     greys: (p) => !p.thickenEnabled, note: 'Thicken is off: no back to carve', opens: THICKEN_LINE_KEY }),
 ]);
 const lineOf = (key) => STACK_LINES.find((l) => l.key === key) || null;
 export const isLineKey = (key) => !!lineOf(key);
+/**
+ * The drops the stack REFUSES (owner 2026-12-28, via the advisor): the drop is undone (the list redraws, nothing is written)
+ * and its `reason` shows (a toast). Each rule reads the drop: { want: key -> zone (null: the lines out of their order),
+ * byKey } and answers the keys it refuses (or true for the whole drop). First rule that refuses wins.
+ *   lineOrder  the Thicken line dragged under the Back line (the zones would read upside down)
+ *   backTypes  a feature type its line does not take below it (STACK_LINES accepts: Bricks and Mesh are never carved in the back)
+ */
+export const STACK_DROP_RULES = Object.freeze([
+  Object.freeze({ id: 'lineOrder', reason: 'The Thicken line stays above the Back line', refuses: ({ want }) => !want }),
+  Object.freeze({ id: 'backTypes', reason: 'Bricks and Mesh can\'t be carved in the back: only Vector, Pixel and Lattice',
+    refuses: ({ want, byKey }) => [...want].filter(([k, zone]) => {
+      const L = STACK_LINES.find((l) => l.below === zone);
+      return !!L && !!L.accepts && !L.accepts.includes(byKey.get(k).type);
+    }).map(([k]) => k) }),
+]);
+/** Pure: the first STACK_DROP_RULES rule a drop breaks: { rule, keys } (keys: the refused rows; [] = the whole drop), or null. */
+export function refusedDrop(want, byKey) {
+  for (const rule of STACK_DROP_RULES) {
+    const r = rule.refuses({ want, byKey });
+    if (r === true || (Array.isArray(r) && r.length)) return { rule, keys: Array.isArray(r) ? r : [] };
+  }
+  return null;
+}
 
 const editor = () => (typeof window !== 'undefined' ? window.svgEditor : null);
 const byId = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
@@ -703,14 +725,8 @@ export async function applyStackDrop(seq) {
   const keys = seq.filter((k) => !isLineKey(k) && byKey.has(k));
   if (keys.length !== items.length) return { order: false, moved: [] }; // a stale drop (the board changed under it)
   const want = dropZones(seq, byKey);
-  if (!want) { refreshLayerStack(); return { order: false, moved: [] }; } // the lines out of their order (the Thicken line under the Back line)
-  const refused = keys.filter((k) => { const L = STACK_LINES.find((l) => l.below === want.get(k)); return L && L.accepts && !L.accepts.includes(byKey.get(k).type); });
-  if (refused.length) { // a type the line does not take below it: the drop is undone and the reason said (detection, no write)
-    const L = STACK_LINES.find((l) => l.below === want.get(refused[0]));
-    showToast(L.refuse);
-    refreshLayerStack();
-    return { order: false, moved: [], refused };
-  }
+  const no = refusedDrop(want, byKey); // STACK_DROP_RULES: undone, its reason said, nothing written
+  if (no) { showToast(no.rule.reason, 'warn'); refreshLayerStack(); return { order: false, moved: [], refused: no.rule.id }; }
   const side = (k) => want.get(k);
   let order = false;
   if (!sameSides(sides(keys, side), sides(items.map((i) => i.key), side))) { P.layerOrder = [...keys]; order = true; }
@@ -1160,7 +1176,7 @@ function lineRow(V, line, sel = NO_SEL) {
   const stateId = line.stateIds ? line.stateIds[side ? 'sidebar' : 'editor'] : null;
   const head = el('div', { class: 'panel-header layer-card-head' }, [
     line.handle ? el('span', { class: 'layer-card-handle', title: line.handleTip, 'aria-label': `Move the ${line.title} line`, role: 'button', text: '≡' })
-      : el('span', { class: 'layer-card-handle layer-card-handle-none', 'aria-hidden': 'true' }),
+      : el('span', { class: 'layer-line-slot', 'aria-hidden': 'true' }), // its room only (lines aligned): never a handle
     lineIcon(line),
     el('button', { type: 'button', class: 'layer-card-name ed-stack-name', id: side ? cardNameId(line.key) : edRowId(line.key),
       'data-stack-line': line.key, 'aria-pressed': String(selected), title: grey ? `${line.tip} -- ${line.note}` : line.tip },

@@ -27,8 +27,23 @@ const CONTAINER_ID = 'editorCanvasContainer';
 /** A layer's side: 'back' when it is carved in the back (placement 'onBack'), else 'front'. */
 export const layerSide = (l) => (l && l.placement === BACK_VIEW.placement ? 'back' : 'front');
 
-/** The side the canvas should show: the ACTIVE layer's side. */
+/** A record's side (an editor layer, a Pixel's height record): 'back' when carved in the back. */
+export const recordSide = layerSide;
+/**
+ * What ELSE may pick the canvas side, before the active layer: { id, side(editor) => 'back' | 'front' | null } in order, the
+ * first non-null wins (main/height-panel.js registers the Pixel tab's: the active patch's side while that tab is up). Null
+ * from every source = the active editor layer's side.
+ */
+const SIDE_SOURCES = [];
+export function setCanvasSideSource(id, side) {
+  const at = SIDE_SOURCES.findIndex((s) => s.id === id);
+  if (at >= 0) SIDE_SOURCES.splice(at, 1);
+  if (typeof side === 'function') SIDE_SOURCES.push(Object.freeze({ id, side }));
+}
+
+/** The side the canvas should show: a registered source's (SIDE_SOURCES), else the ACTIVE layer's side. */
 export function canvasSideFor(editor) {
+  for (const s of SIDE_SOURCES) { let v = null; try { v = s.side(editor); } catch (_) { v = null; } if (v === 'back' || v === 'front') return v; }
   if (!editor || !Array.isArray(editor._layers)) return 'front';
   const id = editor._activeLayer != null ? String(editor._activeLayer) : '0'; // editor/layers.js getActiveLayer's own rule
   const act = editor._layers.find((l) => l && String(l.id) === id) || null;
@@ -37,6 +52,10 @@ export function canvasSideFor(editor) {
 
 /** The side the canvas shows now (set by syncCanvasSide). */
 export const canvasSide = (editor) => (editor && editor._canvasSide) || 'front';
+
+/** The back canvas's shading (core/render-topview.js computeTopViewPixels options): softer than the top view's -- a Shell back
+ *  is the whole relief upside down (1 in and more), which the top view's slope gain turned into black and white patches. */
+export const BACK_SHADING = Object.freeze({ slope: 10, cavity: 12 });
 
 /** The back as seen from below, in BOARD coordinates (the background group mirrors it): a canvas, or null (no back yet). */
 export function backSurfaceCanvas(doc = typeof document !== 'undefined' ? document : null) {
@@ -49,7 +68,7 @@ export function backSurfaceCanvas(doc = typeof document !== 'undefined' ? docume
   c.width = nx; c.height = nz;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(nx, nz);
-  img.data.set(computeTopViewPixels(seen, nx, nz, 'none'));
+  img.data.set(computeTopViewPixels(seen, nx, nz, 'none', BACK_SHADING));
   ctx.putImageData(img, 0, 0);
   return c;
 }
@@ -59,8 +78,9 @@ export function backSurfaceCanvas(doc = typeof document !== 'undefined' ? docume
 export function syncCanvasSide(editor, { force = false } = {}) {
   if (!editor) return 'front';
   const side = canvasSideFor(editor);
-  if (!force && side === editor._canvasSide) return side;
+  const was = editor._canvasSide || 'front'; // a fresh editor shows the front: a board never on its back is never touched
   editor._canvasSide = side;
+  if (!force && side === was) return side;
   const S = CANVAS_SIDES[side];
   if (editor._bgLayer) {
     if (side === 'back') editor._bgLayer.attr('transform', `matrix(-1,0,0,1,${editor._mW},0)`);

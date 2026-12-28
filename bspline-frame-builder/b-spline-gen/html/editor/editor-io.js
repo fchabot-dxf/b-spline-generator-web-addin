@@ -419,14 +419,16 @@ export function getLayerSvg(editor, layerId, dpi = 96, options = {}) {
  * Upright / uniformly-scaled text (the common case) skips the font-fetch
  * entirely and keeps the cheap anchor+font-size bake.
  */
-export async function bakeSvgForCarving(svgText, widthIn, heightIn, dpi = 96) {
+export async function bakeSvgForCarving(svgText, widthIn, heightIn, dpi = 96, { mirrorX = false } = {}) {
     if (!svgText) return svgText;
     if (typeof SVG === 'undefined' || !SVG.Matrix) return svgText;
     try {
-        const carve = new SVG.Matrix(carveMatrix(widthIn, heightIn, dpi));
+        // BACK FEATURES (Fred 2026-12-28): a back layer is drawn as the back is seen; `mirrorX` puts it in BOARD coordinates
+        // (x -> widthIn - x) before the carve matrix -- its text then goes as glyph outlines (a reflection has no font-size form)
+        const carve = new SVG.Matrix(mirrorX ? backToBoardMatrix(carveMatrix(widthIn, heightIn, dpi), widthIn) : carveMatrix(widthIn, heightIn, dpi));
         const root = SVG(svgText);
         if (!root || typeof root.children !== 'function') return svgText;
-        await _carveChildren(root, carve);
+        await _carveChildren(root, carve, mirrorX ? { glyphsOnFlip: true } : undefined);
         const halfW = widthIn * dpi / 2, halfH = heightIn * dpi / 2;
         try { root.viewbox(-halfW, -halfH, widthIn * dpi, heightIn * dpi); } catch (_) {}
         const out = root.svg();
@@ -450,17 +452,17 @@ const NON_GEOMETRY_NODE_TYPES = ['defs', 'title', 'desc', 'style'];
  *  `Array.from` up front — svg.js's own List can be walked live, but this
  *  loop MUTATES the tree (text -> path swaps out a child mid-walk), which
  *  would skip/repeat siblings if the loop re-read a live collection. */
-async function _carveChildren(container, carve) {
+async function _carveChildren(container, carve, opts) {
     for (const ch of Array.from(container.children())) {
         const type = ch.type;
         if (NON_GEOMETRY_NODE_TYPES.includes(type)) continue;
         if (type === 'g') {
-            await _carveChildren(ch, carve.multiply(ch.matrix()));
+            await _carveChildren(ch, carve.multiply(ch.matrix()), opts);
             ch.attr('transform', null);   // the group's transform is now baked into its children
             continue;
         }
         const combined = carve.multiply(ch.matrix());
-        if (type === 'text') { await _carveText(container, ch, combined); continue; }
+        if (type === 'text') { await _carveText(container, ch, combined, opts); continue; }
         bakeMatrixIntoElement(ch, combined);
     }
 }
@@ -482,6 +484,16 @@ export function _needsGlyphBake(m) {
     return Math.abs(Math.abs(m.a) - Math.abs(m.d)) > scale * 1e-6; // non-uniform scale
 }
 
+/** BACK FEATURES: a carve matrix composed with the side-to-side mirror of a widthIn-wide board (x -> widthIn - x, inches),
+ *  applied first. Pure. */
+export function backToBoardMatrix(carve, widthIn) {
+    const { a, b, c, d, e, f } = carve;
+    return { a: -a, b: -b, c, d, e: a * widthIn + e, f: b * widthIn + f };
+}
+/** A matrix that flips (negative determinant). Under the back's mirror (bakeSvgForCarving mirrorX: `glyphsOnFlip`) its <text>
+ *  cannot keep a font size: it goes as glyph outlines. Any other bake keeps its own text rule, as before. */
+export const isReflection = (m) => !!m && (m.a * m.d - m.b * m.c) < 0;
+
 /** <text> carve dispatcher: the common case (no rotation/skew/non-uniform
  *  scale) stays the cheap anchor+font-size bake; anything else converts to
  *  a glyph-outline path first (textGlyphPathD, editor-expand-text.js —
@@ -492,8 +504,8 @@ export function _needsGlyphBake(m) {
  *  family, or the font fetch failed) — the audit's own point is that this
  *  defect must never be SILENT; a degraded-but-logged carve beats a
  *  vanished layer or an unhandled rejection aborting the whole export. */
-async function _carveText(container, textEl, m) {
-    if (_needsGlyphBake(m)) {
+async function _carveText(container, textEl, m, { glyphsOnFlip = false } = {}) {
+    if (_needsGlyphBake(m) || (glyphsOnFlip && isReflection(m))) {
         const d = await textGlyphPathD(textEl, m);
         if (d) {
             const newPath = container.path(d)
