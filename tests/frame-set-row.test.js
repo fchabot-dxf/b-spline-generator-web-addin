@@ -135,7 +135,7 @@ function setup(tool) {
 afterEach(() => { root.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 
 
-import { isRockFrame, FRAME_SET_IDS, setsOfferedFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { isRockFrame, FRAME_SET_IDS, brickTypesFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { setFrameBandPattern } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 
 const shownSets = () => [...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => b.id);
@@ -145,11 +145,12 @@ describe('item 61: the Frame Set row lists every band-capable set', () => {
   it('declared: the Frame takes the bond sets, White rocks (a band pattern) and Grey stone (its own pieces); the Wall the bond sets', () => {
     setup('wall');
     expect(FRAME_SET_IDS).toEqual([1, 3, 4, 5]);
-    expect(setsOfferedFor('wall')).toEqual([1, 4]);
+    // brick type everywhere (Fred 2026-12-28): a bond keeps its look with the brick faces and Grey stone's blocks
+    expect(brickTypesFor('wall', { pattern: 'stretcher' })).toEqual([1, 4, 5]);
   });
-  it('the Wall tool shows 1 + 4; the Frame tool 1, 3, 4, 5', () => {
+  it('the Wall tool (Stretcher) shows 1, 4, 5; the Frame tool (an older preset) 1, 3, 4, 5', () => {
     setup('wall');
-    expect(shownSets()).toEqual(['brickSet_1', 'brickSet_4']);
+    expect(shownSets()).toEqual(['brickSet_1', 'brickSet_4', 'brickSet_5']);
     selectBrickRegion('frame');
     expect(shownSets()).toEqual(['brickSet_1', 'brickSet_3', 'brickSet_4', 'brickSet_5']);
   });
@@ -183,10 +184,11 @@ describe('item 61: the Frame Set row lists every band-capable set', () => {
     expect(isRockFrame(P.brickSettings)).toBe(false);
     expect(elementSetId(P.brickSettings, 'frame')).toBe(5);
   });
-  it('the Wall never takes a stone set from the Set row (its patterns imply them)', () => {
+  it('a Wall bond takes Grey stone but never a square stone (brick type everywhere: White rocks would turn it to a grid)', () => {
     setup('wall');
-    selectSet(5);
     selectSet(3);
     expect(P.brickSettings.setIds.wall).toBe(1);
+    selectSet(5);
+    expect(P.brickSettings.setIds.wall).toBe(5);
   });
 });

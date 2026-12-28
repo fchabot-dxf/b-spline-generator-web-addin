@@ -69,7 +69,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
     LAYER_TOP(),
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow',
+    // brick type everywhere (2026-12-28): the Brick type right after the pattern (its types follow the pattern), as the frame's
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickWallPatternRow', 'brickSharedSet', 'brickWallRotationRow', 'brickLargeStonesRow',
       'brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
@@ -78,8 +79,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     LAYER_TOP(),
     // brick frame redo (Fred 2026-12-26): the preset, its options, the Quoin's Corner size, Bottom edge (portal) show in Easy
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow',
-      'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow',
+      'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame', 'brickGroutProfileRow']),

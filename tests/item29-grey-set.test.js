@@ -97,7 +97,10 @@ describe('item 29 (c): a declared Grey set', () => {
     const setRow = [...document.querySelectorAll('#brickSetRow button')].map((b) => [b.id, b.textContent]);
     expect(setRow).toContainEqual(['brickSet_7', 'Grey Brick']);
     // item 61: the row also holds the Frame's band-capable stone sets, hidden for every other element
-    expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').length).toBe(BRICK_SET_IDS.length);
+    // brick type everywhere (Fred 2026-12-28): a Wall bond also offers Grey stone (block faces); the new bond set shows by itself
+    const shown = [...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => b.id);
+    expect(shown).toContain('brickSet_7');
+    expect(shown.length).toBe(BRICK_SET_IDS.length + 1);
     expect($('brickQuick_set_7')).toBeTruthy();
   });
 });

@@ -29,8 +29,13 @@ export const rows = [
   // T86 item 25 + 37's a30a605: Coursed rubble picks Set 5 (Grey stone) the way Fieldstone picks Set 3 (after the
   // fieldstone rows: rows run in sequence, and Large stones needs the Fieldstone wall)
   { name: 'Wall pattern: Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickPattern_coursed_rubble'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'a30a605' },
+  // brick type everywhere (Fred 2026-12-28, "keep the look"): a stone pattern takes every type and keeps its pattern
+  { name: 'Wall Brick type: Grey ashlar on Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickSet_6'), expect: { ...LAYOUT, sets: { wall: 6 } }, introducedBy: 'brick-type-everywhere' },
   { name: 'Wall pattern: None', kind: 'editor', tool: 'wall', do: click('brickPattern_none'), expect: LAYOUT },
   { name: 'Wall pattern: Stretcher', kind: 'editor', tool: 'wall', do: click('brickPattern_stretcher'), expect: LAYOUT },
+  // ...and a bond takes Grey stone (a block bond: courses of its faces), then Red brick back for the rows below
+  { name: 'Wall Brick type: Grey stone on Stretcher', kind: 'editor', tool: 'wall', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'brick-type-everywhere' },
+  { name: 'Wall Brick type: Red brick again', kind: 'editor', tool: 'wall', do: click('brickSet_1'), expect: { ...LAYOUT, sets: { wall: 1 } }, introducedBy: 'brick-type-everywhere' },
   // T86 item 29 + F35 item 13 (37, fb-app 8d8d3f1): the wall rotation chips; 45 then back to 0 -- `backTo`: this row's
   // canvas and 3D must equal the named row's BEFORE-state (the same lay as before the turn)
   { name: 'Wall rotation 45', kind: 'editor', tool: 'wall', do: click('brickWallRotation_45'), expect: LAYOUT, introducedBy: '8d8d3f1' },

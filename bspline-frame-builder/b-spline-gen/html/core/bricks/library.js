@@ -130,6 +130,7 @@ export const BRICK_SETS = Object.freeze([
   {
     id: 1,
     name: 'Brick 1 (red)',
+    faces: 'brick', // brick type everywhere: the face's shape, read by BRICK_TYPE_FITS below
     engine: 'masonry', // Fred's own name for this engine (separate textured units + mortar joints,
     // vs P2's 'mc' = the MathieuConnery chiselled-ribbon engine) -- declared per set so the
     // adapter can route a set to the right engine without a type-sniffing guess.
@@ -215,6 +216,7 @@ export const BRICK_SETS = Object.freeze([
   {
     id: 3,
     name: 'White rocks',
+    faces: 'square', // rock-faced quoin stones, 1:1 (BRICK_TYPE_FITS)
     // H23 item 74b (advisor): "P1c: Set 2 'White rocks'" -- but BRICK_SETS id:2 is already
     // declared ('Brick 2', engine:'mc', P2's own reserved MathieuConnery slot); this item's own
     // earlier Set-3 comment already earmarked THIS slot for exactly this ashlar/stone follow-up
@@ -271,6 +273,7 @@ export const BRICK_SETS = Object.freeze([
   {
     id: 4,
     name: 'Grey brick',
+    faces: 'brick',
     engine: 'masonry',
     shape: 'rect',
     layout: 'bond',
@@ -288,6 +291,7 @@ export const BRICK_SETS = Object.freeze([
   {
     id: 5,
     name: 'Grey stone',
+    faces: 'block', // 1.57:1 -- a bond of them reads as a block bond (BRICK_TYPE_FITS)
     // F35 item 61: its own pieces lay a FRAME's bands (measured live: grey stones in each band; coursed rubble itself is a
     // Wall-only pattern); seat A's D4 build laid a Set 5 frame, reachable then only by code (editor-brick-tool.js frameModeOfSet)
     frameBands: 'set',
@@ -313,6 +317,7 @@ export const BRICK_SETS = Object.freeze([
   {
     id: 6,
     name: 'Grey ashlar',
+    faces: 'square',
     engine: 'masonry',
     shape: 'irregular',
     layout: 'coursed_ashlar',
@@ -787,6 +792,75 @@ export function framePickPreset(entryId, want = {}) {
   const option = entry.options.find((o) => entry.axes.every((a) => o[a.key] === pick[a.key]))
     || entry.options.find((o) => entry.axes.every((a) => o[a.key] === entry.start[a.key])) || entry.options[0];
   return option.preset;
+}
+
+/**
+ * BRICK TYPES PER PATTERN (Fred 2026-12-28: "every wall and frame pattern that can do it should allow choosing brick types";
+ * his picks: "Keep the look" -- a type is offered where it lays the pattern's look). The ONE table: each layer's row keyed by
+ * its pattern CLASS (the Wall: wallPatternClassOf, read off BRICK_PATTERNS' own kind / family) or its picker entry (the
+ * Brick frame: FRAME_PICKER ids -- a picker entry folding into another is a one-row change here). A row names the set
+ * traits it takes, never set ids, so a new set lands by its own declaration (item 29: "appears by itself"):
+ *   faces  -- BRICK_SETS `faces`: 'brick' (Red / Grey brick), 'block' (Grey stone, 1.57:1: reads as a block bond), 'square'
+ *             (White rocks, Grey ashlar, 1:1: a bond or a weave of them is a square grid -- not its look). A set without
+ *             `faces` (Brick 2, the parked 'mc' engine: lays nothing) is never offered.
+ *   rings  -- false: only a set that lays a frame as COURSES (a stone RING, laysFrameRings, drops a Mixed / Raised / Quoin
+ *             look: the mix, the motif, the quoins -- MEASURED: a Quoin in stone rings lays no quoin, piece for piece Plain's).
+ *   legacy -- a Brick frame preset no picker option names: the sets it offered before (a bond set, or a set laying rings).
+ * Read by brickTypesFor only (editor-brick-tool.js elementSetId, main/brick-panel.js's Brick type row); null = no type (None).
+ */
+const ALL_FACES = Object.freeze(['brick', 'block', 'square']);
+const KEEPS_A_BOND = Object.freeze({ faces: Object.freeze(['brick', 'block']) });
+const ANY_TYPE = Object.freeze({ faces: ALL_FACES });
+const BRICK_COURSES = Object.freeze({ faces: Object.freeze(['brick']) });
+export const BRICK_TYPE_FITS = Object.freeze({
+  wall: Object.freeze({ none: null, bond: KEEPS_A_BOND, weave: KEEPS_A_BOND, tiles: ANY_TYPE, stone: ANY_TYPE }),
+  frame: Object.freeze({
+    none: null, plain: ANY_TYPE, arch: ANY_TYPE, mixed: BRICK_COURSES, raised: BRICK_COURSES,
+    quoin: Object.freeze({ faces: ALL_FACES, rings: false }), // Grey ashlar lays courses with its quoins
+    legacy: Object.freeze({ legacy: true }),
+  }),
+  brush: Object.freeze({ strokes: KEEPS_A_BOND }), // an open stroke lays courses (never a ring): a bond's rule
+});
+/** A set lays a closed frame's bands as stone RINGS: its band layout (`bandLayout`, else its own) is a band-capable pattern
+ *  (White rocks, Grey stone) -- contour-bands.js setBandPattern's own rule. */
+export function laysFrameRings(set) {
+  const name = set && (set.bandLayout || set.layout);
+  return !!(name && BRICK_PATTERNS[name] && BRICK_PATTERNS[name].bandCapable);
+}
+function typeFits(row, set) {
+  if (!row) return false;
+  if (row.legacy) return set.layout === 'bond' || laysFrameRings(set);
+  return !!set.faces && row.faces.includes(set.faces) && (row.rings === undefined || laysFrameRings(set) === row.rings);
+}
+/** A Wall pattern's row in BRICK_TYPE_FITS.wall, from its declaration: none | stone (the fieldstone family) | tiles | bond (a
+ *  course pattern) | weave (every other 2D pattern). */
+export function wallPatternClassOf(patternId) {
+  const def = BRICK_PATTERNS[patternId];
+  if (!def) return 'bond'; // (an unknown id lays the default stretcher zone)
+  if (def.kind === 'none') return 'none';
+  if (patternId === 'fieldstone' || def.family === 'fieldstone') return 'stone';
+  if (def.family === 'tiles') return 'tiles';
+  return def.kind === 'course' || def.kind === 'course-alternating' ? 'bond' : 'weave';
+}
+/** The table row layer `kind` (wall | frame | brush; raisedBrush = brush) reads with these settings. */
+export function brickTypeRowOf(kind, settings) {
+  const s = settings || {};
+  if (kind === 'wall') return BRICK_TYPE_FITS.wall[wallPatternClassOf(s.pattern)];
+  if (kind === 'frame') {
+    const pick = framePickOf(s.frameBandPreset); // (an absent preset lays single_soldier: legacy)
+    return pick.entry && pick.entry.id in BRICK_TYPE_FITS.frame ? BRICK_TYPE_FITS.frame[pick.entry.id] : BRICK_TYPE_FITS.frame.legacy;
+  }
+  return BRICK_TYPE_FITS.brush.strokes;
+}
+/** Every type some layer can take (one Brick type button each), declaration order. */
+export function brickTypesAnywhere(sets = BRICK_SETS) {
+  const rows = Object.values(BRICK_TYPE_FITS).flatMap((r) => Object.values(r));
+  return sets.filter((set) => rows.some((row) => typeFits(row, set))).map((set) => set.id);
+}
+/** The brick types (BRICK_SETS ids, declaration order) layer `kind` offers with these settings; [] = none (None). */
+export function brickTypesFor(kind, settings, sets = BRICK_SETS) {
+  const row = brickTypeRowOf(kind, settings);
+  return sets.filter((set) => typeFits(row, set)).map((set) => set.id);
 }
 
 /** Frame motifs phase 1: each motif preset's RECOMMENDED brick size (in) -- the biggest that still shows its structure,

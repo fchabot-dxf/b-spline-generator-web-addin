@@ -139,9 +139,9 @@ describe('F35 item 20: the Wall flows around brush strokes (exclusions)', () => 
 });
 
 describe('F35 item 21: Large stones reaches the engine only for a fieldstone wall', () => {
-  it('wallLayoutFor: tile2d pattern wins, else the set layout', () => {
+  it('wallLayoutFor: tile2d pattern wins; a course pattern lays a bond whatever the type (brick type everywhere)', () => {
     expect(wallLayoutFor({ setId: 1, pattern: 'stretcher' })).toBe('bond');
-    expect(wallLayoutFor({ setId: 3, pattern: 'stretcher' })).toBe('fieldstone');
+    expect(wallLayoutFor({ setId: 3, pattern: 'stretcher' })).toBe('bond');
     expect(wallLayoutFor({ setId: 1, pattern: 'fieldstone' })).toBe('fieldstone');
     expect(wallLayoutFor({ setId: 3, pattern: 'herringbone' })).toBe('herringbone');
   });

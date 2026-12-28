@@ -60,7 +60,7 @@ import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, brickTypesFor } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -367,14 +367,17 @@ export const BRICK_AREA_SEQ_ATTR = 'data-brick-area-seq';
 /** The settings each wall area keeps as its OWN (its layout); everything else (size, grout depth, relief, seed,
  *  suppression, accent, level) stays shared by every wall. 'a.b' = key b of group a. */
 export const WALL_AREA_FIELDS = Object.freeze(['pattern', 'patternParams', 'wallRotationDeg', 'largeStones',
-  'setIds.wall', 'rusticByElement.wall', 'groutByElement.wall']);
+  'setIds.wall', 'wallStoneSetId', 'rusticByElement.wall', 'groutByElement.wall']);
+/** A WALL_AREA_FIELDS key an area snapshot taken before it existed lacks: the snapshot reads it as this (never the shared
+ *  wall's) -- brick type everywhere: an older area's stone pattern keeps its own set. */
+export const WALL_AREA_ABSENT = Object.freeze({ wallStoneSetId: null });
 /** `settings` with an area snapshot's own WALL_AREA_FIELDS laid over it (a new object; groups copied). */
 export function withWallFields(settings, snapshot) {
   if (!snapshot) return settings;
   const out = { ...settings };
   for (const path of WALL_AREA_FIELDS) {
     const [k, sub] = path.split('.');
-    if (!sub) { if (k in snapshot) out[k] = snapshot[k]; continue; }
+    if (!sub) { if (k in snapshot) out[k] = snapshot[k]; else if (k in WALL_AREA_ABSENT && out[k] != null) out[k] = WALL_AREA_ABSENT[k]; continue; }
     if (snapshot[k] && sub in snapshot[k]) out[k] = { ...(out[k] || {}), [sub]: snapshot[k][sub] };
   }
   return out;
@@ -694,8 +697,13 @@ export function frameModeOfSet(id) {
 }
 /** The sets the Frame's Set row offers (every band-capable set), in declaration order. */
 export const FRAME_SET_IDS = Object.freeze(BRICK_SETS.filter((s) => frameModeOfSet(s.id)).map((s) => s.id));
-/** The sets an element's Set row offers: the Frame every band-capable set, every other element the brick sets. */
-export const setsOfferedFor = (kind) => (kind === 'frame' ? FRAME_SET_IDS : BRICK_SET_IDS);
+/** Brick type everywhere (Fred 2026-12-28): the types a layer's Brick type row offers -- library.js BRICK_TYPE_FITS, the one
+ *  table (by the layer's pattern / picker entry), read through brickTypesFor. */
+export { brickTypesFor };
+/** A Wall pattern that is a STONE pattern (fieldstone / coursed rubble / rough ashlar): its type is the layer's own pick for
+ *  stone patterns (`settings.wallStoneSetId`, absent on every board saved before = the pattern's own set, patternSetId),
+ *  kept apart from the type the bonds lay (setIds.wall) so each comes back with its pattern. */
+export const isStoneWallPattern = (pattern) => patternSetId(pattern) != null;
 /** A Frame is rock when every band pattern is fieldstone (picking it on one band writes it on all). */
 export function isRockFrame(settings) {
   const p = settings && settings.frameBandPatterns;
@@ -805,7 +813,11 @@ export function frameFanCentreOf(settings) {
 }
 /** The set an element is laid with. */
 export function elementSetId(settings, kind) {
-  if (kind === 'wall' && patternSetId(settings.pattern) != null) return patternSetId(settings.pattern);
+  // a stone pattern: the type picked for the stone patterns when this one lists it, else the pattern's own set (as before)
+  if (kind === 'wall' && patternSetId(settings.pattern) != null) {
+    const own = settings.wallStoneSetId;
+    return own != null && brickTypesFor('wall', settings, BRICK_SETS).includes(own) ? own : patternSetId(settings.pattern);
+  }
   if (ROCK_SET_ID != null && kind === 'frame' && isRockFrame(settings)) return ROCK_SET_ID;
   const own = settings.setIds && settings.setIds[kind];
   return own ?? settings.setId ?? BRICK_SET_IDS[0] ?? 1;
@@ -894,6 +906,7 @@ export function wallLayoutFor(settings) {
   const def = settings && settings.pattern && BRICK_PATTERNS[settings.pattern];
   if (def && def.kind === 'none') return 'none';
   if (def && def.kind === 'tile2d') return settings.pattern;
+  if (def) return 'bond'; // a course pattern lays a bond whatever the type (applyWallPattern)
   const set = brickSetById(settings && elementSetId(settings, 'wall')) || brickSetById(1); // item 23: the WALL's set
   return set.layout;
 }
@@ -1239,6 +1252,9 @@ function applyWallPattern(input, settings) {
     if (picked && Object.keys(picked).length) input.set.layoutParams = { ...picked };
   } else {
     input.zones = [{ pattern }];
+    // brick type everywhere: a stone type (Grey stone) laying a bond lays it as courses of its faces, not its own layout
+    // (a brick set's layout is 'bond' already: the lay byte-identical)
+    if (input.set.layout !== 'bond') input.set = { ...input.set, layout: 'bond' };
   }
 }
 
