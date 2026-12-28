@@ -1,0 +1,23 @@
+{
+ "card": {
+  "tier": "easy",
+  "height": 2592,
+  "visibleControls": 97,
+  "sliders": 16,
+  "small": [
+   "stl_cropEdgeLeft:13x13",
+   "stl_cropEdgeRight:13x13",
+   "stl_cropEdgeFront:13x13",
+   "stl_cropEdgeBack:13x13",
+   "stl_cropEdgeBottom:13x13",
+   "stlGhost:13x13"
+  ]
+ },
+ "sheet": {
+  "sheet": true,
+  "device": false,
+  "deviceH": null,
+  "status": "Could not reach 3d-api.si.edu (Failed to fetch).",
+  "notes": "Smithsonian: Could not reach 3d-api.si.edu (Failed to fetch).SMK: could not reach api.smk.dk (Failed to fetch)."
+ }
+}

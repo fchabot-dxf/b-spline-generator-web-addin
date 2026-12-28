@@ -1,0 +1,16 @@
+{
+ "card": {
+  "tier": "easy",
+  "height": 630,
+  "visibleControls": 20,
+  "sliders": 4,
+  "small": []
+ },
+ "sheet": {
+  "sheet": true,
+  "device": true,
+  "deviceH": 28,
+  "status": "Couldn't load any models.",
+  "notes": "Smithsonian: Could not reach 3d-api.si.edu (Failed to fetch).SMK: could not reach api.smk.dk (Failed to fetch)."
+ }
+}

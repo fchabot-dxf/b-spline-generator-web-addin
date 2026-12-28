@@ -45,8 +45,8 @@ const msgOf = (e) => (e && e.message ? e.message : String(e));
 const fmt = (n) => Number(n).toLocaleString('en-US');
 /** The selected tile's size lookup (a 1-byte Range request) waits this long, so tapping through tiles sends nothing. */
 export const SIZE_LOOKUP_DELAY_MS = 400;
-/** The header's own-file button (`onFile`). */
-export const SHEET_FILE_LABEL = 'Your file…';
+/** The header's own-file button (`onFile`): its words, as declared (core/stl/libraries.js LIBRARY_OPS.local.deviceEntry). */
+export const SHEET_FILE_LABEL = opsOf(LOCAL_LIBRARY).deviceEntry.text;
 
 /** Box { min, max } turned by the unit quaternion `q` (null = as it is), as the axis-aligned box of its 8 turned corners: exact
  *  for the quarter turns a library's previewTurn is (core/stl/smk.js). */
@@ -85,8 +85,11 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
   const win = el('div', { class: 'cad-modal-window stl-lib-window', role: 'dialog', 'aria-label': title });   // sized by .stl-lib-window (layout-app.css): the visible viewport
   const closeBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary stl-lib-close', 'aria-label': 'Close', title: 'Close', text: '✕',
     style: 'min-width:32px; min-height:32px;' });
-  const fileBtn = onFile ? el('button', { type: 'button', id: 'stlLibFile', class: 'cad-btn cad-btn-secondary stl-lib-file', title: 'Add an STL or GLB file from this device',
-    style: 'display:inline-flex; align-items:center; gap:6px;' }, [uiIconEl('folder_open'), el('span', { text: SHEET_FILE_LABEL })]) : null;
+  // the ONE own-file entry (core/stl/libraries.js LIBRARY_OPS.local.deviceEntry: mesh-ux's "From your device" and the retired
+  // Add Mesh button's "Your file…", 2026-12-27 / 12-28, are this one button)
+  const dev = opsOf(LOCAL_LIBRARY).deviceEntry;
+  const fileBtn = typeof onFile === 'function' ? el('button', { type: 'button', id: dev.id, class: 'cad-btn cad-btn-secondary stl-lib-file', title: dev.title,
+    style: 'display:inline-flex; align-items:center; gap:6px;' }, [uiIconEl(dev.icon), el('span', { text: dev.text })]) : null;
   const header = el('div', { class: 'cad-modal-header stl-lib-header' }, [el('span', { text: title }),
     el('span', { class: 'stl-lib-head-actions', style: 'display:flex; gap:6px; align-items:center;' }, [fileBtn, closeBtn])]);
 
@@ -332,7 +335,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
       st.failNotes.set(f.lib.id, m.startsWith(name) ? m : `${name}: ${m}`);
     }
     if (failed.length && failed.length === want.length && !multi) setStatus(msgOf(failed[0][1]), true);
-    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus(msgOf(failed[0][1]), true);
+    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus("Couldn't load any models.", true); // each library's own error is its note line: said once
     else showCount();
     if (multi) setNotes([...st.notes, ...st.failNotes.values()]);
     showTotals();

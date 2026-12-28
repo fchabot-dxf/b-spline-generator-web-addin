@@ -103,7 +103,7 @@ describe('E2 an import racing a project load', () => {
     await run(true);
     expect(P.stlLayers ?? []).toHaveLength(0);
     expect($('stlStatus').hidden).toBe(false);
-    expect($('stlStatus').textContent).toBe('The project changed while the STL was being read: add it again.');
+    expect($('stlStatus').textContent).toBe('The project changed while the Mesh was being read: add it again.');
   });
   it('without a load the same import adds the layer', async () => {
     await run(false);

@@ -193,6 +193,19 @@ function fromB64(b64, Type) {
 }
 function fnv(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
+/** A welded mesh's content key (MESH-SANDBOX: the device store of originals, core/blob-store.js putOriginal): two FNV-1a lanes
+ *  over the 32-bit words of its positions and indices + the counts. Cheap (one pass, no copy, no text): ~20 ms at 1M triangles. */
+export function meshHash(mesh) {
+  const { positions: p, indices: ix } = mesh;
+  const pw = new Uint32Array(p.buffer, p.byteOffset, p.byteLength / 4);
+  const iw = ix instanceof Uint32Array ? ix : Uint32Array.from(ix);
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x9e3779b9;
+  for (const w of [pw, iw]) {
+    for (let i = 0; i < w.length; i++) { a = Math.imul(a ^ w[i], 16777619); b = Math.imul(b ^ (w[i] + i), 2246822519); }
+  }
+  return `m${ix.length / 3}-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 /**
  * The compact stored record: 16-bit positions inside the bounding box, 16/32-bit indices, base64. `h` = a content hash (the
  * cache key in core/stl/layer.js and the mesh's stand-in in rebuild.js's digests): it covers the box (min, size), the counts
@@ -216,7 +229,7 @@ export function encodeMesh(mesh) {
 }
 
 export function decodeMesh(rec) {
-  if (!rec || rec.v !== MESH_RECORD_VERSION) throw new Error(`Unknown stored STL mesh version ${rec && rec.v}.`);
+  if (!rec || rec.v !== MESH_RECORD_VERSION) throw new Error(`Unknown stored Mesh version ${rec && rec.v}.`);
   const q = fromB64(rec.pos, Uint16Array);
   const positions = new Float32Array(q.length);
   for (let i = 0; i < q.length; i += 3) {
@@ -225,9 +238,9 @@ export function decodeMesh(rec) {
   const raw = fromB64(rec.idx, rec.idxBits === 16 ? Uint16Array : Uint32Array);
   // A cut-short base64 string can decode to SHORTER arrays without throwing; the raster would read undefined -> NaN and drop
   // triangles silently. Owner-approved integrity check: say what is wrong (it reaches the panel through getStlErrors()).
-  if (q.length !== rec.nv * 3) throw new Error(`The stored STL mesh is incomplete: ${q.length} of ${rec.nv * 3} position values.`);
-  if (raw.length !== rec.nt * 3) throw new Error(`The stored STL mesh is incomplete: ${raw.length} of ${rec.nt * 3} index values.`);
-  for (let i = 0; i < raw.length; i++) if (!(raw[i] < rec.nv)) throw new Error(`The stored STL mesh is damaged: index ${i} points past the ${rec.nv} vertices.`);
+  if (q.length !== rec.nv * 3) throw new Error(`The stored Mesh is incomplete: ${q.length} of ${rec.nv * 3} position values.`);
+  if (raw.length !== rec.nt * 3) throw new Error(`The stored Mesh is incomplete: ${raw.length} of ${rec.nt * 3} index values.`);
+  for (let i = 0; i < raw.length; i++) if (!(raw[i] < rec.nv)) throw new Error(`The stored Mesh is damaged: index ${i} points past the ${rec.nv} vertices.`);
   return { positions, indices: Uint32Array.from(raw) };
 }
 

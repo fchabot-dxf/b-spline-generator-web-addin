@@ -428,6 +428,13 @@ export const MIGRATIONS = [
     apply: (p) => { p.terrainFit = 'legacy'; },
   },
   {
+    id: 'stl-fit-on-insert-legacy',
+    // Fred 2026-12-27 (a new Mesh fits the carve depth when added, core/state.js stlFitOnInsert true): a board saved before has
+    // no key (NEW_BOARD_ONLY_KEYS) and keeps off, so a Mesh it adds later lands as before. Meshes already on it are never rescaled.
+    when: (p) => p.stlFitOnInsert === undefined,
+    apply: (p) => { p.stlFitOnInsert = false; },
+  },
+  {
     id: 'hidden-not-carved',
     // Owner 2026-12-24 ("Hidden layers shouldn't be carved"; old boards: "Old boards just use the new settings"): a layer hidden
     // by its eye is out of the heights, the STL download, the Send and the SVG download (editor/layers.js isExported /

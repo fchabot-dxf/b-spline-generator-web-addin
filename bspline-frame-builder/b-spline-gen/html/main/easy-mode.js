@@ -89,7 +89,7 @@ export const EASY_TIER = Object.freeze({
   shapeLatticeRailsAnchorGroup: 'full', shapeLatticeRailsAnchorWhy: 'full', shapeLatticeRailsSpacingCount: 'full',
   // ── Features > a Mesh card (the Mesh settings section retired 2026-12-28): its parked body; the board-wide block a Mesh card's
   // feature block hosts (#stlGlobal, rendered at run time) reads easy there through the card (layerStackPane), as it did here ──
-  stlLayerBody: 'easy',
+  stlLayerBody: 'easy', // its rows declare their own tier (main/stl-panel.js STL_GROUPS / STL_CONTROLS / STL_ACTIONS)
   // ── Output > View ──
   envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
   // ── Output > Export ──

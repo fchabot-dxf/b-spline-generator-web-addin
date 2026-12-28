@@ -236,7 +236,7 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     mount();
     expect(rowMenuItems(rowSubject(item('layer:0'))).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
     expect(rowMenuItems(rowSubject(item('bricks'), '3')).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);
-    expect(rowMenuItems(rowSubject(item('stl:s1'))).map((m) => m.id)).toEqual(['stamp', 'delete']);
+    expect(rowMenuItems(rowSubject(item('stl:s1'))).map((m) => m.id)).toEqual(['stamp', 'editBase', 'delete']); // MESH-SANDBOX: Edit base model
     // + a Vector's inner layer and a several-layer Vector's row (Fred 2026-11-30, tests/vector-inner-layers.test.js)
     expect(Object.keys(EDITOR_ROW_EYE)).toEqual(['layer', 'inner', 'vector', 'lattice', 'patch', 'bricks', 'paint']);
     // a height patch's paint layers: up / down / delete as the Height panel's retired rows had them
@@ -244,7 +244,7 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     P.heightLayers = [rec];
     expect(rowMenuItems({ kind: 'paint', patch: 'h', id: 'b' }).map((m) => m.id)).toEqual(['rename', 'down', 'toFeature', 'delete']); // + Move to new feature (Fred 2026-12-27)
     expect(rowMenuItems({ kind: 'patch', id: 'h' }).map((m) => m.id)).toEqual(['rename', 'stamp', 'delete']);
-    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'editText', 'stamp', 'colour', 'lock', 'up', 'down', 'toFeature', 'delete']); // editText: a Pixel Text's words only (tests/pixel-text-edit.test.js)
+    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'editText', 'stamp', 'colour', 'lock', 'up', 'down', 'toFeature', 'editBase', 'delete']); // editText: a Pixel Text's words only (tests/pixel-text-edit.test.js)
   });
   it('the Properties (no ⋯ on a row): a pick runs the app\'s mutator (lock, carve); the ⋯ entries still open as a popover elsewhere', async () => {
     mount();

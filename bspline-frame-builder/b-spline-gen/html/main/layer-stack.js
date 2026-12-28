@@ -69,7 +69,7 @@ import { drawingThumbnail, pixelThumbnail } from './layer-thumbnails.js';
 import { PATTERN_DEFAULTS } from '../editor/editor-lattice-pattern.js';
 import { layerListStyle, setLayerListStyle, LAYER_LIST_STYLES, LAYER_LIST_STYLE_EVENT } from '../core/layer-list-style.js';
 import {
-  openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE,
+  openStlId, toggleStlCard, closeStlCards, setStlEnabled, removeStlLayer, setStlField, setStlStampField, syncStlPanel, openStlAddSheet, LAYER_STACK_STALE, openBaseEditor,
 } from './stl-panel.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
@@ -555,9 +555,9 @@ export function activeLayerHasStampSettings() {
 /** `tier` (EASY MODE, main/easy-mode.js; coordinator for Fred 2026-12-26): per feature type, the row's tier on that type's card
  *  ('full' = Full only; absent = shown in Easy too). The Bricks card shows Relief; its other rows are Full. The Vector and the
  *  Lattice cards the same (owner 2026-12-27, "Ok"): Relief shows (+ the hosted Height, main/easy-mode.js EASY_TIER), the rest
- *  is Full. A Pixel / Mesh card: every row as before. */
+ *  is Full. A Mesh's Easy card keeps Relief only (Fred 2026-12-27, mesh-ux). A Pixel card: every row as before. */
 const FULL_ON = (...types) => Object.freeze(Object.fromEntries(types.map((t) => [t, 'full'])));
-const STAMP_CARD_FULL = FULL_ON('brick', 'draw', 'lattice');
+const STAMP_CARD_FULL = FULL_ON('brick', 'draw', 'lattice', 'stl');
 /** `byType` (Fred 2026-12-26, the Bricks vocabulary: core/frame-labels.js UI_LABELS): per feature type, the row's own words
  *  -- { label, unit } (unit null: the label already says it, "Overall %"); absent = `label` + `unit`. Labels only. */
 const BRICK_WORDS = (label, unit) => Object.freeze({ brick: Object.freeze({ label, ...(unit === null ? { unit: null } : {}) }) });
@@ -635,7 +635,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     note: ZOFFSET_NOTE, // per seat (Organic: lifts it evenly; Flat: moves the flat top) + the Flat readout
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
-  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: FULL_ON('brick', 'draw', 'lattice', 'height'), byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline), // Easy on the Mesh only
+  Object.freeze({ id: 'soften', label: 'Soften edges', kind: 'slider', min: 0, max: 2, step: 0.01, unit: 'in', tier: FULL_ON('brick', 'draw', 'lattice', 'height', 'stl'), byType: BRICK_WORDS(UI_LABELS.brickSoftenOutline), // Full on every card (a Mesh's Easy card keeps Relief only, 2026-12-27)
     help: 'Rolls the layer\'s edges off over about this many inches across its outline (0 = sharp edges).',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampEdgeFilletRadius')]), stl: [selfBlock('stl_softnessField')] }) }),
   // COVER (Fred 2026-12-27, "I want layers to follow terrain but not the other layer and features!"; "Yes, Cover for all new
@@ -2585,6 +2585,8 @@ export const EDITOR_ROW_MENU = Object.freeze([
   Object.freeze({ id: 'toFeature', applies: (s) => (s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id)) : s.kind === 'paint' && patchLayers(heightRec(s.patch)).length > 1),
     label: () => 'Move to new feature', icon: () => '⧉', uiIcon: () => 'row-to-feature',
     async run(s) { const key = await moveToNewFeature(s); if (key) selectMovedFeature(key); } }),
+  // a Mesh: Edit base model (owner 2026-12-27; main/stl-sandbox.js), the same door as its card's
+  Object.freeze({ id: 'editBase', applies: (s) => s.kind === 'stl', label: () => 'Edit base model…', icon: () => '⬚', uiIcon: () => 'row-edit-base', run: (s) => openBaseEditor(s.id) }),
   // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))

@@ -151,7 +151,7 @@ function _copyBuilt(b) {
     const c = (a) => { if (!ArrayBuffer.isView(a)) return a; if (!seen.has(a)) seen.set(a, a.slice()); return seen.get(a); };
     const generated = {};
     for (const [k, v] of Object.entries(b.generated)) generated[k] = c(v);
-    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, heightStock: b.heightStock, seats: b.seats };
+    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, stlUnder: b.stlUnder, heightStock: b.heightStock, seats: b.seats };
 }
 function buildHeightsReusing(nx, nz) {
     const digest = heightsInputDigest(nx, nz);
@@ -202,8 +202,8 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, heightStock, seats } = buildHeightsReusing(nx, nz);
-            setStlStockReport(stlStock); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
+            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, stlUnder, heightStock, seats } = buildHeightsReusing(nx, nz);
+            setStlStockReport(stlStock, stlUnder); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
             setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
 
@@ -369,10 +369,15 @@ function buildHeights(nx, nz) {
     // suppression and a late Flat brick read what they would in one call.
     const late = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
     const early = late.length ? passes.filter((p) => !late.includes(p)) : passes;
+    // the surface each STL stamps on (terrain + every pass before it: bricks, art, earlier Meshes; a Cover Mesh: the terrain where it
+    // covers): its Fit to carve depth measures THAT, not the bare terrain (a copy per STL pass, only the STL's own pass is looked at)
+    const stlUnder = {};
+    const onBefore = (layer, surfaceOf) => { if (layer.kind === STAMP_PASS_KIND.stl && typeof layer.id === 'string') stlUnder[layer.id.slice(4)] = surfaceOf(); };
     const defaults = {
         stampDepth:            P.stampDepth,
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
         ...shapeFor(passes, tParams, nx, nz),
+        onBefore,
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
     let surfaceHeights = applyStampLayers(stampBase, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
@@ -391,13 +396,18 @@ function buildHeights(nx, nz) {
     // STL-RELIEF (Fred 2026-11-22): per STL pass, its covered points where these FINAL heights leave the stock (the sculpt
     // check's bounds, core/stl/stock.js). Detection only: one pass over the points per STL, nothing is changed.
     const stlStock = stlStockReport(passes, heights, P.carveZ);
+    for (const p of passes) { // how much of each overshoot is already there before the Mesh (the surface under it): detection only
+        const e = p.kind === STAMP_PASS_KIND.stl && typeof p.id === 'string' ? stlStock[p.id.slice(4)] : null;
+        const under = e && stlUnder[p.id.slice(4)];
+        if (under && p.mask && p.mask.isStamped) e.fromBelow = stockOvershoot(under, p.mask.isStamped, P.carveZ).count;
+    }
     // HEIGHT-PAINTER slice 5 (Fred 2026-11-23): the same check per height patch (its footprint) and over the whole board
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
     // FLAT EMBOSS READOUT (seating review 2026-12-27): each 100 % Flat layer's top against the highest terrain under it (the
     // card's Z offset line; detection only). No such layer: an empty report, one pass over nothing.
     const seats = seatReport(passes, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
 
-    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, heightStock, seats };
+    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats };
 }
 
 /** TEXTURE below 100 % (core/stamp/pass-fields.js surfaceFollowOf): `{ shape }` = the terrain's SHAPE under the sculpt (the

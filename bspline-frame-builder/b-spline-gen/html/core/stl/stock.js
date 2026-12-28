@@ -22,14 +22,22 @@ export function stlStockReport(passes, heights, carveZ) { return stockReport(pas
 // The last build's report (core/engine/rebuild.js sets it after each heights build; main/stl-panel.js reads it). Setting it
 // announces 'stlStockChanged' on the document, the panel's cue to redraw its line.
 let _report = {};
+let _under = {}; // record id -> the surface that STL stamps on (the last build; read-only, never written back)
 export function getStlStockReport() { return _report; }
-export function setStlStockReport(report) {
+/** The surface under STL `id` in the last build (terrain + every pass before it), or null. */
+export function getStlUnder(id) { return _under[String(id)] || null; }
+export function setStlStockReport(report, under) {
   _report = report || {};
+  _under = under || {};
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('stlStockChanged'));
 }
 
 /** The panel's one line for an entry ('' when it stays inside the stock): core/stock.js stockMessage about 'This STL'. */
-export function stlStockMessage(e) { return stockMessage(e, 'This STL'); }
+export function stlStockMessage(e) {
+  const m = stockMessage(e, 'This Mesh');
+  // detection only: when points were already past the stock before this Mesh (terrain, bricks or earlier layers under it), say so
+  return m && e.fromBelow > 0 ? `${m} ${e.fromBelow === e.count ? 'All of them' : `${e.fromBelow} of them`} are already past the stock under it (the terrain or other layers), before this Mesh.` : m;
+}
 
 /** How far inside the bound the fit aims (inches): the heights are Float32, so a stamp aimed exactly AT the bound can round a
  *  hair past it and trip the (exact) warning. Numerics, not a rule: 0.00001 in is far below any cutter. */

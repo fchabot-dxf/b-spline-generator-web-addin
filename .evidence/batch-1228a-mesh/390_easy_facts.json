@@ -1,0 +1,71 @@
+{
+ "tag": "390_easy",
+ "W": 390,
+ "H": 844,
+ "mode": "easy",
+ "boot": true,
+ "setup": {
+  "id": "stlmy7bwfgd0"
+ },
+ "open": {
+  "door": true,
+  "doorVisible": true,
+  "doorRect": [
+   33,
+   341,
+   330,
+   28
+  ],
+  "doorText": "Edit base model…",
+  "global": true,
+  "globalVisible": true,
+  "globalRect": [
+   25,
+   39,
+   340,
+   125
+  ],
+  "globalHead": "All Meshes",
+  "inCard": true,
+  "fileBtnInSheet": null
+ },
+ "frame": {
+  "global": [
+   25,
+   492,
+   340,
+   125
+  ],
+  "door": [
+   33,
+   794,
+   330,
+   28
+  ],
+  "vh": 844,
+  "doorOnScreen": true,
+  "globalHeadOnScreen": true,
+  "sc": [
+   "",
+   "cad-sidebar",
+   [
+    0,
+    340,
+    390,
+    504
+   ]
+  ],
+  "onTop": "SPAN||stl-global-note",
+  "path": [
+   "DIV|stlGlobal|layer-hosted-body stl-global|flex|25,492,340,125",
+   "DIV||layer-card-shared|flex|15,484,360,142",
+   "DIV||panel layer-card layer-card-detail layer|flex|14,484,362,885",
+   "DIV|layerStackCard|layer-stack-card|block|14,484,362,885",
+   "DIV|layerStackPane|ed-stack ed-stack-side|flex|14,317,362,1052",
+   "DIV||panel panel-layers section-themed|flex|14,317,362,1052",
+   "DIV|sidebarBranch_layers|sidebar-branch-body|block|14,317,362,1052",
+   "DIV||sidebar-branch open|block|14,317,362,1052"
+  ]
+ },
+ "errors": []
+}
