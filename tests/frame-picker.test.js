@@ -39,6 +39,8 @@ describe('the picker table', () => {
       ['zigzag', 'Zigzag', ''],
       ['diaper', 'Diaper', ''],
       ['chequer', 'Chequer', ''], // frame-bands-abc (owner 2026-12-28)
+      ['dogtooth', 'Dogtooth', ''],
+      ['bullnose', 'Bullnose', ''],
       ['arch', 'Arch', ''],
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
@@ -48,6 +50,7 @@ describe('the picker table', () => {
       quoin: ['plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin'],
       dentil: ['crenellated_battlement'], zigzag: ['zigzag_band'], diaper: ['diaper_lattice'],
       chequer: ['chequer_band'],
+      dogtooth: ['dogtooth_band'], bullnose: ['bullnose_band'], // brick-turned-units (Fred 2026-12-28)
       arch: ['arch_keystone'],
     });
   });
@@ -125,11 +128,11 @@ function setup(preset, over = {}) {
   selectBrickRegion('frame');
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
-const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'quoin', 'dentil', 'zigzag', 'diaper', 'chequer', 'arch'];
+const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'quoin', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 11 tiles, the board’s own active, its options as segmented rows', () => {
+  it('lists the 13 tiles, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
@@ -147,7 +150,8 @@ describe('the Frame card', () => {
   it('a look is its own tile: Mixed/Raised/Arch have no Look row, a pick lays that preset, an active look shows its own name', () => {
     setup('plain_soldier_1');
     for (const [tile, preset, name] of [['apron', 'craftsman_apron', 'Apron'], ['twin', 'double_soldier', 'Twin soldier'], ['english', 'english_frame', 'English'],
-      ['dentil', 'crenellated_battlement', 'Dentil'], ['zigzag', 'zigzag_band', 'Zigzag'], ['diaper', 'diaper_lattice', 'Diaper'], ['chequer', 'chequer_band', 'Chequer'], ['arch', 'arch_keystone', 'Arch']]) {
+      ['dentil', 'crenellated_battlement', 'Dentil'], ['zigzag', 'zigzag_band', 'Zigzag'], ['diaper', 'diaper_lattice', 'Diaper'], ['chequer', 'chequer_band', 'Chequer'],
+      ['dogtooth', 'dogtooth_band', 'Dogtooth'], ['bullnose', 'bullnose_band', 'Bullnose'], ['arch', 'arch_keystone', 'Arch']]) {
       $(`brickFramePreset_${tile}`).click();
       expect(P.brickSettings.frameBandPreset, tile).toBe(preset);
       expect($(`brickFramePreset_${tile}`).classList.contains('active'), tile).toBe(true);

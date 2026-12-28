@@ -19,7 +19,7 @@ export { FAN_CENTRES, FAN_CENTRE_DEFAULT, FAN_MIN_TIP_OF_HEIGHT, fanCentreStyle,
 // needs one row's own exact geometry without the whole band/depth-stacking wrapper.
 export { ribbonPieces } from './primitive-ribbon.js';
 export { generateBricks, buildSpatialIndex, sampleHeight, ENGINE_OPTIONS } from './engine.js';
-export { brickTopHeight } from './height-profile.js';
+export { brickTopHeight, encodeTopAxis, decodeTopAxis } from './height-profile.js';
 export { PIECE_CATALOGUE, BRICK_SETS, FRAME_PRESETS, BRUSH_PRESETS, brickSetById, enabledPieces, scaledSet } from './library.js';
 export { WOOD_FRAME_FAMILIES, familyForTemplate, isPresetConforming, framePresetsForTemplate } from './frame-families.js';
 export { pointInPolygon, polygonCentroid, rectPolygon, offsetPathInward, inwardSignFor, clipToHalfPlane, roundPolygonCorners } from './geometry.js';

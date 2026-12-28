@@ -43,7 +43,7 @@
  */
 import { curveIntersection, lineLineIntersection, lineCircleIntersections } from './curve-intersect.js';
 import { clipToHalfPlane, signedArea, polygonIntersection, sameParam } from './geometry.js';
-import { planCornerRun, mergeSlivers, pickSample, unevenRunSpans, MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
+import { planCornerRun, fitRunLengths, mergeSlivers, pickSample, unevenRunSpans, MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById, RUSTIC } from './library.js';
 import { mulberry32, seedFor, hashedRandom } from './rng.js';
@@ -1055,7 +1055,7 @@ function bondedRunSpans(runRule, planSpans, areaOf, { sStart, pitch, nominalJoin
  *  codebase's always-closed frame contours, but handled honestly rather than assumed away).
  *  T86 item 2: `sequence`/`forcedFStart` pass straight through to `planCornerRun` (see its own
  *  header) -- both default to `undefined` there, reproducing today's exact uniform-pitch behaviour. */
-function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart, uneven = null, runRule = null, rowIndex = 0) {
+function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart, uneven = null, runRule = null, rowIndex = 0, runFit = null) {
   const dx = prim.p1.x - prim.p0.x, dy = prim.p1.y - prim.p0.y;
   const totalLen = Math.hypot(dx, dy);
   if (totalLen < 1e-6) return { pieces: [], nextId: startId };
@@ -1131,8 +1131,9 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
 
   const areaOf = (sA, sB) => Math.abs(signedArea(buildPiece(sA, sB, sA <= sStart, sB >= sEnd)));
   const planSpans = (fStart) => {
+    // brick-turned-units: a `runFit` row (band-motif.js motifRowPlan, fit 'run') lays whole units fitted to this run instead
     const { lengths, jointWidth } = effectiveLen > 1e-6
-      ? planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, fStart)
+      ? (runFit ? fitRunLengths(effectiveLen, runFit, nominalJoint) : planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, fStart))
       : { lengths: [], jointWidth: nominalJoint };
     const out = [];
     let s = sStart;
@@ -1337,7 +1338,7 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  * @param {{cornerMinShare:number, shiftStep:number}} [runRule] — the Concentric wall's run start rule (bondedRunSpans); absent = as before
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null) {
+export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null) {
   const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId };
   const m = liveIndices.length;
@@ -1376,7 +1377,8 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
         // Fred 2026-12-28 (Uneven lengths): `uneven` = { rustic, below: Map(side -> the previous row's joints), joints: Map (this
         // row's, filled) } -- the frame's straight runs (its arcs' voussoirs keep their plan), a stroke's bends too; null = as before
         uneven ? unevenRun(idx) : null,
-        runRule, rowIndex) // Concentric wall: the run's start rule (bondedRunSpans); null = as before
+        runRule, rowIndex, // Concentric wall: the run's start rule (bondedRunSpans); null = as before
+        runFit) // brick-turned-units: whole units fitted to the run (fitRunLengths); null = as before
       : (() => {
         const centerlineR = prim.r - prim.radialSign * ((d0 + d1) / 2);
         return voussoirPieces(

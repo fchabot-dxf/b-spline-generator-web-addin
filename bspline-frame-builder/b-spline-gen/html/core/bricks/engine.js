@@ -69,6 +69,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'rustic', // T86 item 22: rustic running bond, 0..1 (library.js RUSTIC); the Brush reads it too (along-path)
   'accentCuts', // T86 item 26: an accent tile at 1/2 or 1/4 brick splits bricks and marks the pieces (accentMarked)
   'customBond', // T86 item 27: a declared course sequence (pieces in brick units + an offset per course)
+  'accentPanel', // brick-turned-units: a panel of turned units set into the wall (layouts/bond.js applyAccentPanel)
   'suppressFrame', 'frameSuppression', // T86 item 29 (lane-b): the frame bands crumble by the wall's rule (suppression.js suppressBricks)
   'insetSurround', // T86 item 29 (lane-b): { rect, preset, corner?, set? } -- a band stack around the inset window (inset-surround.js)
   'groutCut', // T86 item 10: [{ polyline, widthIn? }] -- grout joints cut through the laid pieces (grout-cut.js), after the lay
@@ -156,6 +157,7 @@ export function generateBricks(input) {
       rustic: input.rustic,
       accentCuts: input.accentCuts,
       customBond: input.customBond,
+      ...(input.accentPanel ? { accentPanel: input.accentPanel } : {}),
       exclusions: wallExclusions,
       region,
     }).bricks;
@@ -183,6 +185,9 @@ export function generateBricks(input) {
   const insideRelief = frameLay ? insideReliefOf(frameLay.bands) : null;
   // (let: the quoins that reach into the wall clear it below -- bricksClearOf keeps each piece's tags)
   let wallBricks = insideRelief ? tagInsideRelief(cutWall, insideRelief) : cutWall;
+  // brick-turned-units: a wall panel's units are tagged raised, so the wall raises them (Max Height) and the rest sits one
+  // step down; no panel = no wall piece tagged raised outside a frame's insideRelief = false, as before
+  const wallRaises = !insideRelief && raisesAny(wallBricks);
   const frameSetUsed = (frame && frame.set) || set;
   // the bands' pieces drop under the floor of the layout that laid them (a Grey stone ring: fieldstone; piece-floor.js)
   let surroundBricks = surround ? cutAll(surround.bricks, frameSetUsed, frameLaidBy(frameSetUsed, setBandPattern)) : null;
@@ -257,7 +262,7 @@ export function generateBricks(input) {
     frameBricks = shareRelief(frameBricks, M, frameRaises);
     if (archBricks) archBricks = shareRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = shareRelief(surroundBricks, M, raisesAny(surroundBricks));
-    wallBricks = shareRelief(wallBricks, M, false);
+    wallBricks = shareRelief(wallBricks, M, wallRaises);
   }
   // brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its neighbour", library.js RELIEF_NEIGHBOUR_RATIO):
   // input.reliefRatioOfIn = the board's Max Height on a board laid by the ratio rule (a new board) -- each element's relief
@@ -267,7 +272,7 @@ export function generateBricks(input) {
     frameBricks = ratioRelief(frameBricks, M, frameRaises);
     if (archBricks) archBricks = ratioRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
-    wallBricks = ratioRelief(wallBricks, M, false);
+    wallBricks = ratioRelief(wallBricks, M, wallRaises);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

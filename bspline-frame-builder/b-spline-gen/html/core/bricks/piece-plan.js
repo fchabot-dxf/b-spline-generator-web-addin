@@ -269,3 +269,19 @@ export function mergeSlivers(spans, areaOf, nominalArea, floorFraction = 0.25, c
     spans.pop();
   }
 }
+
+/**
+ * brick-turned-units (band-motif.js motifRowPlan, a motif with `fit: 'run'`): a run of WHOLE units fitted to its own length
+ * -- n = the whole number of units nearest the run (at least one), their pitch P' = (runLength + joint) / n shared out from
+ * the declared pitch, every joint the declared joint (the joint rule). `half` (the offset course): a half unit at each end
+ * and n - 1 whole ones between, so the courses stay exactly half a unit apart and end square together.
+ * @param {number} runLength @param {{unit:number, half:boolean}} runFit — unit = the declared pitch (piece + joint)
+ * @param {number} nominalJoint @returns {{lengths:number[], jointWidth:number}}
+ */
+export function fitRunLengths(runLength, runFit, nominalJoint) {
+  const J = nominalJoint, n = Math.max(1, Math.round((runLength + J) / runFit.unit)), P = (runLength + J) / n;
+  if (!runFit.half) return { lengths: Array(n).fill(P - J), jointWidth: J };
+  const h = P / 2 - J;
+  if (!(h > 0)) return { lengths: Array(n).fill(P - J), jointWidth: J };
+  return { lengths: [h, ...Array(n - 1).fill(P - J), h], jointWidth: J };
+}
