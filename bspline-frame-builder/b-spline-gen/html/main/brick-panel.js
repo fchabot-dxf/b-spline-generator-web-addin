@@ -246,10 +246,23 @@ const _pageWired = new Set();
 /** The editor's canvas mode (editor/editor.js setMode, on the real svgEditor): a stand-in editor without one (a test's, a
  *  page that never built the editor's methods) keeps its mode -- a region pick from a row still shows the region's panels. */
 function setEditorMode(editor, mode) { if (editor && typeof editor.setMode === 'function') editor.setMode(mode); }
-function onPageEvent(key, type, fn) {
+function onPageEvent(key, type, fn, opts) {
   if (_pageWired.has(key) || typeof document === 'undefined') return;
   _pageWired.add(key);
-  document.addEventListener(type, fn);
+  document.addEventListener(type, fn, opts);
+}
+
+/** Bricks audit 2 (2026-12-28): a tap on the choice a segmented row (.relief-toggle) already lights -- Wall sits "Smooth"
+ *  on a Smooth board -- ran its whole rebuild (~3 s behind the card) for nothing. Read before the button's own handler
+ *  (capture): the settings as they were. commitBrickSetting, the one place every Brick choice applies its value, then
+ *  re-lays / re-masks nothing when the pick left the settings exactly as they were. Display only: no value is touched. */
+let _samePick = null; // JSON of P.brickSettings when a tap landed on a lit choice, for that tap's dispatch only
+const _settingsJson = () => JSON.stringify(P.brickSettings || {});
+function _noteSamePick(e) {
+  const b = e.target && e.target.closest ? e.target.closest('.relief-toggle-btn') : null;
+  if (!b || b.disabled || !b.classList.contains('active') || !b.closest('.relief-toggle')) return;
+  _samePick = _settingsJson();
+  setTimeout(() => { _samePick = null; }, 0); // this tap's handlers (and their microtasks) only
 }
 
 function notifyChange() { saveLastSession(); _scheduleStrokeRestyle(); }
@@ -1732,6 +1745,7 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
   // A 3D-only / next-stroke commit that changed nothing (the active chip tapped again, a typed value committed twice) is no
   // step (setWallAreaWidth's rule); a re-lay is always one (its drawing may change with the same settings).
+  if (phase === 'onRelease' && _samePick !== null && _samePick === _settingsJson()) return; // the lit choice again: nothing to do
   const lays = (BRICK_COMMIT[commit] || BRICK_COMMIT.generate) === AUTO_COMMIT;
   if (phase === 'onRelease' && (lays || !boardMatchesNewestStep())) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
@@ -4324,6 +4338,7 @@ export function initBrickPanel() {
   }
   onPageEvent('editorCommit', 'editorCommit', () => { _relayIfBrushChanged(); syncControlRequires(); syncStartHint(); syncWallAreaHint(); });
   onPageEvent('controlRequires', 'bricksGenerated', () => syncControlRequires()); // audit v2 N5: bricks now laid
+  onPageEvent('samePick', 'click', _noteSamePick, true); // bricks audit 2: a lit choice tapped again re-lays nothing
   onPageEvent('controlRequiresFrame', 'frameRecordChanged', () => syncControlRequiresSoon()); // item 74b: a new outline, new corner facts
   // Fred 2026-10-14 ("suggest, don't hide"): a new template re-ORDERS the preset list (its family's first) -- it never
   // changes the board's own preset (it used to rewrite frameBandPreset to the family default, on load too)
