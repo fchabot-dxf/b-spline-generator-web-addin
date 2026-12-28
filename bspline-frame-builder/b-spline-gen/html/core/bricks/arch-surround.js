@@ -76,10 +76,10 @@ export const ARCH_SPECS = Object.freeze({
     ladder: rungs([[['stretcher', 0, 0.5, 'hood', 'raised'], ['soldier', 0.75, 0, 'ring']], [['soldier', 0.75, 0, 'ring']], [['soldier', 0.5, 0, 'ring']]]),
   }),
   // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. fanMerge: the
-  // proposed fan-merge rule (FAN_MERGE), off until Fred says yes
+  // fan-merge rule (FAN_MERGE) -- ON (advisor 2026-12-28, on Fred's standing "simple shapes, no short grain" rule; Fred may veto)
   arch_gauged: headVariant({
     keystoneHalfIn: 0.22,
-    fanMerge: false,
+    fanMerge: true,
     ladder: rungs([0.75, 0.6, 0.5].map((d) => [['soldier', d, 0, 'ring', 'raised', 0.6]])),
   }),
   // G: rowlock ring + a raised HEADER course + rowlock ring (bullseye), the keystone through all three; shrinks, then one ring
@@ -126,7 +126,7 @@ export function rungRows(spec, rung, L, H) {
   };
 }
 
-/** The proposed FAN MERGE (needs Fred's yes; a spec opts in by `fanMerge: true`): voussoirs whose two joints come closer
+/** The FAN MERGE (a spec opts in by `fanMerge: true`; today only F, ARCH_SPECS.arch_gauged): voussoirs whose two joints come closer
  *  than the tool (tipIn: the 1/16 in ball's diameter) at an angle under maxTipDeg merge with their neighbours into wedges of
  *  at least minDeg (the hull of the group, never over another piece or into the wall). A piece whose joints run parallel
  *  (under minTipDeg) is a thin closer, not a fan: left to the small-cuts rule (core/bricks/small-cuts.js, brick-turned-units). */
@@ -777,7 +777,7 @@ function narrowEnd(poly, J) {
   return { w, ang: (d * 180) / Math.PI };
 }
 /**
- * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true` -- proposed, needs Fred's yes): in each row of each run, in laying
+ * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true`): in each row of each run, in laying
  * order (chainFromKeystone), the consecutive TIP pieces (narrow end under tipIn at under maxTipDeg -- a mitred corner's half is no fan) merge, greedily,
  * into groups of at least minDeg; a short last group joins the one before, a lone tip its next neighbour. A group becomes
  * its hull, unless that runs into another piece (`others`: the stones and side course too) or the wall (`wall`).

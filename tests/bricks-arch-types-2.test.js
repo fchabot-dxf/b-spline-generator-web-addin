@@ -4,7 +4,7 @@
  * change. Each is an ARCH_SPECS entry whose ladder rungs DECLARE their rows (arch-surround.js rungRows), a FRAME_PRESETS id
  * and its own picker tile:
  *   E arch_alt      hood + one full-depth ring, its voussoirs stone and brick in turn from the keystone (spec.voussoirs)
- *   F arch_gauged   one deep ring of thin voussoirs (tileFactor 0.6), raised; a slim keystone; fan merge declared, OFF
+ *   F arch_gauged   one deep ring of thin voussoirs (tileFactor 0.6), raised; a slim keystone; the fan merge ON
  *   G arch_banded   rowlock ring + raised header course + rowlock ring, the keystone through all three
  *   H arch_stepped  long (raised) and short voussoirs in turn, a flush step block over each short one
  * Real app shapes: the frame contour of template_2 (the bottle) at 4x6 and 9x12, laid by generateBricks as the app lays it.
@@ -107,8 +107,8 @@ describe('the declaration', () => {
       roles: ['hood', 'ring', 'ring'] });
     expect(rungRows(ARCH_SPECS.arch_banded, ARCH_SPECS.arch_banded.ladder[0], L, H).roles).toEqual(['ring', 'band', 'ring']);
   });
-  it('F declares the fan merge OFF (a rule waiting on Fred), the tool-sized tip in FAN_MERGE', () => {
-    expect(ARCH_SPECS.arch_gauged.fanMerge).toBe(false);
+  it('F declares the fan merge ON (advisor 2026-12-28, Fred may veto), the tool-sized tip in FAN_MERGE; no other arch merges', () => {
+    expect(ARCH_SPECS.arch_gauged.fanMerge).toBe(true);
     expect(FAN_MERGE).toEqual({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30, minTipDeg: 1 });
     for (const id of Object.keys(ARCH_SPECS).filter((k) => k !== 'arch_gauged')) expect(ARCH_SPECS[id].fanMerge, id).toBeFalsy();
   });
@@ -162,9 +162,11 @@ describe('F Gauged arch', () => {
     const perRow = (r) => r.archBricks.filter((b) => b.part === 'ring').length / new Set(r.archBricks.filter((b) => b.part === 'ring').map((b) => b.bandIndex)).size;
     expect(perRow(res)).toBeGreaterThan(perRow(C) * 1.3);
   });
-  it('the fan merge, when a spec opts in, only merges (fewer ring pieces, none overlapping); off, nothing merges', () => {
-    const prims = tplPrims('template_2', 9, 12), o = { set: RED, scale: 1 / 0.75, seed: 3 };
-    const off = layArch('arch_gauged', prims, [], o), on = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: true }, prims, [], o);
+  it.each(BOARDS)('%d x %d: the fan merge only merges (fewer ring pieces, none overlapping, the same on both sides); off, nothing merges', (W, H) => {
+    const prims = tplPrims('template_2', W, H), o = { set: RED, scale: 1 / 0.75, seed: 3 };
+    const off = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: false }, prims, [], o), on = layArch('arch_gauged', prims, [], o);
+    const fans = on.pieces.filter((b) => b.id.includes('~fan'));
+    expect(fans.filter((b) => b.id.startsWith('arch-1-')).length).toBe(fans.filter((b) => b.id.startsWith('arch-2-')).length);
     expect(off.pieces.some((b) => b.id.includes('~fan'))).toBe(false);
     expect(on.pieces.some((b) => b.id.includes('~fan'))).toBe(true);
     expect(on.pieces.length).toBeLessThan(off.pieces.length);
