@@ -3,6 +3,7 @@
 
 import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, NEEDS_SUPPRESSION, set, NEEDS_RECESSED } from './_shared.mjs';
 
+const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
 export const rows = [
   // ---- editor, Wall tool
   // (item 23: the Set row lists the brick sets only -- today just Red Brick -- so it has no row to change;
@@ -76,7 +77,9 @@ export const rows = [
   // (0.8 x course height vs 0.2 x noise, core/bricks/suppression.js) removes the same top pieces whatever the noise
   // scale -- Clumping is then a genuine no-op and its row failed at random (same canvas as the row before). A declared
   // seed makes Suppression + Clumping test the controls, not the dice.
-  { name: 'Brick seed 7919 (Suppression/Clumping rows)', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT },
+  // owner 2026-12-27 (a new board, uniform bricks: one height, no chips; Wear 0 = the set's shape only, no grain): a seed re-picks
+  // each brick's photo sample, whose grain is the Wear -- the seed rows run worn (run.mjs `board`) and still need a new carve
+  { name: 'Brick seed 7919 (Suppression/Clumping rows)', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT, board: WORN },
   { name: 'Suppression 0.5', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0.5), expect: LAYOUT },
   { name: 'Clumping 0.9 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.9), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
   // item 9 (General only): where the crumble starts -- 0.1 = mostly anywhere, then back to the 0.8 every board reads
@@ -84,8 +87,8 @@ export const rows = [
   { name: 'Crumble top bias 0.8 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickTopBias', 0.8), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Suppression 0', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0), expect: LAYOUT },
   { name: 'Clumping 0.1 (Suppression 0)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.1), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
-  { name: 'Seed 77', kind: 'editor', tool: 'wall', do: set('brickSeed', 77, 'input'), expect: LAYOUT },
-  { name: 'Random seed', kind: 'editor', tool: 'wall', do: click('brickBtnRandomSeed'), expect: LAYOUT },
+  { name: 'Seed 77', kind: 'editor', tool: 'wall', do: set('brickSeed', 77, 'input'), expect: LAYOUT, board: WORN },
+  { name: 'Random seed', kind: 'editor', tool: 'wall', do: click('brickBtnRandomSeed'), expect: LAYOUT, board: WORN },
   // F35 item 39 (Fred: a restored board "isn't refreshable by a simple Generate"): Generate rolls a NEW brick seed --
   // the removed brick comes back (same count) in a new layout; before item 39 it put back the identical layout
   { name: 'Generate re-lays now, a new seed (wall)', kind: 'relay', tool: 'wall', do: click('brickGenerate'), expect: { restores: true, newSeed: true }, introducedBy: '9eb45d2' },
