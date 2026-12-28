@@ -53,6 +53,25 @@ describe('refreshDrape keeps the texture while the drape is the same', () => {
     expect(p.buildDrapeTexture).toHaveBeenCalledTimes(1);
   });
 
+  // review R2 (2026-12-28): two refreshes in flight (two quick colour picks) -- the OLDER raster finishing last set its
+  // texture over the newer one, so the 3D showed the previous colour until the next commit
+  it('an older refresh finishing last never sets its texture over the newer one (and disposes it)', async () => {
+    const p = fakePreview();
+    const pending = [];
+    p.buildDrapeTexture = vi.fn(() => new Promise((res) => pending.push(res)));
+    drape.svg = '<svg><rect fill="#a33"/></svg>';
+    const a = refreshDrape(p);
+    drape.svg = '<svg><rect fill="#3a3"/></svg>';
+    const b = refreshDrape(p);
+    expect(pending.length).toBe(2);
+    const texA = { userData: {}, dispose: vi.fn() }, texB = { userData: {}, dispose: vi.fn() };
+    pending[1](texB); await b;
+    pending[0](texA); await a;
+    expect(p._drapeTexture).toBe(texB);
+    expect(p.setDrapeTexture).not.toHaveBeenCalledWith(texA);
+    expect(texA.dispose).toHaveBeenCalled();
+  });
+
   it('the drape canvas readback runs only where its line is read (the add-in, or the DRAPE debug category)', () => {
     expect(drapeProbeWanted()).toBe(false);
     globalThis.adsk = { fusionSendData: () => {} };

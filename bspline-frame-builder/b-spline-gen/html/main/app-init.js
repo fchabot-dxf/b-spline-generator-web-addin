@@ -1077,11 +1077,13 @@ function _drapeLog(msg) {
 // new document into the live editor, the same way this file's own
 // Apply/Cancel/boot-restore call sites already do below.
 const DRAPE_KEEP_REFUSES = /<text|<image|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept
+let _drapeSeq = 0; // review R2: the latest refreshDrape call; an older one still rasterizing never sets its texture
 export async function refreshDrape(preview) {
     if (!preview || !window.svgEditor) {
         _drapeLog(`skip: preview=${!!preview} svgEditor=${!!window.svgEditor}`);
         return;
     }
+    const seq = ++_drapeSeq;
     const svg = window.svgEditor.save();
     const layers = window.svgEditor._layers || [];
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
@@ -1118,6 +1120,11 @@ export async function refreshDrape(preview) {
         _drapeLog('buildDrapeTexture threw: ' + (e && e.message ? e.message : e));
     }
     _drapeLog(`buildDrapeTexture returned ${texture ? 'a texture' : 'null'}`);
+    if (seq !== _drapeSeq) { // a newer call ran while this one rasterized: its drape is the current one
+        _drapeLog('superseded by a newer refresh - texture dropped');
+        if (texture && texture.dispose) texture.dispose();
+        return;
+    }
     if (texture && drapeKey && texture.userData) texture.userData.drapeKey = drapeKey;
     preview.setDrapeTexture(texture);
     // SE11e: the drape is a separate overlay mesh now (_drapeMesh), not a
