@@ -782,17 +782,33 @@ def _remove_last_import(scope=None):
     global last_imported_occurrences, current_import_group
     des = _active_design()
 
+    # MEASURED live (send-keep-cam, 2026-12-28, 3/3): on a tagged board the group is a root-context PROXY. Once it is
+    # deleted, the child proxies still listed below keep reading isValid True, but RESOLVE TO THE BOARD occurrence
+    # (fullPathName and component become the board's), so deleteMe() on one deleted the whole board. Each listed
+    # occurrence's path is therefore read BEFORE the group goes; one that sat inside the group went with it: it is
+    # dropped, never deleteMe'd.
+    def _path(o):
+        try:
+            return o.fullPathName or ''
+        except Exception:
+            return ''
+    listed = [(o, _path(o)) for o in last_imported_occurrences]
+    gone_under = None
     if 'current_import_group' in globals() and current_import_group:
         try:
             if _in_active_design(des, current_import_group) and _owned_by(scope, current_import_group):
+                path = _path(current_import_group)
                 current_import_group.deleteMe()
+                gone_under = path + '+' if path else None
         except Exception: pass
         current_import_group = None
 
-    if last_imported_occurrences:
-        _log(f'Removing {len(last_imported_occurrences)} previous occurrence(s)...')
-    for occ in last_imported_occurrences:
+    if listed:
+        _log(f'Removing {len(listed)} previous occurrence(s)...')
+    for occ, path in listed:
         try:
+            if gone_under and path.startswith(gone_under):
+                continue  # inside the group just deleted: already gone
             if _in_active_design(des, occ) and _owned_by(scope, occ):
                 occ.deleteMe()
         except Exception as e:
