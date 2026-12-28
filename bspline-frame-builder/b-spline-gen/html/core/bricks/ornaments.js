@@ -402,8 +402,9 @@ export function ornamentIconSvg(id, px = 30, { profile, relief, cells = 24 } = {
     for (let i = 0; i <= nx; i++) {
       let lvl = -1;
       if (i < nx) {
-        const gx = (at(i + 1, j) - at(i - 1, j)) * nx * 0.15, gy = (at(i, j + 1) - at(i, j - 1)) * ny * 0.15; // light from top-left
-        const shade = 0.55 + 0.35 * at(i, j) - 0.9 * (gx + gy) * 0.5;
+        // the HEIGHT reads first (the face light, the ground dark), a soft light from the top-left models the forms
+        const gx = (at(i + 1, j) - at(i - 1, j)) * 0.5, gy = (at(i, j + 1) - at(i, j - 1)) * 0.5;
+        const shade = 0.12 + 0.78 * (1 + at(i, j)) - 0.35 * (gx + gy);
         lvl = Math.max(0, Math.min(LEVELS.length - 1, Math.round(shade * (LEVELS.length - 1))));
       }
       if (lvl !== run) {

@@ -163,7 +163,7 @@ if (PART === 'all' || PART === 'card') {
   const sidebarRow = (rowId) => ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('/b-spline-gen/html/main/layer-stack.js')).then(async (s) => {
     const l=(window.svgEditor?._layers || []).find((x) => x && x.brickKind === 'frame'); if (!l) return 'no frame layer';
     await s.selectSidebarRow('bricks', l.id); await new Promise((r)=>setTimeout(r,900));
-    const e=document.getElementById(${JSON.stringify(rowId)}); e?.scrollIntoView({ block:'start' }); await new Promise((r)=>setTimeout(r,500)); return e && e.getClientRects().length ? 'ok' : 'ROW HIDDEN'; })`);
+    const e=document.getElementById(${JSON.stringify(rowId)}); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,500)); return e && e.getClientRects().length ? 'ok' : 'ROW HIDDEN'; })`);
   const touch = (sel) => ev(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(sel)})].filter((b)=>b.getClientRects().length).map((b)=>({ id:b.id, h:Math.round(b.getBoundingClientRect().height), w:Math.round(b.getBoundingClientRect().width) })).filter((x)=>x.h<28||x.w<28))`);
   for (const t of ['easy', 'full']) {
     console.log('tier', await tier(t));
