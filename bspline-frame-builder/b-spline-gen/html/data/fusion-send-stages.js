@@ -5,12 +5,13 @@
 export default {
   "stages": [
     { "id": "fusionPrepare", "label": "preparing the design" },
-    { "id": "fusionClearCam", "label": "clearing the old CAM build" },
+    { "id": "fusionClearCam", "label": "checking the CAM build" },
     { "id": "fusionImportStep", "label": "importing the STEP" },
     { "id": "fusionStamp", "label": "stamping the artwork" },
     { "id": "fusionBricks", "label": "importing the bricks" },
     { "id": "fusionCleanup", "label": "cleaning up" },
     { "id": "fusionFrame", "label": "building the frame" },
+    { "id": "fusionKeepCam", "label": "pointing the CAM at the new board" },
     { "id": "fusionFinalize", "label": "finishing" }
   ]
 }

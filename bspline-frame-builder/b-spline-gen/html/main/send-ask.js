@@ -44,7 +44,7 @@ const BESIDE_CHOICES = Object.freeze([
 export const SEND_ASK_CARDS = Object.freeze({
   same: Object.freeze({
     message: (s) => `This board is already in the open Fusion design${s.name ? ` ("${s.name}")` : ''}.`,
-    toolpaths: (n) => `This board has ${plural(n, 'toolpath')} in Fusion; Replace keeps them, check them after.`,
+    toolpaths: (n) => `This board has ${plural(n, 'toolpath')} in Fusion; Replace keeps them and points them at the new board (generate them again after).`,
     choices: Object.freeze([
       Object.freeze({ id: 'replace', label: 'Replace', className: 'pm-prompt-ok', title: "Replace this project's board with what you send now" }),
       Object.freeze({ id: 'overlay', label: 'Add on top (aligned)', title: 'A new board at exactly the same position, on top of the old one, to check they line up; the old one is kept' }),
@@ -59,7 +59,7 @@ export const SEND_ASK_CARDS = Object.freeze({
   unknown: Object.freeze({
     message: () => 'A board is already in the open Fusion design, sent before the add-in recorded which project it '
       + 'belongs to: it may be this project\'s or another one\'s. A Send (replace) would delete it.',
-    toolpaths: (n) => `That board has ${plural(n, 'toolpath')} in Fusion; Replace keeps them, check them after.`,
+    toolpaths: (n) => `That board has ${plural(n, 'toolpath')} in Fusion; Replace keeps them and points them at the new board (generate them again after).`,
     choices: Object.freeze([
       BESIDE_CHOICES[0],
       Object.freeze({ id: 'overlay', label: 'Add on top (aligned)', title: 'A new board at exactly the same position, on top of the one already there, to check they line up; that one is kept' }),

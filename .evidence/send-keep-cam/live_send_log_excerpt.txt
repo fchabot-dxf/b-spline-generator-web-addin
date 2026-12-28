@@ -1,0 +1,52 @@
+1:[2026-12-28 14:06:23] [STAGE] fusionPrepare
+10:[2026-12-28 14:06:23] [STAGE] fusionClearCam
+12:[2026-12-28 14:06:23] [CAM CLEAR] no CAM in this document -- nothing to clear (3 : failed to find product)
+13:[2026-12-28 14:06:23] [SEND] cleared: frames=[] bspline_sets=1 (board: legacy root)
+16:[2026-12-28 14:06:23] [STAGE] fusionImportStep
+22:[2026-12-28 14:06:25] [STAGE] fusionImportStep
+45:[2026-12-28 14:06:27] [STAGE] fusionStamp
+49:[2026-12-28 14:06:27] [STAGE] fusionBricks
+53:[2026-12-28 14:06:27] [STAGE] fusionCleanup
+55:[2026-12-28 14:06:27] [STAGE] fusionFrame
+59:[2026-12-28 14:06:33] [STAGE] fusionFinalize
+63:[2026-12-28 14:10:27] [STAGE] fusionPrepare
+73:[2026-12-28 14:10:28] [STAGE] fusionClearCam
+75:[2026-12-28 14:10:28] [CAM CLEAR] INFO: SEND: the CAM build is whole -- left in place (kept and re-pointed after the Send)
+76:[2026-12-28 14:10:28] [CAM CLEAR] the CAM build is whole -- left in place in 0.0s (nothing deleted)
+78:[2026-12-28 14:10:28] [SEND] cleared: frames=['Frame_1'] bspline_sets=1 (board: legacy root)
+81:[2026-12-28 14:10:28] [STAGE] fusionImportStep
+87:[2026-12-28 14:10:29] [STAGE] fusionImportStep
+110:[2026-12-28 14:10:31] [STAGE] fusionStamp
+114:[2026-12-28 14:10:32] [STAGE] fusionBricks
+118:[2026-12-28 14:10:32] [STAGE] fusionCleanup
+120:[2026-12-28 14:10:32] [STAGE] fusionFrame
+124:[2026-12-28 14:10:42] [STAGE] fusionKeepCam
+313:[2026-12-28 14:10:50] [CAM KEEP] INFO: KEEP (claude own setup (MM body)): re-bound 1 body/bodies at their recorded paths
+314:[2026-12-28 14:10:50] [CAM KEEP] INFO: KEEP (claude own setup (design body)): re-bound 1 body/bodies at their recorded paths
+315:[2026-12-28 14:10:50] [CAM KEEP] INFO: KEEP: CAM kept and re-pointed at the new board: MMs ['bspline_set', 'frame', 'stock'], setups ['Stock', 'B-spline Back', 'B-spline Top', 'Frame'], own setups {'claude own setup (MM body)': 1, 'claude own setup (design body)': 1}; 4 operation(s) kept, 4 out of date (generate them again)
+317:[2026-12-28 14:10:50] [CAM KEEP] done in 8.0s: {'mms': ['bspline_set', 'frame', 'stock'], 'setups': ['Stock', 'B-spline Back', 'B-spline Top', 'Frame'], 'own': {'claude own setup (MM body)': 1, 'claude own setup (design body)': 1}, 'ops': 4, 'outdated': 4}
+318:[2026-12-28 14:10:50] [STAGE] fusionFinalize
+322:[2026-12-28 14:12:10] [STAGE] fusionPrepare
+332:[2026-12-28 14:12:10] [STAGE] fusionImportStep
+338:[2026-12-28 14:12:12] [STAGE] fusionImportStep
+361:[2026-12-28 14:12:15] [STAGE] fusionStamp
+365:[2026-12-28 14:12:15] [STAGE] fusionBricks
+369:[2026-12-28 14:12:15] [STAGE] fusionCleanup
+371:[2026-12-28 14:12:15] [STAGE] fusionFrame
+375:[2026-12-28 14:12:23] [STAGE] fusionFinalize
+379:[2026-12-28 14:13:55] [STAGE] fusionPrepare
+389:[2026-12-28 14:13:56] [STAGE] fusionClearCam
+392:[2026-12-28 14:13:56] [SEND] cleared: frames=['Frame_1'] bspline_sets=1 (board: claude-keep-kb1)
+395:[2026-12-28 14:13:56] [STAGE] fusionImportStep
+401:[2026-12-28 14:13:57] [STAGE] fusionImportStep
+424:[2026-12-28 14:14:00] [STAGE] fusionStamp
+428:[2026-12-28 14:14:00] [STAGE] fusionBricks
+432:[2026-12-28 14:14:00] [STAGE] fusionCleanup
+434:[2026-12-28 14:14:00] [STAGE] fusionFrame
+438:[2026-12-28 14:14:10] [STAGE] fusionKeepCam
+469:[2026-12-28 14:14:15] [CAM KEEP] INFO: KEEP (Stock): no setup for this role -- skipped
+603:[2026-12-28 14:14:16] [CAM KEEP] INFO: KEEP (claude own setup (MM body)): re-bound 1 body/bodies at their recorded paths
+604:[2026-12-28 14:14:16] [CAM KEEP] INFO: KEEP (claude own setup (design body)): re-bound 1 body/bodies at their recorded paths
+605:[2026-12-28 14:14:16] [CAM KEEP] INFO: KEEP: CAM kept and re-pointed at the new board: MMs ['bspline_set', 'frame', 'stock'], setups ['B-spline Back', 'B-spline Top', 'Frame'], own setups {'claude own setup (MM body)': 1, 'claude own setup (design body)': 1}; 4 operation(s) kept, 4 out of date (generate them again)
+607:[2026-12-28 14:14:16] [CAM KEEP] done in 6.3s: {'mms': ['bspline_set', 'frame', 'stock'], 'setups': ['B-spline Back', 'B-spline Top', 'Frame'], 'own': {'claude own setup (MM body)': 1, 'claude own setup (design body)': 1}, 'ops': 4, 'outdated': 4}
+608:[2026-12-28 14:14:16] [STAGE] fusionFinalize

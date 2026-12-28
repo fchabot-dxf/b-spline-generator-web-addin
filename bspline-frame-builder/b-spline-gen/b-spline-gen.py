@@ -666,6 +666,56 @@ def _clear_cam_build(des):
     return removed
 
 
+def _cam_of(des):
+    """The document's CAM product, or None (a never-CAM document RAISES '3 : failed to find product': None too)."""
+    try:
+        product = des.parentDocument.products.itemByProductType('CAMProductType')
+    except Exception:
+        return None
+    return adsk.cam.CAM.cast(product) if product else None
+
+
+def _cam_logger(tag):
+    return types.SimpleNamespace(log=lambda msg, level='INFO': _log(f'[{tag}] {level}: {msg}'))
+
+
+def _record_cam_for_keep(des):
+    """send-keep-cam, before a replace deletes the board: None when the document has no CAM (nothing to keep -- the
+    Send is unchanged), else what the user's own setups are bound to (cam_coordinator.record_for_send; {} = nothing of
+    the user's own to record). A failure is logged and the keep still runs for the declared setups."""
+    cam = _cam_of(des)
+    if cam is None:
+        _log('[CAM KEEP] no CAM in this document -- nothing to keep')
+        return None
+    try:
+        rec = _cam_coordinator().record_for_send(cam, _cam_logger('CAM KEEP'))
+    except Exception as e:
+        _log(f'[CAM KEEP] record failed: {type(e).__name__}: {e} -- the declared setups are still re-pointed')
+        return {}
+    _log(f'[CAM KEEP] recorded the models of {len(rec)} setup(s) of the user\'s own: {sorted(rec)}')
+    return rec
+
+
+def _keep_cam_after_replace(des, recorded):
+    """send-keep-cam, after the replace rebuilt the board (and its frame): cam_coordinator.keep_after_send -- every
+    setup, MM and operation kept, pointed at the new bodies, the toolpaths left out of date (Fusion's own mark) for the
+    user to generate. It runs in the Manufacture workspace (the MMs must be refiltered there, item 100); the Design
+    workspace the Send works in is active again afterwards. Best-effort: a failure is logged, the Send goes on."""
+    t0 = time.time()
+    cam = _cam_of(des)
+    if cam is None:
+        _log('[CAM KEEP] the CAM product is gone -- nothing re-pointed')
+        return None
+    try:
+        report = _cam_coordinator().keep_after_send(cam, des, recorded, app=app, logger=_cam_logger('CAM KEEP'))
+    except Exception as e:
+        _log(f'[CAM KEEP] failed: {type(e).__name__}: {e} (engine {CAM_BUILDER_DIR})')
+        report = None
+    _ensure_design_workspace()
+    _log(f'[CAM KEEP] done in {time.time() - t0:.1f}s: {report}')
+    return report
+
+
 def _set_owner(comp):
     """The boardId a B-Spline Set was built for (BSPLINE_OWNER_ATTR), or None (built before the owner was written)."""
     try:
@@ -2704,6 +2754,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             is_append = data.get('isAppend', False)
             is_visible = data.get('isVisible', True)
             
+            keep_record = None  # send-keep-cam: the CAM a replace keeps (None = the document has no CAM)
             if not is_preview and not is_append:
                 # One Send = the whole BOARD (Send targets 2026-10-14): replace clears its own board only -- the
                 # previous frame goes first (it is extruded to the B-spline body, so it would break), then its
@@ -2711,9 +2762,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 # tagged. A new component / document clears nothing. The frame is rebuilt at the end when chosen.
                 if target == 'replace':
                     _send_stage('fusionClearCam')
+                    # send-keep-cam (Fred, "If there, yes keep"): the CAM is KEPT -- what the user's own setups machine
+                    # is recorded now, while those bodies still exist; it is all re-pointed after the frame
+                    # (fusionKeepCam). Only a broken legacy build still has its unused part cleared (_clear_cam_build).
+                    keep_record = _record_cam_for_keep(des)
                     if not scope.is_board:
-                        # the job-timeline lock work replaces this: today it deletes the 4 named setups + MMs (and
-                        # Fred's own ops in them); a board's Send does NOT extend it to boards
                         _clear_cam_build(des)
                     deleted_frames = _delete_frames(des, scope)
                     _remove_last_import(scope)
@@ -3096,6 +3149,10 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                     frame_error = send_frame_error(frame_result)
                     if frame_error:
                         _log(f'SEND: the frame failed -- {frame_error}')
+                if keep_record is not None:  # the replaced board's CAM, pointed at the new bodies (send-keep-cam)
+                    _send_stage('fusionKeepCam')
+                    _send_progress('Pointing the CAM at the new board...')
+                    _keep_cam_after_replace(des, keep_record)
                 _store_pull_fingerprint(des, {'board': board})  # Get Fusion edits: what Fusion holds NOW, after the build
                 importing_done = True
                 _send_stage('fusionFinalize', is_preview)
