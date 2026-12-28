@@ -59,13 +59,13 @@ describe('_fusionLayerPlainSvg: a layer that has a manifest never sends its own 
 
   it('the primary (rails) layer: its owned rails are stripped, nothing is left (as before)', async () => {
     const ed = makeEditor();
-    const r = await _fusionLayerPlainSvg(ed, { id: 'railsL' }, _fusionLayerManifest(ed, { id: 'railsL' }));
+    const r = await _fusionLayerPlainSvg(ed, { id: 'railsL' }, _fusionLayerManifest(ed, { id: 'railsL' }), true);
     expect(r.svg).toBe('');
   });
 
   it('a TIES layer (a sibling kind-layer): the owned tie is NOT sent again; the piece drawn by hand still is', async () => {
     const ed = makeEditor();
-    const r = await _fusionLayerPlainSvg(ed, { id: 'tiesL' }, _fusionLayerManifest(ed, { id: 'tiesL' }));
+    const r = await _fusionLayerPlainSvg(ed, { id: 'tiesL' }, _fusionLayerManifest(ed, { id: 'tiesL' }), true);
     expect(r.svg).not.toContain('data-lattice-gen');
     expect(r.svg).not.toContain('data-lattice="tie"');
     expect(r.svg).toContain('M5 5 L6 6');
@@ -73,7 +73,7 @@ describe('_fusionLayerPlainSvg: a layer that has a manifest never sends its own 
 
   it('a NODES layer (a sibling kind-layer) with only owned nodes sends no plain svg at all', async () => {
     const ed = makeEditor();
-    const r = await _fusionLayerPlainSvg(ed, { id: 'nodesL' }, _fusionLayerManifest(ed, { id: 'nodesL' }));
+    const r = await _fusionLayerPlainSvg(ed, { id: 'nodesL' }, _fusionLayerManifest(ed, { id: 'nodesL' }), true);
     expect(r.svg).toBe('');
   });
 
@@ -81,7 +81,7 @@ describe('_fusionLayerPlainSvg: a layer that has a manifest never sends its own 
     const ed = makeEditor();
     ed._layers[0].pattern = { ...PATTERN, shape: { source: 'generated' }, extent: { mode: 'boundary' }, boundary: { shapeId: 'shape-1' } };
     ed._sketchLayer.node.innerHTML += '<path data-layer="tiesL" data-boundary-ref="shape-1" d="M0 0 L1 0"/>';
-    const r = await _fusionLayerPlainSvg(ed, { id: 'tiesL' }, _fusionLayerManifest(ed, { id: 'tiesL' }) || { kind: 'contour' });
+    const r = await _fusionLayerPlainSvg(ed, { id: 'tiesL' }, _fusionLayerManifest(ed, { id: 'tiesL' }) || { kind: 'contour' }, true);
     expect(r.svg).not.toContain('shape-1');
     expect(r.svg).toContain('M5 5 L6 6');
   });
@@ -96,7 +96,7 @@ describe('_fusionLayerPlainSvg: a layer that has a manifest never sends its own 
   it('nothing in the editor (layers, drawn content) is changed by it: the project is untouched', async () => {
     const ed = makeEditor();
     const before = JSON.stringify({ layers: ed._layers, html: ed._sketchLayer.node.innerHTML });
-    for (const id of ['railsL', 'tiesL', 'nodesL']) await _fusionLayerPlainSvg(ed, { id }, _fusionLayerManifest(ed, { id }));
+    for (const id of ['railsL', 'tiesL', 'nodesL']) await _fusionLayerPlainSvg(ed, { id }, _fusionLayerManifest(ed, { id }), true);
     expect(JSON.stringify({ layers: ed._layers, html: ed._sketchLayer.node.innerHTML })).toBe(before);
   });
 });

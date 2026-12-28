@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { renderDeviceSettings } from '../bspline-frame-builder/b-spline-gen/html/core/device-settings.js';
 import { SETTINGS_TABS, SETTINGS_TAB_KEY, mountSettingsTabs, savedSettingsTab } from '../bspline-frame-builder/b-spline-gen/html/main/settings-tabs.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -14,7 +15,7 @@ const realRowIds = () => {
   const d = new DOMParser().parseFromString(`<!doctype html><html><body>${MODAL}</body></html>`, 'text/html');
   return [...d.querySelectorAll('#settings-panel .cad-modal-body > .cad-panel-section')].map((r) => r.id);
 };
-const mount = () => { document.body.innerHTML = MODAL; return mountSettingsTabs(document); };
+const mount = () => { document.body.innerHTML = MODAL; renderDeviceSettings(document); return mountSettingsTabs(document); };
 const buttons = () => [...document.querySelectorAll('#settingsTabs .ui-tab')];
 const paneOf = (id) => document.getElementById(id).closest('[data-settings-pane]')?.dataset.settingsPane;
 
@@ -75,6 +76,7 @@ describe('a tab with nothing to show is hidden', () => {
     const m = mount();
     expect(document.getElementById('settingsTab_fusion').hidden).toBe(false);
     document.getElementById('addinInstallSection').style.display = 'none'; // the browser's row hidden (Fusion mode does this)
+    document.getElementById('settingsSendCentrelinesRow').style.display = 'none';
     m.refresh();
     expect(document.getElementById('settingsTab_fusion').hidden).toBe(true);
     expect(m.current()).toBe('general');
@@ -84,6 +86,7 @@ describe('a tab with nothing to show is hidden', () => {
     document.getElementById('addinInstallSection').classList.add('fusion-only');
     document.getElementById('clearFusionSection').style.display = '';
     document.getElementById('clearFusionSection').classList.add('fusion-only');
+    document.getElementById('settingsSendCentrelinesRow').classList.add('fusion-only');
     const m = mountSettingsTabs(document);
     expect(document.getElementById('settingsTab_fusion').hidden).toBe(true);
     document.body.classList.add('fusion-mode');

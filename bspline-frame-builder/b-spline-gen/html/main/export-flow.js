@@ -54,6 +54,7 @@ import { primitiveFromContourD } from '../editor/editor-contour-cut.js';
 import { RAIL_ID_ATTR } from '../editor/editor-lattice.js';
 import { buildArtworkDecalPng } from '../core/stamp/decal-png.js';
 import { showToast } from '../core/toast.js';
+import { isSendCentrelinesEnabled } from '../core/device-settings.js';
 import { brickPieceLayers, BRICK_GEN_ATTR, groutNodes, GROUT_REGION_ATTR } from '../editor/editor-brick-tool.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 
@@ -159,8 +160,11 @@ export async function _fusionLayerSvg(editor, l, excludePattern) {
  *  contour) carry a `patternOwner` pointer, so asking the layer object for `.pattern` stripped nothing on them and their whole
  *  owned content went out a SECOND time as a plain 'Source - Lx' sketch next to the [constrained] one (seat D 2026-10-20,
  *  measured: ties 1874 chars, nodes 3400 chars). A layer WITHOUT a manifest (a plain art layer) is untouched.
+ *  That leftover (centrelines, hand-drawn or detached pieces) is sent only when `sendLeftovers` is true -- the device setting
+ *  'Send centrelines to Fusion' (core/device-settings.js), DEFAULT OFF (Fred 2026-10-20: "I never use centerlines").
  *  Returns {svg, declined, declinedKinds} like _fusionLayerSvg. */
-export async function _fusionLayerPlainSvg(editor, l, manifest) {
+export async function _fusionLayerPlainSvg(editor, l, manifest, sendLeftovers = false) {
+    if (manifest && !sendLeftovers) return { svg: '', declined: 0, declinedKinds: [] };
     const resolved = manifest ? resolvePatternLayer(editor, l.id) : null;
     return _fusionLayerSvg(editor, l, manifest && resolved && resolved.pattern);
 }
@@ -750,7 +754,7 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
         ? layersToExport.map((l) => _fusionLayerManifest(editor, l))
         : [];
     const fusionResults = options.includeSVG
-        ? await Promise.all(layersToExport.map((l, i) => _fusionLayerPlainSvg(editor, l, manifests[i])))
+        ? await Promise.all(layersToExport.map((l, i) => _fusionLayerPlainSvg(editor, l, manifests[i], isSendCentrelinesEnabled())))
         : [];
     const bakedLayers = options.includeSVG
         ? await Promise.all(fusionResults.map(async (r, i) => {
