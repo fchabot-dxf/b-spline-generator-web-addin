@@ -2838,7 +2838,6 @@
 @media (max-width: 767px), (pointer: coarse) {
     #editorToolBar .tool-bar-row[data-tool-bar-tab="brick"][data-tool-bar-tool="brush"] > * > .cad-label { display: none !important; }
 }
-}
 /* the sideways scroll is obvious (owner 2026-11-27, phone: "oh scrolling may work"): the edge with more content fades */
 #editorToolBarGroup { overscroll-behavior-x: contain; scrollbar-width: none; }
 #editorToolBarGroup::-webkit-scrollbar { display: none; }
