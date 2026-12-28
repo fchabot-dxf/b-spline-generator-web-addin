@@ -2872,6 +2872,9 @@ function renderBrushPresetList(container) {
     btn.style.cssText = 'height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;'; // audit v3 #2
     btn.addEventListener('click', () => {
       P.brickSettings.brushBandPreset = preset.id;
+      // audit bug 2: the courses the pick names (its declared `stripes`) -- a preset's band width alone snapped 1- and
+      // 2-wide to the same one course at the Brush's 1.25 in default; a multi-band preset's bands are its own (no Stripes)
+      if (preset.stripes) P.brickSettings[BRUSH_STRIPES.key] = preset.stripes; else delete P.brickSettings[BRUSH_STRIPES.key];
       syncBrushPresetButtons();
       commitBrickSetting('settings');
     });
@@ -4004,9 +4007,12 @@ function syncQuickSettings() {
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
  *  combinations Fred actually asked for -- "maybe 2 and 3 bricks wide"). */
+/** `stripes` (audit bug 2, owner 2026-12-28): the courses a one-band pick lays -- written into the Stripes
+ *  (editor-brick-tool.js BRUSH_STRIPES) with the pick, so "N-wide" is N courses at every brick size; a saved stroke keeps
+ *  its own frozen settings. */
 const BRUSH_PRESET_LIST = [
-  { id: 'stretcher_1', label: '1-wide (Stretcher)' },
-  { id: 'stretcher_2_running', label: '2-wide (Running bond)' },
+  { id: 'stretcher_1', label: '1-wide (Stretcher)', stripes: 1 },
+  { id: 'stretcher_2_running', label: '2-wide (Running bond)', stripes: 2 },
   { id: 'flemish_soldier_flemish_3', label: '3-wide (Flemish / Soldier / Flemish)' },
 ];
 
