@@ -1,0 +1,81 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Pre-item-22 board: records carry the old lay",
+   "kind": "migration",
+   "result": "ok",
+   "observed": {
+    "detail": "records [\"wall-full\",\"frame\"], same lay: wall true, frame true (byte-equal)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 49097
+  },
+  {
+   "name": "Pre-item-22 board: every brick owned",
+   "kind": "migration",
+   "result": "ok",
+   "observed": {
+    "detail": "0 of 205 bricks without data-brick-owner"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Pre-item-22 board: roster migrated",
+   "kind": "migration",
+   "result": "ok",
+   "observed": {
+    "detail": "[{\"holdsBricks\":true,\"key\":null,\"kinds\":null}]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Pre-item-22 board: nothing re-laid",
+   "kind": "migration",
+   "result": "ok",
+   "observed": {
+    "detail": "wall 99/99, frame 106/106, polygons identical"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1
+  },
+  {
+   "name": "Migrated board: restore keeps records, bricks and 3D",
+   "kind": "migration",
+   "result": "ok",
+   "observed": {
+    "detail": "records kept true, 3D identical, polygons identical"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 29805
+  }
+ ],
+ "pageErrors": []
+}
