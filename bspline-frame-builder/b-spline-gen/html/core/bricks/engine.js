@@ -186,7 +186,8 @@ export function generateBricks(input) {
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
     const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
-      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}) }); // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}) }); // Fred 2026-12-28: Uneven lengths (absent = as before)
     frameBricks = laidFrame.bricks;
     frameBlocksSkipped = laidFrame.blocksSkipped || null; // a block that placed nothing, and why (frame-blocks.js)
     // an added wall part (cell-parts.js) is cut clear of the band (a joint off: a tip the band took, a piece reaching past the

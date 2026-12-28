@@ -83,7 +83,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
       'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
-    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame', 'brickGroutProfileRow']),
+    // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is
+    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame', 'brickGroutProfileRow']),
   ]) }),
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar

@@ -31,7 +31,7 @@ import {
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic, strokeLayRules,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -50,13 +50,13 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -639,7 +639,9 @@ function _accentChanged(commit, before = null) {
 }
 
 export function setAccentPreset(id, commit = 'surface') {
-  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id)) return;
+  // any declared preset -- the general ones AND each pattern's own (PATTERN_ACCENT_PRESETS: audit bug 1, a Fieldstone tile
+  // was refused here and the tap did nothing); accentPresetById reads both tables
+  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !accentPresetById(id)) return;
   if (id !== ACCENT_CUSTOM.id) _disarmAccentClick();
   if (_builder.open) { _builder.open = false; renderPatternBuilder(); } // a preset pick ends the builder's live tile
   const before = _cutsKey();
@@ -1453,13 +1455,20 @@ const _hiddenUntilMet = (id) => {
 };
 
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
- *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement. */
-const RUSTIC_ELEMENTS = ['wall', 'brush'];
+ *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
+ *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
+ *  hidden on a motif / quoin / arch / alternating-bond preset, as the Wall's is off a running bond). */
+const RUSTIC_ELEMENTS = ['wall', 'brush', 'frame'];
+const RUSTIC_APPLIES = Object.freeze({
+  wall: (s) => isRunningBond(s.pattern),
+  brush: () => true,
+  frame: (s) => frameTakesUnevenLengths(frameBandsOf(s), frameArchOf(s)),
+});
 const _rustic = (kind) => Number((P.brickSettings.rusticByElement || {})[kind]) || 0;
 function syncRusticRows() {
   for (const kind of RUSTIC_ELEMENTS) {
     const row = document.getElementById(`brickRusticRow_${kind}`);
-    const applies = kind !== 'wall' || isRunningBond(P.brickSettings.pattern);
+    const applies = RUSTIC_APPLIES[kind](P.brickSettings);
     if (row) row.style.display = applies && !_hiddenUntilMet(`brickRusticRow_${kind}`) ? '' : 'none';
     setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, _rustic(kind));
   }
@@ -1469,8 +1478,8 @@ export function setRustic(kind, value, phase = 'onRelease') {
   if (!Number.isFinite(v) || !RUSTIC_ELEMENTS.includes(kind)) return;
   P.brickSettings.rusticByElement = { ...(P.brickSettings.rusticByElement || {}), [kind]: v };
   setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, v);
-  // the Wall re-lays; a Brush value only applies to strokes drawn from now on (each freezes its own)
-  if (kind === 'wall') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
+  // the Wall / Brick frame re-lay; a Brush value only applies to strokes drawn from now on (each freezes its own)
+  if (kind !== 'brush') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
 }
 
 function syncLargeStonesRow() {
@@ -1926,6 +1935,13 @@ function syncControlRequiresSoon() {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
 }
 
+/** Fred 2026-12-28: whether the picked stroke (if any) lays its Rustic -- its own frozen lay's rule (STROKE_LAY_RULES rustic);
+ *  true with no stroke picked (the Strokes row / a new stroke: the lay every stroke is drawn with now). */
+function _pickedStrokeLaysRustic(editor) {
+  const snap = editor && _isStroke(_selectedElement) ? brushStrokeSettings(editor, _selectedElement.id) : null;
+  return !snap || strokeLayRules(snap).rustic === 'uneven';
+}
+
 /** Audit (88's matrix): grey out every control whose declared requirement is unmet
  *  (main/brick-control-requires.js) -- disabled, with the reason as its tooltip. */
 function syncControlRequires() {
@@ -1934,13 +1950,18 @@ function syncControlRequires() {
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
   // bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame
   const frameBands = _frameBandsApplied = _frameBandsMet();
-  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands, ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
+  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands,
+    [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
+    [PICKED_STROKE_RUSTIC_FACT]: _pickedStrokeLaysRustic(editor), // a picked stroke drawn before lay 3 keeps its lay
+    ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
+  const notes = new Map(); // a rule's `note` host -> the reason it shows (the first unmet rule's), '' while every rule is met
   for (const rule of BRICK_CONTROL_REQUIRES) {
     if (rule.hides) continue; // hidden-while-unmet rules are applied by the control's own row sync
     whys.add(rule.why);
     const met = requirementMet(rule.requires, document.getElementById(rule.requires.control), ctx);
+    if (rule.note && !notes.get(rule.note)) notes.set(rule.note, met ? '' : rule.why);
     const own = [...rule.controls.map((id) => document.getElementById(id)),
       ...(rule.within || []).flatMap((id) => [...(document.getElementById(id)?.querySelectorAll('button, input, select') || [])])]; // + the size dropdown (2026-10-14)
     // A2 (3D-panel audit): a number field's -/+ stepper (ui-bindings.js attachNumberSteppers, buttons with no ids) is
@@ -1966,6 +1987,13 @@ function syncControlRequires() {
       if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
+  }
+  // the bricks audit (2026-12-28): a rule's own note says why ON the row (brick polish item 7), not just in a tooltip
+  for (const [id, why] of notes) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.textContent = why;
+    el.style.display = why ? '' : 'none';
   }
   // N5: the sidebar says WHY its controls are greyed, not just in a tooltip
   const note = document.getElementById('brickSidebarNoBricks');
@@ -2371,9 +2399,14 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
  *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
  *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
  *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
- *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn.
+ *  Bricks audit bug 4 (owner 2026-12-28; the rule, from the layer block's own words "this layer only": a layer's setting
+ *  changes only its own layer): the Height is the FEATURE's, so a layer's size moves it only while no OTHER layer has bricks
+ *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
+ *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
 function heightFollowsSize(from, sizeIn) {
   if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
   setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
@@ -2829,6 +2862,7 @@ export function syncFramePresetButtons() {
   syncFrameCornerSize();
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
+  syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
 }
 
@@ -2968,6 +3002,9 @@ function renderBrushPresetList(container) {
     btn.style.cssText = 'height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;'; // audit v3 #2
     btn.addEventListener('click', () => {
       P.brickSettings.brushBandPreset = preset.id;
+      // audit bug 2: the courses the pick names (its declared `stripes`) -- a preset's band width alone snapped 1- and
+      // 2-wide to the same one course at the Brush's 1.25 in default; a multi-band preset's bands are its own (no Stripes)
+      if (preset.stripes) P.brickSettings[BRUSH_STRIPES.key] = preset.stripes; else delete P.brickSettings[BRUSH_STRIPES.key];
       syncBrushPresetButtons();
       commitBrickSetting('settings');
     });
@@ -4101,9 +4138,12 @@ function syncQuickSettings() {
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
  *  combinations Fred actually asked for -- "maybe 2 and 3 bricks wide"). */
+/** `stripes` (audit bug 2, owner 2026-12-28): the courses a one-band pick lays -- written into the Stripes
+ *  (editor-brick-tool.js BRUSH_STRIPES) with the pick, so "N-wide" is N courses at every brick size; a saved stroke keeps
+ *  its own frozen settings. */
 const BRUSH_PRESET_LIST = [
-  { id: 'stretcher_1', label: '1-wide (Stretcher)' },
-  { id: 'stretcher_2_running', label: '2-wide (Running bond)' },
+  { id: 'stretcher_1', label: '1-wide (Stretcher)', stripes: 1 },
+  { id: 'stretcher_2_running', label: '2-wide (Running bond)', stripes: 2 },
   { id: 'flemish_soldier_flemish_3', label: '3-wide (Flemish / Soldier / Flemish)' },
 ];
 
@@ -4314,7 +4354,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
-  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
+  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',

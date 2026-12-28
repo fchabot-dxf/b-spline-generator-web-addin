@@ -13,7 +13,7 @@ export const STROKE_CLEAR = {
 // ---- the runner. Its page / CDP helpers are run.mjs's own, bound once by groups/index.mjs bindGroups(ctx).
 let js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep, click;
 export function bind(ctx) { ({ js, jsJSON, exists, editorOpen, apply, checkRow, openEditorTab, sleep, click } = ctx); }
-export async function run() { await runStrokesClear(); await runWallAroundCrossings(); await runBrushCrossings(); await runStoneCuts(); }
+export async function run() { await runStrokesClear(); await runWallAroundCrossings(); await runBrushCrossings(); await runStoneCuts(); await runStrokeRustic(); }
 
 // Load-proofing (seat D, 2026-10-07: the gate's parallel run got "DevTools Runtime.evaluate got no reply in 60s" here,
 // 0 rows; alone the old ONE evaluate took 8.9 s -- 6.5 s of fixed in-page sleeps around a Generate and a stroke, 1.9 s
@@ -273,4 +273,51 @@ async function runStoneCuts() {
   await js(CLEAR_STROKES);
   await js(`import('./core/state.js').then((S)=>{ const w=${JSON.stringify(was)}; S.P.brickSettings.setIds=w.setIds; S.P.brickSettings.frameBandPatterns=w.bands; return 1; })`);
   await pickTemplate(was.template);
+}
+
+// ---- Fred 2026-12-28 ("Make it work", the Strokes' Rustic row): a stroke drawn from now on (lay 3) lays its Rustic as uneven
+// lengths -- the row live on the Strokes layer; one straight stroke drawn at Rustic 0 (round the board's centre, no frame),
+// then Rustic 1 on the Strokes row (All strokes: written into every drawn stroke): the same count, both end bricks the same,
+// the middle ones re-cut in the RUSTIC range
+export const STROKE_RUSTIC = { tool: 'brickTool_brush', introducedBy: 'strokes-rustic', half: 3.0 };
+async function runStrokeRustic() {
+  const K = STROKE_RUSTIC;
+  await openEditorTab('row:brick');
+  if (!(await exists(K.tool))) { checkRow('strokes', 'Rustic on a stroke', false, '', K.introducedBy); return; }
+  await js(CLEAR_STROKES);
+  await frameFor({});
+  await js(`import('./main/brick-panel.js').then((m)=>(m.selectBrickRegion('strokes'), 1))`); await sleep(400);
+  const live = await jsJSON(`JSON.stringify({ box: !!document.getElementById('brickRustic_brush') && !document.getElementById('brickRustic_brush').disabled,
+    slider: !!document.getElementById('brickRusticSlider_brush') && !document.getElementById('brickRusticSlider_brush').disabled })`);
+  checkRow('strokes', 'Strokes Rustic row is live (box + slider)', live.box && live.slider, JSON.stringify(live));
+  const setRusticBox = (v) => js(`(()=>{ const e=document.getElementById('brickRustic_brush'); e.value=${JSON.stringify(String(v))}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return 1; })()`);
+  await setRusticBox(0); await sleep(300);
+  await js(`(document.getElementById(${JSON.stringify(K.tool)}).click(), 1)`); await sleep(400);
+  await js(`import('./editor/editor-brick-tool.js').then((T)=>{ const ed=window.svgEditor, cx=ed._mW/2, cy=ed._mH/2;
+    T.brickBrushHandler.start(ed, { x: cx-${K.half}, y: cy }); T.brickBrushHandler.update(ed, { x: cx, y: cy }); T.brickBrushHandler.update(ed, { x: cx+${K.half}, y: cy }); T.brickBrushHandler.finish(ed); return 1; })`);
+  await piecesSettled('brush');
+  const read = `(async()=>{ const ed=window.svgEditor;
+    const poly=(n)=>n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; });
+    const spine=ed._sketchLayer.node.querySelector('[data-brick="brush-spine"]'); const snap=JSON.parse(spine?.getAttribute('data-brick-settings')||'{}');
+    const lens=[...ed._sketchLayer.node.querySelectorAll('[data-brick-gen="1"][data-brick="brush"]')].map(poly)
+      .sort((a,b)=>Math.min(...a.map((q)=>q.x))-Math.min(...b.map((q)=>q.x))).map((p)=>+(Math.max(...p.map((q)=>q.x))-Math.min(...p.map((q)=>q.x))).toFixed(4));
+    return JSON.stringify({ lay: snap.strokeLay, rustic: snap.rustic, lens }); })()`;
+  const a = await jsJSON(read);
+  // Rustic 1 on the Strokes row (no stroke picked: All strokes) -- the stroke re-lays
+  await js(`import('./main/brick-panel.js').then((m)=>(m.selectBrickRegion('strokes'), 1))`); await sleep(400);
+  await setRusticBox(1); await sleep(600);
+  await js(`(async()=>{ const T=await import('./editor/editor-brick-tool.js'); T.forceRegenerateOwnedBrickElements(window.svgEditor); return 1; })()`);
+  await piecesSettled('brush');
+  const b = await jsJSON(read);
+  const r = await jsJSON(`(async()=>{ const L=await import('./core/bricks/library.js'); const T=await import('./editor/editor-brick-tool.js'); const { P }=await import('./core/state.js');
+    return JSON.stringify({ pitch: T.elementSize(P.brickSettings, 'brush'), spread: L.RUSTIC.lengthSpread }); })()`);
+  const mids = b.lens.slice(1, -1).filter((l, i) => Math.abs(l - a.lens[i + 1]) > 1e-3);
+  const inRange = mids.every((l) => l >= r.pitch * (1 - r.spread) - 1e-3 && l <= r.pitch * (1 + r.spread) + 1e-3);
+  const endsSame = a.lens.length > 2 && a.lens[0] === b.lens[0] && a.lens[a.lens.length - 1] === b.lens[b.lens.length - 1];
+  const ok = a.lay === 3 && b.lay === 3 && b.rustic === 1 && a.lens.length === b.lens.length && endsSame && mids.length >= 2 && inRange;
+  checkRow('strokes', 'Rustic 1 stroke: uneven middle bricks (same count, same end bricks as at 0)', ok,
+    `lay ${a.lay}/${b.lay}, rustic ${a.rustic}->${b.rustic}, lengths [${a.lens}] -> [${b.lens}], re-cut ${mids.length} in range ${inRange} (brick ${r.pitch} in)`);
+  await setRusticBox(0);
+  await js(CLEAR_STROKES);
+  if (await editorOpen()) await apply();
 }
