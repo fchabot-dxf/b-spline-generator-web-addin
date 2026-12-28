@@ -56,7 +56,7 @@ import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf } from '../core/bricks/index.js';
-import { layArch } from '../core/bricks/arch-surround.js';
+import { layArch, ARCH_SPECS } from '../core/bricks/arch-surround.js';
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
@@ -1193,6 +1193,8 @@ export function quoinIconSvg(typeId, heightPx = 30) {
  *  tangent joins have none). null with no frame contour to lay along. */
 export function frameTakesQuoinFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+  const arch = ARCH_SPECS[frameArchOf(settings)];
+  if (arch && arch.springerQuoin) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
   const own = frameBandsOwn(settings);
   if (!own.length) return false;
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;

@@ -141,8 +141,8 @@ export function quoinParamsOf(pick) {
   if (!named && p.type !== QUOIN_CUSTOM && p.type !== QUOIN_GENERATED) return null;
   const own = {};
   for (const k of Object.keys(QUOIN_DEFAULTS)) if (p[k] !== undefined) own[k] = p[k];
-  return { ...QUOIN_DEFAULTS, ...(named && named.params ? named.params : {}), ...own };
-}
+  return { ...QUOIN_DEFAULTS, ...(named && named.params ? named.params : {}), ...own, type: p.type }; // the type rides along: a bundle
+}                                                                                // resolves to itself (quoinBlock, the springer)
 /** The picker tile a pick shows: 'none', a QUOIN_TYPES id, 'custom' or 'generated'. */
 export function quoinPickId(pick) {
   const t = typeof pick === 'string' ? pick : pick && typeof pick === 'object' ? pick.type : null;

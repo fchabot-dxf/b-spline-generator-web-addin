@@ -1326,7 +1326,7 @@ export function bricksContourBands(primitives, bands, opts) {
   const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open) : [];
   // the quoin system: the CHAIN -- each outer corner stone's stones up both arms (quoinChainBlocks), laid as mid-course blocks
   // (whole bricks of the run, each its own length and depth: long & short); a curved corner takes none
-  const chainBlocks = qLay && qLay.chain.length && closed && !opts.planOnly ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn) : [];
+  const chainBlocks = qLay && qLay.chain.length && closed && !opts.planOnly && plannedBands.length ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn) : [];
   const frameBlocks = sills.length || chainBlocks.length ? [...(opts.blocks || []), ...sills, ...chainBlocks] : opts.blocks;
   if (closed && frameBlocks && frameBlocks.length) {
     const placed = placeFrameBlocks({ blocks: frameBlocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea });

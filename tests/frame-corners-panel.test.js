@@ -105,13 +105,12 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
     old.remove();
     expect(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8')).not.toMatch(/id="brickFrameCorner(Row|Label|List)"/);
   });
-  // Brick frame redo (Fred 2026-12-26): the picker is None + 5 entries; the corner stones are the Quoin entry's options, and a
-  // pre-redo corner variant is listed only while the board uses it, as an older preset named "<look> · <corner>"
-  it('the corner variants: the Quoin entry\'s options; a pre-redo one is an older preset named "<look> · <corner>" while used', () => {
+  // Brick frame redo (Fred 2026-12-26): the picker is None + its entries; a pre-redo corner variant is listed only while the
+  // board uses it, as an older preset named "<look> · <corner>". The quoin system (Fred 2026-12-28): the corner stones left the
+  // frame picker for their own, Corners (tests/frame-picker.test.js)
+  it('the corner variants: no Quoin entry; a pre-redo one is an older preset named "<look> · <corner>" while used', () => {
     setup('frame');
-    $('brickFramePreset_quoin').click();
-    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
-    expect($('brickFrameOption_bands_2').title).toBe('Quoin · 2 bands');
+    expect($('brickFramePreset_quoin')).toBeNull();
     const older = { butt_frame: 'Soldier · butt', quoin_corners: 'Soldier · quoin', double_course: 'Soldier x2 · lapped',
       three_band_quoin: 'Soldier / Stretcher / Soldier · quoin', mixed_bands_quoin: 'Header / Flemish / Soldier · quoin',
       soldier_stretcher_quoin: 'Soldier + Stretcher · quoin', recessed_panel_quoin: 'Recessed panel · quoin' };
@@ -127,8 +126,8 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
     P.brickSettings.frameCorner = 'block'; // the retired row's pick, still read (tests/frame-corner-legacy-pin.test.js)
     setup('frame');
     runBricks.mockClear();
-    $('brickFramePreset_quoin').click();
-    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
+    $('brickFramePreset_apron').click();
+    expect(P.brickSettings.frameBandPreset).toBe('craftsman_apron');
     expect(P.brickSettings.frameCorner).toBeNull();
     expect(runBricks).toHaveBeenCalled();
   });
