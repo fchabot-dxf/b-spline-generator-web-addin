@@ -78,12 +78,13 @@ function jointProbe() { return `(async()=>{ const m=await import('./core/state.j
     const p=n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; });
     return { p, x0:Math.min(...p.map((q)=>q.x)), x1:Math.max(...p.map((q)=>q.x)), y0:Math.min(...p.map((q)=>q.y)), y1:Math.max(...p.map((q)=>q.y)) }; });
   const inB=(x,y)=>bb.some((b)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&pointInPolygon(x,y,b.p)); const R=0.04;
-  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.elementGroutDepth(m.P.brickSettings,'wall');
-  const brick=[], joint=[];
+  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.elementGroutDepth(m.P.brickSettings,'wall'), height=Math.abs(tool.brickDepth(m.P.brickSettings));
+  const brick=[], joint=[], rim=[], E=0.03;
   for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const k=j*nx+i, x=i/(nx-1)*W, y=H*(1-j/(nz-1)), d=h[k]-(base?base[k]:0);
-    if (inB(x,y)) brick.push(d); else if ((inB(x+R,y)&&inB(x-R,y))||(inB(x,y+R)&&inB(x,y-R))) joint.push(d); }
+    if (inB(x,y)) { brick.push(d); if (!(inB(x+E,y)&&inB(x-E,y)&&inB(x,y+E)&&inB(x,y-E))) rim.push(d); }
+    else if ((inB(x+R,y)&&inB(x-R,y))||(inB(x,y+R)&&inB(x,y-R))) joint.push(d); }
   const med=(a)=>{ const s=[...a].sort((u,v)=>u-v); return s.length ? s[Math.floor((s.length-1)/2)] : null; };
-  return JSON.stringify({ brick: med(brick), joint: med(joint), joints: joint.length, groutDepth, model: m.P.brickSettings.heightModel || null }); })()`; }
+  return JSON.stringify({ brick: med(brick), rim: med(rim), joint: med(joint), joints: joint.length, groutDepth, height, model: m.P.brickSettings.heightModel || null }); })()`; }
 // the board's height model set (a saved board = 'legacy') and re-masked: the app's own 3D-only brick commit
 const setModel = (model) => `(async()=>{ const st=await import('./core/state.js'); if (st.P.brickSettings.heightModel === ${JSON.stringify(model)}) return 0;
   st.P.brickSettings.heightModel=${JSON.stringify(model)}; (await import('./main/brick-panel.js')).commitBrickSetting('surface'); return 1; })()`;
@@ -109,10 +110,14 @@ async function runProfile(pr, Z) {
   const m = await jsJSON(jointProbe());
   let ok, why = '';
   if (pr.topMinusJoint) {
+    // the brick TOPS on a stand board = where the bricks stand, read at their RIMS (within 0.03 in of their edge): a set's own
+    // crown / lean rises over the middle (library.js SET_SHAPES 2: a White rock's dome 0.044 in), so the bricks' median is
+    // not their top; and the Height over the raw terrain is not either (Wall sits Smooth: the surface under them moves by
+    // +/-0.02 in with the board's random terrain) -- 2026-12-28, measured
     const want = pr.topMinusJoint.near === 'groutDepth' ? m.groutDepth : 0;
-    const got = m.brick - m.joint;
-    ok = m.joints > 0 && m.model === pr.model && Math.abs(got - want) <= pr.topMinusJoint.tolIn;
-    why = `; brick - joint ${got?.toFixed(4)} vs ${want?.toFixed(4)} +/- ${pr.topMinusJoint.tolIn}`;
+    const got = m.rim - m.joint;
+    ok = m.joints > 0 && m.model === pr.model && Math.abs(got - want) <= pr.topMinusJoint.tolIn && m.brick >= m.joint;
+    why = `; rim - joint ${got?.toFixed(4)} vs ${want?.toFixed(4)} +/- ${pr.topMinusJoint.tolIn} (rim median ${m.rim?.toFixed(4)}, Height ${m.height?.toFixed(4)})`;
   } else {
     ok = m.joints > 0 && (pr.model !== 'legacy' || m.model !== 'stand') && ('jointOverBrickAtLeast' in pr ? m.joint >= pr.jointOverBrickAtLeast * m.brick : m.joint < pr.jointBelow);
   }

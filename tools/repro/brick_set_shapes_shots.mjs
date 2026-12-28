@@ -23,6 +23,10 @@ export const CANDIDATES = [
     3: { crown: 0.35, edgeRadiusIn: 0.08, crownRound: true }, 5: { crown: 0.08, edgeRadiusIn: 0.02, crownReachIn: 0.04, tiltIn: 0.05 } },
 ];
 const SET_NAME = { 3: 'white-rocks', 5: 'grey-stone' };
+// mode 'final' (the build, owner pick C): no override -- the board's own shape version (library.js SET_SHAPES), before = 1
+// (a saved board: the sets as declared), after = 2 (a new board)
+const FINAL = [{ id: 'final-before', label: 'Before: setShapes 1 (the sets as declared)', setShapes: 1 }, { id: 'final-after', label: 'After: setShapes 2 (pick C)', setShapes: 2 }];
+const RUNS = MODE === 'final' ? FINAL : CANDIDATES;
 
 const phone = MODE === 'card';
 const W = phone ? 390 : 1400, H = phone ? 844 : 900;
@@ -45,7 +49,7 @@ const ST = `await import('/b-spline-gen/html/core/state.js')`;
 const gen = () => ev(`(async()=>(${ST}).lastResultGeneration)()`);
 const settle = async () => { for (let i = 0; i < 90; i++) { const a = await gen(); await sleep(1200); if (a === await gen() && i > 0 && a > 0) return; } };
 const booted = async () => { for (let i = 0; i < 80 && !(await ev('!!window.__preview && !!window.__preview._mesh')); i++) await sleep(500); await settle(); };
-const facts = { mode: MODE, seed: SEED, spacing: SPACING, wears: WEARS, candidates: CANDIDATES.map((c) => c.label), shots: {} };
+const facts = { mode: MODE, seed: SEED, spacing: SPACING, wears: WEARS, candidates: RUNS.map((c) => c.label), shots: {} };
 
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: '(()=>{let s=12345;Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};})()' });
@@ -87,15 +91,16 @@ if (MODE === 'card') {
     const lay = await laySet(setId);
     // a throwaway first frame: the very first snapshot of a session reads the camera before it is placed (measured: the
     // whole-board view came out for the first shot)
-    for (const C of (setId === 3 ? [CANDIDATES[0], ...CANDIDATES] : CANDIDATES)) {
+    for (const C of (setId === 3 ? [RUNS[0], ...RUNS] : RUNS)) {
       for (const wear of WEARS) {
         const raw = await ev(`(async()=>{
           const W = (ms) => new Promise((r) => setTimeout(r, ms));
           const { brickSetById } = await import('/b-spline-gen/html/core/bricks/index.js');
           window.__shapeOrig = window.__shapeOrig || Object.fromEntries([3, 5].map((k) => [k, { ...brickSetById(k).heightProfile }]));
-          const cand = ${JSON.stringify({ 3: C[3], 5: C[5] })};
+          const cand = ${JSON.stringify({ 3: C[3] || {}, 5: C[5] || {} })};
           for (const k of [3, 5]) { const hp = brickSetById(k).heightProfile; for (const key of Object.keys(hp)) delete hp[key]; Object.assign(hp, window.__shapeOrig[k], cand[k]); }
           const st = ${ST}; const P = st.P; P.brickSettings.wearIn = ${wear};
+          ${C.setShapes ? `P.brickSettings.setShapes = ${C.setShapes};` : ''}
           const { resolveGrid } = await import('/b-spline-gen/html/core/terrain.js');
           const { updateStampMasks } = await import('/b-spline-gen/html/main/stamp-mask-manager.js');
           const { rebuild } = await import('/b-spline-gen/html/core/engine.js');

@@ -308,7 +308,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       expect(await heightsOf(b0, lb)).toBe(await heightsOf(a0, la));
     });
 
-    it('a set\'s crown at Wear 0: White rocks domed, otherwise than red brick; White rocks vs Grey stone (one shape) differ when worn', async () => {
+    it('a set\'s crown at Wear 0: White rocks domed, otherwise than red brick and than Grey stone; as declared (one shape), only worn', async () => {
       photo.perSample = true;
       const rocks = newBoard(setOf(3));
       const laid = wallOf(rocks);
@@ -321,9 +321,13 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       expect(median(tops)).toBeGreaterThan(0.001); // measured 0.0017 (a flat top: 0)
       // red brick (crown 0.12, shoulder 0.035) on the same pieces: another shape
       expect(await heightsOf(newBoard(setOf(1)), as(1))).not.toBe(await heightsOf(rocks, laid));
-      // Grey stone declares the rocks' own shape (crown 0.1, shoulder 0.05): the same at Wear 0, its own stones' grain worn
-      expect(await heightsOf(newBoard(setOf(5)), as(5))).toBe(await heightsOf(rocks, laid));
-      expect(await heightsOf(newBoard({ ...setOf(5), wearIn: 0.02 }), as(5))).not.toBe(await heightsOf(newBoard({ ...setOf(3), wearIn: 0.02 }), laid));
+      // a new board's shapes (library.js SET_SHAPES 2, owner 2026-12-28): Grey stone a leaning slab -- otherwise at Wear 0
+      expect(await heightsOf(newBoard(setOf(5)), as(5))).not.toBe(await heightsOf(rocks, laid));
+      // the sets as declared (a saved board's shape version 1): one shape (crown 0.1, shoulder 0.05) -- the same at Wear 0, its
+      // own stones' grain worn
+      const v1 = (over) => newBoard({ ...over, setShapes: 1 });
+      expect(await heightsOf(v1(setOf(5)), as(5))).toBe(await heightsOf(v1(setOf(3)), laid));
+      expect(await heightsOf(v1({ ...setOf(5), wearIn: 0.02 }), as(5))).not.toBe(await heightsOf(v1({ ...setOf(3), wearIn: 0.02 }), laid));
     });
   });
 });

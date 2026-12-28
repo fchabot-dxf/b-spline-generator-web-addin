@@ -151,6 +151,9 @@ export const DEFAULT = {
       heightModel: 'stand',
       topRoundIn: 0.01,
       wearIn: 0,
+      // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
+      // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
+      setShapes: 2,
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
