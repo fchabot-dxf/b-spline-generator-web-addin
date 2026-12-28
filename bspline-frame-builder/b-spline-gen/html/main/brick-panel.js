@@ -63,7 +63,7 @@ import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-bar.js';
 import { renderTabStrip } from '../editor/tab-strip.js';
-import { BRICK_SURFACE_STYLES, BRICK_FINISHES, surfaceStyleById } from '../editor/brick-surface-styles.js';
+import { BRICK_SURFACE_STYLES, BRICK_FINISHES, surfaceStyleById, wearInAtWear, wearPairOnLine } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
@@ -520,11 +520,20 @@ function syncBrickTopToggle() {
   const on = wallSitsOf(P.brickSettings).id;
   for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.classList.toggle('active', w.id === on);
   const stand = heightModelOf(P.brickSettings) === 'stand';
-  for (const id of ['brickTopRoundRow', 'brickWearInRow']) { const r = document.getElementById(id); if (r) r.style.display = stand ? '' : 'none'; }
-  if (stand) {
-    setPair('brickTopRoundSlider', 'brickTopRound', Number(P.brickSettings.topRoundIn) || 0);
-    setPair('brickWearInSlider', 'brickWearIn', Number(P.brickSettings.wearIn) || 0);
-  }
+  const r = document.getElementById('brickTopRoundRow');
+  if (r) r.style.display = stand ? '' : 'none';
+  if (stand) setPair('brickTopRoundSlider', 'brickTopRound', Number(P.brickSettings.topRoundIn) || 0);
+  syncWearDepthRow();
+}
+/** WEAR, ONE SLIDER (Fred 2026-12-28; editor/brick-surface-styles.js WEAR_DEPTH_PER_WEAR): the Wear sets the Wear depth too, so
+ *  the Wear depth row is retired -- it shows only on a 'stand' board whose pair is OFF the line (a saved board that set its own
+ *  depth: the Overall % precedent), so that value can still be seen and changed. Display only: nothing is written here. */
+let _wearDepthKept = false; // the retired row's own value being edited: it stays (a tick landing on the line never hides it mid-drag)
+function syncWearDepthRow() {
+  const show = heightModelOf(P.brickSettings) === 'stand' && (!wearPairOnLine(P.brickSettings) || _wearDepthKept);
+  const row = document.getElementById('brickWearInRow');
+  if (row) row.style.display = show ? '' : 'none';
+  if (show) setPair('brickWearInSlider', 'brickWearIn', Number(P.brickSettings.wearIn) || 0);
 }
 
 /** F35 item 16: an element's LEVEL (height offset, inches), read by the height mask. Audit v2 N6: in the editor
@@ -1232,7 +1241,7 @@ const finishValue = (s, k) => (k === 'surfaceStyle' ? surfaceStyleById(s && s[k]
 export function finishOf(settings) {
   return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
 }
-export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear, Wear depth, Missing bricks).';
+export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear, Missing bricks).';
 function renderFinishRow(container) {
   if (!container) return;
   container.innerHTML = '';
@@ -1262,6 +1271,7 @@ function syncFinishRow() {
 export function setFinish(id, commit = 'generate') {
   const f = BRICK_FINISHES.find((x) => x.id === id);
   if (!f || (finishOf(P.brickSettings) || {}).id === id) return;
+  _wearDepthKept = false; // (a finish's pair is on the line: the retired Wear depth row goes)
   for (const [k, v] of Object.entries(f.sets)) {
     if (k === 'surfaceStyle') _applySurfaceStyle(v); else P.brickSettings[k] = v;
   }
@@ -1843,6 +1853,7 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
   syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
+  syncWearDepthRow(); // (the same writes: the retired Wear depth row shows only while the pair is off the line)
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
   _stackStalePending = true;
@@ -2319,7 +2330,8 @@ function settleAfterTyping(commit) {
   };
 }
 
-export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit = 'generate') {
+/** `also` (optional): v -> { field: value } the same move writes too (the merged Wear: its Wear depth, WEAR_DEPTH_PER_WEAR). */
+export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit = 'generate', also = null) {
   const slider = document.getElementById(sliderId);
   const number = document.getElementById(numberId);
   const apply = (raw) => {
@@ -2328,6 +2340,7 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
     if (slider) slider.value = String(v);
     if (number) number.value = String(v);
     P.brickSettings[key] = v;
+    if (also) Object.assign(P.brickSettings, also(v));
     return true;
   };
   const drag = (raw) => { if (apply(raw)) commitBrickSetting(commit, 'onDrag'); };
@@ -4373,9 +4386,13 @@ export function initBrickPanel() {
   document.getElementById('stripeThree')?.addEventListener('change', () => { syncStripeBrickStyles(); });
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
   registerToolBarTab('brick', { tool: brickToolBarKey, build: buildBrickBarItem, sync: syncBrickBarItem }); // the context bar's Brick rows follow the armed tool / sub-tool
-  bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
-  // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
+  // WEAR, ONE SLIDER (Fred 2026-12-28): the Wear writes its Wear depth too, on the line (editor/brick-surface-styles.js)
+  bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface',
+    (w) => { _wearDepthKept = false; return { wearIn: wearInAtWear(w) }; });
+  // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only; the Wear depth row is retired (shown only on
+  // a saved board off the Wear's line: syncWearDepthRow), still bound so that value can be changed
   bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
+  for (const id of ['brickWearInSlider', 'brickWearIn']) for (const t of ['input', 'change']) document.getElementById(id)?.addEventListener(t, () => { _wearDepthKept = true; });
   bindSlider('brickWearInSlider', 'brickWearIn', 'wearIn', parseFloat, 'surface');
   // Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width, its range from the declaration
   for (const id of ['brickEdgeTaperSlider', 'brickEdgeTaper']) {
@@ -4457,6 +4474,7 @@ export function initBrickPanel() {
     applyBrickPalette(P.brickSettings);
     renderWallAreaRow();
     syncToolAvailability();
+    _wearDepthKept = false; // a loaded / undone board: the retired Wear depth row reads its own pair
     syncControlsFromState();
   });
 
