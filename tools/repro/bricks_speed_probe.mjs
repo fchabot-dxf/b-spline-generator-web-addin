@@ -6,8 +6,13 @@
 // (lastResult.heights) -- the pin a speed-up must keep identical.
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>.
 // Usage: node tools/repro/bricks_speed_probe.mjs <outdir> <http port> <cdp port> [tag] [cpu=4] [WxH=390x844]
+// AGENTS.md section 4 (a timing probe is a heavy run): it waits while the gate (or DDCS's) runs or free RAM is low, takes
+// the shared CPU lock itself (tools/cpu-lock.mjs; a no-op under heavy-run.sh/.ps1 or the gate) and leaves the probe
+// marker ~/.bspline-status/probes/<PROBE_SEAT, default bricks-speed> the gate waits on -- removed on exit / signals.
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { takeCpuLock } from '../cpu-lock.mjs';
+import { heavyRunVerdictNow } from '../heavy-run-guard.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { touchSeq } from '../brick-matrix/touch.mjs';
@@ -20,10 +25,18 @@ const TAG = process.argv[5] || 'run', CPU = Number(process.argv[6] || 4);
 const [VW, VH] = (process.argv[7] || '390x844').split('x').map(Number), MOBILE = VW < 600;
 const URL = `http://127.0.0.1:${HP}/b-spline-gen/html/bspline_gen_palette.html`;
 const PROFILE = path.join(os.tmpdir(), `bricks-speed-chrome-${CDP}`);
+for (let v = heavyRunVerdictNow(); !v.ok; v = heavyRunVerdictNow()) { console.log(`waiting: ${v.why}`); await new Promise((r) => setTimeout(r, 30000)); }
+await takeCpuLock(`bricks speed probe ${TAG}`, 6);
+const MARKER = path.join(os.homedir(), '.bspline-status', 'probes', process.env.PROBE_SEAT || 'bricks-speed');
+mkdirSync(path.dirname(MARKER), { recursive: true });
+writeFileSync(MARKER, `bricks speed timing probe ${TAG} pid ${process.pid} ${new Date().toISOString()}\n`);
+process.on('exit', () => { try { rmSync(MARKER, { force: true }); } catch {} });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(sig, () => process.exit(130));
 mkdirSync(OUT, { recursive: true }); mkdirSync(PROFILE, { recursive: true });
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${CDP}`,
   `--user-data-dir=${PROFILE}`, '--no-first-run', `--window-size=${VW},${VH}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
 console.log('chrome pid', chrome.pid);
+process.on('exit', () => { try { process.kill(chrome.pid); } catch {} }); // our own Chrome only, by its pid
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let wsUrl; for (let i = 0; i < 40 && !wsUrl; i++) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl; } catch {} if (!wsUrl) await sleep(250); }
 const ws = new WebSocket(wsUrl); await new Promise((r) => ws.addEventListener('open', r));
