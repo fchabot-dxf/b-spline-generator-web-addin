@@ -846,10 +846,30 @@
           <!-- blind-spot audit B1: what the last lay left the user must know (main/brick-panel.js BRICK_LAY_WARNINGS) -->
           <div id="brickLayWarnings" data-brick-lay-warnings data-brick-lay-notes="frame wall" role="status" style="display:none; font-size:11px; margin:0 0 8px; padding:6px 8px; border-radius:4px; background:rgba(255,198,26,0.15);"></div>
 
-        <label class="cad-label">Relief</label>
+        <!-- Bricks regroup (owner 2026-12-28, the audit's five sections): each row below has its own wrapper id -- main/brick-tab-sections.js
+             moves it into its section (1 Brick top, 4 On the surface) in the editor's panel and, mirrored, the main app's card -->
+        <!-- 1 Brick top: Finish, one tap for the declared looks (editor/brick-surface-styles.js BRICK_FINISHES; main/brick-panel.js renderFinishRow) -->
+        <div id="brickFinishRow">
+        <label class="cad-label"><span data-ui-label="brickFinish">Finish</span></label>
+        <div class="relief-toggle" id="brickFinishToggle" style="margin-bottom:6px;"></div>
+        <div id="brickFinishNote" class="brick-inline-note" role="note" style="font-size:11px; opacity:0.7; margin:0 0 12px;"></div>
+        </div>
+        <!-- 4 On the surface: Bricks are Raised | Carved (P.brickSettings.invert) -->
+        <div id="brickReliefRow">
+        <label class="cad-label"><span data-ui-label="brickRelief">Bricks are</span></label>
         <div class="relief-toggle" id="brickReliefToggle" style="margin-bottom:12px;">
           <button type="button" class="relief-toggle-btn active" id="brickBtnReliefRaised" title="Bricks raised above the surface"><span>Raised</span></button>
           <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
+        </div>
+        </div>
+        <!-- 4 On the surface: Over features below, Cover | Add (P.brickSettings.cover: explicit true / false, main/brick-panel.js setBrickCover;
+             was the card's 'over' row -- the same field, the same write) -->
+        <div id="brickCoverRow">
+        <label class="cad-label"><span data-ui-label="overFeaturesBelow">Over features below</span></label>
+        <div class="relief-toggle" id="brickCoverToggle" style="margin-bottom:12px;">
+          <button type="button" class="relief-toggle-btn" id="brickBtnCoverCover" title="Cover: the bricks sit on the terrain where they are laid, and the features below them do not show there"><span>Cover</span></button>
+          <button type="button" class="relief-toggle-btn" id="brickBtnCoverAdd" title="Add: the bricks ride on top of the features below them"><span>Add</span></button>
+        </div>
         </div>
 
         <!-- Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height row is declared in each element's Size &
@@ -865,15 +885,17 @@
 
         <!-- F35 item 18 (1) / owner 2026-12-27: 'Wall sits' Flat tiles | Smooth | Follow terrain (core/bricks/library.js
              WALL_SITS, brickTopMode; a 3D-only setting: applies at once, no Generate) -->
+        <div id="brickTopModeRow">
         <label class="cad-label"><span data-ui-label="brickTop">Wall sits</span></label>
         <div class="relief-toggle" id="brickTopModeToggle" style="margin-bottom:12px;">
           <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat tile on the average slope under it"><span data-ui-label="brickTopFlat">Flat tiles</span></button>
           <button type="button" class="relief-toggle-btn" id="brickBtnTopSmooth" title="The bricks stand on a smoothed copy of the terrain: level-ish bricks, the wall still follows the hills"><span data-ui-label="brickTopSmooth">Smooth</span></button>
           <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Every point of the bricks follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
         </div>
+        </div>
         <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding and wear, inches of their own
              (never scaled by the Height) -- shown on a 'stand' board only -->
-        <div id="brickTopRoundRow" data-tier="full" style="display:none;">
+        <div id="brickTopRoundRow" style="display:none;">
           <label class="cad-label"><span data-ui-label="brickTopRound">Top rounding (in)</span></label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
             <input type="range" id="brickTopRoundSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0.01">
@@ -889,8 +911,10 @@
         </div>
 
         <!-- F35 item 18 (2): brick SURFACE style, buttons rendered from editor/brick-surface-styles.js (3D-only, applies at once) -->
-        <label class="cad-label">Surface</label>
+        <div id="brickSurfaceStyleRow">
+        <label class="cad-label"><span data-ui-label="brickSurface">Surface</span></label>
         <div class="relief-toggle" id="brickSurfaceStyleToggle" style="margin-bottom:12px;"></div>
+        </div>
         <!-- F35 item 18 (Fred): Weathered's WEAR, one 0..1 slider along the declared ranges
              (editor/brick-surface-styles.js); shown only while the surface style declares `wear` -->
         <div id="brickSurfaceWearRow" style="display:none;">
@@ -2872,6 +2896,7 @@
             <!-- turn 197: the panel's SHARED rows (Set here; Brick size .. Seed below) -- a tool that declares
                  sharedRows: false (main/brick-panel.js BRICK_TOOLS: Stripe) hides them -->
             <div id="brickSharedSet">
+            <label class="cad-label"><span data-ui-label="brickSetRow">Brick type</span></label>
             <!-- F35 item 23: rendered from the BRICK sets' declarations (main/brick-panel.js renderSetRow); the rock
                  set is implied by the Fieldstone pattern. Per element: it edits the active tool's set. -->
             <div id="brickSetRow" class="relief-toggle" style="margin-bottom:12px;"></div>
@@ -2958,7 +2983,7 @@
                    right under the bond grid -- None + the presets as engine-drawn icons + Custom… (the pattern
                    builder, item 31) + Click bricks; the signed Accent level (item 32). -->
               <div id="brickWallAccentRow">
-              <label id="brickWallAccentLabel" class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Accent</label>
+              <label id="brickWallAccentLabel" class="cad-label"><span data-ui-label="accentPattern">Raised pattern</span></label>
               <div id="brickAccentList" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; margin-bottom:6px;"></div>
               </div>
               <div id="brickAccentActionsRow" style="display:flex; gap:6px; margin-bottom:6px;">
@@ -2997,7 +3022,7 @@
               <!-- Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width -- one row the Wall / Frame / Brush Height
                    sections share (main/brick-tab-sections.js); range from core/bricks/library.js EDGE_TAPER, 3D only -->
               <div id="brickEdgeTaperRow">
-                <label class="cad-label"><span data-ui-label="softenEdge">Soften edge (in)</span> <span style="opacity:0.65; font-weight:400;">(0 = sharp, more = softer)</span></label>
+                <label class="cad-label"><span data-ui-label="softenEdge">Edge rounding (in)</span> <span style="opacity:0.65; font-weight:400;">(0 = sharp, more = softer)</span></label>
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickEdgeTaperSlider" class="cad-slider" min="0" max="0.1" step="0.005" value="0.035" title="How wide each brick's rounded shoulder is (3D only)">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickEdgeTaper" value="0.035" min="0" max="0.1" step="0.005"></div>
@@ -3088,7 +3113,7 @@
               <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; margin-bottom:4px;">
                 <input type="checkbox" id="brickSuppressFrame" style="width:auto; margin:0;"> Crumble frame too
               </label>
-              <label class="cad-label" id="brickFrameSuppressionLabel" style="margin-bottom:4px;">Crumble (fraction)</label>
+              <label class="cad-label" id="brickFrameSuppressionLabel" style="margin-bottom:4px;">Missing bricks (fraction)</label>
               <div class="cad-slider-row" id="brickFrameSuppressionRow"style="margin-bottom:12px;">
                 <input type="range" id="brickFrameSuppressionSlider" class="cad-slider" min="0" max="1" step="0.01" value="0.3" title="How much of the frame crumbles away">
                 <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickFrameSuppression" value="0.3" min="0" max="1" step="0.01"></div>
@@ -3113,8 +3138,11 @@
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
                  #brickSize (the number box) is real inches, exact. -->
             <div id="brickSharedLayout">
-              <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS) -->
-              <div id="brickBoardLookRow"></div>
+              <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS),
+                   each in its own host since the regroup (owner 2026-12-28): Set + Brick colour in the Bricks row's Bricks section, Grout colour in its Grout -->
+              <div id="brickBoardSetRow"></div>
+              <div id="brickBoardColourRow"></div>
+              <div id="brickBoardGroutRow"></div>
             <!-- F35 item 43: each block's scope is declared in main/brick-panel.js BRICK_ROW_SCOPES (global = General tab) -->
             <div id="brickSizeBlock">
             <label id="brickSizeLabel" class="cad-label">Brick size (in)</label>
@@ -3128,19 +3156,23 @@
 
             <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
               <div style="flex:1;">
-                <label id="brickGroutWidthLabel" class="cad-label" style="font-size:11px;">Joint width (in)</label>
+                <label id="brickGroutWidthLabel" class="cad-label" style="font-size:11px;"><span data-ui-label="groutWidth">Grout width (in)</span></label>
                 <input type="number" id="brickGroutWidth" value="0.06" min="0" max="0.5" step="0.005" style="width:100%;">
               </div>
             </div>
             <!-- Fred 2026-10-11 (per-pattern defaults): the joint DEPTH + profile, per element (was the sidebar's 3D block).
                  BRICK audit A7 + A11's layout kept: the Recessed / Flush toggle, then the depth in the compact stepper. -->
-            <div id="brickGroutDepthRow">
+            <!-- the regroup (owner 2026-12-28): the Recessed / Flush pair is its own row (the More fold, main/brick-tab-sections.js); the depth stays in Grout -->
+            <div id="brickGroutProfileRow">
+              <label class="cad-label" style="font-size:11px;"><span data-ui-label="groutProfile">Grout joints</span></label>
               <div class="relief-toggle" id="brickGroutProfileToggle" style="margin-bottom:8px;">
                 <button type="button" class="relief-toggle-btn" id="brickBtnGroutRecessed" title="Joints carved below the surrounding surface by the joint depth"><span>Recessed</span></button>
                 <button type="button" class="relief-toggle-btn active" id="brickBtnGroutFlush" title="Joints sit flush with the base surface"><span>Flush</span></button>
               </div>
+            </div>
+            <div id="brickGroutDepthRow">
               <div class="cad-slider-row" style="justify-content:space-between; margin-bottom:12px;">
-                <label id="brickGroutDepthLabel" class="cad-label" for="brickGroutDepth" style="margin:0;">Joint depth (in)</label>
+                <label id="brickGroutDepthLabel" class="cad-label" for="brickGroutDepth" style="margin:0;"><span data-ui-label="groutDepth">Grout depth (in)</span></label>
                 <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickGroutDepth" value="0.05" min="0" max="0.25" step="0.005"></div>
               </div>
             </div>
@@ -3164,8 +3196,8 @@
                   <button type="button" id="brickGroutColorNone" class="cad-btn" title="No grout colour: the board shows through the joints" style="height:26px;">None</button>
                 </div>
               </div>
-              <div style="flex:1;">
-                <label class="cad-label" style="font-size:11px;">Edge (in)</label>
+              <div id="brickGroutEdgeRow" data-tier="full" style="flex:1;">
+                <label class="cad-label" style="font-size:11px;"><span data-ui-label="groutEdge">Edge (in · 2D / print only)</span></label>
                 <input type="number" id="brickGroutEdge" value="0" min="0" max="0.25" step="0.005" style="width:100%;" title="Each brick's painted face is inset by this much, so the joint reads wider (paint only: the bricks do not change). Visible with a grout colour; always exact in the SVG.">
               </div>
             </div>
@@ -3175,7 +3207,7 @@
             <div id="brickGroutSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
             <div id="brickSuppressionRow">
-            <label class="cad-label"><span data-ui-label="crumble">Crumble (fraction)</span></label>
+            <label class="cad-label"><span data-ui-label="crumble">Missing bricks (fraction)</span></label>
             <div class="cad-slider-row" style="margin-bottom:10px;">
               <input type="range" id="brickSuppressionSlider" class="cad-slider" min="0" max="0.9" step="0.01" value="0">
               <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSuppression" value="0"></div>

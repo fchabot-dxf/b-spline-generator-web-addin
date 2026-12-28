@@ -56,8 +56,8 @@ export const BLIND_BUDGET = {
     // a pick re-rendered the Brick panel before its stage could paint, 53-79 ms frozen with no card)
     // the Brick panel's body is the Brick card's now (main/layer-stack.js HOSTED): its card is opened first (pre), then stays open
     // brick regions (Fred 2026-12-25): the quick card is gone -- the board-wide Set, Brick colour and Grout colour are the Bricks
-    // row's General card, its 'Set & colours' group (folded at first: unfolded with a tap on its head, as a user does)
-    { name: 'Bricks card (General): brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'unfold:brick:general_board'], act: { tap: 'brickQuick_set_4' } },
+    // row's General card, its 'Bricks' section group (the all-layer Brick type) (folded at first: unfolded with a tap on its head, as a user does)
+    { name: 'Bricks card (General): brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'unfold:brick:general_bricks'], act: { tap: 'brickQuick_set_4' } },
     { name: 'Bricks card (General): grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
     { name: 'Bricks card (General): brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms

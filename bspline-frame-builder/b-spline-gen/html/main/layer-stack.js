@@ -172,11 +172,10 @@ async function setBrickSurfaceField(field, v) {
   if (v === undefined) delete P.brickSettings[field]; else P.brickSettings[field] = v;
   (await lazy.brickPanel()).commitBrickSetting('surface');
 }
+// the Bricks regroup (owner 2026-12-28, main/brick-tab-sections.js): Relief ("Bricks are") and Over features below are panel rows
+// of the On-the-surface section now (#brickReliefRow / #brickCoverRow: the same fields, the panel's own writes), so the card
+// has no row of its own for them; the rows left here show in the card's More group (MORE_CARD_ROWS)
 const BRICK_ROWS = Object.freeze({
-  relief: Object.freeze({
-    get: () => (brickSettings() && brickSettings().invert ? 'carved' : 'raised'),
-    async set(_item, v) { if (P.brickSettings) (await lazy.brickPanel()).setInvert(v === 'carved', 'auto'); }, // the panel's own toggle
-  }),
   // every brick pass at once (the stack shows the bricks as ONE item): P.brickSettings.strength, a 3D-only brick setting
   // `setting` (EASY MODE's "N changed", main/easy-mode.js BRICK_SETTING_ATTR): the P.brickSettings path the row writes --
   // absent at its default, as DEFAULT.brickSettings has it (Ground under it: the brick layers' own field, none here)
@@ -184,14 +183,16 @@ const BRICK_ROWS = Object.freeze({
     setting: STAMP_STRENGTH.field,
     get: () => strengthPercent(brickSettings() && brickSettings().strength),
     async set(_item, pct) { if (!P.brickSettings) return; writeStrength(P.brickSettings, pct); (await lazy.brickPanel()).commitBrickSetting('surface'); },
+    // retired (owner 2026-12-28, the regroup: "Remove Overall % only" -- the Height gives nearly the same result): not shown at
+    // 100 %, i.e. on every new board; a SAVED board that kept another value still carves with it and shows the row (in More),
+    // so it can be set back -- at 100 % the field is removed (writeStrength) and the row goes
+    hidden: () => strengthPercent(brickSettings() && brickSettings().strength) === 100,
   }),
   // `hidden` (owner 2026-12-27): on a 'stand' board (core/bricks/library.js HEIGHT_MODELS) the Height IS where the bricks stand
   // and 'Wall sits' what they stand on -- Lift and Smooth ground are not shown (their stored values are not read there)
   zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)),
     hidden: () => heightModelOf(brickSettings()) === 'stand' }),
   soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined) }),
-  // explicit true / false (a saved board's is false: main/app-init.js MIGRATIONS 'brick-cover-legacy')
-  over: Object.freeze({ get: () => (brickSettings() && brickSettings().cover === true ? 'cover' : 'add'), set: (_item, v) => setBrickSurfaceField('cover', v === 'cover') }),
   ground: Object.freeze({
     hidden: () => heightModelOf(brickSettings()) === 'stand',
     get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
@@ -515,7 +516,11 @@ export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'hei
 const DRAW_LAYER_ROWS = Object.freeze(['relief', 'soften', 'seat', 'follow', 'texture']);
 const ALL_ROWS = () => FEATURE_CARD_ROWS.map((r) => r.id);
 export const CARD_SCOPES = Object.freeze({
-  brick: Object.freeze({ feature: 'Bricks', all: 'applies to all brick layers',
+  // `sections` (the Bricks regroup, owner 2026-12-28): the card's settings are the declared SECTIONS (main/brick-tab-sections.js
+  // BRICK_TAB_SECTIONS via FEATURE_PANEL_REGIONS.brick) and nothing else: the feature block the General sections (board-wide),
+  // a region row's layer block under it that region's sections (its own values) -- kept apart (owner "I don't want that",
+  // 2026-12-28: the 2026-12-26 split stays); no card row outside them (the feature's sit in its More, `cardRows`)
+  brick: Object.freeze({ feature: 'Bricks', all: 'applies to all brick layers', sections: true,
     tint: (item, sub) => { const l = (item.ref || []).find((x) => String(x.id) === String(sub)); return l ? (BRICK_KIND_LAYERS[brickKindOf({ layer: l })] || {}).tint || null : null; } }),
   draw: Object.freeze({ feature: 'Vector', all: 'applies to all its layers', layerRows: () => DRAW_LAYER_ROWS, oneLayer: (item) => recordsOf(item).length === 1 }),
   // a generated Lattice (a tree group): every row edits its SELECTED kind layer (featRef / featIds) -- the layer section's
@@ -603,7 +608,7 @@ const SEAT_SLIDERS_FULL = Object.freeze({ draw: 'full', lattice: 'full', height:
 export const FEATURE_CARD_ROWS = Object.freeze([
   Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
-    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), brick: [rowBlock('brickReliefToggle')], stl: [selfBlock('stl_raiseField')] }) }),
+    supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), stl: [selfBlock('stl_raiseField')] }) }),
   // seating review 2026-12-27: a Vector's Strength duplicated its Height, so it leaves the card (its spec's `hidden`,
   // EDITOR_LAYER_ROWS) unless the Vector has several layers -- then it is their "Overall %", Full
   Object.freeze({ id: 'strength', label: 'Strength', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL,
@@ -716,7 +721,8 @@ export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stampBlueprint', park: 'layerStackPark', hosts: Object.freeze(['draw']), section: 'layer' }), // fills the whole layer
   // the old Brick panel's body (its 3D settings: Height, Top, Surface, Wear): feature-wide -- the Bricks' feature block on every
   // brick row (the layer-card redesign 2026-12-26: the review's look block, right under Relief)
-  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), section: 'feature', after: 'relief' }),
+  // (the regroup, 2026-12-28: its rows moved into the five sections; it keeps the no-bricks note, heading the card)
+  Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), section: 'feature' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -906,11 +912,14 @@ function featureIcon(V, item, T) {
 const _mirrored = new Map();
 /** Puts every mirrored block back where it came from (the editor's panel), before any card rebuild. */
 function parkMirrored() {
+  for (const b of _groupRowBoxes.splice(0)) b.remove(); // a section's card rows belong to the card, never to the editor's panel
   for (const [node, at] of [..._mirrored].reverse()) {
     if (at.parent && at.parent.isConnected !== false) at.parent.insertBefore(node, at.next && at.next.parentNode === at.parent ? at.next : null);
     _mirrored.delete(node);
   }
 }
+/** The card rows a group drew into its mirrored section (mirrorRegion `cardRows`): removed when the section parks back. */
+const _groupRowBoxes = [];
 const mirrorMove = (node, into) => { if (!_mirrored.has(node)) _mirrored.set(node, { parent: node.parentNode, next: node.nextSibling }); into.appendChild(node); };
 /** The card groups' folds (UI state, the session): the groups toggled from their declared start (a group's `folded`: starts
  *  folded; none = open). */
@@ -944,6 +953,19 @@ function mirrorRegion(body, spec, region = featureRegionOf(spec.item, spec.sub),
     body.appendChild(grp);
     mirrorMove(c, gbody);
     c.hidden = false;
+    // the group's declared card rows (a brick section's `cardRows`: the More fold's Overall % / Soften outline / Lift / Smooth
+    // ground), after the section's own rows -- the ONE row component, while the feature carves and the row is not hidden
+    const T = FEATURE_TYPES[spec.type];
+    if (G.cardRows && spec.item && cardCarves(spec.item)) {
+      const rows = FEATURE_CARD_ROWS.filter((r) => G.cardRows.includes(r.id) && T.rows && T.rows[r.id] && !(T.rows[r.id].hidden && T.rows[r.id].hidden(spec.item)));
+      if (rows.length) {
+        const box = el('div', { class: 'layer-card-group-rows', 'data-card-group-rows': g });
+        for (const r of rows) box.appendChild(cardRow(spec.item, r));
+        c.querySelector(':scope > .panel-body')?.appendChild(box) || gbody.appendChild(box);
+        _groupRowBoxes.push(box);
+        syncRowRequires(box, spec.item);
+      }
+    }
   }
   if (!actions) return;
   const acts = el('div', { class: 'layer-card-actions' });
@@ -1114,7 +1136,7 @@ const liveItem = (item) => viewItems(STACK_VIEWS.sidebar).find((i) => i.key === 
 /** The card's FEATURE_CARD_ROWS its type declares, while the feature carves 3D: `scope` 'feature' = the feature-wide ones,
  *  'layer' = those that edit the selected layer (CARD_SCOPES layerRows). */
 function fillRows(item, body, scope = 'feature') {
-  if (!cardCarves(item)) return;
+  if (!cardCarves(item) || scope === 'none') return; // 'none': a `sections` card (its rows are its sections')
   const T = FEATURE_TYPES[item.type], own = scope === 'all' ? null : layerRowsOf(item);
   for (const row of FEATURE_CARD_ROWS) if (T.rows && T.rows[row.id] && !(T.rows[row.id].hidden && T.rows[row.id].hidden(item)) && (!own || own.includes(row.id) === (scope === 'layer'))) body.appendChild(cardRow(item, row));
   syncRowRequires(body, item);
@@ -1433,12 +1455,13 @@ function buildSidebarCard(V, spec) {
   // (a feature row of a one-layer feature, CARD_SCOPES oneLayer: its layer's rows and blocks too -- they reach all its layers)
   const fscope = !L && featureIsOneLayer(spec.item) ? 'all' : 'feature';
   if (stl) fillRows(spec.item, F.body); // the STL panel's own settings (#stlActive) follow, moved in by syncStlPanel
+  else if (C.sections) fillBody(spec.item, F.body, 'none'); // its rows are its sections' (the More group's card rows)
   else fillBody(spec.item, F.body, fscope);
   hostBlocks(spec, F.body, fscope, { placed: true });
   mirrorRegion(F.body, spec, featureRegionOf(spec.item, null), { skip: regionContents(spec.type, layerRegion) });
   hostBlocks(spec, F.body, fscope, { placed: false });
   if (L) {
-    fillRows(spec.item, L.body, 'layer');
+    fillRows(spec.item, L.body, C.sections ? 'none' : 'layer'); // (a `sections` type: its rows are its sections')
     hostBlocks(spec, L.body, 'layer', { placed: true });
     mirrorRegion(L.body, spec, layerRegion, { actions: false });
     hostBlocks(spec, L.body, 'layer', { placed: false });
@@ -1468,7 +1491,7 @@ function buildPlainCard(V, spec, host) {
 function syncSidebarCard(V, spec) {
   const host = byId(V.card), card = host && host.firstElementChild;
   if (!card || !spec || !spec.item || spec.item.fixed) return;
-  const line = card.querySelector('.layer-card-feature > .layer-card-body > .layer-card-summary');
+  const line = card.querySelector('.layer-card-section > .layer-card-body > .layer-card-summary'); // (a `sections` card's: its one block)
   if (line && FEATURE_TYPES[spec.type].summary) line.textContent = FEATURE_TYPES[spec.type].summary(spec.item);
   const box = card.querySelector('#layerStackCardStamp');
   if (box && document.activeElement !== box) box.checked = !!stampNow(spec);

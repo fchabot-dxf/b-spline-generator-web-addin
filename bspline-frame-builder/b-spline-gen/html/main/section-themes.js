@@ -91,6 +91,11 @@ export const BRICK_SECTION_THEMES = Object.freeze({
   'brick-height': { hue: 285 },
   'brick-joint': { hue: 185 },
   'brick-surround': { hue: 115 },
+  // the Bricks regroup (owner 2026-12-28, the mock's five sections): Brick top's tan, On the surface's blue, More's slate
+  // (Bricks keeps brick-bricks, Grout brick-joint)
+  'brick-top': { hue: 38 },
+  'brick-surface': { hue: 205 },
+  'brick-more': { hue: 235 },
 });
 
 /** EDITOR CARDS, one style (Fred 2026-11-24, option A): every 2D-editor collapse-tree card (main/drawer-tree.js

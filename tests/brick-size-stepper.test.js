@@ -32,7 +32,7 @@ const FIXTURE = `
   <input id="brickReliefHeightSlider" type="range"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;
 

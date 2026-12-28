@@ -35,15 +35,25 @@ export const FAN_FACT = 'frameHasFan';
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
+/** The crumble is on: the wall's (Crumble > 0) or the frame's ("Crumble frame too") -- what Clumping and the top bias shape. */
+const CRUMBLE_ON = Object.freeze({ anyOf: Object.freeze([
+  Object.freeze({ control: 'brickSuppression', satisfied: Object.freeze({ gt: 0 }) }),
+  Object.freeze({ control: 'brickSuppressFrame', satisfied: Object.freeze({ checked: true }) })]) });
 const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
   'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 
 export const BRICK_CONTROL_REQUIRES = [
   // item 9: Clumping also shapes the frame's crumble ("Crumble frame too")
-  { controls: ['brickClumping', 'brickClumpingSlider'], requires: { anyOf: [
-    { control: 'brickSuppression', satisfied: { gt: 0 } }, { control: 'brickSuppressFrame', satisfied: { checked: true } }] },
-    why: 'Clumping only shapes which bricks the crumble removes -- no effect at Crumble 0 with the frame crumble off' },
+  { controls: ['brickClumping', 'brickClumpingSlider'], requires: CRUMBLE_ON,
+    why: 'Clumping only shapes which bricks the crumble removes -- no effect at Missing bricks 0 with the frame crumble off' },
+  // the regroup (owner 2026-12-28; audit 2: top bias at Crumble 0 changed 0 cells while Clumping was greyed): the same rule
+  { controls: ['brickTopBias', 'brickTopBiasSlider'], requires: CRUMBLE_ON,
+    why: 'Crumble top bias only says where the crumble starts -- no effect at Missing bricks 0 with the frame crumble off' },
+  // the regroup (audit 2: Grout Edge changed 0 cells in 3D and stayed live with no grout colour): the paint inset shows only
+  // over a grout colour (2D, the drape, the SVG) -- greyed while the grout colour is None
+  { controls: ['brickGroutEdge'], requires: { control: 'brickGroutColorNone', satisfied: { active: false } },
+    why: 'Edge insets the painted brick faces over a grout colour (2D / print only) -- pick a grout colour first' },
   { controls: ['brickFrameSuppression', 'brickFrameSuppressionSlider'], requires: { control: 'brickSuppressFrame', satisfied: { checked: true } },
     why: 'The frame crumbles only with "Crumble frame too" on' },
   { controls: ['brickGroutDepth'], requires: { control: 'brickBtnGroutRecessed', satisfied: { active: true } },
@@ -60,8 +70,10 @@ export const BRICK_CONTROL_REQUIRES = [
     why: 'The band-fit note comes from the engine\'s fit rule (seat B, T86 item 28) -- hidden until it exists' },
   { controls: ['brickTool_groutCut'], requires: { engineOption: 'groutCut' }, hides: true,
     why: 'The Grout cut tool cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
-  // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's #brickBoardLookRow now)
-  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickBoardLookRow', 'brickSurfaceStyleToggle'], requires: { fact: 'bricksLaid' },
+  // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's; the regroup, 2026-12-28: in three hosts, + the
+  // Finish and Over-features-below pairs)
+  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow', 'brickSurfaceStyleToggle', 'brickFinishToggle', 'brickCoverToggle'],
+    requires: { fact: 'bricksLaid' },
     why: 'No bricks on this board yet -- lay a Wall, a Frame or a Brush stroke in the editor\'s Brick tab first' },
   // F35 item 63: the sidebar's Frame bands pick lays the frame along its contour -- none for an outline that can't carry one
   // (brick regions, Fred 2026-12-25: the quick Frame bands row left; the rule is on the Frame panel's preset chips, the same

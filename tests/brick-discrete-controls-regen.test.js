@@ -72,7 +72,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickWallSection"><div id="brickSubTools_wall"></div></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -389,8 +389,9 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
   // brick regions (Fred 2026-12-25): the quick Brick size / Wall pattern / Frame bands rows moved to their region panels
   // (#brickSize, the pattern picker, the frame preset picker); the board-wide rows left are Set, Brick colour, Grout colour
   it('one quick row per declared setting, a button per choice, the current one active', () => {
-    const rows = [...$('brickBoardLookRow').querySelectorAll('label')].map((l) => l.textContent);
-    expect(rows).toEqual(['Set', 'Brick colour', 'Grout colour']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
+    // (the regroup, owner 2026-12-28: each in its own host -- the feature block's Bricks and Grout sections -- said "all layers")
+    const rows = ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow'].flatMap((h) => [...($(h)?.querySelectorAll('label') || [])].map((l) => l.textContent));
+    expect(rows).toEqual(['Brick type · all layers', 'Brick colour · all layers', 'Grout colour · all layers']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
     expect($('brickQuick_set_1').classList.contains('active')).toBe(true);
     for (const gone of ['brickQuickRow_size', 'brickQuickRow_pattern', 'brickQuickRow_frameBands']) expect($(gone), gone).toBeNull();
     expect($('brickPattern_stretcher').classList.contains('active')).toBe(true); // the Wall panel's own picker
@@ -803,7 +804,7 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
   it('Clumping (both inputs) is disabled at Suppression 0, with the reason; Suppression > 0 enables it', () => {
     expect($('brickClumpingSlider').disabled).toBe(true);
     expect($('brickClumping').disabled).toBe(true);
-    expect($('brickClumping').title).toMatch(/Crumble 0/); // the reason names the control by its label (Suppression -> 'Remove bricks', Fred 2026-11-22 -> 'Crumble', 2026-12-26)
+    expect($('brickClumping').title).toMatch(/Missing bricks 0/); // the reason names the control by its label (Suppression -> 'Remove bricks', Fred 2026-11-22 -> 'Crumble', 2026-12-26; the regroup's mock 2026-12-28 -> 'Missing bricks')
     fire('brickSuppressionSlider', 0.3, 'input');
     fire('brickSuppressionSlider', 0.3, 'change');
     expect($('brickClumpingSlider').disabled).toBe(false);
@@ -1152,7 +1153,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
     // rubble) is not a bond set, so like White Rocks it is not listed here
     // item 61: the row holds every set some element can take; the Wall shows its own (the Frame adds the band-capable ones)
     expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red brick'], ['brickSet_4', 'Grey brick']]);
-    expect([...document.querySelectorAll('#brickBoardLookRow [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
+    expect([...document.querySelectorAll('#brickBoardSetRow [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
   });
 
   it('Wall + Fieldstone: the wall is rock (no brick set shown active), laid with the Fieldstone pattern', () => {
