@@ -53,5 +53,5 @@ export const click = (id, { then } = {}) => ({ click: id, ...(then ? { then } : 
 export const NEEDS_SUPPRESSION = { control: 'brickSuppression', satisfied: { gt: 0 }, why: 'Clumping only shapes which bricks Suppression removes -- it has no effect at Suppression 0' };
 export const NEEDS_THREE_STYLES = { control: 'stripeThree', satisfied: { checked: true }, why: 'Style C only exists when the stripe uses three styles' };
 export const STRIPE = E(false, true, null);
-export const NEEDS_RECESSED = { control: 'brickBtnGroutRecessed', satisfied: { active: true }, why: 'Grout depth is the recess depth -- it has no effect while the grout is Flush' };
+// (NEEDS_RECESSED left with the Recessed / Flush pair, owner 2026-12-28: Joint depth is the one joint setting, 0 = flush)
 export const set = (id, value, event = 'change') => ({ set: id, value, event });

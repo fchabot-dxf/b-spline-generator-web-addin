@@ -72,8 +72,8 @@ export const UI_LABELS = Object.freeze({
   groutColourAll: 'Grout colour · all layers',
   accentPattern: 'Raised pattern', // the Wall's accent presets (was 'Accent', under an 'Accent relief' section)
   groutWidth: 'Grout width (in)', // was 'Joint width (in)': the section is Grout
-  groutDepth: 'Grout depth (in)', // was 'Joint depth (in)'
-  groutProfile: 'Grout joints', // Recessed | Flush, in More
+  groutDepth: 'Joint depth (in)', // owner 2026-12-28: the one joint setting (the Recessed / Flush pair retired); was 'Grout depth (in)'
+  groutDepthHint: '0 = flush (for paint)', // under Joint depth: 0 = no groove, the joints shown by the grout colour
   groutEdge: 'Edge (in · 2D / print only)', // the grout paint inset: the 3D never reads it (audit 2: 0 cells)
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',

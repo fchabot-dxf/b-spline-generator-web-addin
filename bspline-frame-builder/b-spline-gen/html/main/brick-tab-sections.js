@@ -73,7 +73,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
       'brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
-    MORE(['brickRusticRow_wall', 'brickLevelRow_wall', 'brickGroutProfileRow']),
+    MORE(['brickRusticRow_wall', 'brickLevelRow_wall']),
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     LAYER_TOP(),
@@ -82,7 +82,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
       'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
-    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame', 'brickGroutProfileRow']),
+    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame']),
   ]) }),
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar
@@ -90,8 +90,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     LAYER_TOP(),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickBrushAccentRow', ...SIZE, 'brickColourRow'],
       FULL(['brickSharedSet', ...SIZE, 'brickColourRow'])),
-    GROUT(),
-    MORE(['brickGroutProfileRow']),
+    GROUT(), // (no More: its one row, Recessed / Flush, retired -- owner 2026-12-28, Joint depth 0 = flush)
   ]) }),
   // (the Stripe tool's section is gone with the tool -- Fred 2026-12-27, "Stripe is stupid")
 });

@@ -44,7 +44,8 @@ const rowsOf = (tab) => BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
 describe('the table: the five sections inside the feature / layer split (owner 2026-12-28, "I don\'t want that")', () => {
   it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
     expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', 'more']);
+    // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]);
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
@@ -63,12 +64,12 @@ describe('the table: the five sections inside the feature / layer split (owner 2
         ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
     }
   });
-  it('the kept rarely-needed controls sit under More, folded: Rustic, both Lifts, Recessed / Flush; the card rows in the feature\'s', () => {
+  it('the kept rarely-needed controls sit under More, folded: Rustic, both Lifts; the card rows in the feature\'s', () => {
     expect(sectionOf('wall', 'brickRusticRow_wall')).toBe('more');
     expect(sectionOf('wall', 'brickLevelRow_wall')).toBe('more');
     expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
-    for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBe('more');
-    for (const tab of TABS) expect(BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'more').folded, tab).toBe(true);
+    for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
+    for (const tab of TABS) { const more = BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'more'); if (more) expect(more.folded, tab).toBe(true); }
     expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toEqual(['strength', 'soften', 'zOffset', 'ground']);
   });
 });
@@ -188,13 +189,13 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBeCloseTo(0.2);
     expect(Number($(cardRowId('zOffset', 'bricks', 'number')).value)).toBeCloseTo(0.05);
   });
-  it('Rustic, the Wall\'s Lift and Flush show their saved values in the Wall section\'s More', () => {
+  it('Rustic and the Wall\'s Lift show their saved values in the Wall section\'s More; a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
     const more = $(sectionDomId('wall', 'more'));
-    for (const id of ['brickRusticRow_wall', 'brickLevelRow_wall', 'brickGroutProfileRow']) expect(more.contains($(id)), id).toBe(true);
+    for (const id of ['brickRusticRow_wall', 'brickLevelRow_wall']) expect(more.contains($(id)), id).toBe(true);
     expect(Number($('brickRustic_wall').value)).toBeCloseTo(0.5);
     expect(Number($('brickLevel_wall').value)).toBeCloseTo(0.05);
-    expect($('brickBtnGroutFlush').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0
   });
 });
 

@@ -175,12 +175,14 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
   });
   // F35 item 18 turn 181: the grout PROFILE and DEPTH only drive the joint recess in the height mask --
   // 3D-only ('surface'): re-mask at once, never re-lay, never pending. Grout WIDTH stays a layout setting.
-  it('the grout profile toggle and the grout depth field are 3D-only', () => {
+  it('the joint depth field (the one joint setting: 0 = flush, owner 2026-12-28) is 3D-only', () => {
     const notify = vi.fn();
     window.svgEditor._notifyChange = notify;
-    const other = prof() === 'flush' ? 'brickBtnGroutRecessed' : 'brickBtnGroutFlush';
-    $(other).click();
+    fire('brickGroutDepth', 0, 'change'); // 0 = Flush: re-mask
+    expect(prof()).toBe('flush');
+    expect(notify).toHaveBeenCalledTimes(1);
     fire('brickGroutDepth', 0.07, 'input'); // typing: saved, no re-mask yet (turn 189)
+    expect(prof()).toBe('recessed');
     expect(depthOf()).toBe(0.07);
     expect(notify).toHaveBeenCalledTimes(1);
     fire('brickGroutDepth', 0.07, 'change'); // settled: re-mask
@@ -329,7 +331,7 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('recessed');
-    expect($('brickBtnGroutRecessed').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // Recessed shows its depth
   });
 });
 
@@ -346,18 +348,19 @@ describe('turn 183: Weathered switches the grout to Recessed; Clean restores wha
   it('Weathered -> Recessed (button shows it); Clean -> back to Flush; one re-mask each, never pending', () => {
     $('brickSurfaceStyle_weathered').click();
     expect(prof()).toBe('recessed');
-    expect($('brickBtnGroutRecessed').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // the depth field shows the recess (the Recessed / Flush pair retired 2026-12-28)
+    expect(depthOf()).toBeGreaterThan(0);
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('flush');
-    expect($('brickBtnGroutFlush').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     expect(notify).toHaveBeenCalledTimes(2);
     expect(pending()).toBe(false);
   });
   it("the user's own grout pick after Weathered wins: Clean does not undo it", () => {
     $('brickSurfaceStyle_weathered').click();
-    $('brickBtnGroutFlush').click();
-    $('brickBtnGroutRecessed').click();
+    fire('brickGroutDepth', 0, 'change'); // the user's own pick: flush, then a recess again
+    fire('brickGroutDepth', 0.05, 'change');
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('recessed');
   });
@@ -810,28 +813,29 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
     expect($('brickClumpingSlider').disabled).toBe(false);
     expect($('brickClumping').title).toBe('');
   });
-  it('Grout depth is disabled while Flush; Recessed enables it', () => {
+  it('Joint depth is never greyed (owner 2026-12-28: the one joint setting, 0 = flush): live at Flush and at a recess', () => {
     window.svgEditor._notifyChange = vi.fn();
-    expect($('brickGroutDepth').disabled).toBe(true);
-    $('brickBtnGroutRecessed').click();
     expect($('brickGroutDepth').disabled).toBe(false);
-    $('brickBtnGroutFlush').click();
-    expect($('brickGroutDepth').disabled).toBe(true);
+    fire('brickGroutDepth', 0.05, 'change');
+    expect($('brickGroutDepth').disabled).toBe(false);
+    fire('brickGroutDepth', 0, 'change');
+    expect($('brickGroutDepth').disabled).toBe(false);
   });
   // A2 (3D-panel audit, measured: under Flush the field was greyed but its + still moved 0.05 -> 0.055): a number
   // field's -/+ stepper (ui-bindings.js attachNumberSteppers' wrapper, buttons without ids) follows the field's rule
   it('a greyed number field greys its -/+ stepper too, with the same reason', () => {
     window.svgEditor._notifyChange = vi.fn();
-    const input = $('brickGroutDepth');
+    // (was Grout depth under Flush; that rule left with the Recessed / Flush pair, 2026-12-28 -- Clumping at Missing bricks 0 now)
+    const input = $('brickClumping');
     const wrap = document.createElement('div'); wrap.className = 'cad-stepper';
     input.parentNode.insertBefore(wrap, input);
     const minus = document.createElement('button'), plus = document.createElement('button');
     wrap.append(minus, input, plus);
-    $('brickBtnGroutRecessed').click();
-    $('brickBtnGroutFlush').click();
+    fire('brickSuppressionSlider', 0.3, 'change');
+    fire('brickSuppressionSlider', 0, 'change');
     expect([minus.disabled, plus.disabled]).toEqual([true, true]);
-    expect(plus.title).toMatch(/Flush/);
-    $('brickBtnGroutRecessed').click();
+    expect(plus.title).toMatch(/Missing bricks 0/);
+    fire('brickSuppressionSlider', 0.3, 'change');
     expect([minus.disabled, plus.disabled]).toEqual([false, false]);
   });
 });

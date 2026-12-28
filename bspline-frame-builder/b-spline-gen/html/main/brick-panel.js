@@ -440,8 +440,7 @@ function syncElementLook() {
   syncBrickSizePresetButtons();
   syncGroutWidthBox();
   const depth = document.getElementById('brickGroutDepth');
-  if (depth) depth.value = String(elementGroutDepth(s, kind));
-  _syncGroutProfileToggle(elementGroutProfile(s, kind));
+  if (depth) depth.value = String(shownJointDepth(s, kind));
   for (const r of ELEMENT_LOOK_RESETS) {
     const btn = document.getElementById(r.id);
     // inline-flex: the tweak-reset class is a flex box, which would put it on a line of its own inside the label
@@ -467,15 +466,33 @@ function syncBrickSizeControls(v) {
   if (number) number.value = String(v);
 }
 
-function _syncGroutProfileToggle(profile) {
-  document.getElementById('brickBtnGroutRecessed')?.classList.toggle('active', profile === 'recessed');
-  document.getElementById('brickBtnGroutFlush')?.classList.toggle('active', profile === 'flush');
-}
-/** An element's joint profile (Fred 2026-10-11: per element); the active element's unless `kind` is given. */
+/** An element's joint profile (Fred 2026-10-11: per element); the active element's unless `kind` is given. Written by a
+ *  Surface style's declared swap (Weathered -> Recessed) and by the Joint depth field (setJointDepth). */
 function _writeGroutProfile(profile, kind = _jointKind()) {
   _setElementLook('groutProfile', profile, kind);
-  if ((JOINT_ELEMENT[kind] || kind) === (JOINT_ELEMENT[_jointKind()] || _jointKind())) _syncGroutProfileToggle(profile);
   syncElementLook();
+}
+
+/** ONE joint setting (owner 2026-12-28: "make the joint depth the single setting"; the Recessed / Flush pair retired):
+ *  Joint depth (in), 0 = flush (a painted finish). The stored keys stay as they were (groutDepthByElement +
+ *  groutProfileByElement, so every saved board lays as before, no MIGRATIONS entry): a Flush element SHOWS 0; a typed 0
+ *  writes profile 'flush' and keeps the stored depth (a style's Recessed swap still finds it); a typed depth > 0 writes the
+ *  depth and profile 'recessed'. The profile is written only when it changes (an untouched default stays null). */
+export function shownJointDepth(settings, kind) {
+  return elementGroutProfile(settings, kind) === 'flush' ? 0 : elementGroutDepth(settings, kind);
+}
+function _writeJointDepth(v, kind = _jointKind()) {
+  const s = P.brickSettings, profile = v > 0 ? 'recessed' : 'flush';
+  if (v > 0) _setElementLook('groutDepth', v, kind);
+  if (elementGroutProfile(s, kind) !== profile) {
+    _setElementLook('groutProfile', profile, kind);
+    delete s.groutProfileBeforeStyle; // the user's own pick wins over a style's restore (as the retired buttons did)
+  }
+}
+export function setJointDepth(v, commit = 'surface', kind = _jointKind()) {
+  _writeJointDepth(Math.max(0, Number(v) || 0), kind);
+  syncElementLook();
+  commitBrickSetting(commit);
 }
 
 /** The per-element looks' elements (the Raised brush shares the Brush's). */
@@ -2351,11 +2368,11 @@ function bindBrickSizeControls(commit = 'generate') {
 }
 
 /** A per-element look's number field (the joint depth): the active element's value (ELEMENT_LOOK_MAPS[look]). */
-function bindGroutField(id, look, commit = 'generate') {
+function bindGroutField(id, look, commit = 'generate', writeLook = (v) => _setElementLook(look, v)) {
   const write = (e, phase) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
-    _setElementLook(look, v);
+    writeLook(v);
     if (phase === 'onRelease') syncElementLook();
     commitBrickSetting(commit, phase);
   };
@@ -4214,7 +4231,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
-  brickGroutWidthRow: 'groutByElement.*', brickGroutProfileToggle: 'groutProfileByElement.*', brickGroutDepth: 'groutDepthByElement.*',
+  brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
   brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
   brickGroutEdge: 'groutPaintByElement.*.paintInsetIn|groutPaint.paintInsetIn',
   // Frame: Offset, Fan centre, Frame crumble, Window surround
@@ -4307,10 +4324,9 @@ export function initBrickPanel() {
   syncLookModeRow();
   renderColourRow();
   applyBrickPalette(P.brickSettings);
-  bindGroutField('brickGroutDepth', 'groutDepth', 'surface'); // F35 item 18: the joint recess depth, height-only (per element)
+  // F35 item 18: the joint recess depth, height-only (per element); owner 2026-12-28: the one joint setting, 0 = flush
+  bindGroutField('brickGroutDepth', 'groutDepth', 'surface', (v) => _writeJointDepth(v));
   _renderLookResets(); // the Size & joint section's ↺ (ELEMENT_LOOK_RESETS)
-  document.getElementById('brickBtnGroutRecessed')?.addEventListener('click', () => setGroutProfile('recessed'));
-  document.getElementById('brickBtnGroutFlush')?.addEventListener('click', () => setGroutProfile('flush'));
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));

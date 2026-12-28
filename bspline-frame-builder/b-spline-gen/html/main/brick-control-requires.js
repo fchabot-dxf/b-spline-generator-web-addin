@@ -56,8 +56,7 @@ export const BRICK_CONTROL_REQUIRES = [
     why: 'Edge insets the painted brick faces over a grout colour (2D / print only) -- pick a grout colour first' },
   { controls: ['brickFrameSuppression', 'brickFrameSuppressionSlider'], requires: { control: 'brickSuppressFrame', satisfied: { checked: true } },
     why: 'The frame crumbles only with "Crumble frame too" on' },
-  { controls: ['brickGroutDepth'], requires: { control: 'brickBtnGroutRecessed', satisfied: { active: true } },
-    why: 'Grout depth is the recess depth -- no effect while the grout is Flush' },
+  // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)
   { controls: ['brickLargeStonesRow'], requires: { engineOption: 'largeStones' }, hides: true,
     why: 'Large stones needs the fieldstone engine option (seat B, T86 item 17) -- hidden until the engine reads it' },
   { controls: ['brickRusticRow_wall', 'brickRusticRow_brush'], requires: { engineOption: 'rustic' }, hides: true,

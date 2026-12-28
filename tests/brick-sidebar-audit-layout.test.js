@@ -95,16 +95,16 @@ describe('BRICK audit layout items', () => {
     expect(row.querySelector('[id^=brickFrameBandPatternSelect_0]')).not.toBeNull();
     expect(row.querySelector('[id^=brickAccentClick_band0]')).not.toBeNull(); // the band's accents (and the rock pick in its patterns)
   });
-  it('A7: the Recessed / Flush toggle is per element (2026-10-11), in the editor, not the sidebar -- its own row under More since the regroup', () => {
-    const toggle = $('brickGroutProfileToggle');
-    expect(toggle.closest('#brickGroutProfileRow')).not.toBeNull(); // the regroup (2026-12-28): 'Grout joints', the element's More
-    expect(toggle.closest('.panel-brick')).toBeNull(); // no longer the sidebar's board-wide 3D block
+  it('A7: the joint is per element (2026-10-11), in the editor, not the sidebar -- one Joint depth field, the Recessed / Flush pair retired (2026-12-28)', () => {
+    expect($('brickGroutProfileToggle')).toBeNull();
+    expect($('brickGroutDepth').closest('#brickGroutDepthRow')).not.toBeNull();
+    expect($('brickGroutDepth').closest('.panel-brick')).toBeNull(); // no longer the sidebar's board-wide 3D block
   });
   it('A11: the grout depth is a compact stepper with its label on its row (not a full-width box)', () => {
     const input = $('brickGroutDepth');
     expect(input.closest('.cad-stepper').classList.contains('cad-stepper-wide')).toBe(true);
     expect(input.style.width).toBe('');
-    expect(input.closest('.cad-slider-row').querySelector('label').textContent).toBe('Grout depth (in)'); // the regroup's words (2026-12-28)
+    expect(input.closest('.cad-slider-row').querySelector('label').textContent).toBe('Joint depth (in)'); // owner 2026-12-28: the one joint setting (was the regroup's 'Grout depth (in)')
   });
   it('A8 + A10: "Hide filter texture" sits in FILTER (not BRICK), its box beside its text', () => {
     const box = $('isolateSkeleton');
