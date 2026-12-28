@@ -1284,12 +1284,21 @@ label.has-control-help > div { flex-basis: 100%; }
 .cad-sidebar .layer-card-split > .layer-card-layer.section-themed > .panel-header { text-transform: none; letter-spacing: 0; }
 .cad-sidebar .layer-card-split:last-child > .layer-card-section:last-child { border-radius: 0 0 var(--ls-radius, 6px) var(--ls-radius, 6px); }
 .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { font-size: 13px; }
+/* BOTH HEADS PINNED (owner 2026-12-28, the Bricks regroup): a layer row picked, the feature block lets its head pin over the
+   whole card (display: contents -- the head's sticky box becomes the card), and the layer head pins right under it
+   (--card-feature-head-h: main/layer-stack.js trackFeatureHead). Each head keeps its own fold; the pinned feature head, tapped,
+   scrolls back up to the feature block. The two heads stay within ~15 % of an 844 px phone. */
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-feature { display: contents; }
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-feature > .panel-header { z-index: calc(var(--z-sticky-head) + 1); }
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-layer > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--card-feature-head-h, 0px)); }
 .layer-card-section-kind { flex: 0 0 auto; font-weight: 400; opacity: 0.75; }
 .layer-card-feature-name, .layer-card-section-head .layer-card-detail-name { flex: 0 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the grey "applies to ..." sits right of the title; a narrow sidebar (the desktop column, ~220 px) wraps it to its own line
    rather than cutting the title */
-.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { flex-wrap: wrap; row-gap: 0; }
-.layer-card-section-sub { flex: 1 0 auto; max-width: 100%; text-align: right; font-size: 11px; font-weight: 400; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (owner 2026-12-28, option A: the heads stay one line -- they pin, the phone budget holds two of them; in a narrow column the
+   grey note is cut first, the feature / layer NAME stays) */
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { flex-wrap: nowrap; row-gap: 0; }
+.layer-card-section-sub { flex: 1 1 0; min-width: 0; max-width: 100%; text-align: right; font-size: 11px; font-weight: 400; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layer-card-section-head .layer-card-detail-stamp { margin-left: auto; }
 .layer-card-body { gap: 6px; }
 .layer-card-summary { font-size: 12px; }

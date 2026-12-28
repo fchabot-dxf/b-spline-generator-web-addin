@@ -3839,6 +3839,9 @@ const FRAME_PRESET_LIST = Object.keys(FRAME_PRESETS).map((id) => ({ id, label: F
  *  Frame's template; its tile size is that module's PICKER_TILE), not a copy. `iconFor` draws the TILE icons (a bigger
  *  wall patch; a frame corner + a run of band). */
 const PICKER_ICON_PX = PICKER_TILE.tilePx - 8; // the icon inside the tile's 2 px padding + border
+// (the Bricks regroup, owner 2026-12-28 "Layer only": the set and the colours are picked in each layer's block; these all-layer
+// rows have no host on the app's page any more -- renderQuickSettings skips a missing host -- and are kept declared for a page
+// that hosts them)
 export const BRICK_QUICK_SETTINGS = [
   { id: 'set', label: UI_LABELS.brickSetAll, host: 'brickBoardSetRow', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })), segmented: true, // item 12
     mixed: { label: 'Mixed', title: 'The elements use different sets (picked per element in the Brick tab); a pick here applies to every element',

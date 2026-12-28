@@ -43,6 +43,7 @@ import {
 import { MULTISELECT_HOLD_MS } from '../editor/editor-multiselect-gesture.js';
 import { inputProfileFor } from '../editor/editor-input.js';
 import { strengthPercent, writeStrength, STAMP_STRENGTH } from '../core/stamp/strength.js';
+import { scrollUnderPinned, headIsPinned, pinLineOf } from './sticky-heads.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
 import { patchLayers, textSourceOf, textLayerOfPatch } from '../core/height/compose.js';
 import { normaliseHeightLayer } from '../core/height/layer.js';
@@ -1430,26 +1431,29 @@ function buildSidebarCard(V, spec) {
   if (!spec) return;
   if (!spec.item || spec.item.fixed) { buildPlainCard(V, spec, host); return; }
   // A FEATURE's card (the layer-card redesign, Fred 2026-12-26; CARD_SCOPES): the plain FEATURE block, then -- a layer row
-  // selected -- the LAYER section in that layer's colour
+  // selected -- the LAYER section in that layer's colour. Owner 2026-12-28 (the Bricks regroup): the feature block stays plain
+  // and neutral in Easy too, and both heads stay pinned while the card scrolls (styles/layout-app.css .layer-card-stacked: the
+  // feature head over the whole card, the layer head under it); a layer row picked scrolls its block up under the feature head
   const stl = spec.type === 'stl', C = CARD_SCOPES[spec.type] || { feature: FEATURE_TYPES[spec.type].label, all: '' };
   const card = el('div', { class: `panel layer-card layer-card-detail layer-card-split${(V.cardLook || []).map((c) => ` ${c}`).join('')}`, 'data-card-key': spec.key,
     'data-stack-type': spec.type });
   const F = cardSection({ cls: 'layer-card-feature', headId: 'layerStackCardHead', kind: UI_LABELS.featureScope, name: C.feature, nameCls: 'layer-card-feature-name', sub: C.all,
     stamp: spec.stamp && spec.stamp.kind === 'feature' ? spec.stamp : null, folded: _cardFolded, spec, icon: sectionIcon(spec) });
-  themeEasyEl(F.sec, spec.theme);
   // a Mesh: main/stl-panel.js's hooks on its feature block (data-stl-card, .stl-card-body: it moves #stlActive in; its fold)
   if (stl) { F.sec.classList.add('stl-card'); F.sec.setAttribute('data-stl-card', spec.item.ref.id); F.sec.setAttribute('data-job-lock', 'stl'); F.body.classList.add('stl-card-body'); }
   card.appendChild(F.sec);
   const layerRegion = spec.sub != null ? spec.region : null;
   let L = null;
   if (spec.sub != null) {
-    L = cardSection({ cls: 'layer-card-layer', headId: 'layerStackCardLayerHead', kind: UI_LABELS.layerScope, name: spec.name, nameCls: 'layer-card-detail-name',
+    L = cardSection({ cls: 'layer-card-layer', headId: 'layerStackCardLayerHead', kind: UI_LABELS.layerScope, name: spec.name, nameCls: 'layer-card-detail-name', sub: UI_LABELS.layerOnly,
       stamp: spec.stamp && spec.stamp.kind === 'entry' ? spec.stamp : null, folded: _layerFolded, spec, icon: sectionIcon(spec, true) });
     if (!(spec.tint && themeColorEl(L.sec, spec.tint))) themeSectionEl(L.sec, spec.theme); // its own colour, else its feature's
     if (!(spec.tint && themeEasyEl(L.sec, spec.tint))) themeEasyEl(L.sec, spec.theme); // (Easy's colours: the same)
     card.appendChild(L.sec);
+    card.classList.add('layer-card-stacked');
   }
   host.appendChild(card);
+  if (L) trackFeatureHead(card, F.head);
   // the feature block: summary, note, feature-wide rows, its hosted blocks, the feature row's region groups (less the ones the
   // layer section shows: one block, one place), its actions
   // (a feature row of a one-layer feature, CARD_SCOPES oneLayer: its layer's rows and blocks too -- they reach all its layers)
@@ -1470,6 +1474,34 @@ function buildSidebarCard(V, spec) {
   attachCardSteppers(card);
   easyCardLook(spec, host, [[F, 'feature'], ...(L ? [[L, 'layer']] : [])]);
   notoEmojify(card.querySelector('.layer-card-section-head'));
+  scrollCardToPick(card, spec, L);
+}
+/** A stacked card (a layer row picked): the feature head's height as --card-feature-head-h, the offset the layer head pins at
+ *  under it (styles/layout-app.css); re-read when the head re-wraps. */
+function trackFeatureHead(card, head) {
+  const put = () => card.style.setProperty('--card-feature-head-h', `${Math.round(head.getBoundingClientRect().height)}px`);
+  put();
+  if (typeof ResizeObserver === 'function') new ResizeObserver(put).observe(head);
+}
+/** A row picked (owner 2026-12-28): a LAYER row scrolls its block up right under the pinned feature head -- its own settings
+ *  show at once, no scrolling past the feature block --; the FEATURE row scrolls the card back to its top. Once per pick (a
+ *  fold, a value re-read: the card rebuilt for the same row stays where the user left it). UI only (main/sticky-heads.js). */
+let _scrolledFor = null, _pickAnchor = null;
+function scrollCardToPick(card, spec, L) {
+  const pick = `${spec.key}|${spec.sub ?? ''}`;
+  if (pick === _scrolledFor) return;
+  _scrolledFor = pick;
+  // the redraw's hold (holdCardRoom) carries the target while the card settles: its hosted panels land a frame or two later
+  // and move the layer block down (measured 2026-12-28, 390x844: a separate scroll was put back by the hold)
+  _pickAnchor = L ? { el: L.sec, under: () => parseFloat(card.style.getPropertyValue('--card-feature-head-h')) || 0, upOnly: false }
+    : { el: card, under: () => 0, upOnly: true };
+}
+/** The scroll top a hold keeps: its own, or the pick's target (scrollCardToPick) when it has one. */
+function heldTop(hold) {
+  const a = hold.anchor;
+  if (!a || !a.el.isConnected) return hold.top;
+  const t = Math.round(Math.max(0, hold.scroller.scrollTop + a.el.getBoundingClientRect().top - (pinLineOf(hold.scroller) + a.under())));
+  return a.upOnly ? Math.min(hold.top, t) : t;
 }
 /** The Thicken line's / a fixed row's (the Wood frame) card: one section as before -- its head names the row, its body
  *  holds its hosted settings, then "Edit in 2D". */
@@ -1596,9 +1628,10 @@ export function refreshLayerStack() {
   // keeps the room that scroll needs while it settles (holdCardRoom)
   if (at0 && at0.scroller.isConnected) {
     const top = at0.scroller.scrollTop + (listEl.getBoundingClientRect().top - at0.listTop);
-    _cardHold = { scroller: at0.scroller, top: Math.round(Math.max(0, top)), listTop: at0.listTop, until: nowMs() + CARD_HOLD_MS, height: 0 };
+    _cardHold = { scroller: at0.scroller, top: Math.round(Math.max(0, top)), listTop: at0.listTop, until: nowMs() + CARD_HOLD_MS, height: 0, anchor: _pickAnchor };
+    _pickAnchor = null;
     holdCardRoom();
-  }
+  } else if (_pickAnchor) { const a = _pickAnchor; _pickAnchor = null; scrollUnderPinned(a.el, a.under(), { upOnly: a.upOnly }); }
   if (_dirty) { _dirty = false; refreshLayerStack(); return; }
   refreshEditorStack(); // the editor's view of the same stack
 }
@@ -1627,6 +1660,7 @@ function holdCardRoom() {
   const host = byId(STACK_VIEWS.sidebar.card), hold = _cardHold;
   if (!host || !hold || !hold.scroller.isConnected) return;
   if (nowMs() > hold.until) { _cardHold = null; cardRoomFor(hold.scroller, hold.scroller.scrollTop); return; }
+  if (hold.anchor) hold.top = heldTop(hold);
   cardRoomFor(hold.scroller, hold.top);
   hold.height = hold.scroller.scrollHeight;
   if (hold.scroller.scrollTop !== hold.top) hold.scroller.scrollTop = hold.top;
@@ -3380,6 +3414,8 @@ export function initLayerStack(hooks = {}) {
       if (fold) { const k = fold.dataset.cardGroupToggle; if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); refreshLayerStack(); return; }
       if (e.target.closest('.layer-card-detail-stamp')) return; // its box: 'change' below
       const head = e.target.closest('.layer-card-detail-head');
+      const stacked = head && head.id === 'layerStackCardHead' ? head.closest('.layer-card-stacked') : null;
+      if (stacked && headIsPinned(head, stacked)) { scrollUnderPinned(stacked); return; } // pinned over its layer part: back up, not a fold
       if (head) toggleCardFold(head.id === 'layerStackCardLayerHead');
     });
     cardEl.addEventListener('keydown', (e) => {
@@ -3423,7 +3459,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
-  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _cardSig = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
+  _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _scrolledFor = null; _cardSig = null; _pickAnchor = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
   _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _listDragStart = null; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();

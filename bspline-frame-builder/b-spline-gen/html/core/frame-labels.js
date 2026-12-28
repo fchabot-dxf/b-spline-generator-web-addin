@@ -55,6 +55,7 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdgeOff: 'Off · portal',
   frameSills: 'Sills',
   layerScope: 'Layer',
+  layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',

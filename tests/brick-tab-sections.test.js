@@ -17,7 +17,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', ()
 
 import { initBrickPanel, revealBrickControl, activeBrickTab, brickTabs, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_REGIONS, BRICK_TAB_SECTIONS, BRICK_DRAWER_TREE, SHARED_ROWS, sectionDomId, applyBrickTabSections, syncBrickSectionVisibility } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
-import { BRICK_SECTION_THEMES, themeTokens } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
+import { BRICK_SECTION_THEMES, themeTokens, hueOfColor } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
+import { BRICK_KIND_LAYERS } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -69,13 +70,14 @@ describe('the declaration', () => {
     expect(tabsWith('brickGroutPaintRow')).toEqual(['wall', 'frame', 'brush']);
     expect(tabsWith('brickGroutWidthRow')).toEqual(['wall', 'frame', 'brush']);
     expect(tabsWith('brickColourRow')).toEqual(['wall', 'frame', 'brush']);
-    expect(tabsWith('brickBoardSetRow')).toEqual(['general']); // the set picked in ONE place per card: the Bricks row's board-wide one ...
-    expect(tabsWith('brickSharedSet')).toEqual(['wall', 'frame', 'brush']); // ... a region's own
+    // the set and colours picked in each layer's block only (owner 2026-12-28, "Layer only"): no all-layer picker declared
+    for (const r of ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow']) expect(tabsWith(r), r).toEqual([]);
+    expect(tabsWith('brickSharedSet')).toEqual(['wall', 'frame', 'brush']);
     for (const r of ['brickTopBiasRow', 'brickClumpingRow', 'brickLookModeRow', 'brickSeedRow']) { expect(secOf('general', r), r).toBe('more'); expect(tabsWith(r), r).toEqual(['general']); }
     for (const tab of Object.keys(BRICK_TAB_SECTIONS)) expect(secOf(tab, 'brickGroutProfileRow') || 'more', tab).toBe('more');
   });
   it('the five sections in the feature block, the same order in a layer\'s (less On the surface); Fred\'s Frame rows (preset, crumble, window surround) in its Bricks / More', () => {
-    for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) expect(def.sections.map((s) => s.title), tab).toEqual(['Brick top', 'Bricks', 'Grout', ...(tab === 'general' ? ['On the surface'] : []), 'More']);
+    for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) expect(def.sections.map((s) => s.title), tab).toEqual(['Brick top', 'Bricks', ...(tab === 'general' ? ['On the surface'] : ['Grout']), 'More']);
     const frame = BRICK_TAB_SECTIONS.frame.sections;
     expect(frame.find((s) => s.id === 'bricks').rows).toEqual(expect.arrayContaining(['brickFramePresetRow', 'brickFrameCrumbleRow']));
     expect(frame.find((s) => s.id === 'more').rows).toEqual(expect.arrayContaining(['brickWindowSurroundRow', 'brickFrameFanCentreRow', 'brickFrameOffsetRow']));
@@ -96,7 +98,9 @@ describe('in the panel', () => {
     expect(shells).toEqual(['Brick top', 'Bricks', 'Grout', 'More']);
     const joint = $(sectionDomId('wall', 'grout'));
     expect(joint.classList.contains('section-themed-brick')).toBe(true);
-    expect(joint.style.getPropertyValue('--section-stripe')).toBe(themeTokens('brick-joint', 'light').stripe);
+    // the regroup (owner 2026-12-28): a region's sections wear its LAYER's colour (the Wall's tint), the feature's are plain
+    expect(joint.style.getPropertyValue('--section-stripe')).toBe(themeTokens({ hue: hueOfColor(BRICK_KIND_LAYERS.wall.tint) }, 'light').stripe);
+    expect($(sectionDomId('general', 'top')).classList.contains('section-themed-brick')).toBe(false);
     expect(BRICK_SECTION_THEMES['brick-joint']).toBeTruthy();
   });
   it('the shared rows follow the active tab: the set and the joint width move into Frame\'s own sections', () => {
@@ -122,7 +126,7 @@ describe('in the panel', () => {
   it('General shows Look / Board / Crumble / Randomness, its branch open while no region is selected; the paint row lives there only; the size is per element', () => {
     selectBrickRegion(null, { arm: true }); // brick regions (Fred 2026-12-25): General is the Bricks row's; the row opens it
     expect($('brickBranch_general').classList.contains('open')).toBe(true);
-    expect(shownSections('general')).toEqual(['top', 'bricks', 'grout', 'surface', 'more']); // the regroup: the same five sections
+    expect(shownSections('general')).toEqual(['top', 'bricks', 'surface', 'more']); // the regroup: the feature's sections (no Grout: a layer's)
     expect($('brickBranch_frame').style.display).toBe('none'); // no region selected: no element's sections
     expect($(sectionDomId('general', 'more')).contains($('brickLook_colour'))).toBe(true); // the 2D look: More (the mock: the view bar's)
     expect($(sectionDomId('general', 'bricks')).contains($('brickReliefHeight'))).toBe(true); // the ONE Height, in Bricks

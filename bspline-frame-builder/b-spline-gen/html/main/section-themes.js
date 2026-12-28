@@ -223,8 +223,10 @@ export function themeEditorCard(el, treeId, branchId, isTool = false) {
 /** Brick-tab v2: tint ONE Brick-editor section by its kind (BRICK_SECTION_THEMES) -- the sections are built at
  *  runtime (main/brick-tab-sections.js), after applySectionThemes ran. */
 export function themeBrickSection(el, kind) {
-  if (!el || !BRICK_SECTION_THEMES[kind]) return false;
-  _writeTokens(el, kind);
+  // a '#rrggbb' colour: its hue (the regroup 2026-12-28: a region's sections wear its layer's own tint)
+  const hue = typeof kind === 'string' && kind.startsWith('#') ? hueOfColor(kind) : null;
+  if (!el || (hue == null && !BRICK_SECTION_THEMES[kind])) return false;
+  _writeTokens(el, hue != null ? { hue } : kind);
   el.classList.add('section-themed-brick');
   return true;
 }

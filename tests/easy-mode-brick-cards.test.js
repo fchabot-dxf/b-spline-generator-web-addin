@@ -36,7 +36,7 @@ const $ = (id) => document.getElementById(id);
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
 // bands, size, colour, Grout depth and grout colour
 const EASY_ROWS = Object.freeze({
-  general: ['brickFinishRow', 'brickBoardSetRow', 'brickReliefHeightRow', 'brickBoardColourRow', 'brickBoardGroutRow', 'brickReliefRow'],
+  general: ['brickFinishRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
   frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
     'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, corner size, Bottom edge (portal)

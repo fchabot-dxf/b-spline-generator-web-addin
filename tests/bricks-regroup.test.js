@@ -42,8 +42,8 @@ const LAYERS = ['wall', 'frame', 'brush'];
 const rowsOf = (tab) => BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
 
 describe('the table: the five sections inside the feature / layer split (owner 2026-12-28, "I don\'t want that")', () => {
-  it('the feature block reads all five sections; each layer block the same order, less On the surface (nothing of a layer\'s own there)', () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'grout', 'surface', 'more']);
+  it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
+    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
     for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', 'more']);
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
