@@ -280,7 +280,8 @@ export async function updateStampMasks(nx, nz) {
     }
     layer._mask = result;
     layer._brickMask = brickResult;
-    if (svg) keepMask(`art:${eLayer.id}`, aKey, result); else _keptMasks.delete(`art:${eLayer.id}`);
+    // (review B2: a FAILED render -- rasterizeSvg's empty mask, `failed` -- is never kept: the next refresh renders again)
+    if (svg) keepMask(`art:${eLayer.id}`, result && result.failed ? null : aKey, result); else _keptMasks.delete(`art:${eLayer.id}`);
     if (bricks) keepMask(`bricks:${eLayer.id}`, bKey, brickResult); else _keptMasks.delete(`bricks:${eLayer.id}`);
     noteLayerFootprint(layer.id, nx, nz, [result, brickResult]); // the selection outline's own copy (core/stamp/footprint-store.js)
     layer._brickDepth = bDepth;
