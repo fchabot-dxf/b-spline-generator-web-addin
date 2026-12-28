@@ -21,8 +21,8 @@ import { markClean } from '../bspline-frame-builder/b-spline-gen/html/core/dirty
 const $ = (id) => document.getElementById(id);
 
 describe('the declared targets', () => {
-  it('replace / newComponent / newDocument, the button being replace', () => {
-    expect(SEND_TARGETS.map((t) => t.id)).toEqual(['replace', 'newComponent', 'newDocument']);
+  it('replace / newComponent / newDocument (+ overlay, the Send question\'s, tests/send-ask.test.js), the button being replace', () => {
+    expect(SEND_TARGETS.map((t) => t.id)).toEqual(['replace', 'newComponent', 'newDocument', 'overlay']);
     expect(DEFAULT_SEND_TARGET).toBe('replace');
     for (const t of SEND_TARGETS) expect(t.label && t.title, t.id).toBeTruthy();
   });

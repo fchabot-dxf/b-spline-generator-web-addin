@@ -25,7 +25,9 @@ from param_ownership import compute_stale_params
 from panel_finish import apply_panel_finish
 from pull_frame_shape import read_frame_shape  # noqa: E402
 from send_targets import (send_target_of, board_of, locked_of, is_locked, find_board_component,  # noqa: E402
-                          new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of)
+                          new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of,
+                          align_with_of, SEND_BOARD_CHECK, SEND_BOARD_STATE, board_toolpath_count,
+                          BSPLINE_OWNER_ATTR, board_owner)
 from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_components,  # noqa: E402
                                    BoardNamer, lattice_layer_prefix, naming)
 # 2026-11-30 (Fred: "what is the error?"): a failed Send's message to the palette, and Copy log inside Fusion
@@ -660,6 +662,31 @@ def _clear_cam_build(des):
     _log(f"[CAM CLEAR] removed setups={removed['setups']} mms={removed['mms']} in {time.time() - t0:.1f}s "
          f"(engine {CAM_BUILDER_DIR})")
     return removed
+
+
+def _set_owner(comp):
+    """The boardId a B-Spline Set was built for (BSPLINE_OWNER_ATTR), or None (built before the owner was written)."""
+    try:
+        a = comp.attributes.itemByName(*BSPLINE_OWNER_ATTR)
+        return a.value if a is not None else None
+    except Exception:
+        return None
+
+
+def _board_toolpath_count(des, scope):
+    """The CAM operations whose setups machine `scope`'s board (send_targets.board_toolpath_count; the models' tree
+    paths read by CAM-builder's setup_builder.model_path). 0 when the document has no CAM or the read fails."""
+    try:
+        product = des.parentDocument.products.itemByProductType('CAMProductType')  # RAISES on a never-CAM document
+        if not product:
+            return 0
+        cam = adsk.cam.CAM.cast(product)
+        board_names = {c.name for c in tagged_board_components(des)}
+        own = scope.host.name if scope.is_board else None
+        return board_toolpath_count(cam.setups, own, board_names, _cam_coordinator().setup_builder.model_path)
+    except Exception as e:
+        _log(f'[SEND ASK] toolpath count not read: {e}')
+        return 0
 
 
 def _handle_copy_log(data):
@@ -1671,17 +1698,33 @@ def _content_max_x_in(design):
     return max(xs) / 2.54 if xs else None
 
 
-def _create_board(design, board, width_in):
+def _create_board(design, board, width_in, transform=None):
     """Send as new component: a new board occurrence at the root, tagged BOARD_ATTR = its boardId, named by the
-    project, offset +X past the right-most content (send_targets.new_board_offset_in)."""
-    dx_in = new_board_offset_in(_content_max_x_in(design), width_in, BOARD_SPACING_IN)
-    m = adsk.core.Matrix3D.create()
-    m.translation = adsk.core.Vector3D.create(dx_in * 2.54, 0, 0)
+    project, offset +X past the right-most content (send_targets.new_board_offset_in). An overlay passes `transform`
+    (_board_transform: the aligned board's own) and the new board takes exactly that placement instead."""
+    if transform is not None:
+        m, where = transform, 'aligned on the existing board'
+    else:
+        dx_in = new_board_offset_in(_content_max_x_in(design), width_in, BOARD_SPACING_IN)
+        m = adsk.core.Matrix3D.create()
+        m.translation = adsk.core.Vector3D.create(dx_in * 2.54, 0, 0)
+        where = f'at x={dx_in:.3f} in'
     occ = design.rootComponent.occurrences.addNewComponent(m)
     occ.component.name = board['name']
     occ.component.attributes.add(*BOARD_ATTR, board['id'])
-    _log(f'[SEND TARGET] new board "{board["name"]}" ({board["id"]}) at x={dx_in:.3f} in')
+    _log(f'[SEND TARGET] new board "{board["name"]}" ({board["id"]}) {where}')
     return occ.component
+
+
+def _board_transform(design, align_id):
+    """Overlay (Fred 2026-12-27): the placement of the board a new one is checked against -- the tagged board
+    `align_id`'s root occurrence transform (a copy), else the legacy root board's, the origin (identity)."""
+    comp = find_board_component(design, align_id, tagged_board_components)
+    if comp is not None:
+        occ = BoardScope(design, comp).root_occurrence_of(comp)
+        if occ is not None:
+            return occ.transform2.copy()
+    return adsk.core.Matrix3D.create()
 
 
 def _new_send_document():
@@ -1703,11 +1746,15 @@ def _set_occurrence_in_root_context(scope, occ):
     return occ.createForAssemblyContext(board_occ) if board_occ is not None else occ
 
 
-def _resolve_send_scope(des, target, board, params):
-    """The board this Send builds into (fb_engine.board_scope.BoardScope): a new board (newComponent), the project's
-    tagged board (replace, when the design has it), else the legacy root board."""
+def _resolve_send_scope(des, target, board, params, align_with=''):
+    """The board this Send builds into (fb_engine.board_scope.BoardScope): a new board (newComponent: beside the
+    others; overlay: on top of the board `align_with`, same transform), the project's tagged board (replace, when the
+    design has it), else the legacy root board."""
     if target == 'newComponent':
         return BoardScope(des, _create_board(des, board, float(params.get('widthIn') or 0)))
+    if target == 'overlay':
+        return BoardScope(des, _create_board(des, board, float(params.get('widthIn') or 0),
+                                             transform=_board_transform(des, align_with)))
     if target == 'replace':
         comp = find_board_component(des, board['id'], tagged_board_components)
         if comp is not None:
@@ -2174,6 +2221,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML('pull_availability', json.dumps(self._handle_pull_available(avail_data), default=str))
 
+            # ── send_board_check — before a replace: is this board already in the design? (cheap, read-only) ─────
+            elif action == SEND_BOARD_CHECK:
+                try:
+                    check_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    check_data = {}
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML(SEND_BOARD_STATE, json.dumps(self._handle_send_board_state(check_data), default=str))
+
             # ── ping — bridge health check ────────────────────────────────────
             elif action == 'ping':
                 # Silenced to prevent refresh loop
@@ -2275,6 +2332,37 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         except Exception as e:
             _log(f'pull availability failed: {e}')
             res['reason'] = 'no_design'
+        return res
+
+    def _handle_send_board_state(self, data=None):
+        """Fred 2026-12-27 ("re-send my file, and be asked whether to replace it"): would a replace find THIS project's
+        board in the open design? Resolved exactly like a replace (_resolve_send_scope): the tagged board, else the
+        legacy root board, which exists when it holds a B-Spline Set. Read-only. Reply {exists, scope ('board' |
+        'root'), owner, name, toolpaths, reason}; toolpaths = the CAM operations in setups machining that board
+        (send_targets.board_toolpath_count) -- information for the palette's question, never a gate. owner
+        (send_targets.board_owner): a tagged board is 'own' (found by this project's tag); the legacy root board is
+        'own' / 'other' / 'unknown' by the owner its Sets carry -- 'other' and 'unknown' = the replace would wipe a
+        board that may be another project's."""
+        res = {'exists': False, 'scope': None, 'owner': None, 'name': None, 'toolpaths': 0, 'reason': None}
+        try:
+            des = _active_design()
+            if not des:
+                res['reason'] = 'no_design'
+                return res
+            scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+            res['scope'] = 'board' if scope.is_board else 'root'
+            sets = [] if scope.is_board else _bspline_set_occurrences(des, scope)
+            res['exists'] = bool(scope.is_board or sets)
+            if scope.is_board:
+                res['name'], res['owner'] = scope.host.name, 'own'
+            elif sets:
+                res['owner'] = board_owner([_set_owner(o.component) for o in sets], board_of(data or {})['id'])
+            if res['exists']:
+                res['toolpaths'] = _board_toolpath_count(des, scope)
+        except Exception as e:
+            _log(f'send board check failed: {e}')
+            res['reason'] = 'error'
+        _log(f'[SEND ASK] board check: {res}')
         return res
 
     def _handle_pull_sketch(self, data=None):
@@ -2577,7 +2665,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             global current_import_group
             scope = None
             if not is_preview and not data.get('isAppend', False):
-                scope = _resolve_send_scope(des, target, board, data.get('params', {}))
+                scope = _resolve_send_scope(des, target, board, data.get('params', {}), align_with_of(data))
                 _scope_stamp_manifests(data.get('stamp'), scope.namer)
             self._board_namer = scope.namer if scope is not None else None  # S2c: the layer sketches' dimension names
 
@@ -2619,6 +2707,8 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 current_import_group.component.name = "B-Spline Set"
                 try:
                     current_import_group.component.attributes.add(*BSPLINE_SET_ATTR, '1')
+                    if board['id']:  # whose board this is (send_targets.board_owner): the next project's Send asks first
+                        current_import_group.component.attributes.add(*BSPLINE_OWNER_ATTR, board['id'])
                 except Exception as e:
                     _log(f'B-Spline Set tag failed: {e}')
 
