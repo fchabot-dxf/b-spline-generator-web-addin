@@ -1,0 +1,132 @@
+diff --git a/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js b/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
+index 8a97d985..2c8c2275 100644
+--- a/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
++++ b/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
+@@ -1009,13 +1009,13 @@ export const BAND_MOTIFS = Object.freeze({
+   // ORNAMENTAL TILES (Fred 2026-12-28): a slot's optional THIRD entry names its ornament (core/bricks/ornaments.js
+   // ORNAMENT_MOTIFS; null = a plain tile); band-motif.js tagMotifRow puts it on the run's inner pieces (a corner / closer piece
+   // stays plain). Tiles are a brick length square (3.75 H = L - the joint); strips cut 3 cells long.
+-  orn_strip_flower: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.5, 'flush', 'five_petal']] }] },
++  orn_strip_flower: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.5, 'flush', 'bead']] }] },
+   orn_strip_sawtooth: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[3.15, 'flush', 'sawtooth']] }] },
+   orn_strip_egg: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[3.825, 'flush', 'egg_dart']] }] },
+   orn_strip_bead: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.05, 'flush', 'bead']] }] },
+   orn_strip_bead_reel: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.95, 'flush', 'bead_reel']] }] },
+   orn_tiles_photo: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'leaf_cross'], [3.75, 'flush', 'rosette'], [3.75, 'flush', null]] }] },
+-  orn_tiles_bold: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'bold_rosette'], [3.75, 'flush', 'tudor_rose'], [3.75, 'flush', null]] }] },
++  orn_tiles_bold: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'lozenge'], [3.75, 'flush', 'bold_rosette'], [3.75, 'flush', null]] }] },
+ });
+ 
+ /**
+diff --git a/bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js b/bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js
+index 3c6a71c4..6f6dfe2d 100644
+--- a/bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js
++++ b/bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js
+@@ -244,22 +244,25 @@ export const ORNAMENT_MOTIFS = Object.freeze({
+   // medium: 0.875 - 1 in rounded (beveled carves them smaller)
+   rosette: M({ label: 'Rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'photo 1', field: rosette,
+     minIn: { raised: { rounded: 0.875, beveled: 0.625 }, incised: { rounded: 1.25, beveled: 1 } } }),
+-  lozenge: M({ label: 'Lozenge strapwork', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'photo 2 tiles', field: lozenge,
++  lozenge: M({ label: 'Lozenge strapwork', kind: 'tile', fit: 'warp', group: 'medium', relief: 'raised', profile: 'rounded', source: 'photo 2 tiles', field: lozenge,
+     minIn: { raised: { rounded: 1, beveled: 0.25 }, incised: { rounded: 1.125, beveled: 0.875 } } }),
+   // fine: Beveled only (rounded, the arm gaps fill below 2.5 in); a corner of it needs 1 in
+   fleur_cross: M({ label: 'Fleur cross', kind: 'tile', group: 'fine', relief: 'raised', profile: 'beveled', profiles: Object.freeze(['beveled']), depthIn: 0.125,
+     source: 'tile photo / grid 1', field: fleurCross, minIn: { raised: { rounded: null, beveled: 1 }, incised: { rounded: null, beveled: 1.75 } } }),
+   // strips (size = the strip's height)
+-  five_petal: M({ label: 'Five-petal flower', kind: 'strip', group: 'strip', relief: 'raised', profile: 'rounded', source: 'photo 1 borders', field: fivePetal,
++  five_petal: M({ label: 'Five-petal flower', kind: 'strip', fit: 'follow', group: 'strip', relief: 'raised', profile: 'rounded', source: 'photo 1 borders', field: fivePetal,
+     minIn: { raised: { rounded: 0.25, beveled: 0.25 }, incised: { rounded: 0.25, beveled: 0.375 } } }),
+-  bead: M({ label: 'Bead', kind: 'strip', group: 'strip', cellAspect: 0.9, relief: 'raised', profile: 'rounded', source: 'beading (Fred 2026-12-28)', field: bead,
++  bead: M({ label: 'Bead', kind: 'strip', fit: 'follow', group: 'strip', cellAspect: 0.9, relief: 'raised', profile: 'rounded', source: 'beading (Fred 2026-12-28)', field: bead,
+     minIn: { raised: { rounded: 0.25, beveled: 0.25 }, incised: { rounded: 0.25, beveled: 0.25 } } }),
+-  bead_reel: M({ label: 'Bead-and-reel', kind: 'strip', group: 'strip', cellAspect: 1.1, relief: 'raised', profile: 'rounded', source: 'photo 2 moulding', field: beadReel,
++  bead_reel: M({ label: 'Bead-and-reel', kind: 'strip', fit: 'follow', group: 'strip', cellAspect: 1.1, relief: 'raised', profile: 'rounded', source: 'photo 2 moulding', field: beadReel,
+     minIn: { raised: { rounded: 0.25, beveled: 0.25 }, incised: { rounded: 0.375, beveled: 0.3125 } } }),
+-  sawtooth: M({ label: 'Sawtooth', kind: 'strip', group: 'strip', cellAspect: 0.7, relief: 'raised', profile: 'rounded', source: 'corbel photo fringe', field: sawtooth,
++  sawtooth: M({ label: 'Sawtooth', kind: 'strip', fit: 'follow', group: 'strip', cellAspect: 0.7, relief: 'raised', profile: 'rounded', source: 'corbel photo fringe', field: sawtooth,
+     minIn: { raised: { rounded: 0.375, beveled: 0.25 }, incised: { rounded: 0.5, beveled: 0.25 } } }),
+-  egg_dart: M({ label: 'Egg-and-dart', kind: 'strip', group: 'strip', cellAspect: 0.85, relief: 'raised', profile: 'rounded', source: 'photo 2 moulding', field: eggDart,
++  egg_dart: M({ label: 'Egg-and-dart', kind: 'strip', fit: 'follow', group: 'strip', cellAspect: 0.85, relief: 'raised', profile: 'rounded', source: 'photo 2 moulding', field: eggDart,
+     minIn: { raised: { rounded: 0.625, beveled: 0.25 }, incised: { rounded: 0.875, beveled: 0.25 } } }),
++  // MOCK (adaptive): a string of beads inset along EVERY edge of the piece, at a fixed distance -- follows any outline
++  bead_border: M({ label: 'Bead border', kind: 'tile', fit: 'outline', group: 'bold', relief: 'raised', profile: 'rounded', source: 'mock 2026-12-28', field: () => 0,
++    minIn: { raised: { rounded: 0.5, beveled: 0.5 }, incised: { rounded: 0.5, beveled: 0.5 } } }),
+ });
+ /** The tile motifs (a square piece: a quoin's face, a band's square tile), in table order. */
+ export const ORNAMENT_TILE_IDS = Object.freeze(Object.keys(ORNAMENT_MOTIFS).filter((id) => ORNAMENT_MOTIFS[id].kind === 'tile'));
+@@ -342,11 +345,75 @@ export function ornamentSizeOf(polygon, id, up = null) {
+  * `orn` = { id, up?, profile?, relief? } (the piece's ornament: profile / relief absent = the motif's defaults); `polygon` the
+  * piece (or, on a quoin, its face panel). An unknown id cuts nothing (0).
+  */
++
++// ---------------------------------------------------------------- MOCK: adaptive fit (2026-12-28, not built)
++const _sides = new WeakMap();
++const distChain = (x, y, ch) => { let d = Infinity; for (let i = 0; i + 1 < ch.length; i++) d = Math.min(d, segDist(x, y, ch[i].x, ch[i].y, ch[i + 1].x, ch[i + 1].y)); return d; };
++const chainLen = (ch) => { let L = 0; for (let i = 0; i + 1 < ch.length; i++) L += Math.hypot(ch[i + 1].x - ch[i].x, ch[i + 1].y - ch[i].y); return L; };
++function isRectLike(P) { if (P.length !== 4) return false; for (let i = 0; i < 4; i++) { const a = P[(i + 3) % 4], b = P[i], c = P[(i + 1) % 4]; const d1x = a.x - b.x, d1y = a.y - b.y, d2x = c.x - b.x, d2y = c.y - b.y; if (Math.abs(d1x * d2x + d1y * d2y) > 0.02 * Math.hypot(d1x, d1y) * Math.hypot(d2x, d2y)) return false; } return true; }
++/** the piece's four SIDES: its 4 sharpest corners split the outline into chains (a curved side = one chain); the two most
++ *  across `up` are the outer / inner (outer = the one further up), the other two the ends (A = the start along u) */
++function pieceSides(P, fr) {
++  const hit = _sides.get(P); if (hit) return hit;
++  const n = P.length; if (n < 4) return null;
++  const turn = P.map((b, i) => { const a = P[(i + n - 1) % n], c = P[(i + 1) % n]; const d1x = b.x - a.x, d1y = b.y - a.y, d2x = c.x - b.x, d2y = c.y - b.y; return Math.abs(Math.atan2(d1x * d2y - d1y * d2x, d1x * d2x + d1y * d2y)); });
++  const corners = turn.map((t, i) => [t, i]).sort((p, q) => q[0] - p[0]).slice(0, 4).map((p) => p[1]).sort((a, b) => a - b);
++  const chains = corners.map((c, k) => { const e = corners[(k + 1) % 4], ch = []; for (let i = c; ; i = (i + 1) % n) { ch.push(P[i]); if (i === e) break; } return ch; });
++  const across = (ch) => { const a = ch[0], b = ch[ch.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return Math.abs(((b.x - a.x) * fr.ux + (b.y - a.y) * fr.uy) / L); };
++  const pv = (ch) => ch.reduce((s, p) => s + p.x * fr.vx + p.y * fr.vy, 0) / ch.length, pu = (ch) => ch.reduce((s, p) => s + p.x * fr.ux + p.y * fr.uy, 0) / ch.length;
++  const order = [0, 1, 2, 3].sort((a, b) => across(chains[b]) - across(chains[a]));
++  const [l1, l2] = [chains[order[0]], chains[order[1]]], [e1, e2] = [chains[order[2]], chains[order[3]]];
++  const out = { outer: pv(l1) > pv(l2) ? l1 : l2, inner: pv(l1) > pv(l2) ? l2 : l1, a: pu(e1) < pu(e2) ? e1 : e2, b: pu(e1) < pu(e2) ? e2 : e1 };
++  out.L = (chainLen(out.outer) + chainLen(out.inner)) / 2; out.T = Math.max(1e-6, (fr.lenU * fr.lenV) > 0 ? areaOf(P) / out.L : fr.lenV);
++  _sides.set(P, out); return out;
++}
++const areaOf = (P) => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p.x * q.y - q.x * p.y; }, 0)) / 2;
++/** fixed: the motif keeps its proportions -- a square cell centred on the piece's deepest inside point, as wide as the
++ *  largest circle that fits (never stretched to a slanted / curved piece's box, never cut by its outline) */
++const _inner = new WeakMap();
++function innerSquare(P) {
++  const hit = _inner.get(P); if (hit) return hit;
++  const xs = P.map((p) => p.x), ys = P.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
++  let best = { r: -1, x: 0, y: 0 };
++  const inside = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (((P[i].y > y) !== (P[j].y > y)) && x < ((P[j].x - P[i].x) * (y - P[i].y)) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; };
++  for (let i = 1; i < 40; i++) for (let j = 1; j < 40; j++) { const x = x0 + (i / 40) * (x1 - x0), y = y0 + (j / 40) * (y1 - y0); if (!inside(x, y)) continue; let d = Infinity; for (let k = 0, l = P.length - 1; k < P.length; l = k++) d = Math.min(d, segDist(x, y, P[l].x, P[l].y, P[k].x, P[k].y)); if (d > best.r) best = { r: d, x, y }; }
++  _inner.set(P, best); return best;
++}
++function adaptiveCut(m, orn, fit, P, fr, x, y, profile, relief, depthIn) {
++  if (fit === 'outline') {
++    // a bead string at a fixed inset from EVERY edge: d = the distance to the nearest edge, p = the place along the outline
++    let d = Infinity, p = 0, acc = 0, per = 0;
++    for (let k = 0, l = P.length - 1; k < P.length; l = k++) per += Math.hypot(P[k].x - P[l].x, P[k].y - P[l].y);
++    for (let k = 0, l = P.length - 1; k < P.length; l = k++) { const ax = P[l].x, ay = P[l].y, bx = P[k].x, by = P[k].y, L = Math.hypot(bx - ax, by - ay); const dd = segDist(x, y, ax, ay, bx, by); if (dd < d) { d = dd; const t = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (L * L))) : 0; p = acc + t * L; } acc += L; }
++    const rb = 0.06, inset = 0.11, pitch = per / Math.max(4, Math.round(per / (2.3 * rb)));
++    const q = ((p % pitch) + pitch) % pitch - pitch / 2, r = Math.hypot(q, d - inset);
++    const bead = r < rb ? Math.sqrt(1 - (r / rb) ** 2) : 0;
++    // the beads stand in a channel; the margin outside it and the field inside it stay at the face (a moulded border)
++    const ch = Math.abs(d - inset) - (rb + 0.015), wall = ch > 0 ? Math.min(1, ch / 0.012) : 0;
++    return reliefHeightIn(Math.max(bead, wall), depthIn, relief);
++  }
++  if (fit === 'fixed') {
++    const c = innerSquare(P), half = c.r * 0.96; if (!(half > 0)) return 0;
++    const cx = ((x - c.x) * fr.ux + (y - c.y) * fr.uy) / (2 * half), cy = ((x - c.x) * fr.vx + (y - c.y) * fr.vy) / (2 * half);
++    if (Math.abs(cx) > 0.5 || Math.abs(cy) > 0.5) return reliefHeightIn(0, depthIn, relief);
++    return reliefHeightIn(m.field(cx, cy, styleCtx(profile, relief, 2 * half, depthIn)), depthIn, relief);
++  }
++  const S = pieceSides(P, fr); if (!S) return null;
++  const dO = distChain(x, y, S.outer), dI = distChain(x, y, S.inner), dA = distChain(x, y, S.a), dB = distChain(x, y, S.b);
++  const t = dI / (dI + dO || 1), s = dA / (dA + dB || 1);
++  if (fit === 'warp') return reliefHeightIn(m.field(s - 0.5, t - 0.5, styleCtx(profile, relief, S.T, depthIn)), depthIn, relief);
++  // follow: the strip's cells along the piece's own run (a curved side bends them), each cell as tall as the piece
++  const n = Math.max(1, Math.round(S.L / (S.T * (m.cellAspect || 1)))), k = Math.min(n - 1, Math.floor(s * n));
++  return reliefHeightIn(m.field(s * n - k - 0.5, t - 0.5, styleCtx(profile, relief, S.T, depthIn)), depthIn, relief);
++}
++
+ export function ornamentCutIn(orn, polygon, x, y) {
+   const m = orn && ORNAMENT_MOTIFS[orn.id];
+   if (!m) return 0;
+   const profile = ornamentProfileOf(orn.id, orn.profile), relief = ornamentReliefOf(orn.id, orn.relief), depthIn = ornamentDepthOf(orn.id);
+   const fr = ornamentFrame(polygon, orn.up || null, m.cellAspect || 1);
++  const fit = m.fit || 'fixed';
++  if (fit !== 'fixed' || polygon.length > 4 || !isRectLike(polygon)) { const a = adaptiveCut(m, orn, fit, polygon, fr, x, y, profile, relief, depthIn); if (a !== null) return a; }
+   // `insetIn` (a quoin's edge treatment): the motif's cell sits that far inside the piece's own extents
+   const inset = orn.insetIn > 0 ? Math.min(orn.insetIn, 0.45 * Math.min(fr.lenU, fr.lenV)) : 0;
+   const lenU = fr.lenU - 2 * inset, lenV = fr.lenV - 2 * inset, n = inset ? Math.max(1, Math.round(lenU / (lenV * (m.cellAspect || 1)))) : fr.n, cw = lenU / n;
