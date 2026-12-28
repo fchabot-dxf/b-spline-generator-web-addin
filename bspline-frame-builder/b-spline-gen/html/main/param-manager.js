@@ -21,7 +21,7 @@ const immediateRebuildParams = [
   'seedType', 'seedOffsetX', 'seedOffsetY', 'seedRotation',
   'symmetry', 'textureSymmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'clipToStockTop', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
   'peakShape', 'density', 'clustering',
-  'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
+  'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn', 'rimWidthIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
   'stampEdgeFilletRadius', 'stampFilletPower', 'stampProfile',
   'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn', 'textureRelief', 'anatomy', 'plant',

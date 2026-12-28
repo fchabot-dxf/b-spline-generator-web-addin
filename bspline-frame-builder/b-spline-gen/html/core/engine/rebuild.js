@@ -38,7 +38,7 @@ import { stockReport, stockOvershoot, setHeightStockReport } from '../stock.js';
 import { clipToStockTop } from '../clip-stock-top.js';
 import { updateStlGhosts, ghostSurface } from '../stl/ghost.js';
 import { buildThickenData, fillFloorIn } from './build-thicken-data.js';
-import { bandOutlineOf, bandOutlineDigest, leafOutlineOf, leafOutlineDigest } from '../flatten-band-outline.js';
+import { bandOutlineOf, bandOutlineDigest, leafOutlineOf, leafOutlineDigest, frameOutlineOf } from '../flatten-band-outline.js';
 import { scheduleRebuild, isRebuildScheduled } from './scheduler.js';
 import { carvesNow } from '../../editor/layers.js';
 import { isJobTimelineEnabled } from '../job-timeline-enabled.js';
@@ -115,6 +115,7 @@ export const HEIGHTS_INERT_KEYS = new Set([
     'includeUnstampedSolid', 'bottomSmoothRadius', 'extraThickenThin', 'extraThickenThinFalloff', // the thicken step
     'backMode', // ...whose settings reach the heights only through the fill floor (fillFloorIn, its own digest term below)
     'flatBaseDropIn', // Back = Flat's Base below 0: the bottom only (the fill floor never reads it)
+    'rimWidthIn', // Back = Rim's width: the back only
     'decalEnabled', 'decalResolution', 'decalLayerIds',
     'sculptTopRespectSymmetry', 'sculptBotRespectSymmetry',
     'spacing', 'exportSpacing', 'sameAsDisplayResolution', 'exportOrientation', // the grid (nx, nz) is its own input
@@ -217,6 +218,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
                 postDelta,
                 backHeights,
                 backFrom: backBase, // null unless an 'afterBack' STL: the back from the heights without it
+                rimOutline: P.backMode === 'rim' ? frameOutlineOf(P) : null, // Back = Rim: the frame's outline (the trim's own)
             });
             lastResult.thickenData = thicken.data;
 

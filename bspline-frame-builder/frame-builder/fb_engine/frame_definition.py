@@ -113,7 +113,8 @@ BAR_NAME_RULE = re.compile(r"^frame_(?:window_(?:top|right|bottom|left)|(?:top|b
 # frame component by fb_engine/back_mode.py), in the one extruder path (fb_engine/extrusion_engine.py).
 #   shell (and a board with no back mode): through all on BOTH sides of the sketch plane -- the rule every board was
 #           built with; MEASURED 2026-11-24 bit-identical to it (volume, area, every face).
-#   flat:   a symmetric FIXED distance about the sketch plane, each side reaching the farthest bounding-box corner of
+#   flat (and rim, 2026-12-28: its bottom is flat at the outline too):
+#           a symmetric FIXED distance about the sketch plane, each side reaching the farthest bounding-box corner of
 #           every body (along the plane normal) + marginIn. MEASURED live 2026-11-24: through all on both sides refused
 #           a flat-bottom panel ("Cannot complete extrusion" / "Cannot extend extrusion to object" / a no-op; Bars On
 #           and Off; base 0 and 0.25 in below) while the fixed distance cut it exactly. On a shell it is NOT bit-identical
@@ -125,6 +126,9 @@ DEFAULT_BACK_MODE = "shell"
 CUT_THROUGH_BY_BACK_MODE = {
     "shell": {"extent": "throughAllBothSides"},
     "flat": {"extent": "symmetricPastBodies", "marginIn": CUT_THROUGH_MARGIN_IN},
+    # rim (Fred 2026-12-28, Back = Rim): the panel's bottom is flat at z 0 (or below) all round its outline, like a flat
+    # back's -- the flat rule (NOT measured live yet: the advisor's Fusion check)
+    "rim": {"extent": "symmetricPastBodies", "marginIn": CUT_THROUGH_MARGIN_IN},
 }
 
 
