@@ -164,6 +164,15 @@ export function preloadSetDetail(setId) {
   return Promise.all(jobs);
 }
 
+/** BRICKS SPEED (2026-12-28): every sample of set `setId` has its detail settled (decoded, or failed for good: both are kept
+ *  for the session), so a height mask built from it now is the one built from it later -- main/stamp-mask-manager.js reuses
+ *  a mask only then. A set with no samples is settled. */
+export function setDetailSettled(setId) {
+  const set = brickSetById(setId);
+  if (!set || !set.samples || !set.samples.length) return true;
+  return set.samples.every((s) => DETAIL_RESOLVED.has(detailCacheKey(setId, s.id)));
+}
+
 /** brickLocalUV's per-POLYGON frame (centroid, longest-edge axis, half-extents) -- 2026-10-10 (seat A; the phone map,
  *  loaded board: brickLocalUV 6.3 s of self time) computed once per polygon, not at every sample point (polygons are
  *  never edited in place: a changed shape is a new array). Same arithmetic as before (tests/brick-local-uv-cache-

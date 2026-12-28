@@ -17,6 +17,7 @@ import { showToast } from '../core/toast.js';
 // save audit: the change pipeline's serialize order (see the editor change handler)
 let _serializeSeq = 0;
 import { refreshAllStampMasks, updateStampMasks } from './stamp-mask-manager.js';
+import { perfStage } from '../core/perf-stage.js';
 import { VectorEditor } from '../editor/index.js';
 import { buildDrapeSvg, nextPow2 } from '../core/preview/drape-svg.js';
 import { dbg, isDebugEnabled } from '../core/debug.js';
@@ -1075,6 +1076,7 @@ function _drapeLog(msg) {
 // a project load, not undo/redo) can refresh the drape after loading the
 // new document into the live editor, the same way this file's own
 // Apply/Cancel/boot-restore call sites already do below.
+const DRAPE_KEEP_REFUSES = /<text|<image|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept
 export async function refreshDrape(preview) {
     if (!preview || !window.svgEditor) {
         _drapeLog(`skip: preview=${!!preview} svgEditor=${!!window.svgEditor}`);
@@ -1098,6 +1100,16 @@ export async function refreshDrape(preview) {
     // count alone).
     const texW = nextPow2(Math.min(2048, Math.max(512, nx * 8)));
     const texH = nextPow2(Math.min(2048, Math.max(512, nz * 8)));
+    // bricks-speed 2026-12-28: the same drape SVG at the same size rasterizes to the same texture -- keep the one shown
+    // (a commit that moves no colour: a Height / Wear / grout-cut tap). A raster that can wait on a font or an outside
+    // load is never kept (DRAPE_KEEP_REFUSES).
+    const drapeKey = DRAPE_KEEP_REFUSES.test(drapeSvg) ? null : `${texW}x${texH}|${drapeSvg}`;
+    const kept = preview._drapeTexture;
+    if (drapeKey && kept && kept.userData && kept.userData.drapeKey === drapeKey) {
+        _drapeLog('drape SVG unchanged - texture kept');
+        preview.setDrapeTexture(kept);
+        return;
+    }
     _drapeLog(`rasterizing to ${texW}x${texH} (grid ${nx}x${nz})`);
     let texture = null;
     try {
@@ -1106,6 +1118,7 @@ export async function refreshDrape(preview) {
         _drapeLog('buildDrapeTexture threw: ' + (e && e.message ? e.message : e));
     }
     _drapeLog(`buildDrapeTexture returned ${texture ? 'a texture' : 'null'}`);
+    if (texture && drapeKey && texture.userData) texture.userData.drapeKey = drapeKey;
     preview.setDrapeTexture(texture);
     // SE11e: the drape is a separate overlay mesh now (_drapeMesh), not a
     // material property on the terrain mesh itself — log THAT instead of
@@ -1228,13 +1241,13 @@ export function initSvgEditor(preview) {
       try {
         await runChangePipeline(kind, {
           serialize: async () => {
-            const svg = await window.svgEditor.saveForRasterization();
+            const svg = await perfStage('change:serialize', () => window.svgEditor.saveForRasterization());
             // Step 3 unification: the editor's full document is the source
             // of truth. Persist to P.editorSvg so a page reload restores it.
             if (svg && seq === _serializeSeq) P.editorSvg = svg;
             return svg;
           },
-          persist: saveLastSession,
+          persist: () => perfStage('change:persist', saveLastSession),
           remask: async () => {
             const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
             const remaskNow = async () => {
@@ -1243,7 +1256,7 @@ export function initSvgEditor(preview) {
               // variable from the enclosing (kind = 'commit') => {...}, so a
               // 'live' drag frame (which also runs this same remask step)
               // never rebuilds the drape texture mid-gesture.
-              if (kind === 'commit') await refreshDrape(preview);
+              if (kind === 'commit') await perfStage('change:drape', () => refreshDrape(preview));
             };
             // a board size change holding the 3D defers the masks -- and the drape with them: it renders the editor's
             // SVG, whose brick height greys the masks paint (MEASURED: a drape drawn before the deferred masks left the

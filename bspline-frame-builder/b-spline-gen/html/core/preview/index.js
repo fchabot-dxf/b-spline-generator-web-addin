@@ -42,7 +42,8 @@
  * lines, ground grid, and orbit controller are all in their own files.
  */
 
-import { dbg } from '../debug.js';
+import { dbg, isDebugEnabled } from '../debug.js';
+import { perfStage } from '../perf-stage.js';
 import { fusLog } from '../fusion-bridge.js';
 import { sanitizeSvgForRaster, prepareSvgForRaster, renderSvgNative } from '../stamp/render-svg.js';
 import { DRAPE_TEXTURE_FLIPY } from './drape-svg.js';
@@ -60,6 +61,11 @@ import { boardZoomSource, boardZoomMeshSteps } from './board-zoom.js';
 /** Where preview `p` draws the drape on each part of its piece (board-mesh.js boardFaceColours' drapeOf): its terrain
  *  whole, or its caps only when 'Colour edges' is off on a solid board (_rebuildDrapeMesh); the frame parts in
  *  BOARD_DRAPED_PARTS (the rim, _applyFrame). A refined part (refineBoardPartsSteps) answers as its drawn `source`. */
+/** The drape canvas's painted-pixel diagnostic (buildDrapeTexture) runs only where its line is read: inside the add-in
+ *  (fusLog's adsk tunnel exists) or with the DRAPE debug category on. */
+export function drapeProbeWanted() {
+  return isDebugEnabled('DRAPE') || (typeof adsk !== 'undefined' && !!adsk.fusionSendData);
+}
 function boardDrapeOf(p) {
   const terrainDrape = p._meshIsSolid && !p._colourEdges ? 'caps' : 'all';
   return (part) => { const s = part?.source ?? part; return s === p._mesh ? terrainDrape : BOARD_DRAPED_PARTS[s?.name] ?? 'none'; };
@@ -292,7 +298,7 @@ export class TerrainPreview {
 
     const W = width, H = height;
     const count = nx * nz;
-    const field = buildHeightField(heights, nx, nz, W, H);
+    const field = perfStage('preview:field', () => buildHeightField(heights, nx, nz, W, H));
     const { pos, minZ, maxZ } = field;
 
     const useMeshColours = meshColours && meshColours.length === count * 3;
@@ -306,9 +312,9 @@ export class TerrainPreview {
     if (showSolid) {
       const topColours = liveBrushColours || (useMeshColours ? meshColours : null);
       if (liveBrushColours) dbg('VertexColor', 'liveBrushColours sample:', Array.from(liveBrushColours.slice(0, 12)));
-      this._mesh = buildSolidMesh(THREE, pos, offsetPts, nx, nz, {
+      this._mesh = perfStage('preview:mesh', () => buildSolidMesh(THREE, pos, offsetPts, nx, nz, {
         topColours, botColours, flatShading, topUvs: field.uvs, adaptiveMaxError,
-      });
+      }));
       this._mesh.visible = !this._curvesVisible;
       this._scene.add(this._mesh);
     } else {
@@ -336,7 +342,7 @@ export class TerrainPreview {
       }
     }
 
-    this._curves = buildIsoCurves(THREE, heights, nx, nz, W, H, this._curvesVisible);
+    this._curves = perfStage('preview:curves', () => buildIsoCurves(THREE, heights, nx, nz, W, H, this._curvesVisible));
     this._curves.visible = this._curvesVisible;
     this._scene.add(this._curves);
 
@@ -361,19 +367,19 @@ export class TerrainPreview {
 
     // FB-APP S3 (F7): trim the panel to the frame + add the bars.
     this._lastGrid = { W, H, nx, nz, topPos: pos, botPos: showSolid ? offsetPts : null };
-    this._applyFrame();
+    perfStage('preview:frame', () => this._applyFrame());
 
-    this._sculpt.reapplySelection(heights, nx, nz, W, H);
+    perfStage('preview:sculpt', () => this._sculpt.reapplySelection(heights, nx, nz, W, H));
     this._leaders.setData(this._visibleWorstPts(), this._showLeaders);
 
     // SE11e: a fresh terrain mesh (new geometry) was just built above —
     // rebuild the drape overlay mesh against it (if a drape texture is
     // set), the same way the thicken heat-map's own colours are carried
     // across a rebuild via meshColours, above.
-    this._rebuildDrapeMesh();
+    perfStage('preview:drapeMesh', () => this._rebuildDrapeMesh());
 
     this._needsRender = true;
-    noteGeometryChange(this);
+    perfStage('preview:noteGeometry', () => noteGeometryChange(this));
     return { minZ, maxZ };
   }
 
@@ -470,7 +476,9 @@ export class TerrainPreview {
     // actually has real (non-transparent) content, so a blank/failed
     // render is distinguishable from "rendered fine, something else is
     // wrong downstream" instead of guessed at.
-    try {
+    // bricks-speed 2026-12-28: read back only where its line has a reader -- the add-in (fusLog's tunnel) or the DRAPE
+    // debug category; on the web build it was a full-size readback + pixel loop on every remask, logged nowhere
+    if (drapeProbeWanted()) try {
       const probe = ctx.getImageData(0, 0, w, h).data;
       let painted = 0;
       for (let i = 3; i < probe.length; i += 4) {
@@ -856,7 +864,7 @@ export class TerrainPreview {
     const edgeSampler = (this._colourEdges && this._drapeTexture && this._drapeTexture.image)
       ? (u, v) => sampleDrapeUV(this._drapeTexture.image, u, v)
       : null;
-    for (const m of applyFrameToPanel(this._THREE, this._mesh, g, spec, edgeSampler)) {
+    for (const m of perfStage('frame:panel', () => applyFrameToPanel(this._THREE, this._mesh, g, spec, edgeSampler))) {
       this._scene.add(m);
       this._frameMeshes.push(m);
       // The rim is the TOP SURFACE's own trimmed boundary strip -- it shows
@@ -872,7 +880,7 @@ export class TerrainPreview {
         this._scene.add(this._frameRimDrapeMesh);
       }
     }
-    rebuildSelectionOutline(this); // the selection outline follows the new terrain / trim
+    perfStage('frame:selectionOutline', () => rebuildSelectionOutline(this)); // the selection outline follows the new terrain / trim
   }
 
   _dispose() {
