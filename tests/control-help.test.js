@@ -55,7 +55,7 @@ const PALETTE_INVENTORY = Object.freeze({
   brickLevel_wall: 'Lift (in)',
   brickLevel_frame: 'Lift (in)',
   brickAccentLevel: 'Accent lift (in)',
-  brickRaisedLevel: 'Lift (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26)
+  brickRaisedLevel: 'Lift (in)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26; short since bricks audit 2)
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',
   stampSurfaceFlat: 'Organic ↔ Flat (%)', // Fred 2026-12-27: replaced Surface + "Smooth the terrain under it"

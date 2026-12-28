@@ -1233,13 +1233,21 @@ function renderBrushStripesRow(container) {
     btn.className = 'relief-toggle-btn';
     btn.id = `brickBrushStripes_${n}`;
     btn.title = n === 1 ? 'One course of bricks along the stroke' : `${n} parallel courses of bricks along the stroke, a joint between them`;
-    const span = document.createElement('span');
-    span.textContent = String(n);
-    btn.appendChild(span);
+    btn.setAttribute('aria-label', `${n} ${n === 1 ? 'stripe' : 'stripes'}`);
+    btn.innerHTML = brushStripesIconSvg(n);
     btn.addEventListener('click', () => setBrushStripes(n));
     container.appendChild(btn);
   }
+  // bricks audit 2 (2026-12-28): the four chips ran the Brick stroke's bar off an 820 px screen -- one picker chip (THE
+  // picker, main/icon-select.js) showing the picked count's pictogram, its grid the four choices (ids + handlers kept)
+  mountIconGrid(container, { label: 'Stripes', ids: { chip: 'brickBrushStripesChip' } });
   syncBrushStripes();
+}
+/** A Stripes choice's pictogram: n courses side by side (the stroke runs left to right), its count under them. */
+export function brushStripesIconSvg(n) {
+  const gap = 1.5, h = (11 - gap * (n - 1)) / n;
+  const bars = Array.from({ length: n }, (_, i) => `<rect x="1.5" y="${(1 + i * (h + gap)).toFixed(2)}" width="21" height="${h.toFixed(2)}" rx="0.8" fill="currentColor"/>`).join('');
+  return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${bars}<text x="12" y="22.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${n}</text></svg>`;
 }
 /** Brick polish item 7's rule: an inert control says why ON its row -- Stripes set the courses of a Striped, one-band pattern. */
 export const STRIPES_INERT_NOTE = 'Striped, one-band patterns only';
@@ -2801,7 +2809,7 @@ function renderBrushPresetList(container) {
     });
     container.appendChild(btn);
   }
-  mountIconGrid(container, { label: 'Brush preset' }); // Fred: one chip + its name, tap opens the grid
+  mountIconGrid(container, { label: 'Brush preset', ids: { chip: 'brickBrushPresetChip' } }); // Fred: one chip + its name, tap opens the grid
 }
 
 function syncBrushPresetButtons() {

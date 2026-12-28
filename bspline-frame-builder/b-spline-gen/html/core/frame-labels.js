@@ -46,7 +46,9 @@ export const UI_LABELS = Object.freeze({
   crumble: 'Crumble (fraction)',
   liftIn: 'Lift (in)',
   accentLift: 'Accent lift (in)',
-  strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
+  // bricks audit 2 (2026-12-28): short on the bar (it ran 398 px wide and pushed the row off an 820 px screen); its "0 = a plain
+  // stroke" is in its help sentence (main/control-help.js brickRaisedLevel)
+  strokeLift: 'Lift (in)',
   strokeStripes: 'Stripes',
   featureScope: 'Feature',
   // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
