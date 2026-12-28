@@ -15,7 +15,7 @@
  * (looked up by id: ctx.elementOf, else the document); a member whose control is missing is left out, none left = met.
  * A control under several rules is greyed while ANY of them is unmet.
  */
-import { FRAME_PRESETS } from '../core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_SETS, BRICK_PATTERNS } from '../core/bricks/library.js';
 
 /** A frame lay with no contour to follow (the frame's outline can't carry bands): the toast's words, and the
  *  sidebar Frame bands row's reason while it is greyed (item 63). No template is the board rectangle (item 66). */
@@ -32,6 +32,17 @@ const presetsCornered = (style) => Object.keys(FRAME_PRESETS).filter((id) => FRA
  *  identical frame. The fact is the engine's (frameHasFan). */
 export const FAN_CENTRE_NO_FAN = 'This frame has no fan corner at this brick size';
 export const FAN_FACT = 'frameHasFan';
+/** Bricks audit 2 (2026-12-28, measured on 3 boards: on the Arch preset a White rocks pick laid the very same heightmap as Red
+ *  brick, its button never lit): a set that lays a Brick frame by writing its PATTERN onto the frame's bands
+ *  (editor-brick-tool.js frameModeOfSet 'pattern': White rocks -> fieldstone bands) has nothing to write on a preset with no
+ *  bands -- the Arch's rings and hood are courses of the frame's own brick set. 74b / 16e's grey + explain; the fact is the
+ *  panel's (the Frame's bands, editor-brick-tool.js frameBandsOf). Detection only: no setting changes. */
+export const FRAME_NO_BANDS_FOR_STONES = 'These stones lay the frame\'s bands -- this frame preset has none (the Arch\'s rings are brick courses)';
+export const FRAME_BANDS_FACT = 'frameHasBands';
+/** The sets frameModeOfSet calls 'pattern' (read from the same declarations: not a bond set, no frameBands: 'set', a
+ *  band-capable layout) -- tests/brick-control-requires.test.js holds the two to the same list */
+export const FRAME_PATTERN_SET_IDS = Object.freeze(BRICK_SETS
+  .filter((s) => s.layout !== 'bond' && s.frameBands !== 'set' && !!(BRICK_PATTERNS[s.layout] && BRICK_PATTERNS[s.layout].bandCapable)).map((s) => s.id));
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
@@ -86,6 +97,8 @@ export const BRICK_CONTROL_REQUIRES = [
     requires: { fact: cornerFact(style) }, why: CORNER_NOT_LONG_ENOUGH })),
   // T86 item 16e: Eye / Stone act on a frame's corner fans only (the Needle is never greyed)
   { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN },
+  // bricks audit 2: White rocks on a band-less frame preset (the Arch) -- its Set row button (brickSet_<id>, renderSetRow)
+  { controls: FRAME_PATTERN_SET_IDS.map((id) => `brickSet_${id}`), requires: { fact: FRAME_BANDS_FACT }, why: FRAME_NO_BANDS_FOR_STONES },
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

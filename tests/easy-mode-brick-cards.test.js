@@ -36,7 +36,7 @@ const $ = (id) => document.getElementById(id);
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
 // bands, size, colour, Grout depth and grout colour
 const EASY_ROWS = Object.freeze({
-  general: ['brickFinishRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28)
+  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
   frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
     'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, corner size, Bottom edge (portal)
@@ -124,11 +124,13 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
   });
 
-  it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits, Surface and both Wears are Full (Finish sets them)', () => {
+  it('the regroup\'s Easy: Finish, Raised | Carved, the Height and the Wear show (Wear: Fred 2026-12-28); Wall sits, Surface and Wear depth are Full (Finish sets them)', () => {
     expect(tierOf($('brickFinish_new'))).toBe('easy');
     expect(tierOf($('brickBtnReliefCarved'))).toBe('easy');
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
-    for (const id of ['brickBtnTopFlat', 'brickSurfaceStyle_weathered', 'brickSurfaceWear', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
+    expect(tierOf($('brickSurfaceWear'))).toBe('easy');
+    expect(tierOf($('brickSurfaceWearSlider'))).toBe('easy');
+    for (const id of ['brickBtnTopFlat', 'brickSurfaceStyle_weathered', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
   });
 });
 

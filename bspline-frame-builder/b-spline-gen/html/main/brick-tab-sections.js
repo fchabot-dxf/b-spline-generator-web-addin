@@ -40,8 +40,8 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  */
 const HEIGHT_ROW = 'brickReliefHeightRow'; // the ONE Height (brickSettings.reliefIn, board-wide): the feature block's Bricks
 const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size + the resolution notice under it (RESOLUTION_HINTS 'bricks', detection only)
-// 1 Brick top: board-wide Finish / Surface / Wear; a layer's Edge rounding (its shoulder, edgeByElement), Full
-const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceStyleRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow']));
+// 1 Brick top: board-wide Finish / Surface / Wear (Finish and Wear show in Easy: Fred 2026-12-28); a layer's Edge rounding (its shoulder, edgeByElement), Full
+const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceStyleRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow', 'brickSurfaceWearRow']));
 const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
