@@ -1333,7 +1333,7 @@ function syncToolSections() {
     if (el) el.style.display = on ? '' : 'none';
   }
   const hint = document.getElementById('brickToolHint');
-  if (hint) hint.style.display = active ? '' : 'none';
+  if (hint) hint.style.display = active && !_hintOnBar(active.id) ? '' : 'none'; // (a tool whose bar row shows it: there)
   // Brick-tab v2: the armed tool's own sections (and the shared rows moved into them); General's always
   applyBrickTabSections(_activeTool || BRICK_GENERAL_TAB.id);
   syncBrickDrawerTree(activeBrickTab()); // phase 4: the armed element's branch opens (an accordion)
@@ -2339,6 +2339,22 @@ function syncToolButtons() {
   syncEmptySelectionPanel();
   syncGenerateVisibility();
   syncToolBar(); // the context bar follows the armed tool
+}
+/** Bricks audit 2 (2026-12-28): a tool with no settings shows its how-to on its bar row (EDITOR_TOOL_BAR.brick's
+ *  { widget: BRICK_BAR_TOOL_HINT }) -- the Grout cut's sat at the panel's top, under the drawer on a phone ("side stay." only).
+ *  The panel's copy hides while the bar shows it (one place). */
+export const BRICK_BAR_TOOL_HINT = 'toolHint';
+const _toolOfBarKey = (key) => BRICK_TOOLS.find((t) => t.id === String(key || '').split('.')[0]) || null;
+const _hintOnBar = (toolId) => ((EDITOR_TOOL_BAR.brick || {})[toolId] || []).some((it) => it.widget === BRICK_BAR_TOOL_HINT);
+function buildBrickBarItem(item) {
+  if (item.widget !== BRICK_BAR_TOOL_HINT) return null;
+  const n = document.createElement('span');
+  n.className = 'tool-bar-item tool-bar-note';
+  n.setAttribute('role', 'note');
+  return n;
+}
+function syncBrickBarItem(node, item, key) {
+  if (item.widget === BRICK_BAR_TOOL_HINT) node.textContent = (_toolOfBarKey(key) || {}).hint || '';
 }
 /** The context bar's key on the Brick tab (main/editor-tool-bar.js EDITOR_TOOL_BAR.brick): the armed tool, or
  *  `tool.subTool` where that sub-tool declares its own row (the Wall's Area, a Heights pick...). Null: no tool. */
@@ -4252,7 +4268,7 @@ export function initBrickPanel() {
   renderStripeBrickStyles(document.getElementById('stripeBrickStyles'));
   document.getElementById('stripeThree')?.addEventListener('change', () => { syncStripeBrickStyles(); });
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
-  registerToolBarTab('brick', { tool: brickToolBarKey }); // the context bar's Brick rows follow the armed tool / sub-tool
+  registerToolBarTab('brick', { tool: brickToolBarKey, build: buildBrickBarItem, sync: syncBrickBarItem }); // the context bar's Brick rows follow the armed tool / sub-tool
   bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
   // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
   bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
