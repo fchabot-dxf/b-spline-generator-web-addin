@@ -1705,26 +1705,12 @@
           </div>
         </div>
 
-        <!-- H13 HAPTICS: default ON on touch devices, persisted
-             (core/haptics.js's own localStorage key) -- main/header-
-             controls.js reads the checked default from isHapticEnabled()
-             and writes back through setHapticEnabled() on change. -->
-        <div class="cad-panel-section" id="settingsHapticRow">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="hapticEnabled">
-            <span>Haptic feedback</span>
-          </label>
-        </div>
-
-        <!-- Fred 2026-10-16: DEFAULT OFF, a per-device preference (core/job-timeline-enabled.js's own localStorage
-             key, same pattern as Haptic feedback above) -- main/header-controls.js reads/writes it. Off: the strip
-             is hidden and the canvas keeps its full height; the saved timeline itself is untouched. -->
-        <div class="cad-panel-section" id="settingsJobTimelineRow">
-          <label class="cad-label" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="jobTimelineEnabled">
-            <span>Job timeline</span>
-          </label>
-        </div>
+        <!-- The per-device switches (Haptic feedback, Job timeline, Send centrelines): ONE declared table
+             (core/device-settings.js DEVICE_SETTINGS), painted into these shells by ONE renderer (main/header-controls.js).
+             Device-only values (a localStorage key each); a saved project is never changed by them. -->
+        <div class="cad-panel-section" id="settingsHapticRow" data-device-setting="hapticEnabled"></div>
+        <div class="cad-panel-section" id="settingsJobTimelineRow" data-device-setting="jobTimelineEnabled"></div>
+        <div class="cad-panel-section" id="settingsSendCentrelinesRow" data-device-setting="sendCentrelines"></div>
 
         <!-- the ESP panel (Fred's ESP32-S3 touch board as a second screen): DEFAULT OFF, a per-device preference
              (core/esp-panel-enabled.js). main/esp-panel-switch.js owns the switch; only when it is on is main/esp-panel.js
