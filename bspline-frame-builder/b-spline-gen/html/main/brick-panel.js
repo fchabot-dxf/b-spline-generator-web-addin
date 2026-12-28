@@ -3085,6 +3085,7 @@ const WALL_PATTERN_LABELS = {
   square_grid: 'Square grid', square_diamond: 'Square + diamond inserts', octagon_square: 'Octagon + small square',
   hexagon: 'Hexagon', lozenge: 'Lozenge', framed_square: 'Framed square',
   fieldstone: 'Fieldstone', coursed_rubble: 'Coursed rubble', coursed_ashlar: 'Rough ashlar',
+  concentric: 'Concentric', // Fred 2026-12-28: rings round the wood frame's shape + a running-bond centre panel
 };
 // item 23: what a ROCK wall becomes when a brick set is picked for it
 const DEFAULT_WALL_PATTERN = 'stretcher';
@@ -3095,7 +3096,7 @@ const WALL_PATTERN_LIST = Object.keys(BRICK_PATTERNS).map((id) => ({ id, label: 
  *  lost from the picker. Combinations / Tiles join here as their patterns land. Since the flattening the picker
  *  shows no family headings: this table is the ORDER (and the place a new family is declared). */
 const WALL_PATTERN_FAMILIES = [
-  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation'] },
+  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation', 'concentric'] },
   { id: 'herringbone', label: 'Herringbone', patterns: ['herringbone', 'chevron', 'double_herringbone'] },
   { id: 'basketweave', label: 'Basketweave', patterns: ['basketweave', 'basketweave_variation', 'basketweave_stacked', 'windmill'] },
   { id: 'fieldstone', label: 'Fieldstone', patterns: ['fieldstone'] },

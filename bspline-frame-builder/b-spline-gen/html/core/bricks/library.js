@@ -373,6 +373,22 @@ export const BRICK_SETS = Object.freeze([
  *                          own per-band picker disables it right alongside tile2d entries -- "no
  *                          pattern" isn't a real band, only a real top-level "fill nothing" choice.
  */
+/**
+ * Concentric wall (Fred approved the mock 2026-12-28, centre B): a wall pattern of RINGS -- the brick frame's contour
+ * courses carried on inward, each ring offset from the wood frame's own shape, inside the frame's bands, in the WALL's set
+ * and size (core/bricks/wall-rings.js layWallRings; BRICK_PATTERNS kind 'rings'). Declared per ring pattern:
+ *  - ringPattern: the course pattern each ring lays (a BRICK_PATTERNS 'course' entry);
+ *  - centrePattern / centreMinCourses: the rings stop where the middle still holds a panel at least this many courses
+ *    wide (Fred's design: 4), laid by the wall fill in this pattern -- the fill also takes whatever the rings leave
+ *    (an inward corner's bare diamond, T6);
+ *  - cornerMinShare: each ring's straight runs choose their start so the pieces at both of a run's ends are at least
+ *    this share of a whole brick (a layout choice: nothing is dropped) -- `shiftStep` (a share of a brick) is the step of
+ *    that search, nearest the running-bond phase first (consecutive rings' head joints half a brick apart).
+ */
+export const WALL_RINGS = Object.freeze({
+  concentric: Object.freeze({ ringPattern: 'stretcher', centrePattern: 'stretcher', centreMinCourses: 4, cornerMinShare: 0.5, shiftStep: 0.05 }),
+});
+
 export const BRICK_PATTERNS = Object.freeze({
   none: { kind: 'none' },
   stretcher: { kind: 'course', pitchAxis: 'length', crossAxis: 'height', staggerFrac: 0.5 },
@@ -430,6 +446,11 @@ export const BRICK_PATTERNS = Object.freeze({
   coursed_rubble: { kind: 'tile2d', family: 'fieldstone' },
   // Rough ashlar (Fred picked mock E, 2026-10-10): picks Set 6 (Grey ashlar) the same way. Wall only: not band-capable.
   coursed_ashlar: { kind: 'tile2d', family: 'fieldstone' },
+  // Concentric (Fred 2026-12-28): rings round the wood frame's shape + a running-bond centre panel (WALL_RINGS above). Wall
+  // only (not band-capable): editor-brick-tool.js applyWallPattern sends the declared spec as generateBricks' `wallRings`.
+  // `iconBrickIn`: its picker icon's brick (editor-brick-tool.js _wallPatternSvg; the others lay at 0.6 in) -- at 0.6 in the
+  // 1.8 x 1.2 in icon patch has no room for a ring beside a 4-course panel, and it read as Stretcher
+  concentric: { kind: 'rings', rings: WALL_RINGS.concentric, iconBrickIn: 0.4 },
 });
 
 /**

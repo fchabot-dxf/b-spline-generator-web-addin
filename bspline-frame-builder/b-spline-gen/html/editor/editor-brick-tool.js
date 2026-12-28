@@ -954,7 +954,7 @@ function _wallPatternSvg(kind, board, patternId, heightPx) {
     + `<rect width="${w}" height="${h}" fill="#efe6da"/>`;
   let svg = null;
   try {
-    const bricks = _iconBricks(board, patternId, 0.6, 0.05);
+    const bricks = _iconBricks(board, patternId, (BRICK_PATTERNS[patternId] && BRICK_PATTERNS[patternId].iconBrickIn) || 0.6, 0.05); // a pattern may declare its icon's brick
     const polys = bricks.map(_iconPolygon).join('');
     svg = bricks.length
       ? `${open}<g fill="#b5533c" stroke="#efe6da" stroke-width="0.025">${polys}</g></svg>`
@@ -1250,6 +1250,8 @@ function applyWallPattern(input, settings) {
     // F35 item 14: the user's pick of the pattern's declared params (the fill adds the defaults + pinned ones)
     const picked = settings.patternParams && settings.patternParams[pattern];
     if (picked && Object.keys(picked).length) input.set.layoutParams = { ...picked };
+  } else if (def.kind === 'rings') {
+    input.wallRings = def.rings; // Concentric wall (Fred 2026-12-28): the declared WALL_RINGS spec, laid by core/bricks/wall-rings.js
   } else {
     input.zones = [{ pattern }];
   }

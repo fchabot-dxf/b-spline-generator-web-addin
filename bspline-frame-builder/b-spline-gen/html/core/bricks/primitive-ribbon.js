@@ -43,7 +43,7 @@
  */
 import { curveIntersection, lineLineIntersection, lineCircleIntersections } from './curve-intersect.js';
 import { clipToHalfPlane, signedArea, polygonIntersection, sameParam } from './geometry.js';
-import { planCornerRun, mergeSlivers, pickSample, unevenRunSpans } from './piece-plan.js';
+import { planCornerRun, mergeSlivers, pickSample, unevenRunSpans, MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById, RUSTIC } from './library.js';
 import { mulberry32, seedFor, hashedRandom } from './rng.js';
@@ -1023,12 +1023,39 @@ const CLIP_EPS_IN = 0.02; // a small safety margin on the piece touching a corne
 // (float precision only, plus the fact the piece's own flat end is tangent to, not crossing, the
 // mitre line exactly AT its own sStart/sEnd by construction -- see this function's own header).
 
+/** Concentric wall (Fred 2026-12-28; library.js WALL_RINGS): a ring's straight run chooses its START piece so (1) its head
+ *  joints sit on the running-bond phase -- this row's joints at s = rowIndex x half a brick + its joint (mod a brick + its
+ *  joint), s being the run's own line parameter, shared by every row offset from that line, so consecutive rings break
+ *  joint by half a brick -- and (2) the pieces at BOTH ends (the mitre-cut corner pieces) are at least
+ *  `runRule.cornerMinShare` of a whole brick. The start steps away from the phase by `runRule.shiftStep` of a brick, nearest
+ *  first, until both ends hold; a start is a closer like any other (planCornerRun: no longer than CLOSER_MAX_FRACTION).
+ *  Nothing is dropped: no start that holds = the plain run (the row's own stagger), as every frame lays it. */
+function bondedRunSpans(runRule, planSpans, areaOf, { sStart, pitch, nominalJoint, depth, rowIndex, sequence, forcedFStart }) {
+  const P = pitch + nominalJoint, floor = runRule.cornerMinShare * pitch * depth - 1e-9;
+  // (planSpans -> { spans, jointWidth }: the plan's own joint rides with it, for Uneven lengths)
+  const holds = ({ spans: sp }) => sp.length > 0 && areaOf(sp[0].sA, sp[0].sB) >= floor && areaOf(sp[sp.length - 1].sA, sp[sp.length - 1].sB) >= floor;
+  if (sequence && sequence.length > 1) return planSpans(forcedFStart); // an alternating sequence has its own phase (flemish)
+  const lo = MIN_CLOSER_FRACTION * pitch, hi = CLOSER_MAX_FRACTION * pitch;
+  const phase = ((((rowIndex % 2) * P) / 2 - sStart) % P + P) % P; // the start that puts the first joint on the phase
+  const step = runRule.shiftStep * pitch;
+  for (let k = 0; k * step <= P / 2 + 1e-9; k++) {
+    for (const sign of k ? [1, -1] : [1]) {
+      let start = phase + sign * k * step;
+      start = lo + ((((start - lo) % P) + P) % P); // into [lo, lo + P)
+      if (start > hi) continue;
+      const sp = planSpans(start / pitch);
+      if (holds(sp)) return sp;
+    }
+  }
+  return planSpans(forcedFStart);
+}
+
 /** A straight primitive's own pieces between its d0/d1 offset lines, clipped against `jointStart`/
  *  `jointEnd` (either may be `null` at a genuinely open path's own free end -- never happens for this
  *  codebase's always-closed frame contours, but handled honestly rather than assumed away).
  *  T86 item 2: `sequence`/`forcedFStart` pass straight through to `planCornerRun` (see its own
  *  header) -- both default to `undefined` there, reproducing today's exact uniform-pitch behaviour. */
-function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart, uneven = null) {
+function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, startId, sequence, forcedFStart, uneven = null, runRule = null, rowIndex = 0) {
   const dx = prim.p1.x - prim.p0.x, dy = prim.p1.y - prim.p0.y;
   const totalLen = Math.hypot(dx, dy);
   if (totalLen < 1e-6) return { pieces: [], nextId: startId };
@@ -1079,9 +1106,6 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
   const sEnd = jointEnd ? (endO === null ? endQ : Math.max(endO, endQ)) : totalLen;
   const loEnd = jointEnd ? (endO === null ? endQ : Math.min(endO, endQ)) : totalLen;
   const effectiveLen = sEnd - sStart;
-  const { lengths, jointWidth } = effectiveLen > 1e-6
-    ? planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, forcedFStart)
-    : { lengths: [], jointWidth: nominalJoint };
 
   // build ONE piece's own clipped polygon for an arbitrary [sA,sB] span -- shared by the normal
   // per-piece build below AND the merge pass that follows it (a merged span is built exactly the
@@ -1105,13 +1129,23 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
     return polygon;
   };
 
-  const spans = [];
-  let s = sStart;
-  for (let i = 0; i < lengths.length; i++) {
-    spans.push({ sA: s, sB: s + lengths[i] });
-    s = s + lengths[i] + jointWidth;
-  }
-  mergeSlivers(spans, (sA, sB) => Math.abs(signedArea(buildPiece(sA, sB, sA <= sStart, sB >= sEnd))), pitch * (d1 - d0));
+  const areaOf = (sA, sB) => Math.abs(signedArea(buildPiece(sA, sB, sA <= sStart, sB >= sEnd)));
+  const planSpans = (fStart) => {
+    const { lengths, jointWidth } = effectiveLen > 1e-6
+      ? planCornerRun(effectiveLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, fStart)
+      : { lengths: [], jointWidth: nominalJoint };
+    const out = [];
+    let s = sStart;
+    for (let i = 0; i < lengths.length; i++) {
+      out.push({ sA: s, sB: s + lengths[i] });
+      s = s + lengths[i] + jointWidth;
+    }
+    mergeSlivers(out, areaOf, pitch * (d1 - d0));
+    return { spans: out, jointWidth };
+  };
+  // Concentric wall (core/bricks/wall-rings.js): a run declaring `runRule` chooses its start (bondedRunSpans); none = as before
+  const plan = runRule ? bondedRunSpans(runRule, planSpans, areaOf, { sStart, pitch, nominalJoint, depth: d1 - d0, rowIndex, sequence, forcedFStart }) : planSpans(forcedFStart);
+  const { spans, jointWidth } = plan;
   // Fred 2026-12-28 (Uneven lengths on the Brick frame, `uneven` = { rustic, below, record, key }; null = as before): the
   // run's whole middle pieces clear of both mitre zones ([hiStart, loEnd]) re-cut to uneven lengths, their total kept
   // (piece-plan.js unevenRunSpans) -- every corner piece and mitre as planned; a lap off the row beside it (`below`)
@@ -1300,9 +1334,10 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  *   the caller already resolved whether THIS row is staggered (odd row, `staggerFrac>0`) into a
  *   concrete fraction (or `undefined` for an unstaggered row) before calling.
  * @param {Set<number>} [blockOff] — 'block' corners laid as the mitre (ribbonJoints)
+ * @param {{cornerMinShare:number, shiftStep:number}} [runRule] — the Concentric wall's run start rule (bondedRunSpans); absent = as before
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null) {
+export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null) {
   const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId };
   const m = liveIndices.length;
@@ -1340,7 +1375,8 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
       ? linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, nextId, sequence, forcedFStart,
         // Fred 2026-12-28 (Uneven lengths): `uneven` = { rustic, below: Map(side -> the previous row's joints), joints: Map (this
         // row's, filled) } -- the frame's straight runs (its arcs' voussoirs keep their plan), a stroke's bends too; null = as before
-        uneven ? unevenRun(idx) : null)
+        uneven ? unevenRun(idx) : null,
+        runRule, rowIndex) // Concentric wall: the run's start rule (bondedRunSpans); null = as before
       : (() => {
         const centerlineR = prim.r - prim.radialSign * ((d0 + d1) / 2);
         return voussoirPieces(
