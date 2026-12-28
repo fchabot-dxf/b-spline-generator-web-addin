@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameSolidSpec } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
-import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
+import { applyFrameToPanel, frameLoopsWorld, pointInPolygon, _forgetClipPlans, _clipPlanCount } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { buildHeightField, buildSolidMesh } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
 import {
   buildStlSolid, writeBinaryStl, parseBinaryStl, stlFileName, STL_UNITS,
@@ -245,6 +245,26 @@ describe('trimmed to the frame (as the 3D view trims it), bars left out', () => 
       expect(minX).toBeGreaterThanOrEqual(Math.min(...loopX) - 1e-5);
       expect(maxX).toBeLessThanOrEqual(Math.max(...loopX) + 1e-5);
     }
+  });
+});
+
+// review R3 (2026-12-28): the frame trim's remembered plan holds the whole panel's x, y and pieces; the STL download (its
+// own, finer grid) kept one for the session next to the view's. It reads the view's plan, never stores one.
+describe('the STL download keeps no trim plan of its own', () => {
+  it('after the view\'s trim and a download: only the view\'s plan is held; the download is the same as from scratch', () => {
+    const spec = frameSolidSpec(FRAME_DEFS, rec('template_1', {}), BOARD);
+    _forgetClipPlans();
+    const b = board(41, 53);
+    applyFrameToPanel(FakeTHREE, b.mesh, b.grid, spec);
+    expect(_clipPlanCount()).toBe(1);
+    const solidOf = () => buildStlSolid({ heights: heightsOf(b.grid), nx: 41, nz: 53, widthIn: W, heightIn: H, offsetPts: b.grid.botPos, frameSpec: spec });
+    const afterView = solidOf();
+    expect(_clipPlanCount()).toBe(1);
+    _forgetClipPlans();
+    const scratch = solidOf();
+    expect(_clipPlanCount()).toBe(0);
+    expect(Array.from(afterView.positions)).toEqual(Array.from(scratch.positions));
+    expect(Array.from(afterView.index)).toEqual(Array.from(scratch.index));
   });
 });
 

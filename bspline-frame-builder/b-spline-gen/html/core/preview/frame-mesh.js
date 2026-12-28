@@ -451,19 +451,22 @@ export const WALL_FLAT_RATIO = 1e-6;
 // hashed) takes it again, and its pieces' corners go through the very same baryHit / lerpAttr calls on today's z and
 // attributes, in the same order -- the same output, bit for bit. A moved vertex (the thickened underside follows the
 // surface normal) is decided again, as before.
-const CLIP_PLAN_SIZE = 2; // the 3D view's trim and the STL download's (core/stl-writer.js) of the same board
+// review R3: only the 3D view's trim is remembered (a plan holds the whole panel's x, y and pieces: an STL download's, at
+// its finer grid, was kept for the session); the download reads the view's plan, never stores its own
+const CLIP_PLAN_SIZE = 1;
 const _clipPlans = []; // [{ poly, cell, xy, index, out }], the newest last; out[t / 3]: 0 dropped | 1 kept | [{ piece, faces }]
 function _samePolyCell(e, poly, cell) {
   if (!Object.is(e.cell, cell) || e.poly.length !== poly.length * 2) return false;
   for (let k = 0; k < poly.length; k++) if (!Object.is(e.poly[2 * k], poly[k].x) || !Object.is(e.poly[2 * k + 1], poly[k].y)) return false;
   return true;
 }
-/** Tests: forget the remembered trim decisions. */
+/** Tests: forget the remembered trim decisions / how many are remembered. */
 export function _forgetClipPlans() { _clipPlans.length = 0; }
+export function _clipPlanCount() { return _clipPlans.length; }
 
 export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.1, opts = {}) {
   const plan = opts.walls ? null : _clipPlans.find((e) => _samePolyCell(e, poly, cell)) || null;
-  const outs = opts.walls ? null : new Array(index.length / 3).fill(0);
+  const outs = opts.walls || opts.remember === false ? null : new Array(index.length / 3).fill(0); // remember: false = read only
   const P = positions, n = poly.length;
   const inside = new Int8Array(P.length / 3).fill(-1);
   const inPoly = polygonPointTester(poly);
@@ -525,7 +528,7 @@ export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.
     if (plan && t + 2 < plan.index.length && plan.index[t] === ia && plan.index[t + 1] === ib && plan.index[t + 2] === ic
       && sameXY(ia) && sameXY(ib) && sameXY(ic)) { // decided before, on the same x, y: the same decision
       const o = plan.out[t / 3];
-      outs[t / 3] = o;
+      if (outs) outs[t / 3] = o;
       if (o === 1) kept.push(ia, ib, ic);
       else if (o) pushPieces(t, o);
       continue;
@@ -858,10 +861,10 @@ export function applyFrameToPanel(THREE, panelMesh, grid, spec, edgeSampler) {
  * own geometry ({ position, index, <attr>... }), `windowed` = the hole in world coordinates (or null).
  * `loops` = frameLoopsWorld(spec, grid) when the caller already has it.
  */
-export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frameLoopsWorld(spec, grid)) {
+export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frameLoopsWorld(spec, grid), opts = {}) {
   const { W, H } = grid;
   const { cell, panel } = loops;
-  const { kept, rim } = clipPanelToOutline(pos, full, panel, attrs, cell); // F22: the lip, else the outline
+  const { kept, rim } = clipPanelToOutline(pos, full, panel, attrs, cell, { remember: opts.remember }); // F22: the lip, else the outline
   const names = Object.keys(attrs);
   // The inset window is a literal hole -- no panel triangle may stay inside it. World mapping per this
   // file's own header comment: editor (x, y-down) -> world (x - W/2, H/2 - y), x unflipped, y flipped (and

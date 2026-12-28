@@ -151,6 +151,8 @@ const ART_KEY_REFUSES = /<text|<image|url\(/i; // a raster that can wait on a fo
 let _edgeMemo = { text: null, src: null }; // maskEdgeSource of the last trim outline (by its exact text + grid)
 /** Tests: forget every kept mask. */
 export function _forgetKeptMasks() { _keptMasks.clear(); _edgeMemo = { text: null, src: null }; }
+/** Tests: the kept masks' slots (`${'art'|'bricks'}:${layer id}`). */
+export function _keptMaskSlots() { return [..._keptMasks.keys()]; }
 
 export async function updateStampMasks(nx, nz) {
   const myGeneration = ++_refreshGeneration;
@@ -201,6 +203,10 @@ export async function updateStampMasks(nx, nz) {
   // was rasterized from content that no longer exists.
   clearEmptyLayerMasks(editorLayers, emptyIdxs);
   if (editorLayers) keepLayerFootprints(editorLayers.filter(Boolean).map((l) => l.id)); // a removed layer's copy goes
+  if (editorLayers) { // review R3: a removed layer's kept masks go too (a deleted layer, another project's layers)
+    const ids = new Set(editorLayers.filter(Boolean).map((l) => String(l.id)));
+    for (const slot of [..._keptMasks.keys()]) if (!ids.has(slot.slice(slot.indexOf(':') + 1))) _keptMasks.delete(slot);
+  }
 
   if (work.length === 0) { announceFootprints(); return myGeneration === _refreshGeneration; }
 

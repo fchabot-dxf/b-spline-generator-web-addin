@@ -34,7 +34,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-m
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
 
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
-import { updateStampMasks, _forgetKeptMasks } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
+import { updateStampMasks, _forgetKeptMasks, _keptMaskSlots } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -143,6 +143,22 @@ describe('updateStampMasks keeps a mask while its inputs are the same', () => {
     await updateStampMasks(NX, NZ);
     expect(art.calls).toBe(2);
     expect(ed._layers[0]._mask.failed).toBeUndefined(); // the retry's real mask
+  });
+
+  // review R3 (2026-12-28): a kept mask is a whole grid of floats; a deleted layer's slots, and the previous project's on a
+  // load, stayed for the session
+  it('a deleted layer, or a loaded project\'s other layers: their kept masks are dropped', async () => {
+    const ed = fakeEditor(); window.svgEditor = ed;
+    ed._layers.push({ id: '1', name: 'Layer 2', visible: true, depth: 0.2, profile: 'vbit' });
+    drawArt(ed, '0'); drawArt(ed, '1', 3);
+    await updateStampMasks(NX, NZ);
+    expect(_keptMaskSlots().sort()).toEqual(['art:0', 'art:1']);
+    ed._layers.splice(1, 1); // Layer 2 deleted
+    await updateStampMasks(NX, NZ);
+    expect(_keptMaskSlots()).toEqual(['art:0']);
+    ed._layers = [{ id: '7', name: 'Layer 1', visible: true, depth: 0.25, profile: 'vbit' }]; // another project loaded
+    await updateStampMasks(NX, NZ);
+    expect(_keptMaskSlots()).toEqual([]);
   });
 
   // review R1 (2026-12-28): the brick key was read BEFORE the loading card's paint wait, the raster read the drawing AFTER
