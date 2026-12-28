@@ -150,6 +150,9 @@ async function runFrameUi() {
       `preset ${st.preset}, corner ${st.ownCorner} (its own ${st.presetCorners[old]}), pick ${st.pick}, active ${st.activeChip.join(',')}`);
     if (await editorOpen()) await apply();
   }
+  // the quoin_corners board left its migrated Corners pick (Plain, L wrap) on the board: cleared, so the corner rows below read
+  // the bare bands (with it every band already lays a block corner and the block chip would lay the mitre's frame)
+  await js(`(async()=>{ const BP=await import('./main/brick-panel.js'); BP.setFrameQuoin(null); await new Promise((r)=>setTimeout(r,1500)); return 1; })()`);
   await runCornerEffect();
   await runFanCentre();
   await runCardSuits();
