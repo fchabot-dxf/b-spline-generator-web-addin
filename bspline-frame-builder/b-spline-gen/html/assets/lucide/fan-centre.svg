@@ -1,0 +1,20 @@
+<!-- custom icon: based on lucide rainbow, approved by Fred 2026-12-28, first used in b-spline -->
+<svg
+  class="lucide lucide-fan-centre"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 19a9 9 0 0 1 18 0" />
+  <path d="M7 19a5 5 0 0 1 10 0" />
+  <path d="M12 14v-4" />
+  <path d="m15.5 15.5 2.8-2.8" />
+  <path d="m8.5 15.5-2.8-2.8" />
+  <path d="M12 19h.01" />
+</svg>

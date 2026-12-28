@@ -55,6 +55,44 @@ export const UI_ICONS = Object.freeze({
   edit: L('pencil'), // PM_TOOLBAR Rename
   delete: L('trash'), // PM_TOOLBAR Delete
 
+  // ---- Bricks: an icon beside every setting row (owner 2026-12-28, option A; the row -> icon table: main/brick-tab-sections.js BRICK_ROW_ICONS) ----
+  // one name = one meaning: the same setting wears the same picture on every layer. Custom files are Lucide-look drawings in assets/lucide/.
+  'brick-finish': L('swatch-book'), // Finish: New / Weathered / Ruin
+  'brick-surface': L('brick-surface'), // Surface: clean / weathered (a face with pits)
+  'brick-wear': L('brick-wear'), // Wear: how ragged the top is
+  'brick-wear-depth': L('brick-wear-depth'), // Wear depth
+  'brick-height': L('brick-height'), // Height: a brick and an up arrow
+  'brick-missing': L('brick-missing'), // Missing bricks, and the frame's Crumble frame too (one meaning)
+  relief: L('relief'), // Raised | Carved: the Relief row on every feature card
+  'wall-sits': L('wall-sits'), // Wall sits: flat tiles / smooth / follow terrain
+  'over-features': L('layers'), // Over features below: Cover | Add (every feature card)
+  'brick-round': L('brick-round'), // Top rounding, Edge rounding
+  clumping: L('magnet'), // Clumping: the missing bricks pull together
+  'crumble-top-bias': L('arrow-up-to-line'), // Crumble top bias
+  seed: L('dices'), // Seed: the randomness
+  'seed-new': L('refresh-cw'), // the Seed row's new-seed button (Easy's Generate new seed wears the same picture)
+  'look-2d': L('contrast'), // 2D look: colour vs height grey
+  lift: L('move-vertical'), // EVERY Lift row (feature, wall, accent, frame, stroke)
+  'brick-type': L('brick-type'), // Brick type: the material
+  'brick-size': L('brick-size'), // Brick size
+  colours: L('palette'), // Colours (the editor layers' palette picture)
+  'joint-depth': L('joint-depth'), // Joint / grout depth
+  'joint-width': L('joint-width'), // Grout width
+  'grout-colour': L('paint-roller'), // Grout colour (paint-bucket stays Pixel Fill)
+  rotation: L('rotate-cw-square'), // Wall rotation (rotate-ccw stays Reset)
+  'stones-large': L('stones-large'), // Large stones
+  'uneven-lengths': L('bricks-uneven'), // Uneven lengths on the Wall, the Frame and the Strokes
+  bands: L('square-square'), // Bands, Edit bands
+  'brick-orientation': L('brick-orientation'), // a frame's Style, a stroke's Orientation (stretcher / soldier)
+  'quoin-corner': L('quoin-corner'), // Corner size
+  'bottom-edge': L('square-dashed-bottom'), // Bottom edge (portal)
+  'frame-offset': L('frame-offset'), // Offset from frame
+  'fan-centre': L('fan-centre'), // Fan centre
+  'window-surround': L('window-surround'), // Window surround
+  'ridge-angle': L('ridge-angle'), // Ridge angle (turned bricks; its row arrives with brick-turned-units)
+  'stroke-profile': L('stroke-profile'), // a stroke's Profile: striped | continuous
+  stripes: L('rows-3'), // a stroke's Stripes
+
   // ---- Fred's last picks (2026-12-20 / 21) ----
   blur_on: L('droplet'), // the BLUR action: Sculpt Smooth and the Pixel Blur tool (owner 2026-12-24, editor icon audit 2: one picture)
   texture: L('hatch'), // Sculpt: Noise (a custom icon file: based on lucide slash)

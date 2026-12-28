@@ -1622,3 +1622,9 @@ body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sh
 .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > .layer-card-section-kind { font-size: 11px; font-weight: 500; color: #6b7280; opacity: 1; }
 .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > :is(.layer-card-feature-name, .layer-card-detail-name) {
     flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #1f2328; overflow: visible; text-overflow: clip; }
+
+/* The Bricks' setting icons (owner 2026-12-28, option A; main/brick-tab-sections.js BRICK_ROW_ICONS): 16 px, on the label's own
+   line (a label is a flex column, so the icon and the text sit in one inline line) -- the negative margin keeps the row's height. */
+.brick-row-line { display: inline-flex; align-items: center; gap: 6px; }
+.brick-row-head { font-size: 11px; font-weight: 600; opacity: 0.75; margin: 0 0 4px; }
+.ui-icon.brick-row-icon { font-size: 16px; margin: -2px 0; opacity: 0.8; }
