@@ -370,8 +370,7 @@ export const FEATURE_TYPES = Object.freeze({
       if (!ed) return null;
       const bp = await lazy.brickPanel();
       if (!stackItems().some((i) => i.type === 'brick')) {
-        for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind);
-        await bp.layNewBrickBoard();
+        await bp.layNewBrickBoard(() => { for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind); }); // the layers behind the card
         return STACK_BRICKS_KEY;
       }
       const missing = BRICK_REGIONS.some(hasBrickRegion) ? BRICK_REGIONS.filter((r) => !hasBrickRegion(r)) : [];

@@ -1454,8 +1454,12 @@ function _scheduleLivePreview() {
  *    editor's bindings declare (their entry point), it simply commits the same way. Nothing is ever pending;
  *    the Generate button is "re-lay now".
  *  onDrag = a slider/field's raw 'input' tick; onRelease = a slider's 'change' or a discrete click. */
+// bricks-speed 2026-12-28 (phone CPU x4, the Bricks card's Height typed: 51-72 ms blind before the 'bricks' card -- the tick's
+// session save ran in the tap, as BRICK_COMMIT.surface's did before 2026-10-11): a drag tick restyles the strokes and
+// previews; the session is saved by the release (the staged lay's `save`) or the typing settle (settleAfterTyping), which
+// commits through that same release
 const AUTO_COMMIT = {
-  onDrag: () => { notifyChange(); _scheduleLivePreview(); },
+  onDrag: () => { _scheduleStrokeRestyle(); _scheduleLivePreview(); },
   // the release's session save runs inside the staged lay, after its card paints (_relayStaged `save`)
   onRelease: () => { _relayOnRelease(); },
 };
@@ -1485,7 +1489,10 @@ function _relayStaged(opts = {}) {
     } finally { flushStackStale(); closeHoldStage(); }
   });
 }
-function _relayOnRelease() { _relayStaged({ save: true }); }
+// bricks-speed 2026-12-28 (phone CPU x4: a Height release froze 51-72 ms before its card -- the drag's last live preview,
+// queued for the next frame, laid before the card's second frame): the staged lay lays the latest settings anyway
+// (generateBricks cancels it too), so the release drops it first
+function _relayOnRelease() { _cancelLivePreview(); _relayStaged({ save: true }); }
 const BRICK_COMMIT = {
   generate: AUTO_COMMIT,
   auto: AUTO_COMMIT,
@@ -1497,9 +1504,14 @@ const BRICK_COMMIT = {
   // before their card -- the release's session save, undo push and the change pipeline's serialize ran first): the
   // release runs behind its 'heightMask' stage, painted first, like 'generate' behind 'bricks'. A drag tick restyles the
   // strokes only: its session save (~50 ms at CPU x4, every tick, before any card) waits for the release, which saves.
+  // bricks-speed 2026-12-28 (phone CPU x4: a Wear release froze 88-117 ms before its card -- the requires sync and the
+  // stack's stale summary ran in the tap): `stagesRelease` -- the release's own stage runs them, after the card paints
   surface: {
+    stagesRelease: true,
     onDrag: () => { _scheduleStrokeRestyle(); },
-    onRelease: () => withLoadingStageShownFirst('heightMask', () => { notifyChange(); _remaskSurface(); }),
+    onRelease: () => withLoadingStageShownFirst('heightMask', () => {
+      try { notifyChange(); _remaskSurface(); flushControlRequires(); } finally { flushStackStale(); }
+    }),
   },
   // item 68 (advisor, item 38's precedent): a setting for the NEXT stroke (Brush profile / orientation / preset /
   // rustic, Raised level / mode) changes no canvas, but it is still an undo step of its own -- before, Undo right after
@@ -1744,12 +1756,18 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // the size a stroke follows is the BRUSH element's (per-pattern defaults: override ?? the brush preset's default)
   const strokesMoved = editor ? strokesFollowGlobals(editor, { ...P.brickSettings, brickLengthIn: elementSize(P.brickSettings, 'brush'), ...(strokeValues || {}) }, strokeKeys) : 0;
   const relayCommits = strokesMoved > 0 && _kindsToLay(editor, resolveFrameGeom(editor)).length > 0;
-  (BRICK_COMMIT[commit] || BRICK_COMMIT.generate)[phase]();
+  const entry = BRICK_COMMIT[commit] || BRICK_COMMIT.generate;
+  // a release that runs behind its own stage (stagesRelease): the requires sync and the stack's summary are marked BEFORE it
+  // starts, so its stage (which may run at once: no paint to wait for) finds them and runs them
+  const ownStage = phase === 'onRelease' && !!entry.stagesRelease;
+  if (ownStage) { _requiresPending = true; _stackStalePending = true; }
+  entry[phase]();
   if (strokesMoved && !relayCommits && commit !== 'settings') commitEdit(editor); // ('settings' just committed the editor once)
   // Seat D 2026-10-08 (phone profile, CPU x4): this sync's corner facts run a full contour-band pass (~55 ms cold);
   // inline, it held the staged lay's card back -- the first Generate froze 81-101 ms with no card. With a lay staged
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
+  if (ownStage) return;
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
@@ -2115,8 +2133,11 @@ const _requestedKinds = new Set();
  *  three regions' layers): the Wall laid at once with this pattern, the Frame there but off (no bands). A new board only --
  *  a loaded board keeps its own settings. */
 export const NEW_BRICK_BOARD = Object.freeze({ pattern: 'stretcher', frameBandPreset: 'none' });
-export function layNewBrickBoard() {
-  return withLoadingStageShownFirst('bricks', () => recordBoardStep('Add bricks', () => {
+// bricks-speed 2026-12-28 (phone CPU x4: '+ Brick' froze 213-280 ms before its card -- the three region layers' creation
+// rebuilt the layer stack three times in the tap): `prepare` (FEATURE_TYPES.brick.add's layer creation) runs inside the
+// stage, after the card paints, before the step is recorded -- the same order of writes as before
+export function layNewBrickBoard(prepare) {
+  return withLoadingStageShownFirst('bricks', () => { if (prepare) prepare(); return recordBoardStep('Add bricks', () => {
     P.brickSettings.frameBandPreset = NEW_BRICK_BOARD.frameBandPreset;
     for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
     P.brickSettings.pattern = NEW_BRICK_BOARD.pattern;
@@ -2127,7 +2148,7 @@ export function layNewBrickBoard() {
     syncAccentControls();
     requestLay('wall');
     commitBrickSetting('auto');
-  }));
+  }); });
 }
 export function requestLay(kind) { if (BRICK_KINDS.includes(kind)) _requestedKinds.add(kind); }
 /** Bricks UI review B4: '+ Brick' on a board that lost a region (its layer deleted in the editor; main/layer-stack.js
@@ -2201,7 +2222,7 @@ export function generateBricks({ amend = null } = {}) {
 }
 
 /** Turn 197 (88's matrix): a NUMBER BOX applies while typing, like a slider's release -- for a commit
- *  that applies at once ('surface' re-mask, 'auto' re-lay), each keystroke saves and the apply runs once
+ *  that applies at once ('surface' re-mask, 'auto' re-lay), the apply (and its session save) runs once
  *  typing pauses for NUMBER_BOX_SETTLE_MS (a re-mask per keystroke would be the expensive height pass).
  *  'generate' boxes already mark pending on every keystroke. */
 const NUMBER_BOX_SETTLE_MS = 400;

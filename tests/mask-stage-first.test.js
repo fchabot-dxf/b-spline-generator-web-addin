@@ -48,3 +48,44 @@ describe('a brick surface setting release: the heightMask stage first', () => {
     expect(pushes.length).toBeGreaterThan(0);
   });
 });
+
+// bricks-speed 2026-12-28 (phone CPU x4, the Bricks card's Wear: 88-117 ms blind before the 'heightMask' card -- the profile
+// named the requires sync and the layer stack's stale summary, run in the tap after the stage was only queued): both wait
+// for the stage's paint too (BRICK_COMMIT.surface stagesRelease)
+describe('a brick surface setting release: the stack summary waits for the stage', () => {
+  it('no layerStackStale before the paint; one after it', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    const stale = [];
+    const onStale = () => stale.push(currentLoadingStage()?.id ?? null);
+    document.addEventListener('layerStackStale', onStale);
+    let paint = null;
+    setPaintScheduler((cb) => { paint = cb; });
+    try {
+      commitBrickSetting('surface', 'onRelease');
+      expect(currentLoadingStage()?.id).toBe('heightMask');
+      expect(stale).toEqual([]); // the stack's rebuild waits for the paint
+      while (paint) { const p = paint; paint = null; p(); await Promise.resolve(); }
+      expect(stale).toEqual(['heightMask']); // ran inside the stage, its card still up
+    } finally { document.removeEventListener('layerStackStale', onStale); }
+  });
+});
+
+// bricks-speed 2026-12-28 (phone CPU x4, '+ Brick' on a fresh board: 213-280 ms blind before the 'bricks' card -- the three
+// region layers' creation rebuilt the layer stack in the tap): layNewBrickBoard runs the caller's layer creation behind it
+describe("'+ Brick': the region layers are made behind the 'bricks' card", () => {
+  it('prepare runs after the paint, inside the stage, before the lay', async () => {
+    const { layNewBrickBoard } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    const seen = [];
+    let paint = null;
+    setPaintScheduler((cb) => { paint = cb; });
+    const run = layNewBrickBoard(() => seen.push(currentLoadingStage()?.id ?? null));
+    expect(currentLoadingStage()?.id).toBe('bricks');
+    expect(seen).toEqual([]); // nothing made before the card paints
+    while (paint) { const p = paint; paint = null; p(); await Promise.resolve(); }
+    await run;
+    expect(seen).toEqual(['bricks']);
+  });
+});
