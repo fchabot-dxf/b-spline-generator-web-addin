@@ -32,8 +32,7 @@ export const rows = [
   { name: 'Card: Z offset 0.1 in', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0.1 in (saved board)', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
-  { name: 'Card: Soften edges 0.1 in', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0.1), expect: SURFACE },
-  { name: 'Card: Soften edges 0', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0), expect: SURFACE },
+  // (the card's Soften outline rows left with the row, owner 2026-12-28: it blurs the joints away)
   { name: 'Card: Ground under it 100 %', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   // (the card's Relief row is gone with the regroup: "Bricks are" Raised | Carved is the On-the-surface panel row -- the

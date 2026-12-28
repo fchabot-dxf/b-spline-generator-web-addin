@@ -1,7 +1,7 @@
 // Brick matrix group 'wall': the Wall tool's editor rows (+ its Generate re-lay row).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
-import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, NEEDS_SUPPRESSION, set } from './_shared.mjs';
+import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, SURFACE, click, NEEDS_SUPPRESSION, set } from './_shared.mjs';
 
 const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
 export const rows = [
@@ -35,10 +35,7 @@ export const rows = [
   // canvas and 3D must equal the named row's BEFORE-state (the same lay as before the turn)
   { name: 'Wall rotation 45', kind: 'editor', tool: 'wall', do: click('brickWallRotation_45'), expect: LAYOUT, introducedBy: '8d8d3f1' },
   { name: 'Wall rotation 0 (back)', kind: 'editor', tool: 'wall', do: click('brickWallRotation_0'), expect: { ...LAYOUT, backTo: 'Wall rotation 45' }, introducedBy: '8d8d3f1' },
-  // Level (audit v2 N6; item 27): an editor Level change re-lays at once like every editor setting (LEVEL
-  // profile: no pending dot, relief changes); the 2D canvas is not checked (a level is height only)
-  { name: 'Wall Level +1/8', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0.125), expect: LEVEL, introducedBy: '90a1483' },
-  { name: 'Wall Level 0', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0), expect: LEVEL, introducedBy: '90a1483' },
+  // (the Wall's Level / Lift rows left with the row, owner 2026-12-28: it did what Height does; group 'frame' keeps the Frame's)
   // F35 item 15 (seat 37): raised accents on the Wall -- 3D-only (never pending); the 2D shows an outline only
   // 0b04ee2: a pattern offers its OWN presets (Stretcher has no Course bands -- the row was skipped as "not in this build"
   // and the two rows after it saw no accent): Checkerboard is Stretcher's, the same legacy preset a saved board keeps

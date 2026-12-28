@@ -191,7 +191,7 @@ describe('the card rows in each type\'s open card', () => {
     // the Bricks regroup (Fred 2026-12-28): the Bricks' Raised / Carved and Over features below are its feature block's own
     // hosted rows ("Bricks are", "Over features below"); its card rows sit in that block's More (BRICK_TAB_SECTIONS general
     // more.cardRows, built in the brick sections: tests/bricks-regroup.test.js)
-    expect(Object.keys(FEATURE_TYPES.brick.rows).sort()).toEqual(['ground', 'soften', 'strength', 'zOffset']);
+    expect(Object.keys(FEATURE_TYPES.brick.rows).sort()).toEqual(['ground', 'strength', 'zOffset']); // (Soften outline retired 2026-12-28)
     const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, stl: GROUND };
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
       const own = OWN[type];
@@ -272,7 +272,7 @@ describe('the card rows in each type\'s open card', () => {
     expect(commitBrickSetting).toHaveBeenLastCalledWith('surface');
     await brickRow('zOffset', 0); expect(P.brickSettings).not.toHaveProperty('zOffset');
   });
-  it('Soften edges: STL softness; Draw its Edge fillet (inches); Height and Bricks their new softness', async () => {
+  it('Soften edges: STL softness; Draw its Edge fillet (inches); Height its new softness (the Bricks\' row retired 2026-12-28)', async () => {
     openLayerStackItem('layer:0');
     await setRow('soften', 'layer:0', 0.2); expect(editor._layers[0].edgeFilletRadius).toBe(0.2);
     expect(editor._layers[0].blur).toBe(0); // its Blur untouched
@@ -281,9 +281,7 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('height:h1');
     await setRow('soften', 'height:h1', 0.2);
     await vi.waitFor(() => expect(P.heightLayers[0].softness).toBe(0.2));
-    const brickRow = async (row, v) => { await FEATURE_TYPES.brick.rows[row].set(stackItems().find((i) => i.type === 'brick'), v); await tick(); };
-    await brickRow('soften', 0.2); expect(P.brickSettings.softness).toBe(0.2);
-    await brickRow('soften', 0); expect(P.brickSettings).not.toHaveProperty('softness');
+    expect(FEATURE_TYPES.brick.rows.soften).toBeUndefined(); // Soften outline retired (owner 2026-12-28): no Bricks row writes softness
   });
   it('Ground under it: Bricks every brick layer\'s suppression in ONE step; STL suppression (0 removes)', async () => {
     // Fred 2026-12-27: a Vector's and a Pixel's became Organic <-> Flat + Texture (tests/layer-surface-follow-ui.test.js)

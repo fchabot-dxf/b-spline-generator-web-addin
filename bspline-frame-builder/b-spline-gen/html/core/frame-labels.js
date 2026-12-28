@@ -17,10 +17,9 @@ export const FRAME_LABELS = Object.freeze({
  * reads the table. LABELS ONLY: every id, key and stored field is what it was (a saved board lays exactly as before).
  *   brickHeight      the Bricks' height (was "Max Height (in)")       brickTop / brickTopFollow   was "Brick top" / "Organic"
  *   brickOverall     the Bricks card's Strength (was "Strength")      brickLift   its Z offset (was "Z offset")
- *   brickSoftenOutline  the card's whole-outline blur (was "Soften edges")
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
- *   softenEdge       each brick's shoulder (was "Edge taper (in)")    crumble     General's amount (was "Remove bricks (fraction)")
- *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
+ *   crumble          General's amount (was "Remove bricks (fraction)")   (brickSoftenOutline / softenEdge retired 2026-12-28)
+ *   liftIn           the Brick frame's own offset (was "Level (in)"; the Wall's retired 2026-12-28)   accentLift   was "Accent level (in)"
  *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)") and its parallel courses (Fred 2026-12-27)
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
@@ -40,9 +39,7 @@ export const UI_LABELS = Object.freeze({
   brickWearIn: 'Wear depth (in)',
   brickOverall: 'Overall %',
   brickLift: 'Lift',
-  brickSoftenOutline: 'Soften outline',
   brickSmoothGround: 'Smooth ground',
-  softenEdge: 'Edge rounding (in)', // the regroup (owner 2026-12-28, the mock's Brick top): was 'Soften edge (in)'
   crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
   liftIn: 'Lift (in)',
   accentLift: 'Accent lift (in)',

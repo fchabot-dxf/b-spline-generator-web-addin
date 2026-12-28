@@ -66,7 +66,7 @@ describe('a feature row: its feature-wide block only', () => {
     expect(feat.classList.contains('section-themed')).toBe(false); // plain: no tint
     // the regroup (owner 2026-12-28): Relief and Over features below are panel rows of On the surface; the card's own rows sit in
     // More (Overall % retired: no row at 100 %)
-    expect(rowsIn(feat)).toEqual(['zOffset', 'soften', 'ground']);
+    expect(rowsIn(feat)).toEqual(['zOffset', 'ground']); // (Soften outline retired 2026-12-28)
     for (const r of rowsIn(feat)) expect(feat.querySelector(`[data-card-row-wrap="${r}"]`).closest('[data-card-group]').dataset.cardGroup, r).toBe('general_more');
     expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
     expect(feat.contains($('brickReliefHeight')) && feat.contains($('brickTopModeToggle')) && feat.contains($('brickBtnReliefCarved'))).toBe(true);
@@ -94,11 +94,11 @@ describe('a layer row: the same feature block on top, then the layer section in 
     expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false);
     expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
-    expect(rowsIn(feat)).toEqual(['zOffset', 'soften', 'ground']);
+    expect(rowsIn(feat)).toEqual(['zOffset', 'ground']); // (Soften outline retired 2026-12-28)
     expect(headText(lay)).toBe('Layer Wall this layer only'); // (+ its grey note, option A 2026-12-28)
     expect(lay.classList.contains('section-themed')).toBe(true);
     expect(lay.style.getPropertyValue('--section-stripe')).toContain(`hsl(${hueOfColor(BRICK_KIND_LAYERS.wall.tint)} `);
-    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_top', 'wall_bricks', 'wall_grout', 'wall_more']);
+    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_bricks', 'wall_grout', 'wall_more']); // (no Brick top: its one row, Edge rounding, retired 2026-12-28)
     expect(rowsIn(lay)).toEqual([]); // no card row of its own: its rows are its sections'
     expect(feat.querySelector('[data-brick-tab="wall"]')).toBeNull();
     expect(lay.querySelector('[data-brick-tab="general"]')).toBeNull();
@@ -151,13 +151,13 @@ describe('the Bricks vocabulary, read from ONE table (labels only)', () => {
     const label = (key, id) => $('layerStackCard').querySelector(`[data-card-row-wrap="${id}"] > label`).childNodes[0].textContent;
     // (Overall %, retired 2026-12-28, shows only on a saved board that kept another value: tests/bricks-regroup.test.js)
     expect(label('bricks', 'zOffset')).toBe(`${UI_LABELS.brickLift} (in)`);
-    expect(label('bricks', 'soften')).toBe(`${UI_LABELS.brickSoftenOutline} (in)`);
+    expect($('layerStackCard').querySelector('[data-card-row-wrap="soften"]')).toBeNull(); // Soften outline retired 2026-12-28
     expect(label('bricks', 'ground')).toBe(`${UI_LABELS.brickSmoothGround} (%)`);
     $(S.STACK_VIEWS.sidebar.rowId('layer:0')).click();
     await settle();
     expect(label('layer:0', 'zOffset')).toBe('Z offset (in)');
   });
-  it('the page\'s static labels carry data-ui-label and are written from the table (Height, Top, Soften edge, Lift, Crumble...)', () => {
+  it('the page\'s static labels carry data-ui-label and are written from the table (Height, Top, Lift, Crumble...)', () => {
     document.body.innerHTML = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
     const marked = [...document.querySelectorAll('[data-ui-label]')];
     for (const el of marked) expect(Object.keys(UI_LABELS)).toContain(el.dataset.uiLabel);
@@ -166,10 +166,9 @@ describe('the Bricks vocabulary, read from ONE table (labels only)', () => {
     applyFrameLabels(document);
     const textOf = (id) => $(id).closest('div').querySelector('label [data-ui-label]')?.textContent;
     expect(document.querySelector('#brickReliefHeightSlider').closest('.cad-slider-row').previousElementSibling.textContent).toBe(UI_LABELS.brickHeight);
-    expect(textOf('brickLevel_wall')).toBe(UI_LABELS.liftIn);
+    expect(textOf('brickLevel_frame')).toBe(UI_LABELS.liftIn); // (the Wall's Lift retired 2026-12-28)
     expect(textOf('brickAccentLevel')).toBe(UI_LABELS.accentLift);
     expect($('brickBtnTopOrganic').textContent).toBe(UI_LABELS.brickTopFollow);
-    expect($('brickEdgeTaperRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.softenEdge);
     expect($('brickSuppressionRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.crumble);
     expect($('brickRaisedLevelRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.strokeLift);
     expect(document.body.textContent).not.toMatch(/Max Height|Edge taper|Remove bricks|Accent level/);

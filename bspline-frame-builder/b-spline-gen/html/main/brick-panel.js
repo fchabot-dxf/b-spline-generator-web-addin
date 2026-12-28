@@ -28,7 +28,7 @@ import {
   accentIconSvg, syncAccentHighlight, wallBrickPolygons,
   BRICK_SET_IDS, FRAME_SET_IDS, setsOfferedFor, frameModeOfSet, elementSetId, isRockFrame, brickRecordNode, BRICK_LAID_ATTR, brickElementAt, showElementSelection, isRunningBond,
   syncRunAccentHighlight,
-  elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
+  elementGroutWidth, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
   FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
@@ -56,7 +56,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, FRAME_PICKER, framePickOf, framePickPreset, FRAME_CORNER_SIZE, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -1466,7 +1466,6 @@ function syncControlsFromState() {
   renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
   syncFrameBandPatternButtons();
   syncElementLook(); // the active element's size + joint, its default chip, its resets
-  syncEdgeTaperRow();
   syncGroutPaintRow(); // item 55
   syncFrameOffsetControl();
   syncReliefToggle();
@@ -1642,18 +1641,8 @@ function syncGroutWidthBox() {
   const box = document.getElementById('brickGroutWidth');
   if (box) box.value = String(+elementGroutWidth(P.brickSettings, _jointKind()).toFixed(4));
 }
-/** Fred 2026-10-11 (EDGE TAPER): the Edge taper row shows + edits the ACTIVE element's shoulder width, as the Grout box
- *  its joint (core/bricks/library.js EDGE_TAPER; untouched = the element's set's own). 3D only: a re-mask, no re-lay. */
-function syncEdgeTaperRow() {
-  setPair('brickEdgeTaperSlider', 'brickEdgeTaper', +elementEdgeRadius(P.brickSettings, _jointKind()).toFixed(4));
-}
-export function setElementEdge(kind, edgeIn, phase = 'onRelease') {
-  const v = Number(edgeIn);
-  if (!Number.isFinite(v) || v < 0) return;
-  P.brickSettings.edgeByElement = { ...(P.brickSettings.edgeByElement || {}), [JOINT_ELEMENT[kind] || kind]: v };
-  syncEdgeTaperRow();
-  commitBrickSetting('surface', phase);
-}
+// (The Edge taper / Edge rounding row retired, owner 2026-12-28: invisible on screen. brickSettings.edgeByElement is still
+// read by the lay and the mask, so a saved board keeps its shoulders; nothing in the UI writes it any more.)
 export function setElementGrout(kind, widthIn, phase = 'onRelease') {
   const v = Number(widthIn);
   if (!Number.isFinite(v) || v < 0) return;
@@ -1794,7 +1783,6 @@ function _resetJointsOnSetChange() {
   }
   _jointSets = now;
   syncElementLook();
-  syncEdgeTaperRow(); // an untouched taper follows the new set's own
 }
 
 /** The one entry point every brick-setting control calls after writing P.brickSettings. */
@@ -3741,7 +3729,6 @@ function selectTool(id, { keepSelection = false } = {}) {
   if (!keepSelection && _allStrokesHold) { _releaseAllStrokes(); syncControlsFromState(); syncRaisedSection(); } // a tool / region switch drops the one-stroke edit
   _rebaseStrokes();
   syncElementLook(); // the Size & joint section follows the active element (its size, joint, default mark, resets)
-  syncEdgeTaperRow(); // the Edge taper row, the active element's shoulder
   syncGroutPaintRow();
   syncSetPicker(); // item 61: the Set row shows the active element's own sets (the Frame: every band-capable one)
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
@@ -4228,9 +4215,8 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
-  brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
-  // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
-  brickEdgeTaperRow: 'edgeByElement.*',
+  brickLevelRow_frame: 'elementLevelIn.frame', // (the Wall's Lift row retired 2026-12-28)
+  // the shared rows (the active element's): Size & joint, the grout's colour (the element's own, else the board's)
   brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
   brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
   brickGroutEdge: 'groutPaintByElement.*.paintInsetIn|groutPaint.paintInsetIn',
@@ -4348,17 +4334,6 @@ export function initBrickPanel() {
   // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
   bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
   bindSlider('brickWearInSlider', 'brickWearIn', 'wearIn', parseFloat, 'surface');
-  // Fred 2026-10-11 (EDGE TAPER): the active element's shoulder width, its range from the declaration
-  for (const id of ['brickEdgeTaperSlider', 'brickEdgeTaper']) {
-    const el = document.getElementById(id);
-    if (el) Object.assign(el, { min: String(EDGE_TAPER.minIn), max: String(EDGE_TAPER.maxIn), step: String(EDGE_TAPER.stepIn) });
-  }
-  const edgeSettle = settleAfterTyping('surface');
-  document.getElementById('brickEdgeTaperSlider')?.addEventListener('input', (e) => setElementEdge(_jointKind(), e.target.value, 'onDrag'));
-  document.getElementById('brickEdgeTaperSlider')?.addEventListener('change', (e) => setElementEdge(_jointKind(), e.target.value, 'onRelease'));
-  document.getElementById('brickEdgeTaper')?.addEventListener('input', (e) => { setElementEdge(_jointKind(), e.target.value, 'onDrag'); edgeSettle(); });
-  document.getElementById('brickEdgeTaper')?.addEventListener('change', (e) => setElementEdge(_jointKind(), e.target.value, 'onRelease'));
-  syncEdgeTaperRow();
   for (const kind of BRICK_KINDS) {
     document.getElementById(`brickLevel_${kind}`)?.addEventListener('change', (e) => setElementLevel(kind, e.target.value));
   }

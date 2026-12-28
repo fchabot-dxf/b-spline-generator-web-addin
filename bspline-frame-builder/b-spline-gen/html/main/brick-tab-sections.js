@@ -40,9 +40,9 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  */
 const HEIGHT_ROW = 'brickReliefHeightRow'; // the ONE Height (brickSettings.reliefIn, board-wide): the feature block's Bricks
 const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size + the resolution notice under it (RESOLUTION_HINTS 'bricks', detection only)
-// 1 Brick top: board-wide Finish / Surface / Wear; a layer's Edge rounding (its shoulder, edgeByElement), Full
+// 1 Brick top: board-wide Finish / Surface / Wear. (A layer's Edge rounding retired, owner 2026-12-28 -- invisible on screen --
+// and with it a layer's Brick top section: nothing left in it. A saved board keeps its edgeByElement and lays with it.)
 const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceStyleRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow']));
-const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
   FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
@@ -50,9 +50,9 @@ const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 
 const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickReliefRow', 'brickTopModeRow', 'brickCoverRow'], FULL(['brickReliefRow']));
 // 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several); `cardRows` = the
 // feature card's own rows shown here (main/layer-stack.js renders them in the card's More group; the editor has none):
-// Overall % (retired: shown only on a saved board that kept another value), Soften outline, Lift and Smooth ground (a saved
-// 'legacy' board's)
-export const MORE_CARD_ROWS = Object.freeze(['strength', 'soften', 'zOffset', 'ground']);
+// Overall % (retired: shown only on a saved board that kept another value), Lift and Smooth ground (a saved 'legacy' board's).
+// Soften outline retired (owner 2026-12-28: it blurs the joints away; a saved board keeps its softness and carves with it).
+export const MORE_CARD_ROWS = Object.freeze(['strength', 'zOffset', 'ground']);
 const MORE = (rows, extra = {}) => sec('more', 'More', 'brick-more', rows, { ...FULL(), folded: true, ...extra });
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
@@ -68,15 +68,13 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   ]) }),
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
-    LAYER_TOP(),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow',
       'brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
-    MORE(['brickRusticRow_wall', 'brickLevelRow_wall']),
+    MORE(['brickRusticRow_wall']), // (the Wall's Lift retired 2026-12-28: it did what Height does; the Brick frame keeps its own)
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
-    LAYER_TOP(),
     // brick frame redo (Fred 2026-12-26): the preset, its options, the Quoin's Corner size, Bottom edge (portal) show in Easy
     sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameCornerSizeRow', 'brickFrameBottomEdgeRow',
       'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
@@ -87,7 +85,6 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar
   brush: Object.freeze({ host: 'brickBrushSection', after: 'brickElementLabel_brush', sections: Object.freeze([
-    LAYER_TOP(),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickBrushAccentRow', ...SIZE, 'brickColourRow'],
       FULL(['brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(), // (no More: its one row, Recessed / Flush, retired -- owner 2026-12-28, Joint depth 0 = flush)
