@@ -598,6 +598,9 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // 2026-10-11 (Fred, the mock's board 1; then "the large blocks should touch the edge of the frame directly"): no band of
   // its own -- the arch (withArch) is the frame, its hood and rings the outermost rows, its stones from the frame's edge
   arch_keystone: withBestSize(1, withArch('rowlock_keystone', [])),
+  // Fred 2026-12-28 ("C Arch head"): the same arch over the head only, one plain course down the jambs and along the sill,
+  // the rings ending on stone springers that stand on the jambs (arch-surround.js ARCH_SPECS arch_head); best at 1 in
+  arch_head: withBestSize(1, withArch('arch_head', [])),
   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
@@ -768,6 +771,11 @@ export const FRAME_PICKER = Object.freeze([
   Object.freeze({ id: 'arch', label: 'Arch', start: Object.freeze({ look: 'keystone' }),
     axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['keystone']), labels: Object.freeze(['Keystone']) })]),
     options: Object.freeze([Object.freeze({ look: 'keystone', preset: 'arch_keystone' })]) }),
+  // Fred 2026-12-28 ("C Arch head"): the arch over the head only, one plain course down the sides; lays where the frame has
+  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow)
+  Object.freeze({ id: 'arch_head', label: 'Arch head', start: Object.freeze({ look: 'head' }),
+    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['head']), labels: Object.freeze(['Head']) })]),
+    options: Object.freeze([Object.freeze({ look: 'head', preset: 'arch_head' })]) }),
 ]);
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {

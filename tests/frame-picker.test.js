@@ -27,7 +27,7 @@ const BEFORE = [...new Set(Object.keys(JSON.parse(readFileSync('tests/fixtures/f
   .filter((k) => k.startsWith('T2 4x6 ')).map((k) => k.split(' ')[2]))];
 
 describe('the picker table', () => {
-  it('is exactly None + 5 presets with their options', () => {
+  it('is exactly None + 6 presets with their options', () => {
     expect(FRAME_PICKER.map((e) => [e.id, e.label, e.axes.map((a) => `${a.label}: ${a.labels.join('/')}`).join(' x ')])).toEqual([
       ['none', 'None', ''],
       ['plain', 'Plain', 'Bands: 1/2/3 x Style: Stretcher/Soldier/Header'],
@@ -35,6 +35,7 @@ describe('the picker table', () => {
       ['quoin', 'Quoin', 'Bands: 1/2/3'],
       ['raised', 'Raised', 'Look: Dentil/Zigzag/Diaper'],
       ['arch', 'Arch', 'Look: Keystone'],
+      ['arch_head', 'Arch head', 'Look: Head'], // Fred 2026-12-28 ("C Arch head")
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
       none: ['none'],
@@ -43,6 +44,7 @@ describe('the picker table', () => {
       quoin: ['plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin'],
       raised: ['crenellated_battlement', 'zigzag_band', 'diaper_lattice'],
       arch: ['arch_keystone'],
+      arch_head: ['arch_head'],
     });
   });
   it('every option lays a declared preset: Plain bands are explicit, mitred courses; Quoin is them with corner stones', () => {
@@ -111,9 +113,9 @@ afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals()
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 6 entries, the board’s own active, its options as segmented rows', () => {
+  it('lists the 7 entries, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
-    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch']);
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch', 'arch_head']);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
     expect($('brickFramePresetTriggerName').textContent).toBe('Plain');
     expect([...document.querySelectorAll('#brickFrameOptionsList .relief-toggle')].map((g) => g.id)).toEqual(['brickFrameOptionGroup_bands', 'brickFrameOptionGroup_style']);
@@ -128,14 +130,14 @@ describe('the Frame card', () => {
   });
   it('an older preset shows as "Older preset: <name>" while the board uses it, and is gone once another is picked', () => {
     setup('single_soldier');
-    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch', 'single_soldier']);
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch', 'arch_head', 'single_soldier']);
     expect($('brickFramePreset_single_soldier').classList.contains('active')).toBe(true);
     expect($('brickFramePresetTriggerName').textContent).toBe('Older preset: Soldier');
     expect($('brickFrameOptionsRow').style.display).toBe('none');
     expect(P.brickSettings.frameBandPreset).toBe('single_soldier'); // showing it never rewrites the board
     $('brickFramePreset_raised').click();
     expect(P.brickSettings.frameBandPreset).toBe('crenellated_battlement');
-    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch']);
+    expect(chips()).toEqual(['none', 'plain', 'mixed', 'quoin', 'raised', 'arch', 'arch_head']);
   });
   it('a new preset pick drops the bands’ own style and courses (no "monk" carried to the next preset)', () => {
     expect(FRAME_PRESET_DROPS.frameBandPatterns()).toEqual([]);

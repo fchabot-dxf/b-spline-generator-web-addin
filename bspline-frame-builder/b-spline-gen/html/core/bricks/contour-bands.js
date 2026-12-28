@@ -95,7 +95,7 @@ export function bottomEdgeOf(primitives) {
  *  in contour order from the one after it to the one before it; its two ends cut flush on the edge's line (ribbonPieces'
  *  open-end cut, the Brush's own crossings cut). `idx` maps a chain position back to the contour's index, `pos` the other
  *  way. null (the ring stays closed) when there is no bottom edge or it is not one run of the contour. */
-function openChainOf(primitives, edge) {
+function openChainOf(primitives, edge, cuts = null) {
   const n = primitives.length, open = new Set(edge);
   if (!open.size || open.size >= n) return null;
   const first = edge.find((k) => !open.has((k - 1 + n) % n)), last = edge.find((k) => !open.has((k + 1) % n));
@@ -105,7 +105,7 @@ function openChainOf(primitives, edge) {
   // each cut's point is the chain's own end on the edge (an arc side takes the root nearest it: cutJoint)
   const cutOf = (prim, point) => { const l = Math.hypot(prim.p1.x - prim.p0.x, prim.p1.y - prim.p0.y) || 1; return { point, dirX: (prim.p1.x - prim.p0.x) / l, dirY: (prim.p1.y - prim.p0.y) / l }; };
   return { edge: open, idx, pos: new Map(idx.map((k, i) => [k, i])), prims: idx.map((k) => primitives[k]),
-    cutEnds: { start: cutOf(primitives[last], primitives[last].p1), end: cutOf(primitives[first], primitives[first].p0) } };
+    cutEnds: cuts || { start: cutOf(primitives[last], primitives[last].p1), end: cutOf(primitives[first], primitives[first].p0) } };
 }
 /** The wall's region with the bottom edge open: the contour with that edge's lines moved OUT by the wall's depth, so the
  *  region at that depth (wallRegionAtDepth, the one region a lay derives) meets the board's own edge where the bottom
@@ -1094,7 +1094,11 @@ export function bricksContourBands(primitives, bands, opts) {
   // Fred 2026-12-27 (portal look): opts.openBottom -- a closed frame's rows run as the open chain round every side but the
   // bottom edge (openChainOf); everything else (the fit rule, the board clip, the wall's region) reads the closed contour.
   // Absent / false = the closed ring, byte-identical.
-  const open = closed && opts.openBottom ? openChainOf(enriched, bottomEdgeOf(primitives)) : null;
+  // 2026-12-28 (Fred's "Arch head", arch-surround.js): opts.openRun = { gap, cutEnds } -- the same open chain round every
+  // primitive but the contour indices `gap` (one run), its two ends cut on the DECLARED lines cutEnds.start / .end ({ point,
+  // dirX, dirY }: the rows end flush on them). Rows only: the wall's region stays the closed contour's. Absent = as before.
+  const open = closed && opts.openBottom ? openChainOf(enriched, bottomEdgeOf(primitives))
+    : closed && opts.openRun ? openChainOf(enriched, opts.openRun.gap, opts.openRun.cutEnds) : null;
   const rowPrims = open ? open.prims : enriched, rowClosed = open ? false : closed;
   const toContour = (k) => (open && k >= 0 ? open.idx[k] : k); // a row's source index -> the contour's (fans / quoins kept)
   const toChain = (corners) => (open && corners ? new Set([...corners].filter((k) => open.pos.has(k)).map((k) => open.pos.get(k))) : corners); // blockOff corners -> the chain's
@@ -1282,7 +1286,7 @@ export function bricksContourBands(primitives, bands, opts) {
   // the wall keeps half its own joint from the band (grout is one global width, so band + wall = one joint)
   const wallDepth = Math.max(bands.length ? depthSoFar + halfJoint : depthSoFar, narrowWallDepth);
   // the wall's region, never off the board (primitive-ribbon.js wallRegionAtDepth)
-  const innerPath = closed ? wallRegionAtDepth(open ? openWallPrimitives(enriched, open, wallDepth) : enriched, wallDepth) : []; // portal: down to the edge
+  const innerPath = closed ? wallRegionAtDepth(open && opts.openBottom ? openWallPrimitives(enriched, open, wallDepth) : enriched, wallDepth) : []; // portal: down to the edge
   // A curved block (primitive-ribbon.js buildCurveBlockJoint) needs it on ONE quoin ribbon too: it spans the whole row and
   // its faces meet the runs at the corner's own angle (MEASURED: T10 7x9 1.25 in, a short side's last piece 0.003 sq in under
   // it; T16 9x12 0.75 in, band 2's mitred corner under band 1's block). It cuts only a piece truly over a quoin -- a square

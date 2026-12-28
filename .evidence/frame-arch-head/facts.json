@@ -1,0 +1,37 @@
+{
+  "facts": {
+    "4x6_arch_head-head": {
+      "preset": "arch_head",
+      "size": {
+        "wall": null,
+        "frame": 1,
+        "brush": null
+      },
+      "frameBricks": 78,
+      "parts": {
+        "wall": 36,
+        "grout": 3,
+        "frame": 78
+      },
+      "note": "",
+      "unfit": []
+    },
+    "9x12_arch_head-head": {
+      "preset": "arch_head",
+      "size": {
+        "wall": null,
+        "frame": 1,
+        "brush": null
+      },
+      "frameBricks": 270,
+      "parts": {
+        "wall": 169,
+        "grout": 3,
+        "frame": 270
+      },
+      "note": "",
+      "unfit": []
+    }
+  },
+  "errors": []
+}
