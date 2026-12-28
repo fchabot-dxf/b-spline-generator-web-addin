@@ -369,10 +369,10 @@ function buildHeights(nx, nz) {
     // suppression and a late Flat brick read what they would in one call.
     const late = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
     const early = late.length ? passes.filter((p) => !late.includes(p)) : passes;
-    // the surface each STL stamps on (terrain + every pass before it: bricks, art, earlier Meshes): its Fit to carve depth measures THAT, not the
-    // bare terrain (a copy per STL pass, only the STL's own pass is looked at)
+    // the surface each STL stamps on (terrain + every pass before it: bricks, art, earlier Meshes; a Cover Mesh: the terrain where it
+    // covers): its Fit to carve depth measures THAT, not the bare terrain (a copy per STL pass, only the STL's own pass is looked at)
     const stlUnder = {};
-    const onBefore = (layer, surface) => { if (layer.kind === STAMP_PASS_KIND.stl && typeof layer.id === 'string') stlUnder[layer.id.slice(4)] = Float32Array.from(surface); };
+    const onBefore = (layer, surfaceOf) => { if (layer.kind === STAMP_PASS_KIND.stl && typeof layer.id === 'string') stlUnder[layer.id.slice(4)] = surfaceOf(); };
     const defaults = {
         stampDepth:            P.stampDepth,
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
