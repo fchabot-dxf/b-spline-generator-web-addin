@@ -29,6 +29,8 @@ export const rows = [
   // T86 item 25 + 37's a30a605: Coursed rubble picks Set 5 (Grey stone) the way Fieldstone picks Set 3 (after the
   // fieldstone rows: rows run in sequence, and Large stones needs the Fieldstone wall)
   { name: 'Wall pattern: Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickPattern_coursed_rubble'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'a30a605' },
+  // Concentric (Fred approved the mock, centre B): rings round the frame contour + a running-bond panel
+  { name: 'Wall pattern: Concentric', kind: 'editor', tool: 'wall', do: click('brickPattern_concentric'), expect: LAYOUT, introducedBy: '8a3a95e' },
   { name: 'Wall pattern: None', kind: 'editor', tool: 'wall', do: click('brickPattern_none'), expect: LAYOUT },
   { name: 'Wall pattern: Stretcher', kind: 'editor', tool: 'wall', do: click('brickPattern_stretcher'), expect: LAYOUT },
   // T86 item 29 + F35 item 13 (37, fb-app 8d8d3f1): the wall rotation chips; 45 then back to 0 -- `backTo`: this row's
