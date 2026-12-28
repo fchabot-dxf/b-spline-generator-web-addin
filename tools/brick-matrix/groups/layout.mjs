@@ -78,6 +78,10 @@ export const PANEL_FIT = {
     // sideways by its declaration (main/editor-tool-bar.js), so no 390 row here
     { name: 'Brick stroke bar', open: ['row:brick', 'brickTool_brush'], ids: ['brickSubTools_brush', 'brickBrushProfileRow', 'brickBrushPresetChip', 'brickBrushStripesChip', 'brickRaisedLevel'],
       noClip: ['brickBrushPresetChip'], at: ['desktop 1366x900', 'narrow 900x900', 'desktop 1400x900', 'iPad portrait 820x1180 (touch)'] },
+    // bricks audit 2: the main card's Wall sits choices each on one line (measured on 92f503ab at 1400: "Follow terrain" on two).
+    // Last: 'sidebar:' applies the editor
+    { name: 'Wall sits choices', open: ['sidebar:wall'], ids: ['brickBtnTopFlat', 'brickBtnTopSmooth', 'brickBtnTopOrganic'], oneLine: true,
+      at: ['desktop 1366x900', 'desktop 1400x900'] },
   ],
 };
 
