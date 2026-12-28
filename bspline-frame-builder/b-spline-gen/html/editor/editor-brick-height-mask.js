@@ -49,12 +49,17 @@ export function brickFaceHeight(brick, set) {
   return Math.max(0, Math.min(set.reliefMaxIn ?? 0.25, face));
 }
 
-/** The 'stand' height model (core/bricks/library.js HEIGHT_MODELS): a set whose top shape is `roundIn` (the shoulder, crown
- *  and chips over it) and whose photo detail is `wearIn` -- inches of their own, never the Height: brickTopHeight's
- *  reliefIn x (1 - surfaceShare) is the rounding, reliefIn x surfaceShare the wear. */
+/** The 'stand' height model (core/bricks/library.js HEIGHT_MODELS): the set re-declared so brickTopHeight carves, on top of
+ *  the Height, inches of its own that never scale with the Height: the shoulder rounds over `roundIn` (reliefIn x
+ *  (1 - surfaceShare)); the set's own SHAPE stays -- its crown dome at the set's own inches (reliefIn x crown: rocks domed,
+ *  bricks slightly); the photo detail (the grain, each brick its own sample) is `wearIn` alone -- Wear 0, no grain (owner
+ *  2026-12-27: "Forme du jeu seulement"). */
 export function standSet(set, roundIn, wearIn) {
   const T = Math.max(0, Number(roundIn) || 0), Wr = Math.max(0, Number(wearIn) || 0);
-  return { ...set, reliefIn: T + Wr, heightProfile: { ...(set.heightProfile || {}), surfaceShare: T + Wr > 0 ? Wr / (T + Wr) : 0 } };
+  const hp = set.heightProfile || {};
+  const domeIn = (set.reliefIn ?? 0.125) * (hp.crown ?? 0);
+  const R = T + Wr > 1e-9 ? T + Wr : 1e-9; // (nothing to round or wear: the dome alone, reliefIn x crown = domeIn)
+  return { ...set, reliefIn: R, heightProfile: { ...hp, surfaceShare: Wr / R, crown: domeIn / R } };
 }
 
 function parsePoints(pointsAttr) {
@@ -141,7 +146,8 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
  *  stays untouched, so the board outside the brickwork never sinks or rises. */
 /** The 'stand' height model (opts.heightModel 'stand', core/bricks/library.js HEIGHT_MODELS; owner 2026-12-27): body[k] x
  *  the pass's depth (+/- the Height) = the Height + the point's own inches below or above the brick tops -- a brick point its
- *  top rounding (opts.topRoundIn) + wear (opts.wearIn) + its lifts, measured down from its top; a recessed joint the joint's
+ *  top rounding (opts.topRoundIn) measured down from its top, + its set's own crown + its wear (opts.wearIn: the photo
+ *  detail, standSet) + its lifts; a recessed joint the joint's
  *  depth below the tops; a flush joint the lowest touching top's lift. Every point inside a brick counts (its edge stands
  *  too). `stand: true` on the mask makes the compositor SET it over the surface. opts.smoothIn (both models, library.js
  *  WALL_SITS): the surface under the bricks is the terrain smoothed by that sigma -- `smoothCells` on the mask (grid cells). */

@@ -55,6 +55,8 @@ export const WALL_NO_FRAME = {
 export const CARVE_UNDER_FLAT = {
   stroke: { a: { x: 1.6, y: 2.2 }, b: { x: 5.4, y: 6.8 }, widthIn: 0.35 }, farMarginIn: 0.15,
   wallTool: 'region:wall', generate: 'brickGenerate', minNearChangedShare: 0.9,
+  // owner 2026-12-27: a new board's wall sits Smooth (core/bricks/library.js WALL_SITS) -- the row sets Flat tiles itself
+  topMode: 'flat',
   introducedBy: 'F35 item 44',
 };
 
@@ -117,6 +119,7 @@ async function runCarveUnderFlat() {
   const C = CARVE_UNDER_FLAT, name = 'Carving art under Flat bricks: crossed bricks keep their tops, the stroke cuts';
   await reloadWithStorage({});
   await openEditorTab('row:brick'); await click(C.wallTool, 900); await click(C.generate, 2500);
+  await js(`import('./main/brick-panel.js').then((m)=>{ m.setBrickTopMode(${JSON.stringify(C.topMode)}); return 1; })`);
   await apply(); await heightsSettled(null);
   await js(`import('./core/state.js').then((m)=>{ window.__carveH0=Float32Array.from(m.lastResult.heights); return 1; })`);
   await openEditorTab('row:draw');

@@ -1311,9 +1311,12 @@ const stampNow = (spec) => {
 let _cardFolded = false; // the card's (a feature's: its feature block's) body folded by a tap on its head (UI state, the session)
 let _layerFolded = false; // a feature card's LAYER section folded by a tap on its head (UI state, the session)
 let _cardSig = null;     // what the card on screen shows (unchanged: its values sync in place, nothing moves)
-/** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. */
+/** The rows a card's type declares `hidden` that hide now (a Bricks card on a 'stand' board: Lift, Smooth ground). */
+const hiddenRowsOf = (item) => { const R = FEATURE_TYPES[item.type].rows || {}; return Object.keys(R).filter((id) => R[id].hidden && R[id].hidden(item)); };
+/** The card's signature: a change rebuilds it (its rows, its hosted blocks); the same = its values re-read in place. Its rows
+ *  hidden now are in it, so a board change (a saved board loaded after a new one) shows / hides them in the open card. */
 const cardSigOf = (spec) => JSON.stringify(spec ? [spec.key, spec.sub, spec.type, spec.name, spec.parent, stampNow(spec), spec.item && !spec.item.fixed ? cardCarves(spec.item) : null,
-  _cardFolded, _layerFolded, editorUp(), spec.region || null, spec.tint || null, [..._groupFolded].sort()] : null);
+  _cardFolded, _layerFolded, editorUp(), spec.region || null, spec.tint || null, [..._groupFolded].sort(), spec.item && !spec.item.fixed ? hiddenRowsOf(spec.item) : null] : null);
 /** The card's "Edit in 2D" door (the editor opened on that row: openStackRowInEditor). */
 function cardDoor(spec) {
   const b = el('button', { type: 'button', class: 'layer-card-door layer-card-edit2d', id: cardDoorId(spec.key), 'data-stack-door': spec.key, ...(spec.sub != null ? { 'data-stack-door-sub': spec.sub } : {}),

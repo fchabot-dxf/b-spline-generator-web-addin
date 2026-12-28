@@ -832,8 +832,8 @@ export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 
 /** Bricks' HEIGHT MODEL (owner 2026-12-27: "height should move grout too, and grout depth is grout depth"; "That doesn't make
  *  sense to link height and wear, what if there no wear"). 'stand' (a NEW board, core/state.js DEFAULT): the Height
  *  (reliefIn) = how far the bricks AND their grout stand above the surface; the joints sit Grout depth below the brick tops
- *  (Flush: at them); each top rounds over brickSettings.topRoundIn and wears by brickSettings.wearIn, inches of their own,
- *  never scaled by the Height (editor/editor-brick-height-mask.js); each brick pass is SET over the surface, never added onto
+ *  (Flush: at them); each top rounds over brickSettings.topRoundIn, keeps its set's own crown and wears (photo detail) by
+ *  brickSettings.wearIn, inches of their own, never scaled by the Height (editor/editor-brick-height-mask.js standSet); each brick pass is SET over the surface, never added onto
  *  the bricks before it (core/engine/apply-stamp-layers.js), so it replaces the bricks' Lift. 'legacy' (a saved board:
  *  main/app-init.js MIGRATIONS 'brick-height-legacy'): the whole top shape scales with the Height over the terrain, joints
  *  recess below the terrain -- today's maths exactly. */
