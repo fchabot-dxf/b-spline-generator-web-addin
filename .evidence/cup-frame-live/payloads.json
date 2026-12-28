@@ -1,0 +1,837 @@
+{
+ "goblet": {
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "frame_thickness": 0.75
+   },
+   "seeds": {},
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [
+    "stemFlareR",
+    "stemFlareL"
+   ],
+   "seedGeometry": {
+    "rim": {
+     "points": [
+      [
+       -4.0375000000000005,
+       5.249750000000002
+      ],
+      [
+       -2.6645352591003757e-15,
+       5.7500000000000036
+      ],
+      [
+       4.037499999999998,
+       5.249750000000002
+      ]
+     ]
+    },
+    "bowl_R": {
+     "points": [
+      [
+       4.0375,
+       5.249750000000004
+      ],
+      [
+       3.6381783623738873,
+       2.1198398982001767
+      ],
+      [
+       1.7425000000000015,
+       -0.4024999999999981
+      ]
+     ]
+    },
+    "stem_R": {
+     "points": [
+      [
+       1.7424999999999997,
+       -0.40249999999999986
+      ],
+      [
+       1.7424999999999997,
+       -2.599
+      ]
+     ]
+    },
+    "flare_R": {
+     "points": [
+      [
+       1.7424999999999997,
+       -2.599
+      ],
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "base": {
+     "points": [
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ],
+      [
+       8.881784197001252e-16,
+       -5.75
+      ],
+      [
+       -3.1704999999999997,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "flare_L": {
+     "points": [
+      [
+       -3.1705,
+       -5.111750000000001
+      ],
+      [
+       -1.7424999999999997,
+       -2.599
+      ]
+     ]
+    },
+    "stem_L": {
+     "points": [
+      [
+       -1.7424999999999997,
+       -2.599
+      ],
+      [
+       -1.7424999999999997,
+       -0.40249999999999986
+      ]
+     ]
+    },
+    "bowl_L": {
+     "points": [
+      [
+       -1.7424999999999997,
+       -0.40249999999999986
+      ],
+      [
+       -3.6381783623738855,
+       2.1198398982001736
+      ],
+      [
+       -4.0375,
+       5.249750000000002
+      ]
+     ]
+    }
+   }
+  },
+  "pieces": [
+   {
+    "names": [
+     "rim"
+    ],
+    "widthIn": 1.1066049119864676,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_R"
+    ],
+    "widthIn": 1.421308040730239,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "stem_R",
+     "flare_R"
+    ],
+    "widthIn": 1.412641614479414,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "base"
+    ],
+    "widthIn": 1.0454686754300884,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "flare_L",
+     "stem_L"
+    ],
+    "widthIn": 1.4126416144794132,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_L"
+    ],
+    "widthIn": 1.4213080407302405,
+    "stockIn": 3
+   }
+  ],
+  "record": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {},
+   "seeds": {},
+   "genSeed": null,
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": []
+  }
+ },
+ "tulip": {
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "frame_thickness": 0.75
+   },
+   "seeds": {
+    "cupRimWidth": 0.8,
+    "cupStemTop": 0.174,
+    "cupStemWidth": 0.353,
+    "cupBowlBulge": 0.073
+   },
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [
+    "bowlStemR",
+    "stemFlareR",
+    "stemFlareL",
+    "bowlStemL"
+   ],
+   "seedGeometry": {
+    "rim": {
+     "points": [
+      [
+       -3.4,
+       5.249750000000002
+      ],
+      [
+       8.881784197001252e-16,
+       5.750000000000002
+      ],
+      [
+       3.400000000000002,
+       5.249750000000002
+      ]
+     ]
+    },
+    "bowl_R": {
+     "points": [
+      [
+       3.3999999999999986,
+       5.249750000000001
+      ],
+      [
+       2.746966123835641,
+       2.0344007809676756
+      ],
+      [
+       1.500249999999994,
+       -1.000500000000006
+      ]
+     ]
+    },
+    "stem_R": {
+     "points": [
+      [
+       1.5002499999999994,
+       -1.0004999999999997
+      ],
+      [
+       1.5002499999999994,
+       -2.599
+      ]
+     ]
+    },
+    "flare_R": {
+     "points": [
+      [
+       1.5002499999999994,
+       -2.599
+      ],
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "base": {
+     "points": [
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ],
+      [
+       8.881784197001252e-16,
+       -5.75
+      ],
+      [
+       -3.1704999999999997,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "flare_L": {
+     "points": [
+      [
+       -3.1705,
+       -5.111750000000001
+      ],
+      [
+       -1.5002499999999999,
+       -2.599
+      ]
+     ]
+    },
+    "stem_L": {
+     "points": [
+      [
+       -1.5002499999999999,
+       -2.599
+      ],
+      [
+       -1.5002499999999999,
+       -1.0004999999999997
+      ]
+     ]
+    },
+    "bowl_L": {
+     "points": [
+      [
+       -1.500249999999994,
+       -1.0005000000000042
+      ],
+      [
+       -2.746966123835641,
+       2.034400780967682
+      ],
+      [
+       -3.3999999999999986,
+       5.249750000000002
+      ]
+     ]
+    }
+   }
+  },
+  "pieces": [
+   {
+    "names": [
+     "rim"
+    ],
+    "widthIn": 1.054028422294608,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_R",
+     "stem_R",
+     "flare_R"
+    ],
+    "widthIn": 2.514847361216249,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "base"
+    ],
+    "widthIn": 1.0269443407857537,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "flare_L",
+     "stem_L",
+     "bowl_L"
+    ],
+    "widthIn": 2.5148473612162485,
+    "stockIn": 3
+   }
+  ],
+  "record": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {},
+   "seeds": {
+    "cupRimWidth": 0.8,
+    "cupStemTop": 0.174,
+    "cupStemWidth": 0.353,
+    "cupBowlBulge": 0.073
+   },
+   "genSeed": null,
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": []
+  }
+ },
+ "martini": {
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "frame_thickness": 0.75
+   },
+   "seeds": {
+    "cupRimWidth": 0.95,
+    "cupStemTop": -0.617,
+    "cupStemWidth": 0.282,
+    "cupBowlBulge": 0.03
+   },
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [
+    "stemFlareR",
+    "stemFlareL"
+   ],
+   "seedGeometry": {
+    "rim": {
+     "points": [
+      [
+       -4.0375000000000005,
+       5.249750000000002
+      ],
+      [
+       -2.6645352591003757e-15,
+       5.7500000000000036
+      ],
+      [
+       4.037499999999998,
+       5.249750000000002
+      ]
+     ]
+    },
+    "bowl_R": {
+     "points": [
+      [
+       4.037500000000001,
+       5.249750000000001
+      ],
+      [
+       2.6835585530658133,
+       4.289395868299742
+      ],
+      [
+       1.198500000000002,
+       3.5477500000000006
+      ]
+     ]
+    },
+    "stem_R": {
+     "points": [
+      [
+       1.1985000000000001,
+       3.5477499999999997
+      ],
+      [
+       1.1985000000000001,
+       -2.599
+      ]
+     ]
+    },
+    "flare_R": {
+     "points": [
+      [
+       1.1985000000000001,
+       -2.599
+      ],
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "base": {
+     "points": [
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ],
+      [
+       8.881784197001252e-16,
+       -5.75
+      ],
+      [
+       -3.1704999999999997,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "flare_L": {
+     "points": [
+      [
+       -3.1705,
+       -5.111750000000001
+      ],
+      [
+       -1.1985000000000001,
+       -2.599
+      ]
+     ]
+    },
+    "stem_L": {
+     "points": [
+      [
+       -1.1985000000000001,
+       -2.599
+      ],
+      [
+       -1.1985000000000001,
+       3.5477499999999997
+      ]
+     ]
+    },
+    "bowl_L": {
+     "points": [
+      [
+       -1.1985000000000001,
+       3.5477500000000006
+      ],
+      [
+       -2.6835585530658115,
+       4.289395868299742
+      ],
+      [
+       -4.0375,
+       5.249750000000001
+      ]
+     ]
+    }
+   }
+  },
+  "pieces": [
+   {
+    "names": [
+     "rim"
+    ],
+    "widthIn": 0.8984314325438278,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_R"
+    ],
+    "widthIn": 0.7940217010975242,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "stem_R",
+     "flare_R"
+    ],
+    "widthIn": 2.153659044296989,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "base"
+    ],
+    "widthIn": 1.0044726216836999,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "flare_L",
+     "stem_L"
+    ],
+    "widthIn": 2.153659044296989,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_L"
+    ],
+    "widthIn": 0.7940217010975233,
+    "stockIn": 3
+   }
+  ],
+  "record": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {},
+   "seeds": {
+    "cupRimWidth": 0.95,
+    "cupStemTop": -0.617,
+    "cupStemWidth": 0.282,
+    "cupBowlBulge": 0.03
+   },
+   "genSeed": null,
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": []
+  }
+ },
+ "toggle": {
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "frame_thickness": 0.75
+   },
+   "seeds": {},
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [],
+   "seedGeometry": {
+    "rim": {
+     "points": [
+      [
+       -4.0375000000000005,
+       5.249750000000002
+      ],
+      [
+       -2.6645352591003757e-15,
+       5.7500000000000036
+      ],
+      [
+       4.037499999999998,
+       5.249750000000002
+      ]
+     ]
+    },
+    "bowl_R": {
+     "points": [
+      [
+       4.0375,
+       5.249750000000004
+      ],
+      [
+       3.6381783623738873,
+       2.1198398982001767
+      ],
+      [
+       1.7425000000000015,
+       -0.4024999999999981
+      ]
+     ]
+    },
+    "stem_R": {
+     "points": [
+      [
+       1.7424999999999997,
+       -0.40249999999999986
+      ],
+      [
+       1.7424999999999997,
+       -2.599
+      ]
+     ]
+    },
+    "flare_R": {
+     "points": [
+      [
+       1.7424999999999997,
+       -2.599
+      ],
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "base": {
+     "points": [
+      [
+       3.1705000000000005,
+       -5.111750000000001
+      ],
+      [
+       8.881784197001252e-16,
+       -5.75
+      ],
+      [
+       -3.1704999999999997,
+       -5.111750000000001
+      ]
+     ]
+    },
+    "flare_L": {
+     "points": [
+      [
+       -3.1705,
+       -5.111750000000001
+      ],
+      [
+       -1.7424999999999997,
+       -2.599
+      ]
+     ]
+    },
+    "stem_L": {
+     "points": [
+      [
+       -1.7424999999999997,
+       -2.599
+      ],
+      [
+       -1.7424999999999997,
+       -0.40249999999999986
+      ]
+     ]
+    },
+    "bowl_L": {
+     "points": [
+      [
+       -1.7424999999999997,
+       -0.40249999999999986
+      ],
+      [
+       -3.6381783623738855,
+       2.1198398982001736
+      ],
+      [
+       -4.0375,
+       5.249750000000002
+      ]
+     ]
+    }
+   }
+  },
+  "pieces": [
+   {
+    "names": [
+     "rim"
+    ],
+    "widthIn": 1.1066049119864676,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_R"
+    ],
+    "widthIn": 1.421308040730239,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "stem_R"
+    ],
+    "widthIn": 0.75,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "flare_R"
+    ],
+    "widthIn": 0.7500000000000007,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "base"
+    ],
+    "widthIn": 1.0454686754300884,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "flare_L"
+    ],
+    "widthIn": 0.7500000000000002,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "stem_L"
+    ],
+    "widthIn": 0.75,
+    "stockIn": 3
+   },
+   {
+    "names": [
+     "bowl_L"
+    ],
+    "widthIn": 1.4213080407302405,
+    "stockIn": 3
+   }
+  ],
+  "record": {
+   "recordVersion": 1,
+   "templateId": "template_23",
+   "params": {},
+   "seeds": {},
+   "genSeed": null,
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [],
+   "joinOverrides": {
+    "stemFlareR": false,
+    "stemFlareL": false
+   }
+  }
+ }
+}
