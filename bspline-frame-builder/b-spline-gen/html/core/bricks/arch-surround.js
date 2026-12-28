@@ -75,8 +75,8 @@ export const ARCH_SPECS = Object.freeze({
     voussoirs: Object.freeze({ style: 'alternate', setId: 6, relief: 'raised' }),
     ladder: rungs([[['stretcher', 0, 0.5, 'hood', 'raised'], ['soldier', 0.75, 0, 'ring']], [['soldier', 0.75, 0, 'ring']], [['soldier', 0.5, 0, 'ring']]]),
   }),
-  // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. fanMerge: the
-  // fan-merge rule (FAN_MERGE) -- ON (advisor 2026-12-28, on Fred's standing "simple shapes, no short grain" rule; Fred may veto)
+  // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. fanMerge: the fan
+  // rule (FAN_MERGE) -- slivers run to one point re-cut into equal wedges (Fred 2026-12-28, marked on the F sheet)
   arch_gauged: headVariant({
     keystoneHalfIn: 0.22,
     fanMerge: true,
@@ -126,11 +126,13 @@ export function rungRows(spec, rung, L, H) {
   };
 }
 
-/** The FAN MERGE (a spec opts in by `fanMerge: true`; today only F, ARCH_SPECS.arch_gauged): voussoirs whose two joints come closer
- *  than the tool (tipIn: the 1/16 in ball's diameter) at an angle under maxTipDeg merge with their neighbours into wedges of
- *  at least minDeg (the hull of the group, never over another piece or into the wall). A piece whose joints run parallel
- *  (under minTipDeg) is a thin closer, not a fan: left to the small-cuts rule (core/bricks/small-cuts.js, brick-turned-units). */
-export const FAN_MERGE = Object.freeze({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30, minTipDeg: 1 });
+/** The FAN MERGE (a spec opts in by `fanMerge: true`; today only F, ARCH_SPECS.arch_gauged; Fred 2026-12-28, marked on the F
+ *  sheet): voussoirs run to a POINT (their two joints meet: narrow end under pointIn) in a stretch whose points all lie within
+ *  apexIn of one apex, under maxTipDeg each, are re-cut from that apex into equal wedges of at least minDeg (MEASURED: template_2
+ *  4x6 at 1 in, a 65 deg fan of 5 slivers -> 4 wedges of 16 deg, half the 24 deg rule's). Voussoirs ending along a rounded inner
+ *  corner (narrow end a short edge: 9x12 at 1 in, 0.017 - 0.028 in) are not a point and stay as laid. tipIn (the 1/16 in ball)
+ *  bounds a tip; a parallel-sided piece (under minTipDeg) is a thin closer, the small-cuts rule's (core/bricks/small-cuts.js). */
+export const FAN_MERGE = Object.freeze({ tipIn: 0.0625, pointIn: 0.002, apexIn: 0.125, minDeg: 15, maxTipDeg: 30, minTipDeg: 1 });
 
 const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
 
@@ -764,54 +766,77 @@ function hullOf(pts) {
   for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return [...lo.slice(0, -1), ...up.slice(0, -1)];
 }
-/** Pure: a piece's NARROW END -- its two longest edges (the joints either side of a voussoir): how close they come (w) and
- *  the angle between them (ang, deg). */
+/** Pure: a piece's NARROW END -- its two longest edges (the joints either side of a voussoir): how close they come (w),
+ *  the angle between them (ang, deg) and where they come closest (pt). */
 function narrowEnd(poly, J) {
   const q = dedupePolygon(poly, J * 0.5), n = q.length;
-  if (n < 3) return { w: Infinity, ang: 90 };
-  const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)); return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y); };
+  if (n < 3) return { w: Infinity, ang: 90, pt: null };
+  const proj = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)); return { x: a.x + dx * t, y: a.y + dy * t }; };
   const [e1, e2] = q.map((a, k) => ({ a, b: q[(k + 1) % n] })).map((e) => ({ ...e, len: Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) })).sort((u, v) => v.len - u.len);
-  const w = Math.min(segD(e1.a, e2.a, e2.b), segD(e1.b, e2.a, e2.b), segD(e2.a, e1.a, e1.b), segD(e2.b, e1.a, e1.b));
+  let w = Infinity, pt = null;
+  for (const [p, e] of [[e1.a, e2], [e1.b, e2], [e2.a, e1], [e2.b, e1]]) {
+    const f = proj(p, e.a, e.b), d = Math.hypot(f.x - p.x, f.y - p.y);
+    if (d < w) { w = d; pt = { x: (p.x + f.x) / 2, y: (p.y + f.y) / 2 }; }
+  }
   let d = Math.abs(Math.atan2(e1.b.y - e1.a.y, e1.b.x - e1.a.x) - Math.atan2(e2.b.y - e2.a.y, e2.b.x - e2.a.x)) % Math.PI;
   if (d > Math.PI / 2) d = Math.PI - d;
-  return { w, ang: (d * 180) / Math.PI };
+  return { w, ang: (d * 180) / Math.PI, pt };
+}
+/** Pure: `poly` clipped to the side of the line through q along unit u: side +1 = left of u (cross > 0), -1 = right. */
+function clipHalf(poly, q, u, side, R = 50) {
+  const w = { x: -u.y * side, y: u.x * side };
+  const box = [{ x: q.x - u.x * R, y: q.y - u.y * R }, { x: q.x + u.x * R, y: q.y + u.y * R },
+    { x: q.x + u.x * R + w.x * R, y: q.y + u.y * R + w.y * R }, { x: q.x - u.x * R + w.x * R, y: q.y - u.y * R + w.y * R }];
+  return polygonIntersection(poly, box);
 }
 /**
- * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true`): in each row of each run, in laying
- * order (chainFromKeystone), the consecutive TIP pieces (narrow end under tipIn at under maxTipDeg -- a mitred corner's half is no fan) merge, greedily,
- * into groups of at least minDeg; a short last group joins the one before, a lone tip its next neighbour. A group becomes
- * its hull, unless that runs into another piece (`others`: the stones and side course too) or the wall (`wall`).
+ * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true`; Fred 2026-12-28, marked on the F sheet): in each row of each
+ * run, in laying order (chainFromKeystone), a stretch of consecutive TIP pieces (narrow end under tipIn at under maxTipDeg;
+ * a parallel-sided piece, under minTipDeg, is a thin closer -- the small-cuts rule's, core/bricks/small-cuts.js) each run to a
+ * point (narrow end under pointIn) and all within apexIn of one apex (a fan; voussoirs ending along a rounded inner corner are
+ * not, and stay as laid) is re-cut from that apex into N EQUAL wedges, N = its whole angle / minDeg (whole), a joint
+ * between them. Only where N is fewer than the slivers; never over another piece (`others`: stones, side course) or the wall.
  */
-function fanMerge(pieces, along, { J, others, wall }, { tipIn, minDeg, maxTipDeg, minTipDeg } = FAN_MERGE) {
-  const hits = (hull, q) => { const x = polygonIntersection(hull, q); return x.length >= 3 && Math.abs(signedArea(x)) > OVERLAP_SQIN; };
+function fanMerge(pieces, along, { J, others, wall }, { tipIn, pointIn, apexIn, minDeg, maxTipDeg, minTipDeg } = FAN_MERGE) {
+  const hits = (poly, q) => { const x = polygonIntersection(poly, q); return x.length >= 3 && Math.abs(signedArea(x)) > OVERLAP_SQIN; };
   const groups = new Map();
   for (const b of pieces) { const key = `${b.id.split('-')[1]}|${b.bandIndex}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); }
   const drop = new Set(), add = [];
   for (const g of groups.values()) {
     const info = chainFromKeystone(g, along, J).map((b) => ({ b, e: narrowEnd(b.polygon, J) })); // in laying order
-    const tip = (r) => r.e.w < tipIn && r.e.ang < maxTipDeg && r.e.ang >= minTipDeg;
-    const degOf = (set) => set.reduce((a, r) => a + r.e.ang, 0);
-    let i = 0;
-    while (i < info.length) {
+    const tip = (r) => r.e.pt && r.e.w < tipIn && r.e.ang < maxTipDeg && r.e.ang >= minTipDeg;
+    for (let i = 0; i < info.length;) {
       if (!tip(info[i])) { i++; continue; }
       let j = i;
-      const sets = [];
-      let cur = [info[i]];
-      while (j + 1 < info.length && tip(info[j + 1])) {
-        j++;
-        if (degOf(cur) >= minDeg) { sets.push(cur); cur = []; }
-        cur.push(info[j]);
-      }
-      if (degOf(cur) < minDeg && sets.length) sets[sets.length - 1].push(...cur);
-      else { if (cur.length === 1 && j + 1 < info.length) { j++; cur.push(info[j]); } sets.push(cur); }
-      for (const st of sets) {
-        if (st.length < 2) continue;
-        const hull = hullOf(st.flatMap((r) => r.b.polygon)), mine = new Set(st.map((r) => r.b));
-        if (pieces.some((o) => !mine.has(o) && hits(hull, o.polygon)) || others.some((q) => hits(hull, q)) || (wall && hits(hull, wall))) continue;
-        st.forEach((r) => drop.add(r.b));
-        add.push({ ...st[0].b, id: `${st[0].b.id}~fan${st.length}`, polygon: hull });
-      }
+      while (j + 1 < info.length && tip(info[j + 1])) j++;
+      const st = info.slice(i, j + 1);
       i = j + 1;
+      if (st.length < 2) continue;
+      const P = st.reduce((a, r) => ({ x: a.x + r.e.pt.x / st.length, y: a.y + r.e.pt.y / st.length }), { x: 0, y: 0 });
+      const spread = Math.max(...st.map((r) => Math.hypot(r.e.pt.x - P.x, r.e.pt.y - P.y)));
+      if (spread > apexIn || st.some((r) => r.e.w > pointIn)) continue; // not run to one point (a rounded inner corner): as laid
+      const total = st.reduce((a, r) => a + r.e.ang, 0), n = Math.max(1, Math.floor(total / minDeg));
+      if (n >= st.length) continue;
+      const hull = hullOf(st.flatMap((r) => r.b.polygon)), mine = new Set(st.map((r) => r.b));
+      if (pieces.some((o) => !mine.has(o) && hits(hull, o.polygon)) || others.some((q) => hits(hull, q)) || (wall && hits(hull, wall))) continue;
+      // the fan's angular reach seen from the apex (relative to the direction to the hull's centre)
+      const hc = centroidOf(hull), r0 = Math.hypot(hc.x - P.x, hc.y - P.y) || 1, ref = { x: (hc.x - P.x) / r0, y: (hc.y - P.y) / r0 };
+      const rel = (v) => Math.atan2(ref.x * (v.y - P.y) - ref.y * (v.x - P.x), ref.x * (v.x - P.x) + ref.y * (v.y - P.y));
+      const far = hull.filter((v) => Math.hypot(v.x - P.x, v.y - P.y) > 2 * J).map(rel);
+      if (far.length < 2) continue;
+      const lo = Math.min(...far), hi = Math.max(...far), step = (hi - lo) / n;
+      const dirOf = (t) => ({ x: ref.x * Math.cos(t) - ref.y * Math.sin(t), y: ref.x * Math.sin(t) + ref.y * Math.cos(t) });
+      const wedges = [];
+      for (let k = 0; k < n; k++) {
+        let q = hull;
+        if (k > 0) { const u = dirOf(lo + k * step); q = clipHalf(q, { x: P.x - u.y * J / 2, y: P.y + u.x * J / 2 }, u, 1); }
+        if (k < n - 1 && q.length >= 3) { const u = dirOf(lo + (k + 1) * step); q = clipHalf(q, { x: P.x + u.y * J / 2, y: P.y - u.x * J / 2 }, u, -1); }
+        if (q.length < 3 || Math.abs(signedArea(q)) <= OVERLAP_SQIN) break;
+        wedges.push(q);
+      }
+      if (wedges.length !== n) continue;
+      st.forEach((r) => drop.add(r.b));
+      wedges.forEach((q, k) => add.push({ ...st[Math.min(st.length - 1, Math.floor(((k + 0.5) * st.length) / n))].b, id: `${st[0].b.id}~fan${n}.${k}`, polygon: q }));
     }
   }
   return drop.size ? [...pieces.filter((b) => !drop.has(b)), ...add] : pieces;

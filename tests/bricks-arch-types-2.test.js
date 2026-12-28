@@ -4,7 +4,9 @@
  * change. Each is an ARCH_SPECS entry whose ladder rungs DECLARE their rows (arch-surround.js rungRows), a FRAME_PRESETS id
  * and its own picker tile:
  *   E arch_alt      hood + one full-depth ring, its voussoirs stone and brick in turn from the keystone (spec.voussoirs)
- *   F arch_gauged   one deep ring of thin voussoirs (tileFactor 0.6), raised; a slim keystone; the fan merge ON
+ *   F arch_gauged   one deep ring of thin voussoirs (tileFactor 0.6), raised; a slim keystone; the fan rule: slivers run to
+ *                   ONE point re-cut into equal wedges (Fred 2026-12-28, marked on the F sheet: 4x6 yes + more subdivision,
+ *                   9x12 exactly as laid)
  *   G arch_banded   rowlock ring + raised header course + rowlock ring, the keystone through all three
  *   H arch_stepped  long (raised) and short voussoirs in turn, a flush step block over each short one
  * Real app shapes: the frame contour of template_2 (the bottle) at 4x6 and 9x12, laid by generateBricks as the app lays it.
@@ -107,9 +109,9 @@ describe('the declaration', () => {
       roles: ['hood', 'ring', 'ring'] });
     expect(rungRows(ARCH_SPECS.arch_banded, ARCH_SPECS.arch_banded.ladder[0], L, H).roles).toEqual(['ring', 'band', 'ring']);
   });
-  it('F declares the fan merge ON (advisor 2026-12-28, Fred may veto), the tool-sized tip in FAN_MERGE; no other arch merges', () => {
+  it('F declares the fan rule ON, its sizes in FAN_MERGE (the 1/16 in ball, 15 deg wedges); no other arch merges', () => {
     expect(ARCH_SPECS.arch_gauged.fanMerge).toBe(true);
-    expect(FAN_MERGE).toEqual({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30, minTipDeg: 1 });
+    expect(FAN_MERGE).toEqual({ tipIn: 0.0625, pointIn: 0.002, apexIn: 0.125, minDeg: 15, maxTipDeg: 30, minTipDeg: 1 });
     for (const id of Object.keys(ARCH_SPECS).filter((k) => k !== 'arch_gauged')) expect(ARCH_SPECS[id].fanMerge, id).toBeFalsy();
   });
 });
@@ -162,16 +164,27 @@ describe('F Gauged arch', () => {
     const perRow = (r) => r.archBricks.filter((b) => b.part === 'ring').length / new Set(r.archBricks.filter((b) => b.part === 'ring').map((b) => b.bandIndex)).size;
     expect(perRow(res)).toBeGreaterThan(perRow(C) * 1.3);
   });
-  it.each(BOARDS)('%d x %d: the fan merge only merges (fewer ring pieces, none overlapping, the same on both sides); off, nothing merges', (W, H) => {
-    const prims = tplPrims('template_2', W, H), o = { set: RED, scale: 1 / 0.75, seed: 3 };
-    const off = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: false }, prims, [], o), on = layArch('arch_gauged', prims, [], o);
+  it('9x12 at 1 in (voussoirs ending on the rounded inner corner): lays byte for byte as with the rule off (Fred: "OFF")', () => {
+    const prims = tplPrims('template_2', 9, 12), o = { set: RED, scale: 1 / 0.75, seed: 3 };
+    const on = layArch('arch_gauged', prims, [], o), off = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: false }, prims, [], o);
+    expect(on.pieces.some((b) => b.id.includes('~fan'))).toBe(false);
+    expect(JSON.stringify(on)).toBe(JSON.stringify(off));
+  });
+  it('4x6 at 1 in (each fan of 5 slivers run to one point): re-cut from the apex into 4 EQUAL wedges each side, about 16 deg, no overlap', () => {
+    const prims = tplPrims('template_2', 4, 6), o = { set: RED, scale: 1 / 0.75, seed: 3 };
+    const on = layArch('arch_gauged', prims, [], o), off = layArch({ ...ARCH_SPECS.arch_gauged, fanMerge: false }, prims, [], o);
     const fans = on.pieces.filter((b) => b.id.includes('~fan'));
-    expect(fans.filter((b) => b.id.startsWith('arch-1-')).length).toBe(fans.filter((b) => b.id.startsWith('arch-2-')).length);
-    expect(off.pieces.some((b) => b.id.includes('~fan'))).toBe(false);
-    expect(on.pieces.some((b) => b.id.includes('~fan'))).toBe(true);
-    expect(on.pieces.length).toBeLessThan(off.pieces.length);
+    for (const run of ['arch-1-', 'arch-2-']) {
+      const w = fans.filter((b) => b.id.startsWith(run));
+      expect(w).toHaveLength(4);
+      // equal: the same area each (a fan's wedges share its apex and its outer edge's curve)
+      const areas = w.map((b) => area(b.polygon)), mean = areas.reduce((a, v) => a + v, 0) / areas.length;
+      for (const v of areas) expect(Math.abs(v - mean) / mean).toBeLessThan(0.25);
+    }
+    expect(off.pieces.length - on.pieces.length).toBe(2); // 5 slivers -> 4 wedges, each side
     const a = on.pieces;
-    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(polygonsOverlap(a[i].polygon, a[j].polygon)).toBe(false);
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(polygonsOverlap(a[i].polygon, a[j].polygon), `${a[i].id} / ${a[j].id}`).toBe(false);
+    for (const b of fans) { expect(b.relief).toBe('raised'); expect(b.part).toBe('ring'); }
   });
 });
 
