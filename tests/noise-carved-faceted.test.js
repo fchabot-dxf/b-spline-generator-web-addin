@@ -28,7 +28,8 @@ describe('T79 item 1: registered in Biomechanical\'s old slot', () => {
   it('Faceted Stone sits in the filter list right after Stone (Cracked Earth, Anatomical and Hand-Carved removed 2026-12-26)', () => {
     const ids = NoiseList.map((m) => m.id);
     const at = ids.indexOf('stone');
-    expect(ids[at + 1]).toBe('faceted');
+    // (the rocks added 2026-12-28 sit between the two: tests/noise-new-filters.test.js pins that order)
+    expect(ids.slice(at + 1).find((id) => !['wornRock', 'crackedRock', 'honeycombRock'].includes(id))).toBe('faceted');
     expect(NoiseList.find((m) => m.id === 'carved')).toBeUndefined();
     expect(NoiseList.find((m) => m.id === 'faceted').label).toBe('Faceted Stone');
   });
