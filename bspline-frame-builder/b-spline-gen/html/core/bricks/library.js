@@ -750,24 +750,21 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
  * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
  */
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
+/** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
+const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
 export const FRAME_PICKER = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset: 'none' })]) }),
   Object.freeze({ id: 'plain', label: 'Plain', start: Object.freeze({ bands: 1, style: 'soldier' }),
     axes: Object.freeze([BANDS_AXIS, Object.freeze({ key: 'style', label: 'Style', values: Object.freeze(['stretcher', 'soldier', 'header']), labels: Object.freeze(['Stretcher', 'Soldier', 'Header']) })]),
     options: Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((bands) => Object.freeze({ bands, style, preset: `plain_${style}_${bands}` })))) }),
-  Object.freeze({ id: 'mixed', label: 'Mixed', start: Object.freeze({ look: 'apron' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['apron', 'twin', 'english']), labels: Object.freeze(['Apron', 'Twin soldier', 'English']) })]),
-    options: Object.freeze([Object.freeze({ look: 'apron', preset: 'craftsman_apron' }), Object.freeze({ look: 'twin', preset: 'double_soldier' }), Object.freeze({ look: 'english', preset: 'english_frame' })]) }),
+  // Fred 2026-12-28 ("put back these in the picker"): a LOOK is its own tile (axes [] like None), not a Look row under one entry
+  ...[['apron', 'Apron', 'craftsman_apron'], ['twin', 'Twin soldier', 'double_soldier'], ['english', 'English', 'english_frame']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   Object.freeze({ id: 'quoin', label: 'Quoin', start: Object.freeze({ bands: 1 }), axes: Object.freeze([BANDS_AXIS]),
     options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
-  // the only entry that raises bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
-  Object.freeze({ id: 'raised', label: 'Raised', start: Object.freeze({ look: 'dentil' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['dentil', 'zigzag', 'diaper']), labels: Object.freeze(['Dentil', 'Zigzag', 'Diaper']) })]),
-    options: Object.freeze([Object.freeze({ look: 'dentil', preset: 'crenellated_battlement' }), Object.freeze({ look: 'zigzag', preset: 'zigzag_band' }), Object.freeze({ look: 'diaper', preset: 'diaper_lattice' })]) }),
+  // the only entries that raise bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
+  ...[['dentil', 'Dentil', 'crenellated_battlement'], ['zigzag', 'Zigzag', 'zigzag_band'], ['diaper', 'Diaper', 'diaper_lattice']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
-  Object.freeze({ id: 'arch', label: 'Arch', start: Object.freeze({ look: 'keystone' }),
-    axes: Object.freeze([Object.freeze({ key: 'look', label: 'Look', values: Object.freeze(['keystone']), labels: Object.freeze(['Keystone']) })]),
-    options: Object.freeze([Object.freeze({ look: 'keystone', preset: 'arch_keystone' })]) }),
+  lookEntry('arch', 'Arch', 'arch_keystone'),
 ]);
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {
