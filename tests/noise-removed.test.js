@@ -109,13 +109,13 @@ describe('the Anatomy styles on the remaining filters: bit for bit as before the
   const PIN = {
     'gaunt, simplex 1234, Amount 1': '72cd5150755330bc',
     'gaunt, eroded 7, Amount 0.6, not mirrored': '441b87a6da057490',
-    'gaunt, faceted 90038, Amount 1, sliders moved': '82e5dcbad7ec49a0',
+    'gaunt, faceted 90038, Amount 1, sliders moved': '063e7c05173a06fd', // faceted rows: (re-pinned 2026-12-28, branch filters-rework: the filter was replaced in place by its approved Filter Lab rework, owner override 2026-12-26 -- no old-look pin for a reworked filter)
     'back, simplex 1234, Amount 1': '779e8c2c0e11ad82',
     'back, eroded 7, Amount 0.6, not mirrored': '3999d0e5c492bb09',
-    'back, faceted 90038, Amount 1, sliders moved': '07668e7ebc98984f',
+    'back, faceted 90038, Amount 1, sliders moved': 'a2ed47d3f2f6360b',
     'elder, simplex 1234, Amount 1': 'ec6e7f44e9a33284',
     'elder, eroded 7, Amount 0.6, not mirrored': 'afd9178b7698922f',
-    'elder, faceted 90038, Amount 1, sliders moved': 'c8049b240135a1c2',
+    'elder, faceted 90038, Amount 1, sliders moved': '073cb9b04ef98304',
   };
   it('hashes', () => {
     const got = Object.fromEntries(boards.map(([n, o]) => [n, sha(generateHeightmap({ ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100, terrainFit: 'legacy', ...o }).heights)]));

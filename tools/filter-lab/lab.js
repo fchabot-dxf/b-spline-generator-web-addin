@@ -61,7 +61,9 @@ function buildTweaks() {
   if (!info.tweaks.length) { host.innerHTML = '<div class="hint">This mode has no tweaks.</div>'; return; }
   const t = lab.tweaksFor(info, state.tweaks);
   for (const s of info.tweaks) {
-    sliderRow(host, { ...s, value: t[s.key] }, (v) => { state.tweaks[s.key] = v; schedule(); });
+    // a 'symmetryFree' row (core/noise/tweaks-ui.js: a checkbox in the app) is a 0 / 1 slider here
+    const row = s.type === 'symmetryFree' ? { ...s, min: 0, max: 1, step: 1, value: t[s.key] === true || t[s.key] === 1 ? 1 : 0 } : { ...s, value: t[s.key] };
+    sliderRow(host, row, (v) => { state.tweaks[s.key] = v; schedule(); });
   }
 }
 

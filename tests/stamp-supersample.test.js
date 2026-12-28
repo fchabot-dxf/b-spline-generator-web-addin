@@ -220,7 +220,7 @@ describe('a board with no Vector layer builds exactly as before (a non-regressio
       window.svgEditor = { _layers: [] };
       _forgetHeights();
       await rebuild({ update() {}, setStlGhosts() {} }, () => {}, () => {});
-      expect({ heights: fnv(state.lastResult.heights), back: fnv(state.lastResult.thickenData.offsetPts) }).toEqual({ heights: 'f0e4cafb', back: 'e208568f' }); // (on Faceted Stone: Hand-Carved removed 2026-12-26, tests/photo-removed-pin.test.js)
+      expect({ heights: fnv(state.lastResult.heights), back: fnv(state.lastResult.thickenData.offsetPts) }).toEqual({ heights: '2aa7192e', back: '47227794' }); // (on Faceted Stone: Hand-Carved removed 2026-12-26, tests/photo-removed-pin.test.js)
     } finally {
       for (const k of Object.keys(P)) delete P[k];
       Object.assign(P, saved);

@@ -1,120 +1,72 @@
 /**
- * T78 item 4 (FILTER REWORK, Fred: dunes read as "a low flat slab with
- * fine ripples, no real crests") — dunes.js: a real asymmetric dune
- * cross-section (gentle windward/stoss climb, steep lee/slip-face drop),
- * a sharp crest, enough height to carve, and the existing cross-ripples +
- * curving-crest mechanics kept intact.
+ * Wind Dunes (core/noise/dunes.js) -- the v2 rework (Fred 2026-12-26, a full sand sea: linked asymmetric crests, crescent
+ * to linear, small dunes, ripples, flats). The heights are pinned against the approved Filter Lab proto in
+ * tests/noise-rework-pins.test.js; here: the dune cross-section and the analytic noise gradient it is built on.
  */
 import { describe, it, expect } from 'vitest';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 import * as dunes from '../bspline-frame-builder/b-spline-gen/html/core/noise/dunes.js';
-import { _duneCrossSection } from '../bspline-frame-builder/b-spline-gen/html/core/noise/dunes.js';
-import * as simplex from '../bspline-frame-builder/b-spline-gen/html/core/noise/simplex.js';
+import { _duneProfile, _noiseD } from '../bspline-frame-builder/b-spline-gen/html/core/noise/dunes.js';
 
 const ASPECT = 7 / 9;
-const PARAMS = { scale: 3.7, octaves: 4, roughness: 0.5, warpIntensity: 1.0, tweaks: {} };
-
-function sample(mod, seed, n, tweaks = {}) {
-  const noiseFine = new PerlinNoise(seed);
-  const noiseWarp = new PerlinNoise(seed ^ 0x9e3779b9);
-  const noiseRefs = { noiseFine, noiseWarp };
-  const params = { ...PARAMS, tweaks };
+// the refs core/terrain.js makeTerrainSampler hands a filter
+const refs = (seed) => ({ noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df), rawU: 0, rawV: 0 });
+function sample(seed, n, tweaks = {}) {
+  const r = refs(seed), params = { scale: 3.7, octaves: 4, roughness: 0.5, warpIntensity: 1.0, symmetry: 'none', tweaks };
   const values = [];
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      values.push(mod.fn(i / (n - 1), j / (n - 1), ASPECT, params, noiseRefs));
-    }
-  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { r.rawU = i / (n - 1); r.rawV = j / (n - 1); values.push(dunes.fn(r.rawU, r.rawV, ASPECT, params, r)); }
   return values;
 }
 
-function meanStdDev(values) {
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
-  return { mean, stdDev: Math.sqrt(variance) };
-}
-
-describe('dunes.js: item 6 -- existing tweak keys preserved, unchanged defaults', () => {
-  it('still declares exactly the 3 original tweak keys at their original defaults', () => {
-    const byKey = Object.fromEntries(dunes.tweaks.map((t) => [t.key, t]));
-    expect(byKey.crestSharpness.default).toBe(1.8);
-    expect(byKey.windCurve.default).toBe(0.6);
-    expect(byKey.rippleStrength.default).toBe(0.04);
-    expect(dunes.tweaks).toHaveLength(3);
+describe('dunes.js (v2): the filter', () => {
+  it('is deterministic per seed, differs between seeds, never NaN, never below the floor (0)', () => {
+    const a = sample(42, 64);
+    expect(sample(42, 64)).toEqual(a);
+    expect(sample(7, 64)).not.toEqual(a);
+    for (const v of a) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(0); }
+    expect(Math.max(...a)).toBeGreaterThan(0.4); // real crests
+  });
+  it('Wind Direction turns the field: a quarter turn differs, a full turn (360) is the same field as 0', () => {
+    const at0 = sample(42, 40, { windDirection: 0 });
+    expect(sample(42, 40, { windDirection: 90 })).not.toEqual(at0);
+    const full = sample(42, 40, { windDirection: 360 });
+    let d = 0; for (let k = 0; k < at0.length; k++) d = Math.max(d, Math.abs(at0[k] - full[k]));
+    expect(d).toBeLessThan(1e-9);
   });
 });
 
-describe('dunes.js: determinism', () => {
-  it('the same seed + params always produces the same output', () => {
-    expect(sample(dunes, 42, 24)).toEqual(sample(dunes, 42, 24));
+describe('dunes.js (v2): _duneProfile -- gentle windward ramp, steep slip face', () => {
+  it('a knife crest is 1 on the crest line and falls to the floor on both sides', () => {
+    expect(_duneProfile(0, 1, 0)).toBe(1);
+    expect(_duneProfile(1, 1, 0)).toBe(0);
+    expect(_duneProfile(-1, 1, 0)).toBe(0);
+  });
+  it('lee = +1: the d > 0 side (downwind) is the slip face, 3x shorter than the windward ramp; lee = -1 mirrors it', () => {
+    const run = (lee, sign) => { let d = 0; while (_duneProfile(sign * d, lee, 0) > 0 && d < 5) d += 0.0005; return d; };
+    expect(run(1, +1)).toBeCloseTo(0.10, 2);  // slip face
+    expect(run(1, -1)).toBeCloseTo(0.30, 2);  // windward ramp
+    expect(run(-1, +1)).toBeCloseTo(0.30, 2);
+    expect(run(-1, -1)).toBeCloseTo(0.10, 2);
+    // a crest running along the wind (lee 0): two equal flanks
+    expect(run(0, +1)).toBeCloseTo(run(0, -1), 3);
+  });
+  it('rounding lowers the crest and leaves the flanks far from it alone; wide stretches the runs', () => {
+    expect(_duneProfile(0, 1, 0.02)).toBeLessThan(1);
+    expect(_duneProfile(0, 1, 0.02)).toBeGreaterThan(0.8);
+    expect(_duneProfile(-0.2, 1, 0.02)).toBeCloseTo(_duneProfile(-0.2, 1, 0), 6);
+    expect(_duneProfile(0.15, 1, 0, 2)).toBeGreaterThan(0); // past the slip face's foot at wide 1 (0.10), still on it at wide 2
+    expect(_duneProfile(0.15, 1, 0, 1)).toBe(0);
   });
 });
 
-describe('dunes.js: _duneCrossSection -- real asymmetric profile, steep lee, gentle stoss', () => {
-  // Direct unit tests on the core shaping function, isolated from the
-  // wind-angle rotation/warp `fn()` layers on top -- a raw scan across the
-  // full rotated+warped fn() doesn't reliably show the asymmetry at every
-  // cross-section (the slowly-varying wind angle can cut a scan line at a
-  // shallow angle to the crest, distorting the apparent local slope
-  // ratio), so this is the precise, non-flaky place to verify the shape
-  // itself.
-  it('the climb (stoss) spans a WIDER fraction of the wavelength than the drop (lee) -- rises gently, falls quickly', () => {
-    const N = 2000;
-    let maxRise = 0; let maxFall = 0;
-    for (let i = 1; i < N; i++) {
-      const a = _duneCrossSection((i - 1) / N, 1); // crestSharpness:1 -- the raw triangle wave, unsharpened
-      const b = _duneCrossSection(i / N, 1);
-      const d = b - a;
-      if (d > maxRise) maxRise = d;
-      if (-d > maxFall) maxFall = -d;
+describe('dunes.js (v2): _noiseD = PerlinNoise.noise2 with its gradient', () => {
+  it('the value equals core/noise.js noise2 exactly, and the gradient matches a finite difference', () => {
+    const n = new PerlinNoise(42), out = [0, 0, 0], e = 1e-6;
+    for (const [x, y] of [[0.3, 0.7], [5.25, -3.6], [12.01, 40.99], [-7.5, 2.125], [100.4, 100.6]]) {
+      _noiseD(n, x, y, out);
+      expect(out[0]).toBe(n.noise2(x, y));
+      expect(out[1]).toBeCloseTo((n.noise2(x + e, y) - n.noise2(x - e, y)) / (2 * e), 4);
+      expect(out[2]).toBeCloseTo((n.noise2(x, y + e) - n.noise2(x, y - e)) / (2 * e), 4);
     }
-    // stossFrac=0.72 means the drop is covers only 28% of the wavelength
-    // vs the climb's 72% -- for the same height range (0 to 1), the drop's
-    // own per-sample slope should be roughly 0.72/0.28 =~ 2.57x steeper.
-    expect(maxFall).toBeGreaterThan(maxRise * 2.0);
-  });
-
-  it('the profile is 0 at the trough (frac=0) and 1 at the crest (frac=stossFrac=0.72)', () => {
-    expect(_duneCrossSection(0, 1)).toBeCloseTo(0, 5);
-    expect(_duneCrossSection(0.72, 1)).toBeCloseTo(1, 5);
-  });
-
-  it('wraps correctly across wavelength boundaries (frac=1 behaves like frac=0)', () => {
-    expect(_duneCrossSection(1.0, 1)).toBeCloseTo(_duneCrossSection(0, 1), 5);
-    expect(_duneCrossSection(1.72, 1)).toBeCloseTo(_duneCrossSection(0.72, 1), 5);
-  });
-
-  it('crestSharpness still sharpens the peak -- a higher value produces a smaller fraction of "near-peak" samples', () => {
-    const low = sample(dunes, 42, 64, { crestSharpness: 0.8 });
-    const high = sample(dunes, 42, 64, { crestSharpness: 4.0 });
-    const nearPeakFrac = (arr) => arr.filter((v) => v > 0.5).length / arr.length;
-    expect(nearPeakFrac(high)).toBeLessThan(nearPeakFrac(low));
-  });
-});
-
-describe('dunes.js: item 6 -- enough height to carve (relief comparable to Simplex)', () => {
-  it("dunes's stdDev at the default tweaks is at least Simplex's own, across several seeds", () => {
-    for (const seed of [1, 42, 100]) {
-      const dunesStats = meanStdDev(sample(dunes, seed, 64));
-      const simplexStats = meanStdDev(sample(simplex, seed, 64));
-      expect(dunesStats.stdDev, `seed ${seed}: dunes stdDev ${dunesStats.stdDev} vs simplex ${simplexStats.stdDev}`)
-        .toBeGreaterThan(simplexStats.stdDev);
-    }
-  });
-});
-
-describe('dunes.js: cross-ripples and curving crests kept', () => {
-  it('rippleStrength is a real multiplier -- a higher value measurably changes the output from a zero-ripple baseline', () => {
-    const none = sample(dunes, 42, 48, { rippleStrength: 0 });
-    const strong = sample(dunes, 42, 48, { rippleStrength: 0.2 });
-    let totalDiff = 0;
-    for (let i = 0; i < none.length; i++) totalDiff += Math.abs(strong[i] - none[i]);
-    expect(totalDiff / none.length).toBeGreaterThan(0.005);
-  });
-
-  it('windCurve still varies the dune direction -- windCurve:0 (parallel dunes) differs from windCurve:1.2 (curving dunes)', () => {
-    const straight = sample(dunes, 42, 48, { windCurve: 0 });
-    const curving = sample(dunes, 42, 48, { windCurve: 1.2 });
-    expect(straight).not.toEqual(curving);
   });
 });

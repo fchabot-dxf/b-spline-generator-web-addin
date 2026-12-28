@@ -1,8 +1,8 @@
 /**
- * T79 item 1 — Hand-Carved (carved.js) and Faceted Stone (faceted.js), built
- * from Fred's approved prototypes, sharing core/noise/cells.js. Hand-Carved
- * was removed (Fred 2026-12-26, tests/noise-removed.test.js): Faceted Stone's
- * cases stay.
+ * Faceted Stone (core/noise/faceted.js) -- the v3 rework (Fred 2026-12-26): a stone wall built as explicit geometry, baked
+ * once per board (power-diagram stones, broken shared edges, chink stones, a height grid read bilinearly). The heights
+ * are pinned against the approved Filter Lab proto in tests/noise-rework-pins.test.js; here: what the model promises.
+ * (The file keeps its name from T79 item 1, Hand-Carved + Faceted Stone; Hand-Carved was removed 2026-12-26.)
  */
 import { describe, it, expect } from 'vitest';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
@@ -11,112 +11,77 @@ import { latticeSalt, APPROVED_SEED } from '../bspline-frame-builder/b-spline-ge
 import * as faceted from '../bspline-frame-builder/b-spline-gen/html/core/noise/faceted.js';
 
 const ASPECT = 7 / 9;
-const params = (seed, extra = {}, tweaks = {}) => ({ scale: 3.7, octaves: 4, roughness: 0.5, warpIntensity: 1.0, seed, ...extra, tweaks });
-const refs = (seed) => ({ noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9) });
+const params = (seed, extra = {}, tweaks = {}) => ({ scale: 3.7, octaves: 4, roughness: 0.5, warpIntensity: 1.0, seed, nx: 71, symmetry: 'none', ...extra, tweaks });
+const refs = (seed) => ({ noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df), rawU: 0, rawV: 0 });
 
-function sample(mod, seed, n = 40, extra = {}, tweaks = {}) {
+function sample(seed, n = 71, extra = {}, tweaks = {}) {
   const r = refs(seed); const p = params(seed, extra, tweaks); const out = [];
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push(mod.fn(i / (n - 1), j / (n - 1), ASPECT, p, r));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push(faceted.fn(i / (n - 1), j / (n - 1), ASPECT, p, r));
   return out;
 }
 
-const FILTERS = [
-  ['faceted', 'Faceted Stone', faceted, ['facetHeight', 'facetSize', 'seamSoftness']],
-];
-
-describe('T79 item 1: registered in Biomechanical\'s old slot', () => {
-  it('Faceted Stone sits in the filter list right after Stone (Cracked Earth, Anatomical and Hand-Carved removed 2026-12-26)', () => {
+describe('Faceted Stone (v3)', () => {
+  it('sits in the filter list right after Stone, under its own name', () => {
     const ids = NoiseList.map((m) => m.id);
-    const at = ids.indexOf('stone');
-    expect(ids[at + 1]).toBe('faceted');
-    expect(NoiseList.find((m) => m.id === 'carved')).toBeUndefined();
+    expect(ids[ids.indexOf('stone') + 1]).toBe('faceted');
     expect(NoiseList.find((m) => m.id === 'faceted').label).toBe('Faceted Stone');
+    expect(NoiseTweaks.faceted).toBe(faceted.tweaks);
+  });
+
+  it('is deterministic per seed, never NaN, stays in range, and varies with the seed', () => {
+    const a = sample(42);
+    expect(sample(42)).toEqual(a);
+    for (const v of a) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThan(-0.1); expect(v).toBeLessThan(1.2); }
+    expect(sample(7)).not.toEqual(a);
+  });
+
+  it('is a wall: flat-ish stone faces high, a joint floor at 0 between them', () => {
+    const a = sample(42, 71, {}, { grain: 0 });
+    const floor = a.filter((v) => v < 0.05).length / a.length, face = a.filter((v) => v > 0.5).length / a.length;
+    expect(Math.min(...a)).toBe(0);
+    expect(floor).toBeGreaterThan(0.01); // joints are there
+    expect(floor).toBeLessThan(0.35);    // ... and thin
+    expect(face).toBeGreaterThan(0.5);   // most of the board is stone face
+  });
+
+  it('bakes once per board + settings: the same board again and a Grain change re-use the wall, a layout tweak re-bakes', () => {
+    sample(4242, 41, { nx: 41 });
+    const n0 = faceted._stats.bakes;
+    sample(4242, 41, { nx: 41 });
+    sample(4242, 41, { nx: 41 }, { grain: 1 });
+    expect(faceted._stats.bakes).toBe(n0);
+    sample(4242, 41, { nx: 41 }, { stoneSize: 1.5 });
+    expect(faceted._stats.bakes).toBe(n0 + 1);
+  });
+
+  it('Stone Size makes fewer, bigger stones; Chink Stones 0 cuts no corner pocket', () => {
+    sample(42, 41, { nx: 41 }, { stoneSize: 1 });
+    const small = faceted._stats.last.solids;
+    sample(42, 41, { nx: 41 }, { stoneSize: 2 });
+    expect(faceted._stats.last.solids).toBeLessThan(small);
+    // (at the board's usual density: a chink too small for the mesh to carve is not made, so a coarse grid has none)
+    sample(42, 8, { nx: 141 }, { chinkStones: 0 });
+    expect(faceted._stats.last.pockets).toBe(0);
+    sample(42, 8, { nx: 141 }, { chinkStones: 1 });
+    expect(faceted._stats.last.pockets).toBeGreaterThan(0);
+  });
+
+  it('a mirrored board has no crease on the mirror line: the slope across it is 0', () => {
+    // (core/terrain.js foldUV hands su = the distance from the line, x2; su = 0 is the line)
+    // Grain off: the fine speckle is laid per sample on the folded coordinate, not baked with the mirrored stones
+    const r = refs(42), p = params(42, { symmetry: 'x' }, { grain: 0 });
+    let worst = 0;
+    for (let j = 1; j < 50; j++) worst = Math.max(worst, Math.abs(faceted.fn(1e-4, j / 50, ASPECT, p, r) - faceted.fn(0, j / 50, ASPECT, p, r)) / 1e-4);
+    expect(worst).toBeLessThan(0.05);
   });
 });
 
-for (const [id, label, mod, keys] of FILTERS) {
-  describe(`T79 item 1: ${label}`, () => {
-    it('declares its tweaks, with defaults inside their ranges', () => {
-      expect(mod.tweaks.map((t) => t.key).sort()).toEqual(keys);
-      expect(NoiseTweaks[id]).toBe(mod.tweaks);
-      for (const t of mod.tweaks) {
-        expect(t.default).toBeGreaterThanOrEqual(t.min);
-        expect(t.default).toBeLessThanOrEqual(t.max);
-      }
-    });
-
-    it('is deterministic per seed, never NaN, and stays in a sane range', () => {
-      for (const seed of [42, 7, 123]) {
-        const a = sample(mod, seed);
-        expect(sample(mod, seed)).toEqual(a);
-        for (const v of a) {
-          expect(Number.isFinite(v)).toBe(true);
-          expect(v).toBeGreaterThan(-0.5);
-          expect(v).toBeLessThan(2);
-        }
-        const mean = a.reduce((s, v) => s + v, 0) / a.length;
-        const sd = Math.sqrt(a.reduce((s, v) => s + (v - mean) ** 2, 0) / a.length);
-        expect(sd).toBeGreaterThan(0.02);
-      }
-    });
-
-    it('varies with the seed', () => {
-      expect(sample(mod, 7)).not.toEqual(sample(mod, 42));
-      expect(sample(mod, 123)).not.toEqual(sample(mod, 42));
-    });
-
-    it('honours scale, roughness and warp', () => {
-      for (const [key, lo, hi] of [['scale', 2.0, 6.0], ['roughness', 0.2, 0.8], ['warpIntensity', 0.2, 2.0]]) {
-        expect(sample(mod, 42, 30, { [key]: lo }), key).not.toEqual(sample(mod, 42, 30, { [key]: hi }));
-      }
-    });
-
-    it('each tweak changes the result', () => {
-      for (const t of mod.tweaks) {
-        expect(sample(mod, 42, 30, {}, { [t.key]: t.min }), t.key).not.toEqual(sample(mod, 42, 30, {}, { [t.key]: t.max }));
-      }
-    });
-
-    it('centre-line slope is continuous: the mirrored halves meet without a crease', () => {
-      for (const seed of [42, 7, 123]) {
-        const r = refs(seed); const p = params(seed);
-        for (let j = 1; j < 50; j++) {
-          const sv = j / 50;
-          const slope = (mod.fn(1e-5, sv, ASPECT, p, r) - mod.fn(0, sv, ASPECT, p, r)) / 1e-5;
-          expect(Math.abs(slope), `seed ${seed} sv ${sv}`).toBeLessThan(0.05);
-        }
-      }
-    });
-  });
-}
-
-describe('T79 item 1: shared cell lattice', () => {
+describe('T79 item 1: shared cell lattice (core/noise/cells.js; the Plant layer still reads it)', () => {
   it('seed 42 keeps the approved lattice; other seeds get their own', () => {
     expect(APPROVED_SEED).toBe(42);
     expect(latticeSalt(4, 42)).toBe(4);
     expect(latticeSalt(1, 42)).toBe(1);
     expect(latticeSalt(1, 7)).not.toBe(1);
     expect(latticeSalt(1, undefined)).toBe(1);
-  });
-});
-
-describe('T79 item 1: Faceted Stone seams', () => {
-  const profile = faceted._cushionProfile;
-  it('the seam bottom still reaches 0 at the seam (same depth) and is flat there: a U, not a V', () => {
-    expect(profile(0, 0.09)).toBe(0);
-    expect(profile(1e-6, 0.09) / 1e-6).toBeLessThan(0.01);
-  });
-
-  it('joins the approved edge^0.55 curve in value and slope at the seam width, and matches it beyond', () => {
-    const x0 = 0.09; const e = 1e-6;
-    expect(profile(x0 - e, x0)).toBeCloseTo(Math.pow(x0, 0.55), 4);
-    const inner = (profile(x0 - e, x0) - profile(x0 - 2 * e, x0)) / e;
-    const outer = (Math.pow(x0 + 2 * e, 0.55) - Math.pow(x0 + e, 0.55)) / e;
-    expect(Math.abs(inner - outer)).toBeLessThan(0.01);
-    for (const x of [0.1, 0.3, 0.7, 1]) expect(profile(x, x0)).toBe(Math.pow(x, 0.55));
-  });
-
-  it('seam softness 0 gives back the approved sharp profile exactly', () => {
-    for (const x of [0, 0.01, 0.05, 0.5]) expect(profile(x, 0)).toBe(Math.pow(x, 0.55));
   });
 });

@@ -280,9 +280,10 @@ describe('the body sliders (Fred 2026-12-25: the Anatomical filter\'s sliders on
   // they moved on to Faceted Stone, where a chest or Hand-Carved board now loads) MEASURED on filter-retire-chest 549b118b, before
   // Hand-Carved's removal; the same after.
   const PIN = {
-    gaunt: ['72cd5150755330bc', '5441c3e034116cc7', '67e476b3543de8b0'],
-    back: ['779e8c2c0e11ad82', 'a0cb1bc213a728cb', '070d35e5adbfc394'],
-    elder: ['ec6e7f44e9a33284', '391b2485677766b5', 'daae4101089b0733'],
+    // the two Faceted Stone boards of each style: (re-pinned 2026-12-28, branch filters-rework: the filter was replaced in place by its approved Filter Lab rework, owner override 2026-12-26 -- no old-look pin for a reworked filter)
+    gaunt: ['72cd5150755330bc', '24e053b93e5b7c25', '81370347ecc21c19'],
+    back: ['779e8c2c0e11ad82', '1466b2bc26804c85', '8b65ef9611b0b06e'],
+    elder: ['ec6e7f44e9a33284', 'a8f3d65d1dbe220c', '3aa283843685ebb1'],
   };
   const boards = (anatomy) => [
     { anatomy, noiseType: 'simplex', seed: 1234, anatomyAmount: 1 },
