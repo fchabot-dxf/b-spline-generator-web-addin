@@ -241,6 +241,15 @@ describe('the Frame card', () => {
     expect($('brickFrameQuoin_generate').classList.contains('active')).toBe(true);
     expect($('brickFrameQuoinNote').style.display).toBe('none'); // Generate hands out risk-free draws
   });
+  it('an older board\'s L wrap stays while it keeps its frame; a new frame pick lays the stone as a new board does (B)', () => {
+    setup('single_soldier', { frameQuoin: { type: 'plain', size: null, wrap: 'L' } }, BOARD_9X12);
+    expect($('brickFrameQuoinTriggerName').textContent).toBe('Plain');
+    expect(P.brickSettings.frameQuoin).toEqual({ type: 'plain', size: null, wrap: 'L' }); // showing it never rewrites the board
+    $('brickFramePreset_plain').click();
+    $('brickFrameOption_bands_2').click();
+    expect(P.brickSettings.frameQuoin).toEqual({ type: 'plain', size: null });
+    expect(frameBandsOf(P.brickSettings).map((b) => b.cornerStyle || null)).toEqual(['block', null]);
+  });
   it('Corners hides on a frame that lays no band (None)', () => {
     setup('plain_soldier_1', {}, BOARD_9X12);
     $('brickFramePreset_none').click();

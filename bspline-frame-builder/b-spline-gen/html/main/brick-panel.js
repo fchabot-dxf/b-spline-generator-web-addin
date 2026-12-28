@@ -40,7 +40,7 @@ import {
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf,
 } from '../editor/editor-brick-tool.js';
-import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
+import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
@@ -2825,6 +2825,10 @@ export function setFrameBandPreset(presetId, commit = 'generate') {
   // preset that suggests its own (library.js withDefaultQuoin, e.g. Dogtooth: Plain) -- on this fresh pick only, never on load
   const suggested = (FRAME_PRESETS[presetId] || {}).defaultQuoin;
   if (suggested) P.brickSettings.frameQuoin = suggested;
+  // an older board's L wrap (MIGRATIONS 'quoin-picker') belongs to the lay it saved: a new frame pick lays its stone as a new
+  // board does (Fred 2026-12-28, option B: one stone over every band) -- this pick only, a load keeps it
+  const q = P.brickSettings.frameQuoin;
+  if (!suggested && q && typeof q === 'object' && q.wrap === QUOIN_LEGACY_WRAP) { const { wrap: _legacy, ...rest } = q; P.brickSettings.frameQuoin = rest; }
   if (_accentClickArmed && _accentClickTarget.kind === 'frameBand') _disarmAccentClick(); // its band's pick is gone
   // a rock frame stays rock with another band count: every band of the new preset fieldstone
   if (wasRock) P.brickSettings.frameBandPatterns = (FRAME_PRESETS[presetId] || []).map(() => 'fieldstone');
