@@ -1,0 +1,24 @@
+Mesh insert, phone profile (390x844 touch, CPU 4x on the page), main e3e7bd04 (before) vs mesh-worker (after)
+Probe: tools/repro/mesh_worker_probe.mjs  (facts: before_facts.json, after_facts.json; profile1m_facts.json = main-thread CPU profile of a 1M insert)
+
+freeze = longest rAF interval from the file's change event to the record landing in P (+ the first frame after it)
+long task = longest PerformanceObserver longtask in that window; rebuild = longest rAF interval in the board rebuild that follows (unchanged code)
+
+file   tris    | BEFORE freeze  long task  to record  rebuild gap | AFTER freeze  long task  to record*  rebuild gap | heights hash (before = after)   mesh.h
+200k   199,396 |   1101 ms      1091 ms    1156 ms    174 ms      |    52 ms      none >50   378 ms      191 ms      | a6rkzu:141x181  = a6rkzu        73untf  = 73untf
+1M     998,991 |   4400 ms      4388 ms    4473 ms    149 ms      |    65 ms      none >50   1147 ms     150 ms      | 1it23he:141x181 = 1it23he       prqknq  = prqknq
+2M   1,999,000 |   8938 ms      8922 ms    9132 ms    150 ms      |    55 ms      none >50   2239 ms     145 ms      | 1jakzja:141x181 = 1jakzja       1kz11sh = 1kz11sh
+
+* CDP CPU throttling applies to pages only ("Operation is only supported for pages, not workers", after_window200/ earlier run),
+  so the worker ran at desktop speed here. On a real phone the worker's time is about the inline stage sum below: the TOTAL
+  insert time is about the same as before; what changed is that the page stays live (rAF < 100 ms) the whole time.
+
+inline stage costs at 4x (the work that now runs in the worker), before run:
+  200k: parse 9, weld 54, reduce 464, health 327, encode 14, bounds 2      (ms)
+  1M:   parse 42, weld 386, reduce 1431, health 2440, encode 13, bounds 8
+  2M:   parse 97, weld 633, reduce 2508, health 5801, encode 12, bounds 14
+
+main thread left after the worker answers (1M, profile1m): ~80 ms of samples, mostly the layer stack / panel re-render; the
+original's bounding box (16 ms) was moved into the worker after that profile.
+loading card texts seen (after, 1M): "reading the STL" -> ": reading the file" -> ": joining the triangles" -> ": reducing the detail"
+  -> ": checking for holes" -> ": packing" -> "Refreshing - building surface 0.05″"

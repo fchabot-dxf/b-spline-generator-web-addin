@@ -202,6 +202,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const isStamped = ArrayBuffer.isView(m) ? null : m.isStamped;
     if (!body || body.length !== nx * nz) return;
     if (fillet && fillet.length !== nx * nz) return;
+    if (defaults.onBefore) defaults.onBefore(layer, stampedHeights); // a read-only look at the surface THIS pass stamps on (rebuild.js: what an STL's Fit measures)
 
     const eLayer = editorFor(layer) || {};
     const effectiveDepth = eLayer.depth ?? layer.depth ?? stampDepth;

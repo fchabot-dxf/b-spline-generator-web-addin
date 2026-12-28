@@ -271,17 +271,14 @@ const group = (g) => document.querySelector(`[data-stl-group="${g}"]`);
 const mount = (hooks = {}) => { renderStlPanel($('stlLayerBody')); bindStlPanel(hooks); mountLayerStack(); };
 
 describe('C4. the STL panel: a Crop group in each card', () => {
-  it('renders in the open card: six sliders, Apply / Reset (Reset shows once a box cuts), then the Falloff controls', () => {
+  it('renders in the open card: the crop note, then the Falloff controls; the cut sides moved to Edit base model (MESH-SANDBOX)', () => {
     mount();
     const rec = addStlFromSoup(standingSlab(), 'Slab');
     const card = document.querySelector(`[data-stl-card="${rec.id}"]`);
     expect(card.contains(group('crop'))).toBe(true);
-    for (const id of ['stlCropXMin', 'stlCropXMax', 'stlCropYMin', 'stlCropYMax', 'stlCropZMin', 'stlCropZMax', 'stlCropApply', 'stlCropReset']) expect(group('crop').contains($(id)), id).toBe(true);
-    expect($('stlCropReset').hidden).toBe(true);
-    const before = P.stlLayers[0];
-    $('stlCropApply').click(); // no box yet: nothing is cut, the status line says what to do
-    expect(P.stlLayers[0]).toBe(before);
-    expect($('stlStatus').textContent).toMatch(/move a crop slider/);
+    for (const id of ['stlCropXMin', 'stlCropXMax', 'stlCropYMin', 'stlCropYMax', 'stlCropZMin', 'stlCropZMax', 'stlCropApply', 'stlCropReset']) expect($(id), id).toBeNull();
+    expect(group('crop').contains($('stlCropNote'))).toBe(true);
+    expect(card.contains($('stlEditBase'))).toBe(true); // the door to the cut sides
     // the falloff: width (absent = 0), the brush's built-in profiles (Smooth shown), five edge boxes (absent = all on)
     expect($('stl_cropFalloffWidth').value).toBe('0');
     const profiles = [...document.querySelectorAll('#stl_cropFalloffProfile [data-stl-choice]')].map((b) => b.textContent);
@@ -290,45 +287,13 @@ describe('C4. the STL panel: a Crop group in each card', () => {
     for (const k of ['Left', 'Right', 'Front', 'Back', 'Bottom']) expect($(`stl_cropEdge${k}`).checked, k).toBe(true);
     expect('cropFalloff' in P.stlLayers[0]).toBe(false); // showing the defaults writes nothing
   });
-  it('the sliders PREVIEW on the ghost without cutting: no write, no undo step; the ghost splits into kept + faint', () => {
-    const refreshGhosts = vi.fn();
-    mount({ refreshGhosts });
-    const rec = addStlFromSoup(standingSlab(), 'Slab');
-    const before = P.stlLayers[0];
-    scheduleUndoSnapshot.mockClear();
-    setSlider('stlCropZMin', 50);
-    expect(P.stlLayers[0]).toBe(before);
-    expect(scheduleUndoSnapshot).not.toHaveBeenCalled();
-    expect(refreshGhosts).toHaveBeenCalled();
-    expect(ghostState.cropPreview).toEqual({ id: rec.id, box: { x: [0, 1], y: [0, 1], z: [0.5, 1] } });
-    expect($('stlCropReset').hidden).toBe(false);
-    const got = [];
-    updateStlGhosts({ setStlGhosts: (l) => got.push(...l) }, P.stlLayers, new Float32Array(11 * 11), { nx: 11, nz: 11, widthIn: 7, heightIn: 9 });
-    expect(got[0].cutIndices.length).toBeGreaterThan(0);
-    // kept + faint = every face the ghost draws (Fred 2026-12-27: the model's underside is never drawn, crop or not)
-    const whole = ghostGeometry(P.stlLayers[0], new Float32Array(11 * 11), { nx: 11, nz: 11, widthIn: 7, heightIn: 9 });
-    expect(whole.indices.length).toBeLessThan(rec.mesh.nt * 3); // the slab's underside is not drawn
-    expect(got[0].indices.length + got[0].cutIndices.length).toBe(whole.indices.length);
-  });
-  it('Reset (before Apply) puts the sliders back and ends the preview; nothing is written', () => {
-    mount();
-    addStlFromSoup(standingSlab(), 'Slab');
-    const before = P.stlLayers[0];
-    setSlider('stlCropXMax', 30);
-    $('stlCropReset').click();
-    expect($('stlCropXMax').value).toBe('100');
-    expect(ghostState.cropPreview).toBeNull();
-    expect(P.stlLayers[0]).toBe(before);
-    expect($('stlCropReset').hidden).toBe(true);
-  });
   it('Apply crop cuts ONCE (one undo step) from the in-memory original; the record keeps the box; the kept part stays in place on the board', async () => {
     mount();
     addStlFromSoup(standingSlab(), 'Slab');
     const before = P.stlLayers[0];
     const footBefore = placedFootprint(decodeMesh(before.mesh), before);
-    setSlider('stlCropXMin', 50);
     scheduleUndoSnapshot.mockClear();
-    $('stlCropApply').click();
+    await applyStlCrop(before.id, { x: [0.5, 1] });
     await flush();
     expect(scheduleUndoSnapshot).toHaveBeenCalledTimes(1);
     const rec = P.stlLayers[0];
@@ -341,8 +306,6 @@ describe('C4. the STL panel: a Crop group in each card', () => {
     const footAfter = placedFootprint(decodeMesh(rec.mesh), rec);
     expect(footAfter.x1).toBeCloseTo(footBefore.x1, 3);
     expect(footAfter.x1 - footAfter.x0).toBeCloseTo((footBefore.x1 - footBefore.x0) / 2, 3);
-    expect(ghostState.cropPreview).toBeNull();
-    expect($('stlCropReset').hidden).toBe(true); // Reset is for before Apply: Undo takes this back
     expect($('stlCropNote').textContent).toMatch(/^Cropped: X 50–100 %/);
   });
   it('a library record after a reload re-downloads to crop, and a SECOND crop is remembered against the uncropped model', async () => {

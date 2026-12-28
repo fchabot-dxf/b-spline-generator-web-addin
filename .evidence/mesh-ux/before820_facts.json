@@ -1,0 +1,97 @@
+{
+ "card": {
+  "easy": {
+   "tier": "easy",
+   "cardVisible": true,
+   "cardControls": 25,
+   "stlActiveHost": "panel-body layer-card-body stl-card-body",
+   "stlActiveInCard": true,
+   "stlActiveVisible": true,
+   "cardHasX": true,
+   "cardHasSize": false,
+   "settingsPanel": {
+    "id": "",
+    "title": "MESH SETTINGS",
+    "visible": false,
+    "controls": 0
+   },
+   "cardIds": [
+    "control-help-btn",
+    "layerCardRow_relief_stl_stlmy62lais0_raised",
+    "layerCardRow_relief_stl_stlmy62lais0_carved",
+    "control-help-btn",
+    "layerCardRow_strength_stl_stlmy62lais0",
+    "layerCardRowNum_strength_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_zOffset_stl_stlmy62lais0",
+    "layerCardRowNum_zOffset_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_soften_stl_stlmy62lais0",
+    "layerCardRowNum_soften_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_ground_stl_stlmy62lais0",
+    "layerCardRowNum_ground_stl_stlmy62lais0",
+    "stl_posXSlider",
+    "stl_posX",
+    "stl_posYSlider",
+    "stl_posY",
+    "surface:follow",
+    "surface:level",
+    "stlSnap",
+    "stlCentre",
+    "stlRemove",
+    "stlGhost"
+   ]
+  },
+  "full": {
+   "tier": "full",
+   "cardVisible": true,
+   "cardControls": 25,
+   "stlActiveHost": "panel-body layer-card-body stl-card-body",
+   "stlActiveInCard": true,
+   "stlActiveVisible": true,
+   "cardHasX": true,
+   "cardHasSize": false,
+   "settingsPanel": {
+    "id": "",
+    "title": "MESH SETTINGS",
+    "visible": true,
+    "controls": 2
+   },
+   "cardIds": [
+    "control-help-btn",
+    "layerCardRow_relief_stl_stlmy62lais0_raised",
+    "layerCardRow_relief_stl_stlmy62lais0_carved",
+    "control-help-btn",
+    "layerCardRow_strength_stl_stlmy62lais0",
+    "layerCardRowNum_strength_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_zOffset_stl_stlmy62lais0",
+    "layerCardRowNum_zOffset_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_soften_stl_stlmy62lais0",
+    "layerCardRowNum_soften_stl_stlmy62lais0",
+    "control-help-btn",
+    "layerCardRow_ground_stl_stlmy62lais0",
+    "layerCardRowNum_ground_stl_stlmy62lais0",
+    "stl_posXSlider",
+    "stl_posX",
+    "stl_posYSlider",
+    "stl_posY",
+    "surface:follow",
+    "surface:level",
+    "stlSnap",
+    "stlCentre",
+    "stlRemove",
+    "stlGhost"
+   ]
+  }
+ },
+ "sheet": {
+  "sheet": true,
+  "device": false,
+  "deviceH": null,
+  "status": "Could not reach 3d-api.si.edu (Failed to fetch).",
+  "notes": "Smithsonian: Could not reach 3d-api.si.edu (Failed to fetch).SMK: could not reach api.smk.dk (Failed to fetch)."
+ }
+}
