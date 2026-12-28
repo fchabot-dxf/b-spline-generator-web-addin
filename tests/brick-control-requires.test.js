@@ -35,6 +35,7 @@ describe('BRICK_CONTROL_REQUIRES', () => {
         expect(Object.keys(m.satisfied).some((k) => ['gt', 'active', 'checked'].includes(k))).toBe(true);
       }
       expect(r.why).toBeTruthy();
+      if (r.note) expect(html.includes(`id="${r.note}"`), r.note).toBe(true); // the row's inline note (bricks audit 2026-12-28)
     }
   });
   it('requirementMet reads each form', () => {

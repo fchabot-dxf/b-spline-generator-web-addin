@@ -14,6 +14,8 @@
  * `requires: { anyOf: [requires, ...] }` (item 9) = met while ANY member is met; each member names its own control
  * (looked up by id: ctx.elementOf, else the document); a member whose control is missing is left out, none left = met.
  * A control under several rules is greyed while ANY of them is unmet.
+ * `note: id` (bricks audit, owner 2026-12-28; brick polish item 7's rule: an inert control says why ON its row -- a touch user
+ * never sees a tooltip) = an inline note on the control's row that shows `why` while the rule is unmet, hidden while met.
  */
 import { FRAME_PRESETS } from '../core/bricks/library.js';
 
@@ -85,7 +87,8 @@ export const BRICK_CONTROL_REQUIRES = [
   ...['butt', 'block', 'lapped'].map((style) => ({ controls: presetsCornered(style).flatMap((id) => [`brickFramePreset_${id}`, `brickQuick_frameBands_${id}`]),
     requires: { fact: cornerFact(style) }, why: CORNER_NOT_LONG_ENOUGH })),
   // T86 item 16e: Eye / Stone act on a frame's corner fans only (the Needle is never greyed)
-  { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN },
+  // (bricks audit bug 5: by design -- the reason now shows on the row too)
+  { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN, note: 'brickFrameFanCentreNote' },
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

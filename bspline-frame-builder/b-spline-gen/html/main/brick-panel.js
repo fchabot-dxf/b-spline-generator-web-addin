@@ -1879,13 +1879,16 @@ function syncControlRequires() {
   _requiresPending = false; // this sync covers a deferred one (a lay's own sync, after it: the staged flush is then a no-op)
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
-  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
+  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(),
+    ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
+  const notes = new Map(); // a rule's `note` host -> the reason it shows (the first unmet rule's), '' while every rule is met
   for (const rule of BRICK_CONTROL_REQUIRES) {
     if (rule.hides) continue; // hidden-while-unmet rules are applied by the control's own row sync
     whys.add(rule.why);
     const met = requirementMet(rule.requires, document.getElementById(rule.requires.control), ctx);
+    if (rule.note && !notes.get(rule.note)) notes.set(rule.note, met ? '' : rule.why);
     const own = [...rule.controls.map((id) => document.getElementById(id)),
       ...(rule.within || []).flatMap((id) => [...(document.getElementById(id)?.querySelectorAll('button, input, select') || [])])]; // + the size dropdown (2026-10-14)
     // A2 (3D-panel audit): a number field's -/+ stepper (ui-bindings.js attachNumberSteppers, buttons with no ids) is
@@ -1911,6 +1914,13 @@ function syncControlRequires() {
       if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
+  }
+  // the bricks audit (2026-12-28): a rule's own note says why ON the row (brick polish item 7), not just in a tooltip
+  for (const [id, why] of notes) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.textContent = why;
+    el.style.display = why ? '' : 'none';
   }
   // N5: the sidebar says WHY its controls are greyed, not just in a tooltip
   const note = document.getElementById('brickSidebarNoBricks');
