@@ -1122,9 +1122,12 @@ export function bricksContourBands(primitives, bands, opts) {
         : { requested: 1, kept: 1, steps: [narrowed.step], requestedDepthIn: narrowed.requestedDepthIn, depthIn: narrowed.step.toIn, fits: true };
     }
   }
+  // Concentric wall (core/bricks/wall-rings.js): opts.startDepthIn -- a closed stack laid from this depth in, not the board
+  // edge (the wall's rings inside the frame's bands, in the wall's own set and size): its first row's outer edge sits there,
+  // no joint (the wall's region edge already keeps the frame's). Absent = 0, the board edge, byte-identical.
   let depthSoFar = opts.centered
     ? -plannedBands.reduce((sum, b) => sum + b.naturalWidth * b.rows, 0) / 2
-    : 0;
+    : closed && opts.startDepthIn > 0 ? opts.startDepthIn : 0;
   const ribbonStartDepth = depthSoFar; // F35 item 55: an open centred ribbon's first edge
   let nextId = 0;
   let cornerCuts = 0; // opts.cornerCutsOnly: the butt / block cuts the planned rows' joints take
@@ -1207,6 +1210,7 @@ export function bricksContourBands(primitives, bands, opts) {
         rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
         toChain((opts.blockOff && opts.blockOff.get(ribbonKey)) || null), // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
         blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
+        band.runRule || null, // Concentric wall: each straight run's start rule (primitive-ribbon.js bondedRunSpans); none = as before
       );
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
       const { pieces: laidPieces, nextId: afterId } = laidRow;
@@ -1301,6 +1305,8 @@ export function bricksContourBands(primitives, bands, opts) {
   // MEASURED T8 9x12 1.25 in corbelled_cornice); every simple piece as laid
   const laid = clipped.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));
   return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
+    // the wall region's depth (innerPath's), additive (Concentric wall: its rings start there, wall-rings.js)
+    ...(closed ? { wallDepthIn: wallDepth } : {}),
     // the board's own outline as the band clip reads it (fine tessellation), additive: the engine clips the wall to it
     ...(fitBoard ? { board: fitBoard } : {}),
     // seat E 2026-10-10: the laid quoins' polygons, additive -- the engine clears the wall from any that reach past the
