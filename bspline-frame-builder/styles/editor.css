@@ -2848,11 +2848,14 @@
    title / aria-label carries the word; a '⋯' sheet keeps them), the most used items first; the bar scrolls sideways */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorToolBar .tool-bar-label:not(.tool-bar-more-sheet .tool-bar-label),
-    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label),
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label):not(:has(.brick-row-icon)),
     #editorToolBar .height-bar-move-hint,
     #editorToolBar .tool-bar-row .icon-select-name,
     #editorToolBar .lattice-piece-colour label, #editorToolBar .lattice-piece-colour .lattice-piece-panel-kind { display: none !important; }
     .tool-bar-row { gap: 8px; }
+    /* a Strokes row's label wears its Bricks icon (main/brick-tab-sections.js BRICK_ROW_ICONS): on the phone the bar shows the icon
+       alone, the word is the label's tooltip */
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label) .brick-row-line > :not(.brick-row-icon) { display: none; }
 }
 /* bricks audit 2 (2026-12-28): a tool's how-to on its bar row (main/brick-panel.js BRICK_BAR_TOOL_HINT: the Grout cut) -- it
    wraps to a second line inside the row's height on a phone rather than running off sideways */

@@ -65,7 +65,7 @@ import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-
 import { renderTabStrip } from '../editor/tab-strip.js';
 import { BRICK_SURFACE_STYLES, BRICK_FINISHES, surfaceStyleById } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
-import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
+import { paintBrickRowIcons, applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
@@ -1846,6 +1846,7 @@ export function renderColourRow() {
     }
     host.appendChild(row);
   }
+  paintBrickRowIcons(document); // the rebuilt row's heading + icon (main/brick-tab-sections.js BRICK_ROW_ICONS)
 }
 
 function syncGroutPaintRow() {
@@ -2785,6 +2786,7 @@ export function renderFrameOptions(container) {
   note.textContent = [...reasons].join(' ');
   note.style.display = reasons.size ? '' : 'none';
   container.appendChild(note);
+  paintBrickRowIcons(document);
 }
 
 /** Fred 2026-12-26 ("allow to change size of corner pieces"): the Quoin preset's Corner size -- a multiple of the band
@@ -3219,6 +3221,7 @@ function renderWallRotation() {
     b.addEventListener('click', () => setWallRotation(deg));
     row.appendChild(b);
   }
+  paintBrickRowIcons(document);
 }
 /** F35 item 13: turn the Wall pattern (a WALL_ROTATIONS angle) -- re-lays at once. */
 export function setWallRotation(deg, commit = 'generate') {

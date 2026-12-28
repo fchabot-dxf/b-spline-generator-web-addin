@@ -16,6 +16,7 @@ import { BRICK_KIND_LAYERS } from '../editor/layers.js';
 import { scrollUnderPinned, headIsPinned, scrollAreaOf } from './sticky-heads.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { TIER_ATTR } from './easy-mode.js';
+import { uiIconEl } from '../core/icons.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
 // EASY MODE (coordinator for Fred 2026-12-26, main/easy-mode.js): a section FULL(...) shows in Full only, except its
@@ -98,6 +99,86 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   ]) }),
   // (the Stripe tool's section is gone with the tool -- Fred 2026-12-27, "Stripe is stupid")
 });
+
+/**
+ * THE ROW -> ICON TABLE (owner 2026-12-28, "A: an icon beside EVERY Bricks setting label", the 21 custom drawings approved): one
+ * entry per declared brick setting row, keyed by the row's element id -- a UI_ICONS name (core/icons.js; one name = one meaning,
+ * so the same setting wears the same picture everywhere: every Lift row `lift`, Missing bricks + Crumble frame too `brick-missing`,
+ * Uneven lengths `uneven-lengths` on all three layers, Bands + Edit bands `bands`, a frame's Style + a stroke's Orientation
+ * `brick-orientation`) -- or `none('why')` for a row that needs none (a picker tile already shows the choice, a notice, a retired
+ * row). The page's rows are painted from this table alone (paintBrickRowIcons): never hand-place an icon on a brick row. The
+ * feature card's own rows (Lift, Relief, Over features below) take an `icon` field in main/layer-stack.js FEATURE_CARD_ROWS.
+ * A key with no row on the page yet (a branch not merged: Corners, Ridge angle) simply paints nothing until its row exists.
+ */
+const none = (why) => Object.freeze({ none: why });
+export const BRICK_ROW_ICONS = Object.freeze({
+  // Feature . Bricks (board-wide)
+  brickFinishRow: 'brick-finish', brickSurfaceStyleRow: 'brick-surface', brickSurfaceWearRow: 'brick-wear', brickWearInRow: 'brick-wear-depth',
+  brickReliefHeightRow: 'brick-height', brickSuppressionRow: 'brick-missing',
+  brickReliefRow: 'relief', brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
+  brickTopRoundRow: 'brick-round', brickClumpingRow: 'clumping', brickTopBiasRow: 'crumble-top-bias', brickSeedRow: 'seed', brickLookModeRow: 'look-2d',
+  // every layer
+  brickSharedSet: 'brick-type', brickSizeBlock: 'brick-size', brickColourRow: 'colours',
+  brickGroutDepthRow: 'joint-depth', brickGroutWidthRow: 'joint-width', brickGroutPaintRow: 'grout-colour', brickEdgeTaperRow: 'brick-round',
+  brickGroutProfileRow: none('retired: Joint depth 0 = flush replaces it (shown only on a board that kept one)'),
+  brickSizeSpacingHint: none('a notice, not a setting'), brickGroutSpacingHint: none('a notice, not a setting'),
+  // Wall
+  brickWallPatternRow: none('its picker tile already shows the pattern'), brickWallRotationRow: 'rotation', brickLargeStonesRow: 'stones-large',
+  brickWallAccentRow: none('its picker tile already shows the accent'), brickAccentActionsRow: none('buttons that say what they do'),
+  brickPatternBuilder: none('an editor box, not a row'), brickAccentLevelRow: 'lift', brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
+  // Brick frame
+  brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),
+  brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
+  brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
+  brickFrameCornerSizeRow: 'quoin-corner', brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
+  brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
+  brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
+  brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',
+  // Strokes
+  brickBrushAccentRow: none('its picker tile already shows the accent; its level row is a Lift'), brickBrushProfileRow: 'stroke-profile',
+  brickBrushOrientationRow: 'brick-orientation', brickBrushPresetRow: none('its picker tile already shows it'), brickBrushStripesRow: 'stripes',
+  brickRusticRow_brush: 'uneven-lengths', brickRaisedLevelRow: 'lift',
+});
+const ROW_ICON_CLASS = 'brick-row-icon', ROW_LINE_CLASS = 'brick-row-line';
+const _labelIn = (el) => (el && el.matches && el.matches('label, .cad-label') ? el : el && el.querySelector('label.cad-label, .cad-label, label'));
+/** The element the icon goes into, per row: the label's text, wrapped in ONE inline line so the icon shares the text's own
+ *  line (a label is a flex column: an icon child would stack above it). Declared special cases: the Colours row has no label
+ *  (a small "Colours" heading line is added), Rotation's is a bare span, the option rows' label is the row before the group,
+ *  "Crumble frame too": the icon goes BEFORE its checkbox. */
+function _paintRowIcon(doc, id, name) {
+  const row = doc.getElementById(id);
+  if (!row) return; // (on the page: in a section, or a Strokes row hosted in the editor's context bar)
+  const own = id.startsWith('brickFrameOptionGroup_') ? row.previousElementSibling : row; // (an option row's label is the element before its group)
+  if (!own || own.querySelector(`.${ROW_ICON_CLASS}`)) return;
+  const icon = uiIconEl(name, { doc, className: `${ROW_ICON_CLASS} ${ROW_ICON_CLASS}-${name}` });
+  if (id === 'brickColourRow') {
+    const head = doc.createElement('div');
+    head.className = `brick-row-head ${ROW_LINE_CLASS}`;
+    head.append(icon, doc.createTextNode('Colours'));
+    row.prepend(head); // (renderColourRow rebuilds the row's children, then paints again)
+    return;
+  }
+  if (id === 'brickFrameCrumbleRow') { const l = _labelIn(row); if (l) l.prepend(icon); return; }
+  const lab = id.startsWith('brickFrameOptionGroup_') ? row.previousElementSibling : (id === 'brickWallRotationRow' ? row : _labelIn(row));
+  if (!lab) return;
+  let tgt = id === 'brickWallRotationRow' ? row.querySelector(':scope > span') : (lab.tagName === 'SPAN' ? lab : lab.querySelector(':scope > span'));
+  if (!tgt) {
+    const tn = [...lab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!tn) return;
+    tgt = doc.createElement('span'); tgt.className = 'brick-row-text'; // (a span, so the phone bar can hide the word and keep the icon)
+    tn.before(tgt); tgt.appendChild(tn);
+  }
+  if (!lab.title) lab.title = (tgt.textContent || '').trim(); // (the bar shows the icon alone on a phone: the word is its tooltip)
+  const line = doc.createElement('span');
+  line.className = ROW_LINE_CLASS;
+  tgt.before(line);
+  line.append(icon, tgt);
+}
+/** Paints every table row that is on the page and has no icon yet (idempotent: a re-rendered row gets it back on the next call). */
+export function paintBrickRowIcons(doc = _state.doc) {
+  if (!doc) return;
+  for (const [id, e] of Object.entries(BRICK_ROW_ICONS)) if (typeof e === 'string') _paintRowIcon(doc, id, e);
+}
 
 /** Brick regions (Fred 2026-12-25, "bricks = regions, not tools"): a brick layer's three REGIONS, each showing ITS tab's
  *  sections above -- in the editor (its row in Layers, or a tap on one of its bricks) and, the same sections moved in, in the
@@ -304,6 +385,7 @@ function _build(doc) {
       else if (s.folded) _setOpen(shell, false); // its declared start (More: folded) until the user opens it
     }
   }
+  paintBrickRowIcons(doc);
   return missing;
 }
 
@@ -327,6 +409,7 @@ function _controlShown(body) {
  *  a control. */
 export function syncBrickSectionVisibility(doc = _state.doc) {
   if (!doc) return;
+  paintBrickRowIcons(doc); // a row rendered since (Rotation, the frame's options, the colours) gets its icon
   _state.syncing = true;
   try {
     for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) {

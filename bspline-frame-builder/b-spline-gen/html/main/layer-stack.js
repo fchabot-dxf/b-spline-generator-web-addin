@@ -63,7 +63,7 @@ import { attachNumberSteppers } from './stepper-steps.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
-import { uiIconSvg } from '../core/icons.js';
+import { uiIconSvg, uiIconEl } from '../core/icons.js';
 import { featureIconSvg } from './feature-icons.js';
 import { libIcons } from '../core/lib-icons.js';
 import { drawingThumbnail, pixelThumbnail } from './layer-thumbnails.js';
@@ -610,7 +610,7 @@ const SEAT_SLIDERS_FULL = Object.freeze({ draw: 'full', lattice: 'full', height:
  * 2D editor's Draw tab (no card rows there) -- they show as before.
  */
 export const FEATURE_CARD_ROWS = Object.freeze([
-  Object.freeze({ id: 'relief', label: 'Relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
+  Object.freeze({ id: 'relief', label: 'Relief', icon: 'relief', kind: 'choice', options: Object.freeze([['raised', 'Raised'], ['carved', 'Carved']]),
     help: 'Raised: the layer stands up from the surface under it. Carved: it is cut down into that surface.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampReliefToggle')]), stl: [selfBlock('stl_raiseField')] }) }),
   // seating review 2026-12-27: a Vector's Strength duplicated its Height, so it leaves the card (its spec's `hidden`,
@@ -640,7 +640,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
     requires: Object.freeze({ row: 'follow', ...TEXTURE_NEEDS_FOLLOW }), why: TEXTURE_INERT_WHY,
     help: '0 % = the layer follows only the terrain\'s shape (its hills, without the filter\'s grain or the Anatomy / Plant texture); 100 % = the shape and the full texture (Organic as before); between = part of the texture.',
     supersedes: Object.freeze({ ...EDITOR_STAMP([rowBlock('stampSurfaceTexture')]) }) }),
-  Object.freeze({ id: 'zOffset', label: 'Z offset', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickLift),
+  Object.freeze({ id: 'zOffset', label: 'Z offset', icon: 'lift', kind: 'slider', min: -1, max: 1, step: 0.005, unit: 'in', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickLift),
     help: 'Shifts the layer up from where it would sit, over its own area (down when Carved); not scaled by Strength.',
     note: ZOFFSET_NOTE, // per seat (Organic: lifts it evenly; Flat: moves the flat top) + the Flat readout
     supersedes: Object.freeze({ stl: [selfBlock('stl_posZField')] }) }),
@@ -651,7 +651,7 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   // layers"): Cover = on the terrain where it is painted, the features below it stop showing; Add = on top of them (every
   // saved layer); Max (Pixel / Mesh only, their own Blend) = only what stands above shows. Full tier: a new layer is already
   // on Cover, so the row is fine tuning. `optionsByType`: the types without Max.
-  Object.freeze({ id: 'over', label: UI_LABELS.overFeaturesBelow, kind: 'choice',
+  Object.freeze({ id: 'over', label: UI_LABELS.overFeaturesBelow, icon: 'over-features', kind: 'choice',
     options: Object.freeze([['cover', 'Cover'], ['add', 'Add'], ['max', 'Max']]),
     optionsByType: Object.freeze(Object.fromEntries(['draw', 'lattice', 'brick'].map((t) => [t, Object.freeze([['cover', 'Cover'], ['add', 'Add']])]))),
     tier: Object.freeze({ draw: 'full', lattice: 'full', brick: 'full', height: 'full', stl: 'full' }),
@@ -1195,6 +1195,14 @@ function syncRowRequires(root, item) {
 }
 /** A card row's ids: layerCardRow_<row>_<key> (the slider) / layerCardRowNum_<row>_<key> (its number box), ':' as '_'. */
 export const cardRowId = (rowId, key, part = 'slider') => `layerCard${part === 'number' ? 'RowNum' : 'Row'}_${rowId}_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+/** A card row's label: its text, led by the row's declared `icon` (UI_ICONS name; the Bricks' one icon per setting, owner 2026-12-28) on the
+ *  text's own line (a label is a flex column: the icon and the text share one inline line, so the row grows no taller). */
+function cardRowLabelEl(row, text, attrs = {}) {
+  if (!row.icon) return el('label', { class: 'cad-label', ...attrs, text });
+  const line = el('span', { class: 'brick-row-line' }, [el('span', { text })]);
+  line.prepend(uiIconEl(row.icon, { className: `brick-row-icon brick-row-icon-${row.icon}` }));
+  return el('label', { class: 'cad-label', ...attrs }, [line]);
+}
 /** ONE row component: the app's slider + number pair (.cad-slider-row / .cad-slider / .cad-stepper, as Texture Strength),
  *  or for a 'choice' row its segmented pair (.relief-toggle, as the panels' own Relief). */
 function cardRow(item, row) {
@@ -1209,7 +1217,7 @@ function cardRow(item, row) {
     for (const b of wrap.querySelectorAll('[data-card-choice]')) {
       b.addEventListener('click', () => { const it = liveItem(item); if (String(spec.get(it)) !== b.dataset.cardChoice) spec.set(it, b.dataset.cardChoice); });
     }
-    const lab = el('label', { class: 'cad-label', text: cardRowLabel(row, item.type) });
+    const lab = cardRowLabelEl(row, cardRowLabel(row, item.type));
     attachControlHelp(lab, [wrap], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
     return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [lab, wrap, row.note ? rowNoteEl(item, row) : null]);
   }
@@ -1228,7 +1236,7 @@ function cardRow(item, row) {
   s.addEventListener('input', () => { n.value = s.value; const r = requiresRoot(); if (r) syncRowRequires(r, item); }); // a drag moves the number only (and the rows it greys)
   s.addEventListener('change', () => commit(s.value));     // the release is the one write
   n.addEventListener('change', () => { s.value = n.value; commit(n.value); });
-  const lab = el('label', { class: 'cad-label', for: s.id, text: label });
+  const lab = cardRowLabelEl(row, label, { for: s.id });
   attachControlHelp(lab, [s, n], row.help, `card:${row.id}`); // what it is measured from (main/control-help.js)
   return el('div', { class: 'layer-card-row', 'data-card-row-wrap': row.id, ...marks }, [
     lab,
