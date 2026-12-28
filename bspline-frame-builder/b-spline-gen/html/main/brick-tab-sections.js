@@ -74,7 +74,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
     LAYER_TOP(),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow',
-      'brickWallAccentRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
+      'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
     MORE(['brickRusticRow_wall', 'brickLevelRow_wall']), // (the Wall's Lift retired 2026-12-28: a saved board's only; the Brick frame keeps its own)
@@ -124,7 +124,8 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickSizeSpacingHint: none('a notice, not a setting'), brickGroutSpacingHint: none('a notice, not a setting'),
   // Wall
   brickWallPatternRow: none('its picker tile already shows the pattern'), brickWallRotationRow: 'rotation', brickLargeStonesRow: 'stones-large',
-  brickWallAccentRow: none('its picker tile already shows the accent'), brickAccentActionsRow: none('buttons that say what they do'),
+  brickWallAccentRow: none('its picker tile already shows the accent'),
+  brickAccentOptionsRow: none('a holder: the active accent preset\'s own options (Wall presets, renderAccentOptions)'), brickAccentActionsRow: none('buttons that say what they do'),
   brickPatternBuilder: none('an editor box, not a row'), brickAccentLevelRow: 'lift', brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
   // Brick frame
   brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),

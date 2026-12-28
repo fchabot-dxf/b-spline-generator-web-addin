@@ -878,5 +878,85 @@
  "template_18 framed_square 1.25": {
   "wall": "9:8bf76d74602f6907",
   "frame": "89:544054f7af539790"
+ },
+ "template_6 banded_running 0.75": {
+  "wall": "168:f060d272131bc8a6",
+  "frame": "124:bafd8d6f9aeda5d0"
+ },
+ "template_6 banded_running 1.25": {
+  "wall": "54:044f045228b15a11",
+  "frame": "79:fbc4e612ebfe842c"
+ },
+ "template_6 european_fan 0.75": {
+  "wall": "416:ac1cdf11812ba780",
+  "frame": "124:bafd8d6f9aeda5d0"
+ },
+ "template_6 european_fan 1.25": {
+  "wall": "106:83e5ff28e8f30163",
+  "frame": "79:fbc4e612ebfe842c"
+ },
+ "template_9 banded_running 0.75": {
+  "wall": "143:ba2b003568f539ab",
+  "frame": "162:308255df1e3f7e46"
+ },
+ "template_9 banded_running 1.25": {
+  "wall": "35:19f102f12ae7ab43",
+  "frame": "104:9ebc374082780c1a"
+ },
+ "template_9 european_fan 0.75": {
+  "wall": "326:cb7e92f4ffde1302",
+  "frame": "162:308255df1e3f7e46"
+ },
+ "template_9 european_fan 1.25": {
+  "wall": "62:d500022a3861eb65",
+  "frame": "104:9ebc374082780c1a"
+ },
+ "template_14 banded_running 0.75": {
+  "wall": "150:1fb84dd8bc170390",
+  "frame": "136:997e7a19ded0e8d3"
+ },
+ "template_14 banded_running 1.25": {
+  "wall": "38:8956e710c2a77e6b",
+  "frame": "86:f8ac542ea08b4666"
+ },
+ "template_14 european_fan 0.75": {
+  "wall": "346:913f982d9fda06bc",
+  "frame": "136:997e7a19ded0e8d3"
+ },
+ "template_14 european_fan 1.25": {
+  "wall": "79:fa6180d762917720",
+  "frame": "86:f8ac542ea08b4666"
+ },
+ "template_16 banded_running 0.75": {
+  "wall": "127:6dc90de830113e31",
+  "frame": "117:e4894802421a8303"
+ },
+ "template_16 banded_running 1.25": {
+  "wall": "32:682aac650d943805",
+  "frame": "74:975c5ef9b2ff3e14"
+ },
+ "template_16 european_fan 0.75": {
+  "wall": "282:00a9ca8f937fd031",
+  "frame": "117:e4894802421a8303"
+ },
+ "template_16 european_fan 1.25": {
+  "wall": "55:837f77b4196eaac7",
+  "frame": "74:975c5ef9b2ff3e14"
+ },
+ "template_18 banded_running 0.75": {
+  "wall": "104:1f42cfa7f6c8e767",
+  "frame": "125:bf003f1f2047fdb6"
+ },
+ "template_18 banded_running 1.25": {
+  "wall": "19:66b8bee83a9d8ad3",
+  "frame": "89:0108b4a438568254"
+ },
+ "template_18 european_fan 0.75": {
+  "wall": "228:c4d72eea420ea312",
+  "frame": "125:bf003f1f2047fdb6"
+ },
+ "template_18 european_fan 1.25": {
+  "wall": "37:9ac9114c08195bfa",
+  "frame": "89:544054f7af539790"
  }
 }

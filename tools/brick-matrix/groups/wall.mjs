@@ -20,6 +20,9 @@ export const rows = [
     .map(([id, name]) => ({ name: `Wall pattern: ${name}`, kind: 'editor', tool: 'wall', do: click(`brickPattern_${id}`), expect: LAYOUT, introducedBy: '59550fe' })),
   { name: 'Octagon + square: ratio S', kind: 'editor', tool: 'wall', do: click('brickPatternParam_ratio_0'), expect: LAYOUT, introducedBy: '59550fe' },
   { name: 'Octagon + square: ratio L', kind: 'editor', tool: 'wall', do: click('brickPatternParam_ratio_2'), expect: LAYOUT, introducedBy: '59550fe' },
+  // Wall presets (Fred picked B + C off the 2026-12-28 sheet): the European fan (a tile) and the Banded running bond
+  { name: 'Wall pattern: European fan', kind: 'editor', tool: 'wall', do: click('brickPattern_european_fan'), expect: LAYOUT },
+  { name: 'Wall pattern: Banded running bond', kind: 'editor', tool: 'wall', do: click('brickPattern_banded_running'), expect: LAYOUT },
   { name: 'Wall pattern: Fieldstone', kind: 'editor', tool: 'wall', do: click('brickPattern_fieldstone'), expect: { ...LAYOUT, sets: { wall: 3 }, reads: { brickGroutWidth: ROCK_SET.grout.widthIn } } },
   // per-element joint: the Frame tool shows the frame's own (Red Brick) joint while the wall is rock
   { name: 'Frame tool shows its own joint', kind: 'editor', tool: 'wall', do: click('region:frame'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: RED_SET.grout.widthIn } }, introducedBy: '1404b72' },
@@ -47,6 +50,9 @@ export const rows = [
   // and the two rows after it saw no accent): Checkerboard is Stretcher's, the same legacy preset a saved board keeps
   { name: 'Raised accents: Checkerboard', kind: 'editor3d', tool: 'wall', do: click('brickAccent_checker'), expect: SURFACE, introducedBy: '82f3755' },
   { name: 'Accent level -1/16', kind: 'editor3d', tool: 'wall', do: set('brickAccentLevel', -0.0625), expect: SURFACE, introducedBy: '82f3755' },
+  // Wall presets (accent E, 2026-12-28): the Zigzag band, then its declared height option (a re-mask: 3D only)
+  { name: 'Raised accents: Zigzag band', kind: 'editor3d', tool: 'wall', do: click('brickAccent_zigzagBand'), expect: SURFACE },
+  { name: 'Zigzag band height: Low', kind: 'editor3d', tool: 'wall', do: click('brickAccentOption_zoneFrom_0'), expect: SURFACE },
   { name: 'Raised accents: None', kind: 'editor3d', tool: 'wall', do: click('brickAccent_none'), expect: SURFACE, introducedBy: '82f3755' },
   // Fred 2026-10-11 (per-pattern defaults): the joint profile + depth are the Wall's own now (its Size & joint section;
   // were the sidebar's board-wide 3D rows) -- 3D-only, a re-mask

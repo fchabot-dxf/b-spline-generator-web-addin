@@ -920,7 +920,7 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
     const { BRICK_PATTERNS } = await import('../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js');
     expect($('brickPatternList').querySelectorAll('.brick-pattern-family, .brick-pattern-family-label')).toHaveLength(0);
     const order = [...$('brickPatternList').children].map((b) => b.id.replace('brickPattern_', ''));
-    expect(order.slice(0, 6)).toEqual(['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish']); // Bonds first
+    expect(order.slice(0, 7)).toEqual(['none', 'stretcher', 'banded_running', 'stack', 'soldier', 'header', 'flemish']); // Bonds first; Banded (a stretcher wall with soldier courses) sits beside Stretcher
     expect(order.indexOf('herringbone')).toBeLessThan(order.indexOf('fieldstone'));
     const btns = [...$('brickPatternList').querySelectorAll('button')];
     expect(btns.map((b) => b.id.replace('brickPattern_', '')).sort()).toEqual(Object.keys(BRICK_PATTERNS).sort());

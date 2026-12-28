@@ -58,7 +58,7 @@ const FIXTURE = `
   <div id="stripeTargetHint">Tap a rail, a contour segment or a line.</div>
   <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
-  <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
+  <div id="brickAccentList"></div><div id="brickAccentOptionsRow" style="display:none;"></div><button id="brickAccentClick">Click bricks</button>
   <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
   <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
@@ -114,5 +114,45 @@ describe('F35 item 14: the Tiles in the Wall grid + their param chips', () => {
     expect(P.brickSettings.patternParams).toEqual({ octagon_square: { ratio: 0.58 } });
     expect(runBricks).toHaveBeenCalled();
     expect($('brickPatternParam_ratio_2').classList.contains('active')).toBe(true);
+  });
+});
+
+describe('Wall presets (Fred 2026-12-28): Banded running bond + European fan in the grid, the Zigzag band height chips', () => {
+  beforeEach(() => { P.brickSettings.patternParams = {}; P.brickSettings.pattern = 'stretcher'; P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] }; });
+  it('Banded running bond sits beside Stretcher; European fan is in the Tiles; each an engine-drawn icon that lays', () => {
+    setup('wall');
+    expect($('brickPattern_stretcher').nextElementSibling.id).toBe('brickPattern_banded_running');
+    let n = $('brickPatternFamily_tiles');
+    const tiles = [];
+    for (n = n.nextElementSibling; n && n.id.startsWith('brickPattern_'); n = n.nextElementSibling) tiles.push(n.id);
+    expect(tiles).toContain('brickPattern_european_fan');
+    for (const id of ['banded_running', 'european_fan']) {
+      expect($(`brickPattern_${id}`).querySelector('svg polygon'), id).toBeTruthy();
+      runBricks.mockClear();
+      $(`brickPattern_${id}`).click();
+      expect(P.brickSettings.pattern).toBe(id);
+      expect(runBricks).toHaveBeenCalled();
+    }
+  });
+  it('the Zigzag band shows its declared height chips (the default active); a preset without options shows none', () => {
+    setup('wall');
+    expect($('brickAccentOptionsRow').style.display).toBe('none');
+    $('brickAccent_zigzagBand').click();
+    expect($('brickAccentOptionsRow').style.display).toBe('');
+    const chips = [0, 1, 2, 3].map((i) => $(`brickAccentOption_zoneFrom_${i}`));
+    expect(chips.map((c) => c.textContent)).toEqual(['Low', 'Mid-low', 'Mid-high', 'High']);
+    expect(chips.map((c) => c.classList.contains('active'))).toEqual([false, false, true, false]);
+    $('brickAccent_checker').click();
+    expect($('brickAccentOptionsRow').style.display).toBe('none');
+  });
+  it('a chip stores the pick for the Zigzag band (a re-mask, no re-lay) and shows it active', () => {
+    setup('wall');
+    $('brickAccent_zigzagBand').click();
+    runBricks.mockClear();
+    $('brickAccentOption_zoneFrom_0').click();
+    expect(P.brickSettings.accent.params).toEqual({ zigzagBand: { zoneFrom: 0.15 } });
+    expect(P.brickSettings.accent.preset).toBe('zigzagBand');
+    expect(runBricks).not.toHaveBeenCalled();
+    expect($('brickAccentOption_zoneFrom_0').classList.contains('active')).toBe(true);
   });
 });
