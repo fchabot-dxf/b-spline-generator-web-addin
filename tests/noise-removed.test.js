@@ -31,7 +31,9 @@ describe('removed filters are gone', () => {
       expect(NoiseTweaks[id], id).toBeUndefined();
       expect(NoiseMetadata[id], id).toBeUndefined();
     }
-    expect(NoiseList.map((m) => m.id)).toEqual(OLD_ORDER.filter((id) => !GONE.includes(id)));
+    // the filters of the old dropdown that are still in the app, in their old order (a filter added since sits among them:
+    // tests/noise-new-filters.test.js)
+    expect(NoiseList.map((m) => m.id).filter((id) => OLD_ORDER.includes(id))).toEqual(OLD_ORDER.filter((id) => !GONE.includes(id)));
     document.body.innerHTML = '<select id="noiseType"></select>';
     const sel = document.getElementById('noiseType');
     populateNoiseDropdown(sel);
