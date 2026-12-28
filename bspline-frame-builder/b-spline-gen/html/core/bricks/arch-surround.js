@@ -128,8 +128,9 @@ export function rungRows(spec, rung, L, H) {
 
 /** The proposed FAN MERGE (needs Fred's yes; a spec opts in by `fanMerge: true`): voussoirs whose two joints come closer
  *  than the tool (tipIn: the 1/16 in ball's diameter) at an angle under maxTipDeg merge with their neighbours into wedges of
- *  at least minDeg (the hull of the group, never over another piece or into the wall). */
-export const FAN_MERGE = Object.freeze({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30 });
+ *  at least minDeg (the hull of the group, never over another piece or into the wall). A piece whose joints run parallel
+ *  (under minTipDeg) is a thin closer, not a fan: left to the small-cuts rule (core/bricks/small-cuts.js, brick-turned-units). */
+export const FAN_MERGE = Object.freeze({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30, minTipDeg: 1 });
 
 const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
 
@@ -776,19 +777,19 @@ function narrowEnd(poly, J) {
   return { w, ang: (d * 180) / Math.PI };
 }
 /**
- * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true` -- proposed, needs Fred's yes): in each row of each run, the
- * consecutive TIP pieces (narrow end under tipIn at under maxTipDeg -- a mitred corner's half is no fan) merge, greedily,
+ * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true` -- proposed, needs Fred's yes): in each row of each run, in laying
+ * order (chainFromKeystone), the consecutive TIP pieces (narrow end under tipIn at under maxTipDeg -- a mitred corner's half is no fan) merge, greedily,
  * into groups of at least minDeg; a short last group joins the one before, a lone tip its next neighbour. A group becomes
  * its hull, unless that runs into another piece (`others`: the stones and side course too) or the wall (`wall`).
  */
-function fanMerge(pieces, along, { J, others, wall }, { tipIn, minDeg, maxTipDeg } = FAN_MERGE) {
+function fanMerge(pieces, along, { J, others, wall }, { tipIn, minDeg, maxTipDeg, minTipDeg } = FAN_MERGE) {
   const hits = (hull, q) => { const x = polygonIntersection(hull, q); return x.length >= 3 && Math.abs(signedArea(x)) > OVERLAP_SQIN; };
   const groups = new Map();
   for (const b of pieces) { const key = `${b.id.split('-')[1]}|${b.bandIndex}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); }
   const drop = new Set(), add = [];
   for (const g of groups.values()) {
-    const info = g.map((b) => ({ b, e: narrowEnd(b.polygon, J), d: along(b) })).sort((u, v) => u.d - v.d);
-    const tip = (r) => r.e.w < tipIn && r.e.ang < maxTipDeg;
+    const info = chainFromKeystone(g, along, J).map((b) => ({ b, e: narrowEnd(b.polygon, J) })); // in laying order
+    const tip = (r) => r.e.w < tipIn && r.e.ang < maxTipDeg && r.e.ang >= minTipDeg;
     const degOf = (set) => set.reduce((a, r) => a + r.e.ang, 0);
     let i = 0;
     while (i < info.length) {

@@ -109,7 +109,7 @@ describe('the declaration', () => {
   });
   it('F declares the fan merge OFF (a rule waiting on Fred), the tool-sized tip in FAN_MERGE', () => {
     expect(ARCH_SPECS.arch_gauged.fanMerge).toBe(false);
-    expect(FAN_MERGE).toEqual({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30 });
+    expect(FAN_MERGE).toEqual({ tipIn: 0.0625, minDeg: 24, maxTipDeg: 30, minTipDeg: 1 });
     for (const id of Object.keys(ARCH_SPECS).filter((k) => k !== 'arch_gauged')) expect(ARCH_SPECS[id].fanMerge, id).toBeFalsy();
   });
 });
