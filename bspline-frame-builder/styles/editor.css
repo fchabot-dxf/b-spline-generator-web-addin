@@ -2758,7 +2758,11 @@
 .cad-sidebar .ed-stack.ed-stack-side { padding: 0; background: none; border: 0; }
 .ed-stack-side .ed-stack-title { cursor: default; }
 .ed-stack-side .ed-stack-head { padding: 0 2px; }
-.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
+/* (Fred 2026-12-28, phone: "I can't scroll the feature list by dragging on the title headers" -- measured with real touch drags at
+   390x844: a swipe that started on ANY row of the list scrolled nothing) the sidebar's list does not scroll itself (overflow
+   hidden), but the editor list's overscroll-behavior: contain still applied to it as a scroll container and ended the swipe's
+   scroll chain there, before the sidebar: here it chains on to the sidebar */
+.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; overscroll-behavior: auto; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
 /* THE CARD, ATTACHED (Fred 2026-12-25, main sidebar only; main/layer-stack.js STACK_VIEWS sidebar cardLook): the selected
