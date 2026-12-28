@@ -154,6 +154,7 @@ describe('the pixel budget', () => {
     expect(stampSupersampleFor(351, 451)).toBe(4); // 7x9 at 0.02 ('Extreme'): 2.5 M px
     expect(stampSupersampleFor(467, 601)).toBe(3); // 7x9 at 0.015 ('Masonry')
     expect(stampSupersampleFor(637, 819)).toBe(2); // 7x9 at 0.011 ('Masonry max', the finest RESOLUTIONS entry)
+    expect(stampSupersampleFor(881, 1131)).toBe(2); // 7x9 at 0.008 ('Masonry ultra', the finest; resolveGrid gives 881 x 1131): 3.99 M px at 2x, 8.97 M at 3x
     expect(stampSupersampleFor(1500, 2000)).toBe(1); // past the budget even at 2x
     expect(stampSupersampleFor(5000, 5000)).toBe(1); // never below 1
   });

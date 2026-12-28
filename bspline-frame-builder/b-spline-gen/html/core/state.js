@@ -593,6 +593,7 @@ export const RESOLUTIONS = [
     { name: 'Extreme', val: 0.02 },
     { name: 'Masonry', val: 0.015 },
     { name: 'Masonry max', val: 0.011 },
+    { name: 'Masonry ultra', val: 0.008 },
 ];
 
 /** The ONE place Display vs Export resolution is resolved -- `P.spacing`/`P.exportSpacing` are
