@@ -633,20 +633,20 @@ export function syncAccentControls() {
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
   const row = document.getElementById('brickAccentLevelRow');
   if (row) row.style.display = a.preset === 'none' || accentPanelFor(a) ? 'none' : ''; // a panel's units stand at the relief rule's height
-  renderAccentOptions(); // the active preset's declared options (Wall presets 2026-12-28)
-  // brick-turned-units: a turned panel's Ridge angle (accent.params.ridgeAngle), after the Level row, shown for a panel only
+  // brick-turned-units: a turned panel's Ridge angle (accent.params[presetId].ridgeAngle), after the Level row, shown for a panel only
   const panel = accentPanelFor(a);
   let ridge = document.getElementById('brickAccentRidgeRow');
   if (!ridge && row && panel && panel.profile === 'turned') {
     ridge = ridgeAngleRow('brickAccentRidge', panel.ridgeAngle, (v) => setAccentRidgeAngle(v), TOP_PROFILES.turned.ridgeAngle.label);
     ridge.id = 'brickAccentRidgeRow';
-    ridge.setAttribute(BRICK_SETTING_ATTR, 'accent.params.ridgeAngle');
+    ridge.setAttribute(BRICK_SETTING_ATTR, 'accent.params');
     row.after(ridge);
   }
   if (ridge) {
     ridge.style.display = panel && panel.profile === 'turned' ? '' : 'none';
     if (panel) syncRidgeAngleRow('brickAccentRidge', panel.ridgeAngle);
   }
+  renderAccentOptions(); // the active preset's declared options (Wall presets 2026-12-28)
   const level = document.getElementById('brickAccentLevel');
   if (level) {
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); // item 32: the declared range
@@ -680,13 +680,14 @@ export function setAccentPreset(id, commit = 'surface') {
   _accentChanged(commit, before);
 }
 
-/** brick-turned-units: the Diamond dogtooth panel's Ridge angle -- accent.params.ridgeAngle (brick-accents.js accentPanelFor
- *  merges it over the preset's). It is in the lay input, so the wall re-lays (_cutsKey). */
+/** brick-turned-units: a turned panel preset's Ridge angle (the Diamond dogtooth panel, the Diamond band) -- kept per preset
+ *  in accent.params[presetId].ridgeAngle, as the declared options are (brick-accents.js accentPanelFor merges it over the
+ *  preset's). It is in the lay input, so the wall re-lays (_cutsKey). */
 export function setAccentRidgeAngle(deg, commit = 'surface') {
-  const v = Number(deg);
-  if (!Number.isFinite(v)) return;
-  const before = _cutsKey(), a = _accent();
-  P.brickSettings.accent = { ...a, params: { ...(a.params || {}), ridgeAngle: v } };
+  const v = Number(deg), a = _accent();
+  if (!Number.isFinite(v) || !accentPanelFor(a)) return;
+  const before = _cutsKey(), params = a.params || {};
+  P.brickSettings.accent = { ...a, params: { ...params, [a.preset]: { ...(params[a.preset] || {}), ridgeAngle: v } } };
   _accentChanged(commit, before);
 }
 
@@ -3350,15 +3351,17 @@ export function renderAccentOptions() {
   const current = accentOptionValues(a, preset);
   for (const [key, p] of options) row.appendChild(paramChipLine('brickAccentOption', key, p, current[key], (v) => setAccentOption(key, v)));
 }
-/** Pick a declared option of the active Wall accent preset (kept per preset in accent.params) -- a re-mask, like the level. */
+/** Pick a declared option of the active Wall accent preset (kept per preset in accent.params) -- a re-mask, like the level;
+ *  a re-lay when the lay reads it (a panel preset's: _cutsKey). */
 export function setAccentOption(key, value, commit = 'surface') {
   const a = _accent();
   const preset = typeof a.preset === 'string' ? accentPresetById(a.preset) : null;
   const decl = preset && preset.options && preset.options[key];
   if (!decl || !decl.options.includes(value)) return;
   const params = a.params || {};
+  const before = _cutsKey(); // diamond-band: an option the lay reads (a panel preset's) re-lays the wall
   P.brickSettings.accent = { ...a, params: { ...params, [preset.id]: { ...(params[preset.id] || {}), [key]: value } } };
-  _accentChanged(commit);
+  _accentChanged(commit, before);
 }
 /** F35 item 14: pick a pattern param (kept per pattern) -- re-lays at once. */
 export function setPatternParam(patternId, key, value, commit = 'generate') {

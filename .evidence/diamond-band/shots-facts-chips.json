@@ -1,0 +1,57 @@
+{
+  "facts": {
+    "chips390": {
+      "row": [
+        40,
+        455,
+        314,
+        64
+      ],
+      "ridge": [
+        "",
+        40,
+        559,
+        314,
+        72
+      ],
+      "chips": [
+        [
+          "brickAccentOption_count_0",
+          "1",
+          28.2,
+          28,
+          false
+        ],
+        [
+          "brickAccentOption_count_1",
+          "2",
+          28.2,
+          28,
+          true
+        ],
+        [
+          "brickAccentOption_count_2",
+          "3",
+          28.2,
+          28,
+          false
+        ],
+        [
+          "brickAccentOption_centrePanel_0",
+          "Off",
+          37.9,
+          28,
+          false
+        ],
+        [
+          "brickAccentOption_centrePanel_1",
+          "Diamond",
+          68.6,
+          28,
+          true
+        ]
+      ]
+    }
+  },
+  "errors": []
+}

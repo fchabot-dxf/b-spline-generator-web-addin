@@ -41,10 +41,10 @@ const NEW_FRAME_PRESETS = ['dogtooth_band', 'bullnose_band'];
 const NEW_ACCENTS = ['dogtoothPanel'];
 /** the ids other branches of the same batch add (absent when these digests were taken; each laid and pinned by its own
  *  tests): frame-bands-abc's Chequer band (tests/frame-chequer-band.test.js), wall-banded-fan's Zigzag band accent
- *  (tests/wall-presets.test.js), arch-types-2's Arch head + its four variants (tests/frame-arch-head-saved-pin.test.js,
+ *  (tests/wall-presets.test.js), diamond-band's Diamond band accent (tests/diamond-band-pins.test.js), arch-types-2's Arch head + its four variants (tests/frame-arch-head-saved-pin.test.js,
  *  tests/frame-arch-types-2-saved-pin.test.js) */
 const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped'];
-const OTHER_BRANCH_ACCENTS = ['zigzagBand'];
+const OTHER_BRANCH_ACCENTS = ['zigzagBand', 'diamondBand'];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });
 const savedBoard = (over = {}) => { const p = { brickSettings: pascalLike({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: null, frame: null, brush: null }, edgeByElement: { wall: null, frame: null, brush: null }, ...over }) }; runMigrations(p); return p.brickSettings; };

@@ -147,11 +147,24 @@ export const ACCENT_PANELS = Object.freeze([
     // smallCuts 'even' (core/bricks/small-cuts.js, Fred 2026-12-28): a wall piece cut under 1/4 brick at a step is evened
     // out with its neighbour into two equal pieces
     params: Object.freeze({ units: 8, unitPitch: TURNED_UNIT_PITCH, x: 0.5, y: 0.5, smallCuts: 'even' }), zone: WHOLE }),
+  // diamond-band (owner 2026-12-28: "Add bands of diamonds as a setting in any wall that can use horizontal bands"):
+  // full-width bands of turned units, two courses each (layouts/bond.js applyAccentBands, `shape: 'bands'`), their ends
+  // under the same small-cut rule; the Diamond dogtooth panel at the centre is one of its options (advisor pick B)
+  Object.freeze({ id: 'diamondBand', label: 'Diamond band', panel: 'turned', shape: 'bands',
+    params: Object.freeze({ units: 8, unitPitch: TURNED_UNIT_PITCH, x: 0.5, y: 0.5, smallCuts: 'even' }), zone: WHOLE,
+    options: Object.freeze({
+      count: Object.freeze({ label: 'Bands', options: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']), default: 2 }),
+      centrePanel: Object.freeze({ label: 'Centre panel', options: Object.freeze(['off', 'diamond']), labels: Object.freeze(['Off', 'Diamond']), default: 'off' }),
+    }) }),
 ]);
-/** The engine's accentPanel for an accent on a panel preset; null for any other accent. */
+/** The engine's accentPanel for an accent on a panel preset; null for any other accent. The board's own values for the
+ *  preset are kept per preset in accent.params[presetId] (the Ridge angle; a declared option's pick, the Wall presets'
+ *  options mechanism: accentOptionValues), over the preset's. */
 export function accentPanelFor(accent) {
   const preset = accent && typeof accent.preset === 'string' ? ACCENT_PANELS.find((p) => p.id === accent.preset) : null;
-  return preset ? { profile: preset.panel, ...preset.params, ...(accent.params || {}) } : null;
+  if (!preset) return null;
+  const own = (accent.params && accent.params[preset.id]) || {};
+  return { profile: preset.panel, ...(preset.shape ? { shape: preset.shape } : {}), ...preset.params, ...own, ...accentOptionValues(accent, preset) };
 }
 export const ACCENT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (pick bricks)' });
 export const DEFAULT_ACCENT = Object.freeze({ preset: 'none', levelIn: 0.0625, clicks: [] });
@@ -784,6 +797,10 @@ function windmillCheckerRule(bricks, params, ctx) {
   return out;
 }
 
+/** diamond-band: offered on every wall pattern that takes a horizontal band accent and is laid in courses by the bond
+ *  layout (the engine input reads there: stretcher -- and banded running bond, its alias -- stack, soldier, header,
+ *  flemish, english). */
+const DIAMOND_BAND = ACCENT_PANELS.find((p) => p.id === 'diamondBand');
 /** 4 tailored, curated accent presets per wall pattern template (or family). */
 export const PATTERN_ACCENT_PRESETS = Object.freeze({
   stretcher: Object.freeze([
@@ -795,36 +812,42 @@ export const PATTERN_ACCENT_PRESETS = Object.freeze({
     { id: 'checker', label: 'Checkerboard', motif: 'checker', params: {}, zone: WHOLE },
     ZIGZAG_BAND, // Wall presets (Fred 2026-12-28, accent E)
     ACCENT_PANELS[0], // brick-turned-units: the Diamond dogtooth panel
+    DIAMOND_BAND,
   ]),
   stack: Object.freeze([
     { id: 'stack_pilaster', label: 'Vertical pilasters', motif: 'columnStripe', params: { every: 3, count: 1 }, zone: WHOLE },
     { id: 'stack_checker', label: 'Grid checkerboard', motif: 'checker', params: {}, zone: WHOLE },
     { id: 'stack_bands', label: 'Horizontal bands', motif: 'courseBand', params: { every: 3, count: 1 }, zone: WHOLE },
     { id: 'stack_dots', label: 'Grid corner dots', motif: 'everyNth', params: { n: 3, m: 2, shift: 0 }, zone: WHOLE },
+    DIAMOND_BAND,
   ]),
   soldier: Object.freeze([
     { id: 'soldier_fluting', label: 'Vertical fluting', motif: 'columnStripe', params: { every: 2, count: 1 }, zone: WHOLE },
     { id: 'soldier_crenellation', label: 'Dentil battlement', motif: 'crenellation', params: { every: 2 }, zone: WHOLE },
     { id: 'soldier_bands', label: 'Soldier bands', motif: 'courseBand', params: { every: 2, count: 1 }, zone: WHOLE },
     { id: 'soldier_dots', label: 'Soldier accent dots', motif: 'everyNth', params: { n: 4, m: 2, shift: 1 }, zone: WHOLE },
+    DIAMOND_BAND,
   ]),
   header: Object.freeze([
     { id: 'header_diamond', label: 'Header diaper', motif: 'diamond', params: { period: 6, radius: 2, fill: false }, zone: WHOLE },
     { id: 'header_checker', label: 'Header checkerboard', motif: 'checker', params: {}, zone: WHOLE },
     { id: 'header_bands', label: 'Header course bands', motif: 'courseBand', params: { every: 3, count: 1 }, zone: WHOLE },
     { id: 'header_cross', label: 'Header cross / fleur', motif: 'cross', params: { period: 6, arm: 1 }, zone: WHOLE },
+    DIAMOND_BAND,
   ]),
   flemish: Object.freeze([
     { id: 'flemish_headers', label: 'Raised headers', geometryRule: flemishHeadersRule, zone: WHOLE },
     { id: 'flemish_diamond', label: 'Header diaper diamond', geometryRule: flemishDiamondRule, zone: WHOLE },
     { id: 'flemish_checker', label: 'Alternating headers', geometryRule: flemishCheckerRule, zone: WHOLE },
     { id: 'flemish_bands', label: 'Header course bands', geometryRule: flemishBandsRule, zone: WHOLE },
+    DIAMOND_BAND,
   ]),
   english: Object.freeze([
     { id: 'english_headers', label: 'Raised header courses', geometryRule: englishHeadersRule, zone: WHOLE },
     { id: 'english_checker', label: 'Header checkerboard', geometryRule: englishCheckerRule, zone: WHOLE },
     { id: 'english_dentils', label: 'Dentil headers', geometryRule: englishDentilsRule, zone: WHOLE },
     { id: 'english_diamond', label: 'English diaper diamond', geometryRule: englishDiamondRule, zone: WHOLE },
+    DIAMOND_BAND,
   ]),
   monk: Object.freeze([
     { id: 'monk_headers', label: 'All monk headers', geometryRule: monkHeadersRule, zone: WHOLE },
