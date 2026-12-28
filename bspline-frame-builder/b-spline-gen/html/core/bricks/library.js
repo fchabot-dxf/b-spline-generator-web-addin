@@ -863,6 +863,10 @@ export function brickTypesFor(kind, settings, sets = BRICK_SETS) {
   return sets.filter((set) => typeFits(row, set)).map((set) => set.id);
 }
 
+/** A Wall course pattern (Stretcher, the weaves...) lays type `set` as a bond of its own faces when the table lists the type
+ *  for those patterns (Grey stone); every other set keeps laying its own layout there, as before (a brick set's is 'bond' already;
+ *  the parked Brick 2's 'grid', a saved board's: byte-identical). */
+export const laysWallBond = (set) => !!set && typeFits(BRICK_TYPE_FITS.wall.bond, set);
 /** Frame motifs phase 1: each motif preset's RECOMMENDED brick size (in) -- the biggest that still shows its structure,
  *  read off the approved mockups (shots/advisor/frames/mock_ref1-3.png). */
 export const FRAME_PRESET_SIZES = Object.freeze(Object.fromEntries(

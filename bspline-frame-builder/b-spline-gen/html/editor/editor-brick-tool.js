@@ -60,7 +60,7 @@ import { layArch } from '../core/bricks/arch-surround.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, brickTypesFor } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, brickTypesFor, laysWallBond } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -906,8 +906,8 @@ export function wallLayoutFor(settings) {
   const def = settings && settings.pattern && BRICK_PATTERNS[settings.pattern];
   if (def && def.kind === 'none') return 'none';
   if (def && def.kind === 'tile2d') return settings.pattern;
-  if (def) return 'bond'; // a course pattern lays a bond whatever the type (applyWallPattern)
   const set = brickSetById(settings && elementSetId(settings, 'wall')) || brickSetById(1); // item 23: the WALL's set
+  if (def && laysWallBond(set)) return 'bond'; // a course pattern lays a bond of a listed type's faces (applyWallPattern)
   return set.layout;
 }
 
@@ -1252,9 +1252,9 @@ function applyWallPattern(input, settings) {
     if (picked && Object.keys(picked).length) input.set.layoutParams = { ...picked };
   } else {
     input.zones = [{ pattern }];
-    // brick type everywhere: a stone type (Grey stone) laying a bond lays it as courses of its faces, not its own layout
-    // (a brick set's layout is 'bond' already: the lay byte-identical)
-    if (input.set.layout !== 'bond') input.set = { ...input.set, layout: 'bond' };
+    // brick type everywhere: a type the table lists for the bonds (Grey stone) lays courses of its faces, not its own layout
+    // (a brick set's layout is 'bond' already; any other set keeps its own, as before: laysWallBond)
+    if (input.set.layout !== 'bond' && laysWallBond(brickSetById(input.set.id) || input.set)) input.set = { ...input.set, layout: 'bond' };
   }
 }
 
