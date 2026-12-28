@@ -574,8 +574,11 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   if (!pointInPolygon(under.x, under.y, full) || !pointInPolygon(under.x, under.y, opening)) return null;
   const stones = [{ polygon: keystone, part: 'keystone' }, ...sides.map((sd) => ({ polygon: sd.springer, part: 'springer' }))];
   // a run's end piece a cut left under the run floor (MIN_PIECE_FRACTION of its row's own piece: a keystone face landing
-  // just past a corner of the contour) is not laid -- it reads as a slightly wider joint beside the stone, the floor rule
-  const faceOfPart = { hood: L * spec.hoodDepthH * H, ring: H * spec.ringDepthL * L, side: L * spec.head.sideRowH * H };
+  // just past a corner of the contour) is not laid -- it reads as a slightly wider joint beside the stone, the floor rule.
+  // The row's piece: its pitch x its LAID depth (the row less a joint), so a planned closer (piece-plan.js: at least
+  // MIN_CLOSER_FRACTION of the pitch) always stays -- MEASURED: on the nominal depth a 0.254-pitch closer under the
+  // springer (T12 7x9 1.25 in) fell under it and left a hole (the gap sweep, 0.25 of a face)
+  const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (spec.head.sideRowH * H - J) };
   const nearStone = (q) => stones0.some((st) => polygonIntersection(q, grow(grow(st))).length >= 3);
   const stones0 = [keystone, ...sides.map((sd) => sd.springer)];
   const floorKeep = (part) => (b) => Math.abs(signedArea(b.polygon)) >= MIN_PIECE_FRACTION * faceOfPart[part] || !nearStone(b.polygon);

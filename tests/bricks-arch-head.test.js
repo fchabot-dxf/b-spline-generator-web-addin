@@ -16,10 +16,12 @@ import { ARCH_SPECS, jambsOf } from '../bspline-frame-builder/b-spline-gen/html/
 import { QUOIN_TYPES, quoinBlock } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { bricksContourBands } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
-import { FRAME_PRESETS, FRAME_PICKER, framePickOf, brickSetById, scaledSet, RELIEF_LEVELS, MIN_PIECE_FRACTION } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, FRAME_PICKER, framePickOf, brickSetById, scaledSet, RELIEF_LEVELS, MIN_PIECE_FRACTION, BRICK_SETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { signedArea, polygonIntersection, offsetPathInward, inwardSignFor } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 import { polygonsOverlap, buildRibbonPrimitives, frameArchOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { tess, bareGround, PATCH_MAX_FACE } from './bare-ground.js';
+import { presetFrameInput, framePiecesOf } from './preset-lay.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
@@ -128,11 +130,22 @@ describe('template_2 (the bottle): laid at 4x6, 7x9 and 9x12, at 0.75, 1 and 1.2
     }
   });
 
+  it.each(CASES)('%d x %d at %d in: no hole -- the largest bare patch (the app\'s lay, tests/bare-ground.js) within the sweeps\' share of a face', (W, H, size) => {
+    // MEASURED before the floor read the row's laid depth: 7x9 at 1.25 in left 0.14 of a face bare under the springer (a
+    // planned 0.254-pitch closer of the side course dropped as a sliver)
+    const prims = tplPrims('template_2', W, H), r = generateBricks({ boardOutline: rectPoly(0, 0, W, H), set: BRICK_SETS[0], seed: 1,
+      scale: size / BRICK_SETS[0].brickLengthIn, suppression: 0, clumping: 0, ...presetFrameInput(prims, 'arch_head') });
+    const s = scaledSet(BRICK_SETS[0], size / BRICK_SETS[0].brickLengthIn);
+    expect(framePiecesOf(r).length).toBeGreaterThan(0);
+    const bare = bareGround(tess(prims), [...framePiecesOf(r), ...r.bricks], s.grout.widthIn, { W, H });
+    expect(bare.largestSqIn / (s.brickLengthIn * s.brickHeightIn)).toBeLessThanOrEqual(PATCH_MAX_FACE);
+  });
+
   it.each(CASES)('%d x %d at %d in: no sliver -- a piece beside a stone at least the floor of its row, a mitred corner piece most of it', (W, H, size) => {
     const res = lay(tplPrims('template_2', W, H), W, H, size);
     const s = scaledSet(RED, size / 0.75), L = s.brickLengthIn, Hh = s.brickHeightIn, J = s.grout.widthIn;
-    // the band floor: MIN_PIECE_FRACTION of its row's own piece, pitch x row depth (piece-plan.js's run floor)
-    const face = { hood: L * SPEC.hoodDepthH * Hh, ring: Hh * SPEC.ringDepthL * L, side: L * SPEC.head.sideRowH * Hh };
+    // the band floor: MIN_PIECE_FRACTION of its row's own piece, pitch x the row's LAID depth (the row less a joint)
+    const face = { hood: L * (SPEC.hoodDepthH * Hh - J), ring: Hh * (SPEC.ringDepthL * L - J), side: L * (SPEC.head.sideRowH * Hh - J) };
     const grown = res.archBricks.filter((b) => ['keystone', 'springer'].includes(b.part)).map((b) => offsetPathInward(b.polygon, 2 * J, -inwardSignFor(b.polygon)));
     for (const b of res.archBricks.filter((p) => face[p.part])) {
       const share = area(b.polygon) / (MIN_PIECE_FRACTION * face[b.part]);
