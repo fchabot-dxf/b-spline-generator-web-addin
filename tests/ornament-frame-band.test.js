@@ -15,7 +15,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 
 import { layBoard, pascalLike } from './brick-legacy-board-helpers.js';
 import { FRAME_PRESETS, FRAME_PICKER, BRICK_SETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentFits, ornamentSizeOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
 import { brickTopHeight, quoinTopHeight, faceTopIn } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
 import { QUOIN_TYPES, QUOIN_PARAMS, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { frameQuoinRiskCtx, frameOrnamentNotesFor, BRICK_GEN_ATTR, BRICK_ORNAMENT_ATTR, presetHasOrnament } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -69,6 +69,21 @@ describe('the Ornamental band presets lay their declared motifs', () => {
       }
     });
   }
+  it('beside a corner stone the run\'s cut-short pieces lay plain: every ornament piece is a whole cell (no squashed motif)', () => {
+    // a Custom corner of 1.25 in cuts the tile band's run short beside the stone (0.07 - 0.29 in pieces, measured)
+    for (const preset of ORNAMENT_PRESETS) for (const size of [0.75, 1, 1.25]) {
+      const q = { ...quoinParamsOf('rosette'), type: 'custom', size: 1.25 };
+      const r = layBoard(settingsOf(preset, { sizeByElement: { wall: size, frame: size, brush: 0.75 }, frameQuoin: q }), BOARD);
+      expect(r.frameBricks.some((b) => b.quoinLook), `${preset} ${size}`).toBe(true);
+      const orn = r.frameBricks.filter((b) => b.ornament);
+      expect(orn.length, `${preset} ${size}`).toBeGreaterThan(20);
+      for (const b of orn) {
+        const m = ORNAMENT_MOTIFS[b.ornament.id], sz = ornamentSizeOf(b.polygon, b.ornament.id, b.ornament.up);
+        expect(ornamentFits(b.polygon, b.ornament.id, b.ornament.up), `${preset} ${size} ${b.ornament.id} ${sz.toFixed(3)}`).toBe(true);
+        if (m.kind === 'tile') expect(sz, `${preset} ${size} ${b.ornament.id}`).toBeGreaterThan(0.5 * size);
+      }
+    }
+  });
   it('the Beveled preset declares Beveled on every band; the bold one only on its egg-and-dart strip', () => {
     const style = (preset) => layBoard(settingsOf(preset), BOARD).frameBricks.filter((b) => b.ornament).map((b) => `${b.ornament.id}:${b.ornament.profile || '-'}`);
     expect(new Set(style('ornamental_band_beveled').map((s) => s.split(':')[1]))).toEqual(new Set(['beveled']));

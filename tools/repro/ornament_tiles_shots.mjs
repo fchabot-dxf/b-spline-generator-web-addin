@@ -17,6 +17,8 @@ const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['
   `--user-data-dir=${PROFILE}`, '--no-first-run', '--window-size=1000,900', 'about:blank'], { stdio: 'ignore', windowsHide: true });
 console.log('chrome pid', chrome.pid);
 process.on('exit', () => { try { chrome.kill(); } catch {} }); // the Chrome this script started, even on a throw
+/** a page answer parsed, or { error } (one bad read never stops the run) */
+const J = (t) => { try { return JSON.parse(t); } catch { return { error: String(t) }; } };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let wsUrl; for (let i = 0; i < 40 && !wsUrl; i++) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch {} if (!wsUrl) await sleep(250); }
 const ws = new WebSocket(wsUrl); await new Promise(r => ws.addEventListener('open', r));
@@ -24,7 +26,7 @@ let id = 0; const pend = new Map(); const errors = [];
 ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Page.javascriptDialogOpening') { ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); } else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails.exception?.description?.split('\n')[0]; errors.push(d); console.log('EXC', d); } });
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) console.log('EVAL-EXC', r.result.exceptionDetails.exception?.description?.split('\n')[0]); return r.result?.result?.value; };
-const shot = async (n, clip) => { const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { scale: 2, ...clip } } : {}) }); const f = `${OUT}/${n}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f); };
+const shot = async (n, clip) => { if (clip && clip.error) clip = null; const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { scale: 2, ...clip } } : {}) }); if (!r.result?.data) { console.log('SHOT-FAIL', n); return; } const f = `${OUT}/${n}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f); };
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let s=12345;Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};})()` });
 const viewport = async (w, h, mobile) => {
@@ -65,7 +67,7 @@ const maskReadBack = () => ev(`(async()=>{ const M=await import('/b-spline-gen/h
   const s=orn.slice(0,12).map(spread), p=plain.slice(0,12).map(spread), depth=Number(layer.depth)||0.125;
   return JSON.stringify({ layerDepth: depth, ornamentSpreadIn: s.map((v)=>+(v*depth).toFixed(4)), plainSpreadIn: p.map((v)=>+(v*depth).toFixed(4)) }); })()`);
 const resolution = (v) => setValue('spacing', v, 'change', 2500);
-const closeCam3d = async (W, H, ySign, x, y, r) => JSON.parse(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
+const closeCam3d = async (W, H, ySign, x, y, r) => J(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
   o._targetOrb.q.setFromEuler(new T.Euler(0.5, 0, 0.3, 'ZXY')); o._targetOrb.r = ${r};
   o._targetOrb.target.set(${-W / 2} + ${x}, ${ySign} * (${H / 2} - ${y}), o._targetOrb.target.z || 0);
   await new Promise((r)=>setTimeout(r,2500));
@@ -81,6 +83,30 @@ const shoot3d = async (name, extra) => {
   await clickEl('viewMode_2d', 2500); await frameRegion();
 };
 
+// the frame's top-left corner on screen (the laid frame bricks' own extent), for the zoomed 2D shot
+const cornerClip2d = async () => J(await ev(`(()=>{ const f=[...document.querySelectorAll('[data-brick="frame"]')].map((n)=>n.getBoundingClientRect()).filter((r)=>r.width>0);
+  const x0=Math.min(...f.map((r)=>r.left)), y0=Math.min(...f.map((r)=>r.top)), x1=Math.max(...f.map((r)=>r.right));
+  const s=(x1-x0)*0.34; return JSON.stringify({ x: Math.max(0, x0-4), y: Math.max(0, y0-4), width: s, height: s }); })()`));
+// 3D: the camera brought over the top-left corner (a raking tilt so a raised stone's sides and a cut edge read), the canvas shot
+const cornerCam3d = async (W, H, ySign) => J(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
+  o._targetOrb.q.setFromEuler(new T.Euler(0.55, 0, 0.35, 'ZXY')); o._targetOrb.r = 9;
+  o._targetOrb.target.set(${-W / 2 + 2.2}, ${ySign} * ${H / 2 - 2.2}, o._targetOrb.target.z || 0);
+  await new Promise((r)=>setTimeout(r,2500));
+  const c=[...document.querySelectorAll('canvas')].map((n)=>n.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+  return JSON.stringify({ x: c.left, y: c.top, width: c.width, height: c.height }); })()`));
+const Y_SIGN = Number(process.env.QUOIN_Y_SIGN || 1);
+// boot: a fresh 9x12 portrait board in the Full tier, a Bricks layer, the Frame region
+await send('Page.navigate', { url: 'about:blank' }); await sleep(500);
+await send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${HP}`, storageTypes: 'all' });
+await send('Page.navigate', { url: URL }); await sleep(1500); await booted();
+console.log('tier', await tier('full'));
+await setValue('widthIn', 9, 'change', 1500); await setValue('heightIn', 12, 'change', 1500);
+await clickEl('viewMode_2d', 3000);
+for (let i = 0; i < 30 && !(await ev('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
+await clickEl('editorLayerStackAddBtn', 600); await clickEl('editorLayerStackAdd_brick', 2500);
+await setValue('editorFrameTemplate', '', 'change', 2500);
+await frameRegion();
+
 if (PART === 'all' || PART === 'presets') {
   for (const [tile, size] of [['ornamental', 1], ['ornamental_bold', 1.25], ['ornamental_beveled', 1]]) {
     await to2d();
@@ -88,8 +114,8 @@ if (PART === 'all' || PART === 'presets') {
     await clickEl(`brickFramePreset_${tile}`, 1200);
     await setValue('brickSize', size, 'change', 1500);
     await lay();
-    facts.presets[tile] = JSON.parse(await ornFacts());
-    facts.presets[tile].mask = JSON.parse(await maskReadBack());
+    facts.presets[tile] = J(await ornFacts());
+    facts.presets[tile].mask = J(await maskReadBack());
     console.log(tile, JSON.stringify(facts.presets[tile]));
     await shot(`preset_${tile}_2d`);
     await shot(`preset_${tile}_2d_corner`, await cornerClip2d());
@@ -115,7 +141,7 @@ if (PART === 'all' || PART === 'quoins') {
   for (const [name, pick] of cases) {
     await to2d();
     await pick(); await lay();
-    facts.quoins[name] = JSON.parse(await ornFacts());
+    facts.quoins[name] = J(await ornFacts());
     console.log(name, JSON.stringify(facts.quoins[name]));
     await shot(`quoin_${name}_2d`);
     await shot(`quoin_${name}_2d_corner`, await cornerClip2d());
@@ -142,18 +168,18 @@ if (PART === 'all' || PART === 'card') {
   for (const t of ['easy', 'full']) {
     console.log('tier', await tier(t));
     console.log('sidebar', await sidebarRow('brickFrameOptionsRow'));
-    facts.card[`390-${t}`] = { small: JSON.parse(await touch('#brickFrameOptionsRow button')), ...JSON.parse(await ornFacts()) };
+    facts.card[`390-${t}`] = { small: J(await touch('#brickFrameOptionsRow button')), ...J(await ornFacts()) };
     await shot(`card_390_${t}_ornament_rows`);
   }
   await clickEl('brickFramePresetTrigger', 800); await shot('card_390_full_frame-picker-open');
-  facts.card.pickerOpen = { small: JSON.parse(await touch('#brickFramePresetList button')) };
+  facts.card.pickerOpen = { small: J(await touch('#brickFramePresetList button')) };
   await clickEl('brickFramePresetTrigger', 600);
   await clickEl('brickFrameQuoin_custom', 1500); await clickEl('brickFrameQuoinParam_face_motif', 1500);
   console.log('sidebar', await sidebarRow('brickFrameQuoinParams'));
-  facts.card.customMotif = { small: JSON.parse(await touch('#brickFrameQuoinParams button')), ...JSON.parse(await ornFacts()) };
+  facts.card.customMotif = { small: J(await touch('#brickFrameQuoinParams button')), ...J(await ornFacts()) };
   await shot('card_390_full_corners-custom-motif');
   await clickEl('brickFrameQuoinParam_motifTrigger', 800); await shot('card_390_full_corners-motif-grid-open');
-  facts.card.motifGrid = { small: JSON.parse(await touch('#brickFrameQuoinParam_motif button')) };
+  facts.card.motifGrid = { small: J(await touch('#brickFrameQuoinParam_motif button')) };
   await viewport(1000, 900, false); await sleep(1000);
 }
 writeFileSync(`${OUT}/facts${PART === 'all' ? '' : '-' + PART}.json`, JSON.stringify({ facts, errors }, null, 2));

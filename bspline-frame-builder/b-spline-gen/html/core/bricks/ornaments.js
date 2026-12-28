@@ -320,6 +320,16 @@ export function ornamentFrame(polygon, up, cellAspect = 1) {
 }
 /** A piece's size for its motif (in), as the measured minimums read it: a strip's height (across its course), a tile's
  *  short side (its cell). `up` = the piece's ornament up (absent: its longest edge is its length). */
+/** A WHOLE cell: a piece carries its slot's ornament only when it is at least this share of one cell long (a tile: of its
+ *  own height; a strip: of one cell). A run's piece cut short -- the closer beside a corner stone -- lays plain instead of
+ *  a squashed motif (no slivers of ornament), as a run's corner pieces do. */
+export const ORNAMENT_WHOLE_CELL = 0.75;
+export function ornamentFits(polygon, id, up = null) {
+  const m = ORNAMENT_MOTIFS[id];
+  if (!m) return false;
+  const fr = ornamentFrame(polygon, up, m.cellAspect || 1);
+  return fr.lenU >= ORNAMENT_WHOLE_CELL * fr.lenV * (m.cellAspect || 1);
+}
 export function ornamentSizeOf(polygon, id, up = null) {
   const m = ORNAMENT_MOTIFS[id];
   if (!m) return 0;

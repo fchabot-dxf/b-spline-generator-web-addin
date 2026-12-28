@@ -44,6 +44,9 @@ import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
 import { axisLen, courseHeightFor } from './layouts/bond.js';
 import { motifOf, motifCutsRows, motifRowCount, motifRowDepth, motifRowPlan, tagMotifRow, motifFloorKeep, MOTIF_FLECK_SQIN } from './band-motif.js'; // frame motifs
+import { ornamentFits } from './ornaments.js'; // ornamental tiles: a piece carries its ornament only when it is a whole cell
+/** A piece's own fields without its ornament (a cut-short piece lays plain). */
+const withoutOrnament = ({ ornament, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
 const ARC_TESS_STEPS = 16; // only for inwardSignFor's own tessellation -- a smoothness floor for
 // deciding which way is "inward", never a correctness requirement (ribbonPieces itself never
@@ -1372,7 +1375,10 @@ export function bricksContourBands(primitives, bands, opts) {
   // a piece whose outline crosses itself in a grout-wide fleck of a loop has the loop cut off (geometry.js untangleMicroLoops,
   // MEASURED T8 9x12 1.25 in corbelled_cornice); every simple piece as laid
   const untangled = clipped.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));
-  const laid = qLay ? tagQuoinPieces(untangled, quoinPartOf, qLay) : untangled;
+  const quoined = qLay ? tagQuoinPieces(untangled, quoinPartOf, qLay) : untangled;
+  // ornamental tiles: a piece the cuts above left shorter than a whole cell (beside a corner stone, at the board's clip) lays
+  // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
+  const laid = quoined.some((b) => b.ornament) ? quoined.map((b) => (b.ornament && !ornamentFits(b.polygon, b.ornament.id, b.ornament.up) ? withoutOrnament(b) : b)) : quoined;
   return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
     // the board's own outline as the band clip reads it (fine tessellation), additive: the engine clips the wall to it
     ...(fitBoard ? { board: fitBoard } : {}),

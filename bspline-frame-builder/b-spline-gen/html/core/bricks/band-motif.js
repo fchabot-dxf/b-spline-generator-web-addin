@@ -204,7 +204,8 @@ const r4 = (v) => Math.round(v * 1e4) / 1e4;
  * source, j its piece's place in it (0 = the start corner). `meanderCurves` is the BAND's own resolved setting
  * (editor-brick-tool.js frameBandsOf). Ornamental tiles: a run's INNER piece whose slot names an ornament carries it,
  * `ornament: { id, up, profile?, relief? }` (`style` = the band's own resolved ornamentProfile / ornamentRelief; absent = the
- * motif's own) -- a run's corner / closer pieces stay plain, as a fan slice and a quoin. Returns new piece objects (the
+ * motif's own) -- a run's corner pieces stay plain, as a fan slice and a quoin (and a piece the later cuts leave shorter
+ * than a whole cell: contour-bands.js, ornaments.js ornamentFits). Returns new piece objects (the
  * input is not touched).
  */
 export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows, meanderCurves, style = null) {
