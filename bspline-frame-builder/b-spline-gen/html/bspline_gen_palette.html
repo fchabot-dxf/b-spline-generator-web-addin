@@ -1051,6 +1051,19 @@
             </div>
           </div>
 
+          <!-- Shape Amount (P.shapeAmount, Fred 2026-12-26 / 28): how much of this panel's hills; 1 = as before. Its partner is
+               TERRAIN TEXTURE > Filter Terrain (the filter's own landforms, core/noise/filter-terrain.js): both apply together.
+               The slider travels 0..1; a typed value is kept as typed -->
+          <div data-shape-flat-row="shapeAmount">
+            <label class="cad-label cad-label-inline">Shape Amount <span style="font-size:10px; opacity:0.6; font-weight:400;">(no hills ↔ full)</span></label>
+            <div class="cad-slider-row" style="margin-bottom:12px;">
+              <input type="range" id="shapeAmountSlider" class="cad-slider" min="0" max="1" step="0.01" value="1">
+              <div class="cad-stepper" style="width:75px;">
+                <input type="number" id="shapeAmount" value="1" step="0.01">
+              </div>
+            </div>
+          </div>
+
           <!-- H16 item 5: Region Scale (P.macroScale), moved here from the Filter's "Map" group -- Filter's lock -->
           <div data-job-lock="filter" data-shape-flat-row="regionScale">
             <label class="cad-label">Region Scale</label>
@@ -1218,6 +1231,11 @@
               <input type="number" id="textureStrength" value="1">
             </div>
           </div>
+
+          <!-- Filter Terrain (P.filterTweaks[<filter>].filterTerrain, Fred 2026-12-26 / 28): how much of the filter's own landforms.
+               The row is drawn from the filter's declaration (core/noise/filter-terrain.js filterTerrainRow) by
+               core/noise/tweaks-ui.js renderTweaksPanel, like an Edit Filter row; its partner is TERRAIN SHAPE > Shape Amount -->
+          <div id="filterTerrainBody" data-filter-terrain-row></div>
 
           <!-- Relief (P.textureRelief, Fred 2026-11-30, core/texture-relief.js TEXTURE_RELIEF): on a Flat (no hills) board, Carved cuts
                the texture down from the surface height. The shared Raised / Carved toggle; greyed with its one line while

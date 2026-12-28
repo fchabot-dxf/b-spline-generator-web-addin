@@ -57,6 +57,7 @@ import { updateStampMasks } from './stamp-mask-manager.js';
 import { initApp, initSvgEditor } from './app-init.js';
 import { inEditor3dAction } from '../core/in-editor-3d.js';
 import { bindControls } from './ui-bindings.js';
+import { attachNumberSteppers } from './stepper-steps.js';
 import { bindProjectManager } from './cloud-project-manager.js';
 import { receiveEditPasswordFromFusion } from './edit-password.js';
 import { initFramePanel, onFrameResult, onDeleteFrameResult, syncFramePanel, importSuccessStatus } from './frame-panel.js';
@@ -154,6 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
         panelEl:  document.getElementById('filterTweaksPanel'),
         bodyEl:   document.getElementById('filterTweaksBody'),
         resetBtnEl: document.getElementById('filterTweaksReset'),
+        terrainEl: document.getElementById('filterTerrainBody'), // TERRAIN TEXTURE > Filter Terrain (core/noise/filter-terrain.js)
+        attachSteppers: (root) => attachNumberSteppers(document, root), // the rows' - / +, on every render (a filter pick redraws them)
         getActiveFilterId: () => noiseSelect?.value || 'simplex',
         onChange: () => scheduleRebuild(
             () => rebuild(preview, updateStampMasks, updatePreviewSculptMode),

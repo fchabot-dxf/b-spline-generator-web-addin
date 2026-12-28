@@ -299,6 +299,10 @@ export const DEFAULT = {
     peakShape: 2.2,
     density: 1.0,
     clustering: 0,
+    // SHAPE AMOUNT (Fred 2026-12-26 / 28, with Filter Terrain: core/noise/filter-terrain.js): how much of the panel's hills
+    // (the coarse field is multiplied by it, core/terrain.js Pass 2). 1 = the hills as before (absent on every board saved
+    // before reads 1); 0 = no hills, the texture and its Filter Terrain alone at the valley height.
+    shapeAmount: 1,
     // SEED panel — selects the underlying coarse-field generator.
     // Lives BEFORE the skeleton in the mental model: seed = raw pattern,
     // skeleton = transforms applied to it, filter = fine detail layered on top.
@@ -548,6 +552,7 @@ export const SLIDER_PAIRS = {
     peakShape: 'peakShapeSlider',
     density: 'densitySlider',
     clustering: 'clusteringSlider',
+    shapeAmount: 'shapeAmountSlider',
     surfaceHeightIn: 'surfaceHeightInSlider', // TERRAIN-FLAT: TERRAIN SHAPE's surface height (travel 0..carveZ, main/terrain-shape-flat.js)
     // H19 item 1: seedOffsetX/Y are plain steppers now (no slider to pair
     // with) -- picked up automatically by the generic Object.keys(P)

@@ -31,7 +31,8 @@ describe('removed filters are gone', () => {
       expect(NoiseTweaks[id], id).toBeUndefined();
       expect(NoiseMetadata[id], id).toBeUndefined();
     }
-    expect(NoiseList.map((m) => m.id)).toEqual(OLD_ORDER.filter((id) => !GONE.includes(id)));
+    // (filters added since, e.g. Mountain Ridges, are not in the old order: the old ones keep their order)
+    expect(NoiseList.map((m) => m.id).filter((id) => OLD_ORDER.includes(id))).toEqual(OLD_ORDER.filter((id) => !GONE.includes(id)));
     document.body.innerHTML = '<select id="noiseType"></select>';
     const sel = document.getElementById('noiseType');
     populateNoiseDropdown(sel);

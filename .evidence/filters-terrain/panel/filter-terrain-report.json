@@ -1,0 +1,870 @@
+{
+  "errors": [],
+  "phone": {
+    "tier": "easy",
+    "easy_moon_row": {
+      "label": "Filter Terrain",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 28,
+          "h": 28,
+          "left": 336,
+          "right": 364
+        },
+        {
+          "what": "slider",
+          "w": 226,
+          "h": 28,
+          "left": 30,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 334,
+        "h": 76,
+        "left": 30,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "easy_moon_drag_0.4": {
+      "noiseType": "moon",
+      "filterTweaks": {
+        "filterTerrain": 0.4
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 379,
+      "longTasksMs": [
+        350,
+        199,
+        196
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_stone_row": {
+      "label": "Filter Terrain",
+      "value": "0",
+      "slider": "0",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 28,
+          "h": 28,
+          "left": 336,
+          "right": 364
+        },
+        {
+          "what": "slider",
+          "w": 226,
+          "h": 28,
+          "left": 30,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 334,
+        "h": 76,
+        "left": 30,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "easy_stone_plus": {
+      "buttons": 2,
+      "after": {
+        "filterTerrain": 0.05
+      },
+      "box": "0.05"
+    },
+    "easy_stone_drag_1": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 174,
+      "longTasksMs": [
+        148,
+        155,
+        211
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_shape_row": {
+      "label": "Shape Amount (no hills ↔ full)",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "slider",
+          "w": 226,
+          "h": 28,
+          "left": 30,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 334,
+        "h": 60,
+        "left": 30,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "easy_shape_drag_0.5": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 0.5,
+      "rebuildMs": 136,
+      "longTasksMs": [
+        92,
+        83,
+        201
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_shape_back": {
+      "noiseType": "stone",
+      "filterTweaks": null,
+      "shapeAmount": 1,
+      "rebuildMs": 412,
+      "longTasksMs": [
+        236,
+        162,
+        210
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_after_reset": "{\"moon\":{\"filterTerrain\":0.4}}",
+    "full_moon_row": {
+      "label": "Filter Terrain",
+      "value": "0.4",
+      "slider": "0.4",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 28,
+          "h": 28,
+          "left": 336,
+          "right": 364
+        },
+        {
+          "what": "slider",
+          "w": 214,
+          "h": 28,
+          "left": 42,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 322,
+        "h": 76,
+        "left": 42,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "full_moon_drag_0.4": {
+      "noiseType": "moon",
+      "filterTweaks": {
+        "filterTerrain": 0.4
+      },
+      "shapeAmount": 1,
+      "rebuildMs": null,
+      "longTasksMs": [],
+      "loadingCardSeen": false
+    },
+    "full_stone_row": {
+      "label": "Filter Terrain",
+      "value": "0",
+      "slider": "0",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 28,
+          "h": 28,
+          "left": 336,
+          "right": 364
+        },
+        {
+          "what": "slider",
+          "w": 214,
+          "h": 28,
+          "left": 42,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 322,
+        "h": 76,
+        "left": 42,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "full_stone_plus": {
+      "buttons": 2,
+      "after": {
+        "filterTerrain": 0.05
+      },
+      "box": "0.05"
+    },
+    "full_stone_drag_1": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 106,
+      "longTasksMs": [
+        74,
+        73,
+        198
+      ],
+      "loadingCardSeen": false
+    },
+    "full_shape_row": {
+      "label": "Shape Amount (no hills ↔ full)",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "slider",
+          "w": 214,
+          "h": 28,
+          "left": 42,
+          "right": 256
+        },
+        {
+          "what": "−",
+          "w": 28,
+          "h": 44,
+          "left": 269,
+          "right": 297
+        },
+        {
+          "what": "number",
+          "w": 40,
+          "h": 44,
+          "left": 297,
+          "right": 337
+        },
+        {
+          "what": "+",
+          "w": 28,
+          "h": 44,
+          "left": 337,
+          "right": 365
+        }
+      ],
+      "row": {
+        "w": 322,
+        "h": 72,
+        "left": 42,
+        "right": 364
+      },
+      "sidebar": {
+        "left": 0,
+        "right": 390
+      },
+      "pageScrollW": 390,
+      "innerW": 390
+    },
+    "full_shape_drag_0.5": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 0.5,
+      "rebuildMs": 145,
+      "longTasksMs": [
+        122,
+        109,
+        183
+      ],
+      "loadingCardSeen": false
+    },
+    "full_shape_back": {
+      "noiseType": "stone",
+      "filterTweaks": null,
+      "shapeAmount": 1,
+      "rebuildMs": 222,
+      "longTasksMs": [
+        72,
+        106,
+        199
+      ],
+      "loadingCardSeen": false
+    },
+    "full_after_reset": "{\"moon\":{\"filterTerrain\":0.4}}"
+  },
+  "desktop": {
+    "tier": "easy",
+    "easy_moon_row": {
+      "label": "Filter Terrain",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 22,
+          "h": 22,
+          "left": 1232,
+          "right": 1254
+        },
+        {
+          "what": "slider",
+          "w": 296,
+          "h": 22,
+          "left": 871,
+          "right": 1167
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1180,
+          "right": 1202
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1202,
+          "right": 1240
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1240,
+          "right": 1261
+        }
+      ],
+      "row": {
+        "w": 383,
+        "h": 50,
+        "left": 871,
+        "right": 1254
+      },
+      "sidebar": {
+        "left": 840,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "easy_moon_drag_0.4": {
+      "noiseType": "moon",
+      "filterTweaks": {
+        "filterTerrain": 0.4
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 286,
+      "longTasksMs": [
+        258,
+        161,
+        219,
+        225
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_stone_row": {
+      "label": "Filter Terrain",
+      "value": "0",
+      "slider": "0",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 22,
+          "h": 22,
+          "left": 1232,
+          "right": 1254
+        },
+        {
+          "what": "slider",
+          "w": 296,
+          "h": 22,
+          "left": 871,
+          "right": 1167
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1180,
+          "right": 1202
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1202,
+          "right": 1240
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1240,
+          "right": 1261
+        }
+      ],
+      "row": {
+        "w": 383,
+        "h": 50,
+        "left": 871,
+        "right": 1254
+      },
+      "sidebar": {
+        "left": 840,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "easy_stone_plus": {
+      "buttons": 2,
+      "after": {
+        "filterTerrain": 0.05
+      },
+      "box": "0.05"
+    },
+    "easy_stone_drag_1": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 132,
+      "longTasksMs": [
+        90,
+        135,
+        217
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_shape_row": {
+      "label": "Shape Amount (no hills ↔ full)",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "slider",
+          "w": 296,
+          "h": 22,
+          "left": 871,
+          "right": 1167
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1180,
+          "right": 1202
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1202,
+          "right": 1240
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1240,
+          "right": 1261
+        }
+      ],
+      "row": {
+        "w": 383,
+        "h": 40,
+        "left": 871,
+        "right": 1254
+      },
+      "sidebar": {
+        "left": 840,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "easy_shape_drag_0.5": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 0.5,
+      "rebuildMs": 96,
+      "longTasksMs": [
+        71,
+        63,
+        142
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_shape_back": {
+      "noiseType": "stone",
+      "filterTweaks": null,
+      "shapeAmount": 1,
+      "rebuildMs": 399,
+      "longTasksMs": [
+        188,
+        162,
+        222
+      ],
+      "loadingCardSeen": false
+    },
+    "easy_after_reset": "{\"moon\":{\"filterTerrain\":0.4}}",
+    "full_moon_row": {
+      "label": "Filter Terrain",
+      "value": "0.4",
+      "slider": "0.4",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 22,
+          "h": 22,
+          "left": 1217,
+          "right": 1239
+        },
+        {
+          "what": "slider",
+          "w": 89,
+          "h": 22,
+          "left": 1063,
+          "right": 1152
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1165,
+          "right": 1187
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1187,
+          "right": 1225
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1225,
+          "right": 1246
+        }
+      ],
+      "row": {
+        "w": 176,
+        "h": 50,
+        "left": 1063,
+        "right": 1239
+      },
+      "sidebar": {
+        "left": 1020,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "full_moon_drag_0.4": {
+      "noiseType": "moon",
+      "filterTweaks": {
+        "filterTerrain": 0.4
+      },
+      "shapeAmount": 1,
+      "rebuildMs": null,
+      "longTasksMs": [],
+      "loadingCardSeen": false
+    },
+    "full_stone_row": {
+      "label": "Filter Terrain",
+      "value": "0",
+      "slider": "0",
+      "controls": [
+        {
+          "what": "tweak-reset",
+          "w": 22,
+          "h": 22,
+          "left": 1217,
+          "right": 1239
+        },
+        {
+          "what": "slider",
+          "w": 89,
+          "h": 22,
+          "left": 1063,
+          "right": 1152
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1165,
+          "right": 1187
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1187,
+          "right": 1225
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1225,
+          "right": 1246
+        }
+      ],
+      "row": {
+        "w": 176,
+        "h": 50,
+        "left": 1063,
+        "right": 1239
+      },
+      "sidebar": {
+        "left": 1020,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "full_stone_plus": {
+      "buttons": 2,
+      "after": {
+        "filterTerrain": 0.05
+      },
+      "box": "0.05"
+    },
+    "full_stone_drag_1": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 1,
+      "rebuildMs": 162,
+      "longTasksMs": [
+        149,
+        64,
+        151
+      ],
+      "loadingCardSeen": false
+    },
+    "full_shape_row": {
+      "label": "Shape Amount (no hills ↔ full)",
+      "value": "1",
+      "slider": "1",
+      "controls": [
+        {
+          "what": "slider",
+          "w": 89,
+          "h": 22,
+          "left": 1063,
+          "right": 1152
+        },
+        {
+          "what": "−",
+          "w": 22,
+          "h": 22,
+          "left": 1165,
+          "right": 1187
+        },
+        {
+          "what": "number",
+          "w": 38,
+          "h": 22,
+          "left": 1187,
+          "right": 1225
+        },
+        {
+          "what": "+",
+          "w": 22,
+          "h": 22,
+          "left": 1225,
+          "right": 1246
+        }
+      ],
+      "row": {
+        "w": 176,
+        "h": 52,
+        "left": 1063,
+        "right": 1239
+      },
+      "sidebar": {
+        "left": 1020,
+        "right": 1280
+      },
+      "pageScrollW": 1280,
+      "innerW": 1280
+    },
+    "full_shape_drag_0.5": {
+      "noiseType": "stone",
+      "filterTweaks": {
+        "filterTerrain": 1
+      },
+      "shapeAmount": 0.5,
+      "rebuildMs": 120,
+      "longTasksMs": [
+        88,
+        74,
+        167
+      ],
+      "loadingCardSeen": false
+    },
+    "full_shape_back": {
+      "noiseType": "stone",
+      "filterTweaks": null,
+      "shapeAmount": 1,
+      "rebuildMs": 330,
+      "longTasksMs": [
+        134,
+        144,
+        182
+      ],
+      "loadingCardSeen": false
+    },
+    "full_after_reset": "{\"moon\":{\"filterTerrain\":0.4}}"
+  }
+}

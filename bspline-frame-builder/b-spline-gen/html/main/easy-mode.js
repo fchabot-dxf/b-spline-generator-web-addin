@@ -28,6 +28,7 @@
  */
 import { P, DEFAULT, INPUT_PAIRS, SLIDER_PAIRS } from '../core/state.js';
 import { NoiseTweaks, filterSharedBest } from '../core/noise/index.js';
+import { FILTER_TERRAIN_KEY, filterTerrainRow } from '../core/noise/filter-terrain.js';
 
 export const UI_TIERS = Object.freeze(['easy', 'full']);
 /** A device that never chose starts here (advisor's reading of Fred's "I really like your new UI", 2026-12-26). ONE constant. */
@@ -53,7 +54,7 @@ export const EASY_TIER = Object.freeze({
   frameShapeControls: 'full', frameBottomZ: 'full', frameTrimOffset: 'full', framePanelLip: 'full',
   frameInsetWindowToggle: 'full', frameInsetWindowFields: 'full',
   // ── Shape > Terrain Shape ──
-  shapeFlat: 'easy', surfaceHeightIn: 'easy', macroScale: 'easy', peakShape: 'easy', symmetry: 'easy',
+  shapeFlat: 'easy', surfaceHeightIn: 'easy', shapeAmount: 'easy', macroScale: 'easy', peakShape: 'easy', symmetry: 'easy',
   density: 'full', clustering: 'full', mapZoom: 'full', seedOffsetX: 'full', seedOffsetY: 'full', symOffsetX: 'full',
   symOffsetY: 'full', edgeMarginIn: 'full', smoothIntensity: 'full', smoothRadius: 'full', smoothRespectSymmetry: 'full',
   // ── Shape > Flat Border ──
@@ -246,7 +247,7 @@ const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.ab
 export function controlChanged(el, key = controlKey(el)) {
   if (!key) return undefined;
   if (key.startsWith('tweak:')) {
-    const k = key.slice(6), row = (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
+    const k = key.slice(6), row = k === FILTER_TERRAIN_KEY ? filterTerrainRow(P.noiseType) : (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
     const cur = P.filterTweaks && P.filterTweaks[P.noiseType] && P.filterTweaks[P.noiseType][k];
     return row && typeof row.default === 'number' ? (typeof cur === 'number' && !near(cur, row.default)) : undefined;
   }
