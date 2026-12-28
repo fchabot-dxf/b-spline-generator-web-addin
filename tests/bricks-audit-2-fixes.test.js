@@ -6,7 +6,8 @@
  *   2. the Grout cut's how-to is on its bar row (under the phone's drawer in the panel)
  *   7. a tap on the lit choice of a segmented row re-lays / re-masks nothing
  *   8. White rocks greyed (why shown) on a band-less frame preset (the Arch), where its pick laid nothing
- *   9. Easy mode: the controls of one setting share a tier (the Wear row's number box was hidden alone: an empty - / +)
+ *   9. Easy mode: the controls of one setting share a tier (the Wear row's number box was hidden alone: an empty - / +);
+ *      Wear shows in Easy (Fred 2026-12-28)
  */
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -160,16 +161,16 @@ describe('8. White rocks on a band-less frame preset (the Arch): greyed, why sho
 describe('9. Easy mode: one setting, one tier (Fred\'s phone: the Wear stepper showed "-  +" and no number)', () => {
   // hidden in Easy = inside an element stamped data-tier="full" (layout-app.css hides those under body[data-ui-tier="easy"])
   const hiddenInEasy = (el) => !!el.closest(`[${TIER_ATTR}="full"]`);
-  it('Wear (Full, by the Easy table): its slider, number box and the box\'s - / + hide together, the row with them', () => {
+  it('Wear (Easy, Fred 2026-12-28): its slider, number box (its value) and the box\'s - / + all show in Easy, the row with them', () => {
     attachNumberSteppers(document);
     stampTiers(document);
     const box = $('brickSurfaceWear'), slider = $('brickSurfaceWearSlider');
     const steps = [...box.closest('.cad-stepper').querySelectorAll('button')];
     expect(steps.length).toBe(2);
     expect(box.value).toBe('0.5');
-    expect([box, slider, ...steps].map((e) => tierOf(e))).toEqual(['full', 'full', 'full', 'full']);
-    expect([box, slider, ...steps].map(hiddenInEasy)).toEqual([true, true, true, true]);
-    expect(hiddenInEasy($('brickSurfaceWearRow').querySelector('label'))).toBe(true);
+    expect([box, slider, ...steps].map((e) => tierOf(e))).toEqual(['easy', 'easy', 'easy', 'easy']);
+    expect([box, slider, ...steps].map(hiddenInEasy)).toEqual([false, false, false, false]);
+    expect(hiddenInEasy($('brickSurfaceWearRow').querySelector('label'))).toBe(false);
   });
   it('every brick setting\'s controls (Surface, Top rounding, Wear depth, Height...) are all shown or all hidden in Easy', () => {
     attachNumberSteppers(document);

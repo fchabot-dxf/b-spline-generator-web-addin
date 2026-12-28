@@ -74,8 +74,9 @@ export const EASY_TIER = Object.freeze({
   anatomy: 'easy', plant: 'easy',
   // ── Features: the layer list, its cards and the bodies they host (a brick card's own rows: their tables, see above) ──
   layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
-  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear is Full
-  brickSurfaceWear: 'full',
+  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear shows too (Fred
+  // 2026-12-28, using it in Easy on his phone: its row whole -- slider, number and - / +)
+  brickSurfaceWear: 'easy',
   // a Vector / Lattice card's hosted Stamp settings (#stampLayerSettings: its home is the 2D editor's Draw tree, a card moves it
   // in; owner 2026-12-27 "Ok"): Height shows (Relief is the card's own row), the rest is Full; the SVG Blueprint is Full whole
   // (stampProfileRow: Tool profile + V-bit angle, a container -- main/stamp/profile-control.js fills its segments at run time)
@@ -151,7 +152,7 @@ export function declaredTier(el, root = null, table = EASY_TIER) {
   if (key && table[key]) return table[key];
   if (el.id && table[el.id]) return table[el.id];
   // the controls of ONE setting (one key: a brick setting's slider, its number box and the box's - / +) share a tier -- the
-  // table may name any one of them by id (bricks audit 2, 2026-12-28: `brickSurfaceWear: 'full'` hid the number box alone
+  // table may name any one of them by id (bricks audit 2, 2026-12-28: `brickSurfaceWear: 'full'` then hid the number box alone
   // in Easy, leaving the slider and an empty - / + stepper)
   const unit = key && el.closest ? el.closest(`[${BRICK_SETTING_ATTR}], [data-card-row]`) : null;
   if (unit) for (const c of unit.querySelectorAll('[id]')) if (c !== el && table[c.id] && controlKey(c) === key) return table[c.id];

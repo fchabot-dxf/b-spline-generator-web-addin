@@ -120,11 +120,12 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     expect(keys.filter((k) => /suppression/i.test(k))).toEqual(['brick:suppression']);
   });
 
-  it('the Bricks card\'s hosted rows: Brick top, Surface and Max Height show; Wear is Full', () => {
+  it('the Bricks card\'s hosted rows: Brick top, Surface, Max Height and Wear show (Wear: Fred 2026-12-28)', () => {
     expect(tierOf($('brickTopModeToggle'))).toBe('easy');
     expect(tierOf($('brickSurfaceStyleToggle'))).toBe('easy');
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
-    expect(tierOf($('brickSurfaceWear'))).toBe('full');
+    expect(tierOf($('brickSurfaceWear'))).toBe('easy');
+    expect(tierOf($('brickSurfaceWearSlider'))).toBe('easy');
   });
 });
 
