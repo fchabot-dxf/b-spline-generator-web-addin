@@ -911,6 +911,12 @@ function unspiked(q, J) {
   }
   return p;
 }
+/** Pure: how close two polygons come -- 0 when a vertex of one lies inside the other, else the least vertex-to-edge distance. */
+function gapOf(a, b) {
+  if (a.some((v) => pointInPolygon(v.x, v.y, b)) || b.some((v) => pointInPolygon(v.x, v.y, a))) return 0;
+  const toEdges = (v, q) => Math.min(...q.map((p, k) => nearestOnChain(v, [p, q[(k + 1) % q.length]]).d));
+  return Math.min(...a.map((v) => toEdges(v, b)), ...b.map((v) => toEdges(v, a)));
+}
 const biggestOf = (qs) => qs.filter((q) => q.length >= 3).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)))[0] || null;
 
 /**
@@ -1032,7 +1038,20 @@ function roundOneCorner(pieces, opening, archOuter, f, rule, J) {
     }
     if (!owner.size) return null;
     const remainder = new Map([...owner.keys()].map((b) => [b, polygonDifference(b.polygon, disc).filter((q) => q.length >= 3)]));
-    const cutAway = (poly, others2) => others2.reduce((acc, o) => acc.flatMap((q) => polygonDifference(q, o)).filter((q) => q.length >= 3), [poly]);
+    // a difference never adds area: a step that would (polygonDifference on a clip far bigger than the piece, e.g. the whole
+    // opening, can hand back the clip's own outline) is taken on the clip cut to the piece's box instead
+    const areaOf = (qs) => qs.reduce((t, q) => t + Math.abs(signedArea(q)), 0);
+    const cutAway = (poly, others2) => others2.reduce((acc, o) => {
+      const before = areaOf(acc);
+      let nx = acc.flatMap((q) => polygonDifference(q, o)).filter((q) => q.length >= 3);
+      if (areaOf(nx) > before + 1e-9) {
+        const xs = acc.flat().map((v) => v.x), ys = acc.flat().map((v) => v.y), m = 2 * J;
+        const box = [{ x: Math.min(...xs) - m, y: Math.min(...ys) - m }, { x: Math.max(...xs) + m, y: Math.min(...ys) - m }, { x: Math.max(...xs) + m, y: Math.max(...ys) + m }, { x: Math.min(...xs) - m, y: Math.max(...ys) + m }];
+        nx = acc;
+        for (const o2 of polygonIntersectionParts(o, box).filter((q) => q.length >= 3)) nx = nx.flatMap((q) => polygonDifference(q, o2)).filter((q) => q.length >= 3);
+      }
+      return nx;
+    }, [poly]);
     const out = pieces.map((b) => {
       if (!owner.has(b)) return b;
       const hull = unionOf([...remainder.get(b), ...owner.get(b)]);
@@ -1043,6 +1062,16 @@ function roundOneCorner(pieces, opening, archOuter, f, rule, J) {
       const q = biggestOf(cutAway(hull, [...rivals, ...cutStrips, openEdge, ...stoneGap, ...kept2]).map((p2) => unspiked(p2, J)));
       return q ? { ...b, polygon: q } : b;
     });
+    // and a full joint between any two that still come closer (a part the joint scan missed): the later one gives way
+    const recut = out.map((b, i) => (owner.has(pieces[i]) ? i : -1)).filter((i) => i >= 0);
+    const near = out.map((b, i) => i).filter((i) => !owner.has(pieces[i]) && out[i].polygon.some((v) => dist2(v, O) < Rz + 1));
+    for (const j of recut) {
+      for (const i of [...near, ...recut.filter((k) => k < j)]) {
+        if (gapOf(out[i].polygon, out[j].polygon) >= 0.9 * J) continue;
+        const q = biggestOf(cutAway(out[j].polygon, [grownBy(out[i].polygon, J)]).map((p2) => unspiked(p2, J)));
+        if (q) out[j] = { ...out[j], polygon: q };
+      }
+    }
     // every re-cut voussoir that tapers ends on an edge of at least minEndIn
     const ends = out.filter((b) => owner.has(pieces.find((o) => o.id === b.id))).map((b) => narrowEnd(b.polygon, J)).filter((e) => e.ang >= rule.minTipDeg && e.ang < rule.maxTipDeg);
     return { pieces: out, opening: roundedOpening, narrowest: ends.length ? Math.min(...ends.map((e) => e.w)) : Infinity };

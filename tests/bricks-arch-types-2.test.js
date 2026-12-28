@@ -212,6 +212,12 @@ describe('F Gauged arch', () => {
     // the wall reaches the arc: a wall brick within two joints of each rounded corner's old vertex region
     for (const p of gone) expect(Math.min(...res.bricks.map((w) => distTo(p, w.polygon)))).toBeLessThan(0.5);
   }, HEAVY_TEST_MS);
+  it.each([['template_1', 4, 6], ['template_4', 7, 9], ['template_10', 7, 9], ['template_12', 7, 9]])('%s %d x %d at 1 in (the fit sweep four): the re-cut ring keeps a joint between every two pieces, none crossing', (tpl, W, H) => {
+    const r = layArch('arch_gauged', tplPrims(tpl, W, H), [], { set: RED, scale: 1 / 0.75, seed: 3 });
+    expect(r && r.fit).toBeFalsy();
+    const a = r.pieces;
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(polygonsOverlap(a[i].polygon, a[j].polygon), `${a[i].id} / ${a[j].id}`).toBe(false);
+  }, HEAVY_TEST_MS);
   it('9x12 at 1 in: nothing runs to a point, so F lays byte for byte as without the rule (no widening, no rounding)', () => {
     expect(JSON.stringify(lay('arch_gauged', 9, 12))).toBe(JSON.stringify(ruleOff(9, 12, 1)));
   }, HEAVY_TEST_MS);
