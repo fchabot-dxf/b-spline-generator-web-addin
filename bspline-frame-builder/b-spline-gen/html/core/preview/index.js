@@ -622,11 +622,16 @@ export class TerrainPreview {
    *  texture — buildDrapeTexture makes a fresh CanvasTexture on every
    *  refresh, so without this every edit would leak one GPU texture. */
   setDrapeTexture(texture) {
+    const changed = (this._drapeTexture || null) !== (texture || null);
     if (this._drapeTexture && this._drapeTexture !== texture) {
       this._drapeTexture.dispose();
     }
     this._drapeTexture = texture || null;
     this._rebuildDrapeMesh();
+    // bricks speed review B1 (2026-12-28): a colour pick builds no new heights (core/engine/rebuild.js BUILD_VIA_MASKS_KEYS),
+    // so no update() re-applies the frame -- the rim's drape overlay and the Colour-edges walls (_applyFrame reads the drape)
+    // follow a NEW texture here, as setColourEdges does
+    if (changed && this._frameMeshes && this._frameMeshes.length) this.refreshFrame();
     this._needsRender = true;
     this._onGeometry?.(); // the ESP board's piece colour follows the paint (no geometryRev: the shape is the same)
   }

@@ -29,7 +29,7 @@
  * instead — see WORK-LOG SE11e (the diagnostic there counts painted
  * (non-transparent) pixels directly on the real rendered canvas).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
 
 function mockTHREE() {
@@ -274,5 +274,26 @@ describe('setDrapeTexture: disposes the previous texture and delegates to _rebui
     expect(oldTexture.disposed).toBe(true);
     expect(preview._drapeTexture).toBeNull();
     expect(preview._drapeMesh).toBeNull();
+  });
+});
+
+// bricks speed review B1 (2026-12-28): a colour pick skips the rebuild (BUILD_VIA_MASKS_KEYS), so nothing re-applied the frame
+// and its rim overlay + Colour-edges walls kept the OLD drape; a new texture now re-applies the frame (refreshFrame)
+describe('setDrapeTexture re-applies the frame for a new drape', () => {
+  const host = (frameMeshes) => ({ _drapeTexture: null, _frameMeshes: frameMeshes, _rebuildDrapeMesh: () => {}, refreshFrame: vi.fn() });
+  it('a new texture with a frame applied: refreshFrame once; the same texture again: not', () => {
+    const p = host([{ name: 'frame-panel-rim' }]);
+    const t = { dispose: vi.fn() };
+    TerrainPreview.prototype.setDrapeTexture.call(p, t);
+    expect(p.refreshFrame).toHaveBeenCalledTimes(1);
+    TerrainPreview.prototype.setDrapeTexture.call(p, t);
+    expect(p.refreshFrame).toHaveBeenCalledTimes(1);
+    TerrainPreview.prototype.setDrapeTexture.call(p, null); // cleared: the rim drops its overlay too
+    expect(p.refreshFrame).toHaveBeenCalledTimes(2);
+  });
+  it('no frame applied: nothing to refresh', () => {
+    const p = host([]);
+    TerrainPreview.prototype.setDrapeTexture.call(p, { dispose() {} });
+    expect(p.refreshFrame).not.toHaveBeenCalled();
   });
 });
