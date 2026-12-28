@@ -23,7 +23,7 @@ let id = 0; const pend = new Map(); const errors = [];
 ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Page.javascriptDialogOpening') { ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); } else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails.exception?.description?.split('\n')[0]; errors.push(d); console.log('EXC', d); } });
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) console.log('EVAL-EXC', r.result.exceptionDetails.exception?.description?.split('\n')[0]); return r.result?.result?.value; };
-const shot = async (n, clip) => { const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: 2 } } : {}) }); const f = `${OUT}/${n}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f); };
+const shot = async (n, clip) => { const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { scale: 2, ...clip } } : {}) }); const f = `${OUT}/${n}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f); };
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let s=12345;Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};})()` });
 const viewport = async (w, h, mobile) => {
@@ -66,12 +66,18 @@ await lay();
 const cornerClip2d = async () => JSON.parse(await ev(`(()=>{ const f=[...document.querySelectorAll('[data-brick="frame"]')].map((n)=>n.getBoundingClientRect()).filter((r)=>r.width>0);
   const x0=Math.min(...f.map((r)=>r.left)), y0=Math.min(...f.map((r)=>r.top)), x1=Math.max(...f.map((r)=>r.right));
   const s=(x1-x0)*0.34; return JSON.stringify({ x: Math.max(0, x0-4), y: Math.max(0, y0-4), width: s, height: s }); })()`));
-const cornerClip3d = async () => JSON.parse(await ev(`(()=>{ const c=[...document.querySelectorAll('canvas')].map((n)=>n.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0];
-  return JSON.stringify({ x: c.left + c.width*0.18, y: c.top + c.height*0.08, width: c.width*0.32, height: c.width*0.32 }); })()`));
+// 3D: the camera brought over the top-left corner (a raking tilt so a raised stone's sides and a cut edge read), the canvas shot
+const cornerCam3d = async (W, H, ySign) => JSON.parse(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
+  o._targetOrb.q.setFromEuler(new T.Euler(0.55, 0, 0.35, 'ZXY')); o._targetOrb.r = 9;
+  o._targetOrb.target.set(${-W / 2 + 2.2}, ${ySign} * ${H / 2 - 2.2}, o._targetOrb.target.z || 0);
+  await new Promise((r)=>setTimeout(r,2500));
+  const c=[...document.querySelectorAll('canvas')].map((n)=>n.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+  return JSON.stringify({ x: c.left, y: c.top, width: c.width, height: c.height }); })()`));
+const Y_SIGN = Number(process.env.QUOIN_Y_SIGN || 1);
 
-if (PART === 'all' || PART === 'types') {
-  const TYPES = JSON.parse(await ev(`(async()=>JSON.stringify(Object.keys((await import('/b-spline-gen/html/core/bricks/quoin-types.js')).QUOIN_TYPES)))()`));
-  const cases = [...TYPES.map((t) => [t, () => clickEl(`brickFrameQuoin_${t}`, 1500)]),
+if (PART === 'all' || PART === 'types' || PART === 'camera') {
+  const TYPES = PART === 'camera' ? ['raised'] : JSON.parse(await ev(`(async()=>JSON.stringify(Object.keys((await import('/b-spline-gen/html/core/bricks/quoin-types.js')).QUOIN_TYPES)))()`));
+  const cases = PART === 'camera' ? TYPES.map((t) => [t, () => clickEl(`brickFrameQuoin_${t}`, 1500)]) : [...TYPES.map((t) => [t, () => clickEl(`brickFrameQuoin_${t}`, 1500)]),
     ['older-L-wrap', () => ev(`(async()=>{ const B=${BP}; B.setFrameQuoin({ type:'plain', size:1.25, wrap:'L' }); await new Promise(r=>setTimeout(r,1500)); return 1; })()`)],
     ['generated', () => ev(`(async()=>{ const B=${BP}; B.generateFrameQuoin(4242); await new Promise(r=>setTimeout(r,1500)); return 1; })()`)]];
   for (const [name, pick] of cases) {
@@ -84,7 +90,7 @@ if (PART === 'all' || PART === 'types') {
     await clickEl('editorApply', 3000); await settle();
     await clickEl('viewMode_3d', 3500); await settle();
     await shot(`type_${name}_3d`);
-    await shot(`type_${name}_3d_corner`, await cornerClip3d());
+    await shot(`type_${name}_3d_corner`, { ...(await cornerCam3d(9, 12, Y_SIGN)), scale: 1 });
     await clickEl('viewMode_2d', 2500); await frameRegion();
   }
 }
