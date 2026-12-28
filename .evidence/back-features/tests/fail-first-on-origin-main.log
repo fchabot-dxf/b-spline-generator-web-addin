@@ -1,0 +1,51 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/bf-base
+
+ ❯ tests/back-features.test.js (0 test)
+stdout | tests/zz-pin-probe.test.js > pin probe > shell
+PIN shell {"heights":"1f0b36e6","back":"e9ee9723"}
+
+stdout | tests/zz-pin-probe.test.js > pin probe > flat
+PIN flat {"heights":"1f0b36e6","back":"8930c965"}
+
+ ✓ tests/zz-pin-probe.test.js (2 tests) 187ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/back-features.test.js [ tests/back-features.test.js ]
+Error: Failed to resolve import "../bspline-frame-builder/b-spline-gen/html/editor/back-view.js" from 
+"tests/back-features.test.js". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/APPS/b-spline-generator-web-addin-wt/bf-base/tests/back-features.test.js:22:0
+  9  |  const __vi_import_6__ = await import("../bspline-frame-builder/b-spline-gen/html/core/preview/drape-svg.js");
+  10 |  const __vi_import_7__ = await 
+import("../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js");
+  11 |  const __vi_import_8__ = await import("../bspline-frame-builder/b-spline-gen/html/editor/back-view.js");
+     |                                       ^
+  12 |  const __vi_import_9__ = await import("../bspline-frame-builder/b-spline-gen/html/editor/editor-io.js");
+  13 |  const __vi_import_10__ = await import("../bspline-frame-builder/b-spline-gen/html/main/export-flow.js");
+ ❯ TransformPluginContext._formatLog 
+../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:30366:39
+ ❯ TransformPluginContext.error ../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:30363:14
+ ❯ normalizeUrl ../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:27393:18
+ ❯ ../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:27456:30
+ ❯ TransformPluginContext.transform 
+../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:27424:4
+ ❯ EnvironmentPluginContainer.transform 
+../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:30151:14
+ ❯ loadAndTransform ../../b-spline-generator-web-addin/node_modules/vite/dist/node/chunks/node.js:20098:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 passed (2)
+   Start at  16:48:26
+   Duration  2.07s (transform 1.07s, setup 133ms, import 1.34s, tests 187ms, environment 681ms)
+

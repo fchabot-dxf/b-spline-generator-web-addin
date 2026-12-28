@@ -1,0 +1,45 @@
+(node:25316) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/back-features/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\back-features\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix sidebar-3d, eta 5 min)
+baseline 290#aaswe 25521#1ovjxrr | requires from: app (main/brick-control-requires.js)
+      time 26.0s  Relief: Carved
+pass  Relief: Carved                     pending PASS canvas n/a  3D PASS
+      time 4.2s  Relief: Raised
+pass  Relief: Raised                     pending PASS canvas n/a  3D PASS
+      time 4.1s  Brick top: Organic
+pass  Brick top: Organic                 pending PASS canvas n/a  3D PASS
+      time 4.1s  Brick top: Flat
+pass  Brick top: Flat                    pending PASS canvas n/a  3D PASS
+      time 4.2s  Surface: Weathered
+pass  Surface: Weathered                 pending PASS canvas n/a  3D PASS
+      time 3.8s  Wear 0.9 (Weathered)
+pass  Wear 0.9 (Weathered)               pending PASS canvas n/a  3D PASS
+      time 4.2s  Surface: Clean
+pass  Surface: Clean                     pending PASS canvas n/a  3D PASS
+      time 3.7s  Max Height 0.2
+pass  Max Height 0.2                     pending PASS canvas n/a  3D PASS
+      time 4.3s  Hide filter texture
+pass  Hide filter texture                pending PASS canvas n/a  3D PASS
+      time 3.7s  Card: Strength 40 %
+pass  Card: Strength 40 %                pending PASS canvas n/a  3D PASS
+      time 3.8s  Card: Strength 100 %
+pass  Card: Strength 100 %               pending PASS canvas n/a  3D PASS
+      time 4.2s  Card: Z offset 0.1 in
+pass  Card: Z offset 0.1 in              pending PASS canvas n/a  3D PASS
+      time 3.7s  Card: Z offset 0
+pass  Card: Z offset 0                   pending PASS canvas n/a  3D PASS
+      time 3.8s  Card: Soften edges 0.1 in
+pass  Card: Soften edges 0.1 in          pending PASS canvas n/a  3D PASS
+      time 3.8s  Card: Soften edges 0
+pass  Card: Soften edges 0               pending PASS canvas n/a  3D PASS
+      time 3.8s  Card: Ground under it 100 %
+pass  Card: Ground under it 100 %        pending PASS canvas n/a  3D PASS
+      time 4.2s  Card: Relief Carved
+pass  Card: Relief Carved                pending PASS canvas n/a  3D PASS
+      time 4.3s  Card: Relief Raised
+pass  Card: Relief Raised                pending PASS canvas n/a  3D PASS
+
+18 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\back-features\brick-matrix-report
+cpu_lock: short job done (bspline)

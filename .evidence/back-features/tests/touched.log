@@ -1,0 +1,33 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/back-features
+
+ ✓ tests/carve-transform.test.js (6 tests) 89ms
+ ✓ tests/drape-svg.test.js (28 tests) 408ms
+ ✓ tests/placement-all-layers.test.js (5 tests) 615ms
+     ✓ a carved vector layer: the back equals the layer-free board's, the top carries the carving (= Before thicken's top)  307ms
+ ✓ tests/stack-row-drag.test.js (5 tests) 1728ms
+     ✓ editor: Draw 1 dragged UP by its NAME above Draw 2 = stamped later + drawn on top, ONE editor step; the release selects nothing  533ms
+     ✓ sidebar: a mouse drag from the row head crosses the line (placement written); a still click selects the row  365ms
+     ✓ a mouse press on the eye / chevron then a long move reorders nothing; the head does  423ms
+ ✓ tests/layer-stack.test.js (21 tests) 2469ms
+     ✓ a touch drag of a Draw card ABOVE the line (a long-press on its head; STACK_DISPLAY: above = top only) writes its placement; a pure crossing writes no order  562ms
+     ✓ the Thicken line itself drags: every layer it passes changes side  311ms
+ ✓ tests/back-features.test.js (24 tests) 1716ms
+     ✓ Raised goes OUT of the back; Thicken up (the back above the top) carves downward; Thicken off: no back, nothing  389ms
+ ✓ tests/feature-stack.test.js (13 tests) 3993ms
+     ✓ a sidebar inner row tap is the type's own pick (its layer active, the row marked); a NEW active inner layer unfolds its feature ONCE (openForSub)  490ms
+     ✓ EVERY sidebar row (Vector, Lattice, Pixel, Mesh, Bricks, the Wood frame): the chevron's room first; a tap selects it, its card under the list; nothing is written  675ms
+     ✓ a selected Vector / Pixel / Bricks row shows no card rows; the Draw tab's and the Height panel's own Relief + Z offset stay, never superseded  946ms
+     ✓ the phone: folded or unfolded, the selected row has no fields (the drawer's panel holds them)  473ms
+     ✓ the SIDEBAR card still expands its rows through the same builder: a selected Vector's card shows the five, its hosted twins hide  326ms
+ ✓ tests/editor-layer-stack.test.js (23 tests) 4914ms
+     ✓ Draw -> its layer active + Draw tab; Lattice -> Lattice tab; Frame -> Frame tab; a Brick part -> its layer + Brick tab  592ms
+     ✓ phone: starts folded, then only the user folds / unfolds it (owner 2026-12-23, "a conscious collapse"): its title line chevron (the drawer told), a pick leaves it; desktop: open the same  346ms
+     ✓ a click on the SELECTED row's name renames it in place: Enter writes it (renameLayer), Esc puts it back  341ms
+     ✓ a drop never lands above the Frame row (it stays first); past the last row = the end of the list  423ms
+
+ Test Files  8 passed (8)
+      Tests  125 passed (125)
+   Start at  16:50:38
+   Duration  8.67s (transform 12.48s, setup 478ms, import 17.41s, tests 15.93s, environment 2.67s)
+
