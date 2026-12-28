@@ -275,9 +275,12 @@ const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(
 const reveal = (elId) => js(`import('./main/brick-panel.js').then((m) => (m.revealBrickControl ? m.revealBrickControl(${JSON.stringify(elId)}) : 0, 1), () => 1)`);
 const act = async (d) => { await reveal(d.click || d.set); return d.click ? click(d.click, 400) : setValue(d.set, d.value, d.event); };
 const targetId = (d) => d.click || d.set;
-// a row's `requires`: is the other control in the state this one depends on?
-const requirementMet = (q) => js(`(()=>{ const e=document.getElementById(${JSON.stringify(q.control)}); if(!e) return false;
-  const s=${JSON.stringify(q.satisfied)}; if ('gt' in s) return Number(e.value) > s.gt; if ('active' in s) return e.classList.contains('active') === s.active;
+// a row's `requires`: is the other control in the state this one depends on? (`setting`: a P.brickSettings key instead of a
+// control -- satisfied { equals } / { not }, e.g. the board's height model, owner 2026-12-27)
+const requirementMet = (q) => js(`(async()=>{ const s=${JSON.stringify(q.satisfied)};
+  if (${JSON.stringify(q.setting || null)}) { const v=(await import('./core/state.js')).P.brickSettings[${JSON.stringify(q.setting || '')}]; return 'not' in s ? v !== s.not : v === s.equals; }
+  const e=document.getElementById(${JSON.stringify(q.control || '')}); if(!e) return false;
+  if ('gt' in s) return Number(e.value) > s.gt; if ('active' in s) return e.classList.contains('active') === s.active;
   if ('checked' in s) return e.checked === s.checked; return false; })()`);
 // unmet requirement: greyed out (disabled) or not shown at all. A2 (seat D): a greyed number field counts only with its
 // -/+ stepper greyed too (the stepper still moved a greyed Grout depth 0.05 -> 0.055 before the fix)
@@ -365,6 +368,16 @@ async function openBrickTool(tool) {
   if (tool && active !== `brickTool_${tool}`) await click(`brickTool_${tool}`, 800);
 }
 const apply = () => click('editorApply', 2000);
+// set declared P.brickSettings values (a row's `board`), re-carve, settle the heights; returns the values it replaced
+async function setBoard(values) {
+  const was = await jsJSON(`(async()=>{ const st=await import('./core/state.js'); const v=${JSON.stringify(values)}; const was={};
+    for (const k of Object.keys(v)) { was[k]=st.P.brickSettings[k] ?? null; st.P.brickSettings[k]=v[k]; }
+    (await import('./main/brick-panel.js')).commitBrickSetting('surface');
+    (await import('./main/layer-stack.js')).refreshLayerStack(); return JSON.stringify(was); })()`); // the cards re-read the board
+  console.log(`board ${JSON.stringify(values)} (was ${JSON.stringify(was)})`);
+  await sleep(800); if (await editorOpen()) await apply(); Z = await heightsSettled(Z);
+  return was;
+}
 
 // ---------------------------------------------------------------- run
 // every row's own wall time, stamped as it is recorded: the time since the previous row was (the first row of a group
@@ -437,6 +450,10 @@ try {
   console.log('baseline', baseline, Z, '| requires from:', REQUIRES_SOURCE);
 
   for (const c of CONTROLS) {
+    // a row's `board` (declared P.brickSettings values, e.g. { heightModel: 'legacy' } = a saved board): set before the row,
+    // restored after it, so the rows around it keep their own board
+    const boardWas = c.board ? await setBoard(c.board) : null;
+    try {
     if (c.introducedBy) {
       if (c.kind === 'stripe') { await openBrickTool('brush'); await click('brickSubTool_brush_stripe', 600); } // item 43: Brush > Stripe
       if (!(await exists(targetId(c.do)))) {
@@ -564,6 +581,7 @@ try {
       await record(c, { result, pending: await isPending(), canvas: c0 !== c1, threeD: z1 !== Z, hashes: { c0, c1, z0: Z, z1 } });
       Z = z1;
     }
+    } finally { if (boardWas) await setBoard(boardWas); }
   }
   // each group's own runner (groups/<name>.mjs), after the rows; persistence reloads the page, so it runs LAST (and
   // alone in --parallel's own 'persistence' group) -- groups/index.mjs RUNNER_ORDER

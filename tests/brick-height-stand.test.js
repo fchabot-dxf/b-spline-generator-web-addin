@@ -14,10 +14,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 
-// a real-shaped photo detail (the adapter's [-1, 1] high-pass value), so a brick's wear is on the record in every mask
+// a real-shaped photo detail (the adapter's [-1, 1] high-pass value), so a brick's wear is on the record in every mask;
+// `photo.perSample` (the seed / set rows): each set's photos differ and each brick reads its own sample, as the adapter does
+const photo = vi.hoisted(() => ({ perSample: false }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({
   preloadSetDetail: vi.fn(async () => {}),
-  sampleDetailAtFor: vi.fn(() => (x, y) => Math.sin(x * 37.1) * Math.cos(y * 41.3)),
+  sampleDetailAtFor: vi.fn((setId) => (x, y, b) => {
+    if (!photo.perSample) return Math.sin(x * 37.1) * Math.cos(y * 41.3);
+    const n = [...`${setId}:${(b && b.sampleId) || ''}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+    return Math.sin(x * (23 + n % 29) + n) * Math.cos(y * (19 + n % 31) - n);
+  }),
 }));
 
 import { runMigrations, MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
@@ -29,6 +35,7 @@ import { _collectStampPasses } from '../bspline-frame-builder/b-spline-gen/html/
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { brickPassFieldsOf } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/pass-fields.js';
 import { fitPlane } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/plane-fit.js';
+import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
 import { pascalLike, layBoard } from './brick-legacy-board-helpers.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -64,7 +71,8 @@ function drawPieces(laid, layers = { wall: 'W', frame: 'F' }) {
       const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
       poly.setAttribute('points', b.polygon.map((p) => `${p.x},${p.y}`).join(' '));
       for (const [a, v] of [['data-layer', layerId], [BRICK_GEN_ATTR, '1'], ['data-brick', kind], ['data-brick-set', String(setId)],
-        ['data-brick-seed', '1'], ['data-brick-id', `${kind}${k}`], ['data-brick-height-offset', String(b.heightOffset || 0)]]) poly.setAttribute(a, v);
+        ['data-brick-seed', '1'], ['data-brick-id', `${kind}${k}`], ['data-brick-height-offset', String(b.heightOffset || 0)],
+        ...(b.sampleId ? [['data-brick-sample', b.sampleId]] : [])]) poly.setAttribute(a, v);
       root.appendChild(poly);
     }
   });
@@ -172,8 +180,11 @@ describe('a new board: Height = the bricks and their grout above the surface', (
   // the board's wall and its brick frame, both on one layer
   const allPieces = (s) => piecesOf(s, layBoard(s, { templateId: null, W: g.W, H: g.H }));
   const ONE = { wall: 'W', frame: 'W' };
+  // Set 1's own face over its plateau, in its own inches (editor-brick-height-mask.js standSet): the crown dome + photo detail
+  const S1 = brickSetById(1);
+  const FACE_IN = S1.reliefIn * (S1.heightProfile.crown + S1.heightProfile.surfaceShare);
 
-  it('Follow terrain: every brick top stands Height above the terrain under it, within the top rounding', async () => {
+  it('Follow terrain: every brick top stands Height above the terrain under it, within its own face', async () => {
     for (const H of [0.03, 0.08]) {
       const s = newBoard({ brickTopMode: 'organic', reliefIn: H, ...recessed(0.04) });
       const laid = allPieces(s);
@@ -182,7 +193,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       const ks = plateaus(g, laid, 0.06).flat();
       expect(ks.length).toBeGreaterThan(2000);
       const off = ks.map((k) => z[k] - t[k] - H);
-      expect(Math.max(...off.map(Math.abs)), `H ${H}`).toBeLessThanOrEqual(s.topRoundIn + 1e-4);
+      expect(Math.max(...off.map(Math.abs)), `H ${H}`).toBeLessThanOrEqual(FACE_IN + 1e-4);
     }
   });
 
@@ -199,7 +210,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
     for (const k of js) expect(zf[k] - t[k]).toBeCloseTo(0.08, 5);
   });
 
-  it('no wear: each brick top is flat (std < 0.002 in at 0.011 in); wear is its own inches, the same at any Height', async () => {
+  it('no wear: each brick top is its set\'s own face; wear adds inches of its own; neither scales with the Height', async () => {
     const t = flatGround(g);
     const tops = async (over) => {
       const s = newBoard({ brickTopMode: 'organic', ...over });
@@ -207,13 +218,15 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       const { z } = await stamp(s, laid, g, t, ONE);
       return plateaus(g, laid, 0.06).map((ks) => std(ks.map((k) => z[k])));
     };
+    const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+    const plain03 = await tops({ reliefIn: 0.03, wearIn: 0 });
     const plain = await tops({ reliefIn: 0.08, wearIn: 0 });
     expect(plain.length).toBeGreaterThan(10);
-    expect(Math.max(...plain)).toBeLessThan(0.002);
+    expect(Math.max(...plain)).toBeLessThan(FACE_IN); // the set's own crown + photo detail, never more
+    expect(Math.abs(median(plain) - median(plain03))).toBeLessThan(1e-4);
     const worn03 = await tops({ reliefIn: 0.03, wearIn: 0.02 });
     const worn08 = await tops({ reliefIn: 0.08, wearIn: 0.02 });
-    const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-    expect(median(worn08)).toBeGreaterThan(0.004); // the wear shows
+    expect(median(worn08)).toBeGreaterThan(median(plain) + 0.004); // the wear shows
     expect(Math.abs(median(worn08) - median(worn03))).toBeLessThan(1e-4); // and never scales with the Height
   });
 
@@ -236,21 +249,55 @@ describe('a new board: Height = the bricks and their grout above the surface', (
     const laid = allPieces(s);
     const { z } = await stamp(s, laid, g, t, { wall: ['W', 'W2'], frame: ['W', 'W2'] });
     const ks = plateaus(g, laid, 0.06).flat();
-    expect(Math.max(...ks.map((k) => Math.abs(z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(s.topRoundIn + 1e-4);
+    expect(Math.max(...ks.map((k) => Math.abs(z[k] - t[k] - 0.08)))).toBeLessThanOrEqual(FACE_IN + 1e-4);
   });
 
   it('Wall sits Smooth: each brick top far closer to a plane than Follow terrain on the same hills; Flat tiles: planes', async () => {
     const t = hills(g, 0.3);
-    const res = async (mode) => {
+    const res = async (mode, ground = t) => {
       const s = newBoard({ brickTopMode: mode, reliefIn: 0.08 });
       const laid = allPieces(s);
-      const { z } = await stamp(s, laid, g, t, ONE);
+      const { z } = await stamp(s, laid, g, ground, ONE);
       return plateaus(g, laid, 0.06).map((ks) => planeResidual(g, ks, z));
     };
     const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+    // the bricks' own face (crown + photo detail) on level ground: what a plane under each brick leaves
+    const face = median(await res('flat', flatGround(g)));
     const follow = median(await res('organic')), smooth = median(await res('smooth')), flat = median(await res('flat'));
-    expect(follow).toBeGreaterThan(0.004);
-    expect(smooth).toBeLessThan(follow * 0.5);
-    expect(flat).toBeLessThan(0.0005 + 0.01 * 0.13); // a plane + the brick's own crown over its top rounding
+    expect(follow).toBeGreaterThan(face + 0.004);
+    expect(smooth - face).toBeLessThan((follow - face) * 0.5);
+    expect(flat).toBeLessThan(face + 0.0005); // a plane + the brick's own face
+  });
+
+  // advisor 2026-12-27 (test nodes, batch fe2c62d2: three seeds, three canvases, ONE heights hash; White rocks carved as Grey
+  // stone): a stand brick keeps its set's own crown and photo detail -- each brick its own sample -- on top of the Height
+  describe('each brick keeps its set\'s own face (a new seed or set carves differently)', () => {
+    afterEach(() => { photo.perSample = false; });
+    const wallOf = (s) => layBoard(s, { templateId: null, W: g.W, H: g.H }).bricks.map((b) => ({ b, kind: 'wall', setId: s.setIds.wall }));
+    const heightsOf = async (s, laid) => digest((await stamp(s, laid, g, flatGround(g), ONE)).z);
+
+    it('two seeds (same bricks, other photo samples) carve different heights', async () => {
+      photo.perSample = true;
+      const a = newBoard({ seed: 1 }), b = newBoard({ seed: 77 });
+      const la = wallOf(a), lb = wallOf(b);
+      // the seed re-picks the samples, not the bricks: the same polygons, other samples (as the matrix's seed rows)
+      expect(lb.map(({ b: x }) => x.polygon)).toEqual(la.map(({ b: x }) => x.polygon));
+      expect(lb.map(({ b: x }) => x.sampleId)).not.toEqual(la.map(({ b: x }) => x.sampleId));
+      expect(await heightsOf(b, lb)).not.toBe(await heightsOf(a, la));
+    });
+
+    it('White rocks carve otherwise than Grey stone, and a rock face is not flat, with no wear', async () => {
+      photo.perSample = true;
+      const rocks = newBoard({ setIds: { wall: 3, frame: 3, brush: 3, raisedBrush: 3 } });
+      const laid = wallOf(rocks);
+      const asGrey = laid.map((p) => ({ ...p, setId: 5 }));
+      const grey = newBoard({ setIds: { wall: 5, frame: 5, brush: 5, raisedBrush: 5 } });
+      expect(await heightsOf(grey, asGrey)).not.toBe(await heightsOf(rocks, laid));
+      const { z } = await stamp(rocks, laid, g, flatGround(g), ONE);
+      const faces = plateaus(g, laid, 0.06).map((ks) => std(ks.map((k) => z[k])));
+      const median = (v) => [...v].sort((x, y) => x - y)[v.length >> 1];
+      expect(rocks.wearIn).toBe(0);
+      expect(median(faces)).toBeGreaterThan(0.005); // the stone face: 0.125 x 0.35 in of photo detail, not one flat top
+    });
   });
 });

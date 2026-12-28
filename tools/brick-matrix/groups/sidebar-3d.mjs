@@ -3,12 +3,18 @@
 
 import { SURFACE, click, set } from './_shared.mjs';
 
+// owner 2026-12-27 (core/bricks/library.js HEIGHT_MODELS): a NEW board ('stand') has no Lift and no Smooth ground -- the Height is
+// where its bricks stand, 'Wall sits' what they stand on (main/layer-stack.js BRICK_ROWS hidden); the rows check them hidden there,
+// and their '(saved board)' twins run them on a board that keeps today's maths (heightModel 'legacy', run.mjs row `board`)
+const SAVED_BOARD_ONLY = { setting: 'heightModel', satisfied: { not: 'stand' }, why: 'A new board stands its bricks Height above the surface: no Lift / Smooth ground (a saved board keeps them)' };
+const SAVED_BOARD = { heightModel: 'legacy' };
 export const rows = [
   { name: 'Relief: Carved', kind: 'sidebar', do: click('brickBtnReliefCarved'), expect: SURFACE },
   { name: 'Relief: Raised', kind: 'sidebar', do: click('brickBtnReliefRaised'), expect: SURFACE },
-  // turn 207: a new board starts Flat + Recessed (core/state.js), so each pair first moves AWAY from the default
+  // turn 207: each pair first moves AWAY from the new-board default (core/state.js) -- Wall sits starts Smooth since 2026-12-27
   { name: 'Brick top: Organic', kind: 'sidebar', do: click('brickBtnTopOrganic'), expect: SURFACE },
   { name: 'Brick top: Flat', kind: 'sidebar', do: click('brickBtnTopFlat'), expect: SURFACE },
+  { name: 'Wall sits: Smooth', kind: 'sidebar', do: click('brickBtnTopSmooth'), expect: SURFACE, introducedBy: 'e40d7b3d' },
   { name: 'Surface: Weathered', kind: 'sidebar', do: click('brickSurfaceStyle_weathered'), expect: SURFACE },
   { name: 'Wear 0.9 (Weathered)', kind: 'sidebar', do: set('brickSurfaceWear', 0.9), expect: SURFACE },
   { name: 'Surface: Clean', kind: 'sidebar', do: click('brickSurfaceStyle_clean'), expect: SURFACE },
@@ -20,11 +26,13 @@ export const rows = [
   // first): each a 3D-only brick setting -- never pending, new relief. Ids: layer-stack.js cardRowId(row, 'bricks').
   { name: 'Card: Strength 40 %', kind: 'sidebar', do: set('layerCardRow_strength_bricks', 40), expect: SURFACE },
   { name: 'Card: Strength 100 %', kind: 'sidebar', do: set('layerCardRow_strength_bricks', 100), expect: SURFACE },
-  { name: 'Card: Z offset 0.1 in', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE },
-  { name: 'Card: Z offset 0', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0), expect: SURFACE },
+  { name: 'Card: Z offset 0.1 in', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY },
+  { name: 'Card: Z offset 0', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0), expect: SURFACE, requires: SAVED_BOARD_ONLY },
+  { name: 'Card: Z offset 0.1 in (saved board)', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   { name: 'Card: Soften edges 0.1 in', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0.1), expect: SURFACE },
   { name: 'Card: Soften edges 0', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0), expect: SURFACE },
-  { name: 'Card: Ground under it 100 %', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE },
+  { name: 'Card: Ground under it 100 %', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY },
+  { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   { name: 'Card: Relief Carved', kind: 'sidebar', do: click('layerCardRow_relief_bricks_carved'), expect: SURFACE },
   { name: 'Card: Relief Raised', kind: 'sidebar', do: click('layerCardRow_relief_bricks_raised'), expect: SURFACE },
 ];
