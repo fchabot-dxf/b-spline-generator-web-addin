@@ -38,7 +38,7 @@ const check = (key, value) => {
 };
 /** the ids this change adds (laid by their own tests, never pinned here) */
 const NEW_FRAME_PRESETS = ['dogtooth_band', 'bullnose_band'];
-const NEW_ACCENTS = ['dogtoothPanel'];
+const NEW_ACCENTS = ['dogtoothPanel', 'zigzagBand', 'diamondBand']; // zigzagBand: wall-banded-fan's own (its tests)
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });
 const savedBoard = (over = {}) => { const p = { brickSettings: pascalLike({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: null, frame: null, brush: null }, edgeByElement: { wall: null, frame: null, brush: null }, ...over }) }; runMigrations(p); return p.brickSettings; };

@@ -22,7 +22,7 @@ import { basketweaveLayout } from './layouts/basketweave.js';
 import { coursedRubbleLayout } from './layouts/coursed-rubble.js';
 import { coursedAshlarLayout } from './layouts/coursed-ashlar.js';
 import { stackedHorizontalLayout, chevronLayout, stackedVariationLayout, basketweaveVariationLayout, basketweaveStackedLayout, windmillLayout } from './layouts/sheet-patterns.js';
-import { squareGridLayout, octagonDotLayout, hexagonLayout, lozengeLayout, framedSquareLayout } from './layouts/tiles.js';
+import { squareGridLayout, octagonDotLayout, hexagonLayout, lozengeLayout, framedSquareLayout, europeanFanLayout } from './layouts/tiles.js';
 import { assignPieces } from './pieces.js';
 import { computeSuppressedCells } from './suppression.js';
 import { assignSamples } from './samples.js';
@@ -47,6 +47,7 @@ const LAYOUTS = Object.freeze({
   // F35 item 14: the tiles / pavers (Fred's sheet 3, layouts/tiles.js); two sheet drawings share octagonDotLayout
   square_grid: squareGridLayout, square_diamond: octagonDotLayout, octagon_square: octagonDotLayout,
   hexagon: hexagonLayout, lozenge: lozengeLayout, framed_square: framedSquareLayout,
+  european_fan: europeanFanLayout, // Wall presets (Fred 2026-12-28): the European fan
 });
 
 /**

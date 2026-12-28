@@ -31,6 +31,9 @@ export const ACCENT_MOTIFS = Object.freeze({
   pyramid: (c, i, p) => c < p.height && Math.abs(mod(i, p.period) - Math.floor(p.period / 2)) === p.height - 1 - c,
   // a staircase that turns back every `amp` courses
   zigzag: (c, i, p) => { const t = mod(c, 2 * p.amp); return mod(i, p.period) === (t <= p.amp ? t : 2 * p.amp - t); },
+  // Wall presets (Fred 2026-12-28, accent E): ONE stepped zigzag running ALONG a band of `amp` + 1 courses (the zone's
+  // bottom courses): one brick per column, climbing a course per column for `amp` columns, then back down
+  zigzagRow: (c, i, p) => { const t = mod(i, 2 * p.amp); return c === (t <= p.amp ? t : 2 * p.amp - t); },
   // whole courses: `count` courses out of every `every`
   courseBand: (c, i, p) => mod(c, p.every) < (p.count || 1),
   // alternate bricks of every `every`th course
@@ -88,6 +91,32 @@ export function tileOf(preset, max = 8, ctx = { seed: 1 }) {
 export const ACCENT_ZONES = Object.freeze({ WHOLE: Object.freeze([0, 1]), LOWER_THIRD: Object.freeze([0, 1 / 3]) });
 const { WHOLE, LOWER_THIRD } = ACCENT_ZONES;
 
+/** Wall presets (Fred 2026-12-28): a preset may declare OPTIONS the user picks, the same declared shape as a wall
+ *  pattern's params (core/bricks/library.js BRICK_PATTERNS[id].params: { label, options, labels?, default }), shown as
+ *  chips under the Wall's accent grid (main/brick-panel.js renderAccentOptions). The pick is kept per preset in
+ *  `accent.params[presetId]` (absent = the declared default, so a saved board reads as before). Option `zoneFrom`
+ *  moves the zone's bottom edge (a share of the wall's height); any other key overrides the motif param of that name. */
+export const ACCENT_BAND_POSITION = Object.freeze({
+  zoneFrom: Object.freeze({ label: 'Band height', options: Object.freeze([0.15, 0.35, 0.55, 0.75]),
+    labels: Object.freeze(['Low', 'Mid-low', 'Mid-high', 'High']), default: 0.55 }), // 0.55 = the mock Fred picked
+});
+/** The Zigzag band (accent E, Fred's photo): one stepped zigzag inside a 4-course band (amp 3 = courses 0..3 of the zone,
+ *  counted from its bottom), the band's bottom at the declared position. */
+const ZIGZAG_BAND = Object.freeze({ id: 'zigzagBand', label: 'Zigzag band', motif: 'zigzagRow', params: Object.freeze({ amp: 3 }),
+  zone: Object.freeze([ACCENT_BAND_POSITION.zoneFrom.default, 1]), options: ACCENT_BAND_POSITION });
+/** A preset's option values for this accent: each declared option's default, then the accent's own pick. */
+export function accentOptionValues(accent, preset) {
+  const decl = (preset && preset.options) || {};
+  const picked = (accent && accent.params && preset && accent.params[preset.id]) || {};
+  return Object.fromEntries(Object.entries(decl).map(([k, o]) => [k, decl[k].options.includes(picked[k]) ? picked[k] : o.default]));
+}
+/** The preset as this accent lays it: its options applied (zoneFrom -> the zone's bottom, the rest -> motif params). */
+function withAccentOptions(preset, accent) {
+  if (!preset || !preset.options) return preset;
+  const { zoneFrom, ...rest } = accentOptionValues(accent, preset);
+  return { ...preset, params: { ...(preset.params || {}), ...rest }, zone: zoneFrom === undefined ? preset.zone : [zoneFrom, (preset.zone || WHOLE)[1]] };
+}
+
 /** The 14 general presets (10 legacy + 4 new motifs). Ids are stable keys. */
 export const ACCENT_PRESETS = Object.freeze([
   { id: 'checker', label: 'Checker', motif: 'checker', params: {}, zone: WHOLE },
@@ -104,6 +133,7 @@ export const ACCENT_PRESETS = Object.freeze([
   { id: 'columnStripe', label: 'Column stripes', motif: 'columnStripe', params: { every: 3, count: 1 }, zone: WHOLE },
   { id: 'cross', label: 'Cross motif', motif: 'cross', params: { period: 6, arm: 1 }, zone: WHOLE },
   { id: 'diaperLattice', label: 'Diaper lattice', motif: 'diaperLattice', params: { period: 6 }, zone: WHOLE },
+  ZIGZAG_BAND, // Wall presets (Fred 2026-12-28, accent E)
 ]);
 /** brick-turned-units (Fred 2026-12-28, the drawn mock wall_F_v2: "Yes, build them"): accent PANELS -- not a motif that
  *  raises laid bricks but units the engine lays INTO the wall (generateBricks `accentPanel`, layouts/bond.js
@@ -763,6 +793,7 @@ export const PATTERN_ACCENT_PRESETS = Object.freeze({
     { id: 'zigzag', label: 'Stepped zigzag', motif: 'zigzag', params: { amp: 3, period: 8 }, zone: WHOLE },
     { id: 'crenellation', label: 'Dentil / crenellation', motif: 'crenellation', params: { every: 2 }, zone: WHOLE },
     { id: 'checker', label: 'Checkerboard', motif: 'checker', params: {}, zone: WHOLE },
+    ZIGZAG_BAND, // Wall presets (Fred 2026-12-28, accent E)
     ACCENT_PANELS[0], // brick-turned-units: the Diamond dogtooth panel
   ]),
   stack: Object.freeze([
@@ -858,6 +889,8 @@ const _PATTERN_ALIASES = {
   hexagon: 'tiles',
   lozenge: 'tiles',
   framed_square: 'tiles',
+  european_fan: 'tiles', // Wall presets (Fred 2026-12-28)
+  banded_running: 'stretcher',
 };
 
 const _ALL_PRESETS_MAP = new Map();
@@ -954,7 +987,7 @@ export function accentedBrickIndices(bricks, accent, ctx = {}) {
   // item 31: a custom TILE (the builder / a saved pattern) repeats over the whole wall
   const preset = accent.preset === ACCENT_TILE.id && accent.tile
     ? { motif: 'tile', params: accent.tile, zone: accent.tile.zone || [0, 1] }
-    : typeof accent.preset === 'object' ? accent.preset : accentPresetById(accent.preset);
+    : typeof accent.preset === 'object' ? accent.preset : withAccentOptions(accentPresetById(accent.preset), accent);
   if (!preset) return out;
   if (typeof preset.geometryRule === 'function') {
     return preset.geometryRule(bricks, preset.params || {}, ctx);
