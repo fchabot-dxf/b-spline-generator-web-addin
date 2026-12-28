@@ -1293,9 +1293,9 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-global-note { flex: 1 0 auto; text-align: right; font-size: 11px; color: #6b7280; }
 /* a Mesh's feature block IS that one Mesh (layer-card-own): tinted whole in its theme, as a layer section, under the shared block */
 .cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed { margin-left: 0; }
-.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header,
-.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header:hover {
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header {
     background: var(--section-header); color: var(--section-text); border-left: var(--section-stripe-w-card, 6px) solid var(--section-stripe); }
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header:hover { background: var(--section-header); color: var(--section-text); }
 .cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-body {
     background: var(--section-body); border-left: var(--section-stripe-w-card, 6px) solid var(--section-stripe); }
 .layer-card-section-kind { flex: 0 0 auto; font-weight: 400; opacity: 0.75; }
