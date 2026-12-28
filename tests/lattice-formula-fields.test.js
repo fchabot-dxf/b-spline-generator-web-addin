@@ -289,6 +289,24 @@ describe('lattice panels — formula fields (R5)', () => {
       enter(cw);
       expect(cw.value).toBe(String(PATTERN_DEFAULTS.widths.rails / 2)); // 0.125
     });
+
+    // Fred's phone log 2026-12-28: "Vector 1" (a plain Vector layer, no lattice ever) carried a whole lattice pattern,
+    // its jobKey minted at the very tap that added it -- the panel's refresh (mount + every editorLayersChanged) stored a
+    // fresh pattern on whatever layer was active. A refresh shows the defaults; only an edit stores a pattern.
+    it('a refresh never stores a lattice pattern on a layer that is no lattice (a new Vector layer)', () => {
+      editor._layers = [{ id: '0', name: 'Vector 1', visible: true }];
+      initShapeLatticeProperties(editor);
+      document.dispatchEvent(new CustomEvent('editorLayersChanged', { detail: { editor } }));
+      expect(editor._layers[0]).not.toHaveProperty('pattern');
+      // the panel still shows the defaults a new lattice would start from
+      expect(document.getElementById('shapeLatticeRailsSpacing').value).toBe(String(PATTERN_DEFAULTS.rails.spacing));
+      expect(document.getElementById('shapeLatticeGenerate').textContent).toBe('Generate');
+      // ... and an edit still makes the layer a lattice, as before
+      const w = document.getElementById('shapeLatticeSizeWidth');
+      type(w, 'width*2');
+      enter(w);
+      expect(activeLayerPattern(editor).size.width).toBe(6);
+    });
   });
 
   describe('per-piece override width (lattice-piece-panel.js)', () => {
