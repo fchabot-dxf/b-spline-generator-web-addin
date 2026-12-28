@@ -114,7 +114,7 @@ function syncInputs() {
 }
 
 function wire() {
-  $('mode').addEventListener('change', () => { state.mode = $('mode').value; state.tweaks = {}; buildTweaks(); schedule(); });
+  $('mode').addEventListener('change', () => { state = lab.withMode(state, $('mode').value); state.tweaks = {}; buildGlobals(); buildTweaks(); schedule(); });
   $('view').addEventListener('change', () => { state.view = $('view').value; schedule(); });
   $('sym').addEventListener('change', () => { state.symmetry = $('sym').value; schedule(); });
   $('size').addEventListener('change', () => {
@@ -210,6 +210,7 @@ function titleOf(st, grid) {
     ['seed', `seed ${st.seed}`], ['symmetry', `sym ${st.symmetry}`], ['scale', `scale ${st.scale}`],
     ['strength', `strength ${st.strength}`], ['mapZoom', `zoom ${st.mapZoom}`],
   ];
+  if (st.coverage !== lab.DEFAULT_STATE.coverage) parts.push(['coverage', `coverage ${st.coverage}`]);
   for (const k of ['anatomy', 'plant', 'frame']) if (st[k] && st[k] !== 'none') parts.push([k, lab.axisLabel(k, st[k])]);
   for (const [k, v] of Object.entries(st.layer || {})) parts.push([k, `${k} ${v}`]);
   if (view.exag !== 1) parts.push(['exag', `relief x${view.exag}`]);

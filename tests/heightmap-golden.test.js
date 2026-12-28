@@ -7,6 +7,8 @@
  * Fred 2026-11-23 ("Remove photo"): the photo sampler and its cases left with the photo; every filter's hash is
  * unchanged by that removal (the same GOLDEN values). Fred 2026-12-26: Anatomical / Pond Ripples / Terraced Basalt removed,
  * then Fibrous Grain / Cracked Earth / Hand-Carved / Draped Silk (their cases with them); every other value unchanged.
+ * Fred 2026-12-28: Worn Rock / Cracked Rock / Honeycomb Rock / Microscopic added (pinned when they shipped; their heights
+ * equal their Filter Lab prototypes', tests/noise-new-filters.test.js); every other value unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -48,6 +50,10 @@ const GOLDEN = {
   "filter simplex, anatomy gaunt 0.6": "e3039b9dc652255b",
   "filter sculptural, anatomy gaunt 1, symmetry x": "6a27d78790cb5179",
   "filter sandstone, anatomy gaunt 2": "96425685c6d05dc7",
+  "filter wornRock": "fc786f5261a3d7c4",
+  "filter crackedRock": "92b2113721490bbe",
+  "filter honeycombRock": "2a875456dc5b3b0a",
+  "filter microscopic": "d23eb3762103e4af",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {
