@@ -172,6 +172,25 @@ def test_a_board_without_cam_reads_zero_and_a_cam_failure_never_blocks(world, mo
     assert (res['exists'], res['toolpaths']) == (True, 0)
 
 
+class _LostLinkSetup:
+    """MEASURED live 2026-12-28: a setup bound straight to a design body whose body a Replace deleted -- reading its
+    `models` RAISES ('3 : input is null'); its operations are still there."""
+    allOperations = _Coll([object()] * 2)
+
+    @property
+    def models(self):
+        raise RuntimeError('3 : input is null')
+
+
+def test_a_setup_with_a_lost_model_link_does_not_zero_the_others(world, monkeypatch):
+    # live: the direct-bound setup (lost link) zeroed the whole count; the MM setup's 3 ops vanished from the card
+    _wire_cam(monkeypatch, world, [
+        _LostLinkSetup(),
+        _setup([_BodyProxy('Manufacturing Models:1+claude MM:2+(Unsaved):1+B-Spline Set:1+Clean:1')], 3),
+    ])
+    assert ask('bLegacy')['toolpaths'] == 3
+
+
 def test_the_action_replies_send_board_state():
     src = open(os.path.join(_HERE, 'b-spline-gen.py'), encoding='utf-8').read()
     assert 'elif action == SEND_BOARD_CHECK:' in src and 'sendInfoToHTML(SEND_BOARD_STATE' in src
