@@ -37,7 +37,9 @@ function digest(templateId, preset, L) {
   runMigrations(saved);
   const settings = saved.brickSettings;
   const r = generateBricks(brickLayInput(editor, settings, { primitives: primitivesOf(templateId), bands: frameBandsOf(settings), templateId }));
-  const frame = [...r.frameBricks, ...(r.archBricks || [])];
+  // (quoin-corners' `quoinPart`, a tag naming a corner stone's piece, is left out: every other field of all 348 pinned lays
+  // matched to the byte with it dropped, measured on batch-1228b -- the tag came with the merge, the lay did not move)
+  const frame = [...r.frameBricks, ...(r.archBricks || [])].map(({ quoinPart: _tag, ...b }) => b);
   return `${frame.length}/${r.bricks.length}:${sha(frame)}:${sha(r.bricks)}`;
 }
 

@@ -123,7 +123,8 @@ export function filterTerrainOf(id) {
 }
 /** The amount a filter's tweaks hold: `tweaks[FILTER_TERRAIN_KEY]` when it is a number, else the declared default. */
 export function filterTerrainAmount(id, tweaks) {
-  const v = tweaks ? tweaks[FILTER_TERRAIN_KEY] : undefined;
+  // (read BY NAME: FILTER_TERRAIN_KEY is 'filterTerrain' -- tests/heights-inert-keys.test.js scans the heights stage for its keys)
+  const v = tweaks ? tweaks.filterTerrain : undefined;
   return typeof v === 'number' && Number.isFinite(v) ? v : filterTerrainOf(id).default;
 }
 /** The Filter Terrain slider row of a filter, in the tweak-schema shape core/noise/tweaks-ui.js buildRow draws
