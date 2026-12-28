@@ -18,9 +18,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 
-import { splitRemoved, toggleRemoval, staleRemovals, removalPoint, REMOVAL_KINDS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-records.js';
+import { splitRemoved, toggleRemoval, staleRemovals, removalPoint, matchRemovalPoint, REMOVAL_KINDS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-records.js';
 import {
-  runBricks, removableAt, removedBrickPolygons, setBrickRemovalsSource, forceRegenerateOwnedBrickElements, brushExclusions, GROUT_REMOVED_ATTR,
+  runBricks, removableAt, removedBrickPolygons, removedBrickMatches, elementGroutWidth, setBrickRemovalsSource, forceRegenerateOwnedBrickElements, brushExclusions, GROUT_REMOVED_ATTR,
   frameBandsOf, repaintGrout,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
@@ -184,7 +184,7 @@ describe('a real lay honours the records', () => {
 });
 
 describe('the layout changed under a record: detected, never dropped or moved', () => {
-  it('a Frame record with the frame off, and a Wall record whose point now falls on a joint (a size change): stale, the records kept', () => {
+  it('a Frame record with the frame off, and a point farther than one joint from every brick: stale, the records kept', () => {
     const { ed: plain, settings } = layBoard('wallFrame');
     const f = middleBrick(plain, 'frame');
     const frameRec = { id: 'f1', kind: 'frame', pick: 'points', points: [f.pt] };
@@ -192,21 +192,77 @@ describe('the layout changed under a record: detected, never dropped or moved', 
     runBricks(plain, off, frameOf(off), { kinds: ['wall', 'frame'] });
     expect(staleRemovals(off.removals, removedBrickPolygons(plain)).map((r) => r.id)).toEqual(['f1']);
     expect(off.removals).toEqual([frameRec]);
-    // a wall record, then a brick size whose joints cross its point
-    const { ed: w, settings: ws } = layBoard('wallOnly');
-    const { pt } = middleBrick(w, 'wall');
-    const rec = { id: 'w1', kind: 'wall', pick: 'points', points: [pt] };
-    let staleAt = null;
-    for (let size = 0.6; size <= 1.6 && staleAt == null; size = Math.round((size + 0.05) * 100) / 100) {
-      const s = { ...ws, brickLengthIn: size, sizeByElement: { ...(ws.sizeByElement || {}), wall: size } };
-      runBricks(w, s, null, { kinds: ['wall'] });
-      if (!piecesAt(w, 'wall', pt).length) staleAt = s; // no brick under the point at this size
-    }
-    expect(staleAt).not.toBeNull();
-    const withRec = { ...staleAt, removals: [rec] };
-    runBricks(w, withRec, null, { kinds: ['wall'] });
-    expect(staleRemovals(withRec.removals, removedBrickPolygons(w)).map((r) => r.id)).toEqual(['w1']);
-    expect(withRec.removals).toEqual([rec]);
+    // a point farther than one joint width from every brick: stale (the nearest-brick match stops at one joint)
+    const far = { id: 'w9', kind: 'wall', pick: 'points', points: [{ x: 0.05, y: 0.05 }] };
+    expect(staleRemovals([far], { wall: [sq(0.1, 0.1, 1)] }, { wall: [] }).map((r) => r.id)).toEqual(['w9']);
+    expect(matchRemovalPoint(far.points[0], [{ polygon: sq(0.1, 0.1, 1) }], 0.034)).toBe(-1);
+  });
+});
+
+describe('a record whose point lands in a joint takes out the nearest brick within one joint width (Fred 2026-12-28)', () => {
+  it('the match: inside a brick = that brick; in a joint = the nearest within snapIn; farther, or snapIn 0 = none', () => {
+    const bricks = [{ polygon: sq(0, 0, 1) }, { polygon: sq(1.04, 0, 1) }]; // a 0.04 joint between them
+    expect(matchRemovalPoint({ x: 0.5, y: 0.5 }, bricks, 0.04)).toBe(0);
+    expect(matchRemovalPoint({ x: 1.03, y: 0.5 }, bricks, 0.04)).toBe(1); // nearer the right brick
+    expect(matchRemovalPoint({ x: 1.01, y: 0.5 }, bricks, 0.04)).toBe(0);
+    expect(matchRemovalPoint({ x: 1.01, y: 0.5 }, bricks, 0)).toBe(-1);
+    expect(matchRemovalPoint({ x: 2.2, y: 0.5 }, bricks, 0.04)).toBe(-1); // 0.16 past the last brick
+    const recs = [{ id: 'a', kind: 'wall', pick: 'points', points: [{ x: 1.03, y: 0.5 }] }];
+    const split = splitRemoved(bricks, recs, 'wall', 0.04);
+    expect(split.removed).toEqual([bricks[1]]);
+    expect(split.by).toEqual([[{ x: 1.03, y: 0.5 }]]);
+    expect(recs[0].points).toEqual([{ x: 1.03, y: 0.5 }]); // the stored point never moves
+    expect(staleRemovals(recs, { wall: [bricks[1].polygon] }, { wall: split.by.flat() })).toEqual([]);
+    // a tap on that removed spot puts it back (its record point is in `by`, not inside the brick)
+    expect(toggleRemoval(recs, { x: 1.5, y: 0.5 }, { kind: 'wall', polygon: bricks[1].polygon, removed: true, by: split.by[0] }, newId)).toEqual([]);
+  });
+
+  it('brick size 0.8: three records, one of them now in a joint -- 3 of 3 match (none stale); the old size finds the original bricks again', () => {
+    const { ed, settings: ws } = layBoard('wallFrame');
+    const at = (size) => ({ ...ws, brickLengthIn: size, sizeByElement: { ...(ws.sizeByElement || {}), wall: size } });
+    const lay = (s) => runBricks(ed, s, frameOf(s), { kinds: ['wall', 'frame'] });
+    const wallPolys = () => q(ed, '[data-brick-gen="1"][data-brick="wall"]').map(polyOf);
+    const before = wallPolys();
+    const pts = before.map((poly) => removalPoint(poly, poly[0]));
+    // the 0.8 lay without records: which stored points fall in a joint there
+    lay(at(0.8));
+    const inJoint = pts.map((pt, k) => [pt, k]).filter(([pt]) => !piecesAt(ed, 'wall', pt).length).map(([, k]) => k);
+    expect(inJoint.length).toBeGreaterThan(0); // the case exists on this board
+    const ks = [inJoint[0], ...[5, 25, 45].filter((k) => k !== inJoint[0])].slice(0, 3);
+    const removals = ks.map((k, i) => ({ id: `w${i}`, kind: 'wall', pick: 'points', points: [pts[k]] }));
+    const stored = JSON.parse(JSON.stringify(removals));
+    const s08 = { ...at(0.8), removals };
+    lay(s08);
+    expect(removedBrickPolygons(ed).wall).toHaveLength(3);
+    expect(staleRemovals(removals, removedBrickPolygons(ed), removedBrickMatches(ed))).toEqual([]);
+    expect(removals).toEqual(stored); // matched at lay time: nothing written back
+    // the joint point's brick is the nearest one within one joint width of it
+    const jp = pts[inJoint[0]];
+    expect(removableAt(ed, jp)).toBeNull(); // a joint: no brick and no removed spot under the point itself
+    expect(removedBrickMatches(ed).wall).toContainEqual({ x: +jp.x.toFixed(4), y: +jp.y.toFixed(4) }); // it took out its nearest brick
+    // back to the first size: the three original bricks are out again
+    lay({ ...ws, removals });
+    const out = removedBrickPolygons(ed).wall.map((poly) => JSON.stringify(poly.map((p) => [+p.x.toFixed(3), +p.y.toFixed(3)]))).sort();
+    const orig = ks.map((k) => JSON.stringify(before[k].map((p) => [+p.x.toFixed(3), +p.y.toFixed(3)]))).sort();
+    expect(out).toEqual(orig);
+    expect(staleRemovals(removals, removedBrickPolygons(ed), removedBrickMatches(ed))).toEqual([]);
+    expect(elementGroutWidth(s08, 'wall')).toBeGreaterThan(0);
+  });
+
+  it('a tap on a snapped brick\'s removed spot puts it back (one record dropped)', () => {
+    const { ed, settings: ws } = layBoard('wallFrame');
+    const at = (size) => ({ ...ws, brickLengthIn: size, sizeByElement: { ...(ws.sizeByElement || {}), wall: size } });
+    const lay = (s) => runBricks(ed, s, frameOf(s), { kinds: ['wall', 'frame'] });
+    const pts = q(ed, '[data-brick-gen="1"][data-brick="wall"]').map(polyOf).map((poly) => removalPoint(poly, poly[0]));
+    lay(at(0.8));
+    const jp = pts.find((pt) => !piecesAt(ed, 'wall', pt).length);
+    const removals = [{ id: 'j', kind: 'wall', pick: 'points', points: [jp] }];
+    lay({ ...at(0.8), removals });
+    const [spot] = removedBrickPolygons(ed).wall;
+    const c = removalPoint(spot, spot[0]);
+    const hit = removableAt(ed, c);
+    expect(hit).toMatchObject({ kind: 'wall', removed: true });
+    expect(toggleRemoval(removals, c, hit, newId)).toEqual([]);
   });
 });
 
@@ -221,6 +277,7 @@ describe('declared: the state default, the load migration, the board-size scalin
     expect(m.when(saved)).toBe(false);
     expect(BRICK_POINT_FIELDS).toContain('removals');
     expect(SVG_DATA_SCALES[GROUT_REMOVED_ATTR]).toBe('points');
+    expect(SVG_DATA_SCALES['data-grout-removed-by']).toBe('points'); // the record points that took each one out
   });
 });
 

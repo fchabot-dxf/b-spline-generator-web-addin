@@ -38,7 +38,7 @@ import {
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameCornerScaleOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
-  removableAt, removedBrickPolygons, showRemovedSpots, setBrickRemovalsSource,
+  removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
 } from '../editor/editor-brick-tool.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount, toggleRemoval, staleRemovals } from '../core/bricks/height-records.js';
@@ -3578,7 +3578,7 @@ function _removeTap(pt) {
 export function staleRemovalCount() {
   const records = P.brickSettings && Array.isArray(P.brickSettings.removals) ? P.brickSettings.removals : [];
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
-  return records.length && editor ? staleRemovals(records, removedBrickPolygons(editor)).length : 0;
+  return records.length && editor ? staleRemovals(records, removedBrickPolygons(editor), removedBrickMatches(editor)).length : 0;
 }
 export const removalsStaleText = (n) => `${n} removed brick${n === 1 ? '' : 's'} no longer match${n === 1 ? 'es' : ''} the layout`;
 export const removeState = () => {

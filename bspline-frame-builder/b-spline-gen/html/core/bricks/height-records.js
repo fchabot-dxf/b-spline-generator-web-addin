@@ -136,15 +136,42 @@ export function heightedCount(records, bricks) {
 export const REMOVAL_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 const removalsOf = (records, kind) => (records || []).filter((r) => r && r.kind === kind);
 
-/** `bricks` (each { polygon }) split by the removal records of `kind`: { kept, removed } (both in lay order). No record of
- *  that kind: `kept` IS `bricks` and `removed` is empty. */
-export function splitRemoved(bricks, records, kind) {
+/** The brick a removal point takes out on a lay: the one containing it; else (Fred 2026-12-28: a size change can put the
+ *  stored point in a joint) the NEAREST brick whose edge is within `snapIn` (one joint width) of it; -1 when none. Matched
+ *  at lay time -- the stored point never moves, so going back to the old layout finds the original brick again. */
+export function matchRemovalPoint(pt, bricks, snapIn = 0) {
+  if (!pt || !bricks) return -1;
+  const k = bricks.findIndex((b) => pointInPolygon(pt.x, pt.y, b.polygon));
+  if (k >= 0 || !(snapIn > 0)) return k;
+  let best = -1, bestD = snapIn * snapIn;
+  bricks.forEach((b, i) => { const d = distSqToPolygon(pt, b.polygon); if (d <= bestD) { if (best < 0 || d < bestD) { best = i; bestD = d; } } });
+  return best;
+}
+function distSqToPolygon(pt, poly) {
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[j], b = poly[i], dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+    const t = L > 0 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / L)) : 0;
+    const ex = a.x + t * dx - pt.x, ey = a.y + t * dy - pt.y;
+    best = Math.min(best, ex * ex + ey * ey);
+  }
+  return best;
+}
+
+/** `bricks` (each { polygon }) split by the removal records of `kind`: { kept, removed, by } (lay order; `by[i]` = the record
+ *  points that took out `removed[i]`). A point matches through matchRemovalPoint (`snapIn`: the element's joint width). No
+ *  record of that kind: `kept` IS `bricks`, `removed` and `by` empty. */
+export function splitRemoved(bricks, records, kind, snapIn = 0) {
   const mine = removalsOf(records, kind);
-  if (!mine.length || !bricks || !bricks.length) return { kept: bricks, removed: [] };
-  const out = new Set();
-  for (const r of mine) for (const k of bricksPickedBy(r, bricks)) out.add(k);
-  if (!out.size) return { kept: bricks, removed: [] };
-  return { kept: bricks.filter((_, k) => !out.has(k)), removed: bricks.filter((_, k) => out.has(k)) };
+  if (!mine.length || !bricks || !bricks.length) return { kept: bricks, removed: [], by: [] };
+  const out = new Map();
+  for (const r of mine) for (const pt of r.points || []) {
+    const k = matchRemovalPoint(pt, bricks, snapIn);
+    if (k >= 0) { if (!out.has(k)) out.set(k, []); out.get(k).push({ x: pt.x, y: pt.y }); }
+  }
+  if (!out.size) return { kept: bricks, removed: [], by: [] };
+  const idx = [...out.keys()].sort((a, b) => a - b);
+  return { kept: bricks.filter((_, k) => !out.has(k)), removed: idx.map((k) => bricks[k]), by: idx.map((k) => out.get(k)) };
 }
 
 /** The point a removal stores for a brick tapped at `pt`: its centroid (the middle of the brick, so a re-lay that shifts
@@ -155,8 +182,9 @@ export function removalPoint(polygon, pt) {
   return { x: Math.round(p.x * 10000) / 10000, y: Math.round(p.y * 10000) / 10000 };
 }
 
-/** A tap of the Remove tool. `hit` = { kind, polygon, removed }: a laid brick (removed false) gains a record; a removed spot
- *  (removed true: the polygon of a brick taken out) loses every record point of its kind inside it -- the brick comes back.
+/** A tap of the Remove tool. `hit` = { kind, polygon, removed, by }: a laid brick (removed false) gains a record; a removed
+ *  spot (removed true: the polygon of a brick taken out; `by`: the record points that took it out, a joint point snapped to
+ *  it included) loses every record point of its kind inside it or in `by` -- the brick comes back.
  *  `newId` makes the record ids. Returns the next records (the same array when nothing changed). */
 export function toggleRemoval(records, pt, hit, newId) {
   const list = records || [];
@@ -166,7 +194,7 @@ export function toggleRemoval(records, pt, hit, newId) {
   const out = [];
   for (const r of list) {
     if (!r || r.kind !== hit.kind) { out.push(r); continue; }
-    const pts = (r.points || []).filter((q) => !pointInPolygon(q.x, q.y, hit.polygon));
+    const pts = (r.points || []).filter((q) => !pointInPolygon(q.x, q.y, hit.polygon) && !samePointIn(q, hit.by));
     if (pts.length === (r.points || []).length) { out.push(r); continue; }
     changed = true;
     if (pts.length) out.push({ ...r, points: pts });
@@ -175,12 +203,19 @@ export function toggleRemoval(records, pt, hit, newId) {
 }
 
 /** The records whose points match no removed brick of their kind on this lay (`removedByKind[kind]` = the polygons of the
- *  bricks this lay took out): the layout changed under them (a pattern, a size, the element gone). Detection only -- the
- *  caller shows them; nothing is dropped or moved. */
-export function staleRemovals(records, removedByKind) {
+ *  bricks this lay took out; `matchedByKind[kind]` = the record points that took them out, so a joint point snapped to its
+ *  nearest brick counts as matched): the layout changed under them (a pattern, a size, the element gone). Detection only --
+ *  the caller shows them; nothing is dropped or moved. */
+export function staleRemovals(records, removedByKind, matchedByKind = null) {
   return (records || []).filter((r) => {
     if (!r || !REMOVAL_KINDS.includes(r.kind)) return true;
     const polys = (removedByKind && removedByKind[r.kind]) || [];
-    return !(r.points || []).some((q) => polys.some((poly) => pointInPolygon(q.x, q.y, poly)));
+    const matched = (matchedByKind && matchedByKind[r.kind]) || [];
+    return !(r.points || []).some((q) => samePointIn(q, matched) || polys.some((poly) => pointInPolygon(q.x, q.y, poly)));
   });
+}
+/** `q` is one of `pts` (a stored point read back off a grout node: the same numbers, rounded to 4 places on the way). */
+const SAME_POINT_IN = 5e-4;
+function samePointIn(q, pts) {
+  return !!pts && pts.some((p) => p && Math.abs(p.x - q.x) <= SAME_POINT_IN && Math.abs(p.y - q.y) <= SAME_POINT_IN);
 }

@@ -219,6 +219,7 @@ export const SVG_DATA_SCALES = Object.freeze({
   'data-brick-area': 'points', // a painted wall area's strokes [{ points, widthIn }]
   'data-grout-region': 'points', // a joint region [{ outer, holes }]
   'data-grout-removed': 'points', // the bricks the Remove tool took out of that element [[{ x, y }...]]
+  'data-grout-removed-by': 'points', // the record points that took each one out [[{ x, y }...]]
   'data-brick-settings': 'brickSettings', // a brick record's / spine's settings snapshot
   'data-override-width': 'length', // a lattice piece's own width
   'data-grout-inset': 'length', // a painted joint's inset
