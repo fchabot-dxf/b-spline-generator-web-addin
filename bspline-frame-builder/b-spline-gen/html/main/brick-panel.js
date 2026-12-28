@@ -597,7 +597,9 @@ function _accentChanged(commit, before = null) {
 }
 
 export function setAccentPreset(id, commit = 'surface') {
-  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id)) return;
+  // any declared preset -- the general ones AND each pattern's own (PATTERN_ACCENT_PRESETS: audit bug 1, a Fieldstone tile
+  // was refused here and the tap did nothing); accentPresetById reads both tables
+  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !accentPresetById(id)) return;
   if (id !== ACCENT_CUSTOM.id) _disarmAccentClick();
   if (_builder.open) { _builder.open = false; renderPatternBuilder(); } // a preset pick ends the builder's live tile
   const before = _cutsKey();
