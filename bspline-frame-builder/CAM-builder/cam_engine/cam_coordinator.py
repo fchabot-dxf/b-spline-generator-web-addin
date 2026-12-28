@@ -134,9 +134,50 @@ def clear_for_send(cam, logger=None):
     reuse = setup_builder.find_reusable_build(
         cam, {r: mm_builder._mm_display_name(r) for r in mm_builder.MM_RULES}, logger)
     if reuse is not None:
-        _log(logger, "SEND: the CAM build is whole -- left in place (the next BUILD re-binds it)", "INFO")
+        _log(logger, "SEND: the CAM build is whole -- left in place (kept and re-pointed after the Send)", "INFO")
         return None
+    _log(logger, "SEND: the CAM build is broken or partial (the REUSE line above says what is missing) -- keeping it "
+                 "whole is impossible, so the add-in's own unused part is cleared; setups holding operations of the "
+                 "user's own stay and are re-pointed after the Send", "WARNING")
     return clear_addin_build(cam, logger)
+
+
+def record_for_send(cam, logger=None):
+    """send-keep-cam, BEFORE a replace-Send deletes the board: what each setup of the user's own (no declared role) is
+    bound to (setup_builder.record_models). The declared setups need no record: they re-bind to their declared MM."""
+    return setup_builder.record_models(cam, skip=setup_builder.declared_setup_names(cam, logger), logger=logger)
+
+
+def keep_after_send(cam, design, recorded=None, app=None, logger=None):
+    """send-keep-cam (Fred, "If there, yes keep"): AFTER a replace-Send rebuilt the board, the CAM that was there is
+    kept and pointed at the new bodies -- every setup, MM and operation stays (the user's own included):
+      1. the Manufacture workspace first (Fusion rebuilds the MMs from the new board when it activates -- item 100);
+      2. each declared MM's own rule applied again in place (mm_builder.refilter_in_place);
+      3. each declared setup re-bound to its MM (setup_builder.update_roles_in_place, per role);
+      4. each recorded setup of the user's own re-bound at its recorded paths (setup_builder.rebind_recorded).
+    The toolpaths are NOT regenerated: Fusion itself marks them out of date (measured: hasToolpath True,
+    isToolpathValid False, operationState 1) and the user generates them from the Toolpaths list, as after APPLY.
+    MEASURED live 2026-12-28 (2 geometries x legacy root / tagged board): steps 2-4 then a plain generate -> every
+    operation valid again. Returns {'mms', 'setups', 'own', 'ops', 'outdated'}."""
+    cam_workspace.activate_manufacture_workspace(app=app, logger=logger)
+    mms = mm_builder.refilter_in_place(cam, design, logger)
+    setups = setup_builder.update_roles_in_place(cam, mms, logger)
+    own = setup_builder.rebind_recorded(cam, design, recorded or {}, logger)
+    ops = outdated = 0
+    for i in range(cam.setups.count):
+        s = cam.setups.item(i)
+        try:
+            for j in range(s.allOperations.count):
+                op = s.allOperations.item(j)
+                ops += 1
+                if op.hasToolpath and not op.isToolpathValid:
+                    outdated += 1
+        except Exception:
+            continue
+    report = {'mms': sorted(mms), 'setups': [s.name for s in setups], 'own': own, 'ops': ops, 'outdated': outdated}
+    _log(logger, f"KEEP: CAM kept and re-pointed at the new board: MMs {report['mms']}, setups {report['setups']}, "
+                 f"own setups {own}; {ops} operation(s) kept, {outdated} out of date (generate them again)", "INFO")
+    return report
 
 
 def _cleanup_previous_build(cam, logger):

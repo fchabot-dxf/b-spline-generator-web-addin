@@ -43,6 +43,16 @@ describe('the declaration both sides read', () => {
   });
 });
 
+describe('send-keep-cam: the CAM a replace keeps', () => {
+  it('is its own step after the frame (the bodies it points at exist then), before the end; the check before the deletes says it checks', () => {
+    expect(ids.indexOf('fusionKeepCam')).toBe(ids.indexOf('fusionFrame') + 1);
+    expect(ids.indexOf('fusionFinalize')).toBe(ids.indexOf('fusionKeepCam') + 1);
+    const label = (id) => FUSION_SEND_STAGES.stages.find((s) => s.id === id).label;
+    expect(label('fusionKeepCam')).toBe('pointing the CAM at the new board');
+    expect(label('fusionClearCam')).toBe('checking the CAM build');   // it no longer clears a whole build
+  });
+});
+
 describe('held stages', () => {
   it('a held stage shows with its step, the next one replaces it, release ends it (after the minimum time)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
