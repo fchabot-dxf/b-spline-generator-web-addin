@@ -430,6 +430,7 @@ async function runBrickLayers() {
   // stamping -- the 3D changes, the toggle says off, the row stays selected; a second tap puts the 3D back exactly
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  await bricksAddOver(); // the Vector under the Wall must show in the 3D (see bricksAddOver)
   const vecId = await js(`String(((window.svgEditor._layers || []).find((l) => !l.brickKind) || {}).id ?? '')`);
   await apply(); const V0 = await heightsSettled(null);
   const vecRow = `edStackRow_layer_${String(vecId).replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -501,6 +502,11 @@ async function runBrickLayers() {
     `hold ${holdMs} ms; order ${seq0} -> swipe ${seqS} -> long-press drag ${seqL}`);
 }
 
+// The seed board's Bricks set to Add over the features below (its card's 'Over features below' row, main/brick-panel.js
+// setBrickCover): a NEW board's Bricks Cover what is below them (Fred 2026-12-27, c2b400cc), and the seed's Vector stroke
+// sits under the Wall, so with Cover no Vector change can reach the 3D (measured: the Stamp toggle and + Layer rows read the
+// same 3D hash before and after, on 92f503ab and on bricks-regroup; both pass on main 541e5614, before Cover)
+const bricksAddOver = () => js(`import('./main/brick-panel.js').then((m) => { if (typeof m.setBrickCover !== 'function') return 'none'; m.setBrickCover(false); return 'add'; })`);
 // ---------------------------------------------------------------- a Vector's inner layers (VECTOR_LAYERS above)
 // the active layer, its feature (core/stamp/order.js editorLayerKey), that feature's editor row: its inner rows (names,
 // the selected one), its fold; the art on the active layer
@@ -518,6 +524,7 @@ async function runVectorInnerLayers() {
     'Vector inner layers: the chevron (real taps) folds / unfolds the Vector\'s inner rows, in the editor and the sidebar'];
   await reloadWithStorage({});
   await seedClearBoard(); // the template_1 frame, a Pen stroke on a Vector layer, a Wall
+  await bricksAddOver(); // the Vector under the Wall must show in the 3D (see bricksAddOver)
   await apply(); const H0 = await heightsSettled(null);
   await openEditorTab('row:draw'); await sleep(600); // the Vector row selected: its Properties hold '＋ Layer'
   if (!(await exists(V.add))) { for (const n of names) checkRow('layers', n, false, '', V.introducedBy); return; }
