@@ -180,14 +180,14 @@ export const fn = (su, sv, aspect, params, noiseRefs) => {
   const f = scale * 1.55 / duneSize;
   const wr = windDeg * Math.PI / 180;
   const cw = Math.cos(wr), sw = Math.sin(wr);
-  const frame = (U, V) => {
+  const windFrame = (U, V) => {
     const X = U * aspect * f, Y = V * f;
     const wx = noiseWarp.fbm(X * 0.35, Y * 0.35, 2) * 0.55 * warpIntensity; // organic bends (the app's Warp slider)
     const wy = noiseWarp.fbm(X * 0.35 + 5.2, Y * 0.35 + 1.3, 2) * 0.55 * warpIntensity;
     return { X, Y, a: (X + wx) * cw + (Y + wy) * sw, c: -(X + wx) * sw + (Y + wy) * cw };
   };
-  const B = frame(gu, gv);
-  const Fd = (fxs || fys) ? frame(fu, fv) : B;
+  const B = windFrame(gu, gv);
+  const Fd = (fxs || fys) ? windFrame(fu, fv) : B;
   const { X, Y, a, c } = B;
 
   // 3. Dune Type = the stretch: 0 across the wind (crescent rows), 0.3 none (star network), 1 along it (linear)
