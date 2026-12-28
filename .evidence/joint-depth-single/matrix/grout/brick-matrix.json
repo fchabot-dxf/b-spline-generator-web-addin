@@ -1,0 +1,111 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Grout: Joint depth 0 (flush) sets the joints at the brick tops",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "stand board: joint median 0.1396 in vs brick median 0.1419 in over 1570 joint cells; brick - joint 0.0023 vs 0.0000 +/- 0.015"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 36955
+  },
+  {
+   "name": "Grout: Joint depth 0.05 sits the joints that far below the brick tops",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "stand board: joint median 0.0896 in vs brick median 0.1419 in over 1570 joint cells; brick - joint 0.0523 vs 0.0500 +/- 0.015"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8905
+  },
+  {
+   "name": "Grout: Joint depth 0 (flush) fills the joints to the brick face (saved board)",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "legacy board: joint median 0.1272 in vs brick median 0.1220 in over 1570 joint cells"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8919
+  },
+  {
+   "name": "Grout: Joint depth 0.05 sinks the joints below the ground (saved board)",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "legacy board: joint median -0.0328 in vs brick median 0.1217 in over 1570 joint cells"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 8932
+  },
+  {
+   "name": "Cut edge: no low band at 0.75 in (teeth)",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "edge band (0.025 in) raised 0.51 vs interior 0.69 (share 0.74, bar 0.5) over 566 band points"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 21919
+  },
+  {
+   "name": "Cut edge: no low band at 1 in (teeth)",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "edge band (0.025 in) raised 0.58 vs interior 0.74 (share 0.79, bar 0.5) over 566 band points"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 14214
+  },
+  {
+   "name": "Cut edge: no low band at 1.25 in (teeth)",
+   "kind": "grout",
+   "result": "ok",
+   "observed": {
+    "detail": "edge band (0.025 in) raised 0.63 vs interior 0.79 (share 0.80, bar 0.5) over 566 band points"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 14225
+  }
+ ],
+ "pageErrors": []
+}
