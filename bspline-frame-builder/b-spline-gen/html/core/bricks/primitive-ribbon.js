@@ -1116,7 +1116,8 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
   // run's whole middle pieces clear of both mitre zones ([hiStart, loEnd]) re-cut to uneven lengths, their total kept
   // (piece-plan.js unevenRunSpans) -- every corner piece and mitre as planned; a lap off the row beside it (`below`)
   const varied = uneven ? unevenRunSpans(spans, { pitch, jointWidth, rustic: uneven.rustic, from: hiStart, to: loEnd, below: uneven.below,
-    spread: RUSTIC.lengthSpread, minLap: RUSTIC.minLap, rand: (k) => hashedRandom(seed, 'frame-uneven', uneven.key * 100003 + k) }) : null;
+    spread: RUSTIC.lengthSpread, minLap: RUSTIC.minLap, rand: (k) => hashedRandom(seed, uneven.purpose, uneven.key * 100003 + k),
+    keepFirst: uneven.keepFirst !== false, keepLast: uneven.keepLast !== false, wholeOnly: uneven.wholeOnly !== false }) : null;
   if (uneven) uneven.record(spans.slice(1).map((sp, i) => (spans[i].sB + sp.sA) / 2)); // this row's joints, for the next row's lap
 
   const pieces = [];
@@ -1137,7 +1138,7 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
       let heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
       // Uneven lengths: a re-cut piece takes the Wall's level jitter too (fill-shape.js); every other piece's offset untouched
-      if (varied && varied.has(i)) heightOffset += RUSTIC.levelIn * uneven.rustic * (2 * hashedRandom(seed, 'frame-uneven-level', nextId) - 1);
+      if (varied && varied.has(i)) heightOffset += RUSTIC.levelIn * uneven.rustic * (2 * hashedRandom(seed, `${uneven.purpose}-level`, nextId) - 1);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;
@@ -1330,16 +1331,23 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
     const cutEnd = !closed && k === m - 1 && cutEnds && cutEnds.end ? cutJoint(prim, cutEnds.end, d0, d1, 'end') : null;
     const jointStart = cutStart || mitreJointSide(jointBefore[k], jointFor(jointBefore[k], idx), 'keepRefAsStart', nominalJoint / 2, onConvexArc);
     const jointEnd = cutEnd || mitreJointSide(rawJointEnd, jointFor(rawJointEnd, idx), 'keepRefAsEnd', nominalJoint / 2, onConvexArc);
+    // Uneven lengths, this run's share: its seed key, the row beside it's joints, where its own go; on a STROKE (`uneven.stroke`)
+    // a run end that is not the stroke's own end (a smooth joint into its next bend) may re-cut too, closer pieces included
+    const unevenRun = (key) => ({ rustic: uneven.rustic, key, purpose: uneven.purpose || 'frame-uneven', below: (uneven.below && uneven.below.get(key)) || [],
+      record: (js) => uneven.joints.set(key, js),
+      ...(uneven.stroke ? { keepFirst: closed || k === 0, keepLast: closed || k === m - 1, wholeOnly: false } : {}) });
     const built = prim.type === 'line'
       ? linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set, seed, pieceId, nextId, sequence, forcedFStart,
         // Fred 2026-12-28 (Uneven lengths): `uneven` = { rustic, below: Map(side -> the previous row's joints), joints: Map (this
-        // row's, filled) } -- straight runs only (an arc's voussoirs keep their plan); null = as before
-        uneven ? { rustic: uneven.rustic, key: idx, below: (uneven.below && uneven.below.get(idx)) || [], record: (js) => uneven.joints.set(idx, js) } : null)
+        // row's, filled) } -- the frame's straight runs (its arcs' voussoirs keep their plan), a stroke's bends too; null = as before
+        uneven ? unevenRun(idx) : null)
       : (() => {
         const centerlineR = prim.r - prim.radialSign * ((d0 + d1) / 2);
         return voussoirPieces(
           prim.cx, prim.cy, centerlineR, prim.theta1, prim.theta2, halfWidth, prim.radialSign,
           pitch, nominalJoint, set, seed, pieceId, nextId, jointStart, jointEnd, sequence, forcedFStart,
+          // a stroke's bends take its Rustic too (`uneven.stroke`, contour-bands.js opts.unevenStroke); the Brick frame's arcs keep their plan
+          uneven && uneven.stroke ? unevenRun(idx) : null,
         );
       })();
     pieces.push(...built.pieces);

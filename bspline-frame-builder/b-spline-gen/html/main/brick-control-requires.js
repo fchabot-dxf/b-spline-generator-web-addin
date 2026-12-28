@@ -34,10 +34,16 @@ const presetsCornered = (style) => Object.keys(FRAME_PRESETS).filter((id) => FRA
  *  identical frame. The fact is the engine's (frameHasFan). */
 export const FAN_CENTRE_NO_FAN = 'This frame has no fan corner at this brick size';
 export const FAN_FACT = 'frameHasFan';
-/** Bricks audit bug 3 (2026-12-28): no stroke lays rustic lengths yet -- the engine's own answer (editor-brick-tool.js
- *  strokeLaysRustic), so the Strokes layer's Rustic row greys and says so, and goes live by itself when a stroke lays them. */
+/** Bricks audit bug 3 (2026-12-28): whether a stroke of the Brush's profile lays rustic lengths -- the engine's own answer
+ *  (editor-brick-tool.js strokeLaysRustic); the Strokes layer's Rustic row greys and says so while it does not. Fred
+ *  2026-12-28 ("Make it work"): a Striped stroke does (lay 3); a Continuous one is one band with no joints: it does not. */
 export const STROKE_RUSTIC_FACT = 'strokeLaysRustic';
-export const STROKE_RUSTIC_INERT = 'Strokes don\'t lay rustic lengths yet -- only the Wall\'s running bonds do';
+export const STROKE_RUSTIC_INERT = 'A Continuous stroke is one unbroken band -- no joints, so no brick lengths to vary. Striped strokes lay Rustic';
+/** Fred 2026-12-28 ("Make it work"): a stroke drawn from now on lays its Rustic (editor-brick-tool.js STROKE_LAY_RULES
+ *  rustic 'uneven', lay 3), one drawn before keeps its lay -- so with such a stroke picked the row greys and says so
+ *  (detection only: its value is kept, never rewritten). */
+export const PICKED_STROKE_RUSTIC_FACT = 'pickedStrokeLaysRustic';
+export const PICKED_STROKE_RUSTIC_OLD = 'This stroke was drawn before strokes laid Rustic: it keeps its lay. Draw it again to make it rustic';
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
@@ -95,6 +101,8 @@ export const BRICK_CONTROL_REQUIRES = [
   { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN, note: 'brickFrameFanCentreNote' },
   // bricks audit bug 3: the Strokes layer's Rustic (the Wall's own row is laid by its running bonds: no rule)
   { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: STROKE_RUSTIC_FACT }, why: STROKE_RUSTIC_INERT, note: 'brickRusticNote_brush' },
+  // + a picked stroke drawn before strokes laid Rustic (its lay keeps the old rule)
+  { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: PICKED_STROKE_RUSTIC_FACT }, why: PICKED_STROKE_RUSTIC_OLD, note: 'brickRusticNote_brush' },
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

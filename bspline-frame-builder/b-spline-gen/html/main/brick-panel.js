@@ -31,7 +31,7 @@ import {
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic, strokeLayRules,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -50,7 +50,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, STROKE_RUSTIC_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -1880,6 +1880,13 @@ function syncControlRequiresSoon() {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
 }
 
+/** Fred 2026-12-28: whether the picked stroke (if any) lays its Rustic -- its own frozen lay's rule (STROKE_LAY_RULES rustic);
+ *  true with no stroke picked (the Strokes row / a new stroke: the lay every stroke is drawn with now). */
+function _pickedStrokeLaysRustic(editor) {
+  const snap = editor && _isStroke(_selectedElement) ? brushStrokeSettings(editor, _selectedElement.id) : null;
+  return !snap || strokeLayRules(snap).rustic === 'uneven';
+}
+
 /** Audit (88's matrix): grey out every control whose declared requirement is unmet
  *  (main/brick-control-requires.js) -- disabled, with the reason as its tooltip. */
 function syncControlRequires() {
@@ -1888,6 +1895,7 @@ function syncControlRequires() {
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
   const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(),
     [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
+    [PICKED_STROKE_RUSTIC_FACT]: _pickedStrokeLaysRustic(editor), // a picked stroke drawn before lay 3 keeps its lay
     ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();

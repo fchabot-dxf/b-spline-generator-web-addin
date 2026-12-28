@@ -1206,7 +1206,9 @@ export function bricksContourBands(primitives, bands, opts) {
         continue;
       }
       const ribbonKey = `${bandIndex}:${row}`;
-      const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map() } : null;
+      // (a stroke's own seed purpose, opts.unevenPurpose: each stroke its own lengths, the frame's 'frame-uneven'; a STROKE,
+      // opts.unevenStroke: its bends -- true arcs -- and its runs between two smooth joints re-cut too; the frame's keep their plan)
+      const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map(), purpose: opts.unevenPurpose || 'frame-uneven', stroke: !!opts.unevenStroke } : null;
       const laidRow = ribbonPieces(
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,

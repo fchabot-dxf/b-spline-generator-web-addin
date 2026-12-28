@@ -585,11 +585,14 @@ export function strokePrimitives(points) {
  *  'fine' = the path smoothed, its joint a FINE cut), `cutSide` (bricksForBrushStroke: which side of a cut a cut stroke's
  *  grout region keeps -- 'midVertex' = its middle point's, 'midPath' = the point halfway along it. MEASURED 2026-12-27: a
  *  two-point part's middle point IS its far end, past the cut, so 'midVertex' kept the joint-wide sliver beyond the cut; lay 2's
- *  wall flows round that region, so the wall ran under the cut stroke). */
-export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 2, legacy: 1 });
+ *  wall flows round that region, so the wall ran under the cut stroke). Fred 2026-12-28 ("Make it work", the Strokes'
+ *  Rustic row): `rustic` -- 'none' = the frozen Rustic value lays nothing (every stroke saved before: they lay exactly as
+ *  they did), 'uneven' = it lays the Brick frame's Uneven lengths (core/bricks/piece-plan.js unevenRunSpans; lay 3). */
+export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 3, legacy: 1 });
 export const STROKE_LAY_RULES = Object.freeze({
-  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex' }),
-  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath' }),
+  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex', rustic: 'none' }),
+  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath', rustic: 'none' }),
+  3: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath', rustic: 'uneven' }),
 });
 export const strokeLayRules = (settings) => STROKE_LAY_RULES[Number(settings && settings[STROKE_LAY.key])] || STROKE_LAY_RULES[STROKE_LAY.legacy];
 /** What a stroke IS (its lay version, brick stroke or grout cut) -- kept through a restyle, never taken from the panel. */
@@ -640,6 +643,16 @@ function pathMiddle(points) {
   }
   return points[points.length - 1];
 }
+/** Fred 2026-12-28: the Uneven lengths a stroke lays -- its frozen Rustic, on a lay whose rule reads it (STROKE_LAY_RULES
+ *  rustic 'uneven'), seeded per stroke (`STROKE_RUSTIC_KEY`, its element and part, set by the regenerate pass); {} = none.
+ *  A Striped stroke only: a Continuous one is one unbroken band with no joints (MEASURED 2026-12-28, its segments re-cut at
+ *  Rustic 1 drew the identical band in 2D), so it has no lengths to show -- its row greys and says so (strokeLaysRustic). */
+export const STROKE_RUSTIC_KEY = 'rusticKey';
+function strokeUnevenOpts(settings, opts) {
+  const r = Number(opts.rustic);
+  if (!(r > 0) || strokeLayRules(settings).rustic !== 'uneven') return {};
+  return { unevenLengths: r, unevenStroke: true, unevenPurpose: `stroke-uneven:${(settings && settings[STROKE_RUSTIC_KEY]) || ''}` };
+}
 export function bricksForBrushStroke(points, settings, opts, out = null) {
   if (opts.profile === 'continuous') return bricksAlongPath(points, { ...opts, closed: false }).bricks;
   const bands = brushBandsOf(settings);
@@ -649,7 +662,7 @@ export function bricksForBrushStroke(points, settings, opts, out = null) {
     const st = openStackDepth(bands, opts);
     primitives = strokeArcPrimitives(points, { halfWidthIn: st.depthIn / 2, courseIn: st.courseIn, brickIn: scaledSet(opts.set, opts.scale).brickLengthIn });
   }
-  const res = bricksContourBands(primitives, bands, { ...opts, closed: false, centered: true });
+  const res = bricksContourBands(primitives, bands, { ...opts, closed: false, centered: true, ...strokeUnevenOpts(settings, opts) });
   // lay 2: a fleck where a run meets a bend (under library.js STROKE_FLECK_FRACTION of a face) drops into the joint, and a
   // brick over an earlier one of the stroke goes
   if (arcs) {
@@ -2395,10 +2408,10 @@ export function bricksForStroke(points, settings, out = null, cutEnds = null) {
 }
 
 /** Bricks audit bug 3 (owner 2026-12-28): does a stroke of this profile lay RUSTIC lengths at all? Asked of the engine itself
- *  (a stroke laid at Rustic 0 and 1, compared), the frameHasFan precedent -- MEASURED 2026-12-28: neither profile does (Striped
- *  is laid by the contour bands, Continuous as one unbroken band; only the Wall's running bonds read it). Detection only: the
- *  Strokes layer's Rustic row greys with its reason while false (main/brick-control-requires.js STROKE_RUSTIC_FACT), and
- *  goes live by itself the day the stroke engine lays them. Memoized per profile (the answer is the code's, not the board's). */
+ *  (a stroke of the current lay laid at Rustic 0 and 1, compared), the frameHasFan precedent -- MEASURED 2026-12-28: neither
+ *  profile did; Fred's "Make it work": lay 3 lays them on a Striped stroke (STROKE_LAY_RULES rustic 'uneven'), so this is true
+ *  there; a Continuous stroke has no joints (no lengths to vary): false. Detection only: the Strokes layer's Rustic row greys with its reason while false (main/brick-control-requires.js
+ *  STROKE_RUSTIC_FACT). Memoized per profile (the answer is the code's, not the board's). */
 const _strokeRusticLays = new Map();
 export function strokeLaysRustic(profile = 'bricks') {
   if (!_strokeRusticLays.has(profile)) {
@@ -2514,7 +2527,8 @@ export function regenerateOwnedBrickElements(editor) {
     reconstructChains(segs).forEach((chain, chainIdx) => {
       if (chain.points.length < 2) return;
       const settings = chain.cycleIndex == null ? chain.settings : settingsVariantForCycle(chain.settings, chain.cycleIndex, stripeCycle);
-      allChains.push({ elementId, chainIdx, points: chain.points, settings });
+      // + its Uneven lengths' seed: this stroke's own (its element and part), never written into the saved snapshot
+      allChains.push({ elementId, chainIdx, points: chain.points, settings: { ...settings, [STROKE_RUSTIC_KEY]: `${elementId}:${chainIdx}` } });
     });
   }
   const laidChains = strokeBricksWithCrossings(allChains, framePieces);
