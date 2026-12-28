@@ -71,6 +71,7 @@ import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_T
 import { attachNumberSteppers } from './stepper-steps.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { LUCIDE_SVG } from '../core/lucide-svg.js';
+import { uiIconSvg } from '../core/icons.js';
 import { BRICK_SETTING_ATTR } from './easy-mode.js';
 
 /** The declared tool list (Fred's own UI lock: "a declared tool list
@@ -114,15 +115,12 @@ const BRICK_TOOLS = [
   // Brush/Scissors/Stripe act on drawn strokes, whose settings freeze at draw time.
   // `lays` (audit C1): the ONE element kind this tool lays (editor-brick-tool.js BRICK_KINDS). Since item 27 a
   // setting change lays it at once; Generate re-lays it (audit B7: the hints say so).
-  // `subTools` (F35 item 22): the element tool's own sub-tools (BRICK_SUB_TOOLS below), shown in its section
+  // (a REGION's canvas tools are their own entries below, `regions` naming the regions that offer them: Fred 2026-12-28)
   { id: 'wall', buttonId: 'brickTool_wall', iconSvg: () => brickToolIconSvg('wall'), label: 'Wall', icon: '🧱', settingsSection: 'brickWallSection', generates: true, lays: 'wall', ownsSet: true,
     // brick regions (Fred 2026-12-25, "bricks = regions, not tools"): no tool button -- the Wall is a REGION, picked by its
-    // row in Layers or a tap on its bricks (BRICK_REGIONS below); its canvas tools show in the bar while it is picked.
-    // Pick bricks (the Custom accent's click mode) is one of them: "if a setting needs the editor it's a tool"
-    subTools: ['select', 'area', 'heights', 'pick'],
+    // row in Layers or a tap on its bricks (BRICK_REGIONS below); its canvas tools show in the top bar while it is picked
     hint: 'Fills the frame\'s interior with bricks (the whole board when there is no frame). Change a setting to lay it; Generate re-lays.' },
   { id: 'frame', buttonId: 'brickTool_frame', iconSvg: () => brickToolIconSvg('frame'), label: FRAME_LABELS.brick, icon: '⬚', settingsSection: 'brickFrameSection', generates: true, lays: 'frame', ownsSet: true,
-    subTools: ['select', 'heights', 'blocks'],
     hint: 'Bands of bricks along the frame\'s outer edge (the board\'s edge when no frame template is picked). Change a setting to lay them; Generate re-lays.' },
   // F35 item 3: arm the EXISTING, unmodified editor cut/stripe modes --
   // a Brush stroke's own spine is a plain <line> chain, already isCuttable
@@ -136,7 +134,22 @@ const BRICK_TOOLS = [
     hint: 'Tap a brush stroke to split it -- each piece regenerates its own bricks independently once moved apart.' },
   // (the Stripe tool is gone -- Fred 2026-12-27, "Stripe is stupid": a stroke striped before keeps its runs, laid as before
   // from its spines' STRIPE_ATTR and the board's stripe styles, editor-brick-tool.js reconstructChains)
+  // REGION TOOLS (Fred 2026-12-28, "start editor tools"; his 2026-12-25 rule "if a setting needs the editor it is a tool" and
+  // 2026-12-21 "all tools in the top bar"): a selected region's canvas tools are TOP-BAR tools after the stroke tools, shown
+  // while one of their `regions` (the region tools' ids: BRICK_REGIONS `tab`) is selected -- the panel's sub-mode row is
+  // gone. `action`: the region's sub-tool it arms (BRICK_SUB_TOOLS: its label, hint, editor mode and settings row);
+  // `uiIcon`: its Lucide icon (core/icons.js UI_ICONS). Arming one keeps the region (its panels stay); its behaviour,
+  // its undo steps and its settings row (EDITOR_TOOL_BAR.brick 'wall.area' ...) are the sub-tool's, unchanged.
+  { id: 'select', action: 'select', regions: ['wall', 'frame'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 6 } },
+  { id: 'area', action: 'area', regions: ['wall'], buttonId: 'brickTool_area', uiIcon: 'brick-area', tab: { order: 7 } },
+  { id: 'heights', action: 'heights', regions: ['wall', 'frame'], buttonId: 'brickTool_heights', uiIcon: 'brick-heights', tab: { order: 8 } },
+  { id: 'pick', action: 'pick', regions: ['wall'], buttonId: 'brickTool_pick', uiIcon: 'brick-pick', tab: { order: 9 } },
+  { id: 'blocks', action: 'blocks', regions: ['frame'], buttonId: 'brickTool_blocks', uiIcon: 'brick-blocks', tab: { order: 10 } },
 ];
+/** The region tools (BRICK_TOOLS entries with an `action`), in their bar order. */
+export const brickRegionTools = () => BRICK_TOOLS.filter((t) => t.action).sort((a, b) => a.tab.order - b.tab.order);
+/** The region tools region tool `regionTool` ('wall' / 'frame') offers, in bar order (none for a stroke tool, none with no region). */
+export const regionToolsOf = (regionTool) => brickRegionTools().filter((t) => t.regions.includes(regionTool));
 
 /** F35 item 43: the Brick panel's TAB STRIP = General (not a tool: the board-wide settings; picking it leaves the
  *  active tool as it is) + one tab per BRICK_TOOLS entry that declares `tab`, in its declared order. A tab's button
@@ -146,8 +159,12 @@ const BRICK_TOOLS = [
 export const BRICK_GENERAL_TAB = Object.freeze({ id: 'general', buttonId: 'brickTab_general', label: 'General', generates: false,
   iconSvg: () => brickToolIconSvg('general'), title: 'General -- the board-wide brick settings (every element)' });
 // phase 4: the strip is the TOOL row (General is a branch of the drawer tree, main/brick-tab-sections.js BRICK_DRAWER_TREE)
+// (a region tool's name and hint are its sub-tool's, BRICK_SUB_TOOLS; its icon its UI_ICONS entry)
 export const brickTabs = () => BRICK_TOOLS.filter((t) => t.tab).sort((a, b) => a.tab.order - b.tab.order)
-  .map((t) => ({ id: t.id, buttonId: t.buttonId, label: t.tab.label, iconSvg: t.iconSvg, title: `${t.label} -- ${t.hint}` }));
+  .map((t) => (t.action
+    ? { id: t.id, buttonId: t.buttonId, label: BRICK_SUB_TOOLS[t.action].label, iconSvg: () => uiIconSvg(t.uiIcon) || '',
+      title: `${BRICK_SUB_TOOLS[t.action].label} -- ${BRICK_SUB_TOOLS[t.action].title}`, regionTool: true }
+    : { id: t.id, buttonId: t.buttonId, label: t.tab.label, iconSvg: t.iconSvg, title: `${t.label} -- ${t.hint}` }));
 /** F35 item 43 (each setting's scope declared once): the panel's shared rows. 'global' = board-wide, shown ONLY in the
  *  General tab; 'element' = edits the active tool's element, shown in its tab (not for a tool with sharedRows: false);
  *  'both' = General AND the element tabs. Brick-tab v2 (Fred, 2026-10-07): the grout paint (Colour + Edge) is General's
@@ -236,7 +253,18 @@ function _strokeLayerId(editor, id) {
 }
 function pickBrickTab(id) {
   if (id === BRICK_GENERAL_TAB.id) { openBrickBranch(id); return; }
+  const tool = BRICK_TOOLS.find((t) => t.id === id);
+  if (tool && tool.action) { pickRegionTool(id); return; }
   selectTool(id);
+}
+/** A region tool's button (Fred 2026-12-28): arms its sub-tool on the selected region -- the region (its panels, a picked
+ *  element) stays. Refused when the selected region does not offer it or its hides-rule holds it back (the Area until the
+ *  engine lists 'wallRegion'). True when armed. */
+export function pickRegionTool(id) {
+  const tool = BRICK_TOOLS.find((t) => t.id === id && t.action);
+  if (!tool || !tool.regions.includes(_activeTool) || _toolHidden(tool)) return false;
+  _pickSubTool(_activeTool, tool.action);
+  return true;
 }
 /** The panel's PAGE-level event listeners (document), each wired ONCE per page however often initBrickPanel runs (the
  *  app runs it once; a test file once per test). Their handlers call module functions only, so a second copy adds
@@ -2306,24 +2334,52 @@ function renderToolList(container) {
   // F35 item 43: the tools are TABS at the top of the Brick panel (#editorToolbarBrick moved there; the left rail no
   // longer shows for Brick, main/editor-tabs.js), General first
   _syncTabs = renderTabStrip(container, brickTabs(), pickBrickTab, { variant: 'icons' });
+  // Fred 2026-12-28: the region tools after a divider (the bar's own .tool-divider), shown with them (syncToolAvailability)
+  const firstRegion = container ? container.querySelector(`#${brickRegionTools()[0].buttonId}`) : null;
+  if (firstRegion) {
+    const div = document.createElement('span');
+    div.id = REGION_TOOLS_DIVIDER_ID;
+    div.className = 'tool-divider';
+    div.setAttribute('aria-hidden', 'true');
+    container.insertBefore(div, firstRegion);
+  }
   // phase 4: the drawer is one collapse tree; an element branch opens by arming its tool (main/brick-tab-sections.js)
   buildBrickDrawerTree(document.getElementById('brickToolHint')?.parentElement, (toolId) => selectTool(toolId));
   onPageEvent('brickTreeLayerCount', 'editorLayersChanged', () => syncBrickDrawerTree(activeBrickTab())); // the "N layers" summary
-  _renderSubTools(); // item 22: the element tools' Select (+ Area) rows
+  _renderSubTools(); // item 22: the Brick stroke's Draw / Select row
 }
+export const REGION_TOOLS_DIVIDER_ID = 'brickRegionToolsDivider';
 
 /** A tool whose button a hides-rule holds back (main/brick-control-requires.js: the Grout cut until the engine lists
  *  'groutCut') is hidden, and refused by selectTool (as the Raised brush's Grout cut mode was). */
 const _toolHidden = (tool) => !!tool && typeof document !== 'undefined' && _hiddenUntilMet(tool.buttonId);
 function syncToolAvailability() {
+  let regionShown = false;
   for (const t of BRICK_TOOLS) {
     const btn = t.tab ? document.getElementById(t.buttonId) : null;
-    if (btn) btn.style.display = _toolHidden(t) ? 'none' : '';
+    // a region tool shows only while a region offering it is selected (Fred 2026-12-28)
+    const on = !_toolHidden(t) && (!t.action || t.regions.includes(_activeTool));
+    if (btn) btn.style.display = on ? '' : 'none';
+    if (t.action && on) regionShown = true;
+  }
+  const div = document.getElementById(REGION_TOOLS_DIVIDER_ID);
+  if (div) div.style.display = regionShown ? '' : 'none';
+}
+/** The region tools' lit button: the selected region's armed sub-tool (the strip's own sync lights the armed stroke tool). */
+function syncRegionToolButtons() {
+  if (typeof document === 'undefined') return;
+  for (const t of brickRegionTools()) {
+    const btn = document.getElementById(t.buttonId);
+    if (!btn) continue;
+    const on = t.regions.includes(_activeTool) && _subTool === t.action;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
   }
 }
 function syncToolButtons() {
   if (_syncTabs) _syncTabs(activeBrickTab());
   syncToolAvailability();
+  syncRegionToolButtons();
   const hint = BRICK_TOOLS.find((t) => t.id === _activeTool);
   const hintEl = document.getElementById('brickToolHint');
   if (hintEl) hintEl.textContent = hint ? hint.hint : '';
@@ -3532,6 +3588,7 @@ function _syncSubTools() {
   syncToolBar(); // and the context bar's row (a sub-tool may have its own)
   const del = document.getElementById(STROKE_DELETE_ID);
   if (del) del.style.display = _isStroke(_selectedElement) ? 'inline-flex' : 'none';
+  syncRegionToolButtons(); // the top bar's region tools light the armed one (Fred 2026-12-28)
   for (const tool of BRICK_TOOLS) {
     for (const sid of tool.subTools || []) {
       document.getElementById(`brickSubTool_${tool.id}_${sid}`)?.classList.toggle('active', tool.id === _activeTool && sid === _subTool);
@@ -3547,8 +3604,8 @@ function _syncSubTools() {
   }
 }
 
-/** A sub-tool button of `rowTool`'s row: one that names a `tool` picks that tool (Brush > Stripe); any other arms
- *  on the row's home tool (from the Stripe tool's row, Draw / Select go back to the Brush). */
+/** A sub-tool of `rowTool`: the Brick stroke's Draw / Select row, or a region tool (pickRegionTool: `rowTool` = the
+ *  selected region's). One that names a `tool` picks that tool; any other arms on the row's home tool. */
 function _pickSubTool(rowTool, sid) {
   const def = BRICK_SUB_TOOLS[sid];
   if (def && def.tool) {

@@ -49,7 +49,7 @@ export const BLIND_BUDGET = {
     { name: 'Brush stroke', pre: ['brickTool_brush'], act: { stroke: [[0.22, 0.45], [0.78, 0.5]] }, fixedBy: '12718cf' },
     { name: 'Raised brush stroke', pre: ['brickTool_brush', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
     { name: 'Grout cut stroke', pre: ['brickTool_groutCut'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickTool_brush'], fixedBy: '12718cf' }, // Fred 2026-12-27: its own tool
-    { name: 'Area brush stroke', pre: ['region:wall', 'brickSubTool_wall_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
+    { name: 'Area brush stroke', pre: ['region:wall', 'brickTool_area', 'brickWallAreaWidth_2'], act: { stroke: [[0.3, 0.3], [0.62, 0.38]] } },
     { name: 'Frame tab Generate', pre: ['row:frame'], act: { tap: 'editorFrameGenerate' } },
     // (the Photo tab's four rows and Surface > Photo's two left with the photo, Fred 2026-11-23)
     // the sidebar's quick settings on a board WITH bricks (seat D 2026-10-09, feedback audit on seat A's loaded board:

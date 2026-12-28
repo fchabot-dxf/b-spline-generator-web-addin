@@ -137,9 +137,9 @@ describe('items 7 + 8: the Brush bar', () => {
 describe('items 9 + 10: the accent rows', () => {
   const restore = () => document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
   it('item 9: "Pick bricks" (not "Click bricks") is a Wall sub-tool now, no button in the Accent section (brick regions, Fred 2026-12-25)', () => {
-    const pick = $('brickSubTool_wall_pick');
-    expect(pick.textContent.trim()).toBe('Pick bricks');
-    expect($('brickSubTools_wall').contains(pick)).toBe(true);
+    const pick = $('brickTool_pick'); // Fred 2026-12-28: a Wall tool in the top bar's tools row
+    expect(pick.title.split(' -- ')[0]).toBe('Pick bricks');
+    expect($('editorToolbarBrick').contains(pick)).toBe(true);
     expect($('brickAccentClick')).toBeNull(); // the old Accent-section button is deleted
   });
   it('item 10: the Brush\'s Accent row = the Pattern row\'s picker: a drawn None tile + its name, no bare "Click" / "None None"', () => {

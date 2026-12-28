@@ -110,18 +110,27 @@ describe('point 1 (Editor): selecting a region shows THAT region\'s panels', () 
 describe('point 2 (Editor): the tool bar holds actions only', () => {
   it('Brick stroke + Grout cut + Scissors are the tools; no Wall / Frame / Raised brush tool button', () => {
     // Fred 2026-12-27: Grout cut is its own tool next to the Brick stroke (it was a mode inside the brush)
-    const tools = [...document.querySelectorAll('[id^="brickTool_"]')].map((b) => b.id).sort();
-    expect(tools).toEqual(['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']);
+    // (Fred 2026-12-28: + the selected region's canvas tools, after them -- the next test)
+    const tools = [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')].map((b) => b.id);
+    expect(tools.slice(0, 3)).toEqual(['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']);
+    for (const gone of ['brickTool_wall', 'brickTool_frame', 'brickTool_raisedBrush']) expect($(gone), gone).toBeNull();
   });
-  it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks', () => {
-    const labels = (tool) => [...document.querySelectorAll(`[id^="brickSubTool_${tool}_"]`)].map((b) => b.textContent.trim());
-    expect(labels('wall')).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
-    expect(labels('frame')).toEqual(['Select', 'Heights', 'Blocks']);
+  it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks -- TOP-BAR tools (Fred 2026-12-28)', () => {
+    // each a tool button in the tools row, named by its title; shown while its region is selected; no sub-mode row in a panel
+    const shownRegionTools = () => [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')]
+      .filter((b) => b.style.display !== 'none').slice(3).map((b) => b.title.split(' -- ')[0]);
+    selectBrickRegion('wall');
+    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
+    selectBrickRegion('frame');
+    expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks']);
+    selectBrickRegion('strokes');
+    expect(shownRegionTools()).toEqual([]);
+    expect(document.querySelectorAll('#brickSubTools_wall, #brickSubTools_frame, [id^="brickSubTool_wall_"], [id^="brickSubTool_frame_"]')).toHaveLength(0);
   });
   it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {
     expect($('brickAccentClick')).toBeNull();
     selectBrickRegion('wall');
-    $('brickSubTool_wall_pick').click();
+    $('brickTool_pick').click();
     expect(modes.at(-1)).toBe('brickAccentClick');
   });
 });
