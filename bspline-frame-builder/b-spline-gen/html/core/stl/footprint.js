@@ -18,6 +18,7 @@ import { maskOutline } from '../height/selection.js';
 import { rdp } from '../bricks/region.js';
 import { polygonPointTester } from '../preview/frame-mesh.js';
 import { stlPass } from './layer.js';
+import { heightPass } from '../height/layer.js';
 
 /** RDP tolerance as a fraction of the grid cell: the traced 0.5 contour of a yes/no coverage steps by half a cell, so
  *  half a cell keeps the outline on the coverage and drops the staircase. */
@@ -84,21 +85,37 @@ export function footprintLoops(covered, grid, { clipPoly = null, hole = null } =
 }
 
 /**
- * Every visible (enabled) Mesh record's footprint loops on `grid` (the Send's build grid), in list order:
- * [{ id, name, loops }], a Mesh with no loop on the board (moved off it, cropped away, outside the frame) left out.
- * A record that cannot be read is skipped (the build skipped it too: core/stl/layer.js stlPasses).
+ * Every visible (enabled) record's footprint loops on `grid` (the Send's build grid), in list order: [{ id, name, loops }],
+ * a record with no loop on the board (moved off it, cropped away, outside the frame, nothing painted) left out. `passOf`
+ * is the layer type's own pass maker (it returns null for a hidden / disabled record). A record that cannot be read is
+ * skipped (the build skipped it too).
  */
-export function meshFootprints(layers, grid, clip = {}) {
+export function layerFootprints(layers, grid, clip, passOf) {
   const out = [];
   for (const rec of Array.isArray(layers) ? layers : []) {
     let pass = null;
-    try { pass = stlPass(rec, grid); } catch (_) { pass = null; }
+    try { pass = passOf(rec, grid); } catch (_) { pass = null; }
     if (!pass) continue;
     const loops = footprintLoops(pass.mask.isStamped, grid, clip);
     if (loops.length) out.push({ id: rec.id, name: pass.name, loops });
   }
   return out;
 }
+
+/** Every visible Mesh record's footprint loops (see layerFootprints). */
+export const meshFootprints = (layers, grid, clip = {}) => layerFootprints(layers, grid, clip, stlPass);
+/** Every visible Pixel record's footprint loops: its PAINTED pixels (non-zero value -- the pass's own `covered`), holes included. */
+export const pixelFootprints = (layers, grid, clip = {}) => layerFootprints(layers, grid, clip, heightPass);
+
+/**
+ * THE declared table of layer types whose outline goes to Fusion as a sketch (Fred 2026-12-27 Mesh, 2026-12-28 Pixel).
+ * `key` = the field in the Send's `stamp` (fb_engine/mesh_outlines.py OUTLINE_KINDS carries the same keys + prefixes, a test
+ * checks they agree); `list` = the P field holding the records; `footprints` = the type's loops maker.
+ */
+export const OUTLINE_SOURCES = Object.freeze([
+  Object.freeze({ type: 'mesh', key: 'meshOutlines', list: 'stlLayers', footprints: meshFootprints }),
+  Object.freeze({ type: 'pixel', key: 'pixelOutlines', list: 'heightLayers', footprints: pixelFootprints }),
+]);
 
 /** One SVG of `loops` (editor board inches, a W x H board), one closed path per loop -- the brick outline sketches' own SVG
  *  shape (main/export-flow.js _brickOutlineSvgs), so bakeSvgForCarving and the add-in's SVG import treat it the same. */

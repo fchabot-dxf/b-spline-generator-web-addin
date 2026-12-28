@@ -136,3 +136,31 @@ def test_the_send_calls_it_after_the_brick_outlines_outside_the_stamp_toggle():
     bricks = src.index("_send_timed('Brick outline sketches'")
     mesh = src.index("_send_timed('Mesh outline sketches', self._apply_mesh_outline_sketches, current_import_group, stamp_data, params, orientation)")
     assert bricks < mesh < src.index('# ── Finalise', bricks)
+
+
+class TestPixelOutlineSketches:
+    """2026-12-28 (Fred): the same mechanism, kind 'pixel' -> "Pixel outline \u00b7 <name>"; Mesh sketches are never touched by it."""
+
+    def test_a_painted_ring_makes_one_sketch_with_two_closed_loops(self, fusion_profiles):
+        group, comp = _stamped()
+        payload = {'pixelOutlines': [{'id': 'hp1', 'name': 'Ring', 'svg': RING}]}
+        report = _handler()._apply_mesh_outline_sketches(group, payload, _PARAMS, 'z-up', 'pixel')
+        assert [s.name for s in comp.sketches] == ['Pixel outline \u00b7 Ring']
+        assert report == [{'name': 'Pixel outline \u00b7 Ring', 'loops': 2, 'profiles': 2}]
+
+    def test_mesh_and_pixel_sketches_coexist_and_re_sends_replace_only_their_own(self, fusion_profiles):
+        group, comp = _stamped()
+        h = _handler()
+        h._apply_mesh_outline_sketches(group, _payload(('Dome', DOME)), _PARAMS)
+        h._apply_mesh_outline_sketches(group, {'pixelOutlines': [{'name': 'Ring', 'svg': RING}]}, _PARAMS, 'z-up', 'pixel')
+        h._apply_mesh_outline_sketches(group, {'pixelOutlines': [{'name': 'Ring2', 'svg': RING}]}, _PARAMS, 'z-up', 'pixel')
+        assert [s.name for s in comp.sketches] == ['Mesh outline \u00b7 Dome', 'Pixel outline \u00b7 Ring2']
+
+    def test_no_pixel_field_touches_nothing_and_the_send_calls_it(self, fusion_profiles):
+        group, comp = _stamped()
+        h = _handler()
+        h._apply_mesh_outline_sketches(group, {'pixelOutlines': [{'name': 'Ring', 'svg': RING}]}, _PARAMS, 'z-up', 'pixel')
+        assert h._apply_mesh_outline_sketches(group, {}, _PARAMS, 'z-up', 'pixel') == []
+        assert [s.name for s in comp.sketches] == ['Pixel outline \u00b7 Ring']
+        src = open(os.path.join(_HERE, 'b-spline-gen.py'), encoding='utf-8').read()
+        assert "_send_timed('Pixel outline sketches', self._apply_mesh_outline_sketches, current_import_group, stamp_data, params, orientation, 'pixel')" in src
