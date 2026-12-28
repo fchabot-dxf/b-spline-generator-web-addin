@@ -31,7 +31,7 @@ import {
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -50,7 +50,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, STROKE_RUSTIC_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -1880,6 +1880,7 @@ function syncControlRequires() {
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
   const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(),
+    [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
     ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();

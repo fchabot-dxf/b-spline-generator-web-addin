@@ -2918,6 +2918,8 @@
                   <input type="range" id="brickRusticSlider_brush" class="cad-slider" min="0" max="1" step="0.05" value="0">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_brush" value="0" min="0" max="1" step="0.05"></div>
                 </div>
+                <!-- bricks audit bug 3: why the row is greyed, ON the row (main/brick-control-requires.js `note`) -->
+                <span id="brickRusticNote_brush" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
               </div>
               <div id="brickBrushProfileRow">
               <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->

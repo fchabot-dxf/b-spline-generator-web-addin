@@ -34,6 +34,10 @@ const presetsCornered = (style) => Object.keys(FRAME_PRESETS).filter((id) => FRA
  *  identical frame. The fact is the engine's (frameHasFan). */
 export const FAN_CENTRE_NO_FAN = 'This frame has no fan corner at this brick size';
 export const FAN_FACT = 'frameHasFan';
+/** Bricks audit bug 3 (2026-12-28): no stroke lays rustic lengths yet -- the engine's own answer (editor-brick-tool.js
+ *  strokeLaysRustic), so the Strokes layer's Rustic row greys and says so, and goes live by itself when a stroke lays them. */
+export const STROKE_RUSTIC_FACT = 'strokeLaysRustic';
+export const STROKE_RUSTIC_INERT = 'Strokes don\'t lay rustic lengths yet -- only the Wall\'s running bonds do';
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
@@ -89,6 +93,8 @@ export const BRICK_CONTROL_REQUIRES = [
   // T86 item 16e: Eye / Stone act on a frame's corner fans only (the Needle is never greyed)
   // (bricks audit bug 5: by design -- the reason now shows on the row too)
   { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN, note: 'brickFrameFanCentreNote' },
+  // bricks audit bug 3: the Strokes layer's Rustic (the Wall's own row is laid by its running bonds: no rule)
+  { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: STROKE_RUSTIC_FACT }, why: STROKE_RUSTIC_INERT, note: 'brickRusticNote_brush' },
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

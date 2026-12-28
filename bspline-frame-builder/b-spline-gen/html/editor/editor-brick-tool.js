@@ -2390,6 +2390,22 @@ export function bricksForStroke(points, settings, out = null, cutEnds = null) {
   return level ? bricks.map((b) => ({ ...b, heightOffset: (b.heightOffset || 0) + level })) : bricks;
 }
 
+/** Bricks audit bug 3 (owner 2026-12-28): does a stroke of this profile lay RUSTIC lengths at all? Asked of the engine itself
+ *  (a stroke laid at Rustic 0 and 1, compared), the frameHasFan precedent -- MEASURED 2026-12-28: neither profile does (Striped
+ *  is laid by the contour bands, Continuous as one unbroken band; only the Wall's running bonds read it). Detection only: the
+ *  Strokes layer's Rustic row greys with its reason while false (main/brick-control-requires.js STROKE_RUSTIC_FACT), and
+ *  goes live by itself the day the stroke engine lays them. Memoized per profile (the answer is the code's, not the board's). */
+const _strokeRusticLays = new Map();
+export function strokeLaysRustic(profile = 'bricks') {
+  if (!_strokeRusticLays.has(profile)) {
+    const pts = [{ x: 0, y: 0 }, { x: 6, y: 0 }];
+    const s = { setId: 1, brickLengthIn: 0.75, seed: 1, profile, [STROKE_LAY.key]: STROKE_LAY.current };
+    const key = (rustic) => JSON.stringify(bricksForStroke(pts, { ...s, rustic }).map((b) => b.polygon));
+    _strokeRusticLays.set(profile, key(0) !== key(1));
+  }
+  return _strokeRusticLays.get(profile);
+}
+
 /** T86 item 5 (Fred's crossing rule, core/bricks/crossings.js): the strokes, in creation order, laid as drawn, then each
  *  one CUT where another stroke runs through it (an X: the earlier; a T / an end-touch: the stroke that ends stops) or
  *  where it meets the frame (the frame always runs through) -- split there and laid again part by part, each part ending
