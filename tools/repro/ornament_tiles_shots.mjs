@@ -55,8 +55,8 @@ const ornFacts = () => ev(`(async()=>{ const { P }=${ST}; const f=[...document.q
 // the live height mask read back off the drawn pieces (data-brick-ornament): the spread of the mask inside each ornament piece
 // vs a plain piece of the same frame (the 3D carves what this returns)
 const maskReadBack = () => ev(`(async()=>{ const M=await import('/b-spline-gen/html/editor/editor-brick-height-mask.js');
-  const ed=window.svgEditor, node=ed._sketchLayer.node, el=node.querySelector('[data-brick="frame"][data-brick-ornament]');
-  if (!el) return JSON.stringify({ error: 'no ornament piece drawn' });
+  const ed=window.svgEditor, node=ed._sketchLayer.node, el=node.querySelector('[data-brick="frame"][data-brick-ornament]') || node.querySelector('[data-brick="frame"][data-brick-quoin-look]');
+  if (!el) return JSON.stringify({ error: 'no ornament piece or quoin stone drawn' });
   const layer=(ed._layers||[]).find((l)=>l && l.id===el.getAttribute('data-layer'));
   const { P }=${ST}, W=Number(P.widthIn)||9, H=Number(P.heightIn)||12, NX=Math.round(W/0.02)+1, NZ=Math.round(H/0.02)+1;
   const m=await M.rasterizeBrickHeightMask(ed, layer, NX, NZ, W, H, {});
@@ -65,7 +65,8 @@ const maskReadBack = () => ev(`(async()=>{ const M=await import('/b-spline-gen/h
   const spread=(n)=>{ const P2=pts(n), xs=P2.map((p)=>p[0]), ys=P2.map((p)=>p[1]); const v=[]; for(let i=3;i<17;i++) for(let j=3;j<17;j++){ v.push(at(Math.min(...xs)+i/20*(Math.max(...xs)-Math.min(...xs)), Math.min(...ys)+j/20*(Math.max(...ys)-Math.min(...ys)))); } return Math.max(...v)-Math.min(...v); };
   const orn=[...node.querySelectorAll('[data-brick="frame"][data-brick-ornament]')], plain=[...node.querySelectorAll('[data-brick="frame"]:not([data-brick-ornament])')].filter((n)=>pts(n).length===4);
   const s=orn.slice(0,12).map(spread), p=plain.slice(0,12).map(spread), rel=Number(P.brickSettings && P.brickSettings.reliefIn)||0.125; // body = inches / the set's reliefIn (rasterizeBrickHeightMask)
-  return JSON.stringify({ reliefIn: rel, ornamentSpreadIn: s.map((v)=>+(v*rel).toFixed(4)), plainSpreadIn: p.map((v)=>+(v*rel).toFixed(4)) }); })()`);
+  const stones=[...node.querySelectorAll('[data-brick="frame"][data-brick-quoin-look]')].filter((n)=>(n.getAttribute('data-brick-quoin-look')||'').includes('"motif"'));
+  return JSON.stringify({ reliefIn: rel, quoinMotifSpreadIn: stones.slice(0,4).map((n)=>+(spread(n)*rel).toFixed(4)), ornamentSpreadIn: s.map((v)=>+(v*rel).toFixed(4)), plainSpreadIn: p.map((v)=>+(v*rel).toFixed(4)) }); })()`);
 const resolution = (v) => setValue('spacing', v, 'change', 2500);
 const closeCam3d = async (W, H, ySign, x, y, r) => J(await ev(`(async()=>{ const p=window.__preview, o=p._orbit, T=window.THREE;
   o._targetOrb.q.setFromEuler(new T.Euler(0.5, 0, 0.3, 'ZXY')); o._targetOrb.r = ${r};
@@ -121,9 +122,9 @@ if (PART === 'all' || PART === 'presets') {
     await shot(`preset_${tile}_2d_corner`, await cornerClip2d());
     await shoot3d(`preset_${tile}`, async () => {
       // the close-up as cut: Masonry ultra (the note's recommendation), raking light over the top band's tiles
-      await resolution(0.008); await settle();
+      const res0 = await ev(`document.getElementById('spacing')?.value`); await resolution(0.008); await settle();
       await shot(`preset_${tile}_3d_closeup_ultra`, { ...(await closeCam3d(9, 12, Y_SIGN, 4.5, 0.9, 4)), scale: 1 });
-      await resolution(0.4); await settle();
+      await resolution(res0); await settle(); // back to the app's own value (not a fixed one: the next 3D views carve as the app does)
     });
   }
 }
@@ -142,13 +143,14 @@ if (PART === 'all' || PART === 'quoins') {
     await to2d();
     await pick(); await lay();
     facts.quoins[name] = J(await ornFacts());
+    facts.quoins[name].mask = J(await maskReadBack());
     console.log(name, JSON.stringify(facts.quoins[name]));
     await shot(`quoin_${name}_2d`);
     await shot(`quoin_${name}_2d_corner`, await cornerClip2d());
     if (name !== 'fleur_small_note') await shoot3d(`quoin_${name}`, async () => {
-      await resolution(0.008); await settle();
+      const res0 = await ev(`document.getElementById('spacing')?.value`); await resolution(0.008); await settle();
       await shot(`quoin_${name}_3d_closeup_ultra`, { ...(await closeCam3d(9, 12, Y_SIGN, 0.6, 0.6, 3)), scale: 1 });
-      await resolution(0.4); await settle();
+      await resolution(res0); await settle(); // back to the app's own value (not a fixed one: the next 3D views carve as the app does)
     });
   }
 }

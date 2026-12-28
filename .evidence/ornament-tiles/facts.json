@@ -16,6 +16,7 @@
         "quoinNote": "",
         "mask": {
           "reliefIn": 0.125,
+          "quoinMotifSpreadIn": [],
           "ornamentSpreadIn": [
             0.0624,
             0.0624,
@@ -35,7 +36,7 @@
             0.1236,
             0.0868,
             0.081,
-            0.0766,
+            0.0765,
             0.0896,
             0.027,
             0.0283,
@@ -43,8 +44,7 @@
             0.0259,
             0.0283,
             0.0355
-          ],
-          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+          ]
         }
       },
       "ornamental_bold": {
@@ -62,36 +62,36 @@
         "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
         "quoinNote": "",
         "mask": {
-          "reliefIn": 0.125,
+          "reliefIn": 0.15625,
+          "quoinMotifSpreadIn": [],
           "ornamentSpreadIn": [
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449,
-            0.0449
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561,
+            0.0561
           ],
           "plainSpreadIn": [
-            0.0828,
-            0.0798,
-            0.0832,
-            0.1154,
-            0.0863,
-            0.0915,
-            0.0271,
-            0.025,
-            0.0245,
-            0.0905,
-            0.0294,
-            0.0251
-          ],
-          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+            0.1042,
+            0.1176,
+            0.1222,
+            0.1341,
+            0.1171,
+            0.1052,
+            0.0328,
+            0.0353,
+            0.0341,
+            0.1127,
+            0.0318,
+            0.0328
+          ]
         }
       },
       "ornamental_beveled": {
@@ -110,35 +110,35 @@
         "quoinNote": "",
         "mask": {
           "reliefIn": 0.125,
+          "quoinMotifSpreadIn": [],
           "ornamentSpreadIn": [
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563,
-            0.0563
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562,
+            0.0562
           ],
           "plainSpreadIn": [
-            0.093,
-            0.1305,
             0.0873,
-            0.1134,
-            0.0213,
-            0.0329,
-            0.0283,
-            0.027,
-            0.0282,
-            0.0268,
-            0.0232,
-            0.0297
-          ],
-          "note": "mask body x the set reliefIn (0.125) = inches (rasterizeBrickHeightMask)"
+            0.1276,
+            0.091,
+            0.1128,
+            0.0333,
+            0.0272,
+            0.029,
+            0.0287,
+            0.0265,
+            0.0215,
+            0.029,
+            0.0283
+          ]
         }
       }
     },
@@ -153,7 +153,31 @@
           "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
         ],
         "note": "",
-        "quoinNote": ""
+        "quoinNote": "",
+        "mask": {
+          "reliefIn": 0.09375,
+          "quoinMotifSpreadIn": [
+            0.0623,
+            0.0623,
+            0.0623,
+            0.0623
+          ],
+          "ornamentSpreadIn": [],
+          "plainSpreadIn": [
+            0.0283,
+            0.0216,
+            0.0134,
+            0.029,
+            0.0217,
+            0.0213,
+            0.0176,
+            0.0282,
+            0.0203,
+            0.0214,
+            0.0248,
+            0.0212
+          ]
+        }
       },
       "fleur_1in": {
         "preset": "plain_soldier_2",
@@ -183,7 +207,31 @@
           "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"fleur_cross\"}"
         ],
         "note": "",
-        "quoinNote": ""
+        "quoinNote": "",
+        "mask": {
+          "reliefIn": 0.09375,
+          "quoinMotifSpreadIn": [
+            0.0936,
+            0.0936,
+            0.0936,
+            0.0936
+          ],
+          "ornamentSpreadIn": [],
+          "plainSpreadIn": [
+            0.0176,
+            0.0356,
+            0.0192,
+            0.0188,
+            0.0336,
+            0.0274,
+            0.0187,
+            0.0332,
+            0.0254,
+            0.0209,
+            0.0245,
+            0.0259
+          ]
+        }
       },
       "fleur_small_note": {
         "preset": "plain_soldier_2",
@@ -213,7 +261,31 @@
           "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"fleur_cross\"}"
         ],
         "note": "",
-        "quoinNote": "Fleur cross needs a 1 in corner beveled (its only profile) (this one is 0.95 in); use bigger bricks."
+        "quoinNote": "Fleur cross needs a 1 in corner beveled (its only profile) (this one is 0.95 in); use bigger bricks.",
+        "mask": {
+          "reliefIn": 0.09375,
+          "quoinMotifSpreadIn": [
+            0.0935,
+            0.0935,
+            0.0935,
+            0.0935
+          ],
+          "ornamentSpreadIn": [],
+          "plainSpreadIn": [
+            0.0188,
+            0.0297,
+            0.0231,
+            0.0175,
+            0.0201,
+            0.0229,
+            0.02,
+            0.0181,
+            0.0264,
+            0.0238,
+            0.0202,
+            0.038
+          ]
+        }
       }
     },
     "card": {
