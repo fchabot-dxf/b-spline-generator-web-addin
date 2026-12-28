@@ -35,6 +35,7 @@ import { craterModel } from './crater-model.js';
 import { craterField } from './craterField.js';
 import { _duneCrossSection } from './dunes.js';
 import * as ridges from './ridges.js';
+import * as scales from './scales.js';
 
 /** The tweak key the amount is stored under (P.filterTweaks[id][FILTER_TERRAIN_KEY]). */
 export const FILTER_TERRAIN_KEY = 'filterTerrain';
@@ -159,6 +160,10 @@ export const FILTER_TERRAINS = Object.freeze({
   // Mountain Ridges: landscape = the massifs (the DEM's low-pass, the split its Mirror Detail uses); detail = the ridges
   // and channels on level ground (core/noise/ridges.js detail)
   ridges: Object.freeze({ kind: 'own', default: 1, detail: ridges.detail }),
+  // CRAFTED: Reptile Scales (Fred: "reptile is an example of one that can benefit from its own terrain expression"). Its fn
+  // is the texture alone (flat skin: scales, joints, creases, the wrinkles' small rolls); the landform is the big fold
+  // rolls the scales ride on (core/noise/scales.js land), in the trough of which the creases sit at every amount
+  scales: Object.freeze({ kind: 'own', default: 1, land: scales.land }),
 });
 export const GENERIC_TERRAIN = Object.freeze({ kind: 'generic', default: 0 });
 
@@ -186,11 +191,16 @@ export function filterTerrainRow(id) {
 // ── the GENERIC terrain: a smooth field derived from the filter itself ───────────────────────────────────────────────
 // The filter magnified `zoom` x about the texture centre, sampled on `cells` lattice cells per texture unit (the board
 // height at Map Zoom 1), softened with `blur` binomial passes (big stones -> boulder mounds), stretched to 0..1 over the
-// board and centred on its mean, x `gain` (at Filter Terrain 1 the landforms are about as tall as the shape's hills).
+// board and centred on its mean, x `gain`.
 // Built ONCE per heightmap (per params object) in the TEXTURE's own coordinates (so it zooms, pans and mirrors with the
 // texture), then read with a cubic B-spline (C2: no lattice print). The lattice does not depend on the grid being built:
 // the preview, the Send grid and the Terrain Fit's reference sampling read the same field.
-export const GENERIC = Object.freeze({ zoom: 4, cells: 48, blur: 3, gain: 1.5 });
+// VALUES (measured 2026-12-28, hills view, seed 42, 4 x 6 in; .evidence/filters-terrain/generic-tuning.png): the design
+// proto's zoom 4 / blur 3 / gain 1.5 made a field of the right height (Stone: +-0.6 filter units) that did not READ on a
+// flat-faced texture -- Stone magnified 4 x is one block face, a board-wide tilt lost under the Shape hills. Zoom 3 with
+// blur 20 (about 3 lattice cells: 0.07 of the board height) gives two or three rounded swells per board on every generic
+// filter, and gain 2.5 makes them show beside the hills at Filter Terrain 1.
+export const GENERIC = Object.freeze({ zoom: 3, cells: 48, blur: 20, gain: 2.5 });
 
 /** The texture coordinates' span over the board (core/fold.js foldUV's math on the texture's fold): [u0, u1, v0, v1]. */
 function textureBounds(params) {

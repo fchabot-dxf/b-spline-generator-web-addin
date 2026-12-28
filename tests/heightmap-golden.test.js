@@ -40,6 +40,7 @@ const GOLDEN = {
   "filter reef": "e02f8c696f1d2b70",
   "filter ridges": "cdd5249a4f1213a0",
   "filter sandstone": "5d5e1b20fd38e4e2",
+  "filter scales": "ddfb763cc26d7df6",
   "filter sculptural": "54aaa9b9448a2b61",
   "filter simplex": "7d7fe10f715212ce",
   "filter stone": "a934b30b512c4fa4",

@@ -84,7 +84,7 @@ describe('saved boards: every existing filter builds the heights it built on ori
 describe('the declarations: every filter has a terrain', () => {
   const OWN = ['dunes', 'eroded', 'mars', 'moon', 'ridges', 'scales'];
   it('the landscape filters declare their own (default 1); every other filter is generic (default 0)', () => {
-    expect(Object.keys(FILTER_TERRAINS).sort()).toEqual(OWN.filter((id) => NoiseModes[id]));
+    expect(Object.keys(FILTER_TERRAINS).sort()).toEqual(OWN);
     for (const { id } of NoiseList) {
       const d = filterTerrainOf(id);
       if (OWN.includes(id)) {
@@ -127,6 +127,9 @@ describe('the mechanism (withFilterTerrain)', () => {
       expect(withFilterTerrain(fn, id, ft(0.5)), id).not.toBe(fn);
     }
     expect(withFilterTerrain(NoiseModes.moon, 'moon', ft(0))).toBe(FILTER_TERRAINS.moon.detail);
+    // crafted (Reptile Scales' fold rolls): 0 = the filter alone; its default adds the land
+    expect(withFilterTerrain(NoiseModes.scales, 'scales', ft(0))).toBe(NoiseModes.scales);
+    expect(withFilterTerrain(NoiseModes.scales, 'scales', {})).not.toBe(NoiseModes.scales);
   });
   it('embedded, between the ends: fine = detail + amount x (fn - detail)', () => {
     const params = { ...DEFAULT, tweaks: {} }, r = refs();

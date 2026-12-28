@@ -18,9 +18,9 @@ const board = (tweaks = {}, extra = {}) => ({ ...DEFAULT, nx: NX, nz: NZ, noiseT
 const heights = (tweaks, extra) => generateHeightmap(board(tweaks, extra)).heights;
 
 describe('ridges.js: registered, with the proto\'s tweaks', () => {
-  it('is in the filter list as Mountain Ridges, after every filter that was there before', () => {
+  it('is in the filter list as Mountain Ridges', () => {
     expect(NoiseModes.ridges).toBe(ridges.fn);
-    expect(NoiseList[NoiseList.length - 1]).toEqual({ id: 'ridges', label: 'Mountain Ridges' });
+    expect(NoiseList.find((m) => m.id === 'ridges')).toEqual({ id: 'ridges', label: 'Mountain Ridges' });
   });
   it('declares Channel Detail / Ridge Spacing / Crest Sharpness / Valley Floor Flatness / Direction / Mirror Detail', () => {
     expect(NoiseTweaks.ridges.map((t) => [t.key, t.default])).toEqual([
