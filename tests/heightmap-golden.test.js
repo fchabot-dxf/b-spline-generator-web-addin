@@ -38,6 +38,7 @@ const GOLDEN = {
   "filter moon": "8740c466b0e6d591",
   "filter mycelium": "5ffdf06ea3d022c9",
   "filter reef": "e02f8c696f1d2b70",
+  "filter ridges": "cdd5249a4f1213a0",
   "filter sandstone": "5d5e1b20fd38e4e2",
   "filter sculptural": "54aaa9b9448a2b61",
   "filter simplex": "7d7fe10f715212ce",
