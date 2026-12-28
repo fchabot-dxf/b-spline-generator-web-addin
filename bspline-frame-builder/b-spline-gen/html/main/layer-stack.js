@@ -701,7 +701,8 @@ export const cardCarves = (item) => { const T = FEATURE_TYPES[item.type]; return
  *             main/stl-panel.js syncStlPanel hosts #stlActive in the open STL card; the stack only parks it on a re-render)
  *    editorHome  its park IS its place in the 2D editor (the Draw tab's Stamp branch): while the editor is open it stays there
  *    section  which part of a feature's card holds it (CARD_SCOPES): 'feature' = the feature block (any row of the feature),
- *             'layer' = the layer section (only while one of its layer rows is selected)
+ *             'layer' = the layer section (only while one of its layer rows is selected), 'shared' = a plain, neutral block
+ *             ABOVE the feature block (what reaches every feature of the type: the Mesh's board-wide settings)
  *    after    the card row (FEATURE_CARD_ROWS id) it follows in its section (none: after the section's rows and groups)
  *  A Height patch card hosts none: a patch has no sidebar fields (they are all in the editor's Height tab). */
 export const HOSTED = Object.freeze([
@@ -717,6 +718,10 @@ export const HOSTED = Object.freeze([
   // the old Brick panel's body (its 3D settings: Height, Top, Surface, Wear): feature-wide -- the Bricks' feature block on every
   // brick row (the layer-card redesign 2026-12-26: the review's look block, right under Relief)
   Object.freeze({ content: 'brickPanelBody', park: 'layerStackPark', hosts: Object.freeze(['brick']), section: 'feature', after: 'relief' }),
+  // the retired Mesh settings section's board-wide block (Fred 2026-12-28, "Mesh setting, don't need that, no?"): Add Mesh,
+  // Browse 3D libraries, Fit new Meshes, the status / error lines, the total -- 'shared': FIRST in a Mesh's card, plain and
+  // neutral, above the tinted Mesh block (its own settings). No Mesh on the board: it stays parked
+  Object.freeze({ content: 'stlGlobal', park: 'stlLayerBody', hosts: Object.freeze(['stl']), section: 'shared' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -1334,7 +1339,7 @@ const cardStampBox = (spec) => el('label', { class: 'layer-card-detail-stamp', t
 function hostBlocks(spec, body, section, { placed }) {
   for (const h of HOSTED) {
     if (!h.hosts || !(h.hosts.includes(spec.key) || (spec.type && h.hosts.includes(spec.type)))) continue;
-    if ((section !== 'all' && (h.section || 'feature') !== section) || !!h.after !== placed) continue;
+    if ((section === 'all' ? h.section === 'shared' : (h.section || 'feature') !== section) || !!h.after !== placed) continue;
     if (h.editorHome && editorUp()) continue; // the editor shows it now
     if (h.when && !h.when(spec)) continue;
     const c = byId(h.content);
@@ -1418,6 +1423,13 @@ function buildSidebarCard(V, spec) {
   // a Mesh: main/stl-panel.js's hooks on its feature block (data-stl-card, .stl-card-body: it moves #stlActive in; its fold)
   if (stl) { F.sec.classList.add('stl-card'); F.sec.setAttribute('data-stl-card', spec.item.ref.id); F.sec.setAttribute('data-job-lock', 'stl'); F.body.classList.add('stl-card-body'); }
   card.appendChild(F.sec);
+  // the SHARED blocks (HOSTED section 'shared'): one plain, neutral box first, above the feature block (coordinator for Fred
+  // 2026-12-28: shared settings above, plain; the item's own below, tinted) -- none hosted, no box
+  const shared = el('div', { class: 'layer-card-shared' });
+  hostBlocks(spec, shared, 'shared', { placed: false });
+  if (shared.childElementCount) card.insertBefore(shared, F.sec);
+  // a Mesh's feature block IS that one Mesh: tinted in its theme, under the plain shared block (Easy tints it already)
+  if (stl && themeSectionEl(F.sec, spec.theme)) F.sec.classList.add('layer-card-own');
   const layerRegion = spec.sub != null ? spec.region : null;
   let L = null;
   if (spec.sub != null) {

@@ -87,7 +87,8 @@ export const EASY_TIER = Object.freeze({
   // Full whole there): Look's colours show, its widths are Full; Rails: the direction and Spacing show, Anchor and Count Full
   shapeLatticeWidthLinked: 'full', shapeLatticeWidthRails: 'full', shapeLatticeWidthTies: 'full', shapeLatticeWidthLinkToggle: 'full',
   shapeLatticeRailsAnchorGroup: 'full', shapeLatticeRailsAnchorWhy: 'full', shapeLatticeRailsSpacingCount: 'full',
-  // ── Features > Mesh settings: as today ──
+  // ── Features > a Mesh card (the Mesh settings section retired 2026-12-28): its parked body; the board-wide block a Mesh card's
+  // feature block hosts (#stlGlobal, rendered at run time) reads easy there through the card (layerStackPane), as it did here ──
   stlLayerBody: 'easy',
   // ── Output > View ──
   envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',

@@ -42,6 +42,8 @@ export const EASY_TAB_ACTIONS = Object.freeze({
   ]),
 });
 export const EASY_VIEW_STORAGE_KEY = 'bspline.main.easyView';
+/** A category shows its chip row from this many panels on (Fred 2026-12-28: a one-panel category shows its panel alone). */
+export const EASY_CHIPS_MIN = 2;
 
 /** Pure: a section key's SECTION_THEMES id (panel-sculpt-top -> sculpt-top). */
 export const themeOfSection = (key) => String(key).replace(/^panel-/, '');
@@ -206,8 +208,11 @@ function render() {
     return b;
   }));
   v.tabs.style.setProperty('--easy-tab-count', String(all.length));
-  // the panel chips
-  v.chips.replaceChildren(...tab.sections.map((k) => {
+  // the panel chips: a category of ONE panel shows none (Fred 2026-12-28, the Features tab: "just show the feature list") --
+  // its panel opens with the tab (openEasyTab), so a lone chip would only repeat it
+  const chipped = tab.sections.length >= EASY_CHIPS_MIN;
+  v.chips.hidden = !chipped;
+  v.chips.replaceChildren(...(chipped ? tab.sections : []).map((k) => {
     const b = doc.createElement('button');
     b.type = 'button'; b.className = 'easy-chip'; b.id = `easyChip_${k}`; b.dataset.section = k;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === v.open ? 'true' : 'false');
