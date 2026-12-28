@@ -721,6 +721,14 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
     { widthIn: 0.375, rows: 1, pattern: 'stretcher', motif: 'half_soldier_raised' },
     { widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'third_course', bond: 1 / 6 },
   ]),
+  // frame-bands-abc (owner 2026-12-28, the frame mock sheet's "B Chequer band"): a stretcher course either side of two rows of
+  // square tiles, raised and flush alternating (BAND_MOTIFS.checker, the legacy checker_tile_runner's own motif; its corner
+  // squares solid raised). 1 in deep at its best size; every joint a mitre. A new preset: no saved board lays it.
+  chequer_band: withBestSize(1, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+    { widthIn: 0.4, rows: 2, pattern: 'header', motif: 'checker' },
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+  ]),
   // Brick frame redo (Fred 2026-12-26, "Build it", BRICK-FRAME-SPEC.md section 5): the picker's Plain preset -- Bands 1 / 2 / 3
   // x Style Stretcher / Soldier / Header (FRAME_PICKER below). Every band ONE declared course (`rows`), so the band count and
   // depth never change with the brick size; every joint a mitre; best at 0.5 in (small boards: 4x6 reads at 0.4-0.5 in).
@@ -763,6 +771,8 @@ export const FRAME_PICKER = Object.freeze([
     options: Object.freeze([1, 2, 3].map((bands) => Object.freeze({ bands, preset: `plain_soldier_${bands}_quoin` }))) }),
   // the only entries that raise bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
   ...[['dentil', 'Dentil', 'crenellated_battlement'], ['zigzag', 'Zigzag', 'zigzag_band'], ['diaper', 'Diaper', 'diaper_lattice']].map(([id, label, preset]) => lookEntry(id, label, preset)),
+  // frame-bands-abc (owner 2026-12-28): the Chequer band, a raised look too
+  lookEntry('chequer', 'Chequer', 'chequer_band'),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
   lookEntry('arch', 'Arch', 'arch_keystone'),
 ]);
