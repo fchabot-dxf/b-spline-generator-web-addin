@@ -110,3 +110,27 @@ describe('a drag tick defers the requires sync and the stack summary to its rele
     } finally { document.removeEventListener('layerStackStale', onStale); }
   });
 });
+
+// review B3 (2026-12-28): a drag that never releases (pointercancel) left the stack summary stale until the next commit;
+// the deferred summary also runs once the ticks stop (a trailing timer -- never on pointerdown, which would re-render the
+// row under the press)
+describe('a drag tick that never releases: the stack summary runs once the ticks stop', () => {
+  it('no layerStackStale during the ticks; one 250 ms after the last', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    vi.useFakeTimers();
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      expect(stale).toBe(0);
+      vi.advanceTimersByTime(60);
+      expect(stale).toBe(1);
+    } finally { vi.useRealTimers(); document.removeEventListener('layerStackStale', onStale); }
+  });
+});

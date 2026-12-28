@@ -8,7 +8,7 @@
  * so these tests bind a fixture slider pair with commit 'auto' (#autoSlider/#autoNumber).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { P, saveLastSession } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, saveLastSession, sessionSavePending, flushSessionSave } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/state.js', async (importOriginal) => {
   const actual = await importOriginal();
@@ -168,6 +168,18 @@ describe('Brick slider timing: live preview while dragging, full commit on relea
     expect(saveLastSession).not.toHaveBeenCalled();
     setAndFire('autoNumber', 1.3, 'change');
     expect(saveLastSession).toHaveBeenCalledTimes(1);
+  });
+
+  // review B3 (2026-12-28): the tick no longer saved anything, so a drag / typing that never released (pointercancel, an app
+  // switch before the release) was lost -- flushSessionSave on hide writes only a PENDING save. The tick schedules one.
+  it('a drag tick leaves a session save pending (a trailing timer, not a save in the tap); the release takes it', () => {
+    saveLastSession.mockClear();
+    setAndFire('autoNumber', 1.35, 'input');
+    expect(saveLastSession).not.toHaveBeenCalled(); // nothing written in the tap
+    expect(sessionSavePending()).toBe(true); // ... but an app switch now (flushSessionSave) writes it
+    setAndFire('autoNumber', 1.35, 'change');
+    expect(sessionSavePending()).toBe(false); // the release saved (and dropped the timer)
+    flushSessionSave();
   });
 
   it('a slider drag with no prior release still calls runBricks on its own first "change"', () => {

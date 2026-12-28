@@ -17,7 +17,7 @@
  * initBrickPanel() runs at app start. Every tool action below reads
  * `window.svgEditor` fresh at the point of use instead of caching it.
  */
-import { P, saveLastSession, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
+import { P, saveLastSession, scheduleSessionSave, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
 import { withLoadingStageShownFirst, beginLoadingSequence } from '../core/loading-signal.js';
 import { recordBoardStep, boardMatchesNewestStep } from '../core/history.js';
 import { joinRebuildHold } from '../core/engine/scheduler.js';
@@ -1457,9 +1457,11 @@ function _scheduleLivePreview() {
 // bricks-speed 2026-12-28 (phone CPU x4, the Bricks card's Height typed: 51-72 ms blind before the 'bricks' card -- the tick's
 // session save ran in the tap, as BRICK_COMMIT.surface's did before 2026-10-11): a drag tick restyles the strokes and
 // previews; the session is saved by the release (the staged lay's `save`) or the typing settle (settleAfterTyping), which
-// commits through that same release
+// commits through that same release. Review B3 (2026-12-28): a tick still SCHEDULES the save (core/state.js
+// scheduleSessionSave: a trailing timer, nothing in the tap) -- a drag or typing that never releases (pointercancel, an
+// app switch) is saved, and flushSessionSave on hide finds it pending
 const AUTO_COMMIT = {
-  onDrag: () => { _scheduleStrokeRestyle(); _scheduleLivePreview(); },
+  onDrag: () => { _scheduleStrokeRestyle(); _scheduleLivePreview(); scheduleSessionSave(); },
   // the release's session save runs inside the staged lay, after its card paints (_relayStaged `save`)
   onRelease: () => { _relayOnRelease(); },
 };
@@ -1772,7 +1774,7 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // facts, a contour-band pass -- and the stack's rebuild before the release's card, 51-72 ms blind): a drag / typing tick
   // only marks them; its release (a slider's 'change', a box's change or typing settle) runs them, behind its stage when
   // it has one. A press before then flushes the requires first (flushControlRequires), as with a staged lay.
-  if (phase === 'onDrag') { _requiresPending = true; _stackStalePending = true; return; }
+  if (phase === 'onDrag') { _requiresPending = true; _stackStalePending = true; _scheduleStackStaleFlush(); return; }
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
@@ -1780,7 +1782,17 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   if (!_relayQueued) flushStackStale();
 }
 let _stackStalePending = false;
+/** Review B3 (2026-12-28): a drag tick's deferred stack summary also runs once the ticks stop (STACK_STALE_TRAILING_MS of
+ *  quiet), so a drag that never releases still updates the card. A trailing timer, not a press flush: re-rendering the
+ *  layer stack on pointerdown would replace the row under the press and lose its click. */
+const STACK_STALE_TRAILING_MS = 250;
+let _stackStaleTimer = null;
+function _scheduleStackStaleFlush() {
+  if (_stackStaleTimer) clearTimeout(_stackStaleTimer);
+  _stackStaleTimer = setTimeout(() => { _stackStaleTimer = null; flushStackStale(); }, STACK_STALE_TRAILING_MS);
+}
 function flushStackStale() {
+  if (_stackStaleTimer) { clearTimeout(_stackStaleTimer); _stackStaleTimer = null; }
   if (!_stackStalePending) return;
   _stackStalePending = false;
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('layerStackStale'));
