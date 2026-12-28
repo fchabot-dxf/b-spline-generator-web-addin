@@ -2450,7 +2450,7 @@ export function deselectTool() {
   if (editor && typeof editor.setMode === 'function') setEditorMode(editor, 'select');
 }
 
-/** Brick frame redo (Fred 2026-12-26, "Build it"): the picker is library.js FRAME_PICKER -- None + 5 presets, one chip each
+/** Brick frame redo (Fred 2026-12-26, "Build it"): the picker is library.js FRAME_PICKER -- None + the looks, one chip each
  *  (`brickFramePreset_<entry id>`), the entry LOOKED UP from the one saved key (frameBandPreset, framePickOf). A board on an
  *  id no option names (a preset from before the redo) gets one more chip, "Older preset: <name>" with its own tile
  *  (`brickFramePreset_<its id>`), shown only while it is the board's -- it lays exactly as before; every other old id is
@@ -2551,10 +2551,12 @@ export function renderFrameOptions(container) {
   container.innerHTML = '';
   const { entry, option } = framePickOf(P.brickSettings.frameBandPreset);
   const row = document.getElementById('brickFrameOptionsRow');
-  const show = !!(entry && entry.axes.length);
+  const reasons = new Set();
+  // a tile with no axes (None, a look, Arch) has no rows, but still says why it will not lay as declared (the arch)
+  if (entry && !entry.axes.length) { const r = frameOptionReason(_optionFit(P.brickSettings.frameBandPreset)); if (r) reasons.add(r); }
+  const show = !!(entry && (entry.axes.length || reasons.size));
   if (row) row.style.display = show ? '' : 'none';
   if (!show) return;
-  const reasons = new Set();
   for (const axis of entry.axes) {
     const label = document.createElement('label');
     label.className = 'cad-label';
