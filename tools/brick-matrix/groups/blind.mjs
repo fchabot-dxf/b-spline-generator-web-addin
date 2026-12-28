@@ -217,6 +217,12 @@ async function runBlindBudget() {
       }
       let ready = true, failedStep = '';
       for (const id of row.pre || []) { if (!(await step(id))) { ready = false; failedStep = `${id} -> ${lastPick}`; break; } await sleep(700); }
+      // a tapped control is brought on screen as SETUP, as a user's own scroll does before the tap: the timed tap's
+      // scrollIntoView then finds it in place. MEASURED (fix-eye-hide-bricks 2026-12-28, CPU x4, trace): after the tab
+      // switch the sidebar Bricks eye sat 381 px above the view; its 930 px jump inside the timed window was a 39-68 ms
+      // paint / hit-test frame before the card, on main 541e5614 and batch-1228a alike (no app code in it)
+      const tapTarget = row.act.tap ? '#' + row.act.tap : row.act.tapSel;
+      if (ready && tapTarget) await centreOf(tapTarget);
       await sleep(1200); // the setup's own work settles before the measured action
       if (!ready) { checkRow('blind', name, false, `setup control missing (${(row.pre || []).join(', ')}): ${failedStep}`); continue; }
       await send('Emulation.setCPUThrottlingRate', { rate: B.cpu });
