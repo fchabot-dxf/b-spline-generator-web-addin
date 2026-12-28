@@ -45,8 +45,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
     expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
     // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
-    // (and no Brick top: its one row, Edge rounding, retired 2026-12-28)
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]);
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]);
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
@@ -59,20 +58,19 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
   });
-  it('a layer\'s own rows are its block\'s: its Brick type, size, joint, grout colour (Edge rounding retired 2026-12-28)', () => {
+  it('a layer\'s own rows are its block\'s: Edge rounding, its Brick type, size, joint, grout colour', () => {
     for (const tab of LAYERS) {
-      expect(sectionOf(tab, 'brickEdgeTaperRow'), tab).toBeUndefined();
-      for (const [row, sec] of [['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
+      for (const [row, sec] of [['brickEdgeTaperRow', 'top'], ['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
         ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
     }
   });
   it('the kept rarely-needed controls sit under More, folded: Rustic, both Lifts; the card rows in the feature\'s', () => {
     expect(sectionOf('wall', 'brickRusticRow_wall')).toBe('more');
-    expect(sectionOf('wall', 'brickLevelRow_wall')).toBeUndefined(); // the Wall's Lift retired 2026-12-28 (it did what Height does)
+    expect(sectionOf('wall', 'brickLevelRow_wall')).toBe('more');
     expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
     for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
     for (const tab of TABS) { const more = BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'more'); if (more) expect(more.folded, tab).toBe(true); }
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toEqual(['strength', 'zOffset', 'ground']); // (Soften outline retired 2026-12-28)
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toEqual(['strength', 'soften', 'zOffset', 'ground']);
   });
 });
 
@@ -183,20 +181,20 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     expect(brickPassFieldsOf(P.brickSettings)).toEqual(brickPassFieldsOf(loaded));
     expect(brickPassFieldsOf(loaded)).toMatchObject({ strength: 0.5 });
   });
-  it('Overall %, Lift and Smooth ground show their saved values in the card\'s More group (Soften outline: no row since 2026-12-28)', () => {
+  it('Overall %, Soften outline, Lift and Smooth ground show their saved values in the card\'s More group', () => {
     openLayerStackItem('bricks');
     const inMore = (row) => document.querySelector(`#layerStackCard [data-card-row-wrap="${row}"]`)?.closest('[data-card-group]')?.dataset.cardGroup;
-    for (const row of ['strength', 'zOffset', 'ground']) expect(inMore(row), row).toBe('general_more');
-    expect(inMore('soften')).toBeUndefined();
+    for (const row of ['strength', 'soften', 'zOffset', 'ground']) expect(inMore(row), row).toBe('general_more');
     expect(Number($(cardRowId('strength', 'bricks', 'number')).value)).toBe(50);
+    expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBeCloseTo(0.2);
     expect(Number($(cardRowId('zOffset', 'bricks', 'number')).value)).toBeCloseTo(0.05);
   });
-  it('Rustic shows its saved value in the Wall section\'s More; a saved Flush shows Joint depth 0', () => {
+  it('Rustic and the Wall\'s Lift show their saved values in the Wall section\'s More; a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
     const more = $(sectionDomId('wall', 'more'));
-    expect(more.contains($('brickRusticRow_wall'))).toBe(true);
-    expect($('brickLevelRow_wall')).toBeNull(); // the Wall's Lift retired 2026-12-28: its saved 0.05 still lays (tests/bricks-three-retired.test.js)
+    for (const id of ['brickRusticRow_wall', 'brickLevelRow_wall']) expect(more.contains($(id)), id).toBe(true);
     expect(Number($('brickRustic_wall').value)).toBeCloseTo(0.5);
+    expect(Number($('brickLevel_wall').value)).toBeCloseTo(0.05);
     expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0
   });
 });
@@ -218,7 +216,7 @@ describe('Overall % retired (owner 2026-12-28: "Remove Overall % only")', () => 
     openLayerStackItem('bricks');
     return document.querySelector('#layerStackCard [data-card-row-wrap="strength"]');
   };
-  it('a new board (100 %, the field absent) has no Overall % row (nor Soften outline, retired 2026-12-28)', () => {
+  it('a new board (100 %, the field absent) has no Overall % row -- nor Soften outline (the same rule since 2026-12-28)', () => {
     expect(open(JSON.parse(JSON.stringify(DEFAULT.brickSettings)))).toBeNull();
     expect(document.querySelector('#layerStackCard [data-card-row-wrap="soften"]')).toBeNull();
   });

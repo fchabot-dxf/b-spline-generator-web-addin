@@ -32,7 +32,9 @@ export const rows = [
   { name: 'Card: Z offset 0.1 in', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Z offset 0.1 in (saved board)', kind: 'sidebar', do: set('layerCardRow_zOffset_bricks', 0.1), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
-  // (the card's Soften outline rows left with the row, owner 2026-12-28: it blurs the joints away)
+  // Soften outline retired (owner 2026-12-28: it blurs the joints away): its row shows only on a saved board with a softness
+  { name: 'Card: Soften outline 0.1 in (saved board at 0.2)', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0.1), expect: SURFACE, board: { softness: 0.2 } },
+  { name: 'Card: Soften outline back to 0 (saved board)', kind: 'sidebar', do: set('layerCardRow_soften_bricks', 0), expect: SURFACE, board: { softness: 0.2 } },
   { name: 'Card: Ground under it 100 %', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY },
   { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   // (the card's Relief row is gone with the regroup: "Bricks are" Raised | Carved is the On-the-surface panel row -- the

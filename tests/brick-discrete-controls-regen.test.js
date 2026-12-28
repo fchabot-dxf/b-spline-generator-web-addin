@@ -80,6 +80,7 @@ const FIXTURE = `
   <div id="stripeColorPresets"></div><div id="stripeColorSwatches"></div><div id="stripeBrickStyles" style="display:none;"></div>
   <div id="stripeTargetHint">Tap a rail, a contour segment or a line.</div>
   <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
+  <div id="brickEdgeTaperRow"><input type="range" id="brickEdgeTaperSlider"><input id="brickEdgeTaper"></div>
   <input type="number" id="brickFrameOffsetDistance" value="0">
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
@@ -1335,18 +1336,36 @@ describe('the corner-stone entry (Quoin) stays live on a frame with no bands', a
   });
 });
 
-// (Fred 2026-10-11's EDGE TAPER row retired, owner 2026-12-28: invisible on screen. A saved board's edgeByElement still lays and
-// carves: tests/bricks-three-retired.test.js; the panel never writes it.)
-describe('EDGE TAPER retired (owner 2026-12-28): no row, and switching elements writes nothing', () => {
+describe("Fred 2026-10-11: EDGE TAPER per element -- the active element's shoulder, 3D only", () => {
+  let notify;
   beforeEach(() => {
-    P.brickSettings.edgeByElement = { wall: 0.08, frame: null, brush: null };
+    P.brickSettings.edgeByElement = { wall: null, frame: null, brush: null };
     setup('frame');
+    notify = vi.fn();
+    window.svgEditor._notifyChange = notify;
   });
-  it('the row is gone; a region switch leaves the stored shoulders as they were', () => {
-    expect($('brickEdgeTaper')).toBeNull();
+  const ownEdge = (kind) => brickSetById(elementSetId(P.brickSettings, kind)).heightProfile.edgeRadiusIn;
+  it("untouched: the row shows the element's set's own shoulder, its range from the declaration, nothing written", () => {
+    expect(Number($('brickEdgeTaper').value)).toBe(ownEdge('frame'));
+    expect([$('brickEdgeTaperSlider').min, $('brickEdgeTaperSlider').max, $('brickEdgeTaperSlider').step]).toEqual(
+      [String(EDGE_TAPER.minIn), String(EDGE_TAPER.maxIn), String(EDGE_TAPER.stepIn)]);
+    expect(P.brickSettings.edgeByElement).toEqual({ wall: null, frame: null, brush: null });
+  });
+  it('a drag writes the ACTIVE element only; the release re-masks once; never re-lays, never pending', () => {
+    fire('brickEdgeTaperSlider', 0.06, 'input');
+    expect(P.brickSettings.edgeByElement).toEqual({ wall: null, frame: 0.06, brush: null });
+    expect(notify).not.toHaveBeenCalled();
+    fire('brickEdgeTaperSlider', 0.06, 'change');
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(runBricks).not.toHaveBeenCalled();
+    expect(pending()).toBe(false);
+  });
+  it("another element's tab shows ITS shoulder (the Wall untouched = its set's own)", () => {
+    fire('brickEdgeTaperSlider', 0, 'change');
     selectBrickRegion('wall');
+    expect(Number($('brickEdgeTaper').value)).toBe(ownEdge('wall'));
     selectBrickRegion('frame');
-    expect(P.brickSettings.edgeByElement).toEqual({ wall: 0.08, frame: null, brush: null });
+    expect(Number($('brickEdgeTaper').value)).toBe(0);
   });
 });
 

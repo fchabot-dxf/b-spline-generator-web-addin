@@ -2,7 +2,10 @@
  * Retired brick rows a SAVED board still uses (owner 2026-12-28, the Overall % precedent; main/brick-control-requires.js KEPT_FACT):
  *  - the 2D look (#brickLookModeRow, Colour | Height grey): a new board's 2D preview is always Colour;
  *  - Missing bricks (#brickSuppressionRow) + Clumping + Crumble top bias, and the frame's "Crumble frame too" (+ its amount);
- *  - the Finish's Ruin chip (editor/brick-surface-styles.js BRICK_FINISHES `retired`): Finish is New / Weathered.
+ *  - the Finish's Ruin chip (editor/brick-surface-styles.js BRICK_FINISHES `retired`): Finish is New / Weathered;
+ *  - (the advisor's call, same day: the same rule as the rows above) Soften outline (the Bricks card's 'soften' row, softness),
+ *    the Wall's Lift (#brickLevelRow_wall, elementLevelIn.wall) and Edge rounding (#brickEdgeTaperRow, edgeByElement) -- their
+ *    lays / masks stay pinned in tests/bricks-three-retired.test.js.
  * A new board shows none of them. A saved board that uses one shows its row (with its value) and lays exactly as before: the
  * lay inputs below go through the app's own editor-brick-tool.js brickLayInput into the REAL engine, hashed on
  * origin/bricks-regroup before the rows went (PIN=1 re-pins tests/fixtures/bricks-kept-rows.json). Loading never rewrites the
@@ -27,7 +30,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
 
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, cardRowId } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { brickLayInput, buildRibbonPrimitives, frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
 import { rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
@@ -38,13 +43,17 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const shown = (id) => { const e = $(id); expect(e, id).not.toBeNull(); return e.style.display !== 'none'; };
-const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow'];
+const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall', 'brickEdgeTaperRow'];
+const softenRow = () => { openLayerStackItem('bricks'); return document.querySelector('#layerStackCard [data-card-row-wrap="soften"]'); };
 
 // saved boards (a new board's settings + what it was saved with)
 const NEW = () => clone(DEFAULT.brickSettings);
 const GREY = () => ({ ...NEW(), lookMode: 'height' });
 const CRUMBLE = () => ({ ...NEW(), suppression: 0.3, clumping: 0.6, topBias: 0.4 });
 const FRAME_CRUMBLE = () => ({ ...NEW(), suppressFrame: true, frameSuppression: 0.5, clumping: 0.7 });
+const SOFT = () => ({ ...NEW(), softness: 0.2 });
+const WALL_LIFT = () => ({ ...NEW(), elementLevelIn: { wall: 0.05, frame: 0 } });
+const EDGE = () => ({ ...NEW(), edgeByElement: { wall: 0.08, frame: null, brush: null } });
 const RUIN = () => ({ ...NEW(), surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
 
 describe('the rows on screen (main app card + editor: one moved DOM node)', () => {
@@ -66,14 +75,47 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
     vi.stubGlobal('cancelAnimationFrame', () => {});
     BP.initBrickPanel();
     BP.selectBrickRegion('wall');
+    _resetLayerStackForTests();
+    initLayerStack();
   });
-  afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); document.body.innerHTML = ''; });
+  afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); _resetLayerStackForTests(); document.body.innerHTML = ''; });
 
   it('a new board: no 2D look, no Missing bricks / Clumping / Crumble top bias, no Crumble frame too; Finish is New | Weathered', () => {
     load(NEW());
     for (const id of KEPT_ROWS) expect(shown(id), id).toBe(false);
     const chips = [...$('brickFinishToggle').querySelectorAll('button')].filter((b) => b.style.display !== 'none').map((b) => b.textContent);
     expect(chips).toEqual(['New', 'Weathered']);
+    expect(softenRow()).toBeNull(); // no Soften outline in the Bricks card
+  });
+  it('a saved board with a Soften outline: the Bricks card shows the row with its value; nothing rewritten', () => {
+    const s = SOFT(), was = clone(s);
+    load(s);
+    expect(softenRow()).not.toBeNull();
+    expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBe(0.2);
+    expect(softenRow().querySelector(':scope > label').childNodes[0].textContent).toBe(`${UI_LABELS.brickSoftenOutline} (in)`);
+    expect(P.brickSettings).toEqual(was);
+  });
+  it('a saved board with a Wall lift: its row shows with the value (not Edge rounding); nothing rewritten', () => {
+    const s = WALL_LIFT(), was = clone(s);
+    load(s);
+    expect(shown('brickLevelRow_wall')).toBe(true);
+    expect(Number($('brickLevel_wall').value)).toBe(0.05);
+    expect(shown('brickEdgeTaperRow')).toBe(false);
+    expect(P.brickSettings).toEqual(was);
+  });
+  it('a saved board with its own Edge rounding: the row shows the active element\'s; nothing rewritten', () => {
+    const s = EDGE(), was = clone(s);
+    load(s);
+    expect(shown('brickEdgeTaperRow')).toBe(true);
+    expect(Number($('brickEdgeTaper').value)).toBe(0.08);
+    expect(shown('brickLevelRow_wall')).toBe(false);
+    expect(P.brickSettings).toEqual(was);
+  });
+  it('the Wall lift set back to 0: its row goes', () => {
+    load(WALL_LIFT());
+    const e = $('brickLevel_wall'); e.value = '0'; e.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(P.brickSettings.elementLevelIn.wall).toBe(0);
+    expect(shown('brickLevelRow_wall')).toBe(false);
   });
   it('a saved Height grey board: its 2D look row shows, Height grey lit; nothing rewritten', () => {
     const s = GREY(), was = clone(s);

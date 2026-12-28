@@ -3,12 +3,14 @@
  *  - Soften outline (the Bricks card's 'soften' row, brickSettings.softness): blurs the joints away; no brick look needs it.
  *  - Lift on the WALL (#brickLevelRow_wall, elementLevelIn.wall): does exactly what Height does. The Brick frame's own Lift stays.
  *  - Soften edge / Edge rounding (#brickEdgeTaperRow, edgeByElement): the per-brick taper, invisible on screen.
+ * Since the advisor's call (2026-12-28) each row shows only on a saved board that holds a value off the new-board default (the
+ * Overall % rule, main/brick-control-requires.js KEPT_FACT), so it can be seen and set back: tests/bricks-kept-rows.test.js.
  * UI ONLY: a saved board keeps its stored values and lays exactly as before -- the brick masks below are built through the app's
  * own mask pass (main/stamp-mask-manager.js updateStampMasks: brickMaskOptions + the Soften outline blur) and their hashes were
  * taken on origin/bricks-regroup, before the rows went; PIN=1 re-pins tests/fixtures/bricks-three-retired.json. New boards keep
  * today's defaults. The REAL palette markup and the REAL brick panel / card (the lay stubbed).
  */
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
@@ -27,73 +29,14 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
 
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { BRICK_TAB_SECTIONS, MORE_CARD_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
-import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, cardRowId } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { updateStampMasks } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { BRICK_SETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { pascalLike } from './brick-legacy-board-helpers.js';
 
-const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
-const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
-  .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
-const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const RETIRED_IDS = ['brickLevelRow_wall', 'brickLevel_wall', 'brickEdgeTaperRow', 'brickEdgeTaper', 'brickEdgeTaperSlider'];
-
-describe('the three rows are gone (main app card + editor: one moved DOM node)', () => {
-  it('the palette has no Wall Lift and no Edge rounding row; the Brick frame keeps its Lift', () => {
-    for (const id of RETIRED_IDS) expect(HTML.includes(`id="${id}"`), id).toBe(false);
-    expect(HTML.includes('id="brickLevelRow_frame"')).toBe(true);
-    expect(HTML.includes('id="brickLevel_frame"')).toBe(true);
-  });
-  it('no section declares them; the Bricks card\'s More has no Soften outline', () => {
-    const rows = JSON.stringify(BRICK_TAB_SECTIONS);
-    for (const id of ['brickLevelRow_wall', 'brickEdgeTaperRow']) expect(rows.includes(id), id).toBe(false);
-    expect(BRICK_TAB_SECTIONS.frame.sections.find((s) => s.rows.includes('brickLevelRow_frame'))?.id).toBe('more');
-    expect(MORE_CARD_ROWS).not.toContain('soften');
-  });
-});
-
-// a board saved with all three off their defaults
-const SAVED = () => ({
-  ...clone(DEFAULT.brickSettings), heightModel: 'legacy', softness: 0.2, zOffset: 0.05,
-  elementLevelIn: { wall: 0.05, frame: 0.03 }, edgeByElement: { wall: 0.08, frame: 0.1, brush: null },
-});
-
-describe('a saved board with the three off their defaults: loading and opening the cards rewrites nothing', () => {
-  let saved, loaded;
-  beforeAll(() => {
-    saved = P.brickSettings;
-    P.brickSettings = SAVED();
-    loaded = clone(P.brickSettings);
-    localStorage.clear();
-    document.body.innerHTML = BODY;
-    const sketch = document.createElement('div');
-    sketch.innerHTML = '<svg><polygon data-brick-gen="1" data-brick="wall" data-layer="3" points="0,0 1,0 1,0.5 0,0.5"></polygon></svg>';
-    window.svgEditor = { setMode: () => {}, _layers: [{ id: '3', name: 'Wall', brickKind: 'wall', visible: true, carve: true, depth: 0.125, suppression: 0.2 }],
-      _activeLayer: '3', _sketchLayer: { node: sketch.firstChild, children: () => Object.assign([], { toArray: () => [] }) }, _undoStack: [], pushState: vi.fn(), _notifyChange: vi.fn() };
-    vi.stubGlobal('requestAnimationFrame', () => 1);
-    vi.stubGlobal('cancelAnimationFrame', () => {});
-    BP.initBrickPanel();
-    BP.selectBrickRegion('wall');
-    _resetLayerStackForTests();
-    initLayerStack();
-  });
-  afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); _resetLayerStackForTests(); document.body.innerHTML = ''; });
-
-  it('no Soften outline row in the Bricks card; no Wall Lift / Edge rounding in the Wall card; the settings stay the saved ones', () => {
-    openLayerStackItem('bricks');
-    expect($(cardRowId('soften', 'bricks', 'number'))).toBeNull();
-    expect(document.querySelector('#layerStackCard [data-card-row-wrap="soften"]')).toBeNull();
-    expect(document.querySelector('#layerStackCard [data-card-row-wrap="zOffset"]')).not.toBeNull(); // the feature's own Lift stays (a saved board's)
-    openLayerStackItem('layer:3');
-    for (const id of RETIRED_IDS) expect($(id), id).toBeNull();
-    openLayerStackItem('bricks');
-    expect(P.brickSettings).toEqual(loaded);
-  });
-});
+// (the rows themselves -- hidden on a new board, shown with their values on a saved board that uses them, the Overall % rule
+// since the advisor's call 2026-12-28 -- are tests/bricks-kept-rows.test.js)
 
 // ---- the brick masks through the app's own pass (updateStampMasks), hashed ----
 const PINNED = 'tests/fixtures/bricks-three-retired.json';
