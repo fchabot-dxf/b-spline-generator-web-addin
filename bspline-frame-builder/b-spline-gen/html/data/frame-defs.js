@@ -71,7 +71,7 @@ export default {
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "adf556790e476c730e4d11205f6fb55263af53a4f8f69343027a11446cb09f20",
+  "sourceHash": "79bb359dadb65fe57864d14133edcb4e42fe3bdbee57bfdcf7e0fef0540c9a90",
   "templates": [
     {
       "features": [
@@ -19922,6 +19922,1087 @@ export default {
                   "IsConstruction": false,
                   "Source": "proj_upper_L:S",
                   "Target": "inner_proj_upper_L:S"
+                }
+              ],
+              "Name": "Enclosure Miters",
+              "PhaseFile": "p03_04_encl_miters.py",
+              "PhaseID": "p03_04_encl_miters"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Center": [
+                    "0.001",
+                    "0.001"
+                  ],
+                  "ID": "surround_rect",
+                  "LineIDs": [
+                    "surround_top",
+                    "surround_right",
+                    "surround_bottom",
+                    "surround_left"
+                  ],
+                  "Size": [
+                    "widthIn * 1.25",
+                    "heightIn * 1.25"
+                  ],
+                  "Type": "RectangleCenter"
+                },
+                {
+                  "AllowNudge": true,
+                  "Targets": [
+                    "surround_rect:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Enclosure Surround Rectangle",
+              "PhaseFile": "p03_05_encl_surround_rect.py",
+              "PhaseID": "p03_05_encl_surround_rect"
+            }
+          ],
+          "Label": "Frame Enclosure",
+          "Name": "3_frame_enclosure",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "Frame thickness",
+              "Max": 1.5,
+              "Min": 0.25,
+              "Name": "frame_thickness",
+              "Unit": "in",
+              "Val": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "features": [
+        {
+          "bodyNames": [
+            "frame_top",
+            "frame_right_1",
+            "frame_right_2",
+            "frame_right_3",
+            "frame_bottom",
+            "frame_left_3",
+            "frame_left_2",
+            "frame_left_1"
+          ],
+          "extent": {
+            "offset": "0 in",
+            "toFace": "core.underside"
+          },
+          "id": "bars",
+          "op": "newBody",
+          "region": "outline-minus-inner",
+          "splitBy": "miters",
+          "start": "frame_height_offset",
+          "taper": "0 deg"
+        },
+        {
+          "extent": "cutThroughPanel",
+          "id": "trim",
+          "op": "cut",
+          "region": "surround-minus-outline",
+          "start": "0 in",
+          "taper": "0 deg"
+        }
+      ],
+      "handleMigrations": {},
+      "handles": [
+        {
+          "basis": "hw",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 1.0,
+            "min": 0.88
+          },
+          "key": "cupRimWidth",
+          "label": "Rim width"
+        },
+        {
+          "basis": "hh",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 0.15,
+            "min": 0.0
+          },
+          "key": "cupStemTop",
+          "label": "Bowl depth"
+        },
+        {
+          "basis": "hw",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 0.46,
+            "min": 0.36
+          },
+          "key": "cupStemWidth",
+          "label": "Stem width"
+        },
+        {
+          "basis": "hw",
+          "binding": "seeded",
+          "generateRange": {
+            "max": 0.24,
+            "min": 0.15
+          },
+          "key": "cupBowlBulge",
+          "label": "Bowl curve"
+        }
+      ],
+      "hidden": false,
+      "id": "template_23",
+      "name": "Template 23 - Goblet",
+      "params": [
+        {
+          "category": "Frame Spec",
+          "default": 9.0,
+          "label": "Width (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "widthIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 12.0,
+          "label": "Height (Model)",
+          "max": 48.0,
+          "min": 1.0,
+          "name": "heightIn",
+          "owner": "board",
+          "readOnly": true,
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.25,
+          "expose": true,
+          "label": "BBox Border",
+          "min": 0.0,
+          "name": "boundingboxoffset",
+          "owner": "frame",
+          "unit": "in"
+        },
+        {
+          "category": "Frame Spec",
+          "default": 0.75,
+          "expose": true,
+          "label": "Frame thickness",
+          "max": 1.5,
+          "min": 0.25,
+          "name": "frame_thickness",
+          "owner": "frame",
+          "unit": "in"
+        }
+      ],
+      "prefix": "T23",
+      "regions": {
+        "bars": [
+          {
+            "curves": [
+              "proj_rim"
+            ],
+            "name": "frame_top"
+          },
+          {
+            "curves": [
+              "proj_bowl_R"
+            ],
+            "name": "frame_right_1"
+          },
+          {
+            "curves": [
+              "proj_stem_R"
+            ],
+            "name": "frame_right_2"
+          },
+          {
+            "curves": [
+              "proj_flare_R"
+            ],
+            "name": "frame_right_3"
+          },
+          {
+            "curves": [
+              "proj_base"
+            ],
+            "name": "frame_bottom"
+          },
+          {
+            "curves": [
+              "proj_flare_L"
+            ],
+            "name": "frame_left_3"
+          },
+          {
+            "curves": [
+              "proj_stem_L"
+            ],
+            "name": "frame_left_2"
+          },
+          {
+            "curves": [
+              "proj_bowl_L"
+            ],
+            "name": "frame_left_1"
+          }
+        ],
+        "inner": [
+          "inner_proj_rim",
+          "inner_proj_bowl_R",
+          "inner_proj_stem_R",
+          "inner_proj_flare_R",
+          "inner_proj_base",
+          "inner_proj_flare_L",
+          "inner_proj_stem_L",
+          "inner_proj_bowl_L"
+        ],
+        "joinable": [
+          {
+            "bars": [
+              "frame_left_1",
+              "frame_top"
+            ],
+            "id": "rimBowlL",
+            "mirror": "rimBowlR",
+            "miterSource": "proj_bowl_L:S"
+          },
+          {
+            "bars": [
+              "frame_top",
+              "frame_right_1"
+            ],
+            "id": "rimBowlR",
+            "mirror": "rimBowlL",
+            "miterSource": "proj_rim:S"
+          },
+          {
+            "bars": [
+              "frame_right_1",
+              "frame_right_2"
+            ],
+            "id": "bowlStemR",
+            "mirror": "bowlStemL",
+            "miterSource": "proj_stem_R:S"
+          },
+          {
+            "bars": [
+              "frame_right_2",
+              "frame_right_3"
+            ],
+            "id": "stemFlareR",
+            "mirror": "stemFlareL",
+            "miterSource": "proj_flare_R:S"
+          },
+          {
+            "bars": [
+              "frame_right_3",
+              "frame_bottom"
+            ],
+            "id": "flareBaseR",
+            "mirror": "flareBaseL",
+            "miterSource": "proj_flare_R:E"
+          },
+          {
+            "bars": [
+              "frame_bottom",
+              "frame_left_3"
+            ],
+            "id": "flareBaseL",
+            "mirror": "flareBaseR",
+            "miterSource": "proj_flare_L:S"
+          },
+          {
+            "bars": [
+              "frame_left_3",
+              "frame_left_2"
+            ],
+            "id": "stemFlareL",
+            "mirror": "stemFlareR",
+            "miterSource": "proj_stem_L:S"
+          },
+          {
+            "bars": [
+              "frame_left_2",
+              "frame_left_1"
+            ],
+            "id": "bowlStemL",
+            "mirror": "bowlStemR",
+            "miterSource": "proj_stem_L:E"
+          }
+        ],
+        "miters": [
+          [
+            "proj_bowl_L:S",
+            "inner_proj_bowl_L:S"
+          ],
+          [
+            "proj_rim:S",
+            "inner_proj_rim:S"
+          ],
+          [
+            "proj_stem_R:S",
+            "inner_proj_stem_R:S"
+          ],
+          [
+            "proj_flare_R:S",
+            "inner_proj_flare_R:S"
+          ],
+          [
+            "proj_flare_R:E",
+            "inner_proj_flare_R:E"
+          ],
+          [
+            "proj_flare_L:S",
+            "inner_proj_flare_L:S"
+          ],
+          [
+            "proj_stem_L:S",
+            "inner_proj_stem_L:S"
+          ],
+          [
+            "proj_stem_L:E",
+            "inner_proj_stem_L:E"
+          ]
+        ],
+        "outline": [
+          "proj_rim",
+          "proj_bowl_R",
+          "proj_stem_R",
+          "proj_flare_R",
+          "proj_base",
+          "proj_flare_L",
+          "proj_stem_L",
+          "proj_bowl_L"
+        ],
+        "splitRule": {
+          "stockWidthsIn": [
+            3.0,
+            4.0
+          ],
+          "turnDeg": 50.0
+        },
+        "surround": "surround_rect",
+        "swapped": [
+          "proj_rim",
+          "proj_bowl_R",
+          "proj_base",
+          "proj_bowl_L"
+        ]
+      },
+      "seedMap": [
+        {
+          "id": "rim",
+          "kind": "arc",
+          "prim": 0,
+          "reverse": false
+        },
+        {
+          "id": "bowl_R",
+          "kind": "arc",
+          "prim": 1,
+          "reverse": false
+        },
+        {
+          "id": "stem_R",
+          "kind": "line",
+          "prim": 2,
+          "reverse": false
+        },
+        {
+          "id": "flare_R",
+          "kind": "line",
+          "prim": 3,
+          "reverse": false
+        },
+        {
+          "id": "base",
+          "kind": "arc",
+          "prim": 4,
+          "reverse": false
+        },
+        {
+          "id": "flare_L",
+          "kind": "line",
+          "prim": 5,
+          "reverse": false
+        },
+        {
+          "id": "stem_L",
+          "kind": "line",
+          "prim": 6,
+          "reverse": false
+        },
+        {
+          "id": "bowl_L",
+          "kind": "arc",
+          "prim": 7,
+          "reverse": false
+        }
+      ],
+      "shapeModel": {
+        "features": {
+          "cupBowlBulge": {
+            "hh": 0.0,
+            "hw": 0.19
+          },
+          "cupRimWidth": {
+            "hh": 0.0,
+            "hw": 0.95
+          },
+          "cupStemTop": {
+            "hh": 0.07,
+            "hw": 0.0
+          },
+          "cupStemWidth": {
+            "hh": 0.0,
+            "hw": 0.41
+          }
+        },
+        "fit": {
+          "exactAtFittedSizes": false,
+          "excluded": [],
+          "fittedFrom": [],
+          "maxResidualIn": null,
+          "model": "feature = hw * features[f].hw + hh * features[f].hh (safe-zone half sizes, in)",
+          "residualsIn": {}
+        },
+        "provisional": {
+          "baseModel": null,
+          "cupBowlBulgeOfHw": 0.19,
+          "cupRimWidthOfHw": 0.95,
+          "cupStemTopOfHh": 0.07,
+          "cupStemWidthOfHw": 0.41,
+          "reason": "no recorded Fusion goldens for this template yet (tools/repro/record_frame_parity.py)"
+        }
+      },
+      "silhouettePreset": "goblet",
+      "sketches": [
+        {
+          "Blocks": [
+            {
+              "Constraints": [
+                {
+                  "Targets": [
+                    "BB_RECT:C",
+                    "ORIGIN"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Dimensions": [
+                {
+                  "Expression": "widthIn",
+                  "Name": "dim_width",
+                  "Target": "BB_top"
+                },
+                {
+                  "Expression": "heightIn",
+                  "Name": "dim_height",
+                  "Target": "BB_right"
+                }
+              ],
+              "Geometry": [
+                {
+                  "Center": [
+                    0.0,
+                    0.0
+                  ],
+                  "ID": "BB_RECT",
+                  "LineIDs": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "Size": [
+                    "widthIn",
+                    "heightIn"
+                  ],
+                  "Type": "Rectangle"
+                }
+              ],
+              "Name": "BB Layout",
+              "PhaseFile": "p01_01_bb_layout.py",
+              "PhaseID": "p01_01_bb_layout"
+            },
+            {
+              "Name": "Safe Zone Offset",
+              "PhaseFile": "p01_02_bb_offset.py",
+              "PhaseID": "p01_02_bb_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "boundingboxoffset",
+                  "SourceID": [
+                    "BB_top",
+                    "BB_right",
+                    "BB_bottom",
+                    "BB_left"
+                  ],
+                  "TargetIDs": [
+                    "offset_BB_top",
+                    "offset_BB_right",
+                    "offset_BB_bottom",
+                    "offset_BB_left"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            }
+          ],
+          "Label": "Bounding Box",
+          "Name": "1_bounding_box",
+          "Parameters": [
+            {
+              "Category": "Frame Spec",
+              "Label": "Width (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "widthIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 9.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Label": "Height (Model)",
+              "Max": 48.0,
+              "Min": 1.0,
+              "Name": "heightIn",
+              "ReadOnly": true,
+              "Unit": "in",
+              "Val": 12.0
+            },
+            {
+              "Category": "Frame Spec",
+              "Expose": true,
+              "Label": "BBox Border",
+              "Min": 0.0,
+              "Name": "boundingboxoffset",
+              "Unit": "in",
+              "Val": 0.25
+            }
+          ]
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Projections",
+              "PhaseFile": "p02_01_projs.py",
+              "PhaseID": "p02_01_projs",
+              "Projections": [
+                {
+                  "SourceID": "offset_BB_bottom",
+                  "SourceSketch": "1_bounding_box",
+                  "TargetID": "proj_off_BB_bottom"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "EndID": "rim:E",
+                  "ID": "rim",
+                  "Points": [
+                    [
+                      "-0.950000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.913000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.950000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.913000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "rim:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "bowl_R:E",
+                  "ID": "bowl_R",
+                  "Points": [
+                    [
+                      "0.950000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.913000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.856041968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.368667808 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.070000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "bowl_R:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "stem_R:E",
+                  "ID": "stem_R",
+                  "Points": [
+                    [
+                      "0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.070000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.452000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "stem_R:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "flare_R:E",
+                  "ID": "flare_R",
+                  "Points": [
+                    [
+                      "0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.452000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.746000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.889000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "flare_R:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "base:E",
+                  "ID": "base",
+                  "Points": [
+                    [
+                      "0.746000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.889000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "0.000000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-1.000000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.746000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.889000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "base:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "EndID": "flare_L:E",
+                  "ID": "flare_L",
+                  "Points": [
+                    [
+                      "-0.746000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.889000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.452000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "flare_L:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "stem_L:E",
+                  "ID": "stem_L",
+                  "Points": [
+                    [
+                      "-0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.452000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.070000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "stem_L:S",
+                  "Type": "Line"
+                },
+                {
+                  "EndID": "bowl_L:E",
+                  "ID": "bowl_L",
+                  "Points": [
+                    [
+                      "-0.410000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "-0.070000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.856041968 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.368667808 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ],
+                    [
+                      "-0.950000000 * ((widthIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)",
+                      "0.913000000 * ((heightIn - 2 * (boundingboxoffset - 0.25 in)) / 2 - 0.25 in)"
+                    ]
+                  ],
+                  "StartID": "bowl_L:S",
+                  "Type": "Arc3Point"
+                },
+                {
+                  "Targets": [
+                    "rim:S",
+                    "rim:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "bowl_R:S",
+                    "bowl_R:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "base:S",
+                    "base:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                },
+                {
+                  "Targets": [
+                    "bowl_L:S",
+                    "bowl_L:E"
+                  ],
+                  "Type": "Fix",
+                  "UnseededOnly": true
+                }
+              ],
+              "Name": "Silhouette",
+              "PhaseFile": "p02_02_loop.py",
+              "PhaseID": "p02_02_loop"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Name": "rimBowlL_weld",
+                  "Targets": [
+                    "bowl_L:S",
+                    "rim:E"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "rimBowlR_weld",
+                  "Targets": [
+                    "rim:S",
+                    "bowl_R:E"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "bowlStemR_weld",
+                  "Targets": [
+                    "bowl_R:S",
+                    "stem_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "stemFlareR_weld",
+                  "Targets": [
+                    "stem_R:E",
+                    "flare_R:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "flareBaseR_weld",
+                  "Targets": [
+                    "flare_R:E",
+                    "base:E"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "flareBaseL_weld",
+                  "Targets": [
+                    "base:S",
+                    "flare_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "stemFlareL_weld",
+                  "Targets": [
+                    "flare_L:E",
+                    "stem_L:S"
+                  ],
+                  "Type": "Coincident"
+                },
+                {
+                  "Name": "bowlStemL_weld",
+                  "Targets": [
+                    "stem_L:E",
+                    "bowl_L:E"
+                  ],
+                  "Type": "Coincident"
+                }
+              ],
+              "Name": "Welds",
+              "PhaseFile": "p02_03_welds.py",
+              "PhaseID": "p02_03_welds"
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Targets": [
+                    "stem_R"
+                  ],
+                  "Type": "Vertical"
+                },
+                {
+                  "Targets": [
+                    "stem_L"
+                  ],
+                  "Type": "Vertical"
+                }
+              ],
+              "Name": "Orientation",
+              "PhaseFile": "p02_04_orientation.py",
+              "PhaseID": "p02_04_orientation"
+            }
+          ],
+          "Label": "Shape Outline",
+          "Name": "2_shape_outline",
+          "Parameters": []
+        },
+        {
+          "Blocks": [
+            {
+              "Name": "Enclosure Projections",
+              "PhaseFile": "p03_01_encl_projs.py",
+              "PhaseID": "p03_01_encl_projs",
+              "Projections": [
+                {
+                  "SourceID": "rim",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_rim"
+                },
+                {
+                  "SourceID": "bowl_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_bowl_R"
+                },
+                {
+                  "SourceID": "stem_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_stem_R"
+                },
+                {
+                  "SourceID": "flare_R",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_flare_R"
+                },
+                {
+                  "SourceID": "base",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_base"
+                },
+                {
+                  "SourceID": "flare_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_flare_L"
+                },
+                {
+                  "SourceID": "stem_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_stem_L"
+                },
+                {
+                  "SourceID": "bowl_L",
+                  "SourceSketch": "2_shape_outline",
+                  "TargetID": "proj_bowl_L"
+                }
+              ]
+            },
+            {
+              "Name": "Enclosure Offset",
+              "PhaseFile": "p03_02_encl_offset.py",
+              "PhaseID": "p03_02_encl_offset",
+              "Steps": [
+                {
+                  "DistanceExpr": "frame_thickness",
+                  "SourceID": [
+                    "proj_rim",
+                    "proj_bowl_R",
+                    "proj_stem_R",
+                    "proj_flare_R",
+                    "proj_base",
+                    "proj_flare_L",
+                    "proj_stem_L",
+                    "proj_bowl_L"
+                  ],
+                  "TargetIDs": [
+                    "inner_proj_rim",
+                    "inner_proj_bowl_R",
+                    "inner_proj_stem_R",
+                    "inner_proj_flare_R",
+                    "inner_proj_base",
+                    "inner_proj_flare_L",
+                    "inner_proj_stem_L",
+                    "inner_proj_bowl_L"
+                  ],
+                  "Type": "Offset"
+                }
+              ]
+            },
+            {
+              "BuildSequence": [
+                {
+                  "Corners": {
+                    "stemFlareL": {
+                      "Direction": [
+                        1.0,
+                        -0.264301
+                      ],
+                      "InnerID": "inner_proj_stem_L:S",
+                      "InteriorID": "proj_base:E",
+                      "Line1FarID": "proj_stem_L:E",
+                      "Line2FarID": "proj_flare_L:S",
+                      "OuterID": "proj_stem_L:S"
+                    },
+                    "stemFlareR": {
+                      "Direction": [
+                        -1.0,
+                        -0.264301
+                      ],
+                      "InnerID": "inner_proj_flare_R:S",
+                      "InteriorID": "proj_base:S",
+                      "Line1FarID": "proj_flare_R:E",
+                      "Line2FarID": "proj_stem_R:S",
+                      "OuterID": "proj_flare_R:S"
+                    }
+                  },
+                  "Distance": "frame_thickness",
+                  "Tolerance": 0.05,
+                  "Type": "ResolveInnerCorners"
+                },
+                {
+                  "Corners": {
+                    "bowlStemL": {
+                      "ArcID": "proj_bowl_L",
+                      "Concave": false,
+                      "InnerID": "inner_proj_stem_L:E",
+                      "InteriorID": "proj_base:E",
+                      "LineFarID": "proj_stem_L:S",
+                      "LineNearID": "proj_stem_L:E"
+                    },
+                    "bowlStemR": {
+                      "ArcID": "proj_bowl_R",
+                      "Concave": false,
+                      "InnerID": "inner_proj_stem_R:S",
+                      "InteriorID": "proj_base:S",
+                      "LineFarID": "proj_stem_R:E",
+                      "LineNearID": "proj_stem_R:S"
+                    },
+                    "flareBaseL": {
+                      "ArcID": "proj_base",
+                      "Concave": false,
+                      "InnerID": "inner_proj_flare_L:S",
+                      "InteriorID": "proj_base:E",
+                      "LineFarID": "proj_flare_L:E",
+                      "LineNearID": "proj_flare_L:S"
+                    },
+                    "flareBaseR": {
+                      "ArcID": "proj_base",
+                      "Concave": false,
+                      "InnerID": "inner_proj_flare_R:E",
+                      "InteriorID": "proj_base:S",
+                      "LineFarID": "proj_flare_R:S",
+                      "LineNearID": "proj_flare_R:E"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveLineCircleCorner"
+                },
+                {
+                  "Corners": {
+                    "rimBowlL": {
+                      "Arc1ID": "proj_bowl_L",
+                      "Arc2ID": "proj_rim",
+                      "Concave1": false,
+                      "Concave2": false,
+                      "InnerID": "inner_proj_bowl_L:S",
+                      "OuterID": "proj_bowl_L:S"
+                    },
+                    "rimBowlR": {
+                      "Arc1ID": "proj_rim",
+                      "Arc2ID": "proj_bowl_R",
+                      "Concave1": false,
+                      "Concave2": false,
+                      "InnerID": "inner_proj_rim:S",
+                      "OuterID": "proj_rim:S"
+                    }
+                  },
+                  "FrameThickness": "frame_thickness",
+                  "Tolerance": 0.2,
+                  "Type": "ResolveCircleCircleCorner"
+                }
+              ],
+              "Name": "Inner Corner Resolve",
+              "PhaseFile": "p03_03_inner_corner_resolve.py",
+              "PhaseID": "p03_03_inner_corner_resolve"
+            },
+            {
+              "Miters": [
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_bowl_L:S",
+                  "Target": "inner_proj_bowl_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_rim:S",
+                  "Target": "inner_proj_rim:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_stem_R:S",
+                  "Target": "inner_proj_stem_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_flare_R:S",
+                  "Target": "inner_proj_flare_R:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_flare_R:E",
+                  "Target": "inner_proj_flare_R:E"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_flare_L:S",
+                  "Target": "inner_proj_flare_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_stem_L:S",
+                  "Target": "inner_proj_stem_L:S"
+                },
+                {
+                  "IsConstruction": false,
+                  "Source": "proj_stem_L:E",
+                  "Target": "inner_proj_stem_L:E"
                 }
               ],
               "Name": "Enclosure Miters",

@@ -295,6 +295,11 @@ def template_shape_model(template_id, frame, goldens_dir):
             # T21 SPADE / T22 DIAMOND: a shape of their own: {"<suit>FootNeckOfHw": n} (the foot's top half width)
             from fb_engine.frame_shape_fit import provisional_card_suit_model
             return provisional_card_suit_model(prov.get("spadeFootNeckOfHw", prov.get("diamondFootNeckOfHw")))
+        if "cupRimWidthOfHw" in prov:
+            # T23 GOBLET: a shape of its own: the four handle fractions (fb_engine/goblet_geometry.py)
+            from fb_engine.frame_shape_fit import provisional_goblet_model
+            return provisional_goblet_model(prov["cupRimWidthOfHw"], prov["cupStemTopOfHh"], prov["cupStemWidthOfHw"],
+                                            prov["cupBowlBulgeOfHw"])
         if "neckWidthOfHw" in prov:
             # T7 DIAMOND-TOP HOURGLASS: also a shape of its own: {"neckWidthOfHw": w,
             # "neckHeightOfHh": h, "bodyFlareOfHh": f}.

@@ -23,6 +23,7 @@ import { controlledSegments } from './editor-shape-lattice-interaction.js';
 import { distToPrimitive, footOnPrimitive } from './editor-primitives.js';
 
 import { isSelectableInTab } from './editor-tab-selectable.js';
+import { UI_LABELS } from '../core/frame-labels.js';
 
 export const FRAME_PROFILE_GROUP_ID = 'frame-profile';
 /** The darkened "outside the frame" (board minus the cut profile): its own group, NOT inside the frame
@@ -137,8 +138,12 @@ const _param = (tpl, record, name) => {
  */
 export function declaredMiterJointIndices(tpl, n) {
   const primOf = (bareId) => tpl.seedMap?.find((e) => e.id === bareId)?.prim;
+  // T23 GOBLET: a corner between two CCW-swapped arcs (the rim corners) can only be named by one arc's own Fusion
+  // end, which runs AGAINST the loop -- `regions.swapped` lists those pieces, read the other way round here. Absent
+  // on every other template (each of their corners is named by a loop-order end), so nothing changes for them.
+  const swapped = new Set(tpl.regions.swapped || []);
   return new Set((tpl.regions.miters || []).map(([src]) => {
-    const isEnd = /:E$/.test(src);
+    const isEnd = /:E$/.test(src) !== swapped.has(src.replace(/:[SE]$/, ''));
     const p = primOf(src.replace(/^proj_/, '').replace(/:[SE]$/, ''));
     return p == null ? null : (isEnd ? p : p - 1 + n) % n;
   }).filter((i) => i != null));
@@ -258,6 +263,9 @@ export function frameSolidSpec(defs, record, board) {
     innerPrimitives: innerOk ? inner.primitives : null,
     panelPrimitives: panelTrimPrimitives(prof, record), // F22: null = trimmed on the outline
     insetWindow: insetWindowGeometry(record, ft, record.panelLip, board.widthIn, board.heightIn), // T82 item 2/5, null when off/invalid
+    // T23 (a split-rule template only -- every other spec is exactly what it was): the cut mitres, shown on the 3D bars
+    // as seams (frame-mesh.js miterSeamArrays), so the 3D shows the same pieces the 2D does
+    ...(innerOk && frameSplitRule(tpl) ? { miterSeams: frameVisibleMiters(tpl, record, prof.primitives, inner.primitives).map((m) => ({ outer: m.outer, inner: m.inner })) } : {}),
     frameBottomZ: record.frameBottomZ,
     // H8 (Fred: "make frame colour a bit different than board, tiny bit"):
     // the frame's own declared colour, not the board's raw wood colour —
@@ -338,12 +346,8 @@ export function frameJoinMarkers(tpl, outerPrims, innerPrims, joinedIds) {
   const joined = new Set(joinedIds || []);
   const out = [];
   for (const j of joinable) {
-    const idxs = (j.bars || []).map((name) => {
-      const curves = barCurves.get(name) || [];
-      return Math.max(-1, ...curves.map((c) => outline.indexOf(c)));
-    });
-    if (idxs.some((i) => i < 0)) continue; // a declared bar name this template no longer has
-    const bIdx = Math.max(...idxs);
+    const bIdx = _joinBIdx(j, outline, barCurves, outerPrims.length);
+    if (bIdx < 0) continue; // a declared bar name this template no longer has
     const m = miters.find((q) => q.bIdx === bIdx);
     if (!m) continue; // the corner isn't currently a real miter (e.g. a degenerate/collapsed corner
     // at an extreme handle value) -- no marker there
@@ -353,6 +357,179 @@ export function frameJoinMarkers(tpl, outerPrims, innerPrims, joinedIds) {
 }
 
 const _primEnd = (p) => (p.type === 'L' ? { ...p.p1 } : { x: p.cx + p.rx * Math.cos(p.theta1 + p.dTheta), y: p.cy + p.ry * Math.sin(p.theta1 + p.dTheta) });
+
+/** The travel-order index of the primitive that STARTS at joinable joint `j` (frameMiters' own `bIdx`), -1 when one
+ *  of its bars is gone. Its two bars are travel-adjacent: the later one's first curve. T23 GOBLET: a joint at the
+ *  loop's wrap (the last bar meeting the first) is the first bar's index 0 -- `Math.max` of the two (the rule before,
+ *  identical for every joint not at the wrap, i.e. every joint Templates 14-17 declare) would pick the last. */
+function _joinBIdx(j, outline, barCurves, n) {
+  const [a, b] = (j.bars || []).map((name) => (barCurves.get(name) || []).map((c) => outline.indexOf(c)));
+  if (!a || !b || !a.length || !b.length || [...a, ...b].some((i) => i < 0)) return -1;
+  const aEnd = Math.max(...a), bStart = Math.min(...b);
+  if (bStart === (aEnd + 1) % n) return bStart;
+  return Math.max(aEnd, ...b);
+}
+
+/**
+ * T23 GOBLET -- THE SPLIT RULE, declared once (template_data.py `regions.splitRule`, fb_engine/goblet_geometry.py
+ * SPLIT_TURN_DEG / STOCK_WIDTHS_IN) and carried ONLY by the templates that declare it (null for every other one, whose
+ * joints stay exactly as the record says): a bend is MITRED when its turn is over `turnDeg`, OR when the joined piece
+ * would not fit the widest stock board; otherwise its two bars are ONE piece.
+ */
+export const frameSplitRule = (tpl) => tpl?.regions?.splitRule || null;
+
+/** The stock board a piece `widthIn` wide is cut from: the narrowest declared board it fits, or null (none). */
+export function stockBoardFor(widthIn, stockWidthsIn) {
+  const fits = [...(stockWidthsIn || [])].sort((a, b) => a - b).find((w) => widthIn <= w + 1e-9);
+  return fits ?? null;
+}
+
+/** The width of the narrowest straight board a set of points fits on (the minimum-width bounding rectangle: the
+ *  smallest, over the convex hull's edges, of the hull's extent perpendicular to that edge). */
+export function minStockWidthIn(points) {
+  const pts = [...points].sort((p, q) => p.x - q.x || p.y - q.y);
+  if (pts.length < 3) return 0;
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [], upper = [];
+  for (const p of pts) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+  let best = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length], len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1e-12) continue;
+    let far = 0;
+    for (const p of hull) far = Math.max(far, Math.abs(cross(a, b, p)) / len);
+    best = Math.min(best, far);
+  }
+  return Number.isFinite(best) ? best : 0;
+}
+
+/** Every joinable joint of `tpl` on this outline: `{ id, mirror, bIdx, turnDeg, corner }` (`corner`: frameMiters finds
+ *  a real angle there; `turnDeg`: the unsigned turn between the two pieces' travel directions). */
+function _joinGeometry(tpl, outerPrims, innerPrims) {
+  const n = outerPrims.length, outline = tpl.regions.outline || [];
+  const barCurves = new Map((tpl.regions.bars || []).map((b) => [b.name, b.curves || []]));
+  const corners = new Set(frameMiters(outerPrims, innerPrims).map((m) => m.bIdx));
+  return (tpl.regions.joinable || []).map((j) => {
+    const bIdx = _joinBIdx(j, outline, barCurves, n);
+    if (bIdx < 0) return null;
+    const a = _travelDir(outerPrims[(bIdx - 1 + n) % n], true), b = _travelDir(outerPrims[bIdx], false);
+    const turnDeg = Math.abs((Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y) * 180) / Math.PI);
+    return { id: j.id, mirror: j.mirror, bIdx, turnDeg, corner: corners.has(bIdx) };
+  }).filter(Boolean);
+}
+
+/** The pieces the outline is cut into when the mitres at `cutIdx` (bIdx values) are cut: runs of primitive indices,
+ *  each starting at a cut, in travel order (one run of every primitive when nothing is cut: a closed ring). */
+function _pieceRuns(n, cutIdx) {
+  const cuts = [...new Set(cutIdx)].sort((a, b) => a - b);
+  if (!cuts.length) return [Array.from({ length: n }, (_, i) => i)];
+  return cuts.map((c, k) => {
+    const next = cuts[(k + 1) % cuts.length], run = [];
+    for (let i = c; run.length === 0 || i !== next; i = (i + 1) % n) run.push(i);
+    return run;
+  });
+}
+
+/** A run's outline (outer + inner edge, densely sampled, both ends included) and the board width it needs. */
+function _runWidth(run, outerPrims, innerPrims) {
+  const pts = [];
+  for (const i of run) {
+    for (const prims of [outerPrims, innerPrims]) {
+      const p = prims[i];
+      if (!p || p.collapsed) continue;
+      pts.push(...sampleOutline([p], 24), _primEnd(p));
+    }
+  }
+  return minStockWidthIn(pts);
+}
+
+/** The cut mitres (bIdx) for a joined-id set: every real corner except the joined joints. */
+function _cutIdx(tpl, outerPrims, innerPrims, joinedIds) {
+  const joined = new Set(joinedIds || []);
+  const joinedIdx = new Set(_joinGeometry(tpl, outerPrims, innerPrims).filter((g) => joined.has(g.id)).map((g) => g.bIdx));
+  return frameMiters(outerPrims, innerPrims).map((m) => m.bIdx).filter((i) => !joinedIdx.has(i));
+}
+
+/**
+ * THE SPLIT RULE's default joined set for this outline (joint ids, in declared order), or null when `tpl` declares no
+ * rule. Start: every joint whose turn is over `turnDeg` is cut; then, while a piece is wider than the widest stock
+ * board, cut its sharpest still-joined bend and that bend's mirror (the frame stays symmetric).
+ */
+export function ruleJoinedMiters(tpl, outerPrims, innerPrims) {
+  const rule = frameSplitRule(tpl);
+  if (!rule || !innerPrims || innerPrims.length !== outerPrims.length) return null;
+  const geo = _joinGeometry(tpl, outerPrims, innerPrims).filter((g) => g.corner);
+  const byId = new Map(geo.map((g) => [g.id, g]));
+  const widest = Math.max(...(rule.stockWidthsIn || [Infinity]));
+  const joined = new Set(geo.filter((g) => g.turnDeg <= rule.turnDeg).map((g) => g.id));
+  for (let guard = 0; guard <= geo.length; guard++) {
+    const runs = _pieceRuns(outerPrims.length, _cutIdx(tpl, outerPrims, innerPrims, [...joined]));
+    let changed = false;
+    for (const run of runs) {
+      if (_runWidth(run, outerPrims, innerPrims) <= widest + 1e-9) continue;
+      const inside = geo.filter((g) => joined.has(g.id) && run.indexOf(g.bIdx) > 0);
+      if (!inside.length) continue; // nothing left to cut in it: it stays too wide (the label says so)
+      const bend = inside.reduce((m, g) => (g.turnDeg > m.turnDeg ? g : m));
+      joined.delete(bend.id);
+      if (bend.mirror && byId.has(bend.mirror)) joined.delete(bend.mirror);
+      changed = true;
+      break;
+    }
+    if (!changed) break;
+  }
+  return (tpl.regions.joinable || []).map((j) => j.id).filter((id) => joined.has(id));
+}
+
+/** The joined joints a record builds with on this outline. A template WITHOUT a split rule: the record's own
+ *  `joinedMiters`, exactly as before. WITH one: the rule's default, each joint the user toggled by hand
+ *  (`record.joinOverrides[id]`: true joined / false cut) kept as they set it -- so moving a handle re-runs the rule
+ *  for every other joint, never for one they chose. */
+export function joinedMitersFor(tpl, record, outerPrims, innerPrims) {
+  if (!frameSplitRule(tpl)) return [...(record?.joinedMiters || [])];
+  const rule = new Set(ruleJoinedMiters(tpl, outerPrims, innerPrims) || []);
+  const hand = record?.joinOverrides || {};
+  return (tpl.regions.joinable || []).map((j) => j.id).filter((id) => (id in hand ? !!hand[id] : rule.has(id)));
+}
+
+/** joinedMitersFor on the record's own outline at `board` (the Send payload, the panel line, the joint markers). */
+export function effectiveJoinedMiters(defs, record, board) {
+  const tpl = (defs.templates || []).find((t) => t.id === record?.templateId);
+  if (!tpl || !frameSplitRule(tpl)) return [...(record?.joinedMiters || [])];
+  const prof = frameCutProfile(defs, record, board);
+  const inner = prof && !prof.defects.length ? frameInnerProfile(defs, record, board) : null;
+  if (!inner || inner.primitives.length !== prof.primitives.length) {
+    const hand = record?.joinOverrides || {};
+    return Object.keys(hand).filter((id) => hand[id]);
+  }
+  return joinedMitersFor(tpl, record, prof.primitives, inner.primitives);
+}
+
+/** The mitre lines DRAWN / BUILT for a record: every corner (frameMiters), minus the joined ones on a template that
+ *  carries the split rule. A template without the rule draws every corner exactly as before. */
+export function frameVisibleMiters(tpl, record, outerPrims, innerPrims) {
+  const miters = frameMiters(outerPrims, innerPrims);
+  if (!frameSplitRule(tpl)) return miters;
+  const cut = new Set(_cutIdx(tpl, outerPrims, innerPrims, joinedMitersFor(tpl, record, outerPrims, innerPrims)));
+  return miters.filter((m) => cut.has(m.bIdx));
+}
+
+/**
+ * The pieces of wood a split-rule template is cut into, in travel order: `{ prims, names, widthIn, stockIn }` --
+ * `names` its outline pieces (seedMap ids), `widthIn` the narrowest straight board it fits on (outer + inner edge),
+ * `stockIn` the narrowest declared stock board that holds it (null: wider than every board). [] without the rule.
+ */
+export function framePieces(tpl, record, outerPrims, innerPrims) {
+  const rule = frameSplitRule(tpl);
+  if (!rule || !innerPrims || innerPrims.length !== outerPrims.length) return [];
+  const runs = _pieceRuns(outerPrims.length, _cutIdx(tpl, outerPrims, innerPrims, joinedMitersFor(tpl, record, outerPrims, innerPrims)));
+  const nameOf = new Map((tpl.seedMap || []).map((e) => [e.prim, e.id]));
+  return runs.map((run) => {
+    const widthIn = _runWidth(run, outerPrims, innerPrims);
+    return { prims: run, names: run.map((i) => nameOf.get(i) ?? String(i)), widthIn, stockIn: stockBoardFor(widthIn, rule.stockWidthsIn) };
+  });
+}
 
 /**
  * F31 item 2c (the advisor's own ruling, 2026-10-03): the straight stock width a JOINED piece
@@ -548,10 +725,44 @@ export function frameVectorParts(editor) {
   const inner = prof.fit.ok ? frameBarsProfile(spec.defs, spec.record, board) : null; // Bars Off: the outline alone
   const ok = !!inner && !inner.defects.length && inner.primitives.length === prof.primitives.length;
   const wood = frameColorFor(spec.record.appearance, spec.defs.appearance?.previewColors?.[spec.record.appearance] || '#d9c9a3');
+  const tpl = (spec.defs.templates || []).find((t) => t.id === prof.templateId);
   return {
     outlineD: prof.pathD, innerD: ok ? primitivesToPathD(inner.primitives) : null, wood, stroke: FRAME_OUTLINE_COLOR,
-    miters: ok ? frameMiters(prof.primitives, inner.primitives).map((m) => `M${m.outer.x} ${m.outer.y} L${m.inner.x} ${m.inner.y}`) : [],
+    // T23: a split-rule template's joined joints have no cut, so no line (frameVisibleMiters = frameMiters for every other)
+    miters: ok ? frameVisibleMiters(tpl, spec.record, prof.primitives, inner.primitives).map((m) => `M${m.outer.x} ${m.outer.y} L${m.inner.x} ${m.inner.y}`) : [],
   };
+}
+
+/** T23: the Frame panel's piece line -- "6 pieces: rim 3 in board, 2 x bowl 3 in board, ..." (a mirrored pair once,
+ *  counted; a piece name is its outline pieces without their side, joined by '+'). */
+export function framePiecesText(pieces) {
+  const groups = new Map();
+  for (const pc of pieces) {
+    const parts = [...new Set(pc.names.map((n) => n.replace(/_[RL]$/, '')))];
+    // the left half runs the loop the other way: its mirror of "stem+flare" reads "flare+stem" -- the same piece
+    const back = [...parts].reverse().join('+');
+    const name = groups.has(`${back}|${pc.stockIn}`) ? back : parts.join('+');
+    const key = `${name}|${pc.stockIn}`;
+    groups.set(key, { name, stockIn: pc.stockIn, count: (groups.get(key)?.count || 0) + 1 });
+  }
+  const parts = [...groups.values()].map((g) => `${g.count > 1 ? `${g.count} x ` : ''}${g.name} `
+    + (g.stockIn == null ? UI_LABELS.stockTooWide : `${g.stockIn} ${UI_LABELS.framePiecesBoard}`));
+  return `${pieces.length} ${UI_LABELS.framePieces}: ${parts.join(', ')}.`;
+}
+
+/** T23: the piece labels' text height on the 2D board (inches). */
+export const FRAME_PIECE_LABEL_SIZE = 0.3;
+/** T23: a piece's label -- the stock board it is cut from (core/frame-labels.js words). */
+export function stockBoardLabel(stockIn) {
+  return stockIn == null ? UI_LABELS.stockTooWide : `${stockIn} ${UI_LABELS.stockBoardUnit}`;
+}
+/** Where a piece's label sits: halfway across the bar at the middle of its middle primitive (outer + inner / 2). */
+function _pieceLabelPoint(pc, outerPrims, innerPrims) {
+  const i = pc.prims[Math.floor((pc.prims.length - 1) / 2)];
+  const mid = (p) => (p.type === 'L' ? { x: (p.p0.x + p.p1.x) / 2, y: (p.p0.y + p.p1.y) / 2 }
+    : { x: p.cx + p.rx * Math.cos(p.theta1 + p.dTheta / 2), y: p.cy + p.ry * Math.sin(p.theta1 + p.dTheta / 2) });
+  const a = mid(outerPrims[i]), b = mid(innerPrims[i]);
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
 function _drawFrameProfile(editor) {
@@ -589,9 +800,17 @@ function _drawFrameProfile(editor) {
     g.path(`${prof.pathD} ${innerD}`).fill({ color: wood, opacity: 0.45 }).attr('fill-rule', 'evenodd').addClass('frame-band');
     g.path(innerD).fill('none').stroke({ color: FRAME_OUTLINE_COLOR, width: 0.025 }).addClass('frame-inner-edge');
     editor._frameOutlinePaths.push(innerD);
-    for (const m of frameMiters(prof.primitives, inner.primitives)) {
+    const tplM = (spec.defs.templates || []).find((t) => t.id === prof.templateId);
+    // T23: a split-rule template's joined joints are one piece -- no mitre line there (every other template: all)
+    for (const m of frameVisibleMiters(tplM, spec.record, prof.primitives, inner.primitives)) {
       g.path(`M${m.outer.x} ${m.outer.y} L${m.inner.x} ${m.inner.y}`).fill('none')
         .stroke({ color: FRAME_OUTLINE_COLOR, width: 0.025 }).addClass('frame-miter');
+    }
+    // T23: each piece labelled with the stock board it fits (framePieces; [] without a split rule)
+    for (const pc of framePieces(tplM, spec.record, prof.primitives, inner.primitives)) {
+      const at = _pieceLabelPoint(pc, prof.primitives, inner.primitives);
+      g.text(stockBoardLabel(pc.stockIn)).font({ size: FRAME_PIECE_LABEL_SIZE, family: 'sans-serif', anchor: 'middle', weight: 'bold' })
+        .fill(FRAME_OUTLINE_COLOR).center(at.x, at.y).addClass('frame-piece-label').attr('data-stock', String(pc.stockIn ?? 'none'));
     }
   }
   const lipPrims = panelTrimPrimitives(prof, spec.record); // F22: the panel lip, a subtle band outside the outline
@@ -667,7 +886,7 @@ function _drawFrameProfile(editor) {
     // handle), filled when JOINED, hollow (white fill, accent stroke) when SPLIT. Hit-tested by
     // main/frame-panel.js's own pointerdown wiring, same split frameHandles()/_hitFrameHandle uses.
     editor._frameJoinMarkers = inner && !inner.defects.length && inner.primitives.length === prof.primitives.length
-      ? frameJoinMarkers(tpl, prof.primitives, inner.primitives, spec.record.joinedMiters)
+      ? frameJoinMarkers(tpl, prof.primitives, inner.primitives, joinedMitersFor(tpl, spec.record, prof.primitives, inner.primitives))
       : [];
     for (const jm of editor._frameJoinMarkers) {
       const active = editor._frameJoinHover === jm.id;

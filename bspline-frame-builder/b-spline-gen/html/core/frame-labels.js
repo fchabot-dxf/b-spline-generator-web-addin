@@ -29,6 +29,8 @@ export const FRAME_LABELS = Object.freeze({
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
  *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
+ *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
+ *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -61,6 +63,10 @@ export const UI_LABELS = Object.freeze({
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',
+  stockBoardUnit: 'in',
+  stockTooWide: 'too wide',
+  framePieces: 'pieces',
+  framePiecesBoard: 'in board',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */
