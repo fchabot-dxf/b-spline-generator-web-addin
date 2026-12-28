@@ -1,0 +1,350 @@
+{
+ "mode": "3d",
+ "seed": 7,
+ "spacing": 0.011,
+ "wears": [
+  0,
+  0.015
+ ],
+ "candidates": [
+  "Today: both crown 0.1 over the plain edge distance (a low pyramid), shoulder 0.05",
+  "A (table values only): rocks a tall pyramid crown 0.3, soft shoulder 0.08; stone a near-flat crown 0.03, crisp shoulder 0.02",
+  "B: rocks round river stones (crown 0.35, a round dome, no ridges); stone a level slab (crown 0.15 risen in a 0.04 in rim)",
+  "C: rocks as B; stone a split slab: level (0.04 in rim) and leaning its own seeded way (tilt 0.05 in)"
+ ],
+ "shots": {
+  "3d-820_white-rocks_today_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.05,
+    "crown": 0.1,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": 245568672
+  },
+  "3d-820_white-rocks_today_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.05,
+    "crown": 0.1,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": -1204618062
+  },
+  "3d-820_white-rocks_A_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.3,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": -2064387927
+  },
+  "3d-820_white-rocks_A_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.3,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": -616213939
+  },
+  "3d-820_white-rocks_B_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.35,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownRound": true
+   },
+   "nx": 639,
+   "heightsHash": 1085290343
+  },
+  "3d-820_white-rocks_B_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.35,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownRound": true
+   },
+   "nx": 639,
+   "heightsHash": -90097451
+  },
+  "3d-820_white-rocks_C_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.35,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownRound": true
+   },
+   "nx": 639,
+   "heightsHash": 1085290343
+  },
+  "3d-820_white-rocks_C_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "fieldstone",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 294
+   },
+   "hp": {
+    "edgeRadiusIn": 0.08,
+    "crown": 0.35,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownRound": true
+   },
+   "nx": 639,
+   "heightsHash": -90097451
+  },
+  "3d-820_grey-stone_today_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.05,
+    "crown": 0.1,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": -712416631
+  },
+  "3d-820_grey-stone_today_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.05,
+    "crown": 0.1,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": -357202265
+  },
+  "3d-820_grey-stone_A_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.03,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": 1793681973
+  },
+  "3d-820_grey-stone_A_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.03,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true
+   },
+   "nx": 639,
+   "heightsHash": 986188557
+  },
+  "3d-820_grey-stone_B_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.15,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownReachIn": 0.04
+   },
+   "nx": 639,
+   "heightsHash": 1837028202
+  },
+  "3d-820_grey-stone_B_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.15,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownReachIn": 0.04
+   },
+   "nx": 639,
+   "heightsHash": -1651660079
+  },
+  "3d-820_grey-stone_C_wear0.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.08,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownReachIn": 0.04,
+    "tiltIn": 0.05
+   },
+   "nx": 639,
+   "heightsHash": -1647472781
+  },
+  "3d-820_grey-stone_C_wear0.015.png": {
+   "lay": {
+    "set": 1,
+    "seed": 7,
+    "pattern": "coursed_rubble",
+    "model": "stand",
+    "reliefIn": 0.125,
+    "bricks": 92
+   },
+   "hp": {
+    "edgeRadiusIn": 0.02,
+    "crown": 0.08,
+    "chipRate": 0.1,
+    "chipSizeIn": 0.07,
+    "surfaceShare": 0.35,
+    "wearWholeFace": true,
+    "crownReachIn": 0.04,
+    "tiltIn": 0.05
+   },
+   "nx": 639,
+   "heightsHash": -1488669319
+  }
+ },
+ "bootBoard": "{\"heightModel\":\"stand\",\"wearIn\":0,\"topRoundIn\":0.01,\"top\":\"smooth\",\"uniform\":true}",
+ "addedBoard": "{\"heightModel\":\"stand\",\"wearIn\":0,\"topRoundIn\":0.01,\"top\":\"smooth\",\"uniform\":true}",
+ "errors": []
+}

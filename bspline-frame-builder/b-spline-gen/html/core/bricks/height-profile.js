@@ -77,6 +77,44 @@ function hashId(id) {
 
 const sineEase = (t) => Math.sin(Math.max(0, Math.min(1, t)) * Math.PI / 2);
 
+/** A ROUND dome (heightProfile.crownRound): the stone's own ellipse (its vertices' centroid + spread) as a smooth cap,
+ *  sqrt(1 - q / 2) for q the point's squared ellipse distance (q = 2 at the vertices), brought to 0 at the edge over the
+ *  inner third -- no ridges (a dome over the plain nearest-edge distance shows the polygon's straight skeleton as a
+ *  pyramid's ridges). [0, 1]; cached per polygon. */
+const _ellipseByPolygon = new WeakMap();
+function ellipseOf(polygon) {
+  let e = _ellipseByPolygon.get(polygon);
+  if (e) return e;
+  const n = polygon.length, cx = polygon.reduce((s, q) => s + q.x, 0) / n, cy = polygon.reduce((s, q) => s + q.y, 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const q of polygon) { const dx = q.x - cx, dy = q.y - cy; sxx += dx * dx / n; syy += dy * dy / n; sxy += dx * dy / n; }
+  const det = sxx * syy - sxy * sxy || 1e-12;
+  e = { cx, cy, ixx: syy / det, iyy: sxx / det, ixy: -sxy / det };
+  _ellipseByPolygon.set(polygon, e);
+  return e;
+}
+function roundDome(x, y, polygon, dist, maxDist) {
+  const e = ellipseOf(polygon), dx = x - e.cx, dy = y - e.cy;
+  const q = e.ixx * dx * dx + 2 * e.ixy * dx * dy + e.iyy * dy * dy;
+  return Math.sqrt(Math.max(0, 1 - q / 2)) * sineEase(dist / (maxDist / 3));
+}
+
+/** A brick's own TILT (heightProfile.tiltIn, a split stone's face): a seeded direction and amount (0.5-1 x tiltIn), as
+ *  { cx, cy, ux, uy, k } -- the height rises k inches per inch along (ux, uy) from the polygon's centroid, so the face
+ *  drops / rises up to tiltIn / 2 at its farthest vertex. Per brick + seed (cached like the chip draw). */
+const _tiltByBrick = new WeakMap();
+function tiltOf(brick, seed, tiltIn) {
+  const c = _tiltByBrick.get(brick);
+  if (c && c.seed === seed && c.tiltIn === tiltIn && c.polygon === brick.polygon && c.id === brick.id) return c.t;
+  const P = brick.polygon, cx = P.reduce((a, p) => a + p.x, 0) / P.length, cy = P.reduce((a, p) => a + p.y, 0) / P.length;
+  const r = Math.max(...P.map((p) => Math.hypot(p.x - cx, p.y - cy))) || 1e-6;
+  const rng = mulberry32(seedFor(seed, 'tilt', hashId(brick.id)));
+  const a = rng() * 2 * Math.PI, amt = 0.5 + 0.5 * rng();
+  const t = { cx, cy, ux: Math.cos(a), uy: Math.sin(a), k: (tiltIn * amt) / (2 * r) };
+  _tiltByBrick.set(brick, { seed, tiltIn, polygon: brick.polygon, id: brick.id, t });
+  return t;
+}
+
 /**
  * The height (inches) of a brick's own top face at board-inch point (x,y), shape-only plus an
  * optional surface-detail contribution. Does NOT clamp to reliefMaxIn (engine.js's sampleHeight
@@ -122,7 +160,11 @@ export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   // edgeRadiusIn, defeating "a slight dome" entirely). 0 at the edge, `crown` (a small fraction,
   // the advisor's own declared 0-0.2 range) extra at the brick's own centre.
   const maxDist = maxInteriorDistanceOf(brick.polygon);
-  const dome = crown * sineEase(dist / maxDist);
+  // heightProfile.crownReachIn (optional): the dome rises over this far in from the edge, then stays level (a slab's crisp
+  // rim); absent = over the whole stone (the round dome every set had)
+  // heightProfile.crownRound (optional): a ROUND dome -- the stone's own ellipse as a cap, no ridges (roundDome)
+  const reach = hp.crownReachIn > 0 ? Math.min(maxDist, hp.crownReachIn) : maxDist;
+  const dome = crown * (hp.crownRound ? roundDome(x, y, brick.polygon, dist, maxDist) : sineEase(dist / reach));
 
   let height = reliefIn * (1 - surfaceShare) * shoulder + reliefIn * dome;
 
@@ -155,6 +197,9 @@ export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
       }
     }
   }
+
+  // TILT (optional heightProfile.tiltIn, inches): a split stone's face leans its own seeded way
+  if (hp.tiltIn > 0) { const t = tiltOf(brick, seed, hp.tiltIn); height += t.k * ((x - t.cx) * t.ux + (y - t.cy) * t.uy); }
 
   return height + (brick.heightOffset || 0);
 }
