@@ -69,6 +69,9 @@ let _panelEl       = null;
 let _bodyEl        = null;
 let _resetBtnEl    = null;
 let _terrainEl     = null; // the Filter Terrain row's slot (TERRAIN TEXTURE, under Texture Strength)
+// The app's ONE number stepper (main/stepper-steps.js attachNumberSteppers, handed in by the host): run on the rows after
+// every render, so a row drawn on a filter pick has the same [-] [+] as the rows drawn at start-up and as its static siblings.
+let _attachSteppers = null;
 let _getFilterId   = null;
 let _onChange      = null;
 // How a reset writes an outer-panel key: the host's applyParam (main.js: the value, its fields AND its panel's own sync --
@@ -339,6 +342,7 @@ export function renderTweaksPanel(filterId) {
   if (_terrainEl) { // the filter's Filter Terrain row: the same row builder, from the filter's terrain declaration
     _terrainEl.innerHTML = '';
     _terrainEl.appendChild(buildRow(filterId, filterTerrainRow(filterId)));
+    if (_attachSteppers) _attachSteppers(_terrainEl);
   }
   for (const { panelEl, bodyEl } of _allTargets()) {
     bodyEl.innerHTML = '';
@@ -349,6 +353,7 @@ export function renderTweaksPanel(filterId) {
     }
     if (panelEl) panelEl.style.display = '';
     for (const t of schema) bodyEl.appendChild(buildRow(filterId, t));
+    if (_attachSteppers) _attachSteppers(bodyEl);
   }
 }
 
@@ -362,14 +367,16 @@ export function renderTweaksPanel(filterId) {
  * @param {() => string} cfg.getActiveFilterId   — returns the current noiseType
  * @param {() => void}   cfg.onChange            — called on any value change
  * @param {HTMLElement} [cfg.terrainEl]          — the Filter Terrain row's slot (core/noise/filter-terrain.js)
+ * @param {(root: HTMLElement) => void} [cfg.attachSteppers] — adds the app's - / + to the number boxes under `root`
  * @param {(key, value) => void} [cfg.applyParam] — how Reset all writes an outer-panel key (main.js: applyParam, no rebuild)
  */
-export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange, applyParam, terrainEl }) {
+export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange, applyParam, terrainEl, attachSteppers }) {
   if (applyParam) _applyParam = applyParam;
   _panelEl     = panelEl;
   _bodyEl      = bodyEl;
   _resetBtnEl  = resetBtnEl;
   _terrainEl   = terrainEl || null;
+  _attachSteppers = attachSteppers || null;
   _getFilterId = getActiveFilterId;
   _onChange    = onChange;
 

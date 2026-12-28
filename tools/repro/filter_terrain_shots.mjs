@@ -25,7 +25,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let wsUrl; for (let i = 0; i < 60 && !wsUrl; i++) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch {} if (!wsUrl) await sleep(250); }
 const ws = new WebSocket(wsUrl); await new Promise(r => ws.addEventListener('open', r));
 let id = 0; const pend = new Map(); const errors = [];
-ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') errors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split('\n')[0]); });
+ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Page.javascriptDialogOpening') ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } })); // the leave-page prompt a real tap arms
+  else if (m.method === 'Runtime.exceptionThrown') errors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split('\n')[0]); });
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) { errors.push('eval: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text).split('\n')[0]); return undefined; } return r.result?.result?.value; };
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', n); };
@@ -83,6 +84,16 @@ for (const [tag, w, h, mobile] of [['phone', 390, 844, true], ['desktop', 1280, 
     await shot(`${tag}_${t}_texture-moon-0.4`);
     await pickFilter('stone'); await settle();
     R[`${t}_stone_row`] = JSON.parse(await ev(ROW(FT)) || 'null');
+    // a real tap on the row's + (CDP mouse input at the button's centre): the amount steps by 0.05 and stays the filter's own
+    R[`${t}_stone_plus`] = await (async () => {
+      await ev(`(()=>{ document.querySelector(${JSON.stringify(FT)})?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(300);
+      const b = JSON.parse(await ev(`JSON.stringify((()=>{ const bs=[...document.querySelectorAll(${JSON.stringify(FT + ' .cad-stepper button')})]; const e=bs[bs.length-1]; if(!e) return null; const r=e.getBoundingClientRect(); return { x:r.left+r.width/2, y:r.top+r.height/2, n:bs.length }; })())`) || 'null');
+      if (!b) return { buttons: 0 };
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: b.x, y: b.y, button: 'left', clickCount: 1 });
+      await sleep(500);
+      return { buttons: b.n, after: JSON.parse(await ev(`(async()=>JSON.stringify((${ST}).P.filterTweaks.stone || null))()`)), box: await ev(`document.querySelector(${JSON.stringify(FT + ' input[type=number]')}).value`) };
+    })();
+    await settle();
     R[`${t}_stone_drag_1`] = JSON.parse(await drag(FT, 1) || 'null'); await settle();
     await ev(`(()=>{ document.querySelector(${JSON.stringify(FT)})?.scrollIntoView({ block: 'center' }); return 1; })()`); await sleep(300);
     await shot(`${tag}_${t}_texture-stone-1`);

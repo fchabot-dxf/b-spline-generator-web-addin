@@ -29,6 +29,7 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/core/noise/filter-terrain.js';
 import { bindTweaksUI, renderTweaksPanel, resetAllTweaks } from '../bspline-frame-builder/b-spline-gen/html/core/noise/tweaks-ui.js';
 import { SHAPE_FLAT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/terrain-shape-flat.js';
+import { attachNumberSteppers } from '../bspline-frame-builder/b-spline-gen/html/main/stepper-steps.js';
 import { EASY_TIER } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
 
@@ -230,7 +231,7 @@ describe('the sidebar rows', () => {
     document.body.innerHTML = BODY;
     P.filterTweaks = {};
     changes = 0;
-    bindTweaksUI({ panelEl: $('filterTweaksPanel'), bodyEl: $('filterTweaksBody'), resetBtnEl: $('filterTweaksReset'), terrainEl: $('filterTerrainBody'),
+    bindTweaksUI({ panelEl: $('filterTweaksPanel'), bodyEl: $('filterTweaksBody'), resetBtnEl: $('filterTweaksReset'), terrainEl: $('filterTerrainBody'), attachSteppers: (root) => attachNumberSteppers(document, root),
       getActiveFilterId: () => P.noiseType, onChange: () => { changes++; } });
   });
   const follows = (a, b) => !!(a.compareDocumentPosition(b) & 4); // b comes after a in the document
@@ -274,6 +275,24 @@ describe('the sidebar rows', () => {
     expect($('filterTerrainBody').querySelector('input[type="number"]').value).toBe('0.6');
     expect($('filterTerrainBody').querySelector('.tweak-row').classList.contains('tweak-modified')).toBe(true);
     expect(P.filterTweaks.moon).toBeUndefined(); // the amount is the filter's own
+    // the app's own - / + around the number box, as on Texture Strength beside it -- also after a filter pick redraws the row
+    const stepper = () => $('filterTerrainBody').querySelector('.cad-stepper');
+    expect([...stepper().children].map((e) => e.tagName + (e.textContent || ''))).toEqual(['BUTTON\u2212', 'INPUT', 'BUTTON+']);
+    // (not bubbling: happy-dom activates the row's <label> for a click on a button inside it, a browser does not --
+    // the real tap is checked in Chrome by tools/repro/filter_terrain_shots.mjs)
+    stepper().querySelector('button:last-child').dispatchEvent(new MouseEvent('click'));
+    expect(P.filterTweaks.stone.filterTerrain).toBeCloseTo(0.65, 9);
+    renderTweaksPanel('moon');
+    expect(stepper().querySelectorAll('button').length).toBe(2);
+    expect($('filterTweaksBody').querySelectorAll('.cad-stepper').length).toBeGreaterThan(0);
+    for (const s of $('filterTweaksBody').querySelectorAll('.cad-stepper')) expect(s.querySelectorAll('button').length).toBe(2);
+    // the row's own reset: back to the declared default, the override gone
+    renderTweaksPanel('stone');
+    $('filterTerrainBody').querySelector('.tweak-reset').click();
+    expect(P.filterTweaks.stone).toBeUndefined();
+    expect($('filterTerrainBody').querySelector('input[type="number"]').value).toBe('0');
+    $('filterTerrainBody').querySelector('input[type="range"]').value = '0.6';
+    $('filterTerrainBody').querySelector('input[type="range"]').dispatchEvent(new Event('input', { bubbles: true }));
     resetAllTweaks('stone');
     renderTweaksPanel('stone');
     expect(P.filterTweaks.stone).toBeUndefined();
