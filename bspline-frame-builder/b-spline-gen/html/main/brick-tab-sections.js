@@ -13,7 +13,7 @@
 import { themeBrickSection, themeColorEl } from './section-themes.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { BRICK_KIND_LAYERS } from '../editor/layers.js';
-import { scrollUnderPinned, headIsPinned, scrollAreaOf } from './sticky-heads.js';
+import { scrollUnderPinned, headIsPinned } from './sticky-heads.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { TIER_ATTR } from './easy-mode.js';
 import { uiIconEl } from '../core/icons.js';
@@ -296,15 +296,13 @@ function measureBrickHeads() {
   const fhPx = Math.round(fh ? fh.getBoundingClientRect().height : 0), lhPx = Math.round(lh ? lh.getBoundingClientRect().height : 0);
   tree.style.setProperty('--brick-feature-head-h', `${fhPx}px`);
   tree.style.setProperty('--brick-layer-head-h', `${lhPx}px`);
-  // whatever is brought into view (a tap's target, a focused field, scrollIntoView) parks BELOW the pinned stack -- the
-  // area's bar, the feature head, the layer head and a section's head -- not behind it (measured 2026-12-28, iPad landscape
-  // 1180x682: the editor's brick panel is 221 px tall, 152 px of it pinned; a picker chip centred in it sat under the Wall
-  // head, so its tap folded the Wall instead of opening the picker). The bar's part stays the area's own --sticky-head-top.
-  const sc = scrollAreaOf(tree);
-  if (sc) {
-    const sec = [...tree.querySelectorAll('.brick-sec > .panel-header')].find((h) => h.getClientRects().length);
-    sc.style.scrollPaddingTop = `calc(var(--sticky-head-top, 0px) + ${fhPx + lhPx + Math.round(sec ? sec.getBoundingClientRect().height : 0)}px)`;
-  }
+  // whatever in the tree is brought into view (a tap's target, a focused field, scrollIntoView) parks BELOW the pinned
+  // stack, not behind it: styles/editor.css gives the tree's content a scroll-margin-top of the bar + these heads + a
+  // section's head (measured 2026-12-28, iPad landscape 1180x682: the editor's brick panel 221 px tall, 152 px of it
+  // pinned; a picker chip centred in it sat under the Wall head, so its tap folded the Wall instead of opening the
+  // picker). On the tree's own content only: the phone's drawer scroller is shared with the other panels
+  const sec = [...tree.querySelectorAll('.brick-sec > .panel-header')].find((h) => h.getClientRects().length);
+  tree.style.setProperty('--brick-sec-head-h', `${Math.round(sec ? sec.getBoundingClientRect().height : 0)}px`);
 }
 /** A region picked: its LAYER block scrolls up under the pinned feature head (its own settings at once); the Bricks row (no
  *  region): the tree back to its top. UI only (main/sticky-heads.js). */

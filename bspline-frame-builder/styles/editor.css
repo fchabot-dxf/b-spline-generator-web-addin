@@ -2335,6 +2335,12 @@
     border-left-color: var(--section-stripe); padding-left: 22px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
 #brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); }
 #brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px)); }
+/* what is brought into view inside a section (a tap's target, a focused field) parks below the pinned stack above it -- the
+   bar, the Feature head, a layer's head, the section's head -- not behind it (2026-12-28, iPad landscape: a picker chip
+   centred in the short panel sat under the Wall head and its tap folded the Wall); the tree's content only, so the phone
+   drawer's other panels keep theirs (main/brick-tab-sections.js measureBrickHeads: --brick-sec-head-h) */
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-body * { scroll-margin-top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-sec-head-h, 0px)); }
+#brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-body * { scroll-margin-top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px) + var(--brick-sec-head-h, 0px)); }
 /* a one-section branch's own bold title: the branch header says it (editor/lattice-side-column.js) */
 .drawer-host-title { display: none !important; }
 /* the Layers block inside a tree: its branch folds it -- the label's own fold (UI3) would be a second control */
