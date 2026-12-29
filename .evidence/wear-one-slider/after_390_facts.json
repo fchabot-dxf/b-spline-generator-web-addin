@@ -1,0 +1,215 @@
+{
+  "tag": "after",
+  "width": 390,
+  "mode": "main",
+  "errors": [],
+  "weathered_full": {
+    "surfaceWear": 0.5,
+    "wearIn": 0.02,
+    "wearRow": true,
+    "wearDepthRow": false,
+    "wearLabel": "Wear (0 = crisp, 1 = worn)",
+    "sliderBox": {
+      "w": 206,
+      "h": 28
+    },
+    "card": {
+      "height": 778,
+      "heads": [
+        "Feature Bricks applies to all brick layers"
+      ],
+      "groups": [
+        {
+          "id": "general_top",
+          "title": "Brick top",
+          "folded": false,
+          "rows": [
+            "brickFinishRow",
+            "brickSurfaceStyleRow",
+            "brickSurfaceWearRow"
+          ]
+        },
+        {
+          "id": "general_bricks",
+          "title": "Bricks",
+          "folded": false,
+          "rows": [
+            "brickReliefHeightRow",
+            "brickSuppressionRow"
+          ]
+        },
+        {
+          "id": "general_surface",
+          "title": "On the surface",
+          "folded": false,
+          "rows": [
+            "brickReliefRow",
+            "brickTopModeRow",
+            "brickCoverRow"
+          ]
+        },
+        {
+          "id": "general_more",
+          "title": "More",
+          "folded": true,
+          "rows": []
+        }
+      ],
+      "loose": [],
+      "more": "1 more settingShow ▸"
+    },
+    "shotHeight": 778
+  },
+  "weathered_easy": {
+    "surfaceWear": 0.5,
+    "wearIn": 0.02,
+    "wearRow": true,
+    "wearDepthRow": false,
+    "wearLabel": "Wear (0 = crisp, 1 = worn)",
+    "sliderBox": {
+      "w": 218,
+      "h": 28
+    },
+    "card": {
+      "height": 544,
+      "heads": [
+        "Feature Bricks applies to all brick layers"
+      ],
+      "groups": [
+        {
+          "id": "general_top",
+          "title": "Brick top",
+          "folded": false,
+          "rows": [
+            "brickFinishRow",
+            "brickSurfaceWearRow"
+          ]
+        },
+        {
+          "id": "general_bricks",
+          "title": "Bricks",
+          "folded": false,
+          "rows": [
+            "brickReliefHeightRow"
+          ]
+        },
+        {
+          "id": "general_surface",
+          "title": "On the surface",
+          "folded": false,
+          "rows": [
+            "brickReliefRow"
+          ]
+        }
+      ],
+      "loose": [],
+      "more": "1 more settingShow ▸"
+    },
+    "shotHeight": 544
+  },
+  "offline_full": {
+    "surfaceWear": 0.5,
+    "wearIn": 0.03,
+    "wearRow": true,
+    "wearDepthRow": true,
+    "wearLabel": "Wear (0 = crisp, 1 = worn)",
+    "sliderBox": {
+      "w": 206,
+      "h": 28
+    },
+    "card": {
+      "height": 850,
+      "heads": [
+        "Feature Bricks applies to all brick layers"
+      ],
+      "groups": [
+        {
+          "id": "general_top",
+          "title": "Brick top",
+          "folded": false,
+          "rows": [
+            "brickFinishRow",
+            "brickSurfaceStyleRow",
+            "brickSurfaceWearRow",
+            "brickWearInRow"
+          ]
+        },
+        {
+          "id": "general_bricks",
+          "title": "Bricks",
+          "folded": false,
+          "rows": [
+            "brickReliefHeightRow",
+            "brickSuppressionRow"
+          ]
+        },
+        {
+          "id": "general_surface",
+          "title": "On the surface",
+          "folded": false,
+          "rows": [
+            "brickReliefRow",
+            "brickTopModeRow",
+            "brickCoverRow"
+          ]
+        },
+        {
+          "id": "general_more",
+          "title": "More",
+          "folded": true,
+          "rows": []
+        }
+      ],
+      "loose": [],
+      "more": "1 more settingShow ▸"
+    },
+    "shotHeight": 850
+  },
+  "offline_easy": {
+    "surfaceWear": 0.5,
+    "wearIn": 0.03,
+    "wearRow": true,
+    "wearDepthRow": false,
+    "wearLabel": "Wear (0 = crisp, 1 = worn)",
+    "sliderBox": {
+      "w": 218,
+      "h": 28
+    },
+    "card": {
+      "height": 544,
+      "heads": [
+        "Feature Bricks applies to all brick layers"
+      ],
+      "groups": [
+        {
+          "id": "general_top",
+          "title": "Brick top",
+          "folded": false,
+          "rows": [
+            "brickFinishRow",
+            "brickSurfaceWearRow"
+          ]
+        },
+        {
+          "id": "general_bricks",
+          "title": "Bricks",
+          "folded": false,
+          "rows": [
+            "brickReliefHeightRow"
+          ]
+        },
+        {
+          "id": "general_surface",
+          "title": "On the surface",
+          "folded": false,
+          "rows": [
+            "brickReliefRow"
+          ]
+        }
+      ],
+      "loose": [],
+      "more": "1 more settingShow ▸"
+    },
+    "shotHeight": 544
+  }
+}

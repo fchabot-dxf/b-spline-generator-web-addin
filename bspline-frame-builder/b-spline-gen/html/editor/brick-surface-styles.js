@@ -89,6 +89,24 @@ export function surfaceStyleById(id) {
   return BRICK_SURFACE_STYLES[id] || BRICK_SURFACE_STYLES[DEFAULT_SURFACE_STYLE];
 }
 
+/** WEAR, ONE SLIDER (Fred 2026-12-28, "merge wear into one slider"): the Wear (surfaceWear 0..1, the edges and the shape) also
+ *  carves each brick's photo texture into its face, WEAR_DEPTH_PER_WEAR inches per unit of Wear (wearIn, a 'stand' board's
+ *  Wear depth): the line the Finish looks sit on (BRICK_FINISHES above: Weathered 0.5 -> 0.02 in, 1 -> 0.04 in). Moving the
+ *  Wear writes both (main/brick-panel.js bindSlider `also`); nothing else does -- a loaded board keeps its own pair. */
+export const WEAR_DEPTH_PER_WEAR = 0.04;
+/** The Wear depth (inches) the Wear `w` carves: on the line (rounded to 1e-6 in, float noise off the slider's steps). */
+export const wearInAtWear = (w) => Math.round(WEAR_DEPTH_PER_WEAR * Math.max(0, Math.min(1, Number(w) || 0)) * 1e6) / 1e6;
+/** True when the board's (surfaceWear, wearIn) pair sits on the line, so the Wear alone stands for both; false on a saved board
+ *  that set its own Wear depth -- there (a 'stand' board) the retired Wear depth row still shows (the Overall % precedent).
+ *  A style without a Wear (Clean) has no Wear slider: on the line only with no depth. Absent fields read their defaults. */
+export function wearPairOnLine(settings) {
+  const s = settings || {};
+  const num = (v, d) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+  const style = surfaceStyleById(s.surfaceStyle), wearIn = num(s.wearIn, 0);
+  if (!style.wear) return Math.abs(wearIn) <= 1e-6;
+  return Math.abs(wearIn - WEAR_DEPTH_PER_WEAR * Math.max(0, Math.min(1, num(s.surfaceWear, style.wear.default)))) <= 1e-6;
+}
+
 // fractions of the relief budget, never above 1 (height-profile.js clamps surfaceShare too)
 const UNIT_FIELDS = ['chipRate', 'surfaceShare'];
 

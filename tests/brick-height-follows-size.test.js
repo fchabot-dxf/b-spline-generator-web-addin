@@ -202,8 +202,9 @@ describe('Wall sits and a stand board\'s top rounding + wear', () => {
       expect(btns.filter((b) => b.classList.contains('active')).map((b) => b.id)).toEqual([id]);
     }
   });
-  it('a stand board shows Top rounding + Wear depth, each writing its inches; a saved (legacy) board hides them', () => {
-    P.brickSettings = { ...P.brickSettings, heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 };
+  // (Wear, one slider, Fred 2026-12-28: the Wear depth row shows only on a board off the Wear's line -- here Clean with a depth)
+  it('a stand board shows Top rounding + (off the Wear\'s line) Wear depth, each writing its inches; a saved (legacy) board hides them', () => {
+    P.brickSettings = { ...P.brickSettings, heightModel: 'stand', topRoundIn: 0.01, surfaceStyle: 'clean', wearIn: 0.01 };
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
     expect([$('brickTopRoundRow').style.display, $('brickWearInRow').style.display]).toEqual(['', '']);
     expect($('brickTopRound').value).toBe('0.01');
