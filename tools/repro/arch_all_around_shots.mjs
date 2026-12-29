@@ -94,6 +94,13 @@ for (const base of PAIRS) {
         o._targetOrb.q.setFromEuler(new T.Euler(0.85, 0, 0.35, 'ZXY')); o._targetOrb.r = 3.2; o._targetOrb.target.set(${-BW / 2 + 0.9}, ${-BH / 2 + 1.1}, 0);
         p._needsRender = true; await new Promise(r=>setTimeout(r,2500)); const c=[...document.querySelectorAll('canvas')].map((c)=>c.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0]; return JSON.stringify({x:Math.max(0,c.x),y:Math.max(0,c.y),width:Math.min(c.width,${VW}),height:Math.min(c.height,${VH})}); })()`));
       await shot(`${tag}_3d_corner`, cc);
+      // the top half (TOP3D=1): the head, its corner stones and the springers at both ends of each curve, tilted
+      if (process.env.TOP3D) {
+        const ct = JSON.parse(await ev(`(async()=>{ const { AppState } = await import('/b-spline-gen/html/main/app-state.js'); const p = AppState.preview, o = p._orbit, T = p._THREE;
+          o._targetOrb.q.setFromEuler(new T.Euler(0.7, 0, 0, 'ZXY')); o._targetOrb.r = ${BW} * 0.95; o._targetOrb.target.set(0, ${BH / 2 - 2.3}, 0);
+          p._needsRender = true; await new Promise(r=>setTimeout(r,2500)); const c=[...document.querySelectorAll('canvas')].map((c)=>c.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0]; return JSON.stringify({x:Math.max(0,c.x),y:Math.max(0,c.y),width:Math.min(c.width,${VW}),height:Math.min(c.height,${VH})}); })()`));
+        await shot(`${tag}_3d_top`, ct);
+      }
       await enter2d(); await frameRegion();
     }
   }
