@@ -47,8 +47,10 @@ const NEW_ACCENTS = ['dogtoothPanel'];
  *  (tests/wall-presets.test.js), diamond-band's Diamond band accent (tests/diamond-band-pins.test.js), arch-types-2's Arch head + its four variants (tests/frame-arch-head-saved-pin.test.js,
  *  tests/frame-arch-types-2-saved-pin.test.js), ornament-tiles' Ornamental band family (tests/ornament-frame-band.test.js,
  *  tests/ornament-fit.test.js) */
-const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped',
-  'ornamental_band', 'ornamental_band_bold', 'ornamental_band_beveled'];
+const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', ...LATER_ARCH_PRESETS,
+  'ornamental_band', 'ornamental_band_bold', 'ornamental_band_beveled',
+  // arch-frame-rule's all-around frames (Fred 2026-12-29; pinned by tests/frame-arch-all-around-pins.test.js)
+  'arch_keystone_all', 'arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all'];
 const OTHER_BRANCH_ACCENTS = ['zigzagBand', 'diamondBand'];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });

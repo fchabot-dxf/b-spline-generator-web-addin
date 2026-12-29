@@ -548,6 +548,15 @@ const withQuoinVariants = (presets) => Object.fromEntries(Object.entries(presets
   [[id, bands], ...(QUOIN_VARIANT_OF.includes(id)
     ? [[`${id}_quoin`, cornered(bands, 'block', SIZED_QUOINS.includes(id) ? FRAME_CORNER_SIZE.defaultScale : null)]] : [])]));
 
+/** The round-2 arch types' picker tiles: [entry id, label, FRAME_PRESETS id]. */
+const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
+  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped'], ['arch_bead', 'Bead arch', 'arch_bead']]);
+/** Fred 2026-12-29 (all-around frames, "Keep arches, add new" -- all seven): the arches that get an ALL-AROUND version, declared
+ *  once -- [picker entry id, label, FRAME_PRESETS id, ARCH_SPECS id]. Each lays the preset `<preset>_all` (its own picker tile
+ *  `<entry>_all`, "<label> all around") with the arch `<spec>_all`: the same ARCH_SPECS entry plus surround 'all_around'
+ *  (arch-surround.js SURROUND_MODES, which builds those specs from this list). The arches themselves stay as they were. */
+export const ALL_AROUND_ARCHES = Object.freeze([['arch', 'Arch', 'arch_keystone', 'rowlock_keystone'], ['arch_head', 'Arch head', 'arch_head', 'arch_head'],
+  ...ARCH_TYPE_TILES.map(([id, label, preset]) => [id, label, preset, preset])].map((r) => Object.freeze(r)));
 export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // F35 item 12 follow-up (Fred): the Frame band preset's own OFF switch -- an EMPTY band list,
   // not a special case anywhere downstream: zero bands means `bricksContourBands` has nothing to
@@ -649,6 +658,9 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   arch_banded: withBestSize(1, withArch('arch_banded', [])),
   arch_stepped: withBestSize(1, withArch('arch_stepped', [])),
   arch_bead: withBestSize(1, withArch('arch_bead', [])), // Bead arch (ARCH_SPECS arch_bead): C with a bullnose bead for its hood
+  // Fred 2026-12-29 (all-around frames): each arch's all-around version, `<preset>_all` (ALL_AROUND_ARCHES; ARCH_SPECS
+  // `<spec>_all`: the same arch, arch-surround.js SURROUND_MODES.all_around); best at 1 in, as the arches
+  ...Object.fromEntries(ALL_AROUND_ARCHES.map(([, , preset, spec]) => [`${preset}_all`, withBestSize(1, withArch(`${spec}_all`, []))])),
   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
@@ -841,9 +853,6 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
  * option a pick of the entry lands on (an axis the current option shares, e.g. Bands, carries over). An id no option names
  * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
  */
-/** The round-2 arch types' picker tiles: [entry id, label, FRAME_PRESETS id]. */
-const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
-  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped'], ['arch_bead', 'Bead arch', 'arch_bead']]);
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
 /** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
 const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
@@ -870,6 +879,8 @@ export const FRAME_PICKER = Object.freeze([
   lookEntry('arch_head', 'Arch head', 'arch_head'),
   // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile (one look, no option row); they lay where C lays
   ...ARCH_TYPE_TILES.map(([id, label, preset]) => lookEntry(id, label, preset)),
+  // Fred 2026-12-29 (all-around frames): each arch's all-around version, its own tile after the arches (ALL_AROUND_ARCHES)
+  ...ALL_AROUND_ARCHES.map(([id, label, preset]) => lookEntry(`${id}_all`, `${label} all around`, `${preset}_all`)),
   // ornamental tiles (Fred 2026-12-28): the Ornamental band family, one tile per look
   ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold'],
     ['ornamental_beveled', 'Ornamental beveled', 'ornamental_band_beveled']].map(([id, label, preset]) => lookEntry(id, label, preset)),

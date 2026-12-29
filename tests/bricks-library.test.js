@@ -126,6 +126,8 @@ describe('FRAME_PRESETS', () => {
       'plain_header_1', 'plain_header_2', 'plain_header_3', 'plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin',
       // Fred 2026-12-28 ("C Arch head", tests/bricks-arch-head.test.js): the arch over the head only, no band of its own
       'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead',
+      // Fred 2026-12-29 (all-around frames, tests/frame-arch-all-around.test.js): each arch's all-around version
+      'arch_keystone_all', 'arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all',
       // Fred 2026-12-28 ("Build: frame + corners first"): the Ornamental band family (core/bricks/ornaments.js)
       'ornamental_band', 'ornamental_band_bold', 'ornamental_band_beveled'].sort());
     expect(FRAME_PRESETS.none).toEqual([]);

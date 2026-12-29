@@ -1,0 +1,313 @@
+{
+  "facts": {
+    "9x12_arch_edge-on": {
+      "preset": "arch_keystone",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 488,
+      "parts": {
+        "?": 488
+      },
+      "cornersRow": false,
+      "note": ""
+    },
+    "9x12_arch_edge-off": {
+      "preset": "arch_keystone",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 414,
+      "parts": {
+        "?": 414
+      },
+      "cornersRow": false,
+      "note": ""
+    },
+    "9x12_arch_all_edge-on": {
+      "preset": "arch_keystone_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 488,
+      "parts": {
+        "?": 488
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_all_edge-off": {
+      "preset": "arch_keystone_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 414,
+      "parts": {
+        "?": 414
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_head_edge-on": {
+      "preset": "arch_head",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 272,
+      "parts": {
+        "?": 272
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_head_edge-off": {
+      "preset": "arch_head",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 254,
+      "parts": {
+        "?": 254
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_head_all_edge-on": {
+      "preset": "arch_head_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 364,
+      "parts": {
+        "?": 364
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_head_all_edge-off": {
+      "preset": "arch_head_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 326,
+      "parts": {
+        "?": 326
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_alt_edge-on": {
+      "preset": "arch_alt",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 174,
+      "parts": {
+        "?": 174
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_alt_edge-off": {
+      "preset": "arch_alt",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 156,
+      "parts": {
+        "?": 156
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_alt_all_edge-on": {
+      "preset": "arch_alt_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 250,
+      "parts": {
+        "?": 250
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_alt_all_edge-off": {
+      "preset": "arch_alt_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 204,
+      "parts": {
+        "?": 204
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_gauged_edge-on": {
+      "preset": "arch_gauged",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 198,
+      "parts": {
+        "?": 198
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_gauged_edge-off": {
+      "preset": "arch_gauged",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 182,
+      "parts": {
+        "?": 182
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_gauged_all_edge-on": {
+      "preset": "arch_gauged_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 274,
+      "parts": {
+        "?": 274
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_gauged_all_edge-off": {
+      "preset": "arch_gauged_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 238,
+      "parts": {
+        "?": 238
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_banded_edge-on": {
+      "preset": "arch_banded",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 340,
+      "parts": {
+        "?": 340
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_banded_edge-off": {
+      "preset": "arch_banded",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 322,
+      "parts": {
+        "?": 322
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_banded_all_edge-on": {
+      "preset": "arch_banded_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 432,
+      "parts": {
+        "?": 432
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_banded_all_edge-off": {
+      "preset": "arch_banded_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 394,
+      "parts": {
+        "?": 394
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_stepped_edge-on": {
+      "preset": "arch_stepped",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 196,
+      "parts": {
+        "?": 196
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_stepped_edge-off": {
+      "preset": "arch_stepped",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 178,
+      "parts": {
+        "?": 178
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_stepped_all_edge-on": {
+      "preset": "arch_stepped_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 268,
+      "parts": {
+        "?": 268
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_stepped_all_edge-off": {
+      "preset": "arch_stepped_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 226,
+      "parts": {
+        "?": 226
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_bead_edge-on": {
+      "preset": "arch_bead",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 268,
+      "parts": {
+        "?": 268
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_bead_edge-off": {
+      "preset": "arch_bead",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 250,
+      "parts": {
+        "?": 250
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_bead_all_edge-on": {
+      "preset": "arch_bead_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 360,
+      "parts": {
+        "?": 360
+      },
+      "cornersRow": true,
+      "note": ""
+    },
+    "9x12_arch_bead_all_edge-off": {
+      "preset": "arch_bead_all",
+      "quoin": "rusticated",
+      "bottomEdge": false,
+      "frameBricks": 322,
+      "parts": {
+        "?": 322
+      },
+      "cornersRow": true,
+      "note": ""
+    }
+  },
+  "errors": []
+}

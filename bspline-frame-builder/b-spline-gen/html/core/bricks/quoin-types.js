@@ -104,14 +104,27 @@ export const QUOIN_CUSTOM = 'custom', QUOIN_GENERATED = 'generated';
  *  frame_corner: every convex corner of a brick frame's band stack that takes a stone -- the Corners row shows only on a
  *    frame with at least one (the engine's own count: contour-bands.js frameCornerEffect, every band 'block').
  *  springer: the arch head's springers follow the Corners pick's LOOK (Fred 2026-12-28, one setting): the stone stays the
- *    head's full depth (the plain block), its edge / face / relief the pick's. None = the spec's own type.
+ *    head's full depth (the plain block), its edge / face / relief the pick's. None = the spec's own type. The all-around
+ *    frames' corner stones stand this slot too (arch-surround.js SURROUND_MODES corners, slotQuoinOf): square, the band's
+ *    full depth, the pick's look (Fred 2026-12-29: "Square, full band").
  *  wall_edge / block: declared, NOT BUILT (a wall zone's vertical edge: the chain only; the mid-course blocks: the look). */
 export const QUOIN_SLOTS = Object.freeze({
   frame_corner: Object.freeze({ label: 'Frame corners', sizeDefault: 1.25, built: true }),
-  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif']) }),
+  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif', 'motifProfile', 'motifRelief']) }),
   wall_edge: Object.freeze({ label: 'Wall edge', built: false, uses: Object.freeze(['stones', 'course', 'alternation', 'ratio', 'edge', 'edgeIn', 'relief', 'face']) }),
   block: Object.freeze({ label: 'Mid-course blocks', built: false, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif']) }),
 });
+
+/** The bundle a SLOT stands for a pick: the slot's own size (sizeDefault, x the band it stands in) and only the parameters it
+ *  reads (`uses`) from the pick, the rest QUOIN_DEFAULTS (square, no chain, one stone). null = None. All-around frames (Fred
+ *  2026-12-29): an arch's bottom corner stones are the springer slot's -- the band's full depth, the pick's look and relief. */
+export function slotQuoinOf(slotId, pick) {
+  const slot = QUOIN_SLOTS[slotId], q = quoinParamsOf(pick);
+  if (!q || !slot || !slot.uses) return q;
+  const out = { ...QUOIN_DEFAULTS, type: q.type, size: slot.sizeDefault };
+  for (const k of slot.uses) out[k] = q[k];
+  return out;
+}
 
 /** The Generate button's draw ranges -- narrower than Custom's (QUOIN_PARAMS). A draw, not a rule: Custom reaches everything.
  *  A value listed twice is drawn twice as often. */
