@@ -1,5 +1,5 @@
 // Brick type everywhere (Fred 2026-12-28, "every wall and frame pattern that can do it should allow choosing brick types"):
-// the main app's layer card at a phone width, the Bricks section from its head down to the Brick type row, per pattern / preset
+// the main app's layer card at a phone width (390 x 844 viewport shots, the Brick type row in the middle), per pattern / preset
 // (Wall Stretcher / Fieldstone / None, Brick frame Plain / Raised / Quoin, Strokes) -- plus a facts file (the types shown, the
 // active one, the row hidden or not, each button's height: touch targets >= 28 px).
 // Usage: node tools/repro/brick_type_everywhere_shots.mjs <outdir> [width] [http port] [cdp port]
@@ -56,21 +56,14 @@ const rowFacts = () => ev(`(async()=>{ ${vis} const row=document.getElementById(
   return JSON.stringify({ rowShown: vis(row) && !row.classList.contains('hidden'), shown: btns.map(b=>b.id+':'+b.textContent.trim()), active: btns.filter(b=>b.classList.contains('active')).map(b=>b.id),
     buttonH: btns.map(b=>Math.round(b.getBoundingClientRect().height)), setIds: st.P.brickSettings.setIds, wallStoneSetId: st.P.brickSettings.wallStoneSetId ?? null,
     pattern: st.P.brickSettings.pattern, frameBandPreset: st.P.brickSettings.frameBandPreset }); })()`).then(JSON.parse);
-// the Bricks group of the card, from its head down to the Brick type row (+ the next row); the whole group when the row is hidden
+// a phone viewport shot with the Brick type row (the pattern / preset row when the row is hidden) scrolled to the middle
 const shot = async (name, anchor) => {
-  await metrics(H);
-  const card = JSON.parse(await ev(`(()=>{ const c=document.getElementById('layerStackCard'); const r=c.getBoundingClientRect(); return JSON.stringify({ y: r.top+scrollY, h: r.height }); })()`));
-  await metrics(Math.max(H, Math.ceil(card.y + card.h + 60))); await sleep(500);
-  await ev(`(()=>{ const e=document.getElementById('layerStackCard'); for (let p=e; p; p=p.parentElement) { if (p.scrollHeight > p.clientHeight + 2) p.scrollTop = 0; } window.scrollTo(0,0); })()`);
-  await sleep(300);
-  const b = JSON.parse(await ev(`(()=>{ ${vis} const a=document.getElementById(${JSON.stringify(anchor)}); const set=document.getElementById('brickSharedSet');
-    const g=(a && a.closest('.layer-card-group')) || a; const gr=g.getBoundingClientRect();
-    let bottom = gr.bottom; if (vis(set) && !set.classList.contains('hidden')) { const n=[...set.parentElement.children].slice([...set.parentElement.children].indexOf(set)+1).find(vis); bottom = Math.min(gr.bottom, (n||set).getBoundingClientRect().bottom + 6); }
-    else bottom = Math.min(gr.bottom, a.getBoundingClientRect().bottom + 160);
-    return JSON.stringify({ x: gr.left, y: gr.top+scrollY, w: gr.width, h: bottom-gr.top }); })()`));
-  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: Math.max(0, b.x), y: Math.max(0, b.y), width: Math.min(W, b.w), height: Math.max(20, b.h), scale: 1 } });
-  const f = `${OUT}/bt${W}_${name}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f, Math.round(b.h));
   await metrics(H); await sleep(300);
+  await ev(`(()=>{ const set=document.getElementById('brickSharedSet'); const a=document.getElementById(${JSON.stringify(anchor)});
+    const t=(set && set.offsetParent && !set.classList.contains('hidden')) ? set : a; t?.scrollIntoView({ block: 'center' }); return 1; })()`);
+  await sleep(600);
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  const f = `${OUT}/bt${W}_${name}.png`; writeFileSync(f, Buffer.from(r.result.data, 'base64')); console.log('shot', f);
 };
 const click = async (btn) => { await ev(`document.getElementById(${JSON.stringify(btn)})?.click()`); await sleep(800); await settle(); };
 const CASES = [
