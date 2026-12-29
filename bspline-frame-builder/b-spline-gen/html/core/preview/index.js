@@ -52,7 +52,7 @@ import { shaderChecksOn } from '../render-debug.js';
 import { GroundGrid } from './ground-grid.js';
 import { viewDirOf } from './z-scale.js';
 import { LeaderLineOverlay } from './leader-lines.js';
-import { applyFrameToPanel, frameLoopsWorld, pointInPolygon } from './frame-mesh.js';
+import { applyFrameToPanel, frameLoopsWorld, pointInPolygon, recolourFrameEdges } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
 import { boardMeshParts, mergeBoardMesh, mergeBoardMeshSteps, boardPieceColour, boardFaceColours, boardFaceColoursSteps, BOARD_DRAPED_PARTS, refineBoardPartsSteps, runSteps, boardLightMask, boardLightMaskSteps } from './board-mesh.js';
@@ -65,6 +65,12 @@ import { boardZoomSource, boardZoomMeshSteps } from './board-zoom.js';
  *  (fusLog's adsk tunnel exists) or with the DRAPE debug category on. */
 export function drapeProbeWanted() {
   return isDebugEnabled('DRAPE') || (typeof adsk !== 'undefined' && !!adsk.fusionSendData);
+}
+/** The walls' artwork-colour sampler (H23 item 67) of preview `p`: its drape canvas, when Colour edges is on and a drape
+ *  exists -- the ONE recipe _applyFrame builds the walls with and setDrapeTexture recolours them with. */
+function edgeSamplerOf(p) {
+  const img = p._colourEdges && p._drapeTexture && p._drapeTexture.image;
+  return img ? (u, v) => sampleDrapeUV(img, u, v) : null;
 }
 function boardDrapeOf(p) {
   const terrainDrape = p._meshIsSolid && !p._colourEdges ? 'caps' : 'all';
@@ -647,8 +653,10 @@ export class TerrainPreview {
     // so no update() re-applies the frame -- the parts of it that read the drape follow a NEW texture here: the Colour-edges
     // walls (sampled from it: the frame made again, as setColourEdges does) else only the rim's drape overlay (MEASURED,
     // phone rig CPU x4: the whole frame again was ~800 ms per new texture; nothing else _applyFrame makes reads the drape)
+    // (2026-12-29: the walls are recoloured in place -- frame-mesh.js recolourFrameEdges, the same colours as making them
+    // again; the frame is made again only when a wall cannot be)
     if (changed && this._frameMeshes && this._frameMeshes.length) {
-      if (this._colourEdges) this.refreshFrame();
+      if (this._colourEdges && !recolourFrameEdges(this._frameMeshes, edgeSamplerOf(this))) this.refreshFrame();
       else this._rebuildFrameRimDrape();
     }
     this._needsRender = true;
@@ -885,9 +893,7 @@ export class TerrainPreview {
     // walls fall back to applyFrameToPanel's own existing heat-map colour
     // otherwise (undefined edgeSampler reproduces the exact pre-item-67
     // behaviour, see that function's own doc comment).
-    const edgeSampler = (this._colourEdges && this._drapeTexture && this._drapeTexture.image)
-      ? (u, v) => sampleDrapeUV(this._drapeTexture.image, u, v)
-      : null;
+    const edgeSampler = edgeSamplerOf(this);
     for (const m of perfStage('frame:panel', () => applyFrameToPanel(this._THREE, this._mesh, g, spec, edgeSampler))) {
       this._scene.add(m);
       this._frameMeshes.push(m);

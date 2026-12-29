@@ -308,10 +308,14 @@ describe('setDrapeTexture: the frame parts that read the drape follow a new one'
     expect(p._frameRimDrapeMesh).toBeNull();
     expect(p.refreshFrame).not.toHaveBeenCalled();
   });
-  it('Colour edges on: the frame is made again (its walls are sampled from the drape)', () => {
+  it('Colour edges on: the walls are recoloured in place (no whole frame); a wall that cannot be -> the frame made again', () => {
     const p = host([rimMesh()], true);
     TerrainPreview.prototype.setDrapeTexture.call(p, { dispose() {} });
-    expect(p.refreshFrame).toHaveBeenCalledTimes(1);
+    expect(p.refreshFrame).not.toHaveBeenCalled();
+    expect(p._frameRimDrapeMesh).toBeTruthy();
+    const q = host([rimMesh(), { name: 'frame-panel-wall', geometry: { attributes: { color: { array: [0, 0, 0] } } } }], true);
+    TerrainPreview.prototype.setDrapeTexture.call(q, { dispose() {} });
+    expect(q.refreshFrame).toHaveBeenCalledTimes(1);
   });
   it('no frame applied: nothing to refresh', () => {
     const p = host([]);

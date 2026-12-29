@@ -40,7 +40,10 @@ function mockPreview(drape, colourEdges) {
     _applyFrame() {
       this.frameGrid = this._lastGrid; this.frameBuilds = (this.frameBuilds || 0) + 1;
       const rim = { name: 'frame-panel-rim', geometry: RIM_GEOMETRY, material: { side: 0, shininess: 30, flatShading: false } };
-      this._frameMeshes = [rim]; this._frameRimMesh = rim;
+      // the walls: a stand-in this test's frame module did not build, so a new drape makes the frame again (the in-place
+      // recolour of real walls = building them again: tests/frame-wall-edge-colour.test.js)
+      const walls = this._colourEdges ? [{ name: 'frame-panel-wall', geometry: { attributes: { color: { array: [] } } } }] : [];
+      this._frameMeshes = [rim, ...walls]; this._frameRimMesh = rim;
       this.wallsDrape = this._colourEdges && this._drapeTexture ? this._drapeTexture : null;
       this._frameRimDrapeMesh = this._drapeTexture ? new THREE.Mesh(rim.geometry, this._drapeOverlayMaterial(rim.material)) : null;
     },
@@ -118,7 +121,7 @@ describe('a brick colour pick: the skipped rebuild shows what a fresh rebuild sh
     expect(rimDrapeOf(shown), 'the rim overlay of the skipped rebuild shows the new drape').toBe(newDrape);
     expect(rimDrapeOf(fresh)).toBe(newDrape);
     expect(shown.wallsDrape, 'the Colour-edges walls follow the new drape').toBe(fresh.wallsDrape);
-    expect(shown.frameBuilds, 'the whole frame is made again only for the Colour-edges walls').toBe(edges ? 2 : 1);
+    expect(shown.frameBuilds, 'the whole frame is made again only for walls that cannot be recoloured in place').toBe(edges ? 2 : 1);
     expect(oldDrape.disposed).toBe(true);
 
     // and the bricks are really in these heights (the case is not a bare board)

@@ -801,6 +801,22 @@ export function creasedNormals(positions, index, creaseDeg = FRAME_CREASE_ANGLE_
 
 /** A mesh with CREASED normals (hard edges stay hard). `attrs` = extra per-input-vertex attributes
  *  ({ name: { array, itemSize } }), carried across the vertex split. */
+// bricks speed (2026-12-29): each _mesh's vertex source (creasedNormals' c.source: built vertex -> input vertex), kept for
+// the walls a new drape recolours in place (recolourFrameEdges)
+const _meshSource = new WeakMap();
+// the walls coloured from the drape (frame-panel-wall, frame-window-wall): mesh -> recolour(edgeSampler)
+const _edgeRecolour = new WeakMap();
+/** bricks speed (2026-12-29; MEASURED, phone rig CPU x4: a colour pick with Colour edges on made the whole frame again for
+ *  the walls' colours, ~200-400 ms): the drape-coloured walls among `meshes` take their colours from `edgeSampler` in place
+ *  -- the same colourOfHit on the same edge points, written in the same vertex order as building them again with that
+ *  sampler (tests/frame-wall-edge-colour.test.js pins it to the byte). false when a wall here cannot (the caller builds the
+ *  frame again). */
+export function recolourFrameEdges(meshes, edgeSampler) {
+  const walls = (meshes || []).filter((m) => m && (m.name === 'frame-panel-wall' || m.name === 'frame-window-wall') && m.geometry && m.geometry.attributes && m.geometry.attributes.color);
+  if (walls.some((m) => !_edgeRecolour.has(m))) return false;
+  for (const m of walls) _edgeRecolour.get(m)(edgeSampler);
+  return true;
+}
 function _mesh(THREE, { positions, index }, material, attrs = {}) {
   const c = creasedNormals(positions, index);
   const g = new THREE.BufferGeometry();
@@ -812,7 +828,9 @@ function _mesh(THREE, { positions, index }, material, attrs = {}) {
     g.setAttribute(name, new THREE.Float32BufferAttribute(out, itemSize));
   }
   g.setIndex(c.index);
-  return new THREE.Mesh(g, material);
+  const mesh = new THREE.Mesh(g, material);
+  _meshSource.set(mesh, c.source);
+  return mesh;
 }
 
 /**
@@ -940,21 +958,38 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
     // overrides when the board has heat-map colour data at all (attrs.color) -- same precondition
     // as before this item (wallMat.vertexColors only reads true when the panel material has it,
     // which `useColours` in terrain-mesh.js already gates on that same data existing).
-    const edgeColor = (p) => {
-      const hit = at(p).hi;
-      if (edgeSampler && attrs.uv) {
+    const colourOfHit = (hit, sampler) => {
+      if (sampler && attrs.uv) {
         const [u, v] = lerpAttr(attrs.uv.array, 2, full, hit);
-        const c = edgeSampler(u, v);
+        const c = sampler(u, v);
         if (c) return [c.r, c.g, c.b];
       }
       return lerpAttr(attrs.color.array, 3, full, hit);
+    };
+    // each colour-sampled edge point's surface hit, in the order wallArraysFlat asks (one per segment): a recolour reads them
+    let hitsAsked = null;
+    const edgeColor = (p) => { const hit = at(p).hi; if (hitsAsked) hitsAsked.push(hit); return colourOfHit(hit, edgeSampler); };
+    // a flat-coloured wall (wallArraysFlat: 4 vertices per segment, one colour each) and its in-place recolour
+    const colouredWall = (loop, mat) => {
+      hitsAsked = [];
+      const flat = wallArraysFlat(loop, bot, top, edgeColor);
+      const segHits = hitsAsked; hitsAsked = null;
+      const mesh = _mesh(THREE, flat, mat, { color: { array: flat.colors, itemSize: 3 } });
+      _edgeRecolour.set(mesh, (sampler) => {
+        const colours = [];
+        for (const hit of segHits) { const c = colourOfHit(hit, sampler); for (let i = 0; i < 4; i++) colours.push(c[0], c[1], c[2]); }
+        const attr = mesh.geometry.attributes.color, out = attr.array;
+        let o = 0;
+        for (const v of _meshSource.get(mesh)) for (let k = 0; k < 3; k++) out[o++] = colours[v * 3 + k];
+        attr.needsUpdate = true;
+      });
+      return mesh;
     };
     // H23 item 67c: wallArraysFlat (not wallArrays) -- flat, non-blended colour per segment, see
     // that function's own doc comment for why (the misalignment/blur rework).
     let wall;
     if (attrs.color) {
-      const flat = wallArraysFlat(fineWallLoop, bot, top, edgeColor);
-      wall = _mesh(THREE, flat, wallMat, { color: { array: flat.colors, itemSize: 3 } });
+      wall = colouredWall(fineWallLoop, wallMat);
     } else {
       wall = _mesh(THREE, wallArrays(fineWallLoop, bot, top), wallMat, {});
     }
@@ -1014,8 +1049,7 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
       // frame-panel-wall above.
       let winWall;
       if (attrs.color) {
-        const flat = wallArraysFlat(winHoleLoop, bot, top, edgeColor);
-        winWall = _mesh(THREE, flat, wallMat.clone(), { color: { array: flat.colors, itemSize: 3 } });
+        winWall = colouredWall(winHoleLoop, wallMat.clone());
       } else {
         winWall = _mesh(THREE, wallArrays(winHoleLoop, bot, top), wallMat.clone(), {});
       }
