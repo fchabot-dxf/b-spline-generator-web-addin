@@ -35,7 +35,9 @@ export const ANATOMY_TYPES = Object.freeze([
   // taken over, the grain cut to 0.12 and the Shape hills to 0.1 from the default Amount on (.evidence/anatomy-redesign)
   Object.freeze({ id: 'back', label: 'Back', sides: (...a) => backSides(...a),
     body: Object.freeze({ replace: 1, push: 1.3, grain: 0.12, hills: 0.1 }) }),
-  Object.freeze({ id: 'elder', label: 'Old female', sides: (...a) => elderSides(...a) }), // PROTOTYPE (Fred 2026-12-25): old female chest, bony
+  // Old female A2 (Fred 2026-12-28, "Row 4, A2 bony"): a fixed template (anatomy-elder.js), Back's knobs
+  Object.freeze({ id: 'elder', label: 'Old female', sides: (...a) => elderSides(...a),
+    body: Object.freeze({ replace: 1, push: 1.3, grain: 0.12, hills: 0.1 }) }),
 ]);
 export const ANATOMY_DEFAULT = 'none';
 

@@ -369,6 +369,18 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'anatomy-elder-template',
+    // Fred 2026-12-28 (the Old female rework sheet, .evidence/anatomy-redesign/sheet_elder_A_vs_A2_A3.png: "Row 4, A2 bony"):
+    // the Old female style is now a fixed template that carries the board (core/noise/anatomy-elder.js; Back's knobs on
+    // anatomy.js ANATOMY_TYPES 'elder' `body`), with an S-curved collarbone, a soft costal arch and a shallow fold under the
+    // breasts. It REPLACED the 2026-12-25 Old female in place, under the owner override of 2026-12-26 (a reworked style may
+    // replace its code with no old-look pin): a board saved on Old female loads with the NEW look; None, Gaunt and Back lay
+    // bit for bit as before. Nothing to rewrite, so this entry writes nothing -- DECLARED so the change is on the record
+    // (tests/anatomy.test.js 'Old female A2' block; tests/heightmap-golden.test.js pins).
+    when: (p) => p.anatomy === 'elder',
+    apply: () => {},
+  },
+  {
     id: 'plant-none',
     // Fred 2026-12-26 (the PLANT panel, core/noise/leaf-veins.js withPlant): a board saved before it has no P.plant; absent
     // reads 'none' = the map's own fn, the heights exactly as before, and its sliders (plantAmount .. plantFollowHillsAmount)
