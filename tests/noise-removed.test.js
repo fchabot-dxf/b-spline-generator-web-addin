@@ -112,9 +112,9 @@ describe('the Anatomy styles on the remaining filters: bit for bit as before the
     'gaunt, simplex 1234, Amount 1': '72cd5150755330bc',
     'gaunt, eroded 7, Amount 0.6, not mirrored': '441b87a6da057490',
     'gaunt, faceted 90038, Amount 1, sliders moved': '063e7c05173a06fd', // faceted rows: (re-pinned 2026-12-28, branch filters-rework: the filter was replaced in place by its approved Filter Lab rework, owner override 2026-12-26 -- no old-look pin for a reworked filter)
-    'back, simplex 1234, Amount 1': '779e8c2c0e11ad82',
-    'back, eroded 7, Amount 0.6, not mirrored': '3999d0e5c492bb09',
-    'back, faceted 90038, Amount 1, sliders moved': 'a2ed47d3f2f6360b',
+    'back, simplex 1234, Amount 1': '08859eab35474654', // Back A (2026-12-28, replaced in place: MIGRATIONS 'anatomy-back-template')
+    'back, eroded 7, Amount 0.6, not mirrored': '61e9a5d6884ec2db',
+    'back, faceted 90038, Amount 1, sliders moved': '84452d577f6db35b', // batch-1228c: Back A on the reworked Faceted Stone (both replaced in place), measured on the merge
     'elder, simplex 1234, Amount 1': 'ec6e7f44e9a33284',
     'elder, eroded 7, Amount 0.6, not mirrored': 'afd9178b7698922f',
     'elder, faceted 90038, Amount 1, sliders moved': '073cb9b04ef98304',

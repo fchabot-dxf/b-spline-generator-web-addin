@@ -359,6 +359,18 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'anatomy-back-template',
+    // Fred 2026-12-28 ("Anatomy doesn't look like anatomy" -> "Back only is good", Back A of the redesign renders,
+    // .evidence/anatomy-redesign): the Back style is now a fixed template that carries the board (core/noise/anatomy-back.js;
+    // its knobs on anatomy.js ANATOMY_TYPES 'back' `body`: the grain and the Shape hills cut under it). It REPLACED the
+    // 2026-12-25 Back in place, under the owner override of 2026-12-26 (a reworked style may replace its code with no
+    // old-look pin): a board saved on Back loads with the NEW look; every other style and None lay bit for bit as before.
+    // Nothing to rewrite, so this entry writes nothing -- DECLARED so the change is on the record (tests/anatomy.test.js
+    // 'Back A' block; tests/heightmap-golden.test.js pins the new Back and the untouched Gaunt / Old female).
+    when: (p) => p.anatomy === 'back',
+    apply: () => {},
+  },
+  {
     id: 'plant-none',
     // Fred 2026-12-26 (the PLANT panel, core/noise/leaf-veins.js withPlant): a board saved before it has no P.plant; absent
     // reads 'none' = the map's own fn, the heights exactly as before, and its sliders (plantAmount .. plantFollowHillsAmount)

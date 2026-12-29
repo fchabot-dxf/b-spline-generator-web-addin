@@ -20,12 +20,21 @@ import { elderSides } from './anatomy-elder.js';
 import { boxBlur, bilinear } from './anatomy-fit.js';
 
 /** The body types the Anatomy dropdown offers (its options, in order). sides(params, noiseRefs, aspect, ctx) ->
- *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored. */
+ *  { R, L }: the relief (0..1) and the grain's warp (du, dv) over the half board (ax, yb), L for a board not mirrored.
+ *  body (optional, Back A, Fred 2026-12-28 "Back only is good"): the style's own post-process knobs, each reached at the
+ *  default Amount and held above it (absent = today's constants, so a style without it lays bit for bit as before):
+ *    replace  how much of the low band the body takes over (REPLACE);
+ *    push     the body's own move x this (1);
+ *    grain    the share of the filter's grain kept (1);
+ *    hills    the share of the Shape's Macro hills kept under the body (1; core/terrain.js via anatomyHillScale). */
 export const ANATOMY_TYPES = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', sides: null }),
   // sides read at call time: the bodies import ANATOMY_CONTROLS from here (a module cycle), so nothing is read at load
   Object.freeze({ id: 'gaunt', label: 'Gaunt', sides: (...a) => gauntSides(...a) }),
-  Object.freeze({ id: 'back', label: 'Back', sides: (...a) => backSides(...a) }),     // PROTOTYPE (Fred 2026-12-25): Gaunt from behind
+  // Back A (Fred 2026-12-28, "Back only is good"): a fixed template (anatomy-back.js) that carries the board: the low band fully
+  // taken over, the grain cut to 0.12 and the Shape hills to 0.1 from the default Amount on (.evidence/anatomy-redesign)
+  Object.freeze({ id: 'back', label: 'Back', sides: (...a) => backSides(...a),
+    body: Object.freeze({ replace: 1, push: 1.3, grain: 0.12, hills: 0.1 }) }),
   Object.freeze({ id: 'elder', label: 'Old female', sides: (...a) => elderSides(...a) }), // PROTOTYPE (Fred 2026-12-25): old female chest, bony
 ]);
 export const ANATOMY_DEFAULT = 'none';
@@ -97,6 +106,16 @@ export const ANATOMY_AMOUNT_DEFAULT = 0.6;
 export const ANATOMY_AMOUNT_MAX = 2;
 /** The type a board uses (an id not in the table = None). */
 export const anatomyOf = (params) => ANATOMY_TYPES.find((t) => t.id === params?.anatomy) || ANATOMY_TYPES[0];
+/** The board's Amount (absent = the default; past the range = its end). */
+const amountOf = (params) => Math.min(ANATOMY_AMOUNT_MAX, Math.max(0, Number(params?.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT)));
+/** A style knob (ANATOMY_TYPES `body`) at the board's Amount: 1 (none) at Amount 0, the knob from the default Amount on. */
+const knobAt = (knob, amount) => 1 - (1 - knob) * Math.min(1, amount / ANATOMY_AMOUNT_DEFAULT);
+/** The share of the Shape's Macro hills kept under the board's body (core/terrain.js multiplies the coarse field by it):
+ *  1 -- the hills exactly as before -- for every style without a `body.hills` knob, for None, and at Amount 0. */
+export function anatomyHillScale(params) {
+  const hills = anatomyOf(params).body?.hills, amount = amountOf(params);
+  return hills === undefined || !(amount > 0) ? 1 : knobAt(hills, amount);
+}
 
 const AMOUNT_CURVE = 0.6;          // amount -> effect: amount^this, so the middle of the slider already shows
 const RELIEF = 0.9;                // the body's push: d = RELIEF * (2 * relief - 1), |d| < 1
@@ -107,8 +126,9 @@ const LOW_NY = 160, LOW_BLUR = 4;  // the low band: a grid over the board, box-b
 
 let lastBuild = null; // the same board asked again (terrainFitRange's sampler, then the heightmap's): one build
 
-/** The map's low band over the board (u, v), and the band [A, B] the body moves it in. */
-function lowBand(modeFunc, mp, noiseRefs, aspect, fold) {
+/** The map's low band over the board (u, v), and the band [A, B] the body moves it in (the grain's room: x grainK, the
+ *  share of the grain the style keeps). */
+function lowBand(modeFunc, mp, noiseRefs, aspect, fold, grainK) {
   const NY = LOW_NY, NX = Math.max(8, Math.round(LOW_NY * aspect));
   const W = NX + 1, H = NY + 1, g = new Float32Array(W * H), fo = {};
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -124,7 +144,7 @@ function lowBand(modeFunc, mp, noiseRefs, aspect, fold) {
   }
   const mid = (mMin + mMax) / 2, half = ((mMax - mMin) / 2) * EXPAND;
   const lo = Math.max(mid - half, Math.min(0, mMin)), hi = Math.min(mid + half, Math.max(1, mMax));
-  let A = lo + HIGH_MARGIN * hNeg, B = hi - HIGH_MARGIN * hPos;
+  let A = lo + HIGH_MARGIN * grainK * hNeg, B = hi - HIGH_MARGIN * grainK * hPos;
   if (B < A) A = B = (A + B) / 2; // a grain wider than its room: the body only levels the low band
   return { g: low, W, H, A, B };
 }
@@ -146,13 +166,17 @@ function buildKey(mp, aspect) {
  *  (detectHills, the R / L sides); the filter's map it reshapes is read where Pass 1 reads it, through the TEXTURE's fold. */
 export function withAnatomy(modeFunc, params, ctx) {
   const type = anatomyOf(params);
-  const amount = Math.min(ANATOMY_AMOUNT_MAX, Math.max(0, Number(params.anatomyAmount ?? ANATOMY_AMOUNT_DEFAULT)));
+  const amount = amountOf(params);
   if (!type.sides || !(amount > 0)) return modeFunc;
+  // the style's knobs (ANATOMY_TYPES `body`); absent = the constants (x 1, + 0: bit for bit as before)
+  const knob = type.body || {};
+  const replace0 = knob.replace ?? REPLACE, push = knob.push ?? 1;
+  const grainK = knob.grain === undefined ? 1 : knobAt(knob.grain, amount);
   // 0..1: how far the low band moves to the body's version (amt) and how far the grain follows it; 1..2 (boost): the body's
   // version itself grows -- it takes over more of the low band and its push deepens through the smooth headroom curve
   // 1 - (1 - |d|)^boost (still < 1, so the output stays inside its band: no clamp); the move itself never passes 1
   const amt = Math.pow(Math.min(1, amount), AMOUNT_CURVE), follow = Math.pow(amount, AMOUNT_CURVE);
-  const boost = Math.max(1, amount), replace = REPLACE + (1 - REPLACE) * (boost - 1) / (ANATOMY_AMOUNT_MAX - 1);
+  const boost = Math.max(1, amount), replace = replace0 + (1 - replace0) * (boost - 1) / (ANATOMY_AMOUNT_MAX - 1);
   const folded = params.symmetry === 'x' || params.symmetry === 'radial'; // the SHAPE's (the body follows the hills)
   const tfold = ctx.textureFold || ctx.fold;
   const fo = {};
@@ -164,7 +188,7 @@ export function withAnatomy(modeFunc, params, ctx) {
       if (key !== null && lastBuild && lastBuild.key === key) st = lastBuild.st;
       else {
         st = { ...type.sides(params, noiseRefs, aspect, { cMultiplier: ctx.cMultiplier, fold: ctx.fold, folded }),
-          low: lowBand(modeFunc, mp, noiseRefs, aspect, tfold) };
+          low: lowBand(modeFunc, mp, noiseRefs, aspect, tfold, grainK) };
         if (key !== null) lastBuild = { key, st };
       }
     }
@@ -182,7 +206,7 @@ export function withAnatomy(modeFunc, params, ctx) {
     const base = low + replace * ((L.A + L.B) / 2 - low);
     const d0 = RELIEF * (2 * rel - 1);
     const d = boost === 1 ? d0 : Math.sign(d0) * (1 - Math.pow(1 - Math.abs(d0), boost));
-    const body = d >= 0 ? base + d * (L.B - base) : base + d * (base - L.A);
-    return low + amt * (body - low) + high;
+    const body = base + push * (d >= 0 ? d * (L.B - base) : d * (base - L.A));
+    return low + amt * (body - low) + grainK * high;
   };
 }

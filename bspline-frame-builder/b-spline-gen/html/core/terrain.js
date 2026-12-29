@@ -9,7 +9,7 @@ import { NoiseModes, NoiseMetadata } from './noise/index.js';
 import { SeedTypes } from './seed/index.js';
 import { bandActive, bandWeightGrid, bandStrengthOf, bandLevelIn, BAND_APPLIES_TO, BAND_APPLIES_DEFAULT } from './flatten-band.js';
 import { textureReliefOf } from './texture-relief.js';
-import { withAnatomy } from './noise/anatomy.js';
+import { withAnatomy, anatomyHillScale } from './noise/anatomy.js';
 import { withPlant } from './noise/leaf-veins.js';
 import { withFilterTerrain } from './noise/filter-terrain.js';
 
@@ -162,6 +162,11 @@ function makeTerrainSampler(params) {
   const carved = shapeFlat && textureReliefOf(params) === 'carved';
   const LOW = 0.22, PEAK_BASE = 0.58, PEAK_RNG = 0.42; // the valley / peak shares of the fine value (Pass 2 below)
   const shapeAmount = (typeof params.shapeAmount === 'number' && Number.isFinite(params.shapeAmount)) ? params.shapeAmount : 1;
+  // ANATOMY (Back A, Fred 2026-12-28; core/noise/anatomy.js ANATOMY_TYPES `body.hills`): a style that carries the board cuts the
+  // Macro hills under its body. 1 -- the hills untouched, the heights bit for bit -- for every other style, None and Amount 0;
+  // the Skeleton view has no body, so its hills stay whole. A clean surface (core/noise/texture-over.js bareTerrainParams:
+  // Intersect, a layer's shape only) keeps the textured board's cut (its fitFrom), so the two differ by the body alone.
+  const hillScale = params.isolateSkeleton ? 1 : anatomyHillScale(params.fitFrom || params);
 
   const folded = { zu: 0, zv: 0, su: 0, sv: 0 }; // foldUV's output, one object for the whole heightmap
   const texFolded = texSame ? folded : { zu: 0, zv: 0, su: 0, sv: 0 }; // the texture's fold (the same object when alike)
@@ -293,6 +298,7 @@ function makeTerrainSampler(params) {
         // <1 = round/blobby, 2.2 = legacy look, >2.2 = sharper peaks.
         const peakShape = (params.peakShape != null) ? params.peakShape : 2.2;
         let coarse = applyContrast(seedFn(cx, cz, seedRefs), peakShape);
+        if (hillScale !== 1) coarse *= hillScale;
 
         // Clustering: multiply the coarse field by a low-freq mask so peaks
         // group into clumps. 0 = even distribution (today's behavior),

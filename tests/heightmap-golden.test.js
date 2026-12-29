@@ -30,6 +30,13 @@ const CASES = () => [
   ['filter simplex, anatomy gaunt 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'gaunt', anatomyAmount: 0.6 }],
   ['filter sculptural, anatomy gaunt 1, symmetry x', { ...BASE, noiseType: 'sculptural', symmetry: 'x', anatomy: 'gaunt', anatomyAmount: 1 }],
   ['filter sandstone, anatomy gaunt 2', { ...BASE, noiseType: 'sandstone', anatomy: 'gaunt', anatomyAmount: 2 }],
+  // Old female (pinned 2026-12-28 on origin/main 8e053c12, before Back A: it must not move) and Back A (Fred 2026-12-28 "Back only
+  // is good": the fixed template replaced the old Back in place; pinned when it shipped, main/app-init.js 'anatomy-back-template')
+  ['filter simplex, anatomy elder 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'elder', anatomyAmount: 0.6 }],
+  ['filter sculptural, anatomy elder 1, symmetry none', { ...BASE, noiseType: 'sculptural', symmetry: 'none', anatomy: 'elder', anatomyAmount: 1 }],
+  ['filter simplex, anatomy back 0.6', { ...BASE, noiseType: 'simplex', anatomy: 'back', anatomyAmount: 0.6 }],
+  ['filter sculptural, anatomy back 1, symmetry none', { ...BASE, noiseType: 'sculptural', symmetry: 'none', anatomy: 'back', anatomyAmount: 1 }],
+  ['filter sandstone, anatomy back 2', { ...BASE, noiseType: 'sandstone', anatomy: 'back', anatomyAmount: 2 }],
 ];
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
@@ -59,6 +66,11 @@ const GOLDEN = {
   "filter crackedRock": "92b2113721490bbe",
   "filter honeycombRock": "2a875456dc5b3b0a",
   "filter microscopic": "d23eb3762103e4af",
+  "filter simplex, anatomy elder 0.6": "3e2d9dde0588f437",
+  "filter sculptural, anatomy elder 1, symmetry none": "e87d8493a8e704d3",
+  "filter simplex, anatomy back 0.6": "8f347a5a0f97f96e",
+  "filter sculptural, anatomy back 1, symmetry none": "f4d748b396520de6",
+  "filter sandstone, anatomy back 2": "1a343d6be5bccf68",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {
