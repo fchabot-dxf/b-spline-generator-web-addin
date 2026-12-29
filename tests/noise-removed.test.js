@@ -115,9 +115,9 @@ describe('the Anatomy styles on the remaining filters: bit for bit as before the
     'back, simplex 1234, Amount 1': '08859eab35474654', // Back A (2026-12-28, replaced in place: MIGRATIONS 'anatomy-back-template')
     'back, eroded 7, Amount 0.6, not mirrored': '61e9a5d6884ec2db',
     'back, faceted 90038, Amount 1, sliders moved': '84452d577f6db35b', // batch-1228c: Back A on the reworked Faceted Stone (both replaced in place), measured on the merge
-    'elder, simplex 1234, Amount 1': 'ec6e7f44e9a33284',
-    'elder, eroded 7, Amount 0.6, not mirrored': 'afd9178b7698922f',
-    'elder, faceted 90038, Amount 1, sliders moved': '073cb9b04ef98304',
+    'elder, simplex 1234, Amount 1': '6b1d571f61330aa7', // Old female A2 (2026-12-28, replaced in place: MIGRATIONS 'anatomy-elder-template')
+    'elder, eroded 7, Amount 0.6, not mirrored': '56e542dc733475db',
+    'elder, faceted 90038, Amount 1, sliders moved': 'aad56cca2bd645e8', // Old female A2 on the reworked Faceted Stone, measured on batch-1228c
   };
   it('hashes', () => {
     const got = Object.fromEntries(boards.map(([n, o]) => [n, sha(generateHeightmap({ ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100, terrainFit: 'legacy', ...o }).heights)]));

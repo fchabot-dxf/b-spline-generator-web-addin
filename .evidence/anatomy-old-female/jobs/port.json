@@ -1,0 +1,62 @@
+[
+{
+"name": "elder_s1",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "elder_s2",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 2
+}
+},
+{
+"name": "elder_s4",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 4
+}
+},
+{
+"name": "elder_s5",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 5
+}
+},
+{
+"name": "elder_s8",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 8
+}
+},
+{
+"name": "elder_s9",
+"set": {
+"anatomy": "elder",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 9
+}
+}
+]
