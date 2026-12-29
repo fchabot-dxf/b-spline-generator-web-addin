@@ -6,8 +6,10 @@
  * inches of their own that never scale with the Height. 'Wall sits' (brickTopMode 'flat' | 'smooth' | 'organic',
  * core/bricks/library.js WALL_SITS) says what surface they stand on. Every brick pass is SET over that surface, never added
  * onto earlier bricks, so two overlapping brick layers no longer stack.
- * A SAVED board has no heightModel: MIGRATIONS 'brick-height-legacy' writes 'legacy' = today's maths exactly (pinned below:
- * tests/fixtures/brick-height-legacy.json, taken on the code before the model; PIN=1 re-pins).
+ * A SAVED board has no heightModel: MIGRATIONS 'brick-height-legacy' writes 'legacy' (today's maths), then 'new-brick-heights'
+ * (Fred 2026-12-29, "Tout seuls a l'ouverture" -- the owner's override of AGENTS.md rule 3) moves it onto 'stand' with the
+ * rest of the new-board height set (tests/fixtures/brick-height-legacy.json: taken on the code before the model, the saved
+ * boards re-pinned on frame-accent-lift; PIN=1 re-pins).
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -137,7 +139,7 @@ const planeResidual = (g, ks, z) => {
   return Math.max(...ks.map((k) => Math.abs(pl.eval(k % g.nx, Math.floor(k / g.nx)) - z[k])));
 };
 
-describe('a saved board keeps today\'s brick heights (MIGRATIONS brick-height-legacy)', () => {
+describe('a saved board opens on the stand model (MIGRATIONS brick-height-legacy, then new-brick-heights)', () => {
   const g = grid(4, 6, 0.05);
   const cases = {
     'pascal organic': {},
@@ -147,15 +149,15 @@ describe('a saved board keeps today\'s brick heights (MIGRATIONS brick-height-le
     'pascal carved flush': { invert: true, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } },
   };
   for (const [name, over] of Object.entries(cases)) {
-    it(`${name}: the stamped heights byte-identical`, async () => {
+    it(`${name}: the stamped heights as pinned`, async () => {
       const s = saved(over);
       const laid = piecesOf(s, layBoard(s));
       const { z } = await stamp(s, laid, g, hills(g));
       check(name, digest(z));
-      expect(s.heightModel).toBe('legacy');
+      expect(s.heightModel).toBe('stand');
     });
   }
-  it('two overlapping region layers on a saved board still stack their Lift, as before', async () => {
+  it('two overlapping region layers on a saved board: as pinned (the stand model sets each pass, never stacks)', async () => {
     const s = saved({ zOffset: 0.1 });
     const laid = piecesOf(s, layBoard(s));
     const { z } = await stamp(s, laid, g, hills(g), { wall: ['W', 'W2'], frame: 'F' });
@@ -164,9 +166,13 @@ describe('a saved board keeps today\'s brick heights (MIGRATIONS brick-height-le
 });
 
 describe('MIGRATIONS brick-height-legacy and the new-board defaults', () => {
-  it('a saved board (no heightModel) reads legacy; a new board stands, Smooth, rounding 0.01, no wear', () => {
-    expect(MIGRATIONS.map((m) => m.id)).toContain('brick-height-legacy');
-    expect(saved().heightModel).toBe('legacy');
+  it('a saved board (no heightModel) reads legacy first, then opens standing; a new board stands, Smooth, rounding 0.01, no wear', () => {
+    const ids = MIGRATIONS.map((m) => m.id);
+    expect(ids.indexOf('new-brick-heights')).toBeGreaterThan(ids.indexOf('brick-height-legacy'));
+    const own = { brickSettings: pascalLike() };
+    MIGRATIONS.find((m) => m.id === 'brick-height-legacy').apply(own);
+    expect(own.brickSettings.heightModel).toBe('legacy');
+    expect(saved().heightModel).toBe('stand');
     const p = { brickSettings: clone(DEFAULT.brickSettings) };
     runMigrations(p);
     expect(p.brickSettings.heightModel).toBe('stand');

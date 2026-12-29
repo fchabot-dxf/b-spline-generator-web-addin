@@ -4,7 +4,8 @@
  * ridges) and Grey stone as a level split slab leaning its own seeded way -- core/bricks/library.js SET_SHAPES, read by the
  * one resolver shapedSet. At Wear 0 a set shows its shape only (the grain is the Wear), so the two now differ there.
  * A SAVED board (no setShapes) keeps today's: MIGRATIONS 'set-shapes-v1' writes 1 = the sets as declared (pinned below:
- * tests/fixtures/brick-set-shapes-saved.json, taken on the code before the change; PIN=1 re-pins).
+ * tests/fixtures/brick-set-shapes-saved.json, taken on the code before the change; PIN=1 re-pins; the saved masks re-pinned on
+ * frame-accent-lift: a saved board also opens on the new brick heights, MIGRATIONS 'new-brick-heights', Fred 2026-12-29).
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -64,10 +65,10 @@ async function maskOf(s, bricks, setId, seed = 1) {
 const PATTERN = { 3: 'fieldstone', 5: 'coursed_rubble' };
 const wallOf = (s) => layBoard(s, { templateId: null, W: G.W, H: G.H }).bricks;
 
-describe('a saved White rocks / Grey stone board keeps today\'s carve (MIGRATIONS set-shapes-v1)', () => {
+describe('a saved White rocks / Grey stone board keeps its set shapes (MIGRATIONS set-shapes-v1; the new brick heights)', () => {
   for (const setId of [3, 5]) {
     for (const model of ['legacy', 'stand']) {
-      it(`set ${setId}, ${model} board: the mask byte-identical`, async () => {
+      it(`set ${setId}, ${model} board: the mask as pinned`, async () => {
         // a board saved before the set shapes: no setShapes (a stand board too: saved between the two changes)
         const p = { brickSettings: pascalLike({ pattern: PATTERN[setId], frameBandPreset: null, setIds: { wall: setId, frame: 4, brush: 4, raisedBrush: 4 },
           ...(model === 'stand' ? { heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 } : {}) }) };
@@ -76,6 +77,7 @@ describe('a saved White rocks / Grey stone board keeps today\'s carve (MIGRATION
         const bricks = wallOf(s);
         expect(bricks.length).toBeGreaterThan(4);
         const m = await maskOf(s, bricks, setId);
+        expect(s.setShapes).toBe(1);
         check(`saved set ${setId} ${model}`, `${bricks.length}:${digest(m.body)}`);
       });
     }

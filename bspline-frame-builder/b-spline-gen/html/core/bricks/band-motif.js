@@ -340,3 +340,51 @@ export function ratioRelief(pieces, maxIn, raises = false) {
 }
 /** Whether a laid element raises anything (a piece tagged raised). */
 export const raisesAny = (pieces) => pieces.some((b) => b.relief === 'raised');
+/** Whether a laid element sinks anything (a piece tagged recessed). */
+export const recessesAny = (pieces) => pieces.some((b) => b.relief === 'recessed');
+
+/** frame-accent-lift: the relief levels a BAND_MOTIFS entry declares (its fill, its ends, each row slot, each grid cell) --
+ *  read from the motif's data, as tagMotifRow lays them. An unknown motif declares none. */
+export function motifReliefs(motifId) {
+  const m = motifId ? BAND_MOTIFS[motifId] : null, out = new Set();
+  if (!m) return out;
+  if (m.fill) out.add(m.fill);
+  if (m.ends) out.add(m.ends);
+  for (const r of m.rows || []) for (const slot of r.seq || []) out.add(slot[1]);
+  for (const line of [...((m.grid && m.grid.tile) || []), ...((m.grid && m.grid.corner) || [])]) for (const ch of line) if (RELIEF_CHARS[ch]) out.add(RELIEF_CHARS[ch]);
+  return out;
+}
+/** frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): where a relief level stands
+ *  under each rule, as an offset from Max Height (`maxIn`) -- the very values shareRelief / ratioRelief / RELIEF_LEVELS
+ *  give a piece of that level, its own jitter aside. `raises` = the element raises anything (the share / ratio rules lower
+ *  its plain pieces then). An untagged piece stands at the 'flush' level. */
+export function reliefLevelOffset(rule, maxIn, raises, level) {
+  if (rule === 'share') return (RELIEF_SHARE_LEVELS[level] || 0) * maxIn + (raises ? -RELIEF_SHARE * maxIn : 0);
+  if (rule === 'ratio') {
+    const steps = RELIEF_STEPS[level] - (raises ? 0 : 1);
+    return steps <= 0 ? 0 : (reliefRatioShare(steps) - 1) * maxIn;
+  }
+  return RELIEF_LEVELS[level] || 0;
+}
+/** The element's LEAD accent level: 'raised' when it raises anything, else 'recessed' when it sinks anything, else null. */
+export const accentLeadOf = (raises, recesses) => (raises ? 'raised' : recesses ? 'recessed' : null);
+/** The accent lift an element lays with TODAY under `rule` (Accent lift absent): how far its lead level stands from its
+ *  plain one (+ raised above, - recessed below), in inches; 0 when it lays no accent. */
+export function accentLiftToday(rule, maxIn, raises, recesses) {
+  const lead = accentLeadOf(raises, recesses);
+  return lead ? reliefLevelOffset(rule, maxIn, raises, lead) - reliefLevelOffset(rule, maxIn, raises, 'flush') : 0;
+}
+/** The laid pieces of ONE element with their accents at `liftIn` (the frame's Accent lift, inches, signed) -- applied AFTER
+ *  the board's relief rule, the one place a relief level becomes a height. Its plain (untagged / flush) pieces never move;
+ *  its lead level (raised, else recessed) stands `liftIn` from them; the other accent level (a recessed piece of a frame that
+ *  raises) keeps its proportion to the lead: it moves by (its step today) x liftIn / (the lead's step today) -- the mirror,
+ *  so at today's lift every piece stands exactly where it did, at 0 all sit plain, and a negative lift sinks the raised
+ *  pieces while the recessed ones rise. `raises` / `recesses`: the element's (a frame's bands + arch are one element, as
+ *  the rules read them), default these pieces'. New piece objects for the pieces that move. */
+export function liftAccents(pieces, rule, maxIn, liftIn, { raises = raisesAny(pieces), recesses = recessesAny(pieces) } = {}) {
+  const today = accentLiftToday(rule, maxIn, raises, recesses);
+  if (!Number.isFinite(liftIn) || !(Math.abs(today) > 1e-12)) return pieces;
+  const flush = reliefLevelOffset(rule, maxIn, raises, 'flush'), k = liftIn / today;
+  const shift = (level) => (reliefLevelOffset(rule, maxIn, raises, level) - flush) * (k - 1);
+  return pieces.map((b) => (b.relief === 'raised' || b.relief === 'recessed' ? { ...b, heightOffset: (b.heightOffset || 0) + shift(b.relief) } : b));
+}

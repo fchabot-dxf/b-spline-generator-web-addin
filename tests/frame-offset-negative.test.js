@@ -32,8 +32,10 @@ const bbox = (bricks) => {
 };
 const digest = (r) => fnv(JSON.stringify([r.bricks, r.frameBricks]));
 
-describe('saved boards: a distance >= 0 lays byte-identical (digests pinned before the change)', () => {
-  const PIN = { 'template_1 0': 'eb56fdee', 'template_1 0.25': 'c12e16aa', 'template_9 0': 'c3a153ab', 'template_9 0.25': '6bc2675' };
+describe('saved boards: a distance >= 0 lays as pinned (digests pinned before the change; the new brick heights)', () => {
+  // (re-pinned on frame-accent-lift, the owner's override: a saved board opens on the new brick heights, MIGRATIONS
+  // 'new-brick-heights' -- was eb56fdee / c12e16aa / c3a153ab / 6bc2675)
+  const PIN = { 'template_1 0': 'be4fdfb4', 'template_1 0.25': '95283ec7', 'template_9 0': '59c3ea0e', 'template_9 0.25': '41ccf5b' };
   for (const k of Object.keys(PIN)) it(`${k}`, () => { const [tpl, d] = k.split(' '); expect(digest(lay(tpl, Number(d)))).toBe(PIN[k]); });
 });
 

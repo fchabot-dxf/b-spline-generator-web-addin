@@ -1,0 +1,161 @@
+{
+ "facts": {
+  "editor_390": {
+   "targets": [
+    {
+     "id": "BUTTON:\u00e2\u02c6\u2019",
+     "h": 44,
+     "w": 28
+    },
+    {
+     "id": "brickFrameAccentLift",
+     "h": 44,
+     "w": 256
+    },
+    {
+     "id": "BUTTON:+",
+     "h": 44,
+     "w": 28
+    }
+   ],
+   "shown": true,
+   "inEditor": true
+  },
+  "card_390_easy_accent_lift": {
+   "card": {
+    "inSidebar": true,
+    "shown": true,
+    "value": "0.025",
+    "button": false
+   },
+   "targets": [
+    {
+     "id": "BUTTON:\u00e2\u02c6\u2019",
+     "h": 44,
+     "w": 28
+    },
+    {
+     "id": "brickFrameAccentLift",
+     "h": 44,
+     "w": 274
+    },
+    {
+     "id": "BUTTON:+",
+     "h": 44,
+     "w": 28
+    }
+   ]
+  },
+  "card_390_old": {
+   "value": "0.125",
+   "button": true,
+   "targets": [
+    {
+     "id": "BUTTON:\u00e2\u02c6\u2019",
+     "h": 44,
+     "w": 28
+    },
+    {
+     "id": "brickFrameAccentLift",
+     "h": 44,
+     "w": 274
+    },
+    {
+     "id": "BUTTON:+",
+     "h": 44,
+     "w": 28
+    },
+    {
+     "id": "brickNewHeights",
+     "h": 28,
+     "w": 332
+    }
+   ]
+  },
+  "banded_today": {
+   "M": 0.125,
+   "lift": null,
+   "tops": {
+    "ring": [
+     0.1
+    ],
+    "band": [
+     0.125
+    ],
+    "side": [
+     0.1
+    ],
+    "keystone": [
+     0.125
+    ],
+    "springer": [
+     0.1
+    ]
+   }
+  },
+  "banded_0": {
+   "M": 0.125,
+   "lift": 0,
+   "tops": {
+    "ring": [
+     0.1
+    ],
+    "band": [
+     0.1
+    ],
+    "side": [
+     0.1
+    ],
+    "keystone": [
+     0.1
+    ],
+    "springer": [
+     0.1
+    ]
+   }
+  },
+  "banded_-0.0625": {
+   "M": 0.125,
+   "lift": -0.0625,
+   "tops": {
+    "ring": [
+     0.1
+    ],
+    "band": [
+     0.0375
+    ],
+    "side": [
+     0.1
+    ],
+    "keystone": [
+     0.0375
+    ],
+    "springer": [
+     0.1
+    ]
+   }
+  },
+  "bead_today": {
+   "M": 0.125,
+   "lift": null,
+   "tops": {
+    "bead": [
+     0.125
+    ],
+    "ring": [
+     0.1
+    ],
+    "side": [
+     0.1
+    ],
+    "keystone": [
+     0.125
+    ],
+    "springer": [
+     0.1
+    ]
+   }
+  }
+ },
+ "errors": []
+}

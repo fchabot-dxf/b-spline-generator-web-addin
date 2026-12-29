@@ -36,7 +36,7 @@ import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
-import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY } from '../core/bricks/library.js';
+import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY, NEW_BRICK_HEIGHTS } from '../core/bricks/library.js';
 import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId } from '../editor/editor-brick-tool.js';
@@ -991,6 +991,22 @@ export const MIGRATIONS = [
     // pins a Pascal-like board's stamped heights).
     when: (p) => p.brickSettings && p.brickSettings.heightModel == null,
     apply: (p) => { p.brickSettings.heightModel = 'legacy'; },
+  },
+  {
+    id: 'new-brick-heights',
+    // frame-accent-lift (Fred 2026-12-29, "Tout seuls a l'ouverture" + "Oui, tout appliquer": the owner's override of AGENTS.md
+    // rule 3 for this one change, seen on .evidence/frame-accent-lift/papa_new_heights_sheet.png): every board opens on the
+    // NEW-board height set (core/bricks/library.js NEW_BRICK_HEIGHTS -- relief rule 'ratio', one kind, the stand model) with
+    // the frame's Accent lift at its default. Runs AFTER the three legacy entries above ('brick-uniform-legacy',
+    // 'relief-share-legacy', 'brick-height-legacy': a key a board never saved first reads its old value, then this writes the
+    // new one), so those stay declared as the record of what such a board held. The same outlines; one kind re-picks the
+    // samples (no odd ones) and drops random chips (Weathered keeps its own); the joints sit Grout depth below the tops (the
+    // board can thicken by them). A board already on the set is untouched.
+    when: (p) => !!p.brickSettings && NEW_BRICK_HEIGHTS.keys.some((k) => p.brickSettings[k] !== DEFAULT.brickSettings[k]),
+    apply: (p) => {
+      for (const k of NEW_BRICK_HEIGHTS.keys) p.brickSettings[k] = DEFAULT.brickSettings[k];
+      for (const k of NEW_BRICK_HEIGHTS.clears) delete p.brickSettings[k];
+    },
   },
   {
     id: 'set-shapes-v1',

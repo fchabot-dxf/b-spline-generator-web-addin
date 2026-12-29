@@ -43,18 +43,18 @@ const ratio = (a, b) => Math.max(a, b) / Math.max(1e-9, Math.min(a, b));
 const PRESETS = Object.keys(FRAME_PRESETS).filter((id) => FRAME_PRESETS[id].length || FRAME_PRESETS[id].arch);
 
 describe('a new board lays by the 1.25x rule', () => {
-  it('DEFAULT: new boards are on the ratio rule; a saved board keeps the rule it was saved with', () => {
+  it('DEFAULT: new boards are on the ratio rule; a saved board opens on it too (MIGRATIONS new-brick-heights, Fred 2026-12-29)', () => {
     expect(DEFAULT.brickSettings.reliefRule).toBe('ratio');
     expect(reliefRuleOf(DEFAULT.brickSettings)).toBe('ratio');
     for (const saved of ['share', 'absolute', 'ratio']) {
       const p = { brickSettings: { ...pascalLike(), uniformBricks: true, reliefRule: saved } };
       runMigrations(p);
-      expect(p.brickSettings.reliefRule).toBe(saved);
-      expect(reliefRuleOf(p.brickSettings)).toBe(saved);
+      expect(p.brickSettings.reliefRule).toBe('ratio');
+      expect(reliefRuleOf(p.brickSettings)).toBe('ratio');
     }
-    const legacy = { brickSettings: pascalLike() }; // saved before the redo: no key
+    const legacy = { brickSettings: pascalLike() }; // saved before the redo: no key ('relief-share-legacy' reads 'absolute' first)
     runMigrations(legacy);
-    expect(legacy.brickSettings.reliefRule).toBe('absolute');
+    expect(legacy.brickSettings.reliefRule).toBe('ratio');
   });
 
   it('Claude-64-like arch_keystone: the hood (outer band) 1.25x its ring, the keystone too, nothing above Max Height', () => {

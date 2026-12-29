@@ -25,7 +25,7 @@ import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
-import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
 
 /**
@@ -77,6 +77,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
   'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
+  'frameAccentLiftIn', // frame-accent-lift (Fred 2026-12-29): the frame's Accent lift, inches -- its raised pieces this far above its plain ones (band-motif.js liftAccents); absent = the relief rule's own step
   'wallRings', // Concentric wall (Fred 2026-12-28): a library.js WALL_RINGS spec -- the wall laid as rings + a centre panel (wall-rings.js); absent = the fill
 ]);
 
@@ -275,6 +276,19 @@ export function generateBricks(input) {
     if (archBricks) archBricks = ratioRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
     wallBricks = ratioRelief(wallBricks, M, wallRaises);
+  }
+  // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): input.frameAccentLiftIn = the
+  // frame's Accent lift -- after the relief rule, its raised pieces (band motifs, the arch's hood / band / ring / bead /
+  // voussoirs / keystone, a raised corner or springer) stand that far above its plain pieces, its recessed ones mirrored
+  // (band-motif.js liftAccents); the plain pieces and the wall never move. The bands + arch are one element (as the rules
+  // read them), the window surround its own. Absent (every saved board, a new one until the user sets it) = no call.
+  if (Number.isFinite(input.frameAccentLiftIn)) {
+    const rule = input.reliefShareOfIn > 0 ? 'share' : input.reliefRatioOfIn > 0 ? 'ratio' : 'absolute';
+    const M = rule === 'share' ? input.reliefShareOfIn : rule === 'ratio' ? input.reliefRatioOfIn : 0, L = input.frameAccentLiftIn;
+    const frameAll = [...frameBricks, ...(archBricks || [])], lead = { raises: raisesAny(frameAll), recesses: recessesAny(frameAll) };
+    frameBricks = liftAccents(frameBricks, rule, M, L, lead);
+    if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
+    if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

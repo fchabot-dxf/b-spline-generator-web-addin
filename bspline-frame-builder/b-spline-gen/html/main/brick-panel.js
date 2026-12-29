@@ -41,6 +41,7 @@ import {
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
+  frameLaysAccents, frameAccentLiftOf,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE } from '../core/bricks/ornaments.js';
 import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
@@ -1621,7 +1622,7 @@ function setPair(sliderId, numberId, v) {
 function syncControlsFromState() {
   const s = P.brickSettings;
   // item 68 (audit: after Undo the brush accent row / Stripe styles kept showing the undone pick, the settings were back)
-  renderElementAccentRows(); syncStripeBrickStyles(); syncBrushPresetButtons(); syncRusticRows();
+  renderElementAccentRows(); syncStripeBrickStyles(); syncBrushPresetButtons(); syncRusticRows(); syncFrameAccentLiftRow();
   syncSetPicker();
   syncFramePresetButtons();
   syncWallPatternButtons();
@@ -2000,6 +2001,7 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   if (phase !== 'onDrag' && _stackStaleTimer) { clearTimeout(_stackStaleTimer); _stackStaleTimer = null; }
   _resetJointsOnSetChange();
   applyBrickPalette(P.brickSettings); // the Colour look's rules (paint only; '' in the Height look)
+  syncFrameAccentLiftRow(); // frame-accent-lift: the untouched row shows the rule's step, which follows the Height and the Corners pick
   // A6: the drawn strokes follow the global settings (STROKE_FOLLOWS_GLOBAL, the brick size) -- plus, from the one control
   // that applies to ALL elements (the quick Set), `strokeValues`; they regenerate with the re-lay's own commit -- or,
   // with no Wall / Frame on the board to re-lay, their own one
@@ -3193,6 +3195,31 @@ function syncFrameBottomEdge() {
   }
 }
 
+/** frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): the Brick frame's ACCENT LIFT --
+ *  how far its raised pieces stand above its plain ones (brickSettings.frameAccentLiftIn, inches, + raises, - sinks; the
+ *  recessed pieces mirror it, core/bricks/band-motif.js liftAccents). In the laid key: a change re-lays the frame. Typing is
+ *  never clamped (the stepper's buttons stop at ACCENT_LEVEL_RANGE, the Wall's accent range). */
+export function setFrameAccentLift(liftIn, commit = 'generate') {
+  const v = Number(liftIn);
+  if (liftIn === '' || liftIn == null || !Number.isFinite(v)) return;
+  P.brickSettings.frameAccentLiftIn = v;
+  syncFrameAccentLiftRow();
+  commitBrickSetting(commit);
+}
+/** The Accent lift row: shown only while the frame lays a raised or recessed piece (editor-brick-tool.js frameLaysAccents --
+ *  hidden, never greyed: a board keeps its value); the box shows the board's own value, else the step its relief rule lays
+ *  today (frameAccentLiftOf), so an untouched row reads where the accents stand and writes nothing. */
+export function syncFrameAccentLiftRow() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameAccentLiftRow') : null;
+  if (!row) return;
+  row.style.display = frameLaysAccents(P.brickSettings) ? '' : 'none';
+  const box = document.getElementById('brickFrameAccentLift');
+  if (box) {
+    box.min = String(ACCENT_LEVEL_RANGE.min); box.max = String(ACCENT_LEVEL_RANGE.max); box.step = String(ACCENT_LEVEL_RANGE.step);
+    if (document.activeElement !== box) box.value = String(+frameAccentLiftOf(P.brickSettings).liftIn.toFixed(6));
+  }
+}
+
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
  *  preset's own patterns (the Set row does that, through selectSet). */
 export function setFrameRock(rock, commit = 'generate') {
@@ -3270,6 +3297,7 @@ export function syncFramePresetButtons() {
   }
   syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
+  syncFrameAccentLiftRow(); // frame-accent-lift: shown only on a frame that lays an accent
   syncFrameFanCentreRow();
   syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
@@ -4911,6 +4939,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
+  brickFrameAccentLiftRow: 'frameAccentLiftIn', // frame-accent-lift: absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
   brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
@@ -5050,6 +5079,8 @@ export function initBrickPanel() {
   for (const kind of BRICK_KINDS) {
     document.getElementById(`brickLevel_${kind}`)?.addEventListener('change', (e) => setElementLevel(kind, e.target.value));
   }
+  document.getElementById('brickFrameAccentLift')?.addEventListener('change', (e) => setFrameAccentLift(e.target.value)); // frame-accent-lift
+  syncFrameAccentLiftRow();
   // F35 item 29 (a): Rustic per element -- applies on release / Enter (the Wall re-lays; Brush = next strokes)
   for (const kind of RUSTIC_ELEMENTS) {
     document.getElementById(`brickRusticSlider_${kind}`)?.addEventListener('change', (e) => setRustic(kind, e.target.value));
