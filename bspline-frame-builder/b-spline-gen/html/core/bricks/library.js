@@ -918,6 +918,13 @@ export const BRICK_TYPE_FITS = Object.freeze({
   frame: Object.freeze({
     none: null, plain: ANY_TYPE, arch: ANY_TYPE, mixed: BRICK_COURSES, raised: BRICK_COURSES,
     quoin: Object.freeze({ faces: ALL_FACES, rings: false }), // Grey ashlar lays courses with its quoins
+    // batch-1228c: the picker's own tiles since each look became its own (FRAME_PICKER): Mixed's looks and Raised's take
+    // their entry's row; the later motif bands (Chequer, Dogtooth, Bullnose) the Raised looks' (a fixed brick motif); the
+    // arch tiles the Arch's
+    apron: BRICK_COURSES, twin: BRICK_COURSES, english: BRICK_COURSES,
+    dentil: BRICK_COURSES, zigzag: BRICK_COURSES, diaper: BRICK_COURSES,
+    chequer: BRICK_COURSES, dogtooth: BRICK_COURSES, bullnose: BRICK_COURSES,
+    arch_head: ANY_TYPE, arch_alt: ANY_TYPE, arch_gauged: ANY_TYPE, arch_banded: ANY_TYPE, arch_stepped: ANY_TYPE, arch_bead: ANY_TYPE,
     legacy: Object.freeze({ legacy: true }),
   }),
   brush: Object.freeze({ strokes: KEEPS_A_BOND }), // an open stroke lays courses (never a ring): a bond's rule
@@ -948,6 +955,9 @@ export function brickTypeRowOf(kind, settings) {
   const s = settings || {};
   if (kind === 'wall') return BRICK_TYPE_FITS.wall[wallPatternClassOf(s.pattern)];
   if (kind === 'frame') {
+    // (a quoin preset from before the Corners picker -- QUOIN_LEGACY: no tile of its own since, a loaded board is moved to Plain
+    // + a Corners pick by MIGRATIONS 'quoin-picker' -- reads the Quoin row it was offered with)
+    if (Object.prototype.hasOwnProperty.call(QUOIN_LEGACY, s.frameBandPreset)) return BRICK_TYPE_FITS.frame.quoin;
     const pick = framePickOf(s.frameBandPreset); // (an absent preset lays single_soldier: legacy)
     return pick.entry && pick.entry.id in BRICK_TYPE_FITS.frame ? BRICK_TYPE_FITS.frame[pick.entry.id] : BRICK_TYPE_FITS.frame.legacy;
   }
