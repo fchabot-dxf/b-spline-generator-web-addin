@@ -67,7 +67,7 @@ const MAIN_541E5614 = {
   dunes: ['92a2b3ca2bb54f8e', 'f58dc54977afb8e0', '2460928bcdd5ad38'],
 };
 // the filters that came with Filter Terrain or after it: their DEFAULT heights were never anything else
-const NEW_FILTERS = ['ridges', 'scales'];
+const NEW_FILTERS = ['ridges', 'scales', 'wornRock', 'crackedRock', 'honeycombRock', 'microscopic'];
 
 describe('saved boards: every existing filter builds the heights it built on origin/main', () => {
   it('the table covers every filter in the app that is not new', () => {

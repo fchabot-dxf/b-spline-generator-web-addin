@@ -79,7 +79,10 @@ describe('reworked filters: the proto heights, pinned', () => {
 
 describe('reworked filters: id, label, dropdown place, declared tweaks', () => {
   it('keep their id, label and place in the dropdown', () => {
-    const ids = NoiseList.map((m) => m.id);
+    // (the four filters added 2026-12-28 -- the rocks between Stone and Faceted, Microscopic after Wind Dunes -- sit among
+    // them: tests/noise-new-filters.test.js pins where; the reworked ones keep their place relative to the rest)
+    const ADDED = ['wornRock', 'crackedRock', 'honeycombRock', 'microscopic'];
+    const ids = NoiseList.map((m) => m.id).filter((id) => !ADDED.includes(id));
     expect(ids.slice(ids.indexOf('stone'), ids.indexOf('stone') + 3)).toEqual(['stone', 'faceted', 'sandstone']);
     // (+ the filters that came with Filter Terrain after them: Mountain Ridges, Reptile Scales)
     expect(ids.slice(ids.indexOf('glacier'))).toEqual(['glacier', 'mars', 'moon', 'venus', 'mycelium', 'dunes', 'ridges', 'scales']);

@@ -172,8 +172,14 @@ function buildLattice(fn, aspect, params, refs) {
   const ni = Math.ceil(u1 / du) + 3 - i0, nj = Math.ceil(v1 / dv) + 3 - j0;
   const a = new Float64Array(ni * nj), b = new Float64Array(ni * nj);
   const k = GENERIC.zoom;
+  // A filter that lays its pattern on the board's own point (noiseRefs.rawU / rawV: Honeycomb Rock always, others on a
+  // mirrored board) is handed the lattice point's board position, on an unmirrored texture (foldUV's zoom + pan undone).
+  // A mirrored texture keeps the refs as they were: no filter that was in the app reads rawU there differently.
+  const f = foldSpecOf(params, 'texture'), own = !f.fx && !f.fy ? { ...refs } : null;
   for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
-    a[j * ni + i] = fn(0.5 + ((i0 + i) * du - 0.5) / k, 0.5 + ((j0 + j) * dv - 0.5) / k, aspect, params, refs);
+    const tu = 0.5 + ((i0 + i) * du - 0.5) / k, tv = 0.5 + ((j0 + j) * dv - 0.5) / k;
+    if (own) { own.rawU = 0.5 + (tu - 0.5) * f.mapZoom - f.seedOffsetX; own.rawV = 0.5 + (tv - 0.5) * f.mapZoom - f.seedOffsetY; }
+    a[j * ni + i] = fn(tu, tv, aspect, params, own || refs);
   }
   for (let pass = 0; pass < GENERIC.blur; pass++) { // separable [1 2 1] / 4, edges repeated
     for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) b[j * ni + i] = (a[j * ni + Math.max(0, i - 1)] + 2 * a[j * ni + i] + a[j * ni + Math.min(ni - 1, i + 1)]) * 0.25;

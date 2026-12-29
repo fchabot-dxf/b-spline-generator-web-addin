@@ -73,9 +73,9 @@ const _all = [
   faceted, sandstone, eroded,
   magma, reef, glacier,
   mars, moon, venus, mycelium, dunes,
+  microscopic,
   ridges,
   scales,
-  microscopic,
 ];
 
 /** The dropdown order at origin/main 84821f95, before any filter was removed. FROZEN: a removed filter's `next` is read

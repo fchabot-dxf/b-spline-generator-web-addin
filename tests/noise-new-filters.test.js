@@ -39,16 +39,18 @@ const PROTO_HASH = {
 };
 
 // measured on origin/main 541e5614 (before this change): the DEFAULT board, each filter with no stored tweaks
+// (batch-1228c: Wind Dunes, Faceted Stone, Mars Surface and Mycelial Web were replaced in place by the filters rework,
+// owner override 2026-12-26, before this branch merged: those four are its values, measured on the merge; the rest as measured)
 const EXISTING_HASH = {
   'artifact': 'ac474684d0ca53b9',
-  'dunes': '29dd46f6ae16f18f',
+  'dunes': 'f411e295a30df292', // v2 (filters rework, on main before this merged)
   'eroded': '16e4e3c3b501dbdc',
-  'faceted': 'aca7aef6ea1b3260',
+  'faceted': '7b4467da04c10de4', // v3 (filters rework)
   'glacier': '0d568dae0f630071',
   'magma': 'ae11a00a7e95a770',
-  'mars': 'fa6152d98e098efe',
+  'mars': '88a2a605e989dccf', // v2 (filters rework)
   'moon': 'ff73070ff4190be1',
-  'mycelium': '7fff40166eebfa00',
+  'mycelium': 'ba704a4171742658', // v2 (filters rework)
   'reef': '4ea500e313756b25',
   'sandstone': '63e690df4d46b595',
   'sculptural': 'a65002454b775a28',
