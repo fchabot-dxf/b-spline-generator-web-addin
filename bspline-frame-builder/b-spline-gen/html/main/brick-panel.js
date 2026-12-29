@@ -2058,20 +2058,26 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // inline, it held the staged lay's card back -- the first Generate froze 81-101 ms with no card. With a lay staged
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
-  if (ownStage) return;
+  // batch-1228c (bricks-speed x wear-one-slider): a staged release still re-reads the Finish / kept / Wear depth rows at once
+  // (DOM display only, the board already written) -- else the retired Wear depth row stayed up after the Wear moved the pair
+  // onto the line
+  if (ownStage) { syncSurfaceRows(); return; }
   // bricks-speed 2026-12-28 (phone CPU x4, PROFILED: a typed Height's 'input' tick ran the requires sync -- the frame's corner
   // facts, a contour-band pass -- and the stack's rebuild before the release's card, 51-72 ms blind): a drag / typing tick
   // only marks them; its release (a slider's 'change', a box's change or typing settle) runs them, behind its stage when
   // it has one. A press before then flushes the requires first (flushControlRequires), as with a staged lay.
   if (phase === 'onDrag') { _requiresPending = true; _stackStalePending = true; _scheduleStackStaleFlush(); return; }
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
-  syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
-  syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
-  syncWearDepthRow(); // (the same writes: the retired Wear depth row shows only while the pair is off the line)
+  syncSurfaceRows();
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
   _stackStalePending = true;
   if (!_relayQueued) flushStackStale();
+}
+function syncSurfaceRows() {
+  syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
+  syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
+  syncWearDepthRow(); // (the same writes: the retired Wear depth row shows only while the pair is off the line)
 }
 let _stackStalePending = false;
 /** Review B3 (2026-12-28): a drag tick's deferred stack summary also runs once the ticks stop (STACK_STALE_TRAILING_MS of
