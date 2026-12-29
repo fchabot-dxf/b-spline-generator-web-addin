@@ -1,0 +1,250 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Wall card size: 1-1/2",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "220#v1llo6",
+    "c1": "205#zr1h8x",
+    "z0": "25521#afz5em",
+    "z1": "25521#1nhgyc8"
+   },
+   "elapsedMs": 28100
+  },
+  {
+   "name": "Wall card size: 3/4",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "205#zr1h8x",
+    "c1": "334#1tfh6t",
+    "z0": "25521#1nhgyc8",
+    "z1": "25521#1apjdg3"
+   },
+   "elapsedMs": 4711
+  },
+  {
+   "name": "Wall card size typed: 1.3",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "334#1tfh6t",
+    "c1": "221#4zl04y",
+    "z0": "25521#1apjdg3",
+    "z1": "25521#1412nn7"
+   },
+   "elapsedMs": 4844
+  },
+  {
+   "name": "Wall card pattern: Herringbone",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "221#4zl04y",
+    "c1": "225#1efkdxx",
+    "z0": "25521#1412nn7",
+    "z1": "25521#g4rbs1"
+   },
+   "elapsedMs": 5131
+  },
+  {
+   "name": "Frame card bands: Plain 3 bands",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "225#1efkdxx",
+    "c1": "284#1obbpb7",
+    "z0": "25521#g4rbs1",
+    "z1": "25521#1iab22r"
+   },
+   "elapsedMs": 5456
+  },
+  {
+   "name": "Wall card brick type: Grey brick",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "284#1obbpb7",
+    "c1": "256#x2mrsg",
+    "z0": "25521#1iab22r",
+    "z1": "25521#9uxt8"
+   },
+   "elapsedMs": 5202
+  },
+  {
+   "name": "Wall card brick colour (paint only)",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false
+   },
+   "expect": {
+    "pending": false,
+    "canvas": false,
+    "threeD": false
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "256#x2mrsg",
+    "c1": "256#x2mrsg",
+    "z0": "25521#9uxt8",
+    "z1": "25521#9uxt8"
+   },
+   "elapsedMs": 9998
+  },
+  {
+   "name": "Wall card grout colour (paint only)",
+   "kind": "sidebar",
+   "tool": null,
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": false
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": false
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "256#x2mrsg",
+    "c1": "256#1p31icq",
+    "z0": "25521#9uxt8",
+    "z1": "25521#9uxt8"
+   },
+   "elapsedMs": 9907
+  },
+  {
+   "name": "Viewport 2D / 3D pill",
+   "kind": "opens",
+   "result": "ok",
+   "observed": {
+    "opened": true,
+    "tab": "brick",
+    "closed": true
+   },
+   "expect": {
+    "tab": "brick"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "opens": "PASS"
+   },
+   "elapsedMs": 11852
+  }
+ ],
+ "pageErrors": []
+}
