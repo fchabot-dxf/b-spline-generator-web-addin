@@ -86,7 +86,8 @@ function parsePoints(pointsAttr) {
 export const LIVE_BRICK_ATTRS = Object.freeze(['data-brick-set', 'data-brick-seed', 'data-brick-relief', BRICK_ATTR, 'data-brick-id', 'points',
   'data-brick-sample', 'data-brick-flip', 'data-brick-height-offset', BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, 'data-brick-band',
   'data-brick-row', 'data-brick-piece', 'data-brick-owner', ACCENT_MARK_ATTR,
-  BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR]); // the quoin look + profiled tops (main 2026-12-28)
+  BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, // the quoin look + profiled tops (main 2026-12-28)
+  BRICK_ORNAMENT_ATTR]); // ornamental tiles (2026-12-28): a band piece's ornament profile / relief
 const liveBrickNodes = (editor, layer) => editor._sketchLayer.node.querySelectorAll(`[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`);
 
 /** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-rasterized the Wall's height mask, 90-250 ms,
