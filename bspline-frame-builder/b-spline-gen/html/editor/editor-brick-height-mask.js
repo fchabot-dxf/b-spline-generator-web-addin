@@ -21,7 +21,7 @@
 import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis } from '../core/bricks/index.js';
 import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf } from '../core/bricks/library.js';
 import { preloadSetDetail, sampleDetailAtFor } from './editor-brick-surface.js';
-import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR } from './editor-brick-tool.js';
+import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR, BRICK_ORNAMENT_ATTR } from './editor-brick-tool.js';
 import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
 import { heightLevelsFor } from '../core/bricks/height-records.js';
@@ -45,7 +45,7 @@ const LOOK_KIND = Object.freeze({ raisedBrush: 'brush' });
 export function brickFaceHeight(brick, set) {
   // a flat-topped piece (a motif's raisedTop 'flat') has no detail share: its face IS its plateau (height-profile.js)
   // (a profiled top -- library.js TOP_PROFILES -- likewise: its face is its top on the axis; a quoin look carves its own face)
-  const share = brick.topFlat || brick.top || brick.quoinLook ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
+  const share = brick.topFlat || brick.top || brick.quoinLook || brick.ornament ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
   const face = (set.reliefIn ?? 0.125) * (1 - share) + (brick.heightOffset || 0);
   return Math.max(0, Math.min(set.reliefMaxIn ?? 0.25, face));
 }
@@ -69,7 +69,7 @@ function topOf(n) {
   const angle = n.hasAttribute(BRICK_TOP_ANGLE_ATTR) ? Number(n.getAttribute(BRICK_TOP_ANGLE_ATTR)) : NaN;
   return axis ? { top: { profile, axis, ...(Number.isFinite(angle) ? { angleDeg: angle } : {}) } } : {};
 }
-/** A quoin piece's look attribute back (JSON); a broken one reads as no look (the set's own profile). */
+/** A quoin piece's look / a band piece's ornament attribute back (JSON); a broken one reads as none (the set's own profile). */
 function parseQuoinLook(attr) {
   try { const v = JSON.parse(attr); return v && typeof v === 'object' ? v : undefined; } catch (_) { return undefined; }
 }
@@ -115,6 +115,8 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
       // the quoin system (Fred 2026-12-28): a quoin piece's declared look -- its face / edge cut down from its top
       // (core/bricks/height-profile.js quoinTopHeight); absent on every other piece
       ...(n.hasAttribute(BRICK_QUOIN_LOOK_ATTR) ? { quoinLook: parseQuoinLook(n.getAttribute(BRICK_QUOIN_LOOK_ATTR)) } : {}),
+      // ornamental tiles (Fred 2026-12-28): a band piece's ornament -- its motif cut down from a flat face (height-profile.js)
+      ...(n.hasAttribute(BRICK_ORNAMENT_ATTR) ? { ornament: parseQuoinLook(n.getAttribute(BRICK_ORNAMENT_ATTR)) } : {}),
       joinRaised: n.getAttribute(BRICK_JOIN_RAISED_ATTR) === '1',
       // brick-turned-units: a profiled top (library.js TOP_PROFILES) and its axis; its floor is set per group below
       ...topOf(n),
@@ -344,7 +346,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
           const b = g.index.query(x, y).find((c) => pointInPolygon(x, y, c.polygon));
           if (!b) continue;
           if (flat) brickOf[k] = g.brickNo.get(b);
-          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat || b.top || b.quoinLook ? g.set.reliefIn : roundIn);
+          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat || b.top || b.quoinLook || b.ornament ? g.set.reliefIn : roundIn);
           body[k] = (standH + top) / hn;
           isStamped[k] = 1;
           inBrick = true;

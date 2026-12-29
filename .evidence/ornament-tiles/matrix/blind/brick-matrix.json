@@ -1,0 +1,366 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "No blind freeze (phone, CPU x4): Board width change (sidebar, editor closed) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 15 ms (the action took 5 ms), longest task 534 ms, 5 tasks to 2286 ms, first [[392,507],[1301,185],[1492,106],[1601,534],[2137,149]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 33326
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Output: Colour edges -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 38 ms (the action took 516 ms), longest task 525 ms, 4 tasks to 1614 ms, first [[48,467],[665,328],[1001,525],[1527,87]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5193
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Layers: add a Draw layer -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 33 ms (the action took 29 ms), longest task 404 ms, 5 tasks to 1350 ms, first [[50,352],[551,188],[758,92],[863,404],[1268,82]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4986
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Layers: Draw card Blueprint Clear -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 39 ms (the action took 168 ms), longest task 398 ms, 4 tasks to 929 ms, first [[60,106],[350,94],[446,398],[844,85]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3831
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Surface: Reset tweaks -- under 100 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 50 ms, card at never ms (the action took 115 ms), longest task 50 ms, 1 tasks to 80 ms, first [[30,50]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2967
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Surface: smoothing slider drag -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 715 ms (the action took 499 ms), longest task 427 ms, 3 tasks to 1388 ms, first [[798,52],[864,427],[1293,95]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4267
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Wall Generate, the first lay -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 31 ms (the action took 481 ms), longest task 431 ms, 1 tasks to 480 ms, first [[49,431]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 14367
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Brush stroke -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 434 ms (the action took 428 ms), longest task 364 ms, 2 tasks to 1010 ms, first [[453,161],[646,364]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3833
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Raised brush stroke -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 417 ms (the action took 578 ms), longest task 335 ms, 2 tasks to 942 ms, first [[433,144],[607,335]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4501
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Grout cut stroke -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 419 ms (the action took 412 ms), longest task 306 ms, 2 tasks to 925 ms, first [[434,134],[619,306]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3749
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Area brush stroke -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 513 ms (the action took 472 ms), longest task 263 ms, 1 tasks to 840 ms, first [[577,263]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7302
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Frame tab Generate -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 30 ms (the action took 45 ms), longest task 329 ms, 3 tasks to 892 ms, first [[46,157],[213,66],[563,329]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4648
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Wall card: brick type Grey brick (bricks laid) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 45 ms (the action took 196 ms), longest task 484 ms, 10 tasks to 2672 ms, first [[67,128],[207,359],[669,78],[893,58],[1040,112],[1153,161]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11117
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Wall card: grout colour None (bricks laid) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 37 ms (the action took 198 ms), longest task 425 ms, 8 tasks to 2146 ms, first [[54,143],[276,61],[630,105],[736,170],[1052,417],[1478,65]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4991
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Wall card: brick colour from the mosaic (bricks laid) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 31 ms (the action took 264 ms), longest task 459 ms, 10 tasks to 2425 ms, first [[44,208],[301,115],[417,183],[611,62],[950,104],[1055,88]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6033
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Board width change (bricks laid) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 7 ms (the action took 2 ms), longest task 1027 ms, 11 tasks to 4265 ms, first [[20,60],[388,1027],[1428,51],[1788,330],[2488,99],[2589,172]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7101
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Sidebar eye: hide the Bricks (bricks laid) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 160 ms (the action took 132 ms), longest task 408 ms, 4 tasks to 1322 ms, first [[219,234],[584,67],[795,408],[1204,118]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4192
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Sidebar eye: show the Bricks again -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 21 ms (the action took 18 ms), longest task 440 ms, 8 tasks to 2278 ms, first [[37,264],[703,96],[800,135],[1077,286],[1371,55],[1429,440]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5165
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Art: Lattice Regenerate -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 36 ms (the action took 261 ms), longest task 208 ms, 1 tasks to 259 ms, first [[51,208]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11022
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Art: Undo after a Regenerate -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 23 ms (the action took 33 ms), longest task 541 ms, 6 tasks to 1905 ms, first [[36,400],[540,172],[721,52],[775,541],[1317,151],[1470,435]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3994
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Art: Redo -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 22 ms (the action took 21 ms), longest task 612 ms, 6 tasks to 1988 ms, first [[39,398],[545,186],[740,50],[792,612],[1405,148],[1554,434]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4088
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Art: Lattice Boundary Shape (rebuilds) -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 29 ms (the action took 521 ms), longest task 466 ms, 1 tasks to 519 ms, first [[53,466]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4271
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): Art: Undo after the Boundary change -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 38 ms (the action took 409 ms), longest task 345 ms, 1 tasks to 408 ms, first [[63,345]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2497
+  },
+  {
+   "name": "No blind freeze (phone, CPU x4): 3D (Apply) after the edits -- under 25 ms before its card",
+   "kind": "blind",
+   "result": "ok",
+   "observed": {
+    "detail": "blind 0 ms, card at 48 ms (the action took 138 ms), longest task 540 ms, 12 tasks to 3139 ms, first [[68,57],[140,93],[234,315],[550,80],[651,156],[811,191]]"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5234
+  }
+ ],
+ "pageErrors": []
+}

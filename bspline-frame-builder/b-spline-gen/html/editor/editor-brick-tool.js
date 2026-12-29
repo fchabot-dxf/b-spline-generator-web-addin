@@ -58,11 +58,12 @@ import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
 import { layArch, ARCH_SPECS } from '../core/bricks/arch-surround.js';
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
+import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -204,6 +205,8 @@ function drawBrick(editor, layer, brick, kind, setId, seed, reliefIn) {
   if (brick.top && Number.isFinite(brick.top.angleDeg)) el.attr(BRICK_TOP_ANGLE_ATTR, brick.top.angleDeg); // a turned top's ridge angle
   // the quoin system (Fred 2026-12-28): a quoin piece's declared look (core/bricks/quoin-types.js) -- the height mask's face / edge
   if (brick.quoinLook) el.attr(BRICK_QUOIN_LOOK_ATTR, JSON.stringify(brick.quoinLook));
+  // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): a band piece's ornament { id, up, profile?, relief? }
+  if (brick.ornament) el.attr(BRICK_ORNAMENT_ATTR, JSON.stringify(brick.ornament));
   return el;
 }
 /** 2026-10-11 (a motif's raisedTop 'flat' / joinRaised): the attributes the height mask reads (editor-brick-height-mask.js) */
@@ -215,6 +218,8 @@ export const BRICK_TOP_AXIS_ATTR = 'data-brick-top-axis';
 export const BRICK_TOP_ANGLE_ATTR = 'data-brick-top-angle';
 /** The quoin system: a quoin piece's look ({ edge, edgeIn, face, motif }, JSON) for the height mask (height-profile.js quoinTopHeight). */
 export const BRICK_QUOIN_LOOK_ATTR = 'data-brick-quoin-look';
+/** Ornamental tiles: a band piece's ornament ({ id, up, profile?, relief? }, JSON) for the height mask (height-profile.js). */
+export const BRICK_ORNAMENT_ATTR = 'data-brick-ornament';
 /** Per-element run accents: a band / stroke brick's place on its run's grid (the engine's band/row/piece). */
 function stampRunPlace(el, brick, fallbackPiece) {
   if (Number.isInteger(brick.bandIndex)) el.attr('data-brick-band', brick.bandIndex);
@@ -806,6 +811,19 @@ export const frameSillsOf = (settings) => !!(settings && settings.frameSills ===
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
 export const frameQuoinOf = (settings) => quoinParamsOf(settings && settings.frameQuoin);
+/** Ornamental tiles (Fred 2026-12-28): the Frame's ornament style override -- brickSettings.frameOrnamentProfile (Rounded /
+ *  Beveled) and frameOrnamentRelief (Raised / Incised); absent / unknown = none (the preset band's own, else each motif's). */
+export function frameOrnamentStyleOf(settings) {
+  const p = settings && settings.frameOrnamentProfile, r = settings && settings.frameOrnamentRelief;
+  return { profile: ORNAMENT_PROFILES.includes(p) ? p : null, relief: ORNAMENT_RELIEFS.includes(r) ? r : null };
+}
+/** Whether a BAND_MOTIFS id names an ornament in any slot. */
+export function motifHasOrnament(motifId) {
+  const m = motifId && BAND_MOTIFS[motifId];
+  return !!(m && m.rows && m.rows.some((r) => r.seq.some((slot) => slot[2])));
+}
+/** Whether a frame preset lays any ornament (the Frame card's ornament rows show only then). */
+export const presetHasOrnament = (presetId) => !!(FRAME_PRESETS[presetId] && FRAME_PRESETS[presetId].some((b) => motifHasOrnament(b.motif)));
 export function frameBandsOf(settings) {
   // the Corners pick sets the bands' corners (quoin-types.js bandsWithQuoin): the outer band's stone, or with a saved board's
   // L wrap every band's; none = the preset's bands as declared
@@ -819,12 +837,16 @@ function frameBandsOwn(settings) {
   const meanders = (settings && settings.frameBandMeanderCurves) || [];
   const corner = settings && settings.frameCorner ? frameCornerOf(settings) : null;
   const quoinScale = frameCornerScaleOf(settings);
+  const { profile: ornamentProfile, relief: ornamentRelief } = frameOrnamentStyleOf(settings);
   return base.map((band, i) => ({
     ...band,
     ...(overrides[i] ? { pattern: overrides[i] } : {}),
     ...(corner ? { cornerStyle: corner } : {}),
     ...(tileFactors[i] != null ? { tileFactor: tileFactors[i] } : {}),
     ...(meanders[i] != null ? { meanderCurves: meanders[i] } : {}),
+    // ornamental tiles: the user's ornament style override (absent = the preset band's own, else each motif's own)
+    ...(ornamentProfile && motifHasOrnament(band.motif) ? { ornamentProfile } : {}),
+    ...(ornamentRelief && motifHasOrnament(band.motif) ? { ornamentRelief } : {}),
     ...(frameBandRowsOf(settings, i) ? { rows: frameBandRowsOf(settings, i) } : {}),
     // brick-turned-units: a turned band's ridge angle (frameBandRidgeAngle[i]; absent = the declared 90)
     ...(Array.isArray(settings && settings.frameBandRidgeAngle) && Number.isFinite(settings.frameBandRidgeAngle[i]) ? { ridgeAngle: settings.frameBandRidgeAngle[i] } : {}),
@@ -1125,16 +1147,36 @@ function _miniArch(presetId) {
 /** Frame motifs: a motif piece's relief in the icons (lighter = raised, as the mockups); a piece with no relief (every
  *  pre-motif preset) keeps the one brick colour, so those icons are unchanged. */
 const ICON_RELIEF_FILL = Object.freeze({ raised: '#e08a62', recessed: '#6a2a1a' });
+/** Ornamental tiles: an ornament piece in a frame icon -- a lighter face with one boss per motif cell (ornaments.js
+ *  ornamentFrame: a tile one, a strip one per cell), round for a Rounded motif, a chip-carved diamond for a Beveled one, so an
+ *  ornament band and its profile read at icon size (the motif picker's own icons are the shaded fields, ornamentIconSvg). */
+const ICON_ORNAMENT = Object.freeze({ fill: '#dfa27c', boss: '#8e3f27', bossShare: 0.28 });
+function _iconOrnamentBosses(b) {
+  const m = ORNAMENT_MOTIFS[b.ornament.id];
+  if (!m) return '';
+  const fr = ornamentFrame(b.polygon, b.ornament.up || null, m.cellAspect || 1), f3 = (v) => +v.toFixed(3);
+  let out = '';
+  const beveled = ornamentProfileOf(b.ornament.id, b.ornament.profile) === 'beveled';
+  for (let k = 0; k < fr.n; k++) {
+    const u = fr.u0 + (k + 0.5) * fr.cw, v = fr.v0 + fr.lenV / 2, x = u * fr.ux + v * fr.vx, y = u * fr.uy + v * fr.vy;
+    const r = ICON_ORNAMENT.bossShare * Math.min(fr.cw, fr.lenV);
+    out += beveled ? `<polygon points="${f3(x)},${f3(y - 1.2 * r)} ${f3(x + 1.2 * r)},${f3(y)} ${f3(x)},${f3(y + 1.2 * r)} ${f3(x - 1.2 * r)},${f3(y)}"/>`
+      : `<circle cx="${f3(x)}" cy="${f3(y)}" r="${f3(r)}"/>`;
+  }
+  return out;
+}
 function _miniFrameSvg({ bricks, crop: c, cropH: ch = c, x0 = 0, y0 = 0 }, heightPx) {
   const shown = bricks.filter((b) => b.polygon.some((p) => p.x > x0 && p.x < x0 + c && p.y > y0 && p.y < y0 + ch));
-  const polys = shown.filter((b) => !ICON_RELIEF_FILL[b.relief]).map((b) => _iconPolygon(b)).join('');
+  const orn = shown.filter((b) => b.ornament);
+  const ornaments = orn.length ? `<g fill="${ICON_ORNAMENT.fill}">${orn.map((b) => _iconPolygon(b)).join('')}</g><g fill="${ICON_ORNAMENT.boss}" stroke="none">${orn.map(_iconOrnamentBosses).join('')}</g>` : '';
+  const polys = shown.filter((b) => !ICON_RELIEF_FILL[b.relief] && !b.ornament).map((b) => _iconPolygon(b)).join('');
   const relief = Object.entries(ICON_RELIEF_FILL).map(([k, fill]) => {
-    const ps = shown.filter((b) => b.relief === k).map((b) => _iconPolygon(b)).join('');
+    const ps = shown.filter((b) => b.relief === k && !b.ornament).map((b) => _iconPolygon(b)).join('');
     return ps ? `<g fill="${fill}">${ps}</g>` : '';
   }).join('');
-  if (!polys && !relief) return null;
+  if (!polys && !relief && !ornaments) return null;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${heightPx}" height="${heightPx}" viewBox="${+x0.toFixed(3)} ${+y0.toFixed(3)} ${+c.toFixed(3)} ${+ch.toFixed(3)}" aria-hidden="true">`
-    + `<rect x="${+x0.toFixed(3)}" y="${+y0.toFixed(3)}" width="${+c.toFixed(3)}" height="${+ch.toFixed(3)}" fill="#efe6da"/><g fill="#b5533c" stroke="#efe6da" stroke-width="0.04">${polys}${relief}</g></svg>`;
+    + `<rect x="${+x0.toFixed(3)}" y="${+y0.toFixed(3)}" width="${+c.toFixed(3)}" height="${+ch.toFixed(3)}" fill="#efe6da"/><g fill="#b5533c" stroke="#efe6da" stroke-width="0.04">${polys}${relief}${ornaments}</g></svg>`;
 }
 /** A corner style's picker icon: two soldier bands with that `cornerStyle`. */
 const _cornerBands = (cornerId) => { const band = { widthIn: 0.75, pattern: 'soldier', cornerStyle: cornerId }; return [band, band]; };
@@ -1226,13 +1268,34 @@ export function frameTakesQuoinFor(editor, settings, frameGeom) {
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
  *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
-export function frameQuoinRiskCtx(settings) {
+export function frameQuoinRiskCtx(settings, laidStackIn = null) {
   const fs = elementSettings(settings || {}, 'frame'), set = resolvedSetFor(fs), scale = scaleFor(fs);
-  const stack = openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
+  // the stack the frame LAYS when the fit rule reduced it (frameLaidStackDepthFor: a narrow board drops / narrows bands,
+  // and the corner stone is its size x that stack), else the declared one
+  const stack = laidStackIn > 0 ? laidStackIn : openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
   return { stackDepth: stack, joint: scaledSet(set, scale).grout.widthIn, unitIn: brickSetById(3).brickLengthIn };
 }
+/** Ornamental tiles (Fred 2026-12-28): the min-size notes for the LAID frame's ornaments (DETECTION ONLY, never a clamp) --
+ *  each motif's smallest laid piece (ornaments.js ornamentSizeOf: a strip's height, a tile's side) under its measured minimum
+ *  for the style it lays with says so (ornamentSizeNote). Read off the drawn pieces (the DOM: what was laid); [] none. */
+export function frameOrnamentNotesFor(editor) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return [];
+  const least = new Map(); // `${id}|${profile}|${relief}` -> { id, profile, relief, size }
+  node.querySelectorAll(`[${BRICK_ATTR}="frame"][${BRICK_ORNAMENT_ATTR}]`).forEach((n) => {
+    let o = null;
+    try { o = JSON.parse(n.getAttribute(BRICK_ORNAMENT_ATTR)); } catch (_) { o = null; }
+    if (!o || !o.id) return;
+    const polygon = (n.getAttribute('points') || '').trim().split(/\s+/).filter(Boolean).map((p) => { const [x, y] = p.split(',').map(Number); return { x, y }; });
+    if (polygon.length < 3) return;
+    const key = `${o.id}|${o.profile || ''}|${o.relief || ''}`, size = ornamentSizeOf(polygon, o.id, o.up || null);
+    const cur = least.get(key);
+    if (!cur || size < cur.size) least.set(key, { id: o.id, profile: o.profile, relief: o.relief, size });
+  });
+  return [...least.values()].map((v) => ornamentSizeNote(v.id, v.size, { profile: v.profile, relief: v.relief })).filter(Boolean);
+}
 /** The quoin system: the risk notes for the board's Corners pick (DETECTION ONLY: a note under the picker, never a clamp). */
-export const frameQuoinRisksFor = (settings) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings));
+export const frameQuoinRisksFor = (settings, laidStackIn = null) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings, laidStackIn));
 
 /** T86 item 16e: the fan centre picker's icons -- a corner fan of a declared template, laid by the real engine with each
  *  choice and cropped to its biggest fan, apex at the centre (the fan Fred picked from: T18's 12-slice base fan at 1.25 in,
@@ -1905,6 +1968,16 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const arch = frameArchOf(s);
   if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
+}
+/** Ornament fit follow-up (Fred 2026-12-28): the depth of the band stack the frame LAYS on this board when the fit rule
+ *  reduced it (a narrow board drops / narrows bands: contour-bands.js bandsReduced -- the stack the lay sizes its corner
+ *  stones from), or null = it lays the declared stack. DETECTION ONLY (the corner notes read it): a plan, nothing laid. */
+export function frameLaidStackDepthFor(editor, settings, frameGeom) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+  const bands = frameBandsOf(settings);
+  const { frame, seed, scale, bandFit } = _layInput(editor, settings, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  return plan.bandsReduced && plan.bandsReduced.depthIn > 0 ? plan.bandsReduced.depthIn : null;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
  *  the count the band lays at the frame's own set and size (its declared rows, or its depth in whole courses). */

@@ -45,8 +45,10 @@ const NEW_ACCENTS = ['dogtoothPanel'];
 /** the ids other branches of the same batch add (absent when these digests were taken; each laid and pinned by its own
  *  tests): frame-bands-abc's Chequer band (tests/frame-chequer-band.test.js), wall-banded-fan's Zigzag band accent
  *  (tests/wall-presets.test.js), diamond-band's Diamond band accent (tests/diamond-band-pins.test.js), arch-types-2's Arch head + its four variants (tests/frame-arch-head-saved-pin.test.js,
- *  tests/frame-arch-types-2-saved-pin.test.js) */
-const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', ...LATER_ARCH_PRESETS];
+ *  tests/frame-arch-types-2-saved-pin.test.js), ornament-tiles' Ornamental band family (tests/ornament-frame-band.test.js,
+ *  tests/ornament-fit.test.js) */
+const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', ...LATER_ARCH_PRESETS,
+  'ornamental_band', 'ornamental_band_bold', 'ornamental_band_beveled'];
 const OTHER_BRANCH_ACCENTS = ['zigzagBand', 'diamondBand'];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });

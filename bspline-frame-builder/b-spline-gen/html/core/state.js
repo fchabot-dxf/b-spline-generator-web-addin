@@ -220,6 +220,10 @@ export const DEFAULT = {
       // { type: 'generated', seed, ...params } (a draw that stores its parameters: never drawn again). The engine reads it as
       // input.frame.quoin (editor-brick-tool.js frameQuoinOf). A board saved on an old quoin preset: MIGRATIONS 'quoin-picker'
       frameQuoin: null,
+      // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): an ornament frame's style overrides -- 'rounded' / 'beveled'
+      // and 'raised' / 'incised'; null (absent on a saved board) = each band's declared style, else each motif's own
+      frameOrnamentProfile: null,
+      frameOrnamentRelief: null,
       // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
       // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
       frameBottomEdge: true,

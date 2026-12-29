@@ -44,6 +44,9 @@ import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
 import { axisLen, courseHeightFor } from './layouts/bond.js';
 import { motifOf, motifCutsRows, motifRowCount, motifRowDepth, motifRowPlan, tagMotifRow, tagQuoins, motifFloorKeep, MOTIF_FLECK_SQIN } from './band-motif.js'; // frame motifs
+import { ornamentFits } from './ornaments.js'; // ornamental tiles: a piece carries its ornament only when it is a whole cell
+/** A piece's own fields without its ornament (a cut-short piece lays plain). */
+const withoutOrnament = ({ ornament, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
 const ARC_TESS_STEPS = 16; // only for inwardSignFor's own tessellation -- a smoothness floor for
 // deciding which way is "inward", never a correctness requirement (ribbonPieces itself never
@@ -1307,7 +1310,9 @@ export function bricksContourBands(primitives, bands, opts) {
       const sources = keep ? laidSources.filter((_, i) => keep[i]) : laidSources;
       const fanSides = keep && laidFanSides ? laidFanSides.filter((_, i) => keep[i]) : laidFanSides;
       // tagged before the drop: a run's place (its piece j of n) is the laid run's
-      const motifTagged = motif ? tagMotifRow(laidPieces, laidSources, enriched, motif, motifPlan, row, rows, band.meanderCurves) : laidPieces;
+      // ornamental tiles: the band's own ornament style (editor-brick-tool.js frameBandsOf: the user's override, else the preset's)
+      const motifTagged = motif ? tagMotifRow(laidPieces, laidSources, enriched, motif, motifPlan, row, rows, band.meanderCurves,
+        band.ornamentProfile || band.ornamentRelief ? { profile: band.ornamentProfile, relief: band.ornamentRelief } : null) : laidPieces;
       const quoined = quoinType ? tagQuoins(motifTagged, laidSources, quoinType) : motifTagged; // its corner type's level / top
       // a turned top's ridge angle: the band's own (editor-brick-tool.js frameBandsOf: frameBandRidgeAngle[i]), else 90
       const tagged = motif && motif.top === 'turned'
@@ -1401,7 +1406,10 @@ export function bricksContourBands(primitives, bands, opts) {
   // a piece whose outline crosses itself in a grout-wide fleck of a loop has the loop cut off (geometry.js untangleMicroLoops,
   // MEASURED T8 9x12 1.25 in corbelled_cornice); every simple piece as laid
   const untangled = clipped.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));
-  const laid = qLay ? tagQuoinPieces(untangled, quoinPartOf, qLay) : untangled;
+  const quoined = qLay ? tagQuoinPieces(untangled, quoinPartOf, qLay) : untangled;
+  // ornamental tiles: a piece the cuts above left shorter than a whole cell (beside a corner stone, at the board's clip) lays
+  // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
+  const laid = quoined.some((b) => b.ornament) ? quoined.map((b) => (b.ornament && !ornamentFits(b.polygon, b.ornament.id, b.ornament.up) ? withoutOrnament(b) : b)) : quoined;
   return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
     // the wall region's depth (innerPath's), additive (Concentric wall: its rings start there, wall-rings.js)
     ...(closed ? { wallDepthIn: wallDepth } : {}),

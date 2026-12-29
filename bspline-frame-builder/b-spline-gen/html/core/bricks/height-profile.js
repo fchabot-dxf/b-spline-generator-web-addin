@@ -18,8 +18,8 @@
  */
 import { mulberry32, seedFor } from './rng.js';
 import { valueNoise2 } from './noise2d.js';
+import { ornamentCutIn } from './ornaments.js'; // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
 import { TOP_PROFILES } from './library.js';
-import { QUOIN_MOTIFS } from './quoin-types.js'; // the quoin system's face motifs (the ornament table's hook)
 
 /** Perpendicular distance from (x,y) to the nearest EDGE of a convex polygon (every brick this
  *  engine produces -- a plain quad, or a mitred triangle/pentagon -- is convex). */
@@ -103,15 +103,21 @@ function roundDome(x, y, polygon, dist, maxDist) {
 
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the declared quoin LOOK's inches -- the FACE (tooled: a
  *  drafted margin round a striated field; rock: a drafted margin round a rough boss; pillow: a cushion dome; diamond: a
- *  pyramid to a point or ridge; motif: a QUOIN_MOTIFS field in a sunk panel inside the margin) and the EDGE (square; chamfer,
+ *  pyramid to a point or ridge; motif: an ORNAMENT_MOTIFS tile over the face inside the edge, ornaments.js ornamentCutIn -- the
+ *  same rule a band's ornament piece reads) and the EDGE (square; chamfer,
  *  45 deg; bevel, a broad 1:2 slope; round, a quarter round; vjoint, down to the joint's floor so two stones meet in a V). */
 export const QUOIN_FACE = Object.freeze({ marginIn: 0.07, toolPitchIn: 0.07, toolDepthIn: 0.012, rockIn: 0.05, rockScaleIn: 0.14, pillowIn: 0.07, diamondIn: 0.11 });
 /** A quoin piece's height: the face and the edge cut DOWN from the stone's top -- its relief lift (heightOffset) over the
  *  set's relief, never above the board's clamp (reliefMaxIn: engine.js sampleHeight) -- so the clamp never flattens a motif
  *  or the tooling of a raised stone. A flat top otherwise (like a motif's topFlat plateau: no shoulder, crown or chips). */
+/** The flat TOP a face look cuts down from: the piece's relief lift over the set's relief, never above the board's clamp
+ *  (reliefMaxIn) -- a quoin's (quoinTopHeight) and a band ornament piece's (brickTopHeight). */
+export const faceTopIn = (brick, set) => Math.min((set.reliefIn ?? 0.125) + (brick.heightOffset || 0), set.reliefMaxIn ?? 0.25);
+/** A quoin stone's motif faces up the board (board inches grow down) -- the frame band's pieces face outward instead. */
+export const QUOIN_MOTIF_UP = Object.freeze({ x: 0, y: -1 });
 export function quoinTopHeight(x, y, brick, set, seed) {
   const L = brick.quoinLook, P = brick.polygon, F = QUOIN_FACE;
-  const top = Math.min((set.reliefIn ?? 0.125) + (brick.heightOffset || 0), set.reliefMaxIn ?? 0.25);
+  const top = faceTopIn(brick, set);
   const d = distanceToNearestEdge(x, y, P), m = maxInteriorDistanceOf(P), w = L.edgeIn > 0 ? L.edgeIn : 0.04;
   const edged = L.edge === 'chamfer' || L.edge === 'bevel' || L.edge === 'round' || L.edge === 'vjoint' ? w : 0;
   let h = top;
@@ -126,16 +132,10 @@ export function quoinTopHeight(x, y, brick, set, seed) {
     }
   } else if (L.face === 'pillow') h -= F.pillowIn * (1 - roundDome(x, y, P, d, m));
   else if (L.face === 'diamond') h -= Math.min(F.diamondIn, 0.5 * m) * (1 - Math.min(1, d / m));
-  else if (L.face === 'motif' && QUOIN_MOTIFS[L.motif]) {
-    const motif = QUOIN_MOTIFS[L.motif], inset = F.marginIn + edged;
-    if (d > inset) { // the panel inside the margin: the motif's field, its ground sunk by the motif's depth
-      const xs = P.map((p) => p.x), ys = P.map((p) => p.y);
-      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const half = Math.max(1e-6, Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 - inset);
-      const u = (x - cx) / half, v = (y - cy) / half;
-      const f = Math.abs(u) <= 1 && Math.abs(v) <= 1 ? Math.max(0, Math.min(1, motif.fieldAt(u, v))) : 0;
-      h -= motif.depthIn * (1 - f) * sineEase((d - inset) / 0.02);
-    }
+  else if (L.face === 'motif') {
+    // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
+    // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin
+    h += ornamentCutIn({ id: L.motif, profile: L.motifProfile, relief: L.motifRelief, up: QUOIN_MOTIF_UP, insetIn: edged }, P, x, y);
   }
   // the edge, cut into whatever the face left
   let cut = 0;
@@ -211,6 +211,9 @@ export function decodeTopAxis(text) {
 export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   // the quoin system (Fred 2026-12-28): a quoin piece of a Corners pick with a declared look (quoin-types.js quoinLookOf)
   if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed);
+  // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): a band piece carrying an ornament is a flat face (no
+  // shoulder, crown, photo detail or chips) with its motif cut DOWN from it -- the same rule as a quoin's motif face
+  if (brick.ornament) return faceTopIn(brick, set) + ornamentCutIn(brick.ornament, brick.polygon, x, y);
   // 2026-10-11 (Fred: a motif's raised pieces read as plateaus): a `topFlat` piece is flat at the relief -- no shoulder,
   // crown, photo detail or chips; its heightOffset still lifts it (as every brick's, below)
   if (brick.topFlat) return (set.reliefIn ?? 0.125) + (brick.heightOffset || 0);

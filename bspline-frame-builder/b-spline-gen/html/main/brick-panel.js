@@ -38,8 +38,10 @@ import {
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
-  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf,
+  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
+  presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
 } from '../editor/editor-brick-tool.js';
+import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE } from '../core/bricks/ornaments.js';
 import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
@@ -2811,7 +2813,8 @@ export function renderFrameOptions(container) {
   const reasons = new Set();
   // a tile with no axes (None, a look, Arch) has no rows, but still says why it will not lay as declared (the arch)
   if (entry && !entry.axes.length) { const r = frameOptionReason(_optionFit(P.brickSettings.frameBandPreset)); if (r) reasons.add(r); }
-  const show = !!(entry && (entry.axes.length || reasons.size));
+  const ornaments = presetHasOrnament(P.brickSettings.frameBandPreset);
+  const show = !!(entry && (entry.axes.length || reasons.size || ornaments));
   if (row) row.style.display = show ? '' : 'none';
   if (!show) return;
   for (const axis of entry.axes) {
@@ -2844,6 +2847,7 @@ export function renderFrameOptions(container) {
     });
     container.append(label, group);
   }
+  if (ornaments) renderFrameOrnamentRows(container, reasons);
   const note = document.createElement('div');
   note.id = 'brickFrameOptionsNote';
   note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';
@@ -2851,6 +2855,63 @@ export function renderFrameOptions(container) {
   note.style.display = reasons.size ? '' : 'none';
   container.appendChild(note);
   paintBrickRowIcons(document);
+}
+
+/** Ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): an ornament frame's two STYLE rows under its options --
+ *  Profile (Rounded / Beveled) and Relief (Raised / Incised), each brickSettings.frameOrnamentProfile / frameOrnamentRelief
+ *  (absent = the preset band's own, else each motif's own: a saved board never moves). The active button is the override,
+ *  else the preset's declared style. The laid ornaments' min-size notes (DETECTION ONLY) and the resolution note join the
+ *  options note (`reasons`). */
+export const FRAME_ORNAMENT_ROWS = Object.freeze([
+  Object.freeze({ key: 'profile', setting: 'frameOrnamentProfile', label: 'Ornament profile', values: ORNAMENT_PROFILES }),
+  Object.freeze({ key: 'relief', setting: 'frameOrnamentRelief', label: 'Ornament relief', values: ORNAMENT_RELIEFS }),
+]);
+/** The style an ornament row shows active: the override, else the style most of the preset's ornament bands declare (a band
+ *  declaring none: the motifs' default, Rounded / Raised). */
+function frameOrnamentShown(key) {
+  const own = frameOrnamentStyleOf(P.brickSettings)[key];
+  if (own) return own;
+  const field = key === 'profile' ? 'ornamentProfile' : 'ornamentRelief', fallback = key === 'profile' ? 'rounded' : 'raised';
+  const votes = {};
+  for (const b of FRAME_PRESETS[P.brickSettings.frameBandPreset] || []) if (motifHasOrnament(b.motif)) votes[b[field] || fallback] = (votes[b[field] || fallback] || 0) + 1;
+  return Object.keys(votes).sort((a, c) => votes[c] - votes[a])[0] || fallback;
+}
+/** One ornament style picked: the frame lays again (one undo step, as every Frame card pick). */
+export function setFrameOrnamentStyle(key, value, commit = 'generate') {
+  const row = FRAME_ORNAMENT_ROWS.find((r) => r.key === key);
+  if (!row || !row.values.includes(value)) return;
+  P.brickSettings[row.setting] = value;
+  requestLay('frame');
+  renderFrameOptions(document.getElementById('brickFrameOptionsList'));
+  commitBrickSetting(commit);
+}
+function renderFrameOrnamentRows(container, reasons) {
+  for (const row of FRAME_ORNAMENT_ROWS) {
+    const label = document.createElement('label');
+    label.className = 'cad-label';
+    label.textContent = row.label;
+    label.style.cssText = 'font-weight:600; opacity:0.75; margin-bottom:4px;';
+    const group = document.createElement('div');
+    group.className = 'relief-toggle';
+    group.id = `brickFrameOrnament_${row.key}`;
+    group.style.marginBottom = '8px';
+    const shown = frameOrnamentShown(row.key);
+    for (const v of row.values) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relief-toggle-btn' + (shown === v ? ' active' : '');
+      btn.id = `brickFrameOrnament_${row.key}_${v}`;
+      btn.textContent = ORNAMENT_AXIS_LABELS[row.key][v];
+      btn.title = `${row.label}: ${ORNAMENT_AXIS_LABELS[row.key][v]}`;
+      btn.style.minHeight = '28px';
+      btn.addEventListener('click', () => setFrameOrnamentStyle(row.key, v));
+      group.appendChild(btn);
+    }
+    container.append(label, group);
+  }
+  const now = _frameGeomNow();
+  for (const n of frameOrnamentNotesFor(now && now.editor)) reasons.add(n);
+  reasons.add(ORNAMENT_RESOLUTION_NOTE);
 }
 
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js; quoin-mock-evidence/quoin_corners_ui.png): the Frame card's
@@ -2932,15 +2993,39 @@ function renderFrameQuoinParams(container) {
     label.textContent = d.label;
     label.style.cssText = 'font-weight:600; opacity:0.75; margin-bottom:4px;';
     if (d.title) label.title = d.title;
-    if (d.kind === 'enum') {
+    if (d.kind === 'enum' && d.icon) {
+      // an icon grid (main/icon-select.js mountIconGrid): the ornament motifs, each icon from its own field
+      const grid = document.createElement('div');
+      grid.id = `brickFrameQuoinParam_${key}`;
+      grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;';
+      const shown = d.valueOf ? d.valueOf(q) : q[key];
+      d.values.forEach((v, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cad-btn brick-accent-icon' + (shown === v ? ' active' : '');
+        b.id = `brickFrameQuoinParam_${key}_${v}`;
+        b.dataset.name = d.labels[k];
+        b.title = `${d.label}: ${d.labels[k]}`;
+        b.setAttribute('aria-label', d.labels[k]);
+        b.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
+        b.innerHTML = d.icon(v, 30) || d.labels[k];
+        b.addEventListener('click', () => setFrameQuoinParam(key, v));
+        grid.appendChild(b);
+      });
+      container.append(label, grid);
+      mountIconGrid(grid, { label: d.label, ids: { wrap: `brickFrameQuoinParam_${key}TriggerWrap`, chip: `brickFrameQuoinParam_${key}Trigger`, name: `brickFrameQuoinParam_${key}TriggerName` } });
+    } else if (d.kind === 'enum') {
       const group = document.createElement('div');
       group.className = 'relief-toggle';
       group.id = `brickFrameQuoinParam_${key}`;
       group.style.cssText = 'margin-bottom:8px; flex-wrap:wrap;';
-      d.values.forEach((v, k) => {
+      const shown = d.valueOf ? d.valueOf(q) : q[key];
+      // `valuesOf` (declared): the values this bundle offers (Fleur cross: Beveled only)
+      (d.valuesOf ? d.valuesOf(q) : d.values).forEach((v) => {
+        const k = d.values.indexOf(v);
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'relief-toggle-btn' + (q[key] === v ? ' active' : '');
+        b.className = 'relief-toggle-btn' + (shown === v ? ' active' : '');
         b.id = `brickFrameQuoinParam_${key}_${v}`;
         b.textContent = d.labels[k];
         b.title = `${d.label}: ${d.labels[k]}`;
@@ -2966,7 +3051,10 @@ function renderFrameQuoinParams(container) {
       container.append(label, input);
     }
   }
-  const risks = q ? frameQuoinRisksFor(P.brickSettings) : [];
+  // the corner notes read the stack this board LAYS (a narrow board's fit rule may drop bands, and the stone shrinks with it)
+  let laidStackIn = null;
+  if (q) { const now = _frameGeomNow(); try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; } }
+  const risks = q ? frameQuoinRisksFor(P.brickSettings, laidStackIn) : [];
   const note = document.createElement('div');
   note.id = 'brickFrameQuoinNote';
   note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';
@@ -3065,7 +3153,10 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
  *  A pattern change on one band keeps that band's accent (setFrameBandPattern does not read this). */
 // Brick frame redo (Fred 2026-12-26): + the bands' own style and courses (Edit bands) -- a "monk" on band 1 no longer lands on
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
-export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [], frameBandRidgeAngle: () => [] });
+// ornamental tiles: a new preset lays its own ornament style (the Beveled preset is Beveled) -- the user's override goes with the pick
+export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [],
+  frameBandRidgeAngle: () => [],
+  frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
