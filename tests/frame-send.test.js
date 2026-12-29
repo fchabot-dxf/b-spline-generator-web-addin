@@ -38,8 +38,10 @@ describe('the press and the reply', () => {
     const sent = JSON.parse(sends[0][1]);
     const { seedGeometry, ...rest } = sent;
     expect(rest).toEqual(framePayload(FRAME_DEFS, getFrameRecord()));
-    // F11: seeded handles travel as the template's own seed geometry
-    expect(Object.keys(seedGeometry).sort()).toEqual(FRAME_DEFS.templates[0].seedMap.map((e) => e.id).sort());
+    // F11: seeded handles travel as the template's own seed geometry; frame-holds-shape: + its declared holds
+    const t1 = FRAME_DEFS.templates[0];
+    expect(Object.keys(seedGeometry).sort()).toEqual([...t1.seedMap, ...t1.holds].map((e) => e.id).sort());
+    expect(typeof seedGeometry.dim_rad_waist_R.expression).toBe('string');
     expect(sent).toMatchObject({ templateId: 'template_1', frameBottomZ: -1.5, appearance: '3D Oak - Painted', seeds: { waistReach: 0.4 } });
     expect(sent.params.boundingboxoffset).toBe(0.5);
     expect($('fusion-status').textContent).toContain('Sending the frame');

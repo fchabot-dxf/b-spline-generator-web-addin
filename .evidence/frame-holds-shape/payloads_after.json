@@ -1,0 +1,1967 @@
+{
+ "t1_fresh_7x9": {
+  "W": 7,
+  "H": 9,
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_1",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "ck_arc_shoulder_weld": 1,
+    "ck_arc_hip_weld": 1,
+    "ck_skel_shoulder_equal": 1,
+    "ck_skel_waist_equal": 1,
+    "frame_thickness": 0.75
+   },
+   "seeds": {},
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [],
+   "seedGeometry": {
+    "top_edge": {
+     "points": [
+      [
+       -3.25,
+       4.25
+      ],
+      [
+       3.25,
+       4.25
+      ]
+     ]
+    },
+    "bottom_edge": {
+     "points": [
+      [
+       3.25,
+       -4.25
+      ],
+      [
+       -3.25,
+       -4.25
+      ]
+     ]
+    },
+    "horn_TR": {
+     "points": [
+      [
+       3.25,
+       4.25
+      ],
+      [
+       3.25,
+       1.26968975
+      ]
+     ]
+    },
+    "horn_BR": {
+     "points": [
+      [
+       3.25,
+       -4.25
+      ],
+      [
+       3.25,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "horn_TL": {
+     "points": [
+      [
+       -3.25,
+       4.25
+      ],
+      [
+       -3.25,
+       1.26968975
+      ]
+     ]
+    },
+    "horn_BL": {
+     "points": [
+      [
+       -3.25,
+       -4.25
+      ],
+      [
+       -3.25,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "arc_shoulder_R": {
+     "points": [
+      [
+       3.25,
+       1.26968975
+      ],
+      [
+       3.1128852514425294,
+       0.8796713993578207
+      ],
+      [
+       2.761870948905637,
+       0.6612595692657597
+      ]
+     ]
+    },
+    "arc_waist_R": {
+     "points": [
+      [
+       2.761870948905637,
+       -0.66673306926576
+      ],
+      [
+       2.2291625075488826,
+       -0.0027367500000003986
+      ],
+      [
+       2.761870948905637,
+       0.6612595692657592
+      ]
+     ]
+    },
+    "arc_hip_R": {
+     "points": [
+      [
+       2.761870948905637,
+       -0.66673306926576
+      ],
+      [
+       3.1128852514425294,
+       -0.8851448993578206
+      ],
+      [
+       3.25,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "arc_hip_L": {
+     "points": [
+      [
+       -2.761870948905637,
+       -0.66673306926576
+      ],
+      [
+       -3.1128852514425294,
+       -0.8851448993578215
+      ],
+      [
+       -3.25,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "arc_waist_L": {
+     "points": [
+      [
+       -2.761870948905637,
+       -0.66673306926576
+      ],
+      [
+       -2.229162507548882,
+       -0.0027367500000003986
+      ],
+      [
+       -2.761870948905637,
+       0.6612595692657592
+      ]
+     ]
+    },
+    "arc_shoulder_L": {
+     "points": [
+      [
+       -3.25,
+       1.26968975
+      ],
+      [
+       -3.1128852514425294,
+       0.8796713993578207
+      ],
+      [
+       -2.761870948905637,
+       0.6612595692657601
+      ]
+     ]
+    },
+    "skel_shoulder_pin_R": {
+     "points": [
+      [
+       0.01,
+       1.26968975
+      ],
+      [
+       2.6267455,
+       1.26968975
+      ]
+     ]
+    },
+    "skel_shoulder_pin_L": {
+     "points": [
+      [
+       -0.01,
+       1.26968975
+      ],
+      [
+       -2.6267455,
+       1.26968975
+      ]
+     ]
+    },
+    "skel_waist_pin_R": {
+     "points": [
+      [
+       0.01,
+       -0.0027367500000003986
+      ],
+      [
+       2.9093370075488822,
+       -0.0027367500000003986
+      ]
+     ]
+    },
+    "skel_waist_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -0.0027367500000003986
+      ],
+      [
+       -2.9093370075488822,
+       -0.0027367500000003986
+      ]
+     ]
+    },
+    "skel_hip_pin_R": {
+     "points": [
+      [
+       0.01,
+       -1.2751632500000003
+      ],
+      [
+       2.6267455,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "skel_hip_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -1.2751632500000003
+      ],
+      [
+       -2.6267455,
+       -1.2751632500000003
+      ]
+     ]
+    },
+    "seed_rad_shoulder_R": {
+     "radius": 0.6232544999999999
+    },
+    "seed_rad_waist_R": {
+     "radius": 0.6801745
+    },
+    "seed_rad_hip_R": {
+     "radius": 0.6232544999999999
+    },
+    "seed_rad_hip_L": {
+     "radius": 0.6232544999999999
+    },
+    "seed_rad_waist_L": {
+     "radius": 0.6801745
+    },
+    "seed_rad_shoulder_L": {
+     "radius": 0.6232544999999999
+    },
+    "dim_rad_shoulder_R": {
+     "expression": "(0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_waist_R": {
+     "expression": "(0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_hip_R": {
+     "expression": "(0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_waist_x_R": {
+     "expression": "((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2)))"
+    },
+    "dim_shoulder_y_R": {
+     "expression": "((((heightIn / 2 - boundingboxoffset)) + (0.01363 * (widthIn / 2 - boundingboxoffset) - 0.009779 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)))))) / 2))"
+    }
+   }
+  },
+  "lays": {
+   "7x9": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      3.25,
+      4.25
+     ],
+     "p1": [
+      3.25,
+      1.26968975
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 2.6267455,
+     "cy": 1.26968975,
+     "r": 0.6232544999999999
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 2.9093370075488822,
+     "cy": -0.0027367500000003986,
+     "r": 0.6801745
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 2.6267455,
+     "cy": -1.2751632500000003,
+     "r": 0.6232544999999999
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      3.25,
+      -1.2751632500000003
+     ],
+     "p1": [
+      3.25,
+      -4.25
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      3.25,
+      -4.25
+     ],
+     "p1": [
+      -3.25,
+      -4.25
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -3.25,
+      -4.25
+     ],
+     "p1": [
+      -3.25,
+      -1.2751632500000003
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -2.6267455,
+     "cy": -1.2751632500000003,
+     "r": 0.6232544999999999
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -2.9093370075488822,
+     "cy": -0.0027367500000003986,
+     "r": 0.6801745
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -2.6267455,
+     "cy": 1.26968975,
+     "r": 0.6232544999999999
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -3.25,
+      1.26968975
+     ],
+     "p1": [
+      -3.25,
+      4.25
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -3.25,
+      4.25
+     ],
+     "p1": [
+      3.25,
+      4.25
+     ]
+    }
+   ],
+   "7.5x9": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      3.5,
+      4.25
+     ],
+     "p1": [
+      3.5,
+      1.2643309999999994
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 2.8752475000000004,
+     "cy": 1.2643310000000003,
+     "r": 0.6247524999999999
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.1911688366409434,
+     "cy": -0.006144250000000184,
+     "r": 0.68441275
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 2.8752475000000004,
+     "cy": -1.2766195000000007,
+     "r": 0.6247525
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      3.5,
+      -1.2766194999999998
+     ],
+     "p1": [
+      3.5,
+      -4.25
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      3.5,
+      -4.25
+     ],
+     "p1": [
+      -3.5,
+      -4.25
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -3.5,
+      -4.25
+     ],
+     "p1": [
+      -3.5,
+      -1.2766194999999998
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -2.8752475000000004,
+     "cy": -1.2766194999999998,
+     "r": 0.6247524999999998
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.191168836640944,
+     "cy": -0.006144250000000184,
+     "r": 0.68441275
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -2.8752475,
+     "cy": 1.2643309999999999,
+     "r": 0.6247524999999999
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -3.5,
+      1.2643309999999994
+     ],
+     "p1": [
+      -3.5,
+      4.25
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -3.5,
+      4.25
+     ],
+     "p1": [
+      3.5,
+      4.25
+     ]
+    }
+   ],
+   "7.5x10": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      3.5,
+      4.75
+     ],
+     "p1": [
+      3.5,
+      1.4219020000000002
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 2.8042145000000005,
+     "cy": 1.4219019999999998,
+     "r": 0.6957854999999997
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.100820978739086,
+     "cy": -0.0012547500000001932,
+     "r": 0.7579512500000001
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 2.8042145000000005,
+     "cy": -1.4244114999999997,
+     "r": 0.6957855000000001
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      3.5,
+      -1.4244114999999997
+     ],
+     "p1": [
+      3.5,
+      -4.75
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      3.5,
+      -4.75
+     ],
+     "p1": [
+      -3.5,
+      -4.75
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -3.5,
+      -4.75
+     ],
+     "p1": [
+      -3.5,
+      -1.4244114999999997
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -2.8042145,
+     "cy": -1.4244114999999997,
+     "r": 0.6957855000000001
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.100820978739086,
+     "cy": -0.0012547500000001932,
+     "r": 0.7579512500000001
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -2.8042145000000005,
+     "cy": 1.4219019999999998,
+     "r": 0.6957854999999997
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -3.5,
+      1.4219020000000002
+     ],
+     "p1": [
+      -3.5,
+      4.75
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -3.5,
+      4.75
+     ],
+     "p1": [
+      3.5,
+      4.75
+     ]
+    }
+   ]
+  }
+ },
+ "t1_fresh_9x12": {
+  "W": 9,
+  "H": 12,
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_1",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "ck_arc_shoulder_weld": 1,
+    "ck_arc_hip_weld": 1,
+    "ck_skel_shoulder_equal": 1,
+    "ck_skel_waist_equal": 1,
+    "frame_thickness": 0.75
+   },
+   "seeds": {},
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [],
+   "seedGeometry": {
+    "top_edge": {
+     "points": [
+      [
+       -4.25,
+       5.75
+      ],
+      [
+       4.25,
+       5.75
+      ]
+     ]
+    },
+    "bottom_edge": {
+     "points": [
+      [
+       4.25,
+       -5.75
+      ],
+      [
+       -4.25,
+       -5.75
+      ]
+     ]
+    },
+    "horn_TR": {
+     "points": [
+      [
+       4.25,
+       5.75
+      ],
+      [
+       4.25,
+       1.7209677499999998
+      ]
+     ]
+    },
+    "horn_BR": {
+     "points": [
+      [
+       4.25,
+       -5.75
+      ],
+      [
+       4.25,
+       -1.7243642499999998
+      ]
+     ]
+    },
+    "horn_TL": {
+     "points": [
+      [
+       -4.25,
+       5.75
+      ],
+      [
+       -4.25,
+       1.7209677499999998
+      ]
+     ]
+    },
+    "horn_BL": {
+     "points": [
+      [
+       -4.25,
+       -5.75
+      ],
+      [
+       -4.25,
+       -1.7243642499999998
+      ]
+     ]
+    },
+    "arc_shoulder_R": {
+     "points": [
+      [
+       4.25,
+       1.7209677500000007
+      ],
+      [
+       4.061521108765147,
+       1.1899268859299976
+      ],
+      [
+       3.5804305672382277,
+       0.8965319599229673
+      ]
+     ]
+    },
+    "arc_waist_R": {
+     "points": [
+      [
+       3.5804305672382277,
+       -0.8999284599229673
+      ],
+      [
+       2.8509286467898036,
+       -0.0016982500000004563
+      ],
+      [
+       3.5804305672382277,
+       0.8965319599229664
+      ]
+     ]
+    },
+    "arc_hip_R": {
+     "points": [
+      [
+       3.5804305672382277,
+       -0.8999284599229673
+      ],
+      [
+       4.061521108765147,
+       -1.1933233859299968
+      ],
+      [
+       4.25,
+       -1.7243642499999998
+      ]
+     ]
+    },
+    "arc_hip_L": {
+     "points": [
+      [
+       -3.580430567238228,
+       -0.8999284599229682
+      ],
+      [
+       -4.061521108765148,
+       -1.1933233859299976
+      ],
+      [
+       -4.25,
+       -1.7243642500000007
+      ]
+     ]
+    },
+    "arc_waist_L": {
+     "points": [
+      [
+       -3.5804305672382277,
+       -0.8999284599229673
+      ],
+      [
+       -2.8509286467898027,
+       -0.0016982500000004563
+      ],
+      [
+       -3.580430567238228,
+       0.8965319599229673
+      ]
+     ]
+    },
+    "arc_shoulder_L": {
+     "points": [
+      [
+       -4.25,
+       1.7209677499999998
+      ],
+      [
+       -4.061521108765147,
+       1.1899268859299967
+      ],
+      [
+       -3.5804305672382277,
+       0.8965319599229673
+      ]
+     ]
+    },
+    "skel_shoulder_pin_R": {
+     "points": [
+      [
+       0.01,
+       1.7209677500000007
+      ],
+      [
+       3.4076544999999996,
+       1.7209677500000007
+      ]
+     ]
+    },
+    "skel_shoulder_pin_L": {
+     "points": [
+      [
+       -0.01,
+       1.7209677500000007
+      ],
+      [
+       -3.4076545,
+       1.7209677500000007
+      ]
+     ]
+    },
+    "skel_waist_pin_R": {
+     "points": [
+      [
+       0.01,
+       -0.0016982500000004563
+      ],
+      [
+       3.7686716467898034,
+       -0.0016982500000004563
+      ]
+     ]
+    },
+    "skel_waist_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -0.0016982500000004563
+      ],
+      [
+       -3.7686716467898034,
+       -0.0016982500000004563
+      ]
+     ]
+    },
+    "skel_hip_pin_R": {
+     "points": [
+      [
+       0.01,
+       -1.7243642500000007
+      ],
+      [
+       3.4076544999999996,
+       -1.7243642500000007
+      ]
+     ]
+    },
+    "skel_hip_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -1.7243642500000007
+      ],
+      [
+       -3.4076545,
+       -1.7243642500000007
+      ]
+     ]
+    },
+    "seed_rad_shoulder_R": {
+     "radius": 0.8423455000000002
+    },
+    "seed_rad_waist_R": {
+     "radius": 0.9177430000000002
+    },
+    "seed_rad_hip_R": {
+     "radius": 0.8423455000000002
+    },
+    "seed_rad_hip_L": {
+     "radius": 0.8423455000000002
+    },
+    "seed_rad_waist_L": {
+     "radius": 0.9177430000000002
+    },
+    "seed_rad_shoulder_L": {
+     "radius": 0.8423455000000002
+    },
+    "dim_rad_shoulder_R": {
+     "expression": "(0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_waist_R": {
+     "expression": "(0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_hip_R": {
+     "expression": "(0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))"
+    },
+    "dim_waist_x_R": {
+     "expression": "((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2)))"
+    },
+    "dim_shoulder_y_R": {
+     "expression": "((((heightIn / 2 - boundingboxoffset)) + (0.01363 * (widthIn / 2 - boundingboxoffset) - 0.009779 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))) + abs((((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) * ((0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)) + (0.016953 * (widthIn / 2 - boundingboxoffset) + 0.147077 * (heightIn / 2 - boundingboxoffset))) - (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset)) * (-0.007805 * (widthIn / 2 - boundingboxoffset) + 0.305363 * (heightIn / 2 - boundingboxoffset))))) / 2))) - ((widthIn / 2 - boundingboxoffset))) + (0.005992 * (widthIn / 2 - boundingboxoffset) + 0.142066 * (heightIn / 2 - boundingboxoffset)))))) / 2))"
+    }
+   }
+  },
+  "lays": {
+   "9x12": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      4.25,
+      5.75
+     ],
+     "p1": [
+      4.25,
+      1.7209677499999998
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.4076544999999996,
+     "cy": 1.7209677500000007,
+     "r": 0.8423455000000002
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.7686716467898034,
+     "cy": -0.0016982500000004563,
+     "r": 0.9177430000000002
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 3.4076544999999996,
+     "cy": -1.7243642500000007,
+     "r": 0.8423455000000002
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      4.25,
+      -1.7243642499999998
+     ],
+     "p1": [
+      4.25,
+      -5.75
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      4.25,
+      -5.75
+     ],
+     "p1": [
+      -4.25,
+      -5.75
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -4.25,
+      -5.75
+     ],
+     "p1": [
+      -4.25,
+      -1.7243642499999998
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -3.4076545,
+     "cy": -1.7243642500000007,
+     "r": 0.8423455000000002
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.7686716467898034,
+     "cy": -0.0016982500000004563,
+     "r": 0.9177430000000002
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.4076545,
+     "cy": 1.7209677500000007,
+     "r": 0.8423455000000002
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -4.25,
+      1.7209677499999998
+     ],
+     "p1": [
+      -4.25,
+      5.75
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -4.25,
+      5.75
+     ],
+     "p1": [
+      4.25,
+      5.75
+     ]
+    }
+   ],
+   "10x12": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      4.75,
+      5.75
+     ],
+     "p1": [
+      4.75,
+      1.7102502499999996
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.9046585,
+     "cy": 1.7102502499999996,
+     "r": 0.8453414999999997
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 4.333937439372466,
+     "cy": -0.008513250000000028,
+     "r": 0.9262195
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 3.9046585,
+     "cy": -1.7272767499999997,
+     "r": 0.8453414999999997
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      4.75,
+      -1.7272767499999997
+     ],
+     "p1": [
+      4.75,
+      -5.75
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      4.75,
+      -5.75
+     ],
+     "p1": [
+      -4.75,
+      -5.75
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -4.75,
+      -5.75
+     ],
+     "p1": [
+      -4.75,
+      -1.7272767499999997
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -3.9046585,
+     "cy": -1.7272767499999997,
+     "r": 0.8453414999999997
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -4.333937439372467,
+     "cy": -0.008513250000000028,
+     "r": 0.9262195
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.9046585,
+     "cy": 1.7102502499999996,
+     "r": 0.8453414999999997
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -4.75,
+      1.7102502499999996
+     ],
+     "p1": [
+      -4.75,
+      5.75
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -4.75,
+      5.75
+     ],
+     "p1": [
+      4.75,
+      5.75
+     ]
+    }
+   ],
+   "10x13": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      4.75,
+      6.25
+     ],
+     "p1": [
+      4.75,
+      1.8678212500000004
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.8336255,
+     "cy": 1.8678212500000004,
+     "r": 0.9163744999999999
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 4.245034505165478,
+     "cy": -0.0036237500000000367,
+     "r": 0.9997579999999999
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 3.8336255,
+     "cy": -1.8750687500000005,
+     "r": 0.9163744999999999
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      4.75,
+      -1.8750687500000005
+     ],
+     "p1": [
+      4.75,
+      -6.25
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      4.75,
+      -6.25
+     ],
+     "p1": [
+      -4.75,
+      -6.25
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -4.75,
+      -6.25
+     ],
+     "p1": [
+      -4.75,
+      -1.8750687500000005
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -3.8336255,
+     "cy": -1.8750687500000005,
+     "r": 0.9163744999999999
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -4.245034505165478,
+     "cy": -0.0036237500000000367,
+     "r": 0.9997579999999999
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.8336255,
+     "cy": 1.8678212500000004,
+     "r": 0.9163744999999999
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -4.75,
+      1.8678212500000004
+     ],
+     "p1": [
+      -4.75,
+      6.25
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -4.75,
+      6.25
+     ],
+     "p1": [
+      4.75,
+      6.25
+     ]
+    }
+   ]
+  }
+ },
+ "t1_seeded_8x10": {
+  "W": 8,
+  "H": 10,
+  "payload": {
+   "recordVersion": 1,
+   "templateId": "template_1",
+   "params": {
+    "boundingboxoffset": 0.25,
+    "ck_arc_shoulder_weld": 1,
+    "ck_arc_hip_weld": 1,
+    "ck_skel_shoulder_equal": 1,
+    "ck_skel_waist_equal": 1,
+    "frame_thickness": 0.75
+   },
+   "seeds": {
+    "waistReach": 0.3,
+    "cornerRadiusTop": 0.15,
+    "cornerRadiusBottom": 0.25,
+    "waistCenterY": 0.05,
+    "waistRadius": 0.2
+   },
+   "frameBottomZ": -1,
+   "panelLip": 0,
+   "appearance": "3D Ash - Unfinished",
+   "insetWindow": {
+    "enabled": false,
+    "cx": 0,
+    "cy": 0,
+    "w": 0,
+    "h": 0
+   },
+   "joinedMiters": [],
+   "seedGeometry": {
+    "top_edge": {
+     "points": [
+      [
+       -3.75,
+       4.75
+      ],
+      [
+       3.75,
+       4.75
+      ]
+     ]
+    },
+    "bottom_edge": {
+     "points": [
+      [
+       3.75,
+       -4.75
+      ],
+      [
+       -3.75,
+       -4.75
+      ]
+     ]
+    },
+    "horn_TR": {
+     "points": [
+      [
+       3.75,
+       4.75
+      ],
+      [
+       3.75,
+       1.0615381056766582
+      ]
+     ]
+    },
+    "horn_BR": {
+     "points": [
+      [
+       3.75,
+       -4.75
+      ],
+      [
+       3.75,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "horn_TL": {
+     "points": [
+      [
+       -3.75,
+       4.75
+      ],
+      [
+       -3.75,
+       1.0615381056766582
+      ]
+     ]
+    },
+    "horn_BL": {
+     "points": [
+      [
+       -3.75,
+       -4.75
+      ],
+      [
+       -3.75,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "arc_shoulder_R": {
+     "points": [
+      [
+       3.75,
+       1.0615381056766582
+      ],
+      [
+       3.6127100321353804,
+       0.693295415903421
+      ],
+      [
+       3.2678571428571423,
+       0.5048074889580905
+      ]
+     ]
+    },
+    "arc_waist_R": {
+     "points": [
+      [
+       3.125,
+       -0.9446067811865477
+      ],
+      [
+       2.628616595356803,
+       -0.16393497248535205
+      ],
+      [
+       3.2678571428571423,
+       0.5048074889580905
+      ]
+     ]
+    },
+    "arc_hip_R": {
+     "points": [
+      [
+       3.124999999999999,
+       -0.9446067811865477
+      ],
+      [
+       3.577965544619743,
+       -1.2872243803044583
+      ],
+      [
+       3.75,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "arc_hip_L": {
+     "points": [
+      [
+       -3.1249999999999996,
+       -0.9446067811865477
+      ],
+      [
+       -3.577965544619743,
+       -1.2872243803044583
+      ],
+      [
+       -3.75,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "arc_waist_L": {
+     "points": [
+      [
+       -3.125,
+       -0.9446067811865477
+      ],
+      [
+       -2.628616595356803,
+       -0.16393497248535205
+      ],
+      [
+       -3.2678571428571432,
+       0.5048074889580905
+      ]
+     ]
+    },
+    "arc_shoulder_L": {
+     "points": [
+      [
+       -3.75,
+       1.0615381056766582
+      ],
+      [
+       -3.6127100321353804,
+       0.693295415903421
+      ],
+      [
+       -3.267857142857143,
+       0.5048074889580905
+      ]
+     ]
+    },
+    "skel_shoulder_pin_R": {
+     "points": [
+      [
+       0.01,
+       1.0615381056766582
+      ],
+      [
+       3.1875,
+       1.0615381056766582
+      ]
+     ]
+    },
+    "skel_shoulder_pin_L": {
+     "points": [
+      [
+       -0.01,
+       1.0615381056766582
+      ],
+      [
+       -3.1875,
+       1.0615381056766582
+      ]
+     ]
+    },
+    "skel_waist_pin_R": {
+     "points": [
+      [
+       0.01,
+       -0.23749999999999982
+      ],
+      [
+       3.374999999999999,
+       -0.23749999999999982
+      ]
+     ]
+    },
+    "skel_waist_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -0.23749999999999982
+      ],
+      [
+       -3.374999999999999,
+       -0.23749999999999982
+      ]
+     ]
+    },
+    "skel_hip_pin_R": {
+     "points": [
+      [
+       0.01,
+       -1.8284902576697322
+      ],
+      [
+       2.8125,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "skel_hip_pin_L": {
+     "points": [
+      [
+       -0.01,
+       -1.8284902576697322
+      ],
+      [
+       -2.8125000000000004,
+       -1.8284902576697322
+      ]
+     ]
+    },
+    "seed_rad_shoulder_R": {
+     "radius": 0.5624999999999999
+    },
+    "seed_rad_waist_R": {
+     "radius": 0.75
+    },
+    "seed_rad_hip_R": {
+     "radius": 0.9374999999999996
+    },
+    "seed_rad_hip_L": {
+     "radius": 0.9374999999999996
+    },
+    "seed_rad_waist_L": {
+     "radius": 0.75
+    },
+    "seed_rad_shoulder_L": {
+     "radius": 0.5624999999999999
+    },
+    "dim_rad_shoulder_R": {
+     "expression": "(0.15 * (widthIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_waist_R": {
+     "expression": "(0.2 * (widthIn / 2 - boundingboxoffset))"
+    },
+    "dim_rad_hip_R": {
+     "expression": "(0.25 * (widthIn / 2 - boundingboxoffset))"
+    },
+    "dim_waist_x_R": {
+     "expression": "((((widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - (0.3 * (widthIn / 2 - boundingboxoffset)))"
+    },
+    "dim_shoulder_y_R": {
+     "expression": "((((heightIn / 2 - boundingboxoffset)) + (0.05 * (heightIn / 2 - boundingboxoffset))) - sqrt(((((0.15 * (widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) * ((0.15 * (widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - (0.3 * (widthIn / 2 - boundingboxoffset))) - ((widthIn / 2 - boundingboxoffset))) + (0.15 * (widthIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - (0.3 * (widthIn / 2 - boundingboxoffset))) - ((widthIn / 2 - boundingboxoffset))) + (0.15 * (widthIn / 2 - boundingboxoffset)))) + abs((((0.15 * (widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) * ((0.15 * (widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - ((((((widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - (0.3 * (widthIn / 2 - boundingboxoffset))) - ((widthIn / 2 - boundingboxoffset))) + (0.15 * (widthIn / 2 - boundingboxoffset))) * ((((((widthIn / 2 - boundingboxoffset)) + (0.2 * (widthIn / 2 - boundingboxoffset))) - (0.3 * (widthIn / 2 - boundingboxoffset))) - ((widthIn / 2 - boundingboxoffset))) + (0.15 * (widthIn / 2 - boundingboxoffset)))))) / 2))"
+    }
+   }
+  },
+  "lays": {
+   "8x10": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      3.75,
+      4.75
+     ],
+     "p1": [
+      3.75,
+      1.0615381056766582
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.1875,
+     "cy": 1.0615381056766582,
+     "r": 0.5624999999999999
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.374999999999999,
+     "cy": -0.23749999999999982,
+     "r": 0.75
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 2.8125,
+     "cy": -1.8284902576697322,
+     "r": 0.9374999999999996
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      3.75,
+      -1.8284902576697322
+     ],
+     "p1": [
+      3.75,
+      -4.75
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      3.75,
+      -4.75
+     ],
+     "p1": [
+      -3.75,
+      -4.75
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -3.75,
+      -4.75
+     ],
+     "p1": [
+      -3.75,
+      -1.8284902576697322
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -2.8125000000000004,
+     "cy": -1.8284902576697322,
+     "r": 0.9374999999999996
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.374999999999999,
+     "cy": -0.23749999999999982,
+     "r": 0.75
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.1875,
+     "cy": 1.0615381056766582,
+     "r": 0.5624999999999999
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -3.75,
+      1.0615381056766582
+     ],
+     "p1": [
+      -3.75,
+      4.75
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -3.75,
+      4.75
+     ],
+     "p1": [
+      3.75,
+      4.75
+     ]
+    }
+   ],
+   "8.5x10": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      4,
+      4.75
+     ],
+     "p1": [
+      4,
+      1.1481406460551016
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.3999999999999995,
+     "cy": 1.1481406460551011,
+     "r": 0.6000000000000001
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.6000000000000023,
+     "cy": -0.2375000000000007,
+     "r": 0.8000000000000002
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 3,
+     "cy": -1.9345562748477132,
+     "r": 1.0000000000000002
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      4,
+      -1.934556274847714
+     ],
+     "p1": [
+      4,
+      -4.75
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      4,
+      -4.75
+     ],
+     "p1": [
+      -4,
+      -4.75
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -4,
+      -4.75
+     ],
+     "p1": [
+      -4,
+      -1.934556274847714
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -3.0000000000000004,
+     "cy": -1.9345562748477132,
+     "r": 0.9999999999999997
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.600000000000002,
+     "cy": -0.2375000000000007,
+     "r": 0.8000000000000002
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.4,
+     "cy": 1.1481406460551011,
+     "r": 0.6000000000000001
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -4,
+      1.1481406460551016
+     ],
+     "p1": [
+      -4,
+      4.75
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -4,
+      4.75
+     ],
+     "p1": [
+      4,
+      4.75
+     ]
+    }
+   ],
+   "8.5x11": [
+    {
+     "i": 0,
+     "type": "L",
+     "p0": [
+      4,
+      5.25
+     ],
+     "p1": [
+      4,
+      1.123140646055102
+     ]
+    },
+    {
+     "i": 1,
+     "type": "A",
+     "cx": 3.3999999999999995,
+     "cy": 1.123140646055102,
+     "r": 0.6000000000000001
+    },
+    {
+     "i": 2,
+     "type": "A",
+     "cx": 3.6000000000000005,
+     "cy": -0.2624999999999993,
+     "r": 0.8000000000000002
+    },
+    {
+     "i": 3,
+     "type": "A",
+     "cx": 3,
+     "cy": -1.9595562748477136,
+     "r": 1.0000000000000002
+    },
+    {
+     "i": 4,
+     "type": "L",
+     "p0": [
+      4,
+      -1.9595562748477144
+     ],
+     "p1": [
+      4,
+      -5.25
+     ]
+    },
+    {
+     "i": 5,
+     "type": "L",
+     "p0": [
+      4,
+      -5.25
+     ],
+     "p1": [
+      -4,
+      -5.25
+     ]
+    },
+    {
+     "i": 6,
+     "type": "L",
+     "p0": [
+      -4,
+      -5.25
+     ],
+     "p1": [
+      -4,
+      -1.9595562748477144
+     ]
+    },
+    {
+     "i": 7,
+     "type": "A",
+     "cx": -3.0000000000000004,
+     "cy": -1.9595562748477136,
+     "r": 0.9999999999999997
+    },
+    {
+     "i": 8,
+     "type": "A",
+     "cx": -3.6,
+     "cy": -0.2624999999999993,
+     "r": 0.8000000000000002
+    },
+    {
+     "i": 9,
+     "type": "A",
+     "cx": -3.4,
+     "cy": 1.123140646055102,
+     "r": 0.6000000000000001
+    },
+    {
+     "i": 10,
+     "type": "L",
+     "p0": [
+      -4,
+      1.123140646055102
+     ],
+     "p1": [
+      -4,
+      5.25
+     ]
+    },
+    {
+     "i": 11,
+     "type": "L",
+     "p0": [
+      -4,
+      5.25
+     ],
+     "p1": [
+      4,
+      5.25
+     ]
+    }
+   ]
+  }
+ }
+}

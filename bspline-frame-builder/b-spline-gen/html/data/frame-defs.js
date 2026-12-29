@@ -71,7 +71,7 @@ export default {
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "79bb359dadb65fe57864d14133edcb4e42fe3bdbee57bfdcf7e0fef0540c9a90",
+  "sourceHash": "b482880569adef3e31fa1f60eee9dd99bb2b27ef26cd53de62cca587c96d8b9e",
   "templates": [
     {
       "features": [
@@ -141,6 +141,71 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [
+        {
+          "dim": {
+            "Target": "arc_shoulder_R",
+            "Type": "Radius"
+          },
+          "follows": "cornerRadiusTop",
+          "id": "dim_rad_shoulder_R",
+          "measure": "radius",
+          "prim": 1,
+          "sketch": "2_shape_outline"
+        },
+        {
+          "dim": {
+            "Target": "arc_waist_R",
+            "Type": "Radius"
+          },
+          "follows": "waistRadius",
+          "id": "dim_rad_waist_R",
+          "measure": "radius",
+          "prim": 2,
+          "sketch": "2_shape_outline"
+        },
+        {
+          "dim": {
+            "Target": "arc_hip_R",
+            "Type": "Radius"
+          },
+          "follows": "cornerRadiusBottom",
+          "id": "dim_rad_hip_R",
+          "measure": "radius",
+          "prim": 3,
+          "sketch": "2_shape_outline"
+        },
+        {
+          "dim": {
+            "Orientation": "Horizontal",
+            "Targets": [
+              "skel_waist_pin_R:S",
+              "skel_waist_pin_R:E"
+            ],
+            "Type": "HorizontalDistance"
+          },
+          "follows": "waistCenterX",
+          "id": "dim_waist_x_R",
+          "measure": "centerX",
+          "prim": 2,
+          "sketch": "2_shape_outline"
+        },
+        {
+          "dim": {
+            "Orientation": "Vertical",
+            "Targets": [
+              "proj_off_corner_TR",
+              "skel_shoulder_pin_R:E"
+            ],
+            "Type": "VerticalDistance"
+          },
+          "follows": "shoulderDrop",
+          "id": "dim_shoulder_y_R",
+          "measure": "centerDrop",
+          "prim": 1,
+          "sketch": "2_shape_outline"
+        }
+      ],
       "id": "template_1",
       "name": "Template 1 - Hourglass",
       "params": [
@@ -1727,6 +1792,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_10",
       "name": "Template 10 - Arched Hourglass",
       "params": [
@@ -3437,6 +3503,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_11",
       "name": "Template 11 - Hourglass Roof",
       "params": [
@@ -4668,6 +4735,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_12",
       "name": "Template 12 - Hourglass - Tapered sides",
       "params": [
@@ -6272,6 +6340,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_13",
       "name": "Template 13 - Narrow Neck - Tapered sides",
       "params": [
@@ -7469,6 +7538,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_14",
       "name": "Template 14 - Sand Timer",
       "params": [
@@ -8946,6 +9016,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_15",
       "name": "Template 15 - Flask",
       "params": [
@@ -10153,6 +10224,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_16",
       "name": "Template 16 - Arched Funnel",
       "params": [
@@ -11374,6 +11446,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_17",
       "name": "Template 17 - Tulip",
       "params": [
@@ -12882,6 +12955,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_18",
       "name": "Template 18 - Arched Head",
       "params": [
@@ -14601,6 +14675,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_19",
       "name": "Template 19 - Arched Head - Tapered sides",
       "params": [
@@ -16312,6 +16387,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_2",
       "name": "Template 2 - Narrow Neck",
       "params": [
@@ -17532,6 +17608,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_20",
       "name": "Template 20 - Trapezoid",
       "params": [
@@ -18233,6 +18310,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_21",
       "name": "Template 21 - Spade",
       "params": [
@@ -19129,6 +19207,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_22",
       "name": "Template 22 - Diamond",
       "params": [
@@ -20056,6 +20135,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_23",
       "name": "Template 23 - Goblet",
       "params": [
@@ -21129,6 +21209,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_3",
       "name": "Template 3 - Tapered Hourglass",
       "params": [
@@ -22765,6 +22846,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_4",
       "name": "Template 4 - Offset Hourglass",
       "params": [
@@ -24404,6 +24486,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_5",
       "name": "Template 5 - Hourglass Dipped Top",
       "params": [
@@ -26257,6 +26340,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_6",
       "name": "Template 6 - Tab Top",
       "params": [
@@ -27320,6 +27404,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_7",
       "name": "Template 7 - Diamond-top Hourglass",
       "params": [
@@ -28752,6 +28837,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_8",
       "name": "Template 8 - Dipped Top + Left-Only Wave",
       "params": [
@@ -30183,6 +30269,7 @@ export default {
         }
       ],
       "hidden": false,
+      "holds": [],
       "id": "template_9",
       "name": "Template 9 - I Shape",
       "params": [
