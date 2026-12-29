@@ -94,7 +94,8 @@ describe('Frame > Blocks: the one declared sub-tool, beside Select', () => {
     expect(BRICK_SUB_TOOLS.blocks).toMatchObject({ label: 'Blocks', mode: 'brickBlocks' });
     // Fred 2026-12-28: the Frame's canvas tools are top-bar tools (main/brick-panel.js BRICK_TOOLS `action`), after the stroke tools
     const shownTools = () => [...$('editorToolbarBrick').querySelectorAll('.ui-tab')].filter((b) => b.style.display !== 'none').map((b) => b.id);
-    expect(shownTools().slice(-3)).toEqual(['brickTool_select', 'brickTool_heights', 'brickTool_blocks']);
+    // (Fred 2026-12-28: + Remove, on every region, last)
+    expect(shownTools().slice(-4)).toEqual(['brickTool_select', 'brickTool_heights', 'brickTool_blocks', 'brickTool_remove']);
     selectBrickRegion('wall');
     expect(shownTools()).not.toContain('brickTool_blocks'); // the Frame's only
   });

@@ -129,5 +129,5 @@ export { WALL_AREAS } from './areas.mjs';
 export { UNDO_SETTINGS } from './undo.mjs';
 export { PATTERN_PARAM_PERSIST, PERSIST_BOARD, GENERATE_AFTER_RESTORE } from './persistence.mjs';
 export { GROUT_JOINTS } from './grout.mjs';
-export { HAND_EDIT } from './handedit.mjs';
+export { HAND_EDIT, REMOVE_TOOL } from './handedit.mjs';
 export { STROKE_CLEAR } from './strokes.mjs';

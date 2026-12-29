@@ -39,10 +39,11 @@ import {
   frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf,
+  removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
 } from '../editor/editor-brick-tool.js';
 import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
-import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount } from '../core/bricks/height-records.js';
+import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount, toggleRemoval, staleRemovals } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
 import {
   ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, clampAccentLevel, ACCENT_TILE,
@@ -147,6 +148,9 @@ const BRICK_TOOLS = [
   { id: 'heights', action: 'heights', regions: ['wall', 'frame'], buttonId: 'brickTool_heights', uiIcon: 'brick-heights', tab: { order: 8 } },
   { id: 'pick', action: 'pick', regions: ['wall'], buttonId: 'brickTool_pick', uiIcon: 'brick-pick', tab: { order: 9 } },
   { id: 'blocks', action: 'blocks', regions: ['frame'], buttonId: 'brickTool_blocks', uiIcon: 'brick-blocks', tab: { order: 10 } },
+  // Fred 2026-12-28 (the automatic Missing bricks retired: hand removal replaces it): REMOVE, on every region -- a tap takes the
+  // brick under it out, a tap on a removed spot brings it back (P.brickSettings.removals, core/bricks/height-records.js)
+  { id: 'remove', action: 'remove', regions: ['wall', 'frame', 'brush'], buttonId: 'brickTool_remove', uiIcon: 'brick-remove', tab: { order: 11 } },
 ];
 /** The region tools (BRICK_TOOLS entries with an `action`), in their bar order. */
 export const brickRegionTools = () => BRICK_TOOLS.filter((t) => t.action).sort((a, b) => a.tab.order - b.tab.order);
@@ -2297,6 +2301,9 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   // Fred 2026-10-18: a mid-course block a saved board declares that places nothing (core/bricks/frame-blocks.js blocksSkipped) -- said,
   // never removed (a loaded board's settings are not rewritten)
   { id: 'blocksSkipped', where: 'frame', text: (c) => blocksSkippedText(c.blocksSkipped), when: (c) => !!(c.blocksSkipped && c.blocksSkipped.length) },
+  // Fred 2026-12-28 (the Remove tool): removal records the layout no longer matches -- said, never dropped or moved (the Remove
+  // tool's row offers Clear removals)
+  { id: 'removalsStale', live: true, text: () => `${removalsStaleText(staleRemovalCount())} (Remove tool: Clear removals).`, when: () => staleRemovalCount() > 0 },
   { id: 'archTooNarrow', where: 'frame', text: 'The arch does not fit inside this frame at this brick size: try a smaller brick size or a larger board.',
     when: (c) => c.archFit === 'archTooNarrow' },
   // Fred 2026-12-28 (Arch head): an arch over the head only stands on straight jambs -- a frame with none says so, detection only
@@ -2359,6 +2366,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
     }
   }
   if (_selectedElement) showElementSelection(editor, _selectedElement.id); // item 22: the re-laid bricks keep the outline
+  renderRemoveRow(); // the Remove tool's count, stale note and marks follow the lay
   syncControlRequires(); // audit v2 N5: the board now has bricks -- the sidebar controls apply
   // Audit C8: the layer's visibility is the user's choice, so it is not flipped back on -- but a
   // re-lay nobody can see must not pass silently.
@@ -3669,6 +3677,9 @@ export const BRICK_SUB_TOOLS = Object.freeze({
   // brick regions (Fred 2026-12-25): the Custom accent's click mode is a Wall TOOL now (it was a button in the Accent section)
   pick: { label: UI_LABELS.pickAccentBricks, mode: 'brickAccentClick', // owner 2026-12-28 (naming): was 'Pick bricks'
     title: 'Pick accent bricks: tap Wall bricks on the canvas to raise one, tap it again to lower it (the Accent becomes Custom).' },
+  // Fred 2026-12-28: Remove = tap a Wall / Brick frame / Strokes brick to take it out, tap a removed spot to put it back
+  remove: { label: 'Remove', mode: 'brickRemove',
+    title: 'Tap a brick to remove it (the spot carves as bare ground); tap a removed spot to put the brick back.' },
   area: { label: 'Area', mode: 'brickWallArea',
     title: 'Paint an area: it fills with this wall -- once an area is painted, only painted areas get bricks. A stroke adds to the selected area; with none selected it starts a new one.' },
 });
@@ -3981,6 +3992,83 @@ export function renderBlocksRow() {
   }
   if (_blocksNote) { const note = el('div', 'font-size:11px; color:#b4232a; margin:0 0 6px;', _blocksNote); note.id = 'brickBlocksNote'; row.append(note); }
 }
+/* Fred 2026-12-28 (the Remove tool): a tap writes / drops a removal record (core/bricks/height-records.js toggleRemoval, the
+ * heights' own record shape and pick rule) and re-lays through the usual commit, so a re-lay, Undo and a reload honour it. A
+ * Wall / Brick frame brick re-lays the board's elements (its loading card, one undo step); a Strokes brick is the strokes' own
+ * redraw on the editor commit (one undo step). The row: "N removed bricks", the records that no longer match the layout
+ * (detection only: nothing is dropped or moved), Clear removals. */
+const _newRemovalId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+/** 'generate' (re-lay) when a Wall / Frame record changed and there is an element to re-lay; else 'settings' (one editor commit:
+ *  the strokes redraw on it). */
+function _removalCommit(kinds) {
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  return kinds.some((k) => k !== 'brush') && editor && _kindsToLay(editor, resolveFrameGeom(editor)).length ? 'generate' : 'settings';
+}
+function _applyRemovals(next, kinds) {
+  P.brickSettings.removals = next;
+  commitBrickSetting(_removalCommit(kinds));
+  renderRemoveRow();
+}
+function _removeTap(pt) {
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  if (!editor) return;
+  const hit = removableAt(editor, pt);
+  if (!hit) return;
+  const layer = hit.layerId != null ? (editor._layers || []).find((l) => String(l.id) === String(hit.layerId)) : null;
+  if (layer && isUserLocked(layer)) { toastLayerLocked(layer); return; } // layer lock: nothing is taken from (or put back on) a locked layer
+  const records = Array.isArray(P.brickSettings.removals) ? P.brickSettings.removals : [];
+  const next = toggleRemoval(records, pt, hit, _newRemovalId);
+  if (next !== records) _applyRemovals(next, [hit.kind]);
+}
+/** Detection only: how many removal records match no removed brick on the board now (the layout changed under them). */
+export function staleRemovalCount() {
+  const records = P.brickSettings && Array.isArray(P.brickSettings.removals) ? P.brickSettings.removals : [];
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  return records.length && editor ? staleRemovals(records, removedBrickPolygons(editor), removedBrickMatches(editor)).length : 0;
+}
+export const removalsStaleText = (n) => `${n} removed brick${n === 1 ? '' : 's'} no longer match${n === 1 ? 'es' : ''} the layout`;
+export const removeState = () => {
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  const removed = removedBrickPolygons(editor);
+  return { records: (P.brickSettings.removals || []).map((r) => ({ ...r })), removed: removed.wall.length + removed.frame.length + removed.brush.length, stale: staleRemovalCount() };
+};
+export function clearRemovals() {
+  const records = Array.isArray(P.brickSettings.removals) ? P.brickSettings.removals : [];
+  if (!records.length) return false;
+  _applyRemovals([], [...new Set(records.map((r) => r && r.kind))]);
+  return true;
+}
+export function renderRemoveRow() {
+  if (typeof document === 'undefined') return;
+  const editor = window.svgEditor;
+  const on = _subTool === 'remove' && !!BRICK_TOOLS.find((t) => t.id === 'remove' && t.regions.includes(_activeTool));
+  const removed = removedBrickPolygons(editor);
+  showRemovedSpots(editor, on ? [...removed.wall, ...removed.frame, ...removed.brush] : []);
+  const row = document.getElementById('brickRemoveRow');
+  if (!row) return;
+  row.innerHTML = '';
+  row.style.display = on ? '' : 'none';
+  if (!on) return;
+  const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+  const records = Array.isArray(P.brickSettings.removals) ? P.brickSettings.removals : [];
+  const count = removed.wall.length + removed.frame.length + removed.brush.length;
+  // two lines at most (the bar's height, 390 px): the count + Clear removals, then the stale note or the hint
+  const top = el('div', 'display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 4px;');
+  const hint = 'tap a brick to remove it · tap a removed spot to put it back';
+  const total = el('span', 'font-size:11px; border:1px solid #d32f2f; background:#fdecea; border-radius:10px; padding:2px 8px; white-space:nowrap;', `${count} removed brick${count === 1 ? '' : 's'}`);
+  total.id = 'brickRemoveCount'; total.title = hint;
+  top.append(total);
+  if (records.length) {
+    const clear = el('button', 'flex:0 0 auto; min-height:28px; width:auto; padding:2px 8px; white-space:nowrap;', 'Clear removals');
+    clear.type = 'button'; clear.className = 'cad-btn'; clear.id = 'brickRemoveClear'; clear.title = 'Put back every removed brick on this board';
+    clear.addEventListener('click', () => clearRemovals());
+    top.append(clear);
+  }
+  row.append(top);
+  const stale = records.length ? staleRemovals(records, removed).length : 0;
+  if (stale) { const note = el('div', 'font-size:11px; color:#b4232a; margin:0 0 4px;', `${removalsStaleText(stale)}.`); note.id = 'brickRemoveStale'; row.append(note); }
+  else row.append(el('div', 'font-size:11px; opacity:0.65; margin:0 0 4px;', hint));
+}
 let _selectedElement = null; // { id, kind } -- the selected Wall/Frame element (its record), or null
 
 export const selectedBrickElement = () => (_selectedElement ? { ..._selectedElement } : null);
@@ -4031,6 +4119,7 @@ function _strokeDeleteButton() {
 function _syncSubTools() {
   queueMicrotask(renderHeightPickRow); // the Heights row follows the sub-tool
   queueMicrotask(renderBlocksRow); // so does the Blocks row
+  queueMicrotask(renderRemoveRow); // and the Remove row (its removed-spot marks with it)
   syncToolBar(); // and the context bar's row (a sub-tool may have its own)
   const del = document.getElementById(STROKE_DELETE_ID);
   if (del) del.style.display = _isStroke(_selectedElement) ? 'inline-flex' : 'none';
@@ -4087,6 +4176,12 @@ function _armSubTool(sid) {
     editor._brickHeightBox = (region) => { _heightPicks = [..._heightPicks, { pick: 'region', region }]; renderHeightPickRow(); };
     setEditorMode(editor, 'brickHeightPick');
   }
+  if (editor && def && def.mode === 'brickRemove') { // Fred 2026-12-28: tap a brick to remove it / a removed spot to put it back
+    if (_selectedElement) selectBrickElement(null);
+    _subTool = sid;
+    editor._brickRemoveTap = (pt) => _removeTap(pt);
+    setEditorMode(editor, 'brickRemove');
+  }
   if (editor && def && def.mode === 'brickElementSelect') {
     editor._brickElementSelect = (pt) => {
       const hit = brickElementAt(editor, pt);
@@ -4109,6 +4204,7 @@ function _armSubTool(sid) {
   renderWallAreaRow();
   renderHeightPickRow();
   renderBlocksRow();
+  renderRemoveRow();
 }
 
 /** Select an element ({ id, kind }) -- its tool becomes the active one (its section shows), its bricks are
@@ -4673,6 +4769,10 @@ function stampBrickSettings(doc = document) {
 
 export function initBrickPanel() {
   stampBrickSettings();
+  setBrickRemovalsSource(() => P.brickSettings && P.brickSettings.removals); // the strokes' removal records (Fred 2026-12-28)
+  // the Remove row + the stale-records note follow every canvas change (a stroke's redraw, Undo / Redo, a restored board)
+  onPageEvent('removeRowCommit', 'editorCommit', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
+  onPageEvent('removeRowRestored', 'brickSettingsRestored', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
   _jointSets = _currentJointSets(); // grout per element: the sets at init are the baseline, not a set change
   onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
   // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick

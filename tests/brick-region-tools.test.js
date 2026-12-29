@@ -32,8 +32,9 @@ const shown = (el) => !!el && el.style.display !== 'none';
 /** The tools row's shown buttons after the stroke tools (the region tools), by id. */
 const regionToolsShown = () => [...$('editorToolbarBrick').querySelectorAll('.ui-tab')].filter(shown).map((b) => b.id)
   .filter((id) => !['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors'].includes(id));
-const WALL = ['brickTool_select', 'brickTool_area', 'brickTool_heights', 'brickTool_pick'];
-const FRAME = ['brickTool_select', 'brickTool_heights', 'brickTool_blocks'];
+// Fred 2026-12-28: + Remove on every region (the Strokes too), last
+const WALL = ['brickTool_select', 'brickTool_area', 'brickTool_heights', 'brickTool_pick', 'brickTool_remove'];
+const FRAME = ['brickTool_select', 'brickTool_heights', 'brickTool_blocks', 'brickTool_remove'];
 
 beforeAll(() => {
   localStorage.clear();
@@ -53,6 +54,7 @@ describe('declared: one BRICK_TOOLS entry per region tool, a Lucide icon each', 
       ['brickTool_heights', 'heights', ['wall', 'frame']],
       ['brickTool_pick', 'pick', ['wall']],
       ['brickTool_blocks', 'blocks', ['frame']],
+      ['brickTool_remove', 'remove', ['wall', 'frame', 'brush']],
     ]);
     for (const t of panel.brickRegionTools()) expect(BRICK_SUB_TOOLS[t.action], t.id).toBeTruthy(); // its behaviour is the sub-tool's
   });
@@ -74,7 +76,7 @@ describe('declared: one BRICK_TOOLS entry per region tool, a Lucide icon each', 
 });
 
 describe('the tools row follows the selected region', () => {
-  it('Wall: Select / Area / Heights / Pick bricks after a divider; Frame: Select / Heights / Blocks; Strokes and the Bricks row: none', () => {
+  it('Wall: Select / Area / Heights / Pick bricks / Remove after a divider; Frame: Select / Heights / Blocks / Remove; Strokes: Remove; the Bricks row: none', () => {
     selectBrickRegion('wall');
     // (Area waits for the engine's wallRegion, its hides-rule in main/brick-control-requires.js; the real engine lists it)
     expect(regionToolsShown()).toEqual(WALL);
@@ -83,10 +85,11 @@ describe('the tools row follows the selected region', () => {
     selectBrickRegion('frame');
     expect(regionToolsShown()).toEqual(FRAME);
     selectBrickRegion('strokes');
-    expect(regionToolsShown()).toEqual([]);
-    expect(shown($('brickRegionToolsDivider'))).toBe(false);
+    expect(regionToolsShown()).toEqual(['brickTool_remove']);
+    expect(shown($('brickRegionToolsDivider'))).toBe(true);
     selectBrickRegion(null);
     expect(regionToolsShown()).toEqual([]);
+    expect(shown($('brickRegionToolsDivider'))).toBe(false);
   });
   it('a region opens on Select, lit; a tool tap arms its sub-tool (mode + settings row), lights it alone and keeps the region', () => {
     selectBrickRegion('frame');
@@ -116,7 +119,7 @@ describe('the tools row follows the selected region', () => {
     expect(panel.pickRegionTool('area')).toBe(false);
     expect(window.svgEditor._currentMode).toBe('brickElementSelect');
     $('brickTool_brush').click();
-    expect(panel.pickRegionTool('heights')).toBe(false); // the Strokes offer none
+    expect(panel.pickRegionTool('heights')).toBe(false); // the Strokes offer only Remove
     expect(window.svgEditor._currentMode).toBe('brickBrush');
   });
 });

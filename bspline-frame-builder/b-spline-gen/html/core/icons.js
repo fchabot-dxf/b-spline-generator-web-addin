@@ -124,6 +124,7 @@ export const UI_ICONS = Object.freeze({
   'brick-heights': L('arrow-up-down'), // Wall / Frame Heights: raise or lower picked bricks
   'brick-pick': L('mouse-pointer-click'), // Wall Pick bricks: a click picks a brick for the Custom accent
   'brick-blocks': L('square-plus'), // Frame Blocks: tap the run to place a square block
+  'brick-remove': L('eraser'), // Remove (Fred 2026-12-28): tap a brick to take it out -- the app's erase picture (Vector / Pixel Eraser)
 
   // ---- the ESP panel (its content types' icons come from the client's PANEL_TYPES, esp32-lab fb5199c, Fred 2026-12-23) ----
   'panel-reset': L('rotate-ccw'), // a sidebar section header's Reset: its settings back to their defaults (main/panel-reset.js, Fred 2026-12-23)

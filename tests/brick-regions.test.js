@@ -115,16 +115,16 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
     expect(tools.slice(0, 3)).toEqual(['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']);
     for (const gone of ['brickTool_wall', 'brickTool_frame', 'brickTool_raisedBrush']) expect($(gone), gone).toBeNull();
   });
-  it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks; the Frame\'s: Select, Heights, Blocks -- TOP-BAR tools (Fred 2026-12-28)', () => {
+  it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks, Remove; the Frame\'s: Select, Heights, Blocks, Remove; the Strokes\' Remove -- TOP-BAR tools (Fred 2026-12-28)', () => {
     // each a tool button in the tools row, named by its title; shown while its region is selected; no sub-mode row in a panel
     const shownRegionTools = () => [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')]
       .filter((b) => b.style.display !== 'none').slice(3).map((b) => b.title.split(' -- ')[0]);
     selectBrickRegion('wall');
-    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks']); // owner 2026-12-28 (naming)
+    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks', 'Remove']); // owner 2026-12-28 (naming)
     selectBrickRegion('frame');
-    expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks']);
+    expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks', 'Remove']);
     selectBrickRegion('strokes');
-    expect(shownRegionTools()).toEqual([]);
+    expect(shownRegionTools()).toEqual(['Remove']); // the Remove tool (2026-12-28) takes out Wall, Frame and Stroke bricks
     expect(document.querySelectorAll('#brickSubTools_wall, #brickSubTools_frame, [id^="brickSubTool_wall_"], [id^="brickSubTool_frame_"]')).toHaveLength(0);
   });
   it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {

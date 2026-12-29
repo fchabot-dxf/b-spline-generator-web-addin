@@ -1,0 +1,358 @@
+{
+  "facts": {
+    "steps": [
+      {
+        "label": "armed",
+        "records": 0,
+        "removed": 0,
+        "stale": 0,
+        "wall": 140,
+        "undo": 2,
+        "mode": "brickRemove",
+        "count": "0 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "tap1",
+        "records": 1,
+        "removed": 1,
+        "stale": 0,
+        "wall": 139,
+        "undo": 2,
+        "mode": "brickRemove",
+        "count": "1 removed brick",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "tap2",
+        "records": 2,
+        "removed": 2,
+        "stale": 0,
+        "wall": 138,
+        "undo": 3,
+        "mode": "brickRemove",
+        "count": "2 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "tap3",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 137,
+        "undo": 4,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "back-in-2d-after-apply",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 137,
+        "undo": 1,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null,
+        "cover": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "label": "after-generate",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 137,
+        "undo": 2,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null,
+        "cover": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "label": "after-joint-change",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 131,
+        "undo": 3,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null,
+        "joint": 0.034,
+        "cover": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "label": "tap4",
+        "records": 4,
+        "removed": 4,
+        "stale": 0,
+        "wall": 130,
+        "undo": 4,
+        "mode": "brickRemove",
+        "count": "4 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "undo",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 131,
+        "undo": 3,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "redo",
+        "records": 4,
+        "removed": 4,
+        "stale": 0,
+        "wall": 130,
+        "undo": 4,
+        "mode": "brickRemove",
+        "count": "4 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "undo-again",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 131,
+        "undo": 3,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null
+      },
+      {
+        "label": "tap-back",
+        "records": 2,
+        "removed": 2,
+        "stale": 0,
+        "wall": 132,
+        "undo": 4,
+        "mode": "brickRemove",
+        "count": "2 removed bricks",
+        "staleNote": null,
+        "layNote": null,
+        "coverBack": [
+          1
+        ]
+      },
+      {
+        "label": "tap-again",
+        "records": 3,
+        "removed": 3,
+        "stale": 0,
+        "wall": 131,
+        "undo": 5,
+        "mode": "brickRemove",
+        "count": "3 removed bricks",
+        "staleNote": null,
+        "layNote": null,
+        "coverBack": [
+          0
+        ]
+      },
+      {
+        "label": "size-0.8",
+        "records": 3,
+        "removed": 2,
+        "stale": 1,
+        "wall": 279,
+        "undo": 6,
+        "mode": "brickRemove",
+        "count": "2 removed bricks",
+        "staleNote": "1 removed brick no longer matches the layout.",
+        "layNote": "1 removed brick no longer matches the layout (Remove tool: Clear removals)."
+      },
+      {
+        "label": "after-reload",
+        "records": 3,
+        "removed": 2,
+        "stale": 1,
+        "wall": 279,
+        "undo": 1,
+        "mode": "brickElementSelect",
+        "count": null,
+        "staleNote": null,
+        "layNote": "1 removed brick no longer matches the layout (Remove tool: Clear removals)."
+      }
+    ],
+    "toolbar": {
+      "tools": [
+        {
+          "id": "brickTool_brush",
+          "x": 4,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_groutCut",
+          "x": 37,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_scissors",
+          "x": 70,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_select",
+          "x": 109,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_area",
+          "x": 142,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_heights",
+          "x": 175,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_pick",
+          "x": 208,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "brickTool_remove",
+          "x": 241,
+          "y": 59,
+          "w": 32,
+          "h": 32
+        }
+      ],
+      "rows": 1,
+      "viewport": 390
+    },
+    "removeTap": "ok 32x32",
+    "cover3": [
+      0,
+      0,
+      0
+    ],
+    "carve": {
+      "before": {
+        "spot": {
+          "gen": 2,
+          "a": 0.6876,
+          "b": 0.4892
+        },
+        "neighbour": {
+          "gen": 2,
+          "a": 0.463,
+          "b": 0.7349
+        }
+      },
+      "after": {
+        "spot": {
+          "gen": 3,
+          "a": 0.6876,
+          "b": 0.201
+        },
+        "neighbour": {
+          "gen": 3,
+          "a": 0.1925,
+          "b": 0.7349
+        }
+      }
+    },
+    "carveDiff": {
+      "nx": 141,
+      "nz": 181,
+      "sameSize": true,
+      "polys": 3,
+      "a": {
+        "changedNearRemoved": 0,
+        "changedElsewhere": 479,
+        "examplesElsewhere": [
+          [
+            4.15,
+            2.55,
+            0.481,
+            0.33
+          ],
+          [
+            4.2,
+            2.55,
+            0.486,
+            0.341
+          ],
+          [
+            4.25,
+            2.55,
+            0.491,
+            0.32
+          ],
+          [
+            4.3,
+            2.55,
+            0.498,
+            0.292
+          ],
+          [
+            4.35,
+            2.55,
+            0.505,
+            0.278
+          ]
+        ],
+        "insideCells": 475,
+        "meanInsideBefore": 0.7562,
+        "meanInsideAfter": 0.7562
+      },
+      "b": {
+        "changedNearRemoved": 479,
+        "changedElsewhere": 0,
+        "examplesElsewhere": [],
+        "insideCells": 475,
+        "meanInsideBefore": 0.6677,
+        "meanInsideAfter": 0.4385
+      }
+    },
+    "staleAt": 0.8,
+    "reloadKept": true
+  },
+  "errors": []
+}

@@ -889,6 +889,14 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.frameBlocks = []; },
   },
   {
+    id: 'brick-removals',
+    // Fred 2026-12-28 (the Remove tool): bricks taken out by hand are records (core/state.js removals). A board saved before has
+    // none -- a load replaces brickSettings whole, so it says so explicitly and lays exactly as before (no record = the same
+    // arrays drawn, no grout attribute: tests/brick-remove-saved-boards-pin.test.js).
+    when: (p) => p.brickSettings && !Array.isArray(p.brickSettings.removals),
+    apply: (p) => { p.brickSettings.removals = []; },
+  },
+  {
     id: 'grout-per-element',
     // the one board-wide joint width -> a joint per element (groutByElement). A saved board keeps its exact width
     // on every element (it lays as before); a new board starts at each element's set's joint (null).

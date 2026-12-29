@@ -91,7 +91,7 @@ export function scaleStlLayer(rec, ctx) {
 /** The brick elements with their own size / joint / shoulder (editor-brick-tool.js JOINT_ELEMENT's targets). */
 export const BRICK_SCALE_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 /** The brick settings holding board points (editor space) -- every { x, y } inside maps. */
-export const BRICK_POINT_FIELDS = Object.freeze(['heights', 'frameBlocks', 'accent', 'brushAccent']);
+export const BRICK_POINT_FIELDS = Object.freeze(['heights', 'frameBlocks', 'accent', 'brushAccent', 'removals']);
 /** Per-element maps of plane lengths, each with the resolver of its effective value (an unset one = the pattern's / set's
  *  default, made explicit at s times that). */
 export const BRICK_ELEMENT_LENGTHS = Object.freeze([
@@ -218,6 +218,8 @@ const GEOMETRY = Object.freeze({
 export const SVG_DATA_SCALES = Object.freeze({
   'data-brick-area': 'points', // a painted wall area's strokes [{ points, widthIn }]
   'data-grout-region': 'points', // a joint region [{ outer, holes }]
+  'data-grout-removed': 'points', // the bricks the Remove tool took out of that element [[{ x, y }...]]
+  'data-grout-removed-by': 'points', // the record points that took each one out [[{ x, y }...]]
   'data-brick-settings': 'brickSettings', // a brick record's / spine's settings snapshot
   'data-override-width': 'length', // a lattice piece's own width
   'data-grout-inset': 'length', // a painted joint's inset

@@ -75,6 +75,7 @@ import { wallRegionOf } from '../core/bricks/engine.js';
 import { polygonIntersection, clipToHalfPlane, signedArea } from '../core/bricks/geometry.js';
 import { strokeCrossings, splitAtCrossings, throughRegion } from '../core/bricks/crossings.js';
 import { brickRoleOf, BRICK_ROLE_ATTR } from '../core/bricks/colour-roles.js'; // colour roles (paint only)
+import { splitRemoved } from '../core/bricks/height-records.js'; // the Remove tool's records (Fred 2026-12-28)
 
 export const BRICK_ATTR = 'data-brick'; // 'brush' | 'wall' | 'frame' | 'brush-spine'
 export const BRICK_GEN_ATTR = 'data-brick-gen'; // '1' on every adapter-drawn piece
@@ -259,6 +260,13 @@ export const GROUT_KIND = 'grout';
 export const GROUT_OF_ATTR = 'data-brick-grout-of'; // the element KIND it belongs to: wall | frame
 export const GROUT_REGION_ATTR = 'data-grout-region'; // its region [{ outer, holes }], JSON, board inches
 export const GROUT_INSET_ATTR = 'data-grout-inset'; // item 56: its element's Edge when painted (the SVG download insets the faces by it)
+// Fred 2026-12-28 (the Remove tool): the polygons of the element's bricks its removal records took out on its last lay, JSON
+// [[{ x, y }...]...], board inches. Absent with none (every board before: the node byte for byte as it was). The joint keeps
+// its hole there, as a Delete left it (the spot shows the ground, as it carves), and the Remove tool finds the spot by it.
+export const GROUT_REMOVED_ATTR = 'data-grout-removed';
+// ...and, in the same order, the record points that took each one out, JSON [[{ x, y }...]...]: a point in a joint snapped to
+// its nearest brick (core/bricks/height-records.js matchRemovalPoint) -- the stale check and a tap-back read them.
+export const GROUT_REMOVED_BY_ATTR = 'data-grout-removed-by';
 export const GROUT_ELEMENT_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 /** The paint a NEW board starts with, and what a saved board without the keys reads: no colour, no inset. */
 export const GROUT_PAINT_DEFAULT = Object.freeze({ color: null, paintInsetIn: 0 });
@@ -280,13 +288,28 @@ function _ownedBrickPolys(editor, elementId) {
     .filter((n) => !_isGrout(n)).map(_nodePolygon).filter((p) => p.length >= 3);
 }
 /** Other elements' bricks that may lie in this element's region (never painted over): every Brush brick, and for a
- *  wall area the other areas' bricks (a whole brick laid by centroid can cross into its neighbour's region). */
+ *  wall area the other areas' bricks (a whole brick laid by centroid can cross into its neighbour's region). A stroke's
+ *  REMOVED bricks too (the Remove tool): their spot stays bare ground under every joint. */
 function _groutCutouts(editor, kind, elementId) {
   const node = editor._sketchLayer.node;
   const sel = [`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="brush"]`];
   if (kind === 'wall') sel.push(`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="wall"]`);
+  const removedStrokes = [...node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="brush"][${GROUT_REMOVED_ATTR}]`)]
+    .filter((g) => g.getAttribute(BRICK_OWNER_ATTR) !== elementId).flatMap(_removedOfNode);
   return [...node.querySelectorAll(sel.join(', '))]
-    .filter((n) => !_ownedBy(n, elementId)).map(_nodePolygon).filter((p) => p.length >= 3);
+    .filter((n) => !_ownedBy(n, elementId)).map(_nodePolygon).filter((p) => p.length >= 3).concat(removedStrokes);
+}
+/** A grout node's removed polygons (GROUT_REMOVED_ATTR), [] with none. */
+function _removedOfNode(n) {
+  const raw = n && n.getAttribute(GROUT_REMOVED_ATTR);
+  if (!raw) return [];
+  try { return JSON.parse(raw).filter((p) => Array.isArray(p) && p.length >= 3); } catch { return []; }
+}
+/** A grout node's record points per removed polygon (GROUT_REMOVED_BY_ATTR, same order), [] with none. */
+function _removedByOfNode(n) {
+  const raw = n && n.getAttribute(GROUT_REMOVED_BY_ATTR);
+  if (!raw) return [];
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 /** (Re)computes one grout node's shape + paint from its region, its element's bricks and `settings`. */
 function _paintGroutNode(editor, n, settings) {
@@ -294,7 +317,8 @@ function _paintGroutNode(editor, n, settings) {
   let region = [];
   try { region = JSON.parse(n.getAttribute(GROUT_REGION_ATTR) || '[]'); } catch { region = []; }
   const paint = groutPaintOf(settings, kind);
-  const shape = groutShapeOf({ id, region, faces: _ownedBrickPolys(editor, id), cutouts: _groutCutouts(editor, kind, id), insetIn: paint.paintInsetIn });
+  // + the bricks its removal records took out (the Remove tool): their faces stay holes in the joint, as a Delete left them
+  const shape = groutShapeOf({ id, region, faces: [..._ownedBrickPolys(editor, id), ..._removedOfNode(n)], cutouts: _groutCutouts(editor, kind, id), insetIn: paint.paintInsetIn });
   n.setAttribute('d', shape ? shape.d : '');
   n.setAttribute('id', groutIdOf(id));
   // no colour of its own: the joint shows its depth (the layer's height greys, brick-height-grey.js) once known
@@ -308,8 +332,9 @@ const _roundRegion = (region) => region.map((r) => ({
   holes: (r.holes || []).map((h) => h.map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }))),
   ...(r.part ? { part: r.part } : {}), // 2026-10-11: which part of the element an entry is ('arch': its own outline sketch)
 }));
-/** Draws (or re-draws) the grout of element `elementId` (kind wall | frame) over `region`, on `layer`. */
-export function drawElementGrout(editor, layer, kind, elementId, region, settings) {
+/** Draws (or re-draws) the grout of element `elementId` (kind wall | frame) over `region`, on `layer`. `removed`: the
+ *  polygons of the element's bricks its removal records took out on this lay (GROUT_REMOVED_ATTR; none = no attribute). */
+export function drawElementGrout(editor, layer, kind, elementId, region, settings, removed = null, removedBy = null) {
   const node = editor._sketchLayer.node;
   node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${BRICK_OWNER_ATTR}="${elementId}"]`).forEach((n) => n.remove());
   const reg = (region || []).filter((r) => r && r.outer && r.outer.length >= 3);
@@ -323,6 +348,9 @@ export function drawElementGrout(editor, layer, kind, elementId, region, setting
     .attr(LOCKED_ATTR, '1')
     .attr('pointer-events', 'none')
     .attr(GROUT_REGION_ATTR, JSON.stringify(_roundRegion(reg)));
+  const r4 = (p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) });
+  if (removed && removed.length) el.attr(GROUT_REMOVED_ATTR, JSON.stringify(removed.map((poly) => poly.map(r4))));
+  if (removed && removed.length && removedBy && removedBy.length) el.attr(GROUT_REMOVED_BY_ATTR, JSON.stringify(removedBy.map((pts) => (pts || []).map(r4))));
   _paintGroutNode(editor, el.node, settings);
   return el;
 }
@@ -1551,6 +1579,72 @@ export const brickBlocksHandler = {
   },
 };
 
+/** Fred 2026-12-28, the REMOVE tool (editor._currentMode === 'brickRemove'): a tap hands its UNSNAPPED board point to
+ *  editor._brickRemoveTap(pt) (main/brick-panel.js: the brick under it goes, or a removed spot's brick comes back). A brick
+ *  on a locked layer refuses, saying why, as every brick picker does. */
+export const brickRemoveHandler = {
+  start(editor, pt, e) {
+    const raw = (e && typeof editor._getMousePoint === 'function' ? editor._getMousePoint(e) : null) || pt;
+    if (_refusedOnLockedBrick(editor, raw)) return;
+    if (typeof editor._brickRemoveTap === 'function') editor._brickRemoveTap({ x: raw.x, y: raw.y });
+  },
+};
+/** The brick kinds the Remove tool takes out (core/bricks/height-records.js REMOVAL_KINDS: Wall, Brick frame, Strokes). */
+const REMOVABLE_SEL = ['wall', 'frame', 'brush'].map((k) => `[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="${k}"][data-brick-set]`).join(', ');
+/** Every brick the removal records took out on the elements' last lays, by kind: { wall, frame, brush } of polygons (read off
+ *  the grout nodes, GROUT_REMOVED_ATTR -- so a reload, Undo and the main app see the same). */
+export function removedBrickPolygons(editor) {
+  const out = { wall: [], frame: [], brush: [] };
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return out;
+  for (const g of node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_REMOVED_ATTR}]`)) {
+    const kind = g.getAttribute(GROUT_OF_ATTR);
+    if (out[kind]) out[kind].push(..._removedOfNode(g));
+  }
+  return out;
+}
+/** The record points that took out the removed bricks, by kind ({ wall, frame, brush } of points; GROUT_REMOVED_BY_ATTR): a
+ *  point snapped from a joint to its nearest brick counts as matched (core/bricks/height-records.js staleRemovals). */
+export function removedBrickMatches(editor) {
+  const out = { wall: [], frame: [], brush: [] };
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return out;
+  for (const g of node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_REMOVED_BY_ATTR}]`)) {
+    const kind = g.getAttribute(GROUT_OF_ATTR);
+    if (out[kind]) for (const pts of _removedByOfNode(g)) out[kind].push(...(Array.isArray(pts) ? pts : []));
+  }
+  return out;
+}
+/** What a Remove tap at `pt` lands on: a laid brick ({ kind, polygon, removed: false }, the topmost), else a removed spot
+ *  ({ kind, polygon, removed: true, layerId }), else null. */
+export function removableAt(editor, pt) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll || !pt) return null;
+  for (const n of [...node.querySelectorAll(REMOVABLE_SEL)].reverse()) {
+    const polygon = _nodePolygon(n);
+    if (polygon.length >= 3 && pointInPolygon(pt.x, pt.y, polygon)) return { kind: n.getAttribute(BRICK_ATTR), polygon, removed: false, layerId: n.getAttribute('data-layer') };
+  }
+  for (const g of [...node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_REMOVED_ATTR}]`)].reverse()) {
+    const polys = _removedOfNode(g);
+    const k = polys.findIndex((poly) => pointInPolygon(pt.x, pt.y, poly));
+    if (k >= 0) return { kind: g.getAttribute(GROUT_OF_ATTR), polygon: polys[k], removed: true, by: _removedByOfNode(g)[k] || [], layerId: g.getAttribute('data-layer') };
+  }
+  return null;
+}
+/** The Remove tool's marks: each removed spot outlined (dashed) in the highlight layer, so a tap can bring it back; [] clears. */
+export const REMOVED_SPOT_OUTLINE = Object.freeze({ color: '#d32f2f', widthIn: 0.03, dash: '0.08,0.06' });
+export function showRemovedSpots(editor, polygons) {
+  if (!editor) return 0;
+  for (const h of editor._brickRemovedMarks || []) { try { h.remove(); } catch (_) { /* gone with a reload */ } }
+  editor._brickRemovedMarks = [];
+  if (!editor._highlightLayer) return 0;
+  for (const poly of polygons || []) {
+    editor._brickRemovedMarks.push(editor._highlightLayer.polygon(poly.map((p) => `${p.x},${p.y}`).join(' ')).fill('none')
+      .stroke({ color: REMOVED_SPOT_OUTLINE.color, width: REMOVED_SPOT_OUTLINE.widthIn, dasharray: REMOVED_SPOT_OUTLINE.dash }).attr('pointer-events', 'none'));
+  }
+  return editor._brickRemovedMarks.length;
+}
+
 /** The id of the mid-course block whose laid piece lies under `pt` (board inches), or null. The engine lays a block as a Frame
  *  piece whose brick id is `block-<id>` (core/bricks/frame-blocks.js). */
 export function frameBlockAt(editor, pt) {
@@ -1778,7 +1872,11 @@ export function brushExclusions(editor) {
     .flatMap((g) => { try { return JSON.parse(g.getAttribute(GROUT_REGION_ATTR) || '[]'); } catch { return []; } })
     .filter((r) => r && Array.isArray(r.outer) && r.outer.length >= 3)
     .map((r) => ({ polygon: r.outer, fine: true }));
-  return [...bricks, ...footprints];
+  // Fred 2026-12-28 (the Remove tool): a lay-1 stroke's REMOVED bricks still keep the wall out (the spot carves as bare
+  // ground, never fills with wall); a lay-2 stroke's footprint already covers them. None on every board before.
+  const removed = [...node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="brush"][${GROUT_REMOVED_ATTR}]`)]
+    .filter((g) => !footprint(g.getAttribute(BRICK_OWNER_ATTR))).flatMap(_removedOfNode).map((polygon) => ({ polygon }));
+  return removed.length ? [...bricks, ...footprints, ...removed] : [...bricks, ...footprints];
 }
 
 /** STUB until the engine honours `input.exclusions` (it then returns `exclusionsApplied: true` and this
@@ -2002,12 +2100,22 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   const lays = (kind) => kinds.includes(kind);
   for (const kind of kinds) applyBrickLayerTooling(layerOf[kind], settings);
   const owner = (kind) => ensureBrickRecord(editor, layerOf[kind], kind); // item 22: the element that lays them
-  if (lays('frame')) drawBricks(editor, layerOf.frame, frameBricks, 'frame', frameSettings.setId, settings.seed, settings.reliefIn, owner('frame'));
-  if (lays('wall') && !areas.length) drawBricks(editor, layerOf.wall, bricks, 'wall', wallSettings.setId, settings.seed, settings.reliefIn, owner('wall'));
+  // Fred 2026-12-28 (the Remove tool): the bricks the removal records take out are not drawn -- matched on THIS lay
+  // (core/bricks/height-records.js splitRemoved), after every exclusion and drop above, so nothing else lays differently.
+  // Their polygons ride on the element's grout node (its joint keeps the hole). No record = the same arrays, as before.
+  // a point in a joint (a size change) takes out the nearest brick within one joint width of it (the element's own joint)
+  const removedPolys = (split) => split.removed.map((b) => b.polygon);
+  const frameSplit = splitRemoved(frameBricks, settings.removals, 'frame', elementGroutWidth(settings, 'frame'));
+  const wallSplit = splitRemoved(bricks, settings.removals, 'wall', elementGroutWidth(settings, 'wall'));
+  if (lays('frame')) drawBricks(editor, layerOf.frame, frameSplit.kept, 'frame', frameSettings.setId, settings.seed, settings.reliefIn, owner('frame'));
+  if (lays('wall') && !areas.length) drawBricks(editor, layerOf.wall, wallSplit.kept, 'wall', wallSettings.setId, settings.seed, settings.reliefIn, owner('wall'));
+  const areaRemoved = new Map();
   for (const { area, settings: s, bricks: ab } of areaLays) {
     const layer = area.layer || layerOf.wall;
     applyBrickLayerTooling(layer, s);
-    drawBricks(editor, layer, ab, 'wall', elementSettings(s, 'wall').setId, settings.seed, settings.reliefIn, area.id);
+    const split = splitRemoved(ab, settings.removals, 'wall', elementGroutWidth(s, 'wall'));
+    areaRemoved.set(area, split);
+    drawBricks(editor, layer, split.kept, 'wall', elementSettings(s, 'wall').setId, settings.seed, settings.reliefIn, area.id);
   }
   // F35 item 55: each laid element's grout, once every brick is drawn (an area's cutouts are its neighbours' bricks)
   const interior = result.interiorOutline && result.interiorOutline.length >= 3 ? result.interiorOutline : boardPolygon(editor);
@@ -2015,16 +2123,17 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
     const outer = primitivesOutline(frameGeom.primitives);
     // the band ring only when there are bands (Arch + keystone has none: the arch starts at the frame's edge)
     const bandRing = frameGeom.bands && frameGeom.bands.length ? [{ outer, holes: [interior] }] : [];
-    drawElementGrout(editor, layerOf.frame, 'frame', owner('frame'), [...bandRing, ...(ring ? [ring] : []), ...(archRegion || [])], settings);
+    drawElementGrout(editor, layerOf.frame, 'frame', owner('frame'), [...bandRing, ...(ring ? [ring] : []), ...(archRegion || [])], settings, removedPolys(frameSplit), frameSplit.by);
   }
   // the wall around the arch, and the wall in its opening
   // with the Frame's arch the wall is its opening only (the arch fills the rest of the interior)
-  if (lays('wall') && !areas.length && bricks.length) drawElementGrout(editor, layerOf.wall, 'wall', owner('wall'), result.archOpening ? [{ outer: result.archOpening, holes: [] }] : [{ outer: interior, holes: ring ? [ring.outer] : [] }], settings);
+  if (lays('wall') && !areas.length && bricks.length) drawElementGrout(editor, layerOf.wall, 'wall', owner('wall'), result.archOpening ? [{ outer: result.archOpening, holes: [] }] : [{ outer: interior, holes: ring ? [ring.outer] : [] }], settings, removedPolys(wallSplit), wallSplit.by);
   areas.forEach((area, i) => {
     const lay = areaLays.find((l) => l.area === area);
     if (!lay || !lay.bricks.length) return;
     const region = _wallAreaRegion({ ...area, minus: areas.slice(i + 1).flatMap((a) => a.strokes) }, lay.settings, interior);
-    drawElementGrout(editor, area.layer || layerOf.wall, 'wall', area.id, region, settings);
+    const split = areaRemoved.get(area);
+    drawElementGrout(editor, area.layer || layerOf.wall, 'wall', area.id, region, settings, split ? removedPolys(split) : null, split ? split.by : null);
   });
   if (lays('wall')) syncAccentHighlight(editor, settings.accent, settings.seed);
   if (lays('frame')) syncRunAccentHighlight(editor, settings); // per-band accents
@@ -2590,6 +2699,12 @@ export function strokeBricksWithCrossings(strokes, framePieces = []) {
   });
 }
 
+/** Fred 2026-12-28 (the Remove tool): where the strokes read the board's removal records (P.brickSettings.removals -- editor/
+ *  never imports core/state.js, so main/brick-panel.js hands in a reader once). Without one: the armed brush's settings. */
+let _removalsSource = null;
+export function setBrickRemovalsSource(fn) { _removalsSource = typeof fn === 'function' ? fn : null; }
+const _strokeRemovals = (editor) => ((_removalsSource ? _removalsSource() : editor && editor._brickSettings && editor._brickSettings.removals) || [])
+  .filter((r) => r && r.kind === 'brush');
 export function regenerateOwnedBrickElements(editor) {
   if (!editor || !editor._sketchLayer || !Array.isArray(editor._layers)) return;
 
@@ -2600,13 +2715,15 @@ export function regenerateOwnedBrickElements(editor) {
   // audit C6: the striped runs' style cycle (the A/B/C picks + Use C) is an input too -- without it in the
   // fingerprint a pick change was skipped as "nothing changed" (measured live, turn 191)
   const stripeCycle = stripeCycleFor(editor._brickSettings && editor._brickSettings.stripeStyles, !!(editor._stripe && editor._stripe.three));
+  const strokeRemovals = _strokeRemovals(editor);
   const fingerprint = spineEls.map((el) => {
     const [a, b] = pieceEnds(el);
     // + its layer (item 22 slice 3: a stroke's bricks are drawn on its spine's layer)
     return `${el.attr(BRICK_ELEMENT_ATTR)}|${a.x},${a.y},${b.x},${b.y}|${el.attr(STRIPE_ATTR) || ''}|${el.attr(BRICK_SETTINGS_ATTR) || ''}|${el.attr('data-layer')}`;
   }).join(';') + `#${stripeCycle.map((v) => v.id).join(',')}`
     // F35 item 60: the frame the strokes keep clear of -- a frame re-lay re-lays the strokes too (its record's laid key)
-    + `#frame:${brickRecordNode(editor, 'frame')?.getAttribute(BRICK_LAID_ATTR) ?? ''}`;
+    + `#frame:${brickRecordNode(editor, 'frame')?.getAttribute(BRICK_LAID_ATTR) ?? ''}`
+    + (strokeRemovals.length ? `#removed:${JSON.stringify(strokeRemovals)}` : ''); // the Remove tool's stroke records
   if (fingerprint === _lastSpineFingerprint) return;
   _lastSpineFingerprint = fingerprint;
 
@@ -2640,7 +2757,9 @@ export function regenerateOwnedBrickElements(editor) {
   // F35 item 60 (seat A's e2e: a raised stroke over the frame's stones) + T86 item 5 (Fred's crossing rule): a stroke
   // keeps clear of the laid FRAME pieces and of the strokes that run through it -- cut straight a joint off their edge
   // (strokeBricksWithCrossings); every stroke of the board is laid first, in creation order (document order)
-  const framePieces = [...editor._sketchLayer.node.querySelectorAll(`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="frame"]`)].map(_nodePolygon);
+  // (+ the frame bricks the Remove tool took out: their spot stays bare, a stroke never lays into it)
+  const framePieces = [...editor._sketchLayer.node.querySelectorAll(`[${BRICK_GEN_ATTR}="1"][${BRICK_ATTR}="frame"]`)].map(_nodePolygon)
+    .concat([...editor._sketchLayer.node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="frame"][${GROUT_REMOVED_ATTR}]`)].flatMap(_removedOfNode));
   const allChains = [];
   for (const [elementId, segs] of byElement) {
     reconstructChains(segs).forEach((chain, chainIdx) => {
@@ -2659,6 +2778,7 @@ export function regenerateOwnedBrickElements(editor) {
   for (const [elementId, segs] of byElement) {
     const chains = reconstructChains(segs);
     const region = []; // F35 item 55: the stroke's ribbons, one per chain (a cut stroke: one per part)
+    const removed = [], removedBy = []; // the Remove tool: this stroke's bricks its records took out (on its grout node) + by which points
     chains.forEach((chain, chainIdx) => {
       const laid = laidOf.get(`${elementId}:${chainIdx}`);
       if (!laid) return;
@@ -2670,7 +2790,12 @@ export function regenerateOwnedBrickElements(editor) {
       const ownerId = `${elementId}:${chainIdx}`;
       const layer = strokeLayer.get(elementId);
       if (!layer) return;
+      // the Remove tool: a removed brick is not drawn; the others keep their place on the grid (the accent reads it)
+      const split = splitRemoved(bricks, strokeRemovals, 'brush', (settings.grout && settings.grout.widthIn) || elementGroutWidth(settings, 'brush'));
+      const gone = split.removed.length ? new Set(split.removed) : null;
+      if (gone) { removed.push(...split.removed.map((b) => b.polygon)); removedBy.push(...split.by); }
       bricks.forEach((b, i) => {
+        if (gone && gone.has(b)) return;
         // + its place on the stroke's own grid (the Brush accent, per stroke)
         stampRunPlace(drawBrick(editor, layer, b, 'brush', settings.setId, settings.seed, settings.reliefIn).attr(BRICK_OWNER_ATTR, ownerId), b, i);
       });
@@ -2679,7 +2804,7 @@ export function regenerateOwnedBrickElements(editor) {
     if (layer && region.length) {
       const kept = groutPaint.get(elementId);
       const paint = kept ? { groutPaintByElement: { brush: kept } } : (editor._brickSettings || segs[0].settings);
-      drawElementGrout(editor, layer, 'brush', elementId, region, paint);
+      drawElementGrout(editor, layer, 'brush', elementId, region, paint, removed, removedBy);
     }
   }
   // the Brush accent's outline on the (re)drawn strokes (per-element accents)

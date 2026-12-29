@@ -68,10 +68,10 @@ describe("migration 'brick-set-per-element'", () => {
     const b = migrate({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, pattern: 'stack' });
     // (the later migrations add their own fields -- a save with no size laid each element at its set's own length, 0.75 for
     // set 1; 'brick-look-mode' keeps a saved board in the Height look; 'brick-height-records' gives it an empty list;
-    // 'frame-blocks' gives it no mid-course blocks)
+    // 'frame-blocks' gives it no mid-course blocks; 'brick-removals' no removed bricks)
     const none = { wall: null, frame: null, brush: null };
     expect(b).toEqual({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, pattern: 'stack', groutByElement: none, windowSurround: { preset: 'none' },
-      sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, grout: {}, groutDepthByElement: none, groutProfileByElement: none, lookMode: 'height', heights: [], frameBlocks: [],
+      sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, grout: {}, groutDepthByElement: none, groutProfileByElement: none, lookMode: 'height', heights: [], frameBlocks: [], removals: [],
       uniformBricks: false, reliefRule: 'absolute', heightModel: 'legacy', setShapes: 1 }); // brick frame redo: 'brick-uniform-legacy', 'relief-share-legacy'; 'brick-height-legacy' (no cover key: it reads Add, 'brick-cover-legacy' writes nothing since 2026-12-28); 'set-shapes-v1'
   });
 });
