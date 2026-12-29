@@ -4,7 +4,7 @@
  * the drape texture is new (main/app-init.js refreshDrape -> TerrainPreview.setDrapeTexture). Pinned here: what the screen
  * shows after that skipped rebuild = what a fresh full rebuild of the same state shows -- the heights (byte for byte), the
  * mesh the preview built (the REAL TerrainPreview.update on a mock `this`, three.js stubbed: no WebGL here), and the
- * texture the frame's rim and its Colour-edges walls were last made from (_applyFrame reads preview._drapeTexture).
+ * texture the frame's rim overlay and its Colour-edges walls show (the walls: the frame made again; the rim: its overlay).
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -28,20 +28,33 @@ const THREE = new Proxy({}, {
     return t[name];
   },
 });
-/** A preview whose update / setDrapeTexture / refreshFrame are the REAL ones; _applyFrame records the drape it read. */
-function mockPreview(drape) {
+/** A preview whose update / setDrapeTexture / refreshFrame / rim overlay are the REAL ones. Its _applyFrame stands in for
+ *  the frame's drape-reading parts: the walls record the drape they were coloured from (Colour edges on), the rim gets
+ *  its drape overlay as the real _applyFrame makes it (_drapeOverlayMaterial on the rim's geometry). */
+const RIM_GEOMETRY = { attributes: {}, name: 'rim geometry' };
+function mockPreview(drape, colourEdges) {
   const scene = [];
   return {
     _THREE: THREE, _dispose() {}, _groundGrid: { update() {}, setZExtent() {} }, _syncZScale() {}, _sculpt: { getConfig: () => null, reapplySelection() {} },
-    _scene: { add: (o) => scene.push(o) }, _orbit: { setTargetZ() {}, fitToStock() {} }, _resize() {}, _leaders: { setData() {} },
-    _applyFrame() { this.frameGrid = this._lastGrid; this.frameDrape = this._drapeTexture; this._frameMeshes = [{ name: 'frame-panel-rim' }]; },
+    _scene: { add: (o) => { if (o.geometry !== RIM_GEOMETRY) scene.push(o); }, remove() {} }, _orbit: { setTargetZ() {}, fitToStock() {} }, _resize() {}, _leaders: { setData() {} },
+    _applyFrame() {
+      this.frameGrid = this._lastGrid; this.frameBuilds = (this.frameBuilds || 0) + 1;
+      const rim = { name: 'frame-panel-rim', geometry: RIM_GEOMETRY, material: { side: 0, shininess: 30, flatShading: false } };
+      this._frameMeshes = [rim]; this._frameRimMesh = rim;
+      this.wallsDrape = this._colourEdges && this._drapeTexture ? this._drapeTexture : null;
+      this._frameRimDrapeMesh = this._drapeTexture ? new THREE.Mesh(rim.geometry, this._drapeOverlayMaterial(rim.material)) : null;
+    },
     _visibleWorstPts() { return this._worstPts; }, _rebuildDrapeMesh() {},
-    _curvesVisible: false, _lastW: 0, _lastH: 0, _solidMeshes: [], _frameMeshes: [], scene, updates: 0, _drapeTexture: drape,
+    _curvesVisible: false, _lastW: 0, _lastH: 0, _solidMeshes: [], _frameMeshes: [], scene, updates: 0, _drapeTexture: drape, _colourEdges: colourEdges,
     update(...args) { this.updates++; this.args = args; return TerrainPreview.prototype.update.apply(this, args); },
     setDrapeTexture(t) { return TerrainPreview.prototype.setDrapeTexture.call(this, t); },
     refreshFrame() { return TerrainPreview.prototype.refreshFrame.call(this); },
+    _drapeOverlayMaterial(m) { return TerrainPreview.prototype._drapeOverlayMaterial.call(this, m); },
+    _rebuildFrameRimDrape() { return TerrainPreview.prototype._rebuildFrameRimDrape.call(this); },
   };
 }
+/** The drape the rim's overlay shows (the stub material keeps its constructor options). */
+const rimDrapeOf = (p) => (p._frameRimDrapeMesh ? p._frameRimDrapeMesh.material.args[0].map : null);
 /** One digest of everything the preview was handed and built (typed arrays by their bytes). */
 function digestOf(preview) {
   const h = createHash('sha1'), seen = new Set();
@@ -75,17 +88,18 @@ function brickMask(nx, nz) {
 }
 
 describe('a brick colour pick: the skipped rebuild shows what a fresh rebuild shows', () => {
-  it('the same heights, the same preview mesh, and the frame rim / walls made from the NEW drape', async () => {
+  it.each([['Colour edges off', false], ['Colour edges on', true]])('%s: the same heights, the same preview mesh, and the frame rim / walls made from the NEW drape', async (_, edges) => {
     for (const [k, v] of Object.entries(BOARD)) setP(k, v);
     const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
     const layer = { id: 'w', name: 'Wall', brickKind: 'wall', visible: true, carve: true, depth: 0.25, _brickMask: brickMask(nx, nz), _brickDepth: 0.2 };
     window.svgEditor = { _layers: [layer] };
     _forgetHeights();
     const oldDrape = texture('red bricks'), newDrape = texture('charcoal bricks');
-    const shown = mockPreview(oldDrape);
+    const shown = mockPreview(oldDrape, edges);
     await rebuild(shown, noop, noop);
     expect(shown.updates).toBe(1);
-    expect(shown.frameDrape).toBe(oldDrape);
+    expect(rimDrapeOf(shown)).toBe(oldDrape);
+    expect(shown.wallsDrape).toBe(edges ? oldDrape : null);
 
     // the colour pick: the settings and the drawing's fills change, every mask is the same object; the drape is drawn again
     setP('brickSettings', { ...P.brickSettings, brickColor: 'charcoal', groutColor: '#222222' });
@@ -96,19 +110,21 @@ describe('a brick colour pick: the skipped rebuild shows what a fresh rebuild sh
     const skippedHeights = lastResult.heights.slice();
 
     _forgetHeights();
-    const fresh = mockPreview(newDrape); // a new preview: the digest differs, this build runs whole
+    const fresh = mockPreview(newDrape, edges); // a new preview: the digest differs, this build runs whole
     await rebuild(fresh, noop, noop);
     expect(fresh.updates).toBe(1);
     expect(Buffer.from(lastResult.heights.buffer).equals(Buffer.from(skippedHeights.buffer)), 'the heights').toBe(true);
     expect(digestOf(shown), 'the preview mesh').toBe(digestOf(fresh));
-    expect(shown.frameDrape, 'the rim / walls of the skipped rebuild follow the new drape').toBe(newDrape);
-    expect(fresh.frameDrape).toBe(newDrape);
+    expect(rimDrapeOf(shown), 'the rim overlay of the skipped rebuild shows the new drape').toBe(newDrape);
+    expect(rimDrapeOf(fresh)).toBe(newDrape);
+    expect(shown.wallsDrape, 'the Colour-edges walls follow the new drape').toBe(fresh.wallsDrape);
+    expect(shown.frameBuilds, 'the whole frame is made again only for the Colour-edges walls').toBe(edges ? 2 : 1);
     expect(oldDrape.disposed).toBe(true);
 
     // and the bricks are really in these heights (the case is not a bare board)
     layer.carve = false;
     _forgetHeights();
-    await rebuild(mockPreview(newDrape), noop, noop);
+    await rebuild(mockPreview(newDrape, edges), noop, noop);
     expect(Buffer.from(lastResult.heights.buffer).equals(Buffer.from(skippedHeights.buffer))).toBe(false);
   }, 60000);
 });

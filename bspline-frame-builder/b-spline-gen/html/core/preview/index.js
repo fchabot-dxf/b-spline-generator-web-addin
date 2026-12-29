@@ -585,6 +585,21 @@ export class TerrainPreview {
     });
   }
 
+  /** The rim's drape overlay (_applyFrame's frameRimDrapeMesh) made again for the drape now set: the same mesh _applyFrame
+   *  makes (the rim's shared geometry, _drapeOverlayMaterial), none without a drape or a rim. */
+  _rebuildFrameRimDrape() {
+    if (this._frameRimDrapeMesh) {
+      this._scene.remove(this._frameRimDrapeMesh);
+      this._frameRimDrapeMesh.material.dispose();
+      this._frameRimDrapeMesh = null;
+    }
+    const rim = this._frameRimMesh;
+    if (rim && this._drapeTexture) {
+      this._frameRimDrapeMesh = new this._THREE.Mesh(rim.geometry, this._drapeOverlayMaterial(rim.material));
+      this._scene.add(this._frameRimDrapeMesh);
+    }
+  }
+
   _rebuildDrapeMesh() {
     if (this._drapeMesh) {
       this._scene.remove(this._drapeMesh);
@@ -629,9 +644,13 @@ export class TerrainPreview {
     this._drapeTexture = texture || null;
     this._rebuildDrapeMesh();
     // bricks speed review B1 (2026-12-28): a colour pick builds no new heights (core/engine/rebuild.js BUILD_VIA_MASKS_KEYS),
-    // so no update() re-applies the frame -- the rim's drape overlay and the Colour-edges walls (_applyFrame reads the drape)
-    // follow a NEW texture here, as setColourEdges does
-    if (changed && this._frameMeshes && this._frameMeshes.length) this.refreshFrame();
+    // so no update() re-applies the frame -- the parts of it that read the drape follow a NEW texture here: the Colour-edges
+    // walls (sampled from it: the frame made again, as setColourEdges does) else only the rim's drape overlay (MEASURED,
+    // phone rig CPU x4: the whole frame again was ~800 ms per new texture; nothing else _applyFrame makes reads the drape)
+    if (changed && this._frameMeshes && this._frameMeshes.length) {
+      if (this._colourEdges) this.refreshFrame();
+      else this._rebuildFrameRimDrape();
+    }
     this._needsRender = true;
     this._onGeometry?.(); // the ESP board's piece colour follows the paint (no geometryRev: the shape is the same)
   }
