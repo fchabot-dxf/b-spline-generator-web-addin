@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { P, DEFAULT, setPreDelta } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { rebuildInputDigest, REBUILD_INERT_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
+import { rebuildInputDigest, heightsInputDigest, REBUILD_INERT_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 
 const HTML = path.resolve(process.cwd(), 'bspline-frame-builder/b-spline-gen/html');
 const saved = {};
@@ -40,6 +40,18 @@ describe('item 69: the rebuild input digest', () => {
     const d3 = rebuildInputDigest(null, 10, 10);
     window.svgEditor._layers[0]._mask = { body: new Float32Array(4) }; // a remask: a new mask object
     expect(rebuildInputDigest(null, 10, 10)).not.toBe(d3);
+  });
+
+  // batch-1228c (back-features x bricks-speed): the bricks' placement reaches the build only as the layer's _brickPlacement
+  // (main/stamp-mask-manager.js; brickSettings is digested through the masks, which a placement change keeps) -- 'onBack'
+  // moves the bricks off the top into the back (rebuild.js backDelta), so both digests must tell all three apart
+  it('the bricks\' placement (Before / After thicken / Back) changes both the build digest and the heights digest', () => {
+    const mask = { body: new Float32Array(4) }, brickMask = { body: new Float32Array(4) };
+    const at = (pl) => { window.svgEditor = { _layers: [{ id: '0', carve: true, _mask: mask, _brickMask: brickMask, _brickDepth: 0.2, _brickPlacement: pl }] };
+      return [rebuildInputDigest(null, 10, 10), heightsInputDigest(10, 10)]; };
+    const [b0, h0] = at('withSurface'), [b1, h1] = at('afterBack'), [b2, h2] = at('onBack');
+    expect(new Set([b0, b1, b2]).size).toBe(3);
+    expect(new Set([h0, h1, h2]).size).toBe(3);
   });
 
   it('every inert key is a real P key (a misnamed one would silently exempt nothing)', () => {

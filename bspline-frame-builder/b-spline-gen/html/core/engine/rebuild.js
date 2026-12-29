@@ -108,7 +108,7 @@ export function rebuildInputDigest(preview, nx, nz) {
         const layers = (typeof window !== 'undefined' && window.svgEditor && Array.isArray(window.svgEditor._layers)) ? window.svgEditor._layers : [];
         for (const l of layers) {
             h = _fnv(h, JSON.stringify(l, (k, v) => (k && (k[0] === '_' || (v && typeof v === 'object' && 'nodeType' in v)) ? undefined : v)));
-            h = _fnv(h, `|${_idOf(l._mask)}|${_idOf(l._brickMask)}|${l._brickDepth}${l._brickPlacement === 'afterBack' ? '|afterBack' : ''}${l._brickPassFields && Object.keys(l._brickPassFields).length ? `|${JSON.stringify(l._brickPassFields)}` : ''}`); // bricks After thicken / Strength / Z offset (else as before)
+            h = _fnv(h, `|${_idOf(l._mask)}|${_idOf(l._brickMask)}|${l._brickDepth}${l._brickPlacement === 'afterBack' || l._brickPlacement === 'onBack' ? `|${l._brickPlacement}` : ''}${l._brickPassFields && Object.keys(l._brickPassFields).length ? `|${JSON.stringify(l._brickPassFields)}` : ''}`); // bricks After thicken / Back / Strength / Z offset (else as before)
         }
         return (h >>> 0).toString(36);
     } catch (_) { return null; }
@@ -148,7 +148,7 @@ export function heightsInputDigest(nx, nz) {
         const layers = (typeof window !== 'undefined' && window.svgEditor && Array.isArray(window.svgEditor._layers)) ? window.svgEditor._layers : [];
         for (const l of layers) {
             h = _fnv(h, JSON.stringify(l, (k, v) => (k && (k[0] === '_' || (v && typeof v === 'object' && 'nodeType' in v)) ? undefined : v)));
-            h = _fnv(h, `|${_idOf(l._mask)}|${_idOf(l._brickMask)}|${l._brickDepth}${l._brickPlacement === 'afterBack' ? '|afterBack' : ''}${l._brickPassFields && Object.keys(l._brickPassFields).length ? `|${JSON.stringify(l._brickPassFields)}` : ''}`); // bricks After thicken / Strength / Z offset (else as before)
+            h = _fnv(h, `|${_idOf(l._mask)}|${_idOf(l._brickMask)}|${l._brickDepth}${l._brickPlacement === 'afterBack' || l._brickPlacement === 'onBack' ? `|${l._brickPlacement}` : ''}${l._brickPassFields && Object.keys(l._brickPassFields).length ? `|${JSON.stringify(l._brickPassFields)}` : ''}`); // bricks After thicken / Back / Strength / Z offset (else as before)
         }
         return (h >>> 0).toString(36);
     } catch (_) { return null; }
