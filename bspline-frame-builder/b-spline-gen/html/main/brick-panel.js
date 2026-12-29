@@ -38,7 +38,7 @@ import {
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
-  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf,
+  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE } from '../core/bricks/ornaments.js';
@@ -2801,7 +2801,10 @@ function renderFrameQuoinParams(container) {
       container.append(label, input);
     }
   }
-  const risks = q ? frameQuoinRisksFor(P.brickSettings) : [];
+  // the corner notes read the stack this board LAYS (a narrow board's fit rule may drop bands, and the stone shrinks with it)
+  let laidStackIn = null;
+  if (q) { const now = _frameGeomNow(); try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; } }
+  const risks = q ? frameQuoinRisksFor(P.brickSettings, laidStackIn) : [];
   const note = document.createElement('div');
   note.id = 'brickFrameQuoinNote';
   note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';

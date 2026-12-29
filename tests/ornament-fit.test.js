@@ -22,6 +22,8 @@ import * as ORN from '../bspline-frame-builder/b-spline-gen/html/core/bricks/orn
 import { brickTopHeight, quoinTopHeight, faceTopIn } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
 import { QUOIN_PARAMS, quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
+import * as TOOL from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { boardPrimitives } from './brick-legacy-board-helpers.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
@@ -193,4 +195,26 @@ describe('outline: the Bead border runs inside every edge of the stone, slanted 
       }
     });
   }
+});
+
+describe('the corner note reads the band stack the frame LAYS (detection only)', () => {
+  it('template_18\'s narrow neck lays 1 of 3 bands: a size 1 Bold rosette corner is a small stone, and the note says so', () => {
+    const W = 12, H = 16, tpl = 'template_18', s = settingsOf('ornamental_band', 1, custom('bold_rosette', { size: 1 }));
+    const editor = { _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
+    const laid = TOOL.frameLaidStackDepthFor && TOOL.frameLaidStackDepthFor(editor, s, { primitives: boardPrimitives(tpl, W, H), templateId: tpl });
+    const declared = TOOL.frameQuoinRiskCtx(s).stackDepth;
+    expect(laid).toBeGreaterThan(0);
+    expect(laid).toBeLessThan(0.6 * declared);
+    // the corner stones really lay at the corner size x the LAID stack (the note reads what is laid)
+    const r = layBoard(s, { templateId: tpl, W, H });
+    const stones = r.frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain);
+    expect(stones.length).toBeGreaterThan(0);
+    const side = (b) => Math.min(Math.max(...b.polygon.map((p) => p.x)) - Math.min(...b.polygon.map((p) => p.x)), Math.max(...b.polygon.map((p) => p.y)) - Math.min(...b.polygon.map((p) => p.y)));
+    expect(Math.min(...stones.map(side))).toBeLessThan(1.25 * laid);
+    expect(Math.min(...stones.map(side))).toBeLessThan(ORNAMENT_MOTIFS.bold_rosette.minIn.raised.rounded);
+    // the note the Corners card shows for this board names the Bold rosette's minimum (never a clamp: the stones still lay)
+    expect(TOOL.frameQuoinRisksFor(s, laid).join(' ')).toMatch(/Bold rosette needs a 0\.875 in corner/);
+    // a board that lays the declared stack (the plain rectangle) reads no laid depth: the note as before
+    expect(TOOL.frameLaidStackDepthFor(editor, s, { primitives: boardPrimitives(null, W, H), templateId: null })).toBeNull();
+  });
 });

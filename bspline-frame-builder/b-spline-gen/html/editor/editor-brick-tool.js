@@ -1246,9 +1246,11 @@ export function frameTakesQuoinFor(editor, settings, frameGeom) {
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
  *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
-export function frameQuoinRiskCtx(settings) {
+export function frameQuoinRiskCtx(settings, laidStackIn = null) {
   const fs = elementSettings(settings || {}, 'frame'), set = resolvedSetFor(fs), scale = scaleFor(fs);
-  const stack = openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
+  // the stack the frame LAYS when the fit rule reduced it (frameLaidStackDepthFor: a narrow board drops / narrows bands,
+  // and the corner stone is its size x that stack), else the declared one
+  const stack = laidStackIn > 0 ? laidStackIn : openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
   return { stackDepth: stack, joint: scaledSet(set, scale).grout.widthIn, unitIn: brickSetById(3).brickLengthIn };
 }
 /** Ornamental tiles (Fred 2026-12-28): the min-size notes for the LAID frame's ornaments (DETECTION ONLY, never a clamp) --
@@ -1271,7 +1273,7 @@ export function frameOrnamentNotesFor(editor) {
   return [...least.values()].map((v) => ornamentSizeNote(v.id, v.size, { profile: v.profile, relief: v.relief })).filter(Boolean);
 }
 /** The quoin system: the risk notes for the board's Corners pick (DETECTION ONLY: a note under the picker, never a clamp). */
-export const frameQuoinRisksFor = (settings) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings));
+export const frameQuoinRisksFor = (settings, laidStackIn = null) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings, laidStackIn));
 
 /** T86 item 16e: the fan centre picker's icons -- a corner fan of a declared template, laid by the real engine with each
  *  choice and cropped to its biggest fan, apex at the centre (the fan Fred picked from: T18's 12-slice base fan at 1.25 in,
@@ -1934,6 +1936,16 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const arch = frameArchOf(s);
   if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
+}
+/** Ornament fit follow-up (Fred 2026-12-28): the depth of the band stack the frame LAYS on this board when the fit rule
+ *  reduced it (a narrow board drops / narrows bands: contour-bands.js bandsReduced -- the stack the lay sizes its corner
+ *  stones from), or null = it lays the declared stack. DETECTION ONLY (the corner notes read it): a plan, nothing laid. */
+export function frameLaidStackDepthFor(editor, settings, frameGeom) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+  const bands = frameBandsOf(settings);
+  const { frame, seed, scale, bandFit } = _layInput(editor, settings, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  return plan.bandsReduced && plan.bandsReduced.depthIn > 0 ? plan.bandsReduced.depthIn : null;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
  *  the count the band lays at the frame's own set and size (its declared rows, or its depth in whole courses). */
