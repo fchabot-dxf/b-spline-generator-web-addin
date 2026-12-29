@@ -804,11 +804,19 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     const rel = (sv) => (dir > 0 ? loopSpan(pA, sv, Po.per) : loopSpan(sv, pA, Po.per));
     aParam = (r) => Po.wrap(pA + dir * r);
     const total = rel(pZ), rT = rel(pT), hs = springerLen / 2, kh = spec.keystoneHalfIn + J;
-    const cands = [{ r0: -hs, r1: hs, at: null, low: 'A', side: 'A' }, { r0: total - hs, r1: total + hs, at: null, low: 'Z', side: 'Z' }];
-    for (const jt of contourJoints(primitives)) {
+    // (a jamb whose top end is a CORNER of the contour -- template_1's straight top sides: its stone is that corner's,
+    // square, the band's depth along each leg, so the head's level cut under it clears the band's inner corner; a half-brick
+    // springer there left the corner square to both the head and the side course -- MEASURED T1 9x12 1 in, every rung
+    // overlapping, no arch)
+    const joints = contourJoints(primitives);
+    const cornerAt = (jb) => mode.everyCorner && joints.some((jt) => jt.kind === 'corner' && Math.hypot(jt.p.x - jb.x, jt.p.y - jb.yTop) < J);
+    const lowOf = (sd, r, id) => (cornerAt(sd.jb) ? { r0: r - rowsDepth, r1: r + rowsDepth, at: r, low: id, side: id } : { r0: r - hs, r1: r + hs, at: null, low: id, side: id });
+    const cands = [lowOf(sides[0], 0, 'A'), lowOf(sides[1], total, 'Z')];
+    for (const jt of joints) {
       if (jt.kind === 'corner' ? !mode.everyCorner : mode.springers !== 'curveEnds') continue;
       const r = rel(Po.nearest(jt.p)), h = jt.kind === 'corner' ? rowsDepth : hs;
-      if (!(r - h > hs + J && r + h < total - hs - J) || (r + h > rT - kh && r - h < rT + kh)) continue; // a jamb's, the keystone's
+      if (!(r > 0 && r < total)) continue; // not on the head (the side course's)
+      if (cands.slice(0, 2).some((c) => r + h > c.r0 - J && r - h < c.r1 + J) || (r + h > rT - kh && r - h < rT + kh)) continue; // a jamb's, the keystone's
       cands.push({ r0: r - h, r1: r + h, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z' });
     }
     const merged = fitStones(cands, mode, L, J).map((m) => ({ ...m, corner: m.parts.some((c) => c.at != null), low: (m.parts.find((c) => c.low) || {}).low || null }));
@@ -969,6 +977,10 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     headPieces = absorbFragments(headPieces, stones, (b) => mode.absorbUnder * Math.max(rowFace(b), medH.get(b.bandIndex) || 0), J);
     sidePieces.splice(0, sidePieces.length, ...absorbFragments(sidePieces, stones, (b) => (b.quoinPart ? 0 : mode.absorbUnder * Math.max(faceOfPart.side, medS.get(b.bandIndex) || 0)), J));
   }
+  // all around: the side course follows what fits where a tight concave curve folds its full-depth band (template_1's
+  // waist, 7x9: the inner rows' pieces lapping each other, up to 0.04 sq in) -- each lapped piece trimmed a joint off the
+  // one it laps (a lay with no fold is untouched)
+  if (allAround) sidePieces.splice(0, sidePieces.length, ...unfoldPieces(sidePieces, J));
   if (rung.rows) {
     // each piece's part is its row's declared role, the rows in order outer -> inner (stable within a row)
     headPieces = headPieces.map((b, i) => ({ b, i })).sort((u, v) => u.b.bandIndex - v.b.bandIndex || u.i - v.i).map(({ b }) => ({ ...b, part: roles[b.bandIndex - nf] }));
@@ -1003,6 +1015,23 @@ function segmentCross(a, b, c, d) {
   if (Math.abs(den) < 1e-12) return null;
   const t = ((c.x - a.x) * q.y - (c.y - a.y) * q.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
   return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
+}
+/** Pure: the pieces with every one that laps an earlier one (over OVERLAP_SQIN) cut a joint off it -- its biggest part
+ *  left (none: dropped). Unlapped pieces are returned as they were. */
+function unfoldPieces(pieces, J) {
+  const out = pieces.slice(), box = (q) => q.reduce((a, p) => ({ x0: Math.min(a.x0, p.x), y0: Math.min(a.y0, p.y), x1: Math.max(a.x1, p.x), y1: Math.max(a.y1, p.y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+  for (let j = 1; j < out.length; j++) {
+    for (let i = 0; i < j && out[j]; i++) {
+      if (!out[i]) continue;
+      const a = box(out[i].polygon), b = box(out[j].polygon);
+      if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) continue;
+      const x = polygonIntersection(out[i].polygon, out[j].polygon);
+      if (x.length < 3 || Math.abs(signedArea(x)) <= OVERLAP_SQIN) continue;
+      const q = biggestOf(polygonDifference(out[j].polygon, grownBy(out[i].polygon, J)));
+      out[j] = q && Math.abs(signedArea(q)) > OVERLAP_SQIN ? { ...out[j], polygon: q } : null;
+    }
+  }
+  return out.filter(Boolean);
 }
 /** Pure: each row's (bandIndex's) median piece area -- its whole brick as laid (a curve's outer row lays wider than nominal). */
 function rowMedians(pieces) {

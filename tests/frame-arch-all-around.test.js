@@ -265,3 +265,23 @@ describe('all-around frames round 3: no brick bit under a quarter of its row\'s 
     });
   }
 });
+
+// batch-1228d (advisor 2026-12-29): on template_1 (Hourglass) the six head all-around tiles laid no frame at all -- its jambs'
+// top ends are its top corners, and the half-brick springer there left the corner square to both the head and the side course
+// (every rung overlapping, archTooNarrow). Each lays its arch there now, as the head arch does, with Red brick (set 1).
+describe('all-around frames on template_1 9x12: each head tile lays its arch (Red brick)', () => {
+  const T1 = buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: 'template_1' }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
+  const ON_CURVE = new Set(['keystone', 'ring', 'hood', 'springer', 'voussoirShort', 'voussoirLong', 'voussoirStone', 'step', 'band', 'bead']);
+  it.each(HEADS)('%s_all', (id) => {
+    const saved = { brickSettings: { seed: 1, suppression: 0, clumping: 0, pattern: 'running_bond', brickLengthIn: 1, frameBandPreset: `${id}_all`, setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 } } };
+    runMigrations(saved);
+    const s = saved.brickSettings;
+    const r = generateBricks(brickLayInput(editor, s, { primitives: T1, bands: frameBandsOf(s, 'template_1'), templateId: 'template_1' }));
+    expect(r.archFit, `${id}_all on template_1`).toBeUndefined();
+    const arch = r.archBricks || [];
+    expect(arch.filter((b) => ON_CURVE.has(b.part)).length, `${id}_all: arch pieces`).toBeGreaterThan(0);
+    expect(arch.filter((b) => b.part === 'keystone').length).toBe(1);
+    // a stone at each of its four corners (the top two at the jambs' top ends)
+    expect(arch.filter((b) => b.part === 'cornerStone').length).toBe(4);
+  });
+});
