@@ -78,7 +78,9 @@ describe('refreshDrape keeps the texture while the drape is the same', () => {
     const a = refreshDrape(p);
     drape.svg = '<svg><rect fill="#3a3"/></svg>';
     const b = refreshDrape(p);
-    expect(pending.length).toBe(2);
+    // (batch-1228c: refreshDrape first awaits the back's own drape -- back-features' syncBackDrape -- so both rasters start a
+    // microtask later; the race below is the same)
+    await vi.waitFor(() => expect(pending.length).toBe(2));
     const texA = realTexture(), texB = realTexture();
     pending[1](texB); await b;
     pending[0](texA); await a;
