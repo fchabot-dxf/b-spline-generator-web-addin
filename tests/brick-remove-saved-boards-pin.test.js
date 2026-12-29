@@ -5,6 +5,8 @@
  * same grout paths, no new attribute. The digests were taken on the code BEFORE the tool (origin/batch-1228a 4a610152, PIN=1
  * there writes them) through the editor's own lay (runBricks) and the strokes' own redraw (forceRegenerateOwnedBrickElements),
  * over the drawn SVG with the random element ids replaced by their order of appearance.
+ * batch-1228c: re-taken on origin/main 014d9e52's code + the merged branches before this one (cbe91803, still no Remove tool):
+ * main's own brick drawing moved after 4a610152; the merged code with the tool draws those digests byte for byte.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
