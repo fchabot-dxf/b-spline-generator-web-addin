@@ -17,7 +17,7 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { BRICK_PATTERNS, FRAME_PICKER, BRUSH_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { BRICK_PATTERNS, FRAME_PICKER, FRAME_PRESETS, BRUSH_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput, elementSettings, resolvedSetFor, scaleFor, bricksForBrushStroke }
   from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -70,12 +70,18 @@ describe('brick type everywhere: every combination a board could hold before lay
     expect(Object.keys(got).length).toBeGreaterThanOrEqual(50);
     check(got);
   });
-  it('the Brick frame: every picker option x Red brick / White rocks / Grey brick / Grey stone', () => {
-    const got = {};
-    for (const e of FRAME_PICKER) for (const o of e.options) if (o.preset !== 'none') for (const id of [1, 3, 4, 5]) got[`frame ${o.preset} ${id}`] = frameDigest(o.preset, id);
-    expect(Object.keys(got).length).toBeGreaterThan(70);
-    check(got);
-  });
+  // (batch-1228c: one test per type and arch / other -- the Arch head x Grey stone lays now run their full head search instead of throwing at
+  // once, and the four types in one test passed the 30 s heavy timeout under the full suite's load: 31.5 s, 13 s alone)
+  const OPTIONS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((p) => p !== 'none');
+  it('the Brick frame: every picker option x 4 types is pinned (> 70 combinations)', () => expect(OPTIONS.length * 4).toBeGreaterThan(70));
+  for (const [id, name] of [[1, 'Red brick'], [3, 'White rocks'], [4, 'Grey brick'], [5, 'Grey stone']]) for (const arch of [false, true]) {
+    it(`the Brick frame: every ${arch ? 'arch' : 'other'} picker option x ${name}`, () => {
+      const got = {};
+      for (const p of OPTIONS) if (!!(FRAME_PRESETS[p] && FRAME_PRESETS[p].arch) === arch) got[`frame ${p} ${id}`] = frameDigest(p, id);
+      expect(Object.keys(got).length).toBeGreaterThanOrEqual(7);
+      check(got);
+    });
+  }
   it('Strokes: every brush preset x Red brick / Grey brick', () => {
     const got = {};
     for (const p of Object.keys(BRUSH_PRESETS)) for (const id of [1, 4]) got[`stroke ${p} ${id}`] = strokeDigest(p, id);
