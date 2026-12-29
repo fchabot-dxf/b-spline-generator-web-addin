@@ -41,7 +41,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setSurfaceStyle, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setFinish, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -70,7 +70,7 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickSurfaceStyleToggle"></div>
+  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -298,23 +298,23 @@ describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('
     window.svgEditor._notifyChange = notify;
   });
   it('one button per declared style, Clean active by default', () => {
-    expect($('brickSurfaceStyle_clean')).not.toBeNull();
-    expect($('brickSurfaceStyle_weathered')).not.toBeNull();
-    expect($('brickSurfaceStyle_clean').classList.contains('active')).toBe(true);
+    expect($('brickFinish_new')).not.toBeNull();
+    expect($('brickFinish_weathered')).not.toBeNull();
+    expect($('brickFinish_new').classList.contains('active')).toBe(true);
   });
   it('Weathered: saved, toggles, re-masks at once, never re-lays, never pending', () => {
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     expect(P.brickSettings.surfaceStyle).toBe('weathered');
-    expect($('brickSurfaceStyle_weathered').classList.contains('active')).toBe(true);
-    expect($('brickSurfaceStyle_clean').classList.contains('active')).toBe(false);
+    expect($('brickFinish_weathered').classList.contains('active')).toBe(true);
+    expect($('brickFinish_new').classList.contains('active')).toBe(false);
     expect(notify).toHaveBeenCalledWith('commit');
     expect(runBricks).not.toHaveBeenCalled();
     expect(pending()).toBe(false);
   });
-  it('an unknown id falls back to Clean (the sidebar entry point)', () => {
-    setSurfaceStyle('weathered');
-    setSurfaceStyle('bogus');
-    expect(P.brickSettings.surfaceStyle).toBe('clean');
+  it('an unknown Finish id changes nothing', () => {
+    setFinish('weathered', 'surface');
+    setFinish('bogus', 'surface');
+    expect(P.brickSettings.surfaceStyle).toBe('weathered');
     expect(runBricks).not.toHaveBeenCalled();
   });
 });
@@ -327,10 +327,10 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
     setup('wall');
   });
   it('nothing to restore: Weathered stores no "before", Clean keeps Recessed', () => {
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     expect(prof()).toBe('recessed');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
-    $('brickSurfaceStyle_clean').click();
+    setFinish('new', 'surface');
     expect(prof()).toBe('recessed');
     expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // Recessed shows its depth
   });
@@ -347,11 +347,11 @@ describe('turn 183: Weathered switches the grout to Recessed; Clean restores wha
     window.svgEditor._notifyChange = notify;
   });
   it('Weathered -> Recessed (button shows it); Clean -> back to Flush; one re-mask each, never pending', () => {
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     expect(prof()).toBe('recessed');
     expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // the depth field shows the recess (the Recessed / Flush pair retired 2026-12-28)
     expect(depthOf()).toBeGreaterThan(0);
-    $('brickSurfaceStyle_clean').click();
+    setFinish('new', 'surface');
     expect(prof()).toBe('flush');
     expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
@@ -359,17 +359,17 @@ describe('turn 183: Weathered switches the grout to Recessed; Clean restores wha
     expect(pending()).toBe(false);
   });
   it("the user's own grout pick after Weathered wins: Clean does not undo it", () => {
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     fire('brickGroutDepth', 0, 'change'); // the user's own pick: flush, then a recess again
     fire('brickGroutDepth', 0.05, 'change');
-    $('brickSurfaceStyle_clean').click();
+    setFinish('new', 'surface');
     expect(prof()).toBe('recessed');
   });
   it('already Recessed: Weathered changes nothing to restore, Clean leaves Recessed', () => {
     setProf('recessed');
-    setSurfaceStyle('weathered');
+    setFinish('weathered', 'surface');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
-    setSurfaceStyle('clean');
+    setFinish('new', 'surface');
     expect(prof()).toBe('recessed');
   });
 });
@@ -647,14 +647,14 @@ describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on dr
   });
   it('hidden for Clean, shown (at the saved value) for Weathered, hidden again for Clean', () => {
     expect($('brickSurfaceWearRow').style.display).toBe('none');
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     expect($('brickSurfaceWearRow').style.display).toBe('');
     expect($('brickSurfaceWear').value).toBe('0.5');
-    $('brickSurfaceStyle_clean').click();
+    setFinish('new', 'surface');
     expect($('brickSurfaceWearRow').style.display).toBe('none');
   });
   it('drag ticks only save; release re-masks once; never re-lays, never pending', () => {
-    $('brickSurfaceStyle_weathered').click();
+    setFinish('weathered', 'surface');
     notify.mockClear();
     fire('brickSurfaceWearSlider', 0.8, 'input');
     fire('brickSurfaceWearSlider', 0.9, 'input');

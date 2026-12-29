@@ -8,6 +8,9 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { tierOf } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -86,28 +89,30 @@ describe('the Wear slider writes both values', () => {
   });
 });
 
-describe('a Surface tap to Weathered puts the pair on the line (decision A, Fred 2026-12-28: ONE slider)', () => {
-  it('a new board (Clean, Wear 0.5, no depth), Surface Weathered tapped: Wear depth = 0.04 x 0.5, no Wear depth row', () => {
+describe('a Finish tap to Weathered puts the pair on the line (decision A, Fred 2026-12-28: ONE slider)', () => {
+  it('a new board (Clean, Wear 0.5, no depth), Finish Weathered tapped: Wear depth = 0.04 x 0.5, no Wear depth row', () => {
     load(clone(DEFAULT.brickSettings));
-    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
+    BP.setFinish('weathered', 'surface');
     expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02 });
     expect(shown('brickSurfaceWearRow')).toBe(true);
     expect(shown('brickWearInRow')).toBe(false);
   });
-  it('the board\'s own Wear is kept (0.8 -> 0.032); a load of the same pair writes nothing', () => {
+  it('Finish Weathered is the declared pair (Wear 0.5, depth 0.02); a load of a saved pair writes nothing', () => {
     load(standBoard({ surfaceStyle: 'clean', surfaceWear: 0.8, wearIn: 0 }));
-    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
-    expect([P.brickSettings.surfaceWear, P.brickSettings.wearIn]).toEqual([0.8, 0.032]);
+    BP.setFinish('weathered', 'surface');
+    expect([P.brickSettings.surfaceWear, P.brickSettings.wearIn]).toEqual([0.5, 0.02]);
     const off = standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.8, wearIn: 0 });
     load(off);
     expect(JSON.stringify(P.brickSettings)).toBe(JSON.stringify(off));
   });
-  it('Weathered tapped again on a saved board off the line changes nothing (its own pair, its row)', () => {
+  it('a saved board off the line keeps its pair and its Wear depth row until Finish is tapped (Custom: tap resets it)', () => {
     const off = standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.03 });
     load(off);
-    BP.setSurfaceStyle('weathered'); // (the Surface button's own handler: the buttons grey until bricks are laid)
     expect(JSON.stringify(P.brickSettings)).toBe(JSON.stringify(off));
     expect(shown('brickWearInRow')).toBe(true);
+    BP.setFinish('weathered', 'surface');
+    expect([P.brickSettings.surfaceWear, P.brickSettings.wearIn]).toEqual([0.5, 0.02]);
+    expect(shown('brickWearInRow')).toBe(false);
   });
 });
 
@@ -195,5 +200,46 @@ describe('a saved board on the line hides the old row', () => {
   it('the merged slider keeps the Wear row\'s id and icon key (brick-setting-icons matches brickSurfaceWearRow)', () => {
     expect($('brickSurfaceWearRow').contains($('brickSurfaceWearSlider'))).toBe(true);
     expect(BP.BRICK_SETTING_OF.brickSurfaceWearRow).toBe('surfaceWear');
+  });
+});
+
+describe('Finish is the ONE row (the Surface row retired 2026-12-29: Finish New | Weathered, Wear under it)', () => {
+  const rowsOfAll = () => Object.values(BRICK_TAB_SECTIONS).flatMap((d) => d.sections.flatMap((x) => x.rows));
+  const hash = (s) => createHash('sha1').update(JSON.stringify({ s, mask: brickMaskOptions(s), pass: brickPassFieldsOf(s) })).digest('hex').slice(0, 12);
+  it('no Surface row anywhere: not declared in any tab (the card and the editor build from them), not in the markup, no Surface chips', () => {
+    expect(rowsOfAll()).not.toContain('brickSurfaceStyleRow');
+    expect($('brickSurfaceStyleRow')).toBeNull();
+    expect($('brickSurfaceStyleToggle')).toBeNull();
+    expect(document.querySelectorAll('[id^="brickSurfaceStyle_"]')).toHaveLength(0);
+  });
+  it('Finish is declared once, in Brick top, shown in Easy (an easy row) and in Full (a Full section shows all its rows), Wear under it', () => {
+    const top = BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'top');
+    expect(top.rows.slice(0, 2)).toEqual(['brickFinishRow', 'brickSurfaceWearRow']);
+    expect(top.easyRows).toContain('brickFinishRow');
+    expect(rowsOfAll().filter((r) => r === 'brickFinishRow')).toHaveLength(1);
+    expect(tierOf($('brickFinish_new'))).toBe('easy');
+    expect($('brickFinish_weathered')).not.toBeNull();
+  });
+  it('Wear shows only under Weathered (a Finish tap moves it), a Custom Weathered board keeps it', () => {
+    load(standBoard({ surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0 }));
+    expect(shown('brickSurfaceWearRow')).toBe(false);
+    BP.setFinish('weathered', 'surface');
+    expect(shown('brickSurfaceWearRow')).toBe(true);
+    BP.setFinish('new', 'surface');
+    expect(shown('brickSurfaceWearRow')).toBe(false);
+    load(standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.3, wearIn: 0.03 })); // Custom: no chip lit
+    expect(shown('brickSurfaceWearRow')).toBe(true);
+    expect(shown('brickWearInRow')).toBe(true);
+    expect(document.querySelector('#brickFinishToggle .active')).toBeNull();
+    expect($('brickFinishNote').textContent).toBe(BP.FINISH_CUSTOM_NOTE);
+    expect(BP.FINISH_CUSTOM_NOTE).not.toMatch(/Surface/);
+  });
+  it('a saved Weathered board and a saved Clean board load, sync and lay exactly as before (settings + lay inputs pinned)', () => {
+    for (const [b, want] of [[standBoard({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02 }), 'WEATHERED'], [standBoard({ surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0 }), 'CLEAN']]) {
+      const before = JSON.stringify(b);
+      load(b);
+      expect(JSON.stringify(P.brickSettings)).toBe(before);
+      expect(hash(P.brickSettings), want).toBe({ WEATHERED: '1a27549c9123', CLEAN: '4f123f9e2f68' }[want]);
+    }
   });
 });

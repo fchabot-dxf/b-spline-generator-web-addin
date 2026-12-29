@@ -57,7 +57,7 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickSurfaceStyleToggle"></div>
+  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -277,9 +277,9 @@ describe('B1: every committed brick setting is its own main-app undo step that R
     resetHistory();
     const tap = (id) => { const b = $(id); b.disabled = false; b.click(); }; // the fixture has no laid bricks (requires greys them); not under test
     tap('brickBtnReliefCarved');
-    tap('brickSurfaceStyle_weathered');
+    tap('brickFinish_weathered');
     tap('brickBtnTopFlat');
-    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: setting', 'Bricks: setting']);
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: Finish Weathered', 'Bricks: setting']);
     const seen = [];
     for (let i = 0; i < 3; i++) unifiedUndo((snap) => seen.push(look(snap)));
     for (let i = 0; i < 3; i++) unifiedRedo((snap) => seen.push(look(snap)));
@@ -294,9 +294,9 @@ describe('B1: every committed brick setting is its own main-app undo step that R
     setup();
     resetHistory();
     const tap = (id) => { const b = $(id); b.disabled = false; b.click(); };
-    tap('brickSurfaceStyle_weathered');
-    tap('brickSurfaceStyle_weathered');
-    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']);
+    tap('brickFinish_weathered');
+    tap('brickFinish_weathered');
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: Finish Weathered']);
   });
 
   it('a slider makes ONE step per drag (the release), none per input tick', () => {
