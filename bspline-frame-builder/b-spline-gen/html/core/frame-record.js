@@ -209,14 +209,16 @@ export function frameSeedIds(record = getFrameRecord()) {
 
 /** The ONE write path: normalize, store on P, persist, mark the project dirty.
  *  A template change resets the seeds (F9: they belong to that template's shape). */
-/** `opts.restored` (blind-spot audit B9): this write puts back an EARLIER record (the Frame tab's undo) --
- *  carried on the event, so what follows it (the brick re-lay) corrects the current step instead of adding one. */
+/** `opts.restored` (blind-spot audit B9): this write puts back an EARLIER record, whole (the Frame tab's undo, a global
+ *  undo / redo step's frame) -- it replaces the record; carried on the event, so what follows it (the brick re-lay) corrects the current step instead of adding one. */
 export function setFrameRecord(patch, opts = {}) {
   const cur = getFrameRecord();
   // F31 item 2c: joint ids are template-specific (a different template's own `regions.joinable`
   // may not even have the same ids), so a template change resets them too, same reason seeds does.
   const reset = 'templateId' in patch && patch.templateId !== cur.templateId ? { seeds: {}, genSeed: null, joinedMiters: [], joinOverrides: undefined } : {};
-  P.frame = normalizeFrameRecord({ ...cur, ...reset, ...patch });
+  // a restore puts back a WHOLE earlier record (both callers pass one): it replaces, never merges -- merged, a key the
+  // earlier record has absent stayed as now (2026-12-28 measured: Undo of Bars Off left `bars: false`, absent = on)
+  P.frame = normalizeFrameRecord(opts.restored ? { ...patch } : { ...cur, ...reset, ...patch });
   saveLastSession();
   markDirty();
   // turn 207 (Fred / 88): the bricks laid on this frame (Frame bands, and the Wall filling its interior) follow

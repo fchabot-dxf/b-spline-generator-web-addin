@@ -1555,8 +1555,10 @@ function syncSidebarCard(V, spec) {
 }
 /** A card's name button id (the brick matrix opens a card by it): layerCardName_<key>, ':' as '_'. */
 export const cardNameId = (key) => `layerCardName_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;
-// Back 'flat' (Fred 2026-11-23): the body is solid to z = 0, the thickness is not used -- the line says so
-const thickenState = () => (!P.thickenEnabled ? 'off' : P.backMode === 'flat' ? 'flat back' : `${inches(P.thickness)} in`);
+// Back 'flat' (Fred 2026-11-23): the body is solid to z = 0, the thickness is not used -- the line says so; Back 'rim'
+// (Fred 2026-12-28) names itself the same way
+const THICKEN_BACK_LABELS = Object.freeze({ flat: 'flat back', rim: 'rim back' });
+const thickenState = () => (!P.thickenEnabled ? 'off' : THICKEN_BACK_LABELS[P.backMode] || `${inches(P.thickness)} in`);
 /** Both views' Thicken line state text, from its one function. */
 const syncThickenStates = () => { for (const id of ['layerStackThickenState', 'editorLayerStackThickenState']) { const s = byId(id); if (s) s.textContent = thickenState(); } };
 

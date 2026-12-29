@@ -65,7 +65,7 @@ const _primBox = (p) => {
 };
 
 let _fieldMemo = null; // { key, field }
-/** The outline's signed distance field: { at(x, y), within(x, y, reach) }. `at` = exact distance to the nearest primitive,
+/** The outline's signed distance field: { at(x, y), within(x, y, reach), contains(x, y) }. `at` = exact distance to the nearest primitive,
  *  negative inside the loop. `within` = the same, or +Infinity when the point is farther than `reach` from every primitive
  *  (a box test first: the grid's far points cost no distance at all). Memoised on the outline. */
 export function outlineField(primitives) {
@@ -95,6 +95,7 @@ export function outlineField(primitives) {
   const field = {
     at: (x, y) => { const d = dist(x, y, Infinity); return inside(x, y) ? -d : d; },
     within: (x, y, reach) => { const d = dist(x, y, reach); if (!(d <= reach)) return Infinity; return inside(x, y) ? -d : d; },
+    contains: (x, y) => inside(x, y), // inside the loop? (Back = Rim: the sign of a point `within` found too far to measure)
   };
   _fieldMemo = { key, field };
   return field;

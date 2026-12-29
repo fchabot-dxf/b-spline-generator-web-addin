@@ -7,13 +7,13 @@ import { scheduleRebuild, rebuild } from '../core/engine.js';
 import { updateStampMasks, refreshAllStampMasks } from './stamp-mask-manager.js';
 import { AppState } from './app-state.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
-import { syncBackFlatUI, BACK_FLAT_KEYS } from './back-flat-ui.js';
+import { syncBackFlatUI, BACK_FLAT_KEYS, backModePickOf, runBackModePick } from './back-flat-ui.js';
 import { syncFlattenBandUI, BAND_UI_KEYS } from './flatten-band-ui.js';
 import { syncShapeFlatUI, SHAPE_FLAT_UI_KEYS } from './terrain-shape-flat.js';
 import { syncAnatomyUI, ANATOMY_UI_KEYS } from './anatomy-ui.js';
 import { syncPlantUI, PLANT_UI_KEYS } from './plant-ui.js';
 import { syncTextureSymmetryUI, TEXTURE_SYMMETRY_UI_KEYS } from './texture-symmetry-ui.js';
-import { isRestoring } from '../core/history.js';
+import { isRestoring, ensureUndoBaseline } from '../core/history.js';
 import { switchFilterShared } from '../core/noise/tweaks-ui.js';
 
 const immediateRebuildParams = [
@@ -21,7 +21,7 @@ const immediateRebuildParams = [
   'seedType', 'seedOffsetX', 'seedOffsetY', 'seedRotation',
   'symmetry', 'textureSymmetry', 'symOffsetX', 'symOffsetY', 'carveZ', 'clipToStockTop', 'scale', 'macroScale', 'mapZoom', 'warpIntensity',
   'peakShape', 'density', 'clustering', 'shapeAmount',
-  'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn',
+  'thickenEnabled', 'thickness', 'thickenDir', 'thickenMode', 'backMode', 'flatBaseDropIn', 'rimWidthIn',
   'edgeMarginIn', 'stampDepth', 'stampBlur', 'stampSmoothingRadius',
   'stampEdgeFilletRadius', 'stampFilletPower', 'stampProfile',
   'isolateSkeleton', 'shapeFlat', 'surfaceHeightIn', 'textureRelief', 'anatomy', 'plant', 'anatomyOver', 'plantOver',
@@ -97,9 +97,17 @@ export function applyParam(key, value, { rebuild: wantRebuild = true, keepScaleR
   // Reset writes under the same flag) nor while the app initialises: those write the board as saved.
   const leavingFilter = (key === 'noiseType' && !isRestoring() && !AppState.isInitializing && String(value) !== P.noiseType) ? P.noiseType : null;
 
+  // Fred 2026-12-28: a USER pick of a Back may change the frame too (main/back-flat-ui.js BACK_MODE_PICKS: Rim turns the
+  // bars off) -- the board before the pick recorded first, so the pick + its frame change undo as ONE step. Never on a
+  // restore nor while the app initialises (a saved Rim board keeps its bars).
+  const backPick = (key === 'backMode' && !isRestoring() && !AppState.isInitializing) ? backModePickOf(P.backMode, String(value)) : null;
+  if (backPick) ensureUndoBaseline(`Before ${backPick.label}`);
+
   updateP(key, value);
   markDirty();
   syncUItoParam(key, value);
+
+  if (backPick) runBackModePick(backPick);
 
   // the five as the new filter has them: written and shown, no rebuild of their own (this pick's rebuild below builds them)
   if (leavingFilter !== null) switchFilterShared(leavingFilter, P.noiseType, (k, v) => applyParam(k, v, { rebuild: false }));

@@ -483,6 +483,14 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'rim-width-default',
+    // Fred 2026-12-28 (Back = Rim, default 3/4 in): a board saved before it has no rimWidthIn; it is read only with Back = Rim,
+    // which no board saved before has, so this entry writes nothing -- DECLARED so the default is on the record
+    // (tests/rim-back.test.js; the Shell / Flat back hash pins there).
+    when: (p) => p.rimWidthIn === undefined,
+    apply: () => {},
+  },
+  {
     id: 'stamp-supersample-4x',
     // Fred 2026-11-30 ("fix it for all boards"): an INTENDED change to how every saved board's Vector stamps carve. A layer's
     // mask was rasterised at one pixel per grid point, so its distance field -- every bit profile's depth and fillet --

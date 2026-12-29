@@ -86,3 +86,15 @@ def test_the_solid_build_hands_the_frames_back_mode_to_the_extruder(monkeypatch,
     sc.extrusion_engine.failed = []
     sc.run("Frame_1")
     assert seen.get("back_mode") == expected
+
+
+def test_back_rim_is_a_known_mode_that_cuts_by_the_flat_rule():
+    """2026-12-28 (Fred, Back = Rim): the panel's bottom is flat at the outline, as a flat back's -- so a Rim board's trim /
+    window cut takes the flat rule, and the mode survives the payload and the component stamp (not read back as shell)."""
+    from fb_engine.frame_definition import cut_through_rule
+    assert back_mode_of({"backMode": "rim"}) == "rim"
+    assert cut_through_rule("rim") == cut_through_rule("flat")
+    c = _comp()
+    assert stamp_back_mode(c, "rim") is True and back_mode_on_comp(c) == "rim"
+    r, frame = _send("rim")
+    assert r["ok"] is True and frame.attributes.itemByName(*BACK_MODE_ATTR).value == "rim"

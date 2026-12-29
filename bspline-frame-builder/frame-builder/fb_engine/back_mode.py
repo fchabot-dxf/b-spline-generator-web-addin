@@ -1,5 +1,5 @@
 """
-back_mode.py -- the board's Back mode (the Thicken line's Back: Shell / Flat, the web app's P.backMode) as the frame
+back_mode.py -- the board's Back mode (the Thicken line's Back: Shell / Flat / Rim, the web app's P.backMode) as the frame
 builder sees it: it chooses how a cut through the panel reaches past it (frame_definition.CUT_THROUGH_BY_BACK_MODE;
 2026-11-24: through all on both sides refused a flat-bottom panel, and a fixed distance is not bit-identical to it on a
 shell around an inset window's hole -- so shell keeps through all, flat cuts by the distance).

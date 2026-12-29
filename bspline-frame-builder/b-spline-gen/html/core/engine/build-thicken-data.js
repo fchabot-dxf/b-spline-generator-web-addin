@@ -38,6 +38,7 @@ import {
   computeOffsetPoints,
   smoothOffsetPoints,
 } from '../thicken.js';
+import { outlineField, rectOutline } from '../flatten-band.js';
 
 const INTERSECT_TOLERANCE = 0.002;
 const OFFSET_SMOOTH_RADIUS_IN = 0.3;
@@ -60,7 +61,8 @@ const BLUE  = [0.5,   0.8,   1.0];   // thin
  *  relief fills 0..carveZ and the back sits under it as on a legacy board -- never an inverted terrain. A legacy board (no
  *  fill) has no floor. The heights stage gets it through this one rule (core/engine/rebuild.js). */
 export function fillFloorIn(p) {
-  if (!p || p.terrainFit !== 'fill' || !p.thickenEnabled || p.thickenDir === 'up') return 0;
+  // Back = Rim reads no direction (its middle is always the DOWN shell), so it keeps the down floor whatever thickenDir says
+  if (!p || p.terrainFit !== 'fill' || !p.thickenEnabled || (p.thickenDir === 'up' && p.backMode !== 'rim')) return 0;
   const t = Number(p.thickness) || 0;
   return Number(p.carveZ) > t ? t : 0;
 }
@@ -71,7 +73,7 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
     thickenMode, thickenDir, extraThickenThin,
     extraThickenThinFalloff, thickenYellowOffset,
   } = params;
-  const { extraThickenThinMask = null, postDelta = null, backHeights = null, backFrom = null } = opts;
+  const { extraThickenThinMask = null, postDelta = null, backHeights = null, backFrom = null, rimOutline = null } = opts;
 
   // STL-RELIEF 'afterBack': the OFFSET (back) side reads `under` (the heights without the afterBack STLs); the TOP side
   // (z bounds, analysis, the returned normals) reads `heights`. No backFrom = one array, one normals pass, as before.
@@ -112,17 +114,24 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
   // the sculpted bottom are not read). A locked Back still wins (its frozen underside). Absent / 'shell' = the offset shell.
   // Base below 0 (Fred 2026-11-24, "Extend below zero is fine"): P.flatBaseDropIn moves that flat bottom down to
   // z = -flatBaseDropIn -- a plinth under the stock; the top (relief, fill, floor) is unchanged. Absent / 0 = at 0, bit for bit.
+  // Back 'rim' (Fred 2026-12-28, "shell the flat back as one piece ... a bit like frame bars"): ONE piece -- the middle is
+  // the shell above (always DOWN: the direction is not read), and a band rimWidthIn wide inside the frame's outline
+  // (opts.rimOutline: the trim's own loop, core/flatten-band-outline.js frameOutlineOf; the board rectangle without a
+  // frame) drops solid to the flat bottom -- z = 0, or -flatBaseDropIn (Base below 0 applies to Rim as to Flat). rimOffsetPts.
   const flatDrop = Number(params.flatBaseDropIn) || 0;
+  const shellPts = () => buildAdjustedOffsetPts({
+    heights: under, normals: underNormals, nx, nz, widthIn, heightIn,
+    thickness, thickenMode, safeMap, sign: params.backMode === 'rim' ? -1 : sign, // Rim: always the down shell
+    extraThickenThin, extraThickenThinFalloff,
+    extraThickenThinMask, postDelta,
+  });
   const offsetPts = backHeights
     ? buildFrozenOffsetPts({ nx, nz, widthIn, heightIn, thickness, backHeights })
     : params.backMode === 'flat'
     ? buildFrozenOffsetPts({ nx, nz, widthIn, heightIn, thickness, backHeights: flatDrop ? new Float32Array(nx * nz).fill(-flatDrop) : new Float32Array(nx * nz) })
-    : buildAdjustedOffsetPts({
-        heights: under, normals: underNormals, nx, nz, widthIn, heightIn,
-        thickness, thickenMode, safeMap, sign,
-        extraThickenThin, extraThickenThinFalloff,
-        extraThickenThinMask, postDelta,
-      });
+    : params.backMode === 'rim'
+    ? rimOffsetPts(shellPts(), { nx, nz, widthIn, heightIn, rimWidthIn: params.rimWidthIn, flatDrop, outline: rimOutline })
+    : shellPts();
 
   // Update z-bounds with bottom-surface z.
   for (let k = 0; k < nx * nz; k++) {
@@ -131,9 +140,9 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
     if (bZ < floorZ) floorZ = bZ;
   }
 
-  // which side the back lies on: below the top (Thicken down; a Flat back, always at z = 0 / -flatBaseDropIn), above it
+  // which side the back lies on: below the top (Thicken down; a Flat or Rim back, at z = 0 / -flatBaseDropIn), above it
   // (Thicken up: the shell -- or the frozen underside it was captured from -- is offset upward)
-  const backBelow = thickenDir === 'up' && params.backMode !== 'flat' ? -1 : 1;
+  const backBelow = thickenDir === 'up' && params.backMode !== 'flat' && params.backMode !== 'rim' ? -1 : 1;
   const analysis = analyseThickness({
     heights, offsetPts: offsetPts.smoothed, normals,
     nx, nz, widthIn, heightIn,
@@ -191,6 +200,56 @@ function buildAdjustedOffsetPts({
 
   const smoothed = smoothOffsetPoints(adjusted, nx, nz, widthIn, heightIn, OFFSET_SMOOTH_RADIUS_IN);
   return { raw: rawOffsetPts, smoothed, clampMap };
+}
+
+/** Back = Rim's width (inches) when the board has none (P.rimWidthIn, Fred 2026-12-28: 3/4 in). */
+export const RIM_WIDTH_DEFAULT_IN = 0.75;
+
+/** The rim width a board reads: P.rimWidthIn, absent / not a number = RIM_WIDTH_DEFAULT_IN. No clamp (a wide rim simply
+ *  fills the narrow parts of the board solid: the inward offset meets itself there). */
+export function rimWidthOf(p) {
+  const v = p ? p.rimWidthIn : undefined;
+  return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? RIM_WIDTH_DEFAULT_IN : Number(v);
+}
+
+/** Back = Rim: the shell's points, with every grid point within rimWidthIn INSIDE the outline -- or outside it (cut away
+ *  by the trim anyway; solid there, so the trim cuts wood, never a hole) -- dropped to the flat bottom at its own grid
+ *  (x, y). The distance is the outline's exact signed distance (core/flatten-band.js outlineField, the Flatten Band's own),
+ *  read at each grid point; `outline` is in the editor's frame (origin top-left, y down; null = the board rectangle).
+ *  The shell leans along its normals (its (x, y) are not the grid's), so just inside the rim its (x, y) are eased back to
+ *  the grid's over a band BLEND wide (4x the shell's largest lean, at least two cells): the rim's inner wall never folds
+ *  over the shell (MEASURED on the default board: pinning nothing painted pink self-intersection stripes there). z is
+ *  the shell's own, but never below the rim's flat bottom (Fred 2026-12-28, "flatten it": measured live on a 7 x 9
+ *  template_1 + window board, the hollow dipped 0.0165 in below the rim, so the piece would rock on its middle; it now
+ *  rests on the rim only). Every reader (preview, STL, STEP) takes these points. */
+function rimOffsetPts(shell, { nx, nz, widthIn, heightIn, rimWidthIn, flatDrop, outline }) {
+  const rw = rimWidthOf({ rimWidthIn });
+  const W = widthIn, H = heightIn, dx = W / (nx - 1), dy = H / (nz - 1);
+  const src = shell.smoothed;
+  let lean = 0;
+  for (let k = 0; k < nx * nz; k++) {
+    const i = k % nx, j = (k / nx) | 0;
+    lean = Math.max(lean, Math.abs(src[k * 3] - (-W / 2 + i * dx)), Math.abs(src[k * 3 + 1] - (-H / 2 + j * dy)));
+  }
+  const blend = Math.max(4 * lean, 2 * Math.max(dx, dy));
+  const field = outlineField(outline && outline.length ? outline : rectOutline(W, H));
+  const reach = Math.max(0, rw) + blend;
+  const pts = new Float32Array(src);
+  const bottom = flatDrop ? -flatDrop : 0; // the rim's flat bottom (z 0, or Base below 0's -flatBaseDropIn)
+  for (let k = 0; k < nx * nz; k++) {
+    const i = k % nx, j = (k / nx) | 0;
+    const x = -W / 2 + i * dx, y = -H / 2 + j * dy;
+    const ex = x + W / 2, ey = H / 2 - y; // the editor's frame
+    const d = field.within(ex, ey, reach); // signed: < 0 inside the outline; +Infinity = farther than reach (either side)
+    const inside = d !== Infinity ? -d : field.contains(ex, ey) ? Infinity : -Infinity; // how far in (negative = outside)
+    if (inside <= rw) { pts[k * 3] = x; pts[k * 3 + 1] = y; pts[k * 3 + 2] = bottom; continue; } // +0, as Flat's
+    if (src[k * 3 + 2] < bottom) pts[k * 3 + 2] = bottom; // the hollow never below the rim's flat bottom (Fred 2026-12-28)
+    if (inside >= rw + blend) continue;
+    const t = (inside - rw) / blend, w = t * t * (3 - 2 * t); // 0 at the rim's inner edge -> 1 = the shell's own (x, y)
+    pts[k * 3] = x + w * (src[k * 3] - x);
+    pts[k * 3 + 1] = y + w * (src[k * 3 + 1] - y);
+  }
+  return { raw: shell.raw, smoothed: pts, clampMap: shell.clampMap };
 }
 
 /** Back LOCKED (job-timeline step 3 slice 2): the bottom offset point at each cell is the CURRENT top point's own

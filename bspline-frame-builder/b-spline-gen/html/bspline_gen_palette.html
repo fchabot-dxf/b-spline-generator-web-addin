@@ -807,16 +807,30 @@
                 </div>
                 </div>
 
-                <!-- Fred 2026-11-23: Back: Shell (the offset shell above) / Flat (solid down to a flat bottom at z = 0) -- P.backMode -->
+                <!-- Fred 2026-11-23: Back: Shell (the offset shell above) / Flat (solid down to a flat bottom at z = 0) -- P.backMode;
+                     Fred 2026-12-28: Rim (one piece: the shell in the middle, a band inside the frame outline solid to the bottom) -->
                 <label class="cad-label">Back</label>
                 <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
-                  <select id="backMode" title="Shell: the back follows the top at the thickness. Flat: the body is solid down to a flat bottom at the stock bottom (z = 0)" style="width:100%; border:none; background:transparent; font-size:11px;">
+                  <select id="backMode" title="Shell: the back follows the top at the thickness. Flat: the body is solid down to a flat bottom at the stock bottom (z = 0). Rim: one piece -- the shell in the middle, a band inside the frame outline solid down to the bottom" style="width:100%; border:none; background:transparent; font-size:11px;">
                     <option value="shell" selected>Shell</option>
                     <option value="flat">Flat</option>
+                    <option value="rim">Rim</option>
                   </select>
                 </div>
 
-                <!-- Fred 2026-11-24: Base below 0 -- Back = Flat only (main/back-flat-ui.js shows it): the flat bottom at
+                <!-- Fred 2026-12-28: Rim width -- Back = Rim only (main/back-flat-ui.js shows it): the band inside the frame outline
+                     that drops solid to the bottom (P.rimWidthIn; the number box is typed freely, no clamp) -->
+                <div data-back-flat-row="rimWidth" hidden>
+                <label class="cad-label">Rim width (in)</label>
+                <div class="cad-slider-row" style="margin-bottom:12px;">
+                  <input type="range" id="rimWidthInSlider" class="cad-slider" min="0.25" max="2" step="0.05" value="0.75">
+                  <div class="cad-stepper" style="width:75px;">
+                    <input type="number" id="rimWidthIn" value="0.75" step="0.05">
+                  </div>
+                </div>
+                </div>
+
+                <!-- Fred 2026-11-24: Base below 0 -- Back = Flat or Rim (main/back-flat-ui.js shows it): the flat bottom at
                      z = -flatBaseDropIn, a plinth under the stock bottom (P.flatBaseDropIn; the number box is typed freely) -->
                 <div data-back-flat-row="flatBaseDrop" hidden>
                 <label class="cad-label">Base below 0 (in)</label>

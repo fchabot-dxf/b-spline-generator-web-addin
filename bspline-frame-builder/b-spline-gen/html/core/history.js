@@ -324,6 +324,12 @@ export function scheduleUndoSnapshot(id, label, extra = null) {
         _pendingUndoTimer = null;
         const ex = _pendingUndoExtra;
         _pendingUndoExtra = null;
+        // a commit whose change a DECLARED step (recordStep: it carries a restore) already recorded -- a Back pick whose
+        // frame change took the step with it (main/back-flat-ui.js BACK_MODE_PICKS) -- adds no second, empty step after it,
+        // so one Undo puts the pick back. A plain commit still takes its own step, changed or not (tests/ux-undo.test.js).
+        // (a commit carrying its own declared restore -- `extra`, the board-size control's -- is that step: it always records)
+        const top = globalHistoryLog[globalHistoryLog.length - 1];
+        if (!ex && top && top.restore && boardMatchesNewestStep()) return;
         takeSnapshot((ex && ex.label) || label || id || 'Change', ex ? ex.extra : {});
     }, UNDO_COALESCE_MS);
 }

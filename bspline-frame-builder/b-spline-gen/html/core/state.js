@@ -382,10 +382,15 @@ export const DEFAULT = {
     thickenMode: 'adaptive',
     // Back: Shell / Flat (Fred 2026-11-23, the Thicken line): 'shell' = the offset shell (thickness, direction); 'flat' = the
     // body solid from the top surface down to a flat bottom at z = 0 (core/engine/build-thicken-data.js). Absent = 'shell'.
+    // 'rim' (Fred 2026-12-28) = one piece: the down shell in the middle, a rimWidthIn band inside the frame outline solid down.
     backMode: 'shell',
     // Base below 0 (Fred 2026-11-24, "Extend below zero is fine"): with Back = Flat, the flat bottom at z = -flatBaseDropIn
     // (inches), a plinth under the stock bottom; the top is unchanged. Absent / 0 = the flat bottom at 0 (as before).
     flatBaseDropIn: 0,
+    // Back = Rim (Fred 2026-12-28): the band inside the frame outline that drops solid to the flat bottom (inches; 3/4 in,
+    // Fred's pick). Read only with Back = Rim (core/engine/build-thicken-data.js rimWidthOf): absent on every board saved
+    // before = no effect on any of them.
+    rimWidthIn: 0.75,
     showLeaders: true,
     includeSurface: true,
     bottomSmoothRadius: 0.3, // Hardcoded for machining consistency
@@ -566,6 +571,7 @@ export const SLIDER_PAIRS = {
     symOffsetY: 'symOffsetYSlider',
     thickness: 'thickenOffsetSlider',
     flatBaseDropIn: 'flatBaseDropInSlider', // Back = Flat: Base below 0 (in)
+    rimWidthIn: 'rimWidthInSlider', // Back = Rim: Rim width (in)
     warpIntensity: 'warpIntensitySlider',
     sculptTopRadius: 'sculptTopRadiusSlider',
     sculptTopStrength: 'sculptTopHardnessSlider',

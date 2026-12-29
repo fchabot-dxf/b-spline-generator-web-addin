@@ -20,7 +20,8 @@ export const CONTROL_HELP = Object.freeze({
   carveZ: 'The stock\'s thickness: from its bottom (z 0) up to its top. Heights in z are measured from that bottom.',
   // ── Thicken (the Thicken line's settings) ──
   thickenOffset: 'How thick the body is: the back sits this far in from the top surface, measured along it (Back = Shell).',
-  flatBaseDropIn: 'Back = Flat: the flat bottom sits this far below the stock bottom (z 0). 0 = at the stock bottom.',
+  flatBaseDropIn: 'Back = Flat or Rim: the flat bottom sits this far below the stock bottom (z 0). 0 = at the stock bottom.',
+  rimWidthIn: 'Back = Rim: how wide the solid band is, measured in from the frame outline (the board edge without a frame).',
   thickenYellowOffset: 'A spot thinner than the Thickness by more than this shows yellow in the thickness check (display only).',
   // ── Wood frame (sidebar + the editor's Frame tab) ──
   frameThickness: 'How wide each frame bar is, seen from above (from its outer edge in) -- a width, not a height.',

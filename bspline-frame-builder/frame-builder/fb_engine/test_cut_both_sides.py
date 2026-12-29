@@ -117,7 +117,9 @@ def test_the_trim_and_the_window_cut_declare_the_cut_through_extent_and_its_tabl
     assert dp.extrude_plan(TRIM, None, "x")["extent"] == (CUT_THROUGH_EXTENT,)
     assert DEFAULT_BACK_MODE == "shell"
     assert CUT_THROUGH_BY_BACK_MODE == {"shell": {"extent": "throughAllBothSides"},
-                                        "flat": {"extent": "symmetricPastBodies", "marginIn": 1.0}}
+                                        "flat": {"extent": "symmetricPastBodies", "marginIn": 1.0},
+                                        # 2026-12-28 Back = Rim: its bottom is flat at the outline, the flat rule
+                                        "rim": {"extent": "symmetricPastBodies", "marginIn": 1.0}}
     assert cut_through_rule(None) is cut_through_rule("shell") is cut_through_rule("bogus")
 
 

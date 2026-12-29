@@ -10,6 +10,7 @@
  * bandOutlineDigest, so the frame -- otherwise not a heights input -- reaches the heights only while the band is on.
  * LEAF VEINS' Follow Frame (core/noise/leaf-veins.js) reads the same outline the same way (leafOutlineOf -> params.leafOutline,
  * leafOutlineDigest): only while a leaf species with Follow Frame on is the board's Noise Type.
+ * Back = Rim (Fred 2026-12-28, the Thicken line) follows the same outline (frameOutlineOf): the rim band runs inward from it.
  */
 import FRAME_DEFS from '../data/frame-defs.js';
 import { normalizeFrameRecord } from './frame-record.js';
@@ -38,8 +39,9 @@ export function leafOutlineDigest(p) {
 }
 
 /** The frame's outline primitives (board inches, editor frame) for board params `p`: the template's outer cut profile, or
- *  the board rectangle (no frame, or a profile the frame guard rejects); null for a board with no size. Memoised. */
-function frameOutlineOf(p) {
+ *  the board rectangle (no frame, or a profile the frame guard rejects); null for a board with no size. Memoised. Also the
+ *  Thicken back's RIM loop (Back = Rim, core/engine/rebuild.js -> buildThickenData opts.rimOutline). */
+export function frameOutlineOf(p) {
   const W = Number(p.widthIn), H = Number(p.heightIn);
   if (!(W > 0) || !(H > 0)) return null;
   const key = JSON.stringify([p.frame ?? null, W, H]);
