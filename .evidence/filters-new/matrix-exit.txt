@@ -1,0 +1,6 @@
+texture-relief exit 0
+easy-mode exit 3
+blind exit 3
+easy-mode exit 3 (rerun after the gate)
+blind exit 0 (rerun after the gate)
+easy-mode exit 0 (rerun 2)

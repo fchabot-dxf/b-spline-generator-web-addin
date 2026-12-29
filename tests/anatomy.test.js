@@ -97,7 +97,8 @@ describe('the body types and the filter list', () => {
     expect(ids).not.toContain('chest');
     expect(NoiseMetadata.chest).toBeUndefined();
     // (Cracked Earth and Hand-Carved removed too, Fred 2026-12-26: Stone, then Faceted Stone)
-    expect(ids.slice(ids.indexOf('stone'), ids.indexOf('stone') + 3)).toEqual(['stone', 'faceted', 'sandstone']);
+    // (the rocks added 2026-12-28 sit between Stone and Faceted Stone: tests/noise-new-filters.test.js)
+    expect(ids.slice(ids.indexOf('stone'), ids.indexOf('sandstone') + 1).filter((id) => !['wornRock', 'crackedRock', 'honeycombRock'].includes(id))).toEqual(['stone', 'faceted', 'sandstone']);
   });
 });
 

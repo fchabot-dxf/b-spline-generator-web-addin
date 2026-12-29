@@ -1,0 +1,111 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "desktop: the sidebar on the RIGHT in Full and in Easy (same right edge), its handle on its left edge (a drag left widens the Easy sheet, Full keeps its width); the view cube left of the 2D/3D toggle",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok; main right 1400; Full sidebar {\"left\":1140,\"right\":1400,\"w\":260} handle {\"left\":1130,\"right\":1140,\"w\":10} view {\"left\":0,\"right\":1130,\"w\":1130}; Easy sheet {\"left\":960,\"right\":1400,\"w\":440} handle {\"left\":950,\"right\":960,\"w\":10} dragged 120 px left -> {\"left\":840,\"right\":1400,\"w\":560} view {\"left\":0,\"right\":950,\"w\":950}; back {\"left\":1140,\"right\":1400,\"w\":260}; cube {\"left\":10,\"right\":170,\"w\":160} home {\"left\":10,\"right\":42,\"w\":32} 2D/3D {\"left\":1037,\"right\":1120,\"w\":83}"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 25861
+  },
+  {
+   "name": "Easy at 390 px: the generated tabs and chips are >= 28 px targets; the Texture chip opens its sheet (easy row shown, full row hidden)",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok/ok; tier easy, open panel panel-filter section-themed, textureStrength shown true, detailDensity shown false, small targets [], board unchanged"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2827
+  },
+  {
+   "name": "Easy top bar: its buttons wear the category tab's card (same border + radius), >= 28 px, one row, nothing off screen; Full's bar is as it was",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "Easy: tab {\"border\":\"1px solid rgb(221, 221, 221)\",\"radius\":\"10px\",\"h\":44} undo {\"border\":\"1px solid rgb(221, 221, 221)\",\"radius\":\"10px\",\"h\":36} settings {\"border\":\"1px solid rgb(221, 221, 221)\",\"radius\":\"10px\",\"h\":36} primary {\"border\":\"1px solid rgb(30, 64, 175)\",\"radius\":\"10px\",\"h\":36}; buttons outside the bar 0, off-screen [], small [], scrollW 390/390; Full undo {\"border\":\"1px solid rgb(188, 188, 188)\",\"radius\":\"2px\",\"h\":36}"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1
+  },
+  {
+   "name": "Easy: a value typed in the sheet (Texture Strength 2.5) reaches the board and the 3D",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "P.textureStrength 2.5, 3D rebuilt"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4998
+  },
+  {
+   "name": "Easy: Sculpt Top on, then the sheet closed -> Sculpt is off and a one-finger drag orbits the 3D view without sculpting",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok/ok/ok; Sculpt after Draw top, after the sheet closed null, after the drag null; drag orbit 47.7 deg (>= 3), board unchanged"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6047
+  },
+  {
+   "name": "Full: the same control shows the same value; the switch changed nothing on the board",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "tap ok; tier full, box 2.5, P 2.5, shown true, Easy chrome shown false, board unchanged by the switch"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Easy (desktop): a brick card's pickers start CLOSED (no grid open, the chip shows); a tap on the Frame preset chip opens a multi-column grid inside the window; Escape closes it",
+   "kind": "easy-mode",
+   "result": "ok",
+   "observed": {
+    "detail": "taps ok/ok/ok; at first: open grids [], chip shown true (40 px); after the tap: {\"left\":994,\"top\":514,\"right\":1336,\"bottom\":814,\"cols\":4,\"n\":8} in 1400x900; after Escape: closed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6308
+  }
+ ],
+ "pageErrors": []
+}

@@ -10,6 +10,8 @@
  * 2026-12-28 (filters-rework): Mars Surface, Wind Dunes, Faceted Stone and Mycelial Web were replaced in place by their
  * approved Filter Lab reworks (owner override 2026-12-26: no old-look pin for a reworked filter): those four values are
  * re-pinned (the Moon v2 precedent), every other value unchanged.
+ * Fred 2026-12-28: Worn Rock / Cracked Rock / Honeycomb Rock / Microscopic added (pinned when they shipped; their heights
+ * equal their Filter Lab prototypes', tests/noise-new-filters.test.js); every other value unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -53,6 +55,10 @@ const GOLDEN = {
   "filter simplex, anatomy gaunt 0.6": "e3039b9dc652255b",
   "filter sculptural, anatomy gaunt 1, symmetry x": "6a27d78790cb5179",
   "filter sandstone, anatomy gaunt 2": "96425685c6d05dc7",
+  "filter wornRock": "fc786f5261a3d7c4",
+  "filter crackedRock": "92b2113721490bbe",
+  "filter honeycombRock": "2a875456dc5b3b0a",
+  "filter microscopic": "d23eb3762103e4af",
 };
 
 describe('generateHeightmap: every filter, byte-identical to the measured golden output', () => {

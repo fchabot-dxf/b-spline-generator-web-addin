@@ -23,7 +23,10 @@ function sample(seed, n = 71, extra = {}, tweaks = {}) {
 describe('Faceted Stone (v3)', () => {
   it('sits in the filter list right after Stone, under its own name', () => {
     const ids = NoiseList.map((m) => m.id);
-    expect(ids[ids.indexOf('stone') + 1]).toBe('faceted');
+    const at = ids.indexOf('stone');
+    // (the rocks added 2026-12-28 sit between the two: tests/noise-new-filters.test.js pins that order)
+    expect(ids.slice(at + 1).find((id) => !['wornRock', 'crackedRock', 'honeycombRock'].includes(id))).toBe('faceted');
+    expect(NoiseList.find((m) => m.id === 'carved')).toBeUndefined();
     expect(NoiseList.find((m) => m.id === 'faceted').label).toBe('Faceted Stone');
     expect(NoiseTweaks.faceted).toBe(faceted.tweaks);
   });

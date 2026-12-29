@@ -113,8 +113,9 @@ describe('each filter dictates its shared sliders (option A + reset)', () => {
     expect(noise.FILTER_SHARED_KEYS).toEqual(FIVE);
     expect(noise.NoiseShared.stone).toEqual(STUB);
     expect(noise.filterSharedBest('stone', DEFAULT)).toEqual({ ...DEF5, ...STUB });
-    // no real filter declares any yet: every other filter's best is DEFAULT's five
-    for (const { id } of noise.NoiseList) if (id !== 'stone') expect(noise.filterSharedBest(id, DEFAULT), id).toEqual(DEF5);
+    // a filter that declares none: its best is DEFAULT's five (Honeycomb Rock declares its own, Fred 2026-12-28:
+    // tests/noise-new-filters.test.js)
+    for (const { id } of noise.NoiseList) if (id !== 'stone' && id !== 'honeycombRock') expect(noise.filterSharedBest(id, DEFAULT), id).toEqual(DEF5);
     expect(DEFAULT.filterShared).toEqual({});
   });
 

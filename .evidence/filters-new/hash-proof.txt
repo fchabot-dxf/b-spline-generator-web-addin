@@ -1,0 +1,23 @@
+Hash proof: prototype vs app module, heights through core/terrain.js generateHeightmap (sha256, first 16 hex).
+Boards: the app DEFAULT board (7 x 9 in, 141 x 181, Mirror X, hills) at default tweaks and two other tweak sets,
+plus a flat unmirrored board with the filter's own shared values (tests/noise-new-filters-cases.js).
+PROTOTYPE = the original proto files (origin/filter-stone-v2 bf283db4, origin/filter-honeycomb 74bbfd10,
+origin/filter-desmids 0fff7e36), measured by proto-hash-proof.test.js.txt (run twice: before and after the modules
+were registered, identical). MODULE = core/noise/*.js, asserted equal by tests/noise-new-filters.test.js (PROTO_HASH).
+
+wornRock default                                     proto 941ede075aa69ad8  module 941ede075aa69ad8  EQUAL
+wornRock tweaks A                                    proto b4270f4117a99b0f  module b4270f4117a99b0f  EQUAL
+wornRock tweaks B                                    proto 489c46006b6decea  module 489c46006b6decea  EQUAL
+wornRock flat, no mirror, its shared values          proto d95471aac324c9ed  module d95471aac324c9ed  EQUAL
+crackedRock default                                  proto cbdf86b003f68f31  module cbdf86b003f68f31  EQUAL
+crackedRock tweaks A                                 proto a3ad6c50bf2bcaa3  module a3ad6c50bf2bcaa3  EQUAL
+crackedRock tweaks B                                 proto d269bd22e5de5d52  module d269bd22e5de5d52  EQUAL
+crackedRock flat, no mirror, its shared values       proto c820ca91ced3b41f  module c820ca91ced3b41f  EQUAL
+honeycombRock default                                proto 9a34b6c5a5b1284c  module 9a34b6c5a5b1284c  EQUAL
+honeycombRock tweaks A                               proto cbe88920c0dfceec  module cbe88920c0dfceec  EQUAL
+honeycombRock tweaks B                               proto 72c07ebd4bb953f6  module 72c07ebd4bb953f6  EQUAL
+honeycombRock flat, no mirror, its shared values     proto df0ac87619389659  module df0ac87619389659  EQUAL
+microscopic default                                  proto 13144cb57331442c  module 13144cb57331442c  EQUAL
+microscopic tweaks A                                 proto 8cc1997908662a0c  module 8cc1997908662a0c  EQUAL
+microscopic tweaks B                                 proto 0c8d1d5deadcb4f2  module 0c8d1d5deadcb4f2  EQUAL
+microscopic flat, no mirror, its shared values       proto a5feb53a793b3663  module a5feb53a793b3663  EQUAL

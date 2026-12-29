@@ -1,0 +1,96 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Relief Carved (real tap), 0.25 in plate: the top drops to the surface height",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "tap ok; Raised 0.2638..0.2900 -> Carved 0.2237..0.2500 (surface 0.25), span err 1.49e-8, 3D changed, active carved"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 31121
+  },
+  {
+   "name": "Relief: Undo after Carved -> Raised, heights bit-identical",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "undo ok; relief raised, digest f046ce93 vs raised f046ce93, active raised"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5069
+  },
+  {
+   "name": "Relief with Flat (no hills) off: greyed + note, Carved changes nothing",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "greyed true, note \"Applies with Flat (no hills) on\"; tap ok, relief carved, digest 28bffd9a -> 28bffd9a"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11962
+  },
+  {
+   "name": "Plant panel: the herb PLANT section right after ANATOMY (Surface)",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "after panel-anatomy, header \"PLANT\", herb true, in Surface true"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 64
+  },
+  {
+   "name": "Plant Maple changes the heights; None gives them back bit for bit",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "None 28bffd9a -> Maple ddc81b8d -> None 28bffd9a"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 9296
+  },
+  {
+   "name": "Plant: a real tap ticks Follow Hills; the box sits on its text's line",
+   "kind": "texture-relief",
+   "result": "ok",
+   "observed": {
+    "detail": "tap ok; checked true, P true, Amount row true; box mid 892.0 vs text mid 892.0, text left 1219.0 vs box right 1213.0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5103
+  }
+ ],
+ "pageErrors": []
+}

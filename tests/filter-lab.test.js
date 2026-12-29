@@ -223,3 +223,75 @@ describe('Filter Lab --score (the local DINOv2 scorer)', () => {
     expect(sc.missing).toEqual(['Z:/no/such/dino_score.py', 'Z:/no/python.exe']);
   });
 });
+
+describe('Filter Lab: Detail Coverage / Empty Zone Detail and Honeycomb Rock (an app filter since 2026-12-28)', () => {
+  const HC = { ...lab.DEFAULT_STATE, mode: 'honeycombRock', seed: 42, size: [4, 6], res: 20, tweaks: { poreGrain: 0, beddingLines: 0 } };
+  const pitShare = (r) => { let n = 0; for (const v of r.raw) if (v < 0.4) n++; return n / r.raw.length; };
+  it('coverage / emptyDetail are the board\'s detailDensity / detailStrength (lab keys, the URL and the CLI --set)', () => {
+    const P = lab.buildParams({ ...HC, coverage: 0.6, emptyDetail: 1 });
+    expect(P.detailDensity).toBe(0.6);
+    expect(P.detailStrength).toBe(1);
+    expect(lab.buildParams(HC).detailDensity).toBe(DEFAULT.detailDensity);
+    expect(lab.stateFromQuery('mode=honeycombRock&coverage=0.6&emptyDetail=1').state.coverage).toBe(0.6);
+    expect(lab.withAxis(HC, 'coverage', 0.4).coverage).toBe(0.4);
+  });
+  it('Honeycomb Rock: Detail Coverage below 1 leaves smooth rock (the surface, 0.5); at 1 the pits fill the board', () => {
+    const full = lab.evaluate({ ...HC, coverage: 1 }), part = lab.evaluate({ ...HC, coverage: 0.5, emptyDetail: 1 });
+    expect(pitShare(full)).toBeGreaterThan(0.15);
+    expect(pitShare(part)).toBeLessThan(pitShare(full) * 0.6);
+    expect(pitShare(part)).toBeGreaterThan(0.01);
+    // full screen: pits in every quarter of the board (a value well under the surface)
+    const { nx, nz, raw } = full;
+    for (const [i0, j0] of [[0, 0], [nx >> 1, 0], [0, nz >> 1], [nx >> 1, nz >> 1]]) {
+      let deep = 0;
+      for (let j = j0; j < j0 + (nz >> 1); j++) for (let i = i0; i < i0 + (nx >> 1); i++) if (raw[j * nx + i] < 0.3) deep++;
+      expect(deep).toBeGreaterThan(20);
+    }
+  });
+  it('Honeycomb Rock on Mirror X: the pits are NOT mirrored (no pit is cut by the line) and the height is continuous across it', () => {
+    const r = lab.evaluate({ ...HC, coverage: 1, symmetry: 'x', res: 40 });
+    const { nx, nz, raw } = r, mid = (nx - 1) / 2;
+    expect(Number.isInteger(mid)).toBe(true);
+    let differ = 0, n = 0, step = 0;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < mid; i++) { n++; if (Math.abs(raw[j * nx + i] - raw[j * nx + (nx - 1 - i)]) > 0.05) differ++; }
+      step = Math.max(step, Math.abs(raw[j * nx + mid + 1] - raw[j * nx + mid - 1]));
+    }
+    expect(differ / n).toBeGreaterThan(0.2);   // a mirrored field would give 0
+    let worst = 0; // the largest step between any two samples 2 apart, anywhere on the board
+    for (let j = 0; j < nz; j++) for (let i = 1; i < nx - 1; i++) worst = Math.max(worst, Math.abs(raw[j * nx + i + 1] - raw[j * nx + i - 1]));
+    expect(step).toBeLessThanOrEqual(worst);   // the line is no steeper than a pit wall elsewhere
+    expect(step).toBeLessThan(0.45);
+  });
+  it('a mode\'s own shared-slider values (its `shared`) apply when the mode is picked; a value set by hand stays', () => {
+    const picked = lab.stateFromQuery('mode=honeycombRock').state;
+    expect([picked.strength, picked.coverage, picked.emptyDetail]).toEqual([2, 0.6, 1]);
+    expect(lab.buildParams(picked).textureStrength).toBe(2);
+    expect(lab.buildParams(picked).detailDensity).toBe(0.6);
+    // a value in the URL wins, also when it is the lab's default (Detail Coverage 1)
+    expect(lab.stateFromQuery('mode=honeycombRock&coverage=1').state.coverage).toBe(1);
+    expect(lab.stateFromQuery('mode=honeycombRock&shared=0').state.strength).toBe(lab.DEFAULT_STATE.strength);
+    // the URL of a state: the mode's own values are not written, a moved one is, and it reads back the same
+    expect(lab.queryFromState(picked)).not.toMatch(/strength|coverage/);
+    const moved = { ...picked, coverage: 1 };
+    expect(lab.queryFromState(moved)).toMatch(/coverage=1/);
+    expect(lab.stateFromQuery(lab.queryFromState(moved)).state.coverage).toBe(1);
+    // picking another mode (the picker, a `mode` axis): the untouched shared sliders follow the mode, a moved one stays
+    const back = lab.withAxis(moved, 'mode', 'stone');
+    expect(back.strength).toBe(lab.DEFAULT_STATE.strength);
+    expect(lab.withAxis({ ...picked, strength: 3 }, 'mode', 'stone').strength).toBe(3);
+    expect(lab.withMode({ ...lab.DEFAULT_STATE, tweaks: {} }, 'honeycombRock').strength).toBe(2);
+  });
+  it('Honeycomb Rock: the cells are packed (thin shared walls), and Big Hollows adds alcoves with a proud rim', () => {
+    const base = { ...HC, coverage: 1, res: 40, tweaks: { poreGrain: 0, beddingLines: 0, nestedPits: 0, bigHollows: 0 } };
+    const flat = lab.evaluate(base);
+    // the wall share: samples within 15 % of a cell's depth of the surface (round 2: 0.63 of a 4x6 board)
+    let wall = 0; for (const v of flat.raw) if (v >= 0.5 - 0.15 * 0.32 * 0.9) wall++;
+    expect(wall / flat.raw.length).toBeLessThan(0.5);
+    expect(Math.max(...flat.raw)).toBeLessThanOrEqual(0.5 + 1e-9); // no hollow: nothing stands above the surface
+    const big = lab.evaluate({ ...base, tweaks: { ...base.tweaks, bigHollows: 1 } });
+    expect(Math.max(...big.raw)).toBeGreaterThan(0.52);            // the rim wall is taller than the cells' walls
+    expect(Math.min(...big.raw)).toBeLessThan(Math.min(...flat.raw) - 0.03); // a hollow's depth adds to its cells'
+    expect(Math.min(...big.raw)).toBeGreaterThan(0);
+  });
+});

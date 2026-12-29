@@ -61,15 +61,21 @@ import * as mycelium   from './mycelium.js';
 import * as dunes      from './dunes.js';
 import * as ridges     from './ridges.js';
 import * as scales     from './scales.js';
+import * as wornRock      from './worn-rock.js';
+import * as crackedRock   from './cracked-rock.js';
+import * as honeycombRock from './honeycomb-rock.js';
+import * as microscopic   from './microscopic.js';
 
 // Order here = dropdown order.
 const _all = [
   simplex, sculptural, artifact, stone,
+  wornRock, crackedRock, honeycombRock,
   faceted, sandstone, eroded,
   magma, reef, glacier,
   mars, moon, venus, mycelium, dunes,
   ridges,
   scales,
+  microscopic,
 ];
 
 /** The dropdown order at origin/main 84821f95, before any filter was removed. FROZEN: a removed filter's `next` is read

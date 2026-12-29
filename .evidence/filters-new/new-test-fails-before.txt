@@ -1,0 +1,326 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/filters-new
+
+stdout | tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > wornRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+NEW={"wornRock default":"69b1456544a7f2f1","wornRock tweaks A":"69b1456544a7f2f1","wornRock tweaks B":"69b1456544a7f2f1","wornRock flat, no mirror, its shared values":"059fb58947353f63"}
+
+stdout | tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > crackedRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+NEW={"crackedRock default":"69b1456544a7f2f1","crackedRock tweaks A":"69b1456544a7f2f1","crackedRock tweaks B":"69b1456544a7f2f1","crackedRock flat, no mirror, its shared values":"059fb58947353f63"}
+
+stdout | tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > honeycombRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+NEW={"honeycombRock default":"69b1456544a7f2f1","honeycombRock tweaks A":"69b1456544a7f2f1","honeycombRock tweaks B":"69b1456544a7f2f1","honeycombRock flat, no mirror, its shared values":"059fb58947353f63"}
+
+stdout | tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > microscopic: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+NEW={"microscopic default":"69b1456544a7f2f1","microscopic tweaks A":"69b1456544a7f2f1","microscopic tweaks B":"69b1456544a7f2f1","microscopic flat, no mirror, its shared values":"059fb58947353f63"}
+
+stdout | tests/noise-new-filters.test.js > no saved board changes: every filter that was in the app gives the same heights on the DEFAULT board > hashes (measured before the new filters were added)
+EXISTING={"artifact":"ac474684d0ca53b9","dunes":"29dd46f6ae16f18f","eroded":"16e4e3c3b501dbdc","faceted":"aca7aef6ea1b3260","glacier":"0d568dae0f630071","magma":"ae11a00a7e95a770","mars":"fa6152d98e098efe","moon":"ff73070ff4190be1","mycelium":"7fff40166eebfa00","reef":"4ea500e313756b25","sandstone":"63e690df4d46b595","sculptural":"a65002454b775a28","simplex":"69b1456544a7f2f1","stone":"78014ac17ec4baaa","venus":"1b79ebcb6ec1f95a"}
+
+ ❯ tests/noise-new-filters.test.js (13 tests | 12 failed) 2829ms
+     × Worn Rock: in the picker right after stone, with its tweak rows 13ms
+     × Cracked Rock: in the picker right after wornRock, with its tweak rows 15ms
+     × Honeycomb Rock: in the picker right after crackedRock, with its tweak rows 15ms
+     × Microscopic: in the picker right after dunes, with its tweak rows 16ms
+     × the rocks sit with Stone and Faceted, Microscopic two after Mycelial Web; Stone itself stays 15ms
+     × Honeycomb Rock declares its shared sliders (Texture Strength 2, Detail Coverage 0.6, Empty Zone Detail 1); the other three declare none 15ms
+     × Microscopic is a packed full-board texture by default: no central object unless asked, and no "single large" row 16ms
+     ✓ the frozen dropdown order (a removed filter's `next`) names none of the new ids 15ms
+     × wornRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board 160ms
+     × crackedRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board 141ms
+     × honeycombRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board 147ms
+     × microscopic: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board 189ms
+     × hashes (measured before the new filters were added) 2071ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Worn Rock: in the picker right after 
+stone, with its tweak rows
+AssertionError: expected undefined to deeply equal { id: 'wornRock', label: 'Worn Rock' }
+
+- Expected:
+{
+  "id": "wornRock",
+  "label": "Worn Rock",
+}
+
++ Received:
+undefined
+
+ ❯ tests/noise-new-filters.test.js:87:50
+     85|   for (const [id, label, after] of NEW) {
+     86|     it(`${label}: in the picker right after ${after}, with its tweak r…
+     87|       expect(NoiseList.find((m) => m.id === id)).toEqual({ id, label }…
+       |                                                  ^
+     88|       expect(ids[ids.indexOf(id) - 1]).toBe(after);
+     89|       expect(typeof NoiseModes[id]).toBe('function');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Cracked Rock: in the picker right after 
+wornRock, with its tweak rows
+AssertionError: expected undefined to deeply equal { id: 'crackedRock', …(1) }
+
+- Expected:
+{
+  "id": "crackedRock",
+  "label": "Cracked Rock",
+}
+
++ Received:
+undefined
+
+ ❯ tests/noise-new-filters.test.js:87:50
+     85|   for (const [id, label, after] of NEW) {
+     86|     it(`${label}: in the picker right after ${after}, with its tweak r…
+     87|       expect(NoiseList.find((m) => m.id === id)).toEqual({ id, label }…
+       |                                                  ^
+     88|       expect(ids[ids.indexOf(id) - 1]).toBe(after);
+     89|       expect(typeof NoiseModes[id]).toBe('function');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Honeycomb Rock: in the picker right after 
+crackedRock, with its tweak rows
+AssertionError: expected undefined to deeply equal { id: 'honeycombRock', …(1) }
+
+- Expected:
+{
+  "id": "honeycombRock",
+  "label": "Honeycomb Rock",
+}
+
++ Received:
+undefined
+
+ ❯ tests/noise-new-filters.test.js:87:50
+     85|   for (const [id, label, after] of NEW) {
+     86|     it(`${label}: in the picker right after ${after}, with its tweak r…
+     87|       expect(NoiseList.find((m) => m.id === id)).toEqual({ id, label }…
+       |                                                  ^
+     88|       expect(ids[ids.indexOf(id) - 1]).toBe(after);
+     89|       expect(typeof NoiseModes[id]).toBe('function');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Microscopic: in the picker right after 
+dunes, with its tweak rows
+AssertionError: expected undefined to deeply equal { id: 'microscopic', …(1) }
+
+- Expected:
+{
+  "id": "microscopic",
+  "label": "Microscopic",
+}
+
++ Received:
+undefined
+
+ ❯ tests/noise-new-filters.test.js:87:50
+     85|   for (const [id, label, after] of NEW) {
+     86|     it(`${label}: in the picker right after ${after}, with its tweak r…
+     87|       expect(NoiseList.find((m) => m.id === id)).toEqual({ id, label }…
+       |                                                  ^
+     88|       expect(ids[ids.indexOf(id) - 1]).toBe(after);
+     89|       expect(typeof NoiseModes[id]).toBe('function');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > the rocks sit with Stone and Faceted, 
+Microscopic two after Mycelial Web; Stone itself stays
+AssertionError: expected [ 'stone', 'faceted' ] to deeply equal [ 'stone', 'wornRock', …(3) ]
+
+- Expected
++ Received
+
+  [
+    "stone",
+-   "wornRock",
+-   "crackedRock",
+-   "honeycombRock",
+    "faceted",
+  ]
+
+ ❯ tests/noise-new-filters.test.js:102:73
+    100|   }
+    101|   it('the rocks sit with Stone and Faceted, Microscopic two after Myce…
+    102|     expect(ids.slice(ids.indexOf('stone'), ids.indexOf('faceted') + 1)…
+       |                                                                         ^
+    103|     expect(ids.indexOf('microscopic') - ids.indexOf('mycelium')).toBe(…
+    104|     expect(new Set(ids).size).toBe(ids.length);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Honeycomb Rock declares its shared 
+sliders (Texture Strength 2, Detail Coverage 0.6, Empty Zone Detail 1); the other three declare none
+AssertionError: expected undefined to deeply equal { textureStrength: 2, …(2) }
+
+- Expected:
+{
+  "detailDensity": 0.6,
+  "detailStrength": 1,
+  "textureStrength": 2,
+}
+
++ Received:
+undefined
+
+ ❯ tests/noise-new-filters.test.js:107:39
+    105|   });
+    106|   it('Honeycomb Rock declares its shared sliders (Texture Strength 2, …
+    107|     expect(NoiseShared.honeycombRock).toEqual({ textureStrength: 2, de…
+       |                                       ^
+    108|     expect(filterSharedBest('honeycombRock', DEFAULT)).toEqual({ textu…
+    109|     for (const id of ['wornRock', 'crackedRock', 'microscopic']) expec…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > the four new filters are declared > Microscopic is a packed full-board 
+texture by default: no central object unless asked, and no "single large" row
+TypeError: Cannot read properties of undefined (reading 'find')
+ ❯ tests/noise-new-filters.test.js:113:17
+    111|   it('Microscopic is a packed full-board texture by default: no centra…
+    112|     const rows = NoiseTweaks.microscopic;
+    113|     expect(rows.find((t) => t.key === 'centre').default).toBe(0);
+       |                 ^
+    114|     expect(rows.find((t) => t.key === 'density').default).toBe(1);
+    115|     expect(rows.some((t) => /single|large/i.test(t.key + ' ' + t.label…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > wornRock: the 
+DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+  {
+-   "wornRock default": "no prototype hash",
+-   "wornRock flat, no mirror, its shared values": "no prototype hash",
+-   "wornRock tweaks A": "no prototype hash",
+-   "wornRock tweaks B": "no prototype hash",
++   "wornRock default": "69b1456544a7f2f1",
++   "wornRock flat, no mirror, its shared values": "059fb58947353f63",
++   "wornRock tweaks A": "69b1456544a7f2f1",
++   "wornRock tweaks B": "69b1456544a7f2f1",
+  }
+
+ ❯ tests/noise-new-filters.test.js:129:19
+    127|       if (process.env.PRINT_GOLDEN) console.log('NEW=' + JSON.stringif…
+    128|       const want = Object.fromEntries(Object.keys(got).map((k) => [k, …
+
+ Test Files  1 failed (1)
+      Tests  12 failed | 1 passed (13)
+   Start at  10:51:45
+   Duration  4.47s (transform 907ms, setup 62ms, import 1.12s, tests 2.83s, environment 316ms)
+
+    129|       expect(got).toEqual(want);
+       |                   ^
+    130|       expect(new Set(Object.values(got)).size).toBe(4); // the tweak s…
+    131|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > crackedRock: 
+the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+  {
+-   "crackedRock default": "no prototype hash",
+-   "crackedRock flat, no mirror, its shared values": "no prototype hash",
+-   "crackedRock tweaks A": "no prototype hash",
+-   "crackedRock tweaks B": "no prototype hash",
++   "crackedRock default": "69b1456544a7f2f1",
++   "crackedRock flat, no mirror, its shared values": "059fb58947353f63",
++   "crackedRock tweaks A": "69b1456544a7f2f1",
++   "crackedRock tweaks B": "69b1456544a7f2f1",
+  }
+
+ ❯ tests/noise-new-filters.test.js:129:19
+    127|       if (process.env.PRINT_GOLDEN) console.log('NEW=' + JSON.stringif…
+    128|       const want = Object.fromEntries(Object.keys(got).map((k) => [k, …
+    129|       expect(got).toEqual(want);
+       |                   ^
+    130|       expect(new Set(Object.values(got)).size).toBe(4); // the tweak s…
+    131|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > honeycombRock: 
+the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+  {
+-   "honeycombRock default": "no prototype hash",
+-   "honeycombRock flat, no mirror, its shared values": "no prototype hash",
+-   "honeycombRock tweaks A": "no prototype hash",
+-   "honeycombRock tweaks B": "no prototype hash",
++   "honeycombRock default": "69b1456544a7f2f1",
++   "honeycombRock flat, no mirror, its shared values": "059fb58947353f63",
++   "honeycombRock tweaks A": "69b1456544a7f2f1",
++   "honeycombRock tweaks B": "69b1456544a7f2f1",
+  }
+
+ ❯ tests/noise-new-filters.test.js:129:19
+    127|       if (process.env.PRINT_GOLDEN) console.log('NEW=' + JSON.stringif…
+    128|       const want = Object.fromEntries(Object.keys(got).map((k) => [k, …
+    129|       expect(got).toEqual(want);
+       |                   ^
+    130|       expect(new Set(Object.values(got)).size).toBe(4); // the tweak s…
+    131|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > each new filter gives the heights of its approved prototype > microscopic: 
+the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+  {
+-   "microscopic default": "no prototype hash",
+-   "microscopic flat, no mirror, its shared values": "no prototype hash",
+-   "microscopic tweaks A": "no prototype hash",
+-   "microscopic tweaks B": "no prototype hash",
++   "microscopic default": "69b1456544a7f2f1",
++   "microscopic flat, no mirror, its shared values": "059fb58947353f63",
++   "microscopic tweaks A": "69b1456544a7f2f1",
++   "microscopic tweaks B": "69b1456544a7f2f1",
+  }
+
+ ❯ tests/noise-new-filters.test.js:129:19
+    127|       if (process.env.PRINT_GOLDEN) console.log('NEW=' + JSON.stringif…
+    128|       const want = Object.fromEntries(Object.keys(got).map((k) => [k, …
+    129|       expect(got).toEqual(want);
+       |                   ^
+    130|       expect(new Set(Object.values(got)).size).toBe(4); // the tweak s…
+    131|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  tests/noise-new-filters.test.js > no saved board changes: every filter that was in the app gives the same 
+heights on the DEFAULT board > hashes (measured before the new filters were added)
+AssertionError: expected 0 to be greater than 0
+ ❯ tests/noise-new-filters.test.js:140:47
+    138|     const got = Object.fromEntries(before.map((id) => [id, sha(generat…
+    139|     if (process.env.PRINT_GOLDEN) console.log('EXISTING=' + JSON.strin…
+    140|     expect(Object.keys(EXISTING_HASH).length).toBeGreaterThan(0);
+       |                                               ^
+    141|     for (const id of Object.keys(EXISTING_HASH)) expect(got[id], id).t…
+    142|     // a filter not pinned here is one another change added: it is not…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
+

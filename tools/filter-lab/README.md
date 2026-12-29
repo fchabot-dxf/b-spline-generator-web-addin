@@ -20,9 +20,13 @@ From the repo root:
 
 then open `http://127.0.0.1:8765/tools/filter-lab/index.html`. Every setting is in the query string (Copy link).
 Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Seeds** for a variant grid
-(`tubeAmount=0,0.5,1`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
+(`tubeAmount=0,0.5,1`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, coverage, emptyDetail (Detail Coverage / Empty Zone Detail), symmetry, view,
 mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
+
+A filter's own shared-slider values (its `export const shared`: Texture Strength, Scale, Detail Coverage, Empty Zone
+Detail; `core/noise/index.js` `FILTER_SHARED_KEYS`) apply when its mode is picked, as in the app; a value you set
+(a slider, the URL, `--set`, an axis) wins, and `shared=0` (`--set shared=0`) shows the mode with the app defaults.
 
 ## Make a grid from the CLI
 

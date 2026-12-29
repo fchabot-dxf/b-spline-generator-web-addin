@@ -31,7 +31,8 @@ describe('removed filters are gone', () => {
       expect(NoiseTweaks[id], id).toBeUndefined();
       expect(NoiseMetadata[id], id).toBeUndefined();
     }
-    // (filters added since, e.g. Mountain Ridges, are not in the old order: the old ones keep their order)
+    // (filters added since, e.g. Mountain Ridges or the 2026-12-28 rocks, are not in the old order: the old ones keep their
+    // order; tests/noise-new-filters.test.js)
     expect(NoiseList.map((m) => m.id).filter((id) => OLD_ORDER.includes(id))).toEqual(OLD_ORDER.filter((id) => !GONE.includes(id)));
     document.body.innerHTML = '<select id="noiseType"></select>';
     const sel = document.getElementById('noiseType');
