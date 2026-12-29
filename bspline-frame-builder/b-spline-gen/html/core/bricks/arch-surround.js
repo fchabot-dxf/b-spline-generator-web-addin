@@ -130,16 +130,65 @@ export const ARCH_SPECS = Object.freeze({
  *               the short straight below the top, the lower where the outer side starts), across the band's full depth;
  *   springerAlongL -- a curve-end springer's length along the band, in brick lengths (Fred round 3, "too much stone": about
  *               half a brick); absent = the band's depth;
- *   mergeUnderL -- Fred round 3: two stones round the head whose straight between can't hold one whole brick at full length
- *               (this many brick lengths) and its two joints are ONE stone over that straight -- no brick bits between them;
+ *   fitL -- Fred round 4 ("make corner stone smaller so at least 1 brick fits"): the straight between two stones holds at
+ *               least this many whole bricks at full length and their two joints: the corner stones beside it shrink along
+ *               it (never across the band) to make room, and only when even at cornerMinL there is none are the two ONE
+ *               stone over that straight (round 3's merge) -- never brick bits between them;
+ *   cornerMinL -- a corner stone's leg along such a straight shrinks to no less than this many brick lengths;
  *   absorbUnder -- Fred round 3, no orphan fragments: a brick cut by a stone to under this share of its row's own piece is
  *               taken into that stone (the stone's outline grows over it and its joint).
  * With the Bottom edge off the side band runs to the board's edge (the open runs, as before).
  */
 export const SURROUND_MODES = Object.freeze({
   head: Object.freeze({ sideFull: false, corners: null, everyCorner: false, springers: 'jamb' }),
-  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, mergeUnderL: 1, absorbUnder: MIN_PIECE_FRACTION }),
+  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, fitL: 1, cornerMinL: 0.5, absorbUnder: MIN_PIECE_FRACTION }),
 });
+/** Pure: the stones round an all-around band fitted along its outer edge (SURROUND_MODES fitL / cornerMinL): each
+ *  { r0, r1 } a stretch of the edge, `at` a corner's own place (null: not a corner), `side` a run of neighbours (two on
+ *  different sides -- either side of the keystone -- are never fitted together). A straight between two neighbours that
+ *  cannot hold fitL whole bricks and their two joints first takes room from the corner stones' legs along it (shared,
+ *  each down to cornerMinL); with still too little, the two are one stone over it. Sorted, new objects; `parts` lists
+ *  each one's members. */
+function fitStones(cands, mode, L, J) {
+  const fit = (mode.fitL || 0) * L + 2 * J, minLeg = (mode.cornerMinL || 0) * L;
+  const st = cands.map((c) => ({ ...c, parts: [c] })).sort((a, b) => a.r0 - b.r0);
+  for (let i = 0; i + 1 < st.length; i++) {
+    const a = st[i], b = st[i + 1], need = fit - (b.r0 - a.r1);
+    if (a.side !== b.side || !(need > 0)) continue;
+    const capA = a.at != null ? Math.max(0, a.r1 - (a.at + minLeg)) : 0, capB = b.at != null ? Math.max(0, b.at - minLeg - b.r0) : 0;
+    if (capA + capB < need) continue; // no room even so: one stone (below)
+    const tb = Math.min(capB, need - Math.min(capA, need / 2)), ta = need - tb;
+    a.r1 -= ta; b.r0 += tb;
+  }
+  const out = [];
+  for (const c of st) {
+    const m = out[out.length - 1];
+    if (m && m.side === c.side && c.r0 - m.r1 < fit - 1e-9) Object.assign(m, { r1: Math.max(m.r1, c.r1), parts: [...m.parts, ...c.parts] });
+    else out.push(c);
+  }
+  return out;
+}
+/** Pure: a stone `len` long round the outer edge Po centred at `so`: its sides the contour's NORMALS at its two ends (a
+ *  voussoir's faces -- the band's own bricks run square to the contour, so a stone cut any other way left a bare wedge
+ *  beside it: MEASURED the matching-stretch slab, T2 9x12 1 in, 0.2 sq in), from the outer edge to the opening's edge
+ *  (`openingEdge`, a joint off it); normals that meet inside close it at their meeting point. { polygon } or null. */
+function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
+  const s0 = so - len / 2, s1 = so + len / 2, path = Po.sub(Po.wrap(s0), s1), R = 3 * depth;
+  const end = (sv) => {
+    const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
+    if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
+    return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
+  };
+  const e0 = end(s0), e1 = end(s1);
+  const X = segmentCross(e0.p, e0.f, e1.p, e1.f);
+  const q1 = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], archOuter);
+  if (q1.length < 3) return null;
+  const parts = polygonDifference(q1, openingEdge).filter((q) => q && q.length >= 3);
+  if (!parts.length) return null;
+  const polygon = parts.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
+  const a = Math.abs(signedArea(polygon));
+  return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
+}
 const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
 /** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
  *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
@@ -462,42 +511,37 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed, quoi
   // all around (SURROUND_MODES springers 'curveEnds', everyCorner): a springer at both ends of every curve, centred on its
   // joint, and a stone on every corner (its top corners' springers and the sill blocks already stand on template_2's), each
   // the band's depth long; one a stone already covers (or that cannot stand in the band) is not laid twice
-  // (Fred round 3, "too much stone": a curve end's springer springerAlongL brick lengths along; two stones with a straight
-  // between too short for a whole brick and its joints -- mergeUnderL -- one stone over it.) Measured along the mid line
-  // from the keystone's far face round to its near one (u), so no merge ever reaches over the keystone.
+  // (all around: planned on the band's OUTER edge as the head arches' are -- from the keystone's far face round to its near
+  // one, r -- a square stone the band's depth on every corner (the top ones in place of the springers), a springer
+  // springerAlongL long on every curve end, the sill blocks as they are; fitted (fitStones: room for a whole brick between
+  // two, the corner stones shrinking along it to make it, or one stone) and cut with the contour's normals for sides)
   const aMode = SURROUND_MODES[spec.surround || 'head'];
   if (aMode.springers === 'curveEnds' || aMode.everyCorner) {
-    const u0 = sTop + spec.keystoneHalfIn, uOf = (sv) => loopSpan(u0, P.wrap(sv), P.per), J2 = 2 * J;
-    const ivs = stones.filter((x) => x.s0 != null).map((x) => ({ a: uOf(x.s0), b: uOf(x.s0) + (x.s1 - x.s0), part: x.part, polygon: x.polygon }));
+    const oK0 = Po.nearest(P.at(sTop - spec.keystoneHalfIn).p), oK1 = Po.nearest(P.at(sTop + spec.keystoneHalfIn).p);
+    const [oS, oE] = loopSpan(oK0, oK1, Po.per) < Po.per / 2 ? [oK1, oK0] : [oK0, oK1]; // the keystone: oE -> oS forward
+    const rel = (o) => loopSpan(oS, Po.wrap(o), Po.per), total = rel(oE), hs = ((aMode.springerAlongL || 1) * L) / 2;
+    const kept = stones.filter((x) => x.part === 'sillBlock').map((x) => {
+      const ra = rel(Po.nearest(P.at(x.s0).p)), rb = rel(Po.nearest(P.at(x.s1).p));
+      return { r0: Math.min(ra, rb), r1: Math.max(ra, rb), at: null, side: 0, part: 'sillBlock', polygon: x.polygon };
+    });
+    const cands = [...kept];
     for (const jt of contourJoints(primitives)) {
       if (jt.kind === 'corner' ? !aMode.everyCorner : aMode.springers !== 'curveEnds') continue;
-      // (a corner: the band's depth along the mid line; a curve end's springer: springerAlongL along the OUTER edge, as the
-      // head's -- the length the band shows, a tight curve's mid line being far shorter)
-      let a, b;
-      if (jt.kind === 'corner') { const u = uOf(P.nearest(jt.p)); [a, b] = [u - depth / 2, u + depth / 2]; }
-      else {
-        const so = Po.nearest(jt.p), hs = ((aMode.springerAlongL || 1) * L) / 2, ua = uOf(P.nearest(Po.at(so - hs).p)), ub = uOf(P.nearest(Po.at(so + hs).p));
-        [a, b] = ua <= ub ? [ua, ub] : [ub, ua];
-      }
-      if (a < J || b > P.per - 2 * spec.keystoneHalfIn - J) continue; // over the keystone
-      if (ivs.some((v) => b > v.a - J && a < v.b + J)) continue; // a stone already there
-      ivs.push({ a, b, part: jt.kind === 'corner' ? 'cornerStone' : 'springer' });
-    }
-    ivs.sort((x, y) => x.a - y.a);
-    const minGap = (aMode.mergeUnderL || 0) * L + J2, groups = [];
-    for (const v of ivs) {
-      const g = groups[groups.length - 1];
-      if (g && v.a - g.b < minGap) { g.b = Math.max(g.b, v.b); g.m.push(v); } else groups.push({ a: v.a, b: v.b, m: [v] });
+      const r = rel(Po.nearest(jt.p)), h = jt.kind === 'corner' ? depth : hs;
+      if (r - h < J || r + h > total - J) continue; // over the keystone
+      if (kept.some((v) => r + h > v.r0 - J && r - h < v.r1 + J)) continue; // a sill block there
+      cands.push({ r0: r - h, r1: r + h, at: jt.kind === 'corner' ? r : null, side: 0, part: jt.kind === 'corner' ? 'cornerStone' : 'springer' });
     }
     const partOf = (m) => (m.some((v) => v.part === 'sillBlock') ? 'sillBlock' : m.some((v) => v.part === 'cornerStone') ? 'cornerStone' : 'springer');
     const laid = [];
-    for (const g of groups) {
-      if (g.m.length === 1 && g.m[0].polygon) { laid.push({ polygon: g.m[0].polygon, part: g.m[0].part }); continue; }
-      const q = slab(u0 + g.a, u0 + g.b)[0];
-      if (q && !anyOverlap([q, ...stones.filter((x) => x.s0 == null).map((x) => x.polygon), ...laid.map((x) => x.polygon)])) laid.push({ polygon: q, part: partOf(g.m) });
-      else if (g.m.some((v) => v.polygon)) return null; // a spec stone that cannot stand merged: not this rung
+    for (const g of fitStones(cands, aMode, L, J)) {
+      if (g.parts.length === 1 && g.polygon) { laid.push({ polygon: g.polygon, part: g.part }); continue; }
+      const sl = fanSlabOf(Po, band, openingEdge, depth, Po.wrap(oS + (g.r0 + g.r1) / 2), g.r1 - g.r0);
+      if (!sl) return null; // a stone that cannot stand in the band: not this rung
+      laid.push({ polygon: sl.polygon, part: partOf(g.parts) });
     }
     stones.splice(0, stones.length, ...stones.filter((x) => x.s0 == null), ...laid);
+    if (anyOverlap(stones.map((x) => x.polygon))) return null;
   }
   // the bricks are cleared off the stones, a joint off -- every cut piece kept (fill-shape.js bricksClearOf's rule). A
   // stone's outline first loses its sub-joint edges (STONE_EDGE_MIN_JOINTS): a mitred grow throws the vertex of a
@@ -748,31 +792,11 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // them (their faces the runs' cuts), so every brick is a planned one -- whole, or a closer of at least MIN_CLOSER_FRACTION
   const allAround = mode.springers === 'curveEnds';
   const springerLen = mode.springerAlongL ? mode.springerAlongL * L : rowsDepth; // a springer's length along the band
-  // a stone's sides are the contour's NORMALS at its two ends (a voussoir's faces -- the band's own bricks run square to the
-  // contour, so a stone cut any other way left a bare wedge beside it: MEASURED the matching-stretch slab, T2 9x12 1 in,
-  // 0.2 sq in), from the outer edge to a joint off the opening; normals that meet inside close it at their meeting point
-  const fanSlab = (so, len) => {
-    const s0 = so - len / 2, s1 = so + len / 2, path = Po.sub(Po.wrap(s0), s1), R = 3 * depth;
-    const end = (sv) => {
-      const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
-      if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
-      return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
-    };
-    const e0 = end(s0), e1 = end(s1);
-    const X = segmentCross(e0.p, e0.f, e1.p, e1.f);
-    const q0 = [...path, ...(X ? [X] : [e1.f, e0.f])];
-    const q1 = polygonIntersection(q0, archOuter);
-    if (q1.length < 3) return null;
-    const parts = polygonDifference(q1, openingEdge).filter((q) => q && q.length >= 3);
-    if (!parts.length) return null;
-    const polygon = parts.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
-    const a = Math.abs(signedArea(polygon));
-    return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
-  };
+  const fanSlab = (so, len) => fanSlabOf(Po, archOuter, openingEdge, depth, so, len); // (a stone's sides: the contour's normals)
   // every stone round the head as a stretch of the outer edge, measured from the left jamb's top end over the top (r): the
   // springer on each jamb's end, a stone on every corner (the depth along each leg) and a springer on every other curve end
-  // (not over the keystone); two on one side of the keystone with a straight between too short for a whole brick and its
-  // joints (mergeUnderL) are one stone over it
+  // (not over the keystone); fitted along each side of the keystone (fitStones: room for a whole brick between two, the
+  // corner stones shrinking to make it, or one stone)
   let aStones = null, aCut = null, aParam = null;
   if (allAround) {
     const pA = Po.nearest({ x: sides[0].jb.x, y: sides[0].jb.yTop }), pZ = Po.nearest({ x: sides[1].jb.x, y: sides[1].jb.yTop }), pT = Po.nearest(tb.topPoint);
@@ -780,21 +804,15 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     const rel = (sv) => (dir > 0 ? loopSpan(pA, sv, Po.per) : loopSpan(sv, pA, Po.per));
     aParam = (r) => Po.wrap(pA + dir * r);
     const total = rel(pZ), rT = rel(pT), hs = springerLen / 2, kh = spec.keystoneHalfIn + J;
-    const cands = [{ r0: -hs, r1: hs, corner: false, low: 'A' }, { r0: total - hs, r1: total + hs, corner: false, low: 'Z' }];
+    const cands = [{ r0: -hs, r1: hs, at: null, low: 'A', side: 'A' }, { r0: total - hs, r1: total + hs, at: null, low: 'Z', side: 'Z' }];
     for (const jt of contourJoints(primitives)) {
       if (jt.kind === 'corner' ? !mode.everyCorner : mode.springers !== 'curveEnds') continue;
       const r = rel(Po.nearest(jt.p)), h = jt.kind === 'corner' ? rowsDepth : hs;
       if (!(r - h > hs + J && r + h < total - hs - J) || (r + h > rT - kh && r - h < rT + kh)) continue; // a jamb's, the keystone's
-      cands.push({ r0: r - h, r1: r + h, corner: jt.kind === 'corner', low: null });
+      cands.push({ r0: r - h, r1: r + h, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z' });
     }
-    cands.sort((a, b) => a.r0 - b.r0);
-    const minGap = (mode.mergeUnderL || 0) * L + 2 * J, merged = [];
-    for (const c of cands) {
-      const m = merged[merged.length - 1];
-      if (m && (m.r1 < rT) === (c.r0 < rT) && c.r0 - m.r1 < minGap) Object.assign(m, { r1: Math.max(m.r1, c.r1), corner: m.corner || c.corner, low: m.low || c.low });
-      else merged.push({ ...c });
-    }
-    aStones = merged.map((m) => { const sl = fanSlab(aParam((m.r0 + m.r1) / 2), m.r1 - m.r0); return sl ? { ...m, polygon: sl.polygon, side: m.r1 < rT ? 'A' : 'Z' } : null; });
+    const merged = fitStones(cands, mode, L, J).map((m) => ({ ...m, corner: m.parts.some((c) => c.at != null), low: (m.parts.find((c) => c.low) || {}).low || null }));
+    aStones = merged.map((m) => { const sl = fanSlab(aParam((m.r0 + m.r1) / 2), m.r1 - m.r0); return sl ? { ...m, polygon: sl.polygon } : null; });
     if (aStones.some((x) => !x)) return null;
     // a run's cut: a stone's face (the outer edge's normal at r) moved a joint off it, parallel (away = -1: the run on the
     // lower-r side, +1 the higher) -- a joint all along it however tight the curve, as the keystone's faces
