@@ -36,7 +36,7 @@ import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
-import { paletteCss, BRICK_PALETTE_CHANGED } from '../core/bricks/palette.js';
+import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId } from '../editor/editor-brick-tool.js';
 
 /** The frame a fresh start opens on (data/frame-defs: "Template 1 - Hourglass"). */
@@ -992,14 +992,12 @@ export function runMigrations(p = P) {
   }
 }
 
-let _paletteDrapeWired = false;
 export async function initApp(preview, wireGlobalEvents) {
   AppState.isInitializing = true;
-  // a palette change repaints the 3D drape alone (no re-lay, no re-mask): the drape reads the same rules (palette.js)
-  if (!_paletteDrapeWired && typeof document !== 'undefined') {
-    _paletteDrapeWired = true;
-    document.addEventListener(BRICK_PALETTE_CHANGED, () => { refreshDrape(preview); });
-  }
+  // bricks speed (2026-12-29; MEASURED, phone rig CPU x4: a colour pick rasterized the drape TWICE, the same SVG -- here at
+  // once, then the commit's change pipeline after the masks): a palette change (brick-panel.js _paletteChanged, the only
+  // sender of BRICK_PALETTE_CHANGED) commits first, and that commit's remask repaints the drape -- after the masks, with
+  // their greys. Nothing here listens for it any more.
   const restored = loadLastSession();
   runMigrations();
   if (restored) announceBrickSettingsRestored(); // audit v2 N2: the brick panel was built before this restore
@@ -1077,6 +1075,9 @@ function _drapeLog(msg) {
 // new document into the live editor, the same way this file's own
 // Apply/Cancel/boot-restore call sites already do below.
 const DRAPE_KEEP_REFUSES = /<text|<image|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept
+// the drape key of each texture this file made (2026-12-29: on the texture itself, userData.drapeKey, it was never written --
+// the app's three.js CanvasTexture has no userData -- so the keep above never kept anything in the app)
+const _drapeKeys = new WeakMap();
 let _drapeSeq = 0; // review R2: the latest refreshDrape call; an older one still rasterizing never sets its texture
 export async function refreshDrape(preview) {
     if (!preview || !window.svgEditor) {
@@ -1107,7 +1108,7 @@ export async function refreshDrape(preview) {
     // load is never kept (DRAPE_KEEP_REFUSES).
     const drapeKey = DRAPE_KEEP_REFUSES.test(drapeSvg) ? null : `${texW}x${texH}|${drapeSvg}`;
     const kept = preview._drapeTexture;
-    if (drapeKey && kept && kept.userData && kept.userData.drapeKey === drapeKey) {
+    if (drapeKey && kept && _drapeKeys.get(kept) === drapeKey) {
         _drapeLog('drape SVG unchanged - texture kept');
         preview.setDrapeTexture(kept);
         return;
@@ -1125,7 +1126,7 @@ export async function refreshDrape(preview) {
         if (texture && texture.dispose) texture.dispose();
         return;
     }
-    if (texture && drapeKey && texture.userData) texture.userData.drapeKey = drapeKey;
+    if (texture && drapeKey) _drapeKeys.set(texture, drapeKey);
     preview.setDrapeTexture(texture);
     // SE11e: the drape is a separate overlay mesh now (_drapeMesh), not a
     // material property on the terrain mesh itself — log THAT instead of

@@ -15,10 +15,13 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/preview/drape-svg.js', 
 import { refreshDrape } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { drapeProbeWanted } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
 
+/** The app's texture shape (MEASURED 2026-12-29 in the page: its three.js CanvasTexture has NO userData -- a mock that
+ *  had one hid that the keep never worked in the app). */
+const realTexture = () => ({ dispose: vi.fn() });
 function fakePreview() {
   return {
     _drapeTexture: null,
-    buildDrapeTexture: vi.fn(async () => ({ userData: {}, dispose: vi.fn() })),
+    buildDrapeTexture: vi.fn(async () => realTexture()),
     setDrapeTexture: vi.fn(function (t) { this._drapeTexture = t || null; }),
   };
 }
@@ -53,6 +56,18 @@ describe('refreshDrape keeps the texture while the drape is the same', () => {
     expect(p.buildDrapeTexture).toHaveBeenCalledTimes(1);
   });
 
+  // 2026-12-29 (MEASURED, phone rig: a colour pick rasterized the same drape twice and applied two textures -- the frame
+  // made again for each): the same drape asked for twice, one after the other, is drawn and applied ONCE
+  it('one colour pick = one drape apply: the same drape twice -> one raster, one new texture set', async () => {
+    const p = fakePreview();
+    drape.svg = '<svg><rect fill="#333"/></svg>';
+    await refreshDrape(p); // the palette's own repaint (or the commit's) ...
+    await refreshDrape(p); // ... and the other one, on the same drape
+    expect(p.buildDrapeTexture).toHaveBeenCalledTimes(1);
+    const newTextures = new Set(p.setDrapeTexture.mock.calls.map(([t]) => t));
+    expect(newTextures.size).toBe(1);
+  });
+
   // review R2 (2026-12-28): two refreshes in flight (two quick colour picks) -- the OLDER raster finishing last set its
   // texture over the newer one, so the 3D showed the previous colour until the next commit
   it('an older refresh finishing last never sets its texture over the newer one (and disposes it)', async () => {
@@ -64,7 +79,7 @@ describe('refreshDrape keeps the texture while the drape is the same', () => {
     drape.svg = '<svg><rect fill="#3a3"/></svg>';
     const b = refreshDrape(p);
     expect(pending.length).toBe(2);
-    const texA = { userData: {}, dispose: vi.fn() }, texB = { userData: {}, dispose: vi.fn() };
+    const texA = realTexture(), texB = realTexture();
     pending[1](texB); await b;
     pending[0](texA); await a;
     expect(p._drapeTexture).toBe(texB);
