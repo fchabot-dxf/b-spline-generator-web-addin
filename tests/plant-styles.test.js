@@ -52,7 +52,7 @@ const blurCorr = (h1, h2) => { // the two maps blurred hard: their correlation (
   for (let k = 0; k < A.length; k++) { sab += (A[k] - ma) * (B[k] - mb); saa += (A[k] - ma) ** 2; sbb += (B[k] - mb) ** 2; }
   return sab / Math.sqrt(saa * sbb);
 };
-const PIN = { none: '83421d4f8ffebd9b', noneStone: '8a723768c20995c3', gauntAbsent: 'e194bf8b0224bd1c' };
+const PIN = { none: '83421d4f8ffebd9b', noneStone: '8a723768c20995c3', gauntAbsent: '8f4da136dea5b9cb' }; // gauntAbsent (Wind Dunes): (re-pinned 2026-12-28, branch filters-rework: the filter was replaced in place by its approved Filter Lab rework, owner override 2026-12-26 -- no old-look pin for a reworked filter)
 const CASES = { none: { noiseType: 'simplex' }, noneStone: { noiseType: 'stone', symmetry: 'none', seed: 7 }, gauntAbsent: { noiseType: 'dunes', anatomy: 'gaunt' } };
 
 describe('saved boards keep their look', () => {

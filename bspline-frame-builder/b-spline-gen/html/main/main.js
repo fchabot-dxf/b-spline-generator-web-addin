@@ -45,8 +45,8 @@ import { bindControlChoices } from './control-groups.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
 import { AppState } from './app-state.js';
-import { saveLastSession, flushSessionSave, isFusionMode, P, lastResult } from '../core/state.js';
-import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer } from './stl-panel.js';
+import { saveLastSession, flushSessionSave, prepareLastSession, isFusionMode, P, lastResult } from '../core/state.js';
+import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer, openStlId } from './stl-panel.js';
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initLayerStack } from './layer-stack.js';
@@ -57,6 +57,7 @@ import { updateStampMasks } from './stamp-mask-manager.js';
 import { initApp, initSvgEditor } from './app-init.js';
 import { inEditor3dAction } from '../core/in-editor-3d.js';
 import { bindControls } from './ui-bindings.js';
+import { attachNumberSteppers } from './stepper-steps.js';
 import { bindProjectManager } from './cloud-project-manager.js';
 import { receiveEditPasswordFromFusion } from './edit-password.js';
 import { initFramePanel, onFrameResult, onDeleteFrameResult, syncFramePanel, importSuccessStatus } from './frame-panel.js';
@@ -154,6 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
         panelEl:  document.getElementById('filterTweaksPanel'),
         bodyEl:   document.getElementById('filterTweaksBody'),
         resetBtnEl: document.getElementById('filterTweaksReset'),
+        terrainEl: document.getElementById('filterTerrainBody'), // TERRAIN TEXTURE > Filter Terrain (core/noise/filter-terrain.js)
+        attachSteppers: (root) => attachNumberSteppers(document, root), // the rows' - / +, on every render (a filter pick redraws them)
         getActiveFilterId: () => noiseSelect?.value || 'simplex',
         onChange: () => scheduleRebuild(
             () => rebuild(preview, updateStampMasks, updatePreviewSculptMode),
@@ -181,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         commit: (id, values) => applyStlTransform(id, values),
         pick: (id) => pickStlLayer(id),
         isLocked: () => isStlLocked(),
-        activeId: () => activeStlLayer()?.id ?? null,
+        activeId: () => openStlId(),
     });
     // HEIGHT-PAINTER slice 1: the editor's Height tab. Its changes are made in the editor, where Fred's "no 3D while
     // editing" holds (core/in-editor-3d.js): the 3D is built by Apply / the 3D toggle (app-init.js editorSessionFingerprint
@@ -281,6 +284,7 @@ async function onFusionDetected() {
     // never shows a stale in-progress state.
     setFusionActionState(FUSION_IDLE_LABEL, false);
 
+    await prepareLastSession(); // MESH-SAVE-IDB: the session's Meshes read back from IndexedDB before the board is built
     initApp(preview, () => { wireGlobalEvents(preview); hideSplashScreen(); });
     initSvgEditor(preview);
 
@@ -297,6 +301,7 @@ async function onWebDetected() {
     fusLog('Web/Browser Mode Detected');
     const headerBtn = document.getElementById('btnDownload');
     if (headerBtn) applyHeaderFace(headerBtn, 'web');
+    await prepareLastSession(); // MESH-SAVE-IDB: the session's Meshes read back from IndexedDB before the board is built
     initApp(preview, () => { wireGlobalEvents(preview); hideSplashScreen(); });
     initSvgEditor(preview);
 }

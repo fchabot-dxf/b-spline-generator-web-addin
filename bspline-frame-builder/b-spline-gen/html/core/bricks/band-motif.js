@@ -42,6 +42,14 @@ function rowSlots(motif, row) {
  * a piece lays them in running bond (2026-10-14, the short-brick presets). Absent: anchored at the band's own corner line.
  */
 export function motifRowPlan(motif, { row, d0, d1, bandStart, L, H, J, bond }) {
+  // brick-turned-units: `fit: 'run'` -- the slot is a share of a BRICK's pitch (L + J); each straight run lays whole units
+  // fitted to its own length (primitive-ribbon.js fitRunLengths, `runFit`), the odd rows a half unit at both ends. A curved
+  // run has no fit: it lays the same unit as a plain motif row (whole units, the odd rows starting on a half, one closer)
+  if (motif.fit === 'run') {
+    const P = motif.rows[row % motif.rows.length].seq[0][0] * (L + J), odd = row % 2 === 1;
+    return { pitch: P - J, sequence: [P - J], forcedFStart: odd ? (P / 2 - J) / (P - J) : 1, firstSlot: 0,
+      slots: [{ len: P, relief: motif.rows[row % motif.rows.length].seq[0][1] }], startColumn: 0, runFit: { unit: P, half: odd } };
+  }
   const unit = unitOf(motif, L, H);
   const rs = rowSlots(motif, row), slots = rs.slots;
   const offset = bond === undefined ? rs.offset : rs.offset + bond - bandStart / unit;
@@ -222,11 +230,71 @@ export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows,
       const up = slot && slot.ornament ? ornamentUpOf(primitives[sources[k]], p.polygon) : null;
       const ornament = slot && slot.ornament ? { ornament: { id: slot.ornament, ...(up ? { up: { x: r4(up.x), y: r4(up.y) } } : {}),
         ...(style && style.profile ? { profile: style.profile } : {}), ...(style && style.relief ? { relief: style.relief } : {}) } } : {};
+      // brick-turned-units: a raised run piece of a motif declaring a TOP PROFILE carries it, its axis read off the piece
+      const axis = relief === 'raised' && motif.top && sources[k] >= 0 ? motifTopAxis(p, primitives[sources[k]], motif, plan, row, j, e - k) : null;
+      if (axis) raisedLook.top = { profile: motif.top, axis };
       out[k + j] = { ...p, relief, heightOffset: (p.heightOffset || 0) + (RELIEF_LEVELS[relief] || 0), ...raisedLook, ...ornament };
     }
     k = e;
   }
   return out;
+}
+
+/** brick-turned-units (library.js TOP_PROFILES): the top AXIS of piece j (of n) of a run laid from `prim`, in board inches
+ *  (height-profile.js topAxisDistance). motif.topAxis:
+ *    'across' -- the arris runs across the band (the band's normal; on an arc, radial) through the piece: at its middle,
+ *                or -- a `runFit` half row's end halves (motifRowPlan) -- on the piece's edge at the run's end (the half
+ *                is one face of a unit centred there; a curved run's end is a closer, its arris in its middle);
+ *    'along'  -- the row's centre line (an arc: its mid radius), reach half the row each side: every piece of the run,
+ *                mitred corner pieces included, reads the same section, so the mitre joins two equal sections. */
+export function motifTopAxis(piece, prim, motif, plan, row, j, n) {
+  const pts = piece.polygon;
+  if (!pts || pts.length < 3 || !prim) return null;
+  const extent = (u, o) => { let lo = Infinity, hi = -Infinity; for (const q of pts) { const s = (q.x - o.x) * u.x + (q.y - o.y) * u.y; lo = Math.min(lo, s); hi = Math.max(hi, s); } return [lo, hi]; };
+  const half = !!(plan && plan.runFit && plan.runFit.half);
+  const ridgeAt = half && j === 0 ? 0 : half && j === n - 1 && n > 1 && prim.type === 'line' ? 1 : 0.5;
+  if (prim.type === 'line') {
+    const L = Math.hypot(prim.p1.x - prim.p0.x, prim.p1.y - prim.p0.y) || 1;
+    const t = { x: (prim.p1.x - prim.p0.x) / L, y: (prim.p1.y - prim.p0.y) / L }, nrm = { x: prim.nx, y: prim.ny };
+    const u = motif.topAxis === 'along' ? nrm : t;
+    const [lo, hi] = extent(u, prim.p0);
+    const s = motif.topAxis === 'along' ? (lo + hi) / 2 : lo + ridgeAt * (hi - lo);
+    return { kind: 'line', ax: prim.p0.x + u.x * s, ay: prim.p0.y + u.y * s, ux: u.x, uy: u.y, a: s - lo, b: hi - s };
+  }
+  if (motif.topAxis === 'along') {
+    const rs = pts.map((q) => Math.hypot(q.x - prim.cx, q.y - prim.cy)), lo = Math.min(...rs), hi = Math.max(...rs);
+    return { kind: 'circle', cx: prim.cx, cy: prim.cy, r: (lo + hi) / 2, a: (hi - lo) / 2, b: (hi - lo) / 2 };
+  }
+  const c = { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length };
+  const th = Math.atan2(c.y - prim.cy, c.x - prim.cx), dir = Math.sign(prim.theta2 - prim.theta1) || 1;
+  const u = { x: -Math.sin(th) * dir, y: Math.cos(th) * dir };
+  const [lo, hi] = extent(u, c);
+  const s = lo + ridgeAt * (hi - lo);
+  return { kind: 'line', ax: c.x + u.x * s, ay: c.y + u.y * s, ux: u.x, uy: u.y, a: s - lo, b: hi - s };
+}
+
+/** brick-turned-units (library.js QUOIN_TYPES): a band's corner blocks (sources -2) take their corner type -- its relief
+ *  (replacing the flush tag the motif gave them) and its top profile, if any. New piece objects; the rest as they were. */
+export function tagQuoins(pieces, sources, quoinType) {
+  if (!quoinType) return pieces;
+  return pieces.map((p, i) => {
+    if (sources[i] !== -2) return p;
+    const was = p.relief && RELIEF_LEVELS[p.relief] !== undefined ? RELIEF_LEVELS[p.relief] : 0;
+    const relief = quoinType.relief || 'flush';
+    const { top: _drop, topFlat: _f, joinRaised: _j, ...rest } = p;
+    const axis = quoinType.top ? quoinDiagonalAxis(p.polygon) : null;
+    return { ...rest, relief, heightOffset: (p.heightOffset || 0) - was + (RELIEF_LEVELS[relief] || 0), ...(axis ? { top: { profile: quoinType.top, axis } } : {}) };
+  });
+}
+/** A corner block's MITRE axis (for a quoin type with a top profile): the diagonal from its outer corner (the block's first
+ *  vertex, primitive-ribbon.js buildBlockJoint) to the opposite one, each reach out to the farthest vertex on its side. */
+function quoinDiagonalAxis(poly) {
+  if (!poly || poly.length !== 4) return null;
+  const o = poly[0], q = poly[2], L = Math.hypot(q.x - o.x, q.y - o.y);
+  if (!(L > 1e-9)) return null;
+  const u = { x: -(q.y - o.y) / L, y: (q.x - o.x) / L };
+  const ds = poly.map((v) => (v.x - o.x) * u.x + (v.y - o.y) * u.y);
+  return { kind: 'line', ax: o.x, ay: o.y, ux: u.x, uy: u.y, a: Math.max(0, -Math.min(...ds)), b: Math.max(0, ...ds) };
 }
 
 /** A band's declared relief for the WALL inside it (`insideRelief`, e.g. the recessed panel), or null. */
@@ -237,7 +305,8 @@ export function insideReliefOf(bands) {
 /** The wall's pieces with that relief applied (new objects). */
 export function tagInsideRelief(bricks, relief) {
   const level = RELIEF_LEVELS[relief] || 0;
-  return bricks.map((b) => ({ ...b, relief, heightOffset: (b.heightOffset || 0) + level }));
+  // a piece already tagged (a wall panel's unit, brick-turned-units) keeps its own relief; no wall piece was tagged before
+  return bricks.map((b) => (b.relief ? b : { ...b, relief, heightOffset: (b.heightOffset || 0) + level }));
 }
 
 /** Brick frame redo (Fred 2026-12-26, "Share of Max Height"; library.js RELIEF_SHARE): the laid pieces of ONE element under

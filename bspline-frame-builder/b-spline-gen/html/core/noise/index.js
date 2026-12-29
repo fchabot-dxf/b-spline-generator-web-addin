@@ -59,6 +59,8 @@ import * as moon       from './moon.js';
 import * as venus      from './venus.js';
 import * as mycelium   from './mycelium.js';
 import * as dunes      from './dunes.js';
+import * as ridges     from './ridges.js';
+import * as scales     from './scales.js';
 
 // Order here = dropdown order.
 const _all = [
@@ -66,6 +68,8 @@ const _all = [
   faceted, sandstone, eroded,
   magma, reef, glacier,
   mars, moon, venus, mycelium, dunes,
+  ridges,
+  scales,
 ];
 
 /** The dropdown order at origin/main 84821f95, before any filter was removed. FROZEN: a removed filter's `next` is read

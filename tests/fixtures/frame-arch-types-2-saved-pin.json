@@ -1,0 +1,13 @@
+{
+ "T2 4x6 arch head 1in": "39/51:4d0dfb40d47281b8:4b532a31715cf6cf:2:-",
+ "T2 4x6 arch head 0.75in": "80/67:e8f1e0ddfb347675:f060c9e33aea91ac:0:-",
+ "T2 7x9 arch head 1.25in": "88/82:8df3601c2b3e1ee1:6fc579611d2130aa:0:-",
+ "T2 9x12 arch head 1in": "136/246:680c22cd1fbeef27:bf4772fc55dfe9ab:0:-",
+ "T2 9x12 arch head 0.75in": "169/431:cf17fda12982f39f:f45d60ba05fe1586:0:-",
+ "T1 4x6 arch head 0.75in": "120/62:d9e1fba861d81612:49241a133143e67a:1:-",
+ "T11 7x9 arch head 0.75in": "81/165:309e6559798cbe5b:ae36bb39b98a0ce1:1:-",
+ "T12 7x9 arch head 1.25in": "68/100:29fbf71710218ffd:ae66f959da56e1ce:2:-",
+ "T10 7x9 arch head portal 1in": "147/113:d88d2a18f8e874e7:8ca17e0f7922347c:0:-",
+ "T2 9x12 keystone 1in": "244/181:eb6a251229f20b29:0a5d6c43f4694e3e:0:-",
+ "T10 7x9 keystone portal + sills 1in": "148/109:156f55974812927e:a5197f2b113ab02c:0:-"
+}

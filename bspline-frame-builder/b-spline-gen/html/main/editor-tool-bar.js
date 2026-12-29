@@ -149,8 +149,9 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     // icons + its level) is too big for the bar: its panel section stays
     brush: row(h('brickSubTools_brush'), h('brickBrushProfileRow'), h('brickBrushPresetRow'), h('brickBrushStripesRow'), h('brickRaisedLevelRow'),
       more(h('brickBrushOrientationRow'), h('brickRusticRow_brush'))),
-    // the Grout cut tool (Fred 2026-12-27): no settings -- its joint is the strokes' own (Size & joint)
-    groutCut: row(),
+    // the Grout cut tool (Fred 2026-12-27): no settings -- its joint is the strokes' own (Size & joint). Its how-to sits here
+    // (bricks audit 2: in the panel it was under the phone's drawer), rendered by main/brick-panel.js (BRICK_BAR_TOOL_HINT)
+    groutCut: row(Object.freeze({ widget: 'toolHint' })),
   }),
   // ── Height (the key: main/height-panel.js HEIGHT_TOOLS id; its items rendered by that module) ───────────────────────
   height: Object.freeze({

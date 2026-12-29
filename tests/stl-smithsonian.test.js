@@ -303,7 +303,7 @@ describe('d. GLB scene -> triangle soup', () => {
 
 describe('e. one import path: addStlFromSoup', () => {
   const RECORD_KEYS = ['v', 'enabled', 'name', 'position', 'rotation', 'scale', 'zScale', 'unitIn', 'compress', 'blend', 'raise', 'softness',
-    'placement', 'surface', 'storedDetail', 'id', 'origTris', 'storedTris', 'health', 'mesh'].sort(); // surface: Fred 2026-11-22 (Level)
+    'placement', 'surface', 'storedDetail', 'id', 'origTris', 'storedTris', 'health', 'mesh', 'original'].sort(); // surface: Fred 2026-11-22 (Level); original: MESH-SANDBOX (the device key of the full original)
   const tri = (a, b, c) => [...a, ...b, ...c];
   const pyramid = () => { const A = [-5, -5, 0], B = [5, -5, 0], C = [5, 5, 0], D = [-5, 5, 0], T = [0, 0, 4];
     return Float32Array.from([tri(A, B, T), tri(B, C, T), tri(C, D, T), tri(D, A, T), tri(A, C, B), tri(A, D, C)].flat()); };
@@ -688,7 +688,7 @@ describe('g. the panel', () => {
     release();
     await flush();
     expect(P.stlLayers ?? []).toHaveLength(0);
-    expect($('stlStatus').textContent).toBe('The project changed while the STL was being read: add it again.');
+    expect($('stlStatus').textContent).toBe('The project changed while the Mesh was being read: add it again.');
   });
   it('a .glb picked with the file button goes through the GLB loader and the same import path', async () => {
     const three = stubThree();

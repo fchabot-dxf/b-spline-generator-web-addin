@@ -62,6 +62,29 @@ function keepFoldedHeaderInView(ev) {
   });
 }
 
+/** The scroll area an element scrolls in: its nearest ancestor that scrolls (the sidebar, an editor panel), or null. */
+export function scrollAreaOf(el) {
+  for (let p = el && el.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
+  return null;
+}
+/** The line (viewport px) a header pins at in scroll area `sc`: its content top + --sticky-head-top. */
+export function pinLineOf(sc) {
+  const cs = getComputedStyle(sc);
+  return sc.getBoundingClientRect().top + sc.clientTop + parseFloat(cs.paddingTop || 0) + (parseFloat(cs.getPropertyValue('--sticky-head-top')) || 0);
+}
+/** STACKED HEADS (owner 2026-12-28, the Bricks regroup: a feature's head pinned over its layer's): scroll `el` up to `underPx`
+ *  below its area's pin line (the pinned heads above it). `upOnly`: only when it is above that line. UI only. */
+export function scrollUnderPinned(el, underPx = 0, { upOnly = false } = {}) {
+  const sc = el && el.isConnected ? scrollAreaOf(el) : null;
+  if (!sc) return false;
+  const delta = el.getBoundingClientRect().top - (pinLineOf(sc) + underPx);
+  if (upOnly ? delta >= -1 : Math.abs(delta) <= 1) return false;
+  sc.scrollTop += delta;
+  return true;
+}
+/** A head pinned over its own block's top: the block has scrolled up under it (its tap goes back up rather than folding). */
+export const headIsPinned = (head, block) => !!head && !!block && block.getBoundingClientRect().top < head.getBoundingClientRect().top - 1;
+
 export function initStickyHeads() {
   document.addEventListener('click', keepFoldedHeaderInView);
   let queued = false;

@@ -123,12 +123,12 @@ describe('the same board is already in the design', () => {
     expect(bridge.setFusionActionState).toHaveBeenLastCalledWith(bridge.FUSION_IDLE_LABEL, false);
   });
 
-  it('toolpaths: one line says how many, and that Replace keeps them', async () => {
+  it('toolpaths: one line says how many, and that Replace keeps them and points them at the new board (send-keep-cam)', async () => {
     reply = state({ toolpaths: 7 });
     const run = onFusionApply(null);
     await waitCard();
     expect(card().querySelector('.pm-prompt-note').textContent)
-      .toBe('This board has 7 toolpaths in Fusion; Replace keeps them, check them after.');
+      .toBe('This board has 7 toolpaths in Fusion; Replace keeps them and points them at the new board (generate them again after).');
     press('Cancel'); await run;
   });
 
@@ -146,7 +146,7 @@ describe('another project\'s board is where the replace would land (two projects
     ['other', ['Add beside (new board)', 'Replace the other board', 'Cancel'], 'That board has 2 toolpaths in Fusion.'],
     // a board sent before the owner was written (every board in Fred's files today): it may be his own, so the aligned check too
     ['unknown', ['Add beside (new board)', 'Add on top (aligned)', 'Replace it', 'Cancel'],
-      'That board has 2 toolpaths in Fusion; Replace keeps them, check them after.'],
+      'That board has 2 toolpaths in Fusion; Replace keeps them and points them at the new board (generate them again after).'],
   ])('owner %s: safest first, the safe one focused, nothing sent before a pick', async (owner, labels, note) => {
     reply = state({ scope: 'root', owner, name: null, toolpaths: 2 });
     const run = onFusionApply(null);

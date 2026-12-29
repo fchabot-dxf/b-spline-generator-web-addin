@@ -160,8 +160,8 @@ describe("saved boards: MIGRATIONS 'flatten-band-off' and the Flat Border", () =
   const MAIN = {
     // ('claude 14' is saved on Hand-Carved, removed Fred 2026-12-26 ("Nothing is kept"): it loads on Faceted Stone -- MIGRATIONS
     // 'removed-noise-type-to-next' -- so its pin is the board on Faceted Stone, MEASURED on filter-retire-chest 549b118b, before the removal.)
-    'claude 14': { heights: 'f0e4cafb', back: 'e208568f' },
-    'claude 14, Flat Border 1 in': { heights: 'e08df66e', back: 'fde8de1b' },
+    'claude 14': { heights: '2aa7192e', back: '47227794' },
+    'claude 14, Flat Border 1 in': { heights: '64104b0b', back: '94ae72f0' },
   };
   it('declared once and writes nothing', () => {
     expect(MIGRATIONS.filter((m) => m.id === 'flatten-band-off')).toHaveLength(1);

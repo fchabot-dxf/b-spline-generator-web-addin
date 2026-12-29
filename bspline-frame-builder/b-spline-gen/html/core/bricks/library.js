@@ -365,6 +365,10 @@ export const BRICK_SETS = Object.freeze([
  *                          scope line matching fieldstone's own precedent, not a silent gap: mixing
  *                          a tile2d pattern into one zone of an otherwise course-based Wall fill is
  *                          a bigger, separate unification not attempted here).
+ *   'course-cycle'        — Wall presets (Fred 2026-12-28): a repeating CYCLE of course patterns (`cycle`:
+ *                          [{ pattern, rows }], each a 'course'/'course-alternating' key), laid top -> bottom by
+ *                          layouts/bond.js's own zone list (expandCycles) -- no layout of its own. Wall only (not
+ *                          band-mixable: main/brick-panel.js bandCanLay reads 'course' / 'course-alternating').
  *   'none'                — F35 item 12 follow-up (Fred): the Wall picker's own OFF switch -- no
  *                          wall bricks at all (editor-brick-tool.js's own applyWallPattern reads
  *                          this `kind` and tells generateBricks to skip the Wall fill entirely,
@@ -373,6 +377,22 @@ export const BRICK_SETS = Object.freeze([
  *                          own per-band picker disables it right alongside tile2d entries -- "no
  *                          pattern" isn't a real band, only a real top-level "fill nothing" choice.
  */
+/**
+ * Concentric wall (Fred approved the mock 2026-12-28, centre B): a wall pattern of RINGS -- the brick frame's contour
+ * courses carried on inward, each ring offset from the wood frame's own shape, inside the frame's bands, in the WALL's set
+ * and size (core/bricks/wall-rings.js layWallRings; BRICK_PATTERNS kind 'rings'). Declared per ring pattern:
+ *  - ringPattern: the course pattern each ring lays (a BRICK_PATTERNS 'course' entry);
+ *  - centrePattern / centreMinCourses: the rings stop where the middle still holds a panel at least this many courses
+ *    wide (Fred's design: 4), laid by the wall fill in this pattern -- the fill also takes whatever the rings leave
+ *    (an inward corner's bare diamond, T6);
+ *  - cornerMinShare: each ring's straight runs choose their start so the pieces at both of a run's ends are at least
+ *    this share of a whole brick (a layout choice: nothing is dropped) -- `shiftStep` (a share of a brick) is the step of
+ *    that search, nearest the running-bond phase first (consecutive rings' head joints half a brick apart).
+ */
+export const WALL_RINGS = Object.freeze({
+  concentric: Object.freeze({ ringPattern: 'stretcher', centrePattern: 'stretcher', centreMinCourses: 4, cornerMinShare: 0.5, shiftStep: 0.05 }),
+});
+
 export const BRICK_PATTERNS = Object.freeze({
   none: { kind: 'none' },
   stretcher: { kind: 'course', pitchAxis: 'length', crossAxis: 'height', staggerFrac: 0.5 },
@@ -430,6 +450,19 @@ export const BRICK_PATTERNS = Object.freeze({
   coursed_rubble: { kind: 'tile2d', family: 'fieldstone' },
   // Rough ashlar (Fred picked mock E, 2026-10-10): picks Set 6 (Grey ashlar) the same way. Wall only: not band-capable.
   coursed_ashlar: { kind: 'tile2d', family: 'fieldstone' },
+  // Concentric (Fred 2026-12-28): rings round the wood frame's shape + a running-bond centre panel (WALL_RINGS above). Wall
+  // only (not band-capable): editor-brick-tool.js applyWallPattern sends the declared spec as generateBricks' `wallRings`.
+  // `iconBrickIn`: its picker icon's brick (editor-brick-tool.js _wallPatternSvg; the others lay at 0.6 in) -- at 0.6 in the
+  // 1.8 x 1.2 in icon patch has no room for a ring beside a 4-course panel, and it read as Stretcher
+  concentric: { kind: 'rings', rings: WALL_RINGS.concentric, iconBrickIn: 0.4 },
+  // Wall presets (Fred picked B + C off the 2026-12-28 sheet). Banded running bond: running bond with a soldier course
+  // every 7th course -- a 'course-cycle' (layouts/bond.js expandCycles), no layout code of its own. Wall only. The cycle
+  // starts mid-run (3 stretchers, the soldier, 3 stretchers: still one soldier in every 7 courses) so the soldier course
+  // shows in the picker icon's 5-6 courses (a cycle starting with 6 stretchers drew the Stretcher icon, measured).
+  banded_running: { kind: 'course-cycle', cycle: Object.freeze([{ pattern: 'stretcher', rows: 3 }, { pattern: 'soldier', rows: 1 }, { pattern: 'stretcher', rows: 3 }]) },
+  // European fan: fans of setts in staggered rows, each fan closed against the arcs of the fans in front of it
+  // (layouts/tiles.js europeanFanLayout, FAN_LAYOUT). Wall only.
+  european_fan: { kind: 'tile2d', family: 'tiles' },
 });
 
 /**
@@ -601,6 +634,12 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // Fred 2026-12-28 ("C Arch head"): the same arch over the head only, one plain course down the jambs and along the sill,
   // the rings ending on stone springers that stand on the jambs (arch-surround.js ARCH_SPECS arch_head); best at 1 in
   arch_head: withBestSize(1, withArch('arch_head', [])),
+  // Fred 2026-12-28 (arch types round 2, "all of them"): C's variants -- only the rows over the head change (ARCH_SPECS
+  // arch_alt / arch_gauged / arch_banded / arch_stepped); best at 1 in, as C
+  arch_alt: withBestSize(1, withArch('arch_alt', [])),
+  arch_gauged: withBestSize(1, withArch('arch_gauged', [])),
+  arch_banded: withBestSize(1, withArch('arch_banded', [])),
+  arch_stepped: withBestSize(1, withArch('arch_stepped', [])),
   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
@@ -724,6 +763,14 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
     { widthIn: 0.375, rows: 1, pattern: 'stretcher', motif: 'half_soldier_raised' },
     { widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'third_course', bond: 1 / 6 },
   ]),
+  // frame-bands-abc (owner 2026-12-28, the frame mock sheet's "B Chequer band"): a stretcher course either side of two rows of
+  // square tiles, raised and flush alternating (BAND_MOTIFS.checker, the legacy checker_tile_runner's own motif; its corner
+  // squares solid raised). 1 in deep at its best size; every joint a mitre. A new preset: no saved board lays it.
+  chequer_band: withBestSize(1, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+    { widthIn: 0.4, rows: 2, pattern: 'header', motif: 'checker' },
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+  ]),
   // Brick frame redo (Fred 2026-12-26, "Build it", BRICK-FRAME-SPEC.md section 5): the picker's Plain preset -- Bands 1 / 2 / 3
   // x Style Stretcher / Soldier / Header (FRAME_PICKER below). Every band ONE declared course (`rows`), so the band count and
   // depth never change with the brick size; every joint a mitre; best at 0.5 in (small boards: 4x6 reads at 0.4-0.5 in).
@@ -765,6 +812,16 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
     { widthIn: 0.75, rows: 1, pattern: 'stretcher', motif: 'orn_tiles_bold', ornamentProfile: 'beveled' },
     { widthIn: 0.3, rows: 1, pattern: 'stretcher', motif: 'orn_strip_egg', ornamentProfile: 'beveled' },
   ]),
+  // brick-turned-units (owner 2026-12-28, approved from the drawn mocks frame_E_v2 / frame_candidates D): two courses of turned
+  // units between stretcher borders, a plain quoin (QUOIN_TYPES.plain) in each corner square of the unit band; the borders
+  // mitre. The wall inside sits one step down with the borders (insideRelief), the arrises at Max Height (the ratio rule).
+  dogtooth_band: withBestSize(1, [
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
+    { widthIn: 0.4, rows: 2, pattern: 'stretcher', motif: 'dogtooth', corner: 'plain' },
+    { widthIn: 0.2, rows: 1, pattern: 'stretcher', insideRelief: 'recessed' },
+  ]),
+  // one course of bullnose bricks mitred at every corner like a picture-frame moulding, the wall one step below it
+  bullnose_band: withBestSize(1, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'bullnose', insideRelief: 'recessed' }]),
 }));
 
 /**
@@ -775,6 +832,9 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
  * option a pick of the entry lands on (an axis the current option shares, e.g. Bands, carries over). An id no option names
  * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
  */
+/** The round-2 arch types' picker tiles: [entry id, label, FRAME_PRESETS id]. */
+const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
+  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped']]);
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
 /** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
 const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
@@ -789,15 +849,37 @@ export const FRAME_PICKER = Object.freeze([
   // any brick frame takes one; the frames lay bands only. Its plain_soldier_<n>_quoin presets are legacy ids (QUOIN_LEGACY)
   // the only entries that raise bricks (by choice): the 1.25x step rule, RELIEF_NEIGHBOUR_RATIO below
   ...[['dentil', 'Dentil', 'crenellated_battlement'], ['zigzag', 'Zigzag', 'zigzag_band'], ['diaper', 'Diaper', 'diaper_lattice']].map(([id, label, preset]) => lookEntry(id, label, preset)),
+  // frame-bands-abc (owner 2026-12-28): the Chequer band, a raised look too
+  lookEntry('chequer', 'Chequer', 'chequer_band'),
+  // brick-turned-units (owner 2026-12-28): the turned-brick and bullnose looks (TOP_PROFILES), each its own tile
+  ...[['dogtooth', 'Dogtooth', 'dogtooth_band'], ['bullnose', 'Bullnose', 'bullnose_band']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // lays only where the arch fits (detection: the option says why where it cannot -- arch-surround.js archTooNarrow)
   lookEntry('arch', 'Arch', 'arch_keystone'),
   // Fred 2026-12-28 ("C Arch head"): the arch over the head only, one plain course down the sides; lays where the frame has
-  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow)
+  // straight jambs and the arch fits (detection: the option says why -- arch-surround.js archNoJambs / archTooNarrow). Its
+  // own tile, one look (no Look row: the frame-looks-tiles rule, as the Arch)
   lookEntry('arch_head', 'Arch head', 'arch_head'),
+  // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile (one look, no option row); they lay where C lays
+  ...ARCH_TYPE_TILES.map(([id, label, preset]) => lookEntry(id, label, preset)),
   // ornamental tiles (Fred 2026-12-28): the Ornamental band family, one tile per look
   ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold'],
     ['ornamental_beveled', 'Ornamental beveled', 'ornamental_band_beveled']].map(([id, label, preset]) => lookEntry(id, label, preset)),
 ]);
+/** Fred 2026-12-28 (Uneven lengths on the Brick frame -- RUSTIC above, the Wall's running-bond rule): which bands and presets
+ *  take it, declared ONCE (read by the engine, contour-bands.js, per band; by the app, editor-brick-tool.js _layInput and
+ *  main/brick-panel.js syncRusticRows, per preset). A band takes it when it is a plain COURSE (BRICK_PATTERNS kind 'course':
+ *  stretcher / stack / soldier / header -- not an alternating bond, whose L / H rhythm is the look, nor an area band), with
+ *  no motif of fixed geometry (a seq / grid motif -- dentil, corbel table, zigzag, diaper, Greek key, the short-brick
+ *  courses -- keeps its lattice; a whole-band `fill` relief such as `raised` leaves the lengths free) and no quoin corner
+ *  block. A preset takes it when it has bands, every band takes it, and it lays no arch (its voussoirs are fixed): Fred
+ *  2026-12-28, the row is HIDDEN on any other preset (and the app sends nothing there), as the Wall's is off a running bond. */
+export function bandTakesUnevenLengths(band) {
+  if (!band || (BRICK_PATTERNS[band.pattern] || {}).kind !== 'course' || band.cornerStyle === 'block') return false;
+  const motif = band.motif ? BAND_MOTIFS[band.motif] : null;
+  return !band.motif || (!!motif && !!motif.fill && !motif.rows && !motif.grid);
+}
+export const frameTakesUnevenLengths = (bands, arch = null) => !arch && Array.isArray(bands) && bands.length > 0 && bands.every(bandTakesUnevenLengths);
+
 /** The quoin system (Fred 2026-12-28): every quoin preset from before the Corners picker -> the plain bands it lays its stones
  *  on. A board saved on one loads as those bands + the Corners pick { type: 'plain', size, wrap: 'L' } (main/app-init.js
  *  MIGRATIONS 'quoin-picker'), laying exactly as before (tests/frame-preset-saved-boards-pin.test.js); the ids stay declared. */
@@ -922,6 +1004,37 @@ export function uniformSet(set) {
   const samples = Array.isArray(set.samples) && set.samples.some((x) => !x.odd) ? set.samples.filter((x) => !x.odd) : set.samples;
   return { ...set, samples, heightJitterIn: 0, oddSampleRate: 0, heightProfile: { ...(set.heightProfile || {}), chipRate: 0 } };
 }
+/** brick-turned-units (owner 2026-12-28, approved from drawn mocks: "brick is turn simply"): a piece's TOP PROFILE -- the
+ *  shape of its top across one line on the board (its AXIS), alongside today's plain and flat (topFlat) tops. A piece
+ *  carrying `top` = { profile, axis } rises from the JOINT FLOOR at its edges to its top (Max Height for a raised piece)
+ *  on the axis; `section` names the rise (height-profile.js topProfileShare):
+ *    ridge -- a plain brick turned 45 deg in plan: two sloped faces meeting at an ARRIS on the axis (not a pyramid)
+ *    round -- a half-round top (a bullnose), highest on the axis
+ *  Who lays it says where the axis runs: a band motif's `top` + `topAxis` ('across' the band through each piece, or
+ *  'along' the row's centre line), a Wall accent's units (the arris up the course). */
+export const TOP_PROFILES = Object.freeze({
+  // ridgeAngle (Fred 2026-12-28, "Can't it be 90?" -> a slider): the RIDGE ANGLE, 90 = a real turned brick (the arris a right
+  // angle, 45 deg faces: the valleys half a unit's width below the arris, ~0.29 in on a 1 in brick), lower = flatter (each
+  // face rises at half the angle; 20 = the first build's ~10 deg faces). The slope runs from the arris (at Max Height) down
+  // to the valley, below the joint floor and, deep enough, below the bricks' base: no clamp (the board's thin / through
+  // spot badge detects it). Per element: a Dogtooth band's frameBandRidgeAngle[i], a panel's accent.params.ridgeAngle.
+  turned: Object.freeze({ section: 'ridge', ridgeAngle: Object.freeze({ default: 90, min: 10, max: 90, step: 5, label: 'Ridge angle (°)',
+    title: '90° = a real turned brick (45° faces); lower = flatter' }) }),
+  bullnose: Object.freeze({ section: 'round' }),
+});
+/** The turned unit's pitch along a course, as a share of a wall brick's pitch (brick + joint): MEASURED on the owner's
+ *  photo (shots: presets-mock-evidence wall_F_v2), 63-65 px units against a ~105 px local brick pitch. */
+export const TURNED_UNIT_PITCH = 0.6;
+/** A turned top's ridge angle (deg): the element's own when a number, else the declared default (TOP_PROFILES.turned). */
+export const ridgeAngleOf = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : TOP_PROFILES.turned.ridgeAngle.default);
+/** brick-turned-units (owner 2026-12-28, "use a plain quoin on each corner, we'll get quoin types later"): the CORNER
+ *  TYPES a band can declare (`corner` on a FRAME_PRESETS band): its corner square is ONE block filling the band's depth
+ *  (contour-bands.js: row 0 lays it, the band's other rows stop square one joint off it; the bands outside and inside
+ *  keep their mitres). Each type is data: `relief` = the block's level (RELIEF_LEVELS), `top` = a TOP_PROFILES id or
+ *  null (a plain brick top). A new quoin type is one more entry here. */
+export const QUOIN_TYPES = Object.freeze({
+  plain: Object.freeze({ relief: 'flush', top: null }), // a flat square block at the borders' height
+});
 /** A motif tile's cell characters (BAND_MOTIFS grid tiles). */
 export const RELIEF_CHARS = Object.freeze({ R: 'raised', '.': 'flush', S: 'recessed' });
 
@@ -1016,6 +1129,15 @@ export const BAND_MOTIFS = Object.freeze({
   orn_strip_bead_reel: { unit: 'H', rowDepth: 1.5, rows: [{ seq: [[4.95, 'flush', 'bead_reel']] }] },
   orn_tiles_photo: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'leaf_cross'], [3.75, 'flush', 'rosette'], [3.75, 'flush', null]] }] },
   orn_tiles_bold: { unit: 'H', rowDepth: 3.75, rows: [{ seq: [[3.75, 'flush', 'bold_rosette'], [3.75, 'flush', 'tudor_rose'], [3.75, 'flush', null]] }] },
+  // brick-turned-units (owner 2026-12-28): two courses of TURNED units (TOP_PROFILES.turned, the arris across the band), the
+  // second offset half a unit. `fit: 'run'` (band-motif.js motifRowPlan): each straight run between two square ends lays a
+  // whole number of units, their pitch shared out from TURNED_UNIT_PITCH so the run comes out exact -- the first course
+  // whole units, the offset course a half unit (one face, its arris on the run's end) at each end; joints stay the joint
+  // (the joint rule). The slot length is the unit's pitch in brick lengths.
+  dogtooth: { unit: 'L', fit: 'run', top: 'turned', topAxis: 'across', rows: [{ seq: [[TURNED_UNIT_PITCH, 'raised']] }, { seq: [[TURNED_UNIT_PITCH, 'raised']] }], ends: 'raised' },
+  // a bullnose course: every piece raised with a half-round top along the row's centre line, so a mitred corner piece
+  // reads the same section as the run beside it (a moulding's mitre)
+  bullnose: { fill: 'raised', top: 'bullnose', topAxis: 'along' },
 });
 
 /**

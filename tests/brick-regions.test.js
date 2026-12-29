@@ -120,7 +120,7 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
     const shownRegionTools = () => [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')]
       .filter((b) => b.style.display !== 'none').slice(3).map((b) => b.title.split(' -- ')[0]);
     selectBrickRegion('wall');
-    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick bricks']);
+    expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks']); // owner 2026-12-28 (naming)
     selectBrickRegion('frame');
     expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks']);
     selectBrickRegion('strokes');
@@ -327,36 +327,37 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
   const groups = () => [...sect().querySelectorAll('.layer-card-group')];
   const titles = () => groups().map((g) => g.querySelector('.layer-card-group-title').textContent);
   const openOnes = () => groups().filter((g) => !g.classList.contains('is-folded')).map((g) => g.dataset.cardGroup);
-  it('the Wall row: ONE card holding the Wall sections as folding groups (same titles, same order) -- Pattern open, the others folded; no door', async () => {
+  // (the Bricks regroup, owner 2026-12-28: the five sections -- Brick top, Bricks, Grout, On the surface open, More folded)
+  it('the Wall row: ONE card holding the Wall sections as folding groups (same titles, same order) -- More folded; no door', async () => {
     await selectSidebarRow('bricks', '3');
     expect(card()).not.toBeNull();
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.wall.sections.map((s) => s.title));
     expect(groups().every((g) => g.querySelector(':scope > .layer-card-group-body > .brick-sec[data-brick-tab="wall"]'))).toBe(true);
-    expect(openOnes()).toEqual(['wall_pattern']);
+    expect(openOnes()).toEqual(['wall_top', 'wall_bricks', 'wall_grout']);
     expect(card().querySelectorAll('.layer-card-door')).toHaveLength(0);
     expect(card().querySelector('[data-brick-tab="frame"]')).toBeNull();
     // the feature-wide block on top: General's groups (Set & colours, Crumble, Randomness) and the Bricks' 3D rows
     const feat = card().querySelector('.layer-card-feature');
     expect([...feat.querySelectorAll('.layer-card-group-title')].map((t) => t.textContent)).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
-    // Fred 2026-12-27 ("I still can't seem to find where it's set"): the Height sits under Brick size in the Wall's Size & joint
-    expect(feat.contains($('brickReliefHeight'))).toBe(false);
-    expect($('brickReliefHeight').closest('.brick-sec')?.id).toBe('brickSec_wall_joint');
-    expect(card().querySelector('.layer-card-layer').contains($('brickReliefHeight'))).toBe(true);
+    // the ONE Height is board-wide (brickSettings.reliefIn): the feature block's Bricks section (the regroup, 2026-12-28)
+    expect(feat.contains($('brickReliefHeight'))).toBe(true);
+    expect($('brickReliefHeight').closest('.brick-sec')?.id).toBe('brickSec_general_bricks');
+    expect(card().querySelector('.layer-card-layer').contains($('brickReliefHeight'))).toBe(false);
     expect(feat.compareDocumentPosition(card().querySelector('.layer-card-layer')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it('the Frame row: the Frame sections, Bands open; Strokes: "All strokes" + its sections; the Bricks row: General', async () => {
+  it('the Frame row: the Frame sections; Strokes: its sections; the Bricks row: General', async () => {
     await selectSidebarRow('bricks', '4');
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.frame.sections.map((s) => s.title));
-    expect(openOnes()).toEqual(['frame_bands']);
+    expect(openOnes()).toEqual(['frame_top', 'frame_bricks', 'frame_grout']);
     expect(card().querySelector('[data-brick-tab="wall"]')).toBeNull();
     await selectSidebarRow('bricks', '5');
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.brush.sections.map((s) => s.title));
     expect(card().contains($('brickElementLabel_brush'))).toBe(false); // the review (2026-12-26): no "All strokes" orphan line in the card
     await selectSidebarRow('bricks', null);
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
-    expect(openOnes()).toEqual([]);
+    expect(openOnes()).toEqual(['general_top', 'general_bricks', 'general_surface']);
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
-    expect(card().contains($('brickBoardLookRow'))).toBe(true);
+    expect(card().contains($('brickFinishToggle'))).toBe(true);
   });
   it('the lay notes ("no room for the wall", "Bands reduced") show in the Wall and Frame cards, above the groups; the Strokes card has none', async () => {
     // (matrix lay group, ASUS on 95c2de6f: the note stayed in the hidden brick panel body, so the Frame card never said it)
@@ -370,10 +371,10 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
   });
   it('a group head folds / unfolds it (UI state only)', async () => {
     await selectSidebarRow('bricks', '3');
-    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
-    await vi.waitFor(() => expect(openOnes()).toEqual([]));
-    card().querySelector('[data-card-group-toggle="brick:wall_pattern"]').click();
-    await vi.waitFor(() => expect(openOnes()).toEqual(['wall_pattern']));
+    card().querySelector('[data-card-group-toggle="brick:wall_bricks"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual(['wall_top', 'wall_grout']));
+    card().querySelector('[data-card-group-toggle="brick:wall_bricks"]').click();
+    await vi.waitFor(() => expect(openOnes()).toEqual(['wall_top', 'wall_bricks', 'wall_grout']));
   });
   it('declared once, generic: Bricks and Lattice are two entries of the same table, read by the same mirror', () => {
     const B = FEATURE_PANEL_REGIONS.brick, L = FEATURE_PANEL_REGIONS.lattice;

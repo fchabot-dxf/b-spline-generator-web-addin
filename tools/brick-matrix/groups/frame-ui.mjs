@@ -211,9 +211,14 @@ async function fanState() {
 async function runFanCentre() {
   const R = FAN_CENTRE_ROWS;
   if (!(await exists('brickFrameFanCentreList'))) { checkRow('frame-ui', 'Fan centre row', false, '', 'T86 16e'); return; }
+  // the Bricks regroup (owner 2026-12-28, main/brick-tab-sections.js): Fan centre is in the Frame layer's More, folded at
+  // the start -- opened by its header, as a user does (a header tap toggles the section)
+  const moreOpened = await js(`(()=>{ const sh=document.getElementById('brickFrameFanCentreRow')?.closest('[data-brick-section]'); const h=sh?.querySelector(':scope > .panel-header'), b=sh?.querySelector(':scope > .panel-body');
+    if (!h || !b) return 'no section'; if (!b.classList.contains('hidden')) return 'open'; h.click(); return b.classList.contains('hidden') ? 'still folded' : 'opened'; })()`);
+  await sleep(300);
   const s0 = await fanState();
   checkRow('frame-ui', 'Fan centre: its own section (Corners retired), Needle | Eye | Stone, Needle active', s0.shown && s0.ownSection && s0.buttons === 3 && s0.active.join() === 'needle' && s0.pick === null,
-    `shown ${s0.shown}, own section ${s0.ownSection}, ${s0.buttons} buttons, active ${s0.active.join(',')}, pick ${s0.pick}`);
+    `More ${moreOpened}; shown ${s0.shown}, own section ${s0.ownSection}, ${s0.buttons} buttons, active ${s0.active.join(',')}, pick ${s0.pick}`);
   await click('brickFrameFanCentre_eye', 400); await sleep(2500);
   const s1 = await fanState();
   checkRow('frame-ui', 'Fan centre: Eye re-lays the frame at once', s1.hash !== s0.hash && s1.active.join() === 'eye' && s1.count === s0.count,

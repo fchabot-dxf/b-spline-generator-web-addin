@@ -1,0 +1,196 @@
+{
+  "facts": {
+    "runs": {
+      "820_striped_rustic-0": {
+        "profile": "bricks",
+        "rustic": 0,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          0,
+          0
+        ],
+        "bricks": [
+          11,
+          9
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            1.264
+          ],
+          [
+            0.625,
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            0.605
+          ]
+        ],
+        "rowDisabled": false
+      },
+      "820_striped_rustic-0.5": {
+        "profile": "bricks",
+        "rustic": 0.5,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          0.5,
+          0.5
+        ],
+        "bricks": [
+          11,
+          9
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.212,
+            1.401,
+            1.137,
+            1.264
+          ],
+          [
+            0.625,
+            1.416,
+            1.057,
+            1.463,
+            1.064,
+            0.605
+          ]
+        ],
+        "rowDisabled": false
+      },
+      "820_striped_rustic-1": {
+        "profile": "bricks",
+        "rustic": 1,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          1,
+          1
+        ],
+        "bricks": [
+          11,
+          9
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.18,
+            1.399,
+            1.172,
+            1.264
+          ],
+          [
+            0.625,
+            0.907,
+            1.176,
+            1.75,
+            1.167,
+            0.605
+          ]
+        ],
+        "rowDisabled": false
+      },
+      "820_continuous_rustic-0": {
+        "profile": "continuous",
+        "rustic": 0,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          0,
+          0
+        ],
+        "bricks": [
+          6,
+          7
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            0.15
+          ]
+        ],
+        "rowDisabled": true
+      },
+      "820_continuous_rustic-0.5": {
+        "profile": "continuous",
+        "rustic": 0.5,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          0.5,
+          0.5
+        ],
+        "bricks": [
+          6,
+          7
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            0.15
+          ]
+        ],
+        "rowDisabled": true
+      },
+      "820_continuous_rustic-1": {
+        "profile": "continuous",
+        "rustic": 1,
+        "strokes": 2,
+        "lays": [
+          3,
+          3
+        ],
+        "frozenRustic": [
+          1,
+          1
+        ],
+        "bricks": [
+          6,
+          7
+        ],
+        "straightLengths": [
+          [
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            1.25,
+            0.15
+          ]
+        ],
+        "rowDisabled": true
+      }
+    }
+  },
+  "errors": []
+}

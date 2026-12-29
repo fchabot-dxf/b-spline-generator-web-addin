@@ -1,0 +1,855 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Brick size 3/4 (frame group: 3-band fits T1 7x9 from here)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "207#32wq1q",
+    "c1": "265#ag7dle",
+    "z0": "25521#mqriww",
+    "z1": "25521#16x2hu7"
+   },
+   "elapsedMs": 36836
+  },
+  {
+   "name": "Frame option: Plain 3 bands",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "265#1vfltri",
+    "c1": "303#pv4c88",
+    "z0": "25521#16x2hu7",
+    "z1": "25521#je1d6m"
+   },
+   "elapsedMs": 10321
+  },
+  {
+   "name": "Band 1 pattern: Header",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "303#wkzwl8",
+    "c1": "397#bcqur7",
+    "z0": "25521#je1d6m",
+    "z1": "25521#1f9puiu"
+   },
+   "elapsedMs": 10299
+  },
+  {
+   "name": "Band 1 pattern: Fieldstone",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "3"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 3
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "397#1vdqsmz",
+    "c1": "271#x0x7vi",
+    "z0": "25521#1f9puiu",
+    "z1": "25521#1foek17"
+   },
+   "elapsedMs": 10363
+  },
+  {
+   "name": "Wall pattern: Fieldstone (frame group)",
+   "kind": "editor",
+   "tool": "wall",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "wall": [
+      "3"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "wall": 3
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "271#i2ih7u",
+    "c1": "270#7uhi9j",
+    "z0": "25521#1foek17",
+    "z1": "25521#llcvt"
+   },
+   "elapsedMs": 10786
+  },
+  {
+   "name": "Frame Set: Red Brick, the rock wall stays",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "1"
+     ],
+     "wall": [
+      "3"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 1,
+     "wall": 3
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "270#135l82f",
+    "c1": "287#1uanxrp",
+    "z0": "25521#llcvt",
+    "z1": "25521#l4qtht"
+   },
+   "elapsedMs": 10647
+  },
+  {
+   "name": "Band 1 pattern: Fieldstone again (rock frame)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "3"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 3
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "287#1d2bdz5",
+    "c1": "270#7uhi9j",
+    "z0": "25521#l4qtht",
+    "z1": "25521#llcvt"
+   },
+   "elapsedMs": 10637
+  },
+  {
+   "name": "Band 1 pattern: Soldier, back from rock (item 46)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "1"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 1
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "270#135l82f",
+    "c1": "257#1sxk9ke",
+    "z0": "25521#llcvt",
+    "z1": "25521#jod26u"
+   },
+   "elapsedMs": 10772
+  },
+  {
+   "name": "Frame Set: Grey stone (its own stones)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "5"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 5
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "257#h3nilq",
+    "c1": "270#1c2ghve",
+    "z0": "25521#jod26u",
+    "z1": "25521#llcvt"
+   },
+   "elapsedMs": 10923
+  },
+  {
+   "name": "Frame Set: White rocks (the frame turns rock)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "3"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 3
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "270#n8pdi5",
+    "c1": "270#isk7ya",
+    "z0": "25521#1t9igvk",
+    "z1": "25521#1f9db73"
+   },
+   "elapsedMs": 14888
+  },
+  {
+   "name": "Frame joint width 0: the stones touch",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "270#isk7ya",
+    "c1": "415#rz7ps0",
+    "z0": "25521#llcvt",
+    "z1": "25521#18rpvi2"
+   },
+   "elapsedMs": 16911
+  },
+  {
+   "name": "Frame joint width back to 0.08",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "415#oz6rz1",
+    "c1": "270#7uhi9j",
+    "z0": "25521#18rpvi2",
+    "z1": "25521#llcvt"
+   },
+   "elapsedMs": 11972
+  },
+  {
+   "name": "Band 1 pattern: Soldier, back to Grey stone",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "5"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 5
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "270#isk7ya",
+    "c1": "270#n8pdi5",
+    "z0": "25521#1f9db73",
+    "z1": "25521#1t9igvk"
+   },
+   "elapsedMs": 15014
+  },
+  {
+   "name": "Frame Set: Red Brick again",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": {
+     "frame": [
+      "1"
+     ]
+    },
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once",
+    "sets": {
+     "frame": 1
+    }
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS",
+    "set": "PASS"
+   },
+   "hashes": {
+    "c0": "270#n8pdi5",
+    "c1": "257#n2iojp",
+    "z0": "25521#llcvt",
+    "z1": "25521#jod26u"
+   },
+   "elapsedMs": 14478
+  },
+  {
+   "name": "Frame Level -1/8",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "257#h3nilq",
+    "c1": "257#1sxk9ke",
+    "z0": "25521#jod26u",
+    "z1": "25521#14uw5i6"
+   },
+   "elapsedMs": 10469
+  },
+  {
+   "name": "Frame Level 0",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "257#h3nilq",
+    "c1": "257#1sxk9ke",
+    "z0": "25521#14uw5i6",
+    "z1": "25521#jod26u"
+   },
+   "elapsedMs": 10391
+  },
+  {
+   "name": "Frame preset: None",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "257#h3nilq",
+    "c1": "203#1s1v2jx",
+    "z0": "25521#jod26u",
+    "z1": "25521#1grotaj"
+   },
+   "elapsedMs": 10247
+  },
+  {
+   "name": "Frame preset: Plain (1 Soldier band)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "203#tp4et1",
+    "c1": "257#1sxk9ke",
+    "z0": "25521#1grotaj",
+    "z1": "25521#jod26u"
+   },
+   "elapsedMs": 10336
+  },
+  {
+   "name": "Inset window on (for the surround)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": null
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "n/a"
+   },
+   "hashes": {
+    "c0": "257#h3nilq",
+    "c1": "255#asd0ks",
+    "z0": "25521#jod26u",
+    "z1": "25521#17dptee"
+   },
+   "elapsedMs": 11538
+  },
+  {
+   "name": "Window surround: None (from Same as frame)",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "255#1g1q8nc",
+    "c1": "242#3cpp9n",
+    "z0": "25521#17dptee",
+    "z1": "25521#16gmu29"
+   },
+   "elapsedMs": 10373
+  },
+  {
+   "name": "Window surround: Soldier",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "242#zlao4n",
+    "c1": "255#asd0ks",
+    "z0": "25521#16gmu29",
+    "z1": "25521#17dptee"
+   },
+   "elapsedMs": 10531
+  },
+  {
+   "name": "Window surround corners: Butt",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "255#1g1q8nc",
+    "c1": "253#yi6m2l",
+    "z0": "25521#17dptee",
+    "z1": "25521#1c4nch4"
+   },
+   "elapsedMs": 10449
+  },
+  {
+   "name": "Window surround: Same as frame",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "253#y08cpx",
+    "c1": "255#asd0ks",
+    "z0": "25521#1c4nch4",
+    "z1": "25521#17dptee"
+   },
+   "elapsedMs": 10516
+  },
+  {
+   "name": "Window surround: None",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "commit": "at once"
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "PASS",
+    "threeD": "PASS"
+   },
+   "hashes": {
+    "c0": "255#1g1q8nc",
+    "c1": "242#3cpp9n",
+    "z0": "25521#17dptee",
+    "z1": "25521#16gmu29"
+   },
+   "elapsedMs": 10388
+  },
+  {
+   "name": "Inset window off",
+   "kind": "editor",
+   "tool": "frame",
+   "result": "ok",
+   "observed": {
+    "pending": false,
+    "canvas": true,
+    "threeD": true,
+    "sets": null,
+    "reads": null
+   },
+   "expect": {
+    "pending": false,
+    "canvas": null,
+    "threeD": null
+   },
+   "verdict": {
+    "pending": "PASS",
+    "canvas": "n/a",
+    "threeD": "n/a"
+   },
+   "hashes": {
+    "c0": "242#zlao4n",
+    "c1": "258#5527ll",
+    "z0": "25521#16gmu29",
+    "z1": "25521#eoggww"
+   },
+   "elapsedMs": 11442
+  }
+ ],
+ "pageErrors": []
+}

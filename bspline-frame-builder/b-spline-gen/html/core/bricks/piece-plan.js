@@ -55,6 +55,73 @@ export function planRusticLengths(runLength, pitch, nominalJoint, fractions, rus
   return { lengths, jointWidth: nominalJoint };
 }
 
+/** Fred 2026-12-28 (Uneven lengths on the Brick frame, primitive-ribbon.js linePieces): re-cut a planned run's whole MIDDLE
+ *  pieces (`spans`, { sA, sB } along the run, mutated in place) to uneven lengths in the RUSTIC range
+ *  ([1 - spread x rustic, 1 + spread x rustic] x `pitch`, `rand(k)` in [0, 1), seeded by the caller), their total kept -- so
+ *  both end pieces and every piece the corner's mitre zone touches (outside [from, to]) stay exactly as planned. A joint it
+ *  can move keeps `minLap` x pitch off every joint of the course beside it (`below`, joint centres on the same run axis);
+ *  the last re-cut piece takes what is left, so its joint is the end piece's, fixed. Joints stay `jointWidth`. Returns the
+ *  set of re-cut indices (empty when fewer than two whole middle pieces sit in the zone, or `rustic` is 0).
+ *  A STROKE's run (Fred 2026-12-28, the Strokes' Rustic): its bends are tangent arcs, so its runs are short -- a run between
+ *  two smooth joints (no mitre: nothing reaches into it) is the stroke's middle too. `keepFirst` / `keepLast` false = that
+ *  end piece may re-cut (the stroke's own two ends and every mitre-touched piece are still kept: the caller says which end is
+ *  the stroke's, the zone keeps the rest); `wholeOnly` false = a closer cut piece in the block re-cuts too, when the block
+ *  can lay in the RUSTIC range (else its whole pieces alone), and a piece reaching into a joint's reach may re-cut as long as
+ *  every joint it moves lands clear of it (the block's own two ends never move). The defaults are the Brick frame's rule. */
+export function unevenRunSpans(spans, { pitch, jointWidth, rustic, from, to, below = [], rand, spread = 0.4, minLap = 0.25,
+  keepFirst = true, keepLast = true, wholeOnly = true }) {
+  const varied = new Set();
+  if (!(rustic > 0) || spans.length < (keepFirst ? 1 : 0) + (keepLast ? 1 : 0) + 2) return varied;
+  const lo = pitch * (1 - spread * rustic), hi = pitch * (1 + spread * rustic), lap = minLap * pitch, J = jointWidth;
+  const blockOf = (whole) => {
+    // (the frame: every piece inside the zone; a stroke: every piece reaching out of it, its moved joints kept clear below)
+    const inZone = wholeOnly ? (i) => spans[i].sA >= from + (i === 0 && !keepFirst ? -1e-6 : 1e-6) && spans[i].sB <= to - (i === spans.length - 1 && !keepLast ? -1e-6 : 1e-6)
+      : (i) => spans[i].sB > from + 1e-6 && spans[i].sA < to - 1e-6;
+    const ok = (i) => i >= (keepFirst ? 1 : 0) && i < spans.length - (keepLast ? 1 : 0) && inZone(i)
+      && (!whole || Math.abs(spans[i].sB - spans[i].sA - pitch) < 1e-6);
+    let a = -1, b = -1;
+    for (let i = 0; i < spans.length;) { // the longest contiguous block of (whole) middle pieces inside the zone
+      if (!ok(i)) { i++; continue; }
+      let j = i;
+      while (ok(j + 1)) j++;
+      if (j - i > b - a) { a = i; b = j; }
+      i = j + 1;
+    }
+    if (a < 0 || b - a < 1) return null;
+    const m = b - a + 1, total = spans[b].sB - spans[a].sA - (m - 1) * J;
+    // the first moved joint clear of the start's reach, the last clear of the end's (inside the zone: lo itself)
+    const loFirst = Math.max(lo, from + 1e-3 - spans[a].sA), loLast = Math.max(lo, spans[b].sB - (to - 1e-3));
+    return loFirst <= hi && loLast <= hi && total >= loFirst + loLast + (m - 2) * lo - 1e-9 && total <= m * hi + 1e-9 ? { a, b, m, loFirst, loLast } : null;
+  };
+  const block = (!wholeOnly && blockOf(false)) || blockOf(true);
+  if (!block) return varied;
+  const { a, b, m, loFirst, loLast } = block;
+  let pos = spans[a].sA, left = spans[b].sB - spans[a].sA - (m - 1) * J; // the pieces' own total, kept
+  for (let k = 0; k < m; k++) {
+    const r = m - k;
+    let l;
+    if (r === 1) l = left;
+    else {
+      const restMin = loLast === lo ? (r - 1) * lo : (r - 2) * lo + loLast; // what the pieces after this one need at least
+      const minL = Math.max(k === 0 ? loFirst : lo, left - (r - 1) * hi), maxL = Math.min(hi, left - restMin);
+      // drawn round what is left per piece (not the brick itself): long draws early make the later ones shorter by a little
+      // each, never squeeze the run's tail down to a row of the shortest pieces (MEASURED: three 0.6 x pieces at a stroke's end)
+      l = Math.min(maxL, Math.max(minL, left / r + (hi - lo) * (rand(k) - 0.5)));
+      const clear = (v) => below.every((j) => Math.abs(pos + v + J / 2 - j) >= lap - 1e-9);
+      if (!clear(l)) {
+        // the length closest to the drawn one, still feasible, whose joint clears every joint beside it (layouts/bond.js rusticRow)
+        const options = below.flatMap((j) => [j + lap - J / 2 - pos, j - lap - J / 2 - pos]).filter((v) => v >= minL - 1e-12 && v <= maxL + 1e-12 && clear(v));
+        if (options.length) l = options.reduce((x, y) => (Math.abs(y - l) < Math.abs(x - l) ? y : x));
+      }
+    }
+    spans[a + k] = { sA: pos, sB: pos + l };
+    varied.add(a + k);
+    pos += l + J;
+    left -= l;
+  }
+  return varied;
+}
+
 export function planPieceLengths(runLength, pitch, nominalJoint, fractions) {
   const minFraction = Math.min(...fractions);
   if (runLength < pitch * minFraction - 1e-9) {
@@ -201,4 +268,20 @@ export function mergeSlivers(spans, areaOf, nominalArea, floorFraction = 0.25, c
     spans[spans.length - 2].sB = merged.sB;
     spans.pop();
   }
+}
+
+/**
+ * brick-turned-units (band-motif.js motifRowPlan, a motif with `fit: 'run'`): a run of WHOLE units fitted to its own length
+ * -- n = the whole number of units nearest the run (at least one), their pitch P' = (runLength + joint) / n shared out from
+ * the declared pitch, every joint the declared joint (the joint rule). `half` (the offset course): a half unit at each end
+ * and n - 1 whole ones between, so the courses stay exactly half a unit apart and end square together.
+ * @param {number} runLength @param {{unit:number, half:boolean}} runFit — unit = the declared pitch (piece + joint)
+ * @param {number} nominalJoint @returns {{lengths:number[], jointWidth:number}}
+ */
+export function fitRunLengths(runLength, runFit, nominalJoint) {
+  const J = nominalJoint, n = Math.max(1, Math.round((runLength + J) / runFit.unit)), P = (runLength + J) / n;
+  if (!runFit.half) return { lengths: Array(n).fill(P - J), jointWidth: J };
+  const h = P / 2 - J;
+  if (!(h > 0)) return { lengths: Array(n).fill(P - J), jointWidth: J };
+  return { lengths: [h, ...Array(n - 1).fill(P - J), h], jointWidth: J };
 }

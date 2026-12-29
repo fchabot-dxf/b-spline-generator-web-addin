@@ -37,8 +37,13 @@ describe('the picker table', () => {
       ['dentil', 'Dentil', ''],
       ['zigzag', 'Zigzag', ''],
       ['diaper', 'Diaper', ''],
+      ['chequer', 'Chequer', ''], // frame-bands-abc (owner 2026-12-28)
+      ['dogtooth', 'Dogtooth', ''],
+      ['bullnose', 'Bullnose', ''],
       ['arch', 'Arch', ''],
-      ['arch_head', 'Arch head', ''], // Fred 2026-12-28 ("C Arch head")
+      ['arch_head', 'Arch head', ''], // Fred 2026-12-28 ("C Arch head"; its own tile, one look: no Look row, as the Arch)
+      // Fred 2026-12-28 (arch types round 2): one tile each, no option row
+      ['arch_alt', 'Alternating arch', ''], ['arch_gauged', 'Gauged arch', ''], ['arch_banded', 'Banded arch', ''], ['arch_stepped', 'Stepped arch', ''],
       // Fred 2026-12-28 (ornamental tiles, "Build: frame + corners first"): the Ornamental band family, one tile per look
       ['ornamental', 'Ornamental', ''], ['ornamental_bold', 'Ornamental bold', ''], ['ornamental_beveled', 'Ornamental beveled', ''],
     ]);
@@ -47,8 +52,11 @@ describe('the picker table', () => {
       plain: ['plain_stretcher_1', 'plain_stretcher_2', 'plain_stretcher_3', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3', 'plain_header_1', 'plain_header_2', 'plain_header_3'],
       apron: ['craftsman_apron'], twin: ['double_soldier'], english: ['english_frame'],
       dentil: ['crenellated_battlement'], zigzag: ['zigzag_band'], diaper: ['diaper_lattice'],
+      chequer: ['chequer_band'],
+      dogtooth: ['dogtooth_band'], bullnose: ['bullnose_band'], // brick-turned-units (Fred 2026-12-28)
       arch: ['arch_keystone'],
       arch_head: ['arch_head'],
+      arch_alt: ['arch_alt'], arch_gauged: ['arch_gauged'], arch_banded: ['arch_banded'], arch_stepped: ['arch_stepped'],
       ornamental: ['ornamental_band'], ornamental_bold: ['ornamental_band_bold'], ornamental_beveled: ['ornamental_band_beveled'],
     });
   });
@@ -132,11 +140,11 @@ function setup(preset, over = {}, board = {}) {
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 const BOARD_9X12 = { _mW: 9, _mH: 12 }; // a real board size: the Corners row reads the frame's own corners off it
-const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'arch', 'arch_head', 'ornamental', 'ornamental_bold', 'ornamental_beveled'];
+const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'ornamental', 'ornamental_bold', 'ornamental_beveled'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 13 tiles, the board’s own active, its options as segmented rows', () => {
+  it('lists the 20 tiles, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
@@ -153,7 +161,8 @@ describe('the Frame card', () => {
   it('a look is its own tile: Mixed/Raised/Arch have no Look row, a pick lays that preset, an active look shows its own name', () => {
     setup('plain_soldier_1');
     for (const [tile, preset, name] of [['apron', 'craftsman_apron', 'Apron'], ['twin', 'double_soldier', 'Twin soldier'], ['english', 'english_frame', 'English'],
-      ['dentil', 'crenellated_battlement', 'Dentil'], ['zigzag', 'zigzag_band', 'Zigzag'], ['diaper', 'diaper_lattice', 'Diaper'], ['arch', 'arch_keystone', 'Arch'], ['arch_head', 'arch_head', 'Arch head']]) {
+      ['dentil', 'crenellated_battlement', 'Dentil'], ['zigzag', 'zigzag_band', 'Zigzag'], ['diaper', 'diaper_lattice', 'Diaper'], ['chequer', 'chequer_band', 'Chequer'],
+      ['dogtooth', 'dogtooth_band', 'Dogtooth'], ['bullnose', 'bullnose_band', 'Bullnose'], ['arch', 'arch_keystone', 'Arch']]) {
       $(`brickFramePreset_${tile}`).click();
       expect(P.brickSettings.frameBandPreset, tile).toBe(preset);
       expect($(`brickFramePreset_${tile}`).classList.contains('active'), tile).toBe(true);
@@ -295,8 +304,11 @@ describe('the Frame card', () => {
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
   });
   it('Easy shows the preset, its options, the Corners and the Bottom edge (with the Set and the brick size)', () => {
-    const bands = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bands');
-    expect(bands.easyRows).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size;
+    // the quoin system: the Corners picker replaced the Corner size)
+    const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
+    expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills']) expect(html).toContain(`id="${id}"`);
   });

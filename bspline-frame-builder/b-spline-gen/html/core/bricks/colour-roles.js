@@ -6,7 +6,7 @@
  * A piece's role comes from the engine's OWN tags, never from its looks:
  *   motif   a frame / arch piece with a raised or recessed relief (band-motif.js tags `relief`; the arch's hood keeps
  *           its motif's) -- a WALL's relief (a recessed inner panel) is the field's, not a motif
- *   stone   an arch's stone part (keystone, springer, sill block)
+ *   stone   an arch's stone part (keystone, springer, sill block, an Alternating arch's stone voussoir)
  *   accent  a piece the accent pattern marked (the engine's cut mark, brick-accents.js)
  *   field   everything else
  *   grout   the joint (its own shape node, not a brick)
@@ -14,7 +14,7 @@
  */
 export const BRICK_COLOUR_ROLES = Object.freeze(['field', 'motif', 'accent', 'stone', 'grout']);
 export const BRICK_ROLE_ATTR = 'data-brick-role';
-export const STONE_PARTS = Object.freeze(['keystone', 'springer', 'sillBlock']);
+export const STONE_PARTS = Object.freeze(['keystone', 'springer', 'sillBlock', 'voussoirStone']); // voussoirStone: the Alternating arch's stones
 export const MOTIF_RELIEFS = Object.freeze(['raised', 'recessed']);
 
 /** The role of one laid piece of element `kind` ('wall' | 'frame' | 'brush'). */

@@ -38,12 +38,12 @@ import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN } from './primitive-ribbon.js';
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
-import { scaledSet, BRICK_PATTERNS, RELIEF_LEVELS } from './library.js';
+import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
 import { quoinLayOf } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
 import { axisLen, courseHeightFor } from './layouts/bond.js';
-import { motifOf, motifCutsRows, motifRowCount, motifRowDepth, motifRowPlan, tagMotifRow, motifFloorKeep, MOTIF_FLECK_SQIN } from './band-motif.js'; // frame motifs
+import { motifOf, motifCutsRows, motifRowCount, motifRowDepth, motifRowPlan, tagMotifRow, tagQuoins, motifFloorKeep, MOTIF_FLECK_SQIN } from './band-motif.js'; // frame motifs
 import { ornamentFits } from './ornaments.js'; // ornamental tiles: a piece carries its ornament only when it is a whole cell
 /** A piece's own fields without its ornament (a cut-short piece lays plain). */
 const withoutOrnament = ({ ornament, ...rest }) => rest; // eslint-disable-line no-unused-vars
@@ -167,7 +167,10 @@ function planBands(bands, L, H, set, closed) {
     const patternName = setPattern || band.pattern || 'stretcher';
     const patternDef = BRICK_PATTERNS[patternName] || BRICK_PATTERNS.stretcher;
     const isAreaBand = patternDef.kind === 'tile2d' && !!patternDef.bandCapable;
-    const cornerStyle = band.cornerStyle || 'mitre';
+    // brick-turned-units (library.js QUOIN_TYPES): a band declaring a corner TYPE takes block corners -- one block per corner
+    // square, its own band deep (the row loop below); every band without one as before
+    const quoinType = band.corner && QUOIN_TYPES[band.corner] ? QUOIN_TYPES[band.corner] : null;
+    const cornerStyle = quoinType ? 'block' : band.cornerStyle || 'mitre';
     // Fred 2026-10-17 (seat E, via the advisor; the Greek key's own tiles too big for narrow wood frames): a band's
     // own declared `tileFactor` (library.js FRAME_PRESETS, e.g. greek_key_mosaic's 0.75; editor-brick-tool.js
     // frameBandsOf applies a saved board's own per-band override first) scales the TWO things that set this band's
@@ -194,9 +197,9 @@ function planBands(bands, L, H, set, closed) {
       const motifRows = motifCutsRows(motif) ? motifRowCount(motif) : null;
       const declaredRows = band.rows > 0 ? band.rows : motifRows || rows;
       return { patternName, cornerStyle, naturalWidth: motifCutsRows(motif) ? motifRowDepth(motif, bH) : naturalWidth, pitch, sequence, staggerFrac,
-        rows: declaredRows, isAreaBand, motif, scaledL: bL, scaledH: bH };
+        rows: declaredRows, isAreaBand, motif, scaledL: bL, scaledH: bH, ...(quoinType ? { quoinType } : {}) };
     }
-    return { patternName, cornerStyle, naturalWidth, pitch, sequence, staggerFrac, rows, isAreaBand, scaledL: bL, scaledH: bH };
+    return { patternName, cornerStyle, naturalWidth, pitch, sequence, staggerFrac, rows, isAreaBand, scaledL: bL, scaledH: bH, ...(quoinType ? { quoinType } : {}) };
   });
 }
 
@@ -1181,9 +1184,12 @@ export function bricksContourBands(primitives, bands, opts) {
         : { requested: 1, kept: 1, steps: [narrowed.step], requestedDepthIn: narrowed.requestedDepthIn, depthIn: narrowed.step.toIn, fits: true };
     }
   }
+  // Concentric wall (core/bricks/wall-rings.js): opts.startDepthIn -- a closed stack laid from this depth in, not the board
+  // edge (the wall's rings inside the frame's bands, in the wall's own set and size): its first row's outer edge sits there,
+  // no joint (the wall's region edge already keeps the frame's). Absent = 0, the board edge, byte-identical.
   let depthSoFar = opts.centered
     ? -plannedBands.reduce((sum, b) => sum + b.naturalWidth * b.rows, 0) / 2
-    : 0;
+    : closed && opts.startDepthIn > 0 ? opts.startDepthIn : 0;
   const ribbonStartDepth = depthSoFar; // F35 item 55: an open centred ribbon's first edge
   let nextId = 0;
   let cornerCuts = 0; // opts.cornerCutsOnly: the butt / block cuts the planned rows' joints take
@@ -1225,7 +1231,7 @@ export function bricksContourBands(primitives, bands, opts) {
     // flemish ('course-alternating') has no single pitch at all -- its own `sequence` (below)
     // carries [L,H] instead, and `pitch` here is only the FILL-FRACTION base for its own end
     // pieces (same role every other pattern already gives it), not a per-piece length.
-    const { patternName, cornerStyle, naturalWidth, pitch: patternPitch, sequence, staggerFrac, rows, isAreaBand, motif, scaledL, scaledH } = plannedBands[bandIndex];
+    const { patternName, cornerStyle, naturalWidth, pitch: patternPitch, sequence, staggerFrac, rows, isAreaBand, motif, scaledL, scaledH, quoinType } = plannedBands[bandIndex];
     if (isAreaBand) {
       // opts.cornerCutsOnly counts the ROWS' joints only (below); an area band's stones never add to them, and this
       // mode returns the counts alone -- so its stones are not laid (MEASURED 2026-10-07: the panel's corner / fan
@@ -1240,6 +1246,11 @@ export function bricksContourBands(primitives, bands, opts) {
       depthSoFar += naturalWidth * rows;
       return; // forEach callback -- next band
     }
+    // Fred 2026-12-28 (Uneven lengths, opts.unevenLengths 0..1, the Brick frame's rusticByElement.frame): a band that takes it
+    // (library.js bandTakesUnevenLengths: a plain course, no fixed-geometry motif, no quoin) lays each straight run's middle
+    // pieces uneven, each row a lap off the row before it (`unevenBelow`); absent / 0 = every band as before
+    const unevenAmount = Number(opts.unevenLengths) > 0 && bandTakesUnevenLengths(band) ? Number(opts.unevenLengths) : 0;
+    let unevenBelow = null;
     for (let row = 0; row < rows; row++) {
       const [d0, d1] = rowDepths(depthSoFar + naturalWidth * row, depthSoFar + naturalWidth * (row + 1));
       const odd = row % 2 === 1;
@@ -1257,25 +1268,41 @@ export function bricksContourBands(primitives, bands, opts) {
       const pitch = motifPlan ? motifPlan.pitch : patternPitch;
       const rowSequence = motifPlan ? motifPlan.sequence : sequence && odd ? [sequence[1], sequence[0]] : sequence;
       const forcedFStart = motifPlan ? motifPlan.forcedFStart : !sequence && staggerFrac > 0 && odd ? staggerFrac : undefined;
+      // brick-turned-units: a band with a corner TYPE lays ONE block per corner square, the band's own depth: row 0's block
+      // reaches the band's inner edge, and every later row is cut square at the same face (its own block, inside row 0's, is
+      // not laid -- below)
+      const typedBlockIn = quoinType ? rowDepths(depthSoFar + naturalWidth * (rows - 1), depthSoFar + naturalWidth * rows)[1] - d0 : null;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, blockInOf(band));
+        const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         fanCorners += joints.filter((j) => j && j.q && j.kiteFan && j.kiteFan.length).length;
         continue;
       }
       const ribbonKey = `${bandIndex}:${row}`;
+      // (a stroke's own seed purpose, opts.unevenPurpose: each stroke its own lengths, the frame's 'frame-uneven'; a STROKE,
+      // opts.unevenStroke: its bends -- true arcs -- and its runs between two smooth joints re-cut too; the frame's keep their plan)
+      const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map(), purpose: opts.unevenPurpose || 'frame-uneven', stroke: !!opts.unevenStroke } : null;
       const laidRow = ribbonPieces(
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
         rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
         toChain((opts.blockOff && opts.blockOff.get(ribbonKey)) || null), // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
-        blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
+        typedBlockIn || blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
+        uneven, // Uneven lengths (null = as before)
+        band.runRule || null, // Concentric wall: each straight run's start rule (primitive-ribbon.js bondedRunSpans); none = as before
+        motifPlan && motifPlan.runFit ? motifPlan.runFit : null, // brick-turned-units: whole units fitted to each straight run
       );
+      if (uneven) unevenBelow = uneven.joints;
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
-      const { pieces: laidPieces, nextId: afterId } = laidRow;
-      const laidSources = open ? laidRow.sources.map(toContour) : laidRow.sources;
-      const laidFanSides = open && laidRow.fanSides ? laidRow.fanSides.map((s) => (s ? s.map(toContour) : s)) : laidRow.fanSides;
+      const { nextId: afterId } = laidRow;
+      // (a typed corner's later rows: their own blocks dropped, row 0's block is the corner)
+      const dropOwnBlock = quoinType && row > 0 ? laidRow.sources.map((src) => src !== QUOIN) : null;
+      const laidPieces = dropOwnBlock ? laidRow.pieces.filter((_, i) => dropOwnBlock[i]) : laidRow.pieces;
+      const rowSources = dropOwnBlock ? laidRow.sources.filter((_, i) => dropOwnBlock[i]) : laidRow.sources;
+      const rowFanSides = dropOwnBlock && laidRow.fanSides ? laidRow.fanSides.filter((_, i) => dropOwnBlock[i]) : laidRow.fanSides;
+      const laidSources = open ? rowSources.map(toContour) : rowSources;
+      const laidFanSides = open && rowFanSides ? rowFanSides.map((s) => (s ? s.map(toContour) : s)) : rowFanSides;
       // frame motifs: each piece of a motif band carries its relief (band-motif.js tagMotifRow)
       // a motif-cut row drops a run piece under its own floor (band-motif.js motifFloorKeep: an end closer the mitre left a
       // sliver, which the merge could not take) -- it reads as a slightly wider joint, as a leftover under the quarter brick does
@@ -1284,8 +1311,12 @@ export function bricksContourBands(primitives, bands, opts) {
       const fanSides = keep && laidFanSides ? laidFanSides.filter((_, i) => keep[i]) : laidFanSides;
       // tagged before the drop: a run's place (its piece j of n) is the laid run's
       // ornamental tiles: the band's own ornament style (editor-brick-tool.js frameBandsOf: the user's override, else the preset's)
-      const tagged = motif ? tagMotifRow(laidPieces, laidSources, enriched, motif, motifPlan, row, rows, band.meanderCurves,
+      const motifTagged = motif ? tagMotifRow(laidPieces, laidSources, enriched, motif, motifPlan, row, rows, band.meanderCurves,
         band.ornamentProfile || band.ornamentRelief ? { profile: band.ornamentProfile, relief: band.ornamentRelief } : null) : laidPieces;
+      const quoined = quoinType ? tagQuoins(motifTagged, laidSources, quoinType) : motifTagged; // its corner type's level / top
+      // a turned top's ridge angle: the band's own (editor-brick-tool.js frameBandsOf: frameBandRidgeAngle[i]), else 90
+      const tagged = motif && motif.top === 'turned'
+        ? quoined.map((p) => (p.top && p.top.profile === 'turned' ? { ...p, top: { ...p.top, angleDeg: ridgeAngleOf(band.ridgeAngle) } } : p)) : quoined;
       const pieces = keep ? tagged.filter((_, i) => keep[i]) : tagged;
       // T86 item 16f (B1): the innermost course row's pieces may reach into the bare tips (tipZones; fillTips, below)
       if (tipReach && bandIndex === lastCourseBand && row === rows - 1) tipRow = { start: bricks.length, count: pieces.length, sources, d1 };
@@ -1380,6 +1411,8 @@ export function bricksContourBands(primitives, bands, opts) {
   // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
   const laid = quoined.some((b) => b.ornament) ? quoined.map((b) => (b.ornament && !ornamentFits(b.polygon, b.ornament.id, b.ornament.up) ? withoutOrnament(b) : b)) : quoined;
   return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
+    // the wall region's depth (innerPath's), additive (Concentric wall: its rings start there, wall-rings.js)
+    ...(closed ? { wallDepthIn: wallDepth } : {}),
     // the board's own outline as the band clip reads it (fine tessellation), additive: the engine clips the wall to it
     ...(fitBoard ? { board: fitBoard } : {}),
     // seat E 2026-10-10: the laid quoins' polygons, additive -- the engine clears the wall from any that reach past the

@@ -46,6 +46,24 @@ export const BRICK_SURFACE_STYLES = Object.freeze({
 
 export const DEFAULT_SURFACE_STYLE = 'clean';
 
+/** FINISH (the Bricks regroup, owner 2026-12-28: Easy's "Finish: New / Weathered / Ruin"): one tap sets the EXISTING brick
+ *  fields a look is made of -- the Surface style above, its Wear (surfaceWear), the 'stand' board's Wear depth (wearIn,
+ *  inches, read on a new board only) and the Crumble (suppression, the share of bricks missing). Nothing new is stored: a
+ *  finish is current exactly while every field it `sets` holds its value (main/brick-panel.js finishOf), else the row
+ *  reads "Custom". Honest names (audit 2: Surface Clean with Wear 0.05 still wore 79 % of the brick tops): New sets the
+ *  wear to 0 as well, so a New brick is really unworn. A new board IS New (core/state.js DEFAULT: clean, wear 0, crumble 0),
+ *  so no saved or new board changes until the user taps one. `note` says what the finish does, under the row. */
+export const BRICK_FINISHES = Object.freeze([
+  Object.freeze({ id: 'new', label: 'New', note: 'Crisp edges, no wear, every brick there.',
+    sets: Object.freeze({ surfaceStyle: 'clean', wearIn: 0, suppression: 0 }) }),
+  Object.freeze({ id: 'weathered', label: 'Weathered', note: 'Worn ragged edges, pitted tops, deep joints; every brick there.',
+    sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02, suppression: 0 }) }),
+  // `retired` (owner 2026-12-28, with Missing bricks: "Remove Ruin too"): not offered -- its chip shows only on a saved board
+  // whose settings are Ruin's (main/brick-panel.js syncFinishRow), which keeps them and lays as before
+  Object.freeze({ id: 'ruin', label: 'Ruin', note: 'Heavily worn, about 30 % of the bricks missing (mostly from the top).', retired: true,
+    sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 }) }),
+]);
+
 const lerp = ([a, b], t) => a + (b - a) * t;
 
 /** The style with its WEAR resolved (a copy): `wear` 0..1 (clamped; absent/non-finite = the style's own

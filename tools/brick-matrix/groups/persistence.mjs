@@ -19,8 +19,9 @@ export const PATTERN_PARAM_PERSIST = { pattern: 'brickPattern_octagon_square', c
 export const PERSIST_BOARD = {
   setup: [
     { tool: 'wall' }, decl.click('brickPattern_fieldstone'), decl.set('brickSize', 0.75),
-    decl.set('brickLevel_wall', 0.0625), decl.click('brickGenerate'),
-    { tool: 'frame' }, decl.click('brickFramePreset_three_band'), decl.click('brickGenerate'),
+    decl.click('brickGenerate'),
+    // the Level on the Frame (the Wall's Lift row retired, owner 2026-12-28)
+    { tool: 'frame' }, decl.click('brickFramePreset_three_band'), decl.set('brickLevel_frame', 0.0625), decl.click('brickGenerate'),
     { tool: 'brush' }, { stroke: [[0.3, 0.45], [0.7, 0.45]] },
     { apply: true },
     { sidebar: true }, decl.click('brickSurfaceStyle_weathered'), decl.set('brickReliefHeight', 0.2),
@@ -28,7 +29,7 @@ export const PERSIST_BOARD = {
   panel: [
     { name: 'Wall pattern: Fieldstone', active: 'brickPattern_fieldstone' },
     { name: 'Brick size 0.75 (the Wall\'s)', tool: 'wall', value: ['brickSize', 0.75] }, // per element since 2026-10-11
-    { name: 'Wall Level 1/16', value: ['brickLevel_wall', 0.0625] },
+    { name: 'Frame Level 1/16', tool: 'frame', value: ['brickLevel_frame', 0.0625] },
     { name: 'Frame preset: 3-band', active: 'brickFramePreset_three_band' },
     { name: 'Surface: Weathered', active: 'brickSurfaceStyle_weathered' },
     { name: 'Max Height 0.2', value: ['brickReliefHeight', 0.2] },

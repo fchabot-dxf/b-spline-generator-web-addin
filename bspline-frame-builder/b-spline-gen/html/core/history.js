@@ -8,6 +8,7 @@ import {
 import { markDirty } from './dirty.js';
 import { getFrameRecord } from './frame-record.js';
 import { TOOLING_DEFAULTS } from '../editor/layers.js';
+import { SESSION_BLOB_STORES, undoBlobMap, isBlobRef, mapBlobs, eachBlob } from './blob-store.js';
 
 const GLOBAL_MAX_HISTORY = 40; // Increased capacity for complex sculpting
 export const globalHistoryLog = [];
@@ -144,7 +145,8 @@ const _restoreSide = (restore, side) => (restore ? Object.fromEntries(Object.ent
 // STL. Now a snapshot holds `{ ref: h }` in place of each P.stlLayers[i].mesh that has a content hash `h`
 // (core/stl/mesh.js encodeMesh), and the mesh object itself is kept ONCE here, h -> mesh. Mesh objects are never written
 // (main/stl-panel.js is copy-on-write: a change is a NEW mesh object with a new h), so the store hands the restore the SAME
-// objects. The live P is never changed; saved files / sessions / cloud saves go through persistableP and never see a ref.
+// objects. The live P is never changed; saved files / cloud saves go through persistableP and never see a ref (the browser's
+// session copy keeps the same blobs in IndexedDB under the same h, core/blob-store.js -- one table, one mechanism).
 // A mesh without `h` (an old record) stays inline, as before. An `h` that names DIFFERENT text (the collision-prone hash of
 // records saved before the hash fix) stays inline too, never swapped for the other mesh. Entries no snapshot references any
 // more are dropped whenever the history drops snapshots (_pruneMeshStore).
@@ -153,36 +155,11 @@ const _restoreSide = (restore, side) => (restore ? Object.fromEntries(Object.ent
 // one, when two with the same h are the same content), each with its own h -> blob map; one mechanism reads them all.
 // HEIGHT-PAINTER slice 2: `inner` = a list INSIDE each record whose items hold the same field (a layered height patch's
 // `layers[i].raster`, core/height/compose.js); its blobs go through the same store, the same way.
-const _isStoredMesh = (m) => !!(m && typeof m === 'object' && typeof m.h === 'string' && m.h && typeof m.pos === 'string' && typeof m.idx === 'string');
-const _isStoredRaster = (m) => !!(m && typeof m === 'object' && typeof m.h === 'string' && m.h && typeof m.data === 'string' && typeof m.enc === 'string');
-export const UNDO_BLOB_STORES = Object.freeze([
-    Object.freeze({ list: 'stlLayers', field: 'mesh', isStored: _isStoredMesh,
-        same: (a, b) => a.pos === b.pos && a.idx === b.idx && a.nv === b.nv && a.nt === b.nt }),
-    Object.freeze({ list: 'heightLayers', field: 'raster', inner: 'layers', isStored: _isStoredRaster,
-        same: (a, b) => a.data === b.data && a.enc === b.enc && a.cols === b.cols && a.rows === b.rows }),
-]);
-const _blobMaps = new Map(UNDO_BLOB_STORES.map((s) => [s.list, new Map()]));
-const _isBlobRef = (s, m) => !!(m && typeof m === 'object' && typeof m.ref === 'string' && !s.isStored(m) && !('pos' in m) && !('data' in m));
-/** `rec` with each blob slot of store `s` (rec[field], and rec[inner][i][field]) through `fn`; the SAME object when none changed. */
-function _mapBlobs(s, rec, fn) {
-    if (!rec || typeof rec !== 'object') return rec;
-    let out = rec;
-    if (rec[s.field] !== undefined) { const n = fn(rec[s.field]); if (n !== rec[s.field]) out = { ...out, [s.field]: n }; }
-    if (s.inner && Array.isArray(rec[s.inner])) {
-        let changed = false;
-        const items = rec[s.inner].map((it) => {
-            if (!it || typeof it !== 'object' || it[s.field] === undefined) return it;
-            const n = fn(it[s.field]);
-            if (n === it[s.field]) return it;
-            changed = true;
-            return { ...it, [s.field]: n };
-        });
-        if (changed) out = { ...out, [s.inner]: items };
-    }
-    return out;
-}
-/** Each blob slot's value of store `s` in `rec` (read only). */
-function _eachBlob(s, rec, visit) { _mapBlobs(s, rec, (b) => { visit(b); return b; }); }
+export const UNDO_BLOB_STORES = SESSION_BLOB_STORES; // the table lives in core/blob-store.js (the session copy's IndexedDB half reads it too; its device-only stores never enter a snapshot)
+const _blobMaps = { get: undoBlobMap };
+const _isBlobRef = isBlobRef;
+const _mapBlobs = mapBlobs;
+const _eachBlob = eachBlob;
 /** `blob` kept once under its h; false when the store holds DIFFERENT content under that h (then it stays inline). */
 function _keepBlob(s, blob) {
     const map = _blobMaps.get(s.list);

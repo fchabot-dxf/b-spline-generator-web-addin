@@ -28,7 +28,7 @@ const isAdded = (id) => !!parts && id >= parts.CELL_PART.orphanBase;
 
 const PINNED = 'tests/fixtures/cell-parts-today.json';
 const TEMPLATES = ['template_6', 'template_9', 'template_14', 'template_16', 'template_18'];
-const PATTERNS = Object.entries(BRICK_PATTERNS).filter(([k, v]) => v.kind !== 'none' && k !== 'fieldstone' && k !== 'coursed_rubble' && k !== 'coursed_ashlar').map(([k]) => k);
+const PATTERNS = Object.entries(BRICK_PATTERNS).filter(([k, v]) => v.kind !== 'none' && v.kind !== 'rings' && k !== 'fieldstone' && k !== 'coursed_rubble' && k !== 'coursed_ashlar').map(([k]) => k);
 const W = 7, H = 9, SIZES = [0.75, 1.25];
 const sha = (x) => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 const r6 = (p) => p.map((q) => [+q.x.toFixed(6), +q.y.toFixed(6)]);

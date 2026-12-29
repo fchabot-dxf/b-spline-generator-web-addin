@@ -31,7 +31,7 @@ import {
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic, strokeLayRules,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -50,26 +50,26 @@ import {
   ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, clampAccentLevel, ACCENT_TILE,
   ACCENT_TILE_LIMITS, ACCENT_TILE_UNITS, PATTERN_BUILDER_SCOPE, makeTile, tileOf, userPatternFrom, accentOfUserPattern,
   accentLayInput, BOND_CUSTOM, isCustomBondTile, blankBond, resizeBond, pieceOfCells, bondTogglePiece, bondJoin, bondSplit,
-  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById,
+  bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById, accentOptionValues, accentPanelFor,
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT, KEPT_FACT, keptRowFacts } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-bar.js';
 import { renderTabStrip } from '../editor/tab-strip.js';
-import { BRICK_SURFACE_STYLES, surfaceStyleById } from '../editor/brick-surface-styles.js';
+import { BRICK_SURFACE_STYLES, BRICK_FINISHES, surfaceStyleById } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
-import { applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
+import { paintBrickRowIcons, applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
@@ -278,10 +278,23 @@ const _pageWired = new Set();
 /** The editor's canvas mode (editor/editor.js setMode, on the real svgEditor): a stand-in editor without one (a test's, a
  *  page that never built the editor's methods) keeps its mode -- a region pick from a row still shows the region's panels. */
 function setEditorMode(editor, mode) { if (editor && typeof editor.setMode === 'function') editor.setMode(mode); }
-function onPageEvent(key, type, fn) {
+function onPageEvent(key, type, fn, opts) {
   if (_pageWired.has(key) || typeof document === 'undefined') return;
   _pageWired.add(key);
-  document.addEventListener(type, fn);
+  document.addEventListener(type, fn, opts);
+}
+
+/** Bricks audit 2 (2026-12-28): a tap on the choice a segmented row (.relief-toggle) already lights -- Wall sits "Smooth"
+ *  on a Smooth board -- ran its whole rebuild (~3 s behind the card) for nothing. Read before the button's own handler
+ *  (capture): the settings as they were. commitBrickSetting, the one place every Brick choice applies its value, then
+ *  re-lays / re-masks nothing when the pick left the settings exactly as they were. Display only: no value is touched. */
+let _samePick = null; // JSON of P.brickSettings when a tap landed on a lit choice, for that tap's dispatch only
+const _settingsJson = () => JSON.stringify(P.brickSettings || {});
+function _noteSamePick(e) {
+  const b = e.target && e.target.closest ? e.target.closest('.relief-toggle-btn') : null;
+  if (!b || b.disabled || !b.classList.contains('active') || !b.closest('.relief-toggle')) return;
+  _samePick = _settingsJson();
+  setTimeout(() => { _samePick = null; }, 0); // this tap's handlers (and their microtasks) only
 }
 
 function notifyChange() { saveLastSession(); _scheduleStrokeRestyle(); }
@@ -312,7 +325,9 @@ function renderSetRow(container) {
     const label = document.createElement('span');
     label.textContent = _setLabel(id);
     btn.appendChild(label);
-    btn.addEventListener('click', () => selectSet(id));
+    // the loading card first (the Bricks regroup 2026-12-28: each layer's Brick type is the only set pick now -- matrix blind
+    // measured 93 ms frozen before the card at phone CPU x4, as the retired quick Set row's own stage did)
+    btn.addEventListener('click', () => withLoadingStageShownFirst('bricks', () => selectSet(id)));
     container.appendChild(btn);
   }
 }
@@ -325,6 +340,7 @@ function syncSetPicker() {
     btn.classList.toggle('active', id === current);
     btn.style.display = offered.includes(id) ? '' : 'none'; // item 61: the Frame lists every band-capable set
   }
+  if (_frameBandsMet() !== _frameBandsApplied) syncControlRequiresSoon(); // bricks audit 2: White rocks' grey follows the row's Frame
   syncQuickSettings();
   syncLargeStonesRow();
   syncRusticRows();
@@ -470,8 +486,7 @@ function syncElementLook() {
   syncBrickSizePresetButtons();
   syncGroutWidthBox();
   const depth = document.getElementById('brickGroutDepth');
-  if (depth) depth.value = String(elementGroutDepth(s, kind));
-  _syncGroutProfileToggle(elementGroutProfile(s, kind));
+  if (depth) depth.value = String(shownJointDepth(s, kind));
   for (const r of ELEMENT_LOOK_RESETS) {
     const btn = document.getElementById(r.id);
     // inline-flex: the tweak-reset class is a flex box, which would put it on a line of its own inside the label
@@ -497,15 +512,33 @@ function syncBrickSizeControls(v) {
   if (number) number.value = String(v);
 }
 
-function _syncGroutProfileToggle(profile) {
-  document.getElementById('brickBtnGroutRecessed')?.classList.toggle('active', profile === 'recessed');
-  document.getElementById('brickBtnGroutFlush')?.classList.toggle('active', profile === 'flush');
-}
-/** An element's joint profile (Fred 2026-10-11: per element); the active element's unless `kind` is given. */
+/** An element's joint profile (Fred 2026-10-11: per element); the active element's unless `kind` is given. Written by a
+ *  Surface style's declared swap (Weathered -> Recessed) and by the Joint depth field (setJointDepth). */
 function _writeGroutProfile(profile, kind = _jointKind()) {
   _setElementLook('groutProfile', profile, kind);
-  if ((JOINT_ELEMENT[kind] || kind) === (JOINT_ELEMENT[_jointKind()] || _jointKind())) _syncGroutProfileToggle(profile);
   syncElementLook();
+}
+
+/** ONE joint setting (owner 2026-12-28: "make the joint depth the single setting"; the Recessed / Flush pair retired):
+ *  Joint depth (in), 0 = flush (a painted finish). The stored keys stay as they were (groutDepthByElement +
+ *  groutProfileByElement, so every saved board lays as before, no MIGRATIONS entry): a Flush element SHOWS 0; a typed 0
+ *  writes profile 'flush' and keeps the stored depth (a style's Recessed swap still finds it); a typed depth > 0 writes the
+ *  depth and profile 'recessed'. The profile is written only when it changes (an untouched default stays null). */
+export function shownJointDepth(settings, kind) {
+  return elementGroutProfile(settings, kind) === 'flush' ? 0 : elementGroutDepth(settings, kind);
+}
+function _writeJointDepth(v, kind = _jointKind()) {
+  const s = P.brickSettings, profile = v > 0 ? 'recessed' : 'flush';
+  if (v > 0) _setElementLook('groutDepth', v, kind);
+  if (elementGroutProfile(s, kind) !== profile) {
+    _setElementLook('groutProfile', profile, kind);
+    delete s.groutProfileBeforeStyle; // the user's own pick wins over a style's restore (as the retired buttons did)
+  }
+}
+export function setJointDepth(v, commit = 'surface', kind = _jointKind()) {
+  _writeJointDepth(Math.max(0, Number(v) || 0), kind);
+  syncElementLook();
+  commitBrickSetting(commit);
 }
 
 /** The per-element looks' elements (the Raised brush shares the Brush's). */
@@ -603,7 +636,21 @@ export function syncAccentControls() {
   const choices = wallAccentChoices(pattern, a.preset);
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
   const row = document.getElementById('brickAccentLevelRow');
-  if (row) row.style.display = a.preset === 'none' ? 'none' : '';
+  if (row) row.style.display = a.preset === 'none' || accentPanelFor(a) ? 'none' : ''; // a panel's units stand at the relief rule's height
+  // brick-turned-units: a turned panel's Ridge angle (accent.params[presetId].ridgeAngle), after the Level row, shown for a panel only
+  const panel = accentPanelFor(a);
+  let ridge = document.getElementById('brickAccentRidgeRow');
+  if (!ridge && row && panel && panel.profile === 'turned') {
+    ridge = ridgeAngleRow('brickAccentRidge', panel.ridgeAngle, (v) => setAccentRidgeAngle(v), TOP_PROFILES.turned.ridgeAngle.label);
+    ridge.id = 'brickAccentRidgeRow';
+    ridge.setAttribute(BRICK_SETTING_ATTR, 'accent.params');
+    row.after(ridge);
+  }
+  if (ridge) {
+    ridge.style.display = panel && panel.profile === 'turned' ? '' : 'none';
+    if (panel) syncRidgeAngleRow('brickAccentRidge', panel.ridgeAngle);
+  }
+  renderAccentOptions(); // the active preset's declared options (Wall presets 2026-12-28)
   const level = document.getElementById('brickAccentLevel');
   if (level) {
     level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); // item 32: the declared range
@@ -627,12 +674,56 @@ function _accentChanged(commit, before = null) {
 }
 
 export function setAccentPreset(id, commit = 'surface') {
-  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !ACCENT_PRESETS.some((p) => p.id === id)) return;
+  // any declared preset -- the general ones AND each pattern's own (PATTERN_ACCENT_PRESETS: audit bug 1, a Fieldstone tile
+  // was refused here and the tap did nothing); accentPresetById reads both tables; + a turned panel (brick-turned-units)
+  if (id !== 'none' && id !== ACCENT_CUSTOM.id && !accentPresetById(id) && !accentPanelFor({ preset: id })) return;
   if (id !== ACCENT_CUSTOM.id) _disarmAccentClick();
   if (_builder.open) { _builder.open = false; renderPatternBuilder(); } // a preset pick ends the builder's live tile
   const before = _cutsKey();
   P.brickSettings.accent = { ..._accent(), preset: id };
   _accentChanged(commit, before);
+}
+
+/** brick-turned-units: a turned panel preset's Ridge angle (the Diamond dogtooth panel, the Diamond band) -- kept per preset
+ *  in accent.params[presetId].ridgeAngle, as the declared options are (brick-accents.js accentPanelFor merges it over the
+ *  preset's). It is in the lay input, so the wall re-lays (_cutsKey). */
+export function setAccentRidgeAngle(deg, commit = 'surface') {
+  const v = Number(deg), a = _accent();
+  if (!Number.isFinite(v) || !accentPanelFor(a)) return;
+  const before = _cutsKey(), params = a.params || {};
+  P.brickSettings.accent = { ...a, params: { ...params, [a.preset]: { ...(params[a.preset] || {}), ridgeAngle: v } } };
+  _accentChanged(commit, before);
+}
+
+/** brick-turned-units: a turned top's "Ridge angle" row -- the ONE builder for the panel accent's and each Dogtooth band's
+ *  (library.js TOP_PROFILES.turned.ridgeAngle: range, step, title): its label over the cad-slider pair (range + number,
+ *  ids <id>Slider / <id>), the value committed on release / change. */
+function ridgeAngleRow(id, value, onCommit, label) {
+  const R = TOP_PROFILES.turned.ridgeAngle;
+  const wrap = document.createElement('div');
+  wrap.title = R.title;
+  const lab = document.createElement('label');
+  lab.className = 'cad-label'; lab.htmlFor = id; lab.textContent = label;
+  const pair = document.createElement('div');
+  pair.className = 'cad-slider-row'; pair.style.marginBottom = '12px';
+  const range = { min: String(R.min), max: String(R.max), step: String(R.step), value: String(ridgeAngleOf(value)) };
+  const slider = Object.assign(document.createElement('input'), { type: 'range', id: `${id}Slider`, className: 'cad-slider', ...range });
+  slider.setAttribute('aria-label', label);
+  const box = document.createElement('div');
+  box.className = 'cad-stepper'; box.style.width = '75px';
+  const number = Object.assign(document.createElement('input'), { type: 'number', id, ...range });
+  number.setAttribute('aria-label', label);
+  box.appendChild(number);
+  pair.append(slider, box);
+  wrap.append(lab, pair);
+  slider.addEventListener('input', () => { number.value = slider.value; });
+  slider.addEventListener('change', () => onCommit(Number(slider.value)));
+  number.addEventListener('change', () => { slider.value = number.value; onCommit(Number(number.value)); });
+  return wrap;
+}
+function syncRidgeAngleRow(id, value) {
+  const v = String(ridgeAngleOf(value));
+  for (const el of [document.getElementById(id), document.getElementById(`${id}Slider`)]) if (el && document.activeElement !== el) el.value = v;
 }
 
 export function setAccentLevel(levelIn, commit = 'surface') {
@@ -1024,8 +1115,8 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
   click.type = 'button';
   click.className = 'cad-btn' + (a.preset === ACCENT_CUSTOM.id && _accentClickArmed && _targetKey(_accentClickTarget) === key ? ' active' : '');
   click.id = `brickAccentClick_${key}`;
-  click.textContent = 'Pick bricks'; // brick polish item 9/10: a finger picks too ("Click" was a mouse word)
-  click.title = 'Pick bricks of this element on the canvas to raise / sink them';
+  click.textContent = UI_LABELS.pickAccentBricks; // brick polish item 9/10: a finger picks too; owner 2026-12-28: 'Pick accent bricks'
+  click.title = 'Pick accent bricks of this element on the canvas to raise / sink them';
   click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
@@ -1218,6 +1309,12 @@ function syncSurfaceStyleToggle() {
 }
 
 export function setSurfaceStyle(styleId, commit = 'surface') {
+  _applySurfaceStyle(styleId);
+  syncSurfaceStyleToggle();
+  commitBrickSetting(commit);
+}
+/** The Surface style written (+ its declared grout profile swap, below), nothing committed: setSurfaceStyle's and setFinish's. */
+function _applySurfaceStyle(styleId) {
   const style = surfaceStyleById(styleId);
   P.brickSettings.surfaceStyle = style.id;
   // the style's declared grout profile (Weathered -> Recessed); a style without one restores what it replaced
@@ -1232,8 +1329,71 @@ export function setSurfaceStyle(styleId, commit = 'surface') {
     for (const k of GROUT_LOOK_KINDS) _writeGroutProfile(s.groutProfileBeforeStyle[k] ?? null, k);
     delete s.groutProfileBeforeStyle;
   }
-  syncSurfaceStyleToggle();
+}
+
+/** FINISH (the Bricks regroup, owner 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES): the finish whose every declared
+ *  field the board holds now (an absent field reads its declared default: core/state.js DEFAULT's surfaceWear 0.5, wearIn 0,
+ *  suppression 0), else null ("Custom"). Pure. */
+const FINISH_FIELD_DEFAULTS = Object.freeze({ surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0, suppression: 0 });
+const finishValue = (s, k) => (k === 'surfaceStyle' ? surfaceStyleById(s && s[k]).id : (s && Number.isFinite(Number(s[k])) && s[k] !== null && s[k] !== '' ? Number(s[k]) : FINISH_FIELD_DEFAULTS[k]));
+export function finishOf(settings) {
+  return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
+}
+export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear, Wear depth).'; // (Missing bricks retired 2026-12-28)
+function renderFinishRow(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  for (const f of BRICK_FINISHES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'relief-toggle-btn';
+    btn.id = `brickFinish_${f.id}`;
+    btn.title = f.note;
+    const label = document.createElement('span');
+    label.textContent = f.label;
+    btn.appendChild(label);
+    // one global undo step per pick, behind the loading card (the quick rows' path: a finish with a crumble re-lays)
+    btn.addEventListener('click', () => withLoadingStageShownFirst('bricks', () => recordBoardStep(`Bricks: Finish ${f.label}`, () => setFinish(f.id))));
+    container.appendChild(btn);
+  }
+  syncFinishRow();
+}
+function syncFinishRow() {
+  const cur = finishOf(P.brickSettings);
+  for (const f of BRICK_FINISHES) {
+    const btn = document.getElementById(`brickFinish_${f.id}`);
+    if (!btn) continue;
+    btn.classList.toggle('active', !!cur && cur.id === f.id);
+    // a retired finish (Ruin, owner 2026-12-28) shows only on a saved board that has it (the Overall % rule)
+    if (f.retired) btn.style.display = cur && cur.id === f.id ? '' : 'none';
+  }
+  const note = document.getElementById('brickFinishNote');
+  if (note) note.textContent = cur ? cur.note : FINISH_CUSTOM_NOTE;
+}
+/** A finish tapped: its declared fields written (the Surface through its own rule: Weathered's recessed joints), ONE commit
+ *  (a re-lay: the crumble is a layout setting). The current finish tapped again changes nothing. */
+export function setFinish(id, commit = 'generate') {
+  const f = BRICK_FINISHES.find((x) => x.id === id);
+  if (!f || (finishOf(P.brickSettings) || {}).id === id) return;
+  for (const [k, v] of Object.entries(f.sets)) {
+    if (k === 'surfaceStyle') _applySurfaceStyle(v); else P.brickSettings[k] = v;
+  }
+  syncControlsFromState();
   commitBrickSetting(commit);
+}
+
+/** Over features below (the regroup: the card's 'over' row as a panel row, so the editor shows it too): Cover | Add,
+ *  P.brickSettings.cover explicit true / false (a saved board's false: MIGRATIONS 'brick-cover-legacy'), a 3D-only write. */
+export function setBrickCover(cover, commit = 'surface') {
+  if ((P.brickSettings.cover === true) === !!cover) return; // the lit choice tapped again: nothing changes, no step
+  P.brickSettings.cover = !!cover;
+  syncCoverToggle();
+  commitBrickSetting(commit);
+}
+function syncCoverToggle() {
+  const on = P.brickSettings.cover === true;
+  document.getElementById('brickBtnCoverCover')?.classList.toggle('active', on);
+  document.getElementById('brickBtnCoverAdd')?.classList.toggle('active', !on);
 }
 
 /** F35 item 10 follow-up: the Brush tool's own Profile/Orientation toggles --
@@ -1265,13 +1425,21 @@ function renderBrushStripesRow(container) {
     btn.className = 'relief-toggle-btn';
     btn.id = `brickBrushStripes_${n}`;
     btn.title = n === 1 ? 'One course of bricks along the stroke' : `${n} parallel courses of bricks along the stroke, a joint between them`;
-    const span = document.createElement('span');
-    span.textContent = String(n);
-    btn.appendChild(span);
+    btn.setAttribute('aria-label', `${n} ${n === 1 ? 'stripe' : 'stripes'}`);
+    btn.innerHTML = brushStripesIconSvg(n);
     btn.addEventListener('click', () => setBrushStripes(n));
     container.appendChild(btn);
   }
+  // bricks audit 2 (2026-12-28): the four chips ran the Brick stroke's bar off an 820 px screen -- one picker chip (THE
+  // picker, main/icon-select.js) showing the picked count's pictogram, its grid the four choices (ids + handlers kept)
+  mountIconGrid(container, { label: 'Stripes', ids: { chip: 'brickBrushStripesChip' } });
   syncBrushStripes();
+}
+/** A Stripes choice's pictogram: n courses side by side (the stroke runs left to right), its count under them. */
+export function brushStripesIconSvg(n) {
+  const gap = 1.5, h = (11 - gap * (n - 1)) / n;
+  const bars = Array.from({ length: n }, (_, i) => `<rect x="1.5" y="${(1 + i * (h + gap)).toFixed(2)}" width="21" height="${h.toFixed(2)}" rx="0.8" fill="currentColor"/>`).join('');
+  return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${bars}<text x="12" y="22.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${n}</text></svg>`;
 }
 /** Brick polish item 7's rule: an inert control says why ON its row -- Stripes set the courses of a Striped, one-band pattern. */
 export const STRIPES_INERT_NOTE = 'Striped, one-band patterns only';
@@ -1357,7 +1525,7 @@ function syncToolSections() {
     if (el) el.style.display = on ? '' : 'none';
   }
   const hint = document.getElementById('brickToolHint');
-  if (hint) hint.style.display = active ? '' : 'none';
+  if (hint) hint.style.display = active && !_hintOnBar(active.id) ? '' : 'none'; // (a tool whose bar row shows it: there)
   // Brick-tab v2: the armed tool's own sections (and the shared rows moved into them); General's always
   applyBrickTabSections(_activeTool || BRICK_GENERAL_TAB.id);
   syncBrickDrawerTree(activeBrickTab()); // phase 4: the armed element's branch opens (an accordion)
@@ -1366,17 +1534,43 @@ function syncToolSections() {
 /** F35 item 21: the Large stones row shows only while the Wall's layout is fieldstone. */
 const _hiddenUntilMet = (id) => {
   const rule = BRICK_CONTROL_REQUIRES.find((r) => r.hides && r.controls.includes(id));
-  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS });
+  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS, facts: keptRowFacts(P.brickSettings) });
 };
+/** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, main/brick-control-requires.js KEPT_FACT: the 2D look, Missing
+ *  bricks + Clumping + Crumble top bias, Crumble frame too, the Wall's Lift, Edge rounding): shown only while the board holds a value they set, then with
+ *  that value (a saved board loaded, an undo, a write from elsewhere). Display only: nothing is written. */
+const KEPT_FACTS = new Set(Object.values(KEPT_FACT));
+const KEPT_ROW_IDS = BRICK_CONTROL_REQUIRES.filter((r) => r.hides && KEPT_FACTS.has(r.requires.fact)).flatMap((r) => r.controls);
+function syncKeptRows() {
+  if (typeof document === 'undefined') return;
+  for (const id of KEPT_ROW_IDS) { const row = document.getElementById(id); if (row) row.style.display = _hiddenUntilMet(id) ? 'none' : ''; }
+  const s = P.brickSettings;
+  if (!_hiddenUntilMet('brickLookModeRow')) syncLookModeRow();
+  if (!_hiddenUntilMet('brickSuppressionRow')) {
+    setPair('brickSuppressionSlider', 'brickSuppression', s.suppression);
+    setPair('brickClumpingSlider', 'brickClumping', s.clumping);
+    setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s));
+  }
+  if (!_hiddenUntilMet('brickFrameCrumbleRow')) syncFrameCrumble();
+  if (!_hiddenUntilMet('brickLevelRow_wall')) syncElementLevels();
+  if (!_hiddenUntilMet('brickEdgeTaperRow')) syncEdgeTaperRow();
+}
 
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
- *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement. */
-const RUSTIC_ELEMENTS = ['wall', 'brush'];
+ *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
+ *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
+ *  hidden on a motif / quoin / arch / alternating-bond preset, as the Wall's is off a running bond). */
+const RUSTIC_ELEMENTS = ['wall', 'brush', 'frame'];
+const RUSTIC_APPLIES = Object.freeze({
+  wall: (s) => isRunningBond(s.pattern),
+  brush: () => true,
+  frame: (s) => frameTakesUnevenLengths(frameBandsOf(s), frameArchOf(s)),
+});
 const _rustic = (kind) => Number((P.brickSettings.rusticByElement || {})[kind]) || 0;
 function syncRusticRows() {
   for (const kind of RUSTIC_ELEMENTS) {
     const row = document.getElementById(`brickRusticRow_${kind}`);
-    const applies = kind !== 'wall' || isRunningBond(P.brickSettings.pattern);
+    const applies = RUSTIC_APPLIES[kind](P.brickSettings);
     if (row) row.style.display = applies && !_hiddenUntilMet(`brickRusticRow_${kind}`) ? '' : 'none';
     setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, _rustic(kind));
   }
@@ -1386,8 +1580,8 @@ export function setRustic(kind, value, phase = 'onRelease') {
   if (!Number.isFinite(v) || !RUSTIC_ELEMENTS.includes(kind)) return;
   P.brickSettings.rusticByElement = { ...(P.brickSettings.rusticByElement || {}), [kind]: v };
   setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, v);
-  // the Wall re-lays; a Brush value only applies to strokes drawn from now on (each freezes its own)
-  if (kind === 'wall') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
+  // the Wall / Brick frame re-lay; a Brush value only applies to strokes drawn from now on (each freezes its own)
+  if (kind !== 'brush') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
 }
 
 function syncLargeStonesRow() {
@@ -1424,6 +1618,8 @@ function syncControlsFromState() {
   syncRaisedSection();
   syncBrickTopToggle();
   syncSurfaceStyleToggle();
+  syncFinishRow(); // the regroup: the Finish that matches the board now
+  syncCoverToggle();
   syncElementLevels();
   syncAccentControls();
   setPair('brickReliefHeightSlider', 'brickReliefHeight', s.reliefIn);
@@ -1431,6 +1627,7 @@ function syncControlsFromState() {
   setPair('brickClumpingSlider', 'brickClumping', s.clumping);
   setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s)); // item 9
   syncFrameCrumble();
+  syncKeptRows();
   syncWindowSurround();
   document.getElementById('brickSeed').value = s.seed;
   syncProfileToggle();
@@ -1591,7 +1788,8 @@ function syncGroutWidthBox() {
   if (box) box.value = String(+elementGroutWidth(P.brickSettings, _jointKind()).toFixed(4));
 }
 /** Fred 2026-10-11 (EDGE TAPER): the Edge taper row shows + edits the ACTIVE element's shoulder width, as the Grout box
- *  its joint (core/bricks/library.js EDGE_TAPER; untouched = the element's set's own). 3D only: a re-mask, no re-lay. */
+ *  its joint (core/bricks/library.js EDGE_TAPER; untouched = the element's set's own). 3D only: a re-mask, no re-lay.
+ *  Retired 2026-12-28 (invisible on screen): the row shows only on a saved board with its own (syncKeptRows). */
 function syncEdgeTaperRow() {
   setPair('brickEdgeTaperSlider', 'brickEdgeTaper', +elementEdgeRadius(P.brickSettings, _jointKind()).toFixed(4));
 }
@@ -1627,6 +1825,7 @@ export function setGroutPaint(patch, target = _groutPaintTarget()) {
   if (target) s.groutPaintByElement = { ...(s.groutPaintByElement || {}), [target]: { ...groutPaintOf(s, target), ...p } };
   else s.groutPaint = { ...GROUT_PAINT_DEFAULT, ...(s.groutPaint || {}), ...p };
   syncGroutPaintRow();
+  syncControlRequires(); // the grout paint's Edge greys while the colour is None (brick-control-requires.js): None <-> a colour re-reads it
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // a board laid before item 55 has no grout node yet: its strokes regenerate, its Wall / Frame re-lay (the same bricks:
   // same settings + seed), which draws them
@@ -1691,7 +1890,7 @@ export function renderColourRow() {
     swatch.style.cssText = `width:34px; min-width:34px; height:24px; padding:0; background:${pal[role]};`;
     swatch.title = `${ROLE_LABELS[role]} colour ${pal[role]}`;
     swatch.setAttribute('aria-label', swatch.title);
-    swatch.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => setElementColour(kind, role, hex)); });
+    swatch.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => withLoadingStageShownFirst('heightMask', () => setElementColour(kind, role, hex))); }); // paint only: the re-mask's card first (matrix blind 105 ms)
     swatch.setAttribute(BRICK_SETTING_ATTR, `colourByElement.${kind}.${role}`); // Easy's "N changed" (BRICK_SETTING_OF)
     row.append(label, swatch);
     if (own[role]) {
@@ -1707,6 +1906,7 @@ export function renderColourRow() {
     }
     host.appendChild(row);
   }
+  paintBrickRowIcons(document); // the rebuilt row's heading + icon (main/brick-tab-sections.js BRICK_ROW_ICONS)
 }
 
 function syncGroutPaintRow() {
@@ -1756,6 +1956,7 @@ export function commitBrickSetting(commit = 'generate', phase = 'onRelease', str
   // Raised level / mode, the Bricks card's Strength / Z offset / Soften. A drag tick ('onDrag') records nothing.
   // A 3D-only / next-stroke commit that changed nothing (the active chip tapped again, a typed value committed twice) is no
   // step (setWallAreaWidth's rule); a re-lay is always one (its drawing may change with the same settings).
+  if (phase === 'onRelease' && _samePick !== null && _samePick === _settingsJson()) return; // the lit choice again: nothing to do
   const lays = (BRICK_COMMIT[commit] || BRICK_COMMIT.generate) === AUTO_COMMIT;
   if (phase === 'onRelease' && (lays || !boardMatchesNewestStep())) return recordBoardStep('Bricks: setting', () => _commitBrickSetting(commit, phase, strokeValues), { written: true });
   return _commitBrickSetting(commit, phase, strokeValues);
@@ -1783,6 +1984,8 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   // it now runs inside that lay's stage (after the lay, before the card clears); a press before then flushes it first
   // (flushControlRequires), so no tap lands on a control that should already be greyed.
   if (_relayQueued) _requiresPending = true; else syncControlRequires();
+  syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
+  syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
   // the layer stack's Brick card re-reads its summary (Relief, height) -- the same event the STL / height writes send; with a
   // lay staged, inside it (the stack's rebuild held its card back: _relayStaged)
   _stackStalePending = true;
@@ -1827,11 +2030,22 @@ function fanFacts(editor) {
  *  4x CPU): its control requirements are synced once per animation frame, from the record as it is then -- the same
  *  end state as a sync per move. */
 let _requiresQueued = false;
+/** bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame. The value
+ *  the controls last showed (met until a sync says otherwise: every control starts live) */
+const _frameBandsMet = () => _setKind() !== 'frame' || frameBandsOf(P.brickSettings).length > 0;
+let _frameBandsApplied = true;
 function syncControlRequiresSoon() {
   if (_requiresQueued) return;
   _requiresQueued = true;
   const run = () => { _requiresQueued = false; syncControlRequires(); };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
+}
+
+/** Fred 2026-12-28: whether the picked stroke (if any) lays its Rustic -- its own frozen lay's rule (STROKE_LAY_RULES rustic);
+ *  true with no stroke picked (the Strokes row / a new stroke: the lay every stroke is drawn with now). */
+function _pickedStrokeLaysRustic(editor) {
+  const snap = editor && _isStroke(_selectedElement) ? brushStrokeSettings(editor, _selectedElement.id) : null;
+  return !snap || strokeLayRules(snap).rustic === 'uneven';
 }
 
 /** Audit (88's matrix): grey out every control whose declared requirement is unmet
@@ -1840,13 +2054,20 @@ function syncControlRequires() {
   _requiresPending = false; // this sync covers a deferred one (a lay's own sync, after it: the staged flush is then a no-op)
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   // item 63: a frame contour to lay bands along (none only for an outline that can't carry one); unknown without an editor
-  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
+  // bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame
+  const frameBands = _frameBandsApplied = _frameBandsMet();
+  const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands,
+    [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
+    [PICKED_STROKE_RUSTIC_FACT]: _pickedStrokeLaysRustic(editor), // a picked stroke drawn before lay 3 keeps its lay
+    ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
+  const notes = new Map(); // a rule's `note` host -> the reason it shows (the first unmet rule's), '' while every rule is met
   for (const rule of BRICK_CONTROL_REQUIRES) {
     if (rule.hides) continue; // hidden-while-unmet rules are applied by the control's own row sync
     whys.add(rule.why);
     const met = requirementMet(rule.requires, document.getElementById(rule.requires.control), ctx);
+    if (rule.note && !notes.get(rule.note)) notes.set(rule.note, met ? '' : rule.why);
     const own = [...rule.controls.map((id) => document.getElementById(id)),
       ...(rule.within || []).flatMap((id) => [...(document.getElementById(id)?.querySelectorAll('button, input, select') || [])])]; // + the size dropdown (2026-10-14)
     // A2 (3D-panel audit): a number field's -/+ stepper (ui-bindings.js attachNumberSteppers, buttons with no ids) is
@@ -1872,6 +2093,13 @@ function syncControlRequires() {
       if (!fresh) { if (own) el.title = own; else el.removeAttribute('title'); }
       el.removeAttribute('data-own-title');
     }
+  }
+  // the bricks audit (2026-12-28): a rule's own note says why ON the row (brick polish item 7), not just in a tooltip
+  for (const [id, why] of notes) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.textContent = why;
+    el.style.display = why ? '' : 'none';
   }
   // N5: the sidebar says WHY its controls are greyed, not just in a tooltip
   const note = document.getElementById('brickSidebarNoBricks');
@@ -2281,9 +2509,14 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
  *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
  *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
  *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
- *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn. */
+ *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn.
+ *  Bricks audit bug 4 (owner 2026-12-28; the rule, from the layer block's own words "this layer only": a layer's setting
+ *  changes only its own layer): the Height is the FEATURE's, so a layer's size moves it only while no OTHER layer has bricks
+ *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
+ *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
 function heightFollowsSize(from, sizeIn) {
   if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
   setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
@@ -2318,11 +2551,11 @@ function bindBrickSizeControls(commit = 'generate') {
 }
 
 /** A per-element look's number field (the joint depth): the active element's value (ELEMENT_LOOK_MAPS[look]). */
-function bindGroutField(id, look, commit = 'generate') {
+function bindGroutField(id, look, commit = 'generate', writeLook = (v) => _setElementLook(look, v)) {
   const write = (e, phase) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
-    _setElementLook(look, v);
+    writeLook(v);
     if (phase === 'onRelease') syncElementLook();
     commitBrickSetting(commit, phase);
   };
@@ -2395,6 +2628,22 @@ function syncToolButtons() {
   syncEmptySelectionPanel();
   syncGenerateVisibility();
   syncToolBar(); // the context bar follows the armed tool
+}
+/** Bricks audit 2 (2026-12-28): a tool with no settings shows its how-to on its bar row (EDITOR_TOOL_BAR.brick's
+ *  { widget: BRICK_BAR_TOOL_HINT }) -- the Grout cut's sat at the panel's top, under the drawer on a phone ("side stay." only).
+ *  The panel's copy hides while the bar shows it (one place). */
+export const BRICK_BAR_TOOL_HINT = 'toolHint';
+const _toolOfBarKey = (key) => BRICK_TOOLS.find((t) => t.id === String(key || '').split('.')[0]) || null;
+const _hintOnBar = (toolId) => ((EDITOR_TOOL_BAR.brick || {})[toolId] || []).some((it) => it.widget === BRICK_BAR_TOOL_HINT);
+function buildBrickBarItem(item) {
+  if (item.widget !== BRICK_BAR_TOOL_HINT) return null;
+  const n = document.createElement('span');
+  n.className = 'tool-bar-item tool-bar-note';
+  n.setAttribute('role', 'note');
+  return n;
+}
+function syncBrickBarItem(node, item, key) {
+  if (item.widget === BRICK_BAR_TOOL_HINT) node.textContent = (_toolOfBarKey(key) || {}).hint || '';
 }
 /** The context bar's key on the Brick tab (main/editor-tool-bar.js EDITOR_TOOL_BAR.brick): the armed tool, or
  *  `tool.subTool` where that sub-tool declares its own row (the Wall's Area, a Heights pick...). Null: no tool. */
@@ -2605,6 +2854,7 @@ export function renderFrameOptions(container) {
   note.textContent = [...reasons].join(' ');
   note.style.display = reasons.size ? '' : 'none';
   container.appendChild(note);
+  paintBrickRowIcons(document);
 }
 
 /** Ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): an ornament frame's two STYLE rows under its options --
@@ -2905,6 +3155,7 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
 // ornamental tiles: a new preset lays its own ornament style (the Beveled preset is Beveled) -- the user's override goes with the pick
 export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [],
+  frameBandRidgeAngle: () => [],
   frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
@@ -2945,6 +3196,7 @@ export function syncFramePresetButtons() {
   syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncFrameFanCentreRow();
+  syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
 }
 
@@ -3084,12 +3336,15 @@ function renderBrushPresetList(container) {
     btn.style.cssText = 'height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;'; // audit v3 #2
     btn.addEventListener('click', () => {
       P.brickSettings.brushBandPreset = preset.id;
+      // audit bug 2: the courses the pick names (its declared `stripes`) -- a preset's band width alone snapped 1- and
+      // 2-wide to the same one course at the Brush's 1.25 in default; a multi-band preset's bands are its own (no Stripes)
+      if (preset.stripes) P.brickSettings[BRUSH_STRIPES.key] = preset.stripes; else delete P.brickSettings[BRUSH_STRIPES.key];
       syncBrushPresetButtons();
       commitBrickSetting('settings');
     });
     container.appendChild(btn);
   }
-  mountIconGrid(container, { label: 'Brush preset' }); // Fred: one chip + its name, tap opens the grid
+  mountIconGrid(container, { label: 'Brush preset', ids: { chip: 'brickBrushPresetChip' } }); // Fred: one chip + its name, tap opens the grid
 }
 
 function syncBrushPresetButtons() {
@@ -3117,6 +3372,8 @@ const WALL_PATTERN_LABELS = {
   square_grid: 'Square grid', square_diamond: 'Square + diamond inserts', octagon_square: 'Octagon + small square',
   hexagon: 'Hexagon', lozenge: 'Lozenge', framed_square: 'Framed square',
   fieldstone: 'Fieldstone', coursed_rubble: 'Coursed rubble', coursed_ashlar: 'Rough ashlar',
+  concentric: 'Concentric', // Fred 2026-12-28: rings round the wood frame's shape + a running-bond centre panel
+  banded_running: 'Banded running bond', european_fan: 'European fan', // Wall presets (Fred 2026-12-28)
 };
 // item 23: what a ROCK wall becomes when a brick set is picked for it
 const DEFAULT_WALL_PATTERN = 'stretcher';
@@ -3127,7 +3384,7 @@ const WALL_PATTERN_LIST = Object.keys(BRICK_PATTERNS).map((id) => ({ id, label: 
  *  lost from the picker. Combinations / Tiles join here as their patterns land. Since the flattening the picker
  *  shows no family headings: this table is the ORDER (and the place a new family is declared). */
 const WALL_PATTERN_FAMILIES = [
-  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation'] },
+  { id: 'bonds', label: 'Bonds', patterns: ['none', 'stretcher', 'banded_running', 'stack', 'soldier', 'header', 'flemish', 'english', 'monk', 'stacked_horizontal', 'stacked_variation', 'concentric'] },
   { id: 'herringbone', label: 'Herringbone', patterns: ['herringbone', 'chevron', 'double_herringbone'] },
   { id: 'basketweave', label: 'Basketweave', patterns: ['basketweave', 'basketweave_variation', 'basketweave_stacked', 'windmill'] },
   { id: 'fieldstone', label: 'Fieldstone', patterns: ['fieldstone'] },
@@ -3253,6 +3510,7 @@ function renderWallRotation() {
     b.addEventListener('click', () => setWallRotation(deg));
     row.appendChild(b);
   }
+  paintBrickRowIcons(document);
 }
 /** F35 item 13: turn the Wall pattern (a WALL_ROTATIONS angle) -- re-lays at once. */
 export function setWallRotation(deg, commit = 'generate') {
@@ -3280,26 +3538,56 @@ function renderPatternParams() {
   const params = Object.entries((def && def.params) || {}).filter(([, p]) => p && Array.isArray(p.options));
   row.style.display = params.length ? '' : 'none';
   const current = patternParamsFor(P.brickSettings, id);
-  for (const [key, p] of params) {
-    const line = document.createElement('div');
-    line.style.cssText = 'display:flex; gap:4px; align-items:center; flex-wrap:nowrap; margin-bottom:4px;';
-    const label = document.createElement('span');
-    label.textContent = p.label || key;
-    label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
-    line.appendChild(label);
-    p.options.forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cad-btn' + (v === current[key] ? ' active' : '');
-      b.id = `brickPatternParam_${key}_${i}`;
-      b.textContent = ['S', 'M', 'L'][i] || String(v);
-      b.style.cssText = 'flex:0 0 auto; min-width:0; width:auto; padding:2px 10px;';
-      b.title = `${p.label || key}: ${v}`;
-      b.addEventListener('click', () => setPatternParam(id, key, v));
-      line.appendChild(b);
-    });
-    row.appendChild(line);
-  }
+  for (const [key, p] of params) row.appendChild(paramChipLine('brickPatternParam', key, p, current[key], (v) => setPatternParam(id, key, v)));
+}
+/** One declared param as a chip line (its label, one chip per option, `value` active) -- the ONE builder of the pattern
+ *  params (above) and the accent options (renderAccentOptions): `p` = { label, options, labels? }; chip ids
+ *  <prefix>_<key>_<i>. A chip's text = its declared label, else S / M / L, else the value. */
+function paramChipLine(prefix, key, p, value, onPick) {
+  const line = document.createElement('div');
+  line.style.cssText = `display:flex; gap:4px; align-items:center; flex-wrap:${p.labels ? 'wrap' : 'nowrap'}; margin-bottom:4px;`;
+  const label = document.createElement('span');
+  label.textContent = p.label || key;
+  label.style.cssText = 'font-size:11px; opacity:0.65; width:70px;';
+  line.appendChild(label);
+  p.options.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cad-btn' + (v === value ? ' active' : '');
+    b.id = `${prefix}_${key}_${i}`;
+    b.textContent = (p.labels && p.labels[i]) || ['S', 'M', 'L'][i] || String(v);
+    b.style.cssText = 'flex:0 0 auto; min-width:0; width:auto; padding:2px 10px;';
+    b.title = `${p.label || key}: ${v}`;
+    b.addEventListener('click', () => onPick(v));
+    line.appendChild(b);
+  });
+  return line;
+}
+
+/** Wall presets (Fred 2026-12-28): the active Wall accent preset's declared OPTIONS (brick-accents.js `options`, e.g. the
+ *  Zigzag band's height) as chip lines in #brickAccentOptionsRow -- hidden for a preset with none. */
+export function renderAccentOptions() {
+  const row = document.getElementById('brickAccentOptionsRow');
+  if (!row) return;
+  row.innerHTML = '';
+  const a = _accent();
+  const preset = typeof a.preset === 'string' ? accentPresetById(a.preset) : null;
+  const options = Object.entries((preset && preset.options) || {}).filter(([, p]) => p && Array.isArray(p.options));
+  row.style.display = options.length ? '' : 'none';
+  const current = accentOptionValues(a, preset);
+  for (const [key, p] of options) row.appendChild(paramChipLine('brickAccentOption', key, p, current[key], (v) => setAccentOption(key, v)));
+}
+/** Pick a declared option of the active Wall accent preset (kept per preset in accent.params) -- a re-mask, like the level;
+ *  a re-lay when the lay reads it (a panel preset's: _cutsKey). */
+export function setAccentOption(key, value, commit = 'surface') {
+  const a = _accent();
+  const preset = typeof a.preset === 'string' ? accentPresetById(a.preset) : null;
+  const decl = preset && preset.options && preset.options[key];
+  if (!decl || !decl.options.includes(value)) return;
+  const params = a.params || {};
+  const before = _cutsKey(); // diamond-band: an option the lay reads (a panel preset's) re-lays the wall
+  P.brickSettings.accent = { ...a, params: { ...params, [preset.id]: { ...(params[preset.id] || {}), [key]: value } } };
+  _accentChanged(commit, before);
 }
 /** F35 item 14: pick a pattern param (kept per pattern) -- re-lays at once. */
 export function setPatternParam(patternId, key, value, commit = 'generate') {
@@ -3395,6 +3683,13 @@ function renderFrameBandPatternList(container) {
     }
 
     container.appendChild(row);
+    // brick-turned-units: a turned band (BAND_MOTIFS dogtooth) -- its Ridge angle (frameBandRidgeAngle[i])
+    if (band.motif && BAND_MOTIFS[band.motif] && BAND_MOTIFS[band.motif].top === 'turned') {
+      const own = Array.isArray(P.brickSettings.frameBandRidgeAngle) ? P.brickSettings.frameBandRidgeAngle[i] : null;
+      const ridge = ridgeAngleRow(`brickFrameBandRidge_${i}`, own, (v) => setFrameBandRidgeAngle(i, v), `Band ${i + 1}: ${TOP_PROFILES.turned.ridgeAngle.label.toLowerCase()}`);
+      ridge.setAttribute(BRICK_SETTING_ATTR, `frameBandRidgeAngle.${i}`);
+      container.appendChild(ridge);
+    }
     renderAccentRowFor(container, { kind: 'frameBand', band: i }, 16); // per-band accent (advisor)
   });
   if (typeof document !== 'undefined') attachNumberSteppers(document, container); // the courses' [-] [+] (main/stepper-steps.js, the one stepper)
@@ -3408,6 +3703,16 @@ export function setFrameBandRows(i, value, commit = 'generate') {
   if (!Array.isArray(P.brickSettings.frameBandRows)) P.brickSettings.frameBandRows = [];
   P.brickSettings.frameBandRows[i] = v;
   syncFramePresetButtons();
+  commitBrickSetting(commit);
+}
+
+/** brick-turned-units: band `i`'s ridge angle (a turned band) -- frameBandRidgeAngle[i] (editor-brick-tool.js frameBandsOf);
+ *  a new preset pick drops it (FRAME_PRESET_DROPS). One re-lay, one undo step. */
+export function setFrameBandRidgeAngle(i, deg, commit = 'generate') {
+  const v = Number(deg);
+  if (!Number.isFinite(v)) return;
+  if (!Array.isArray(P.brickSettings.frameBandRidgeAngle)) P.brickSettings.frameBandRidgeAngle = [];
+  P.brickSettings.frameBandRidgeAngle[i] = v;
   commitBrickSetting(commit);
 }
 
@@ -3453,8 +3758,8 @@ export const BRICK_SUB_TOOLS = Object.freeze({
   blocks: { label: 'Blocks', mode: 'brickBlocks',
     title: 'Tap the frame\'s run where a block should go: it snaps to whole bricks, 1.1 in square, and clears what is under it. Tap a block to take it away.' },
   // brick regions (Fred 2026-12-25): the Custom accent's click mode is a Wall TOOL now (it was a button in the Accent section)
-  pick: { label: 'Pick bricks', mode: 'brickAccentClick',
-    title: 'Pick Wall bricks on the canvas to raise one, pick it again to lower it (the Accent becomes Custom).' },
+  pick: { label: UI_LABELS.pickAccentBricks, mode: 'brickAccentClick', // owner 2026-12-28 (naming): was 'Pick bricks'
+    title: 'Pick accent bricks: tap Wall bricks on the canvas to raise one, tap it again to lower it (the Accent becomes Custom).' },
   area: { label: 'Area', mode: 'brickWallArea',
     title: 'Paint an area: it fills with this wall -- once an area is painted, only painted areas get bricks. A stroke adds to the selected area; with none selected it starts a new one.' },
 });
@@ -4014,6 +4319,10 @@ const FRAME_PRESET_LABELS = {
   dentil_cornice: 'Dentil cornice',
   arch_keystone: 'Arch + keystone',
   arch_head: 'Arch head',
+  arch_alt: 'Alternating arch',
+  arch_gauged: 'Gauged arch',
+  arch_banded: 'Banded arch',
+  arch_stepped: 'Stepped arch',
   greek_key_mosaic: 'Greek key mosaic',
   craftsman_apron: 'Craftsman apron',
   double_soldier: 'Double soldier',
@@ -4062,8 +4371,11 @@ const FRAME_PRESET_LIST = Object.keys(FRAME_PRESETS).map((id) => ({ id, label: F
  *  Frame's template; its tile size is that module's PICKER_TILE), not a copy. `iconFor` draws the TILE icons (a bigger
  *  wall patch; a frame corner + a run of band). */
 const PICKER_ICON_PX = PICKER_TILE.tilePx - 8; // the icon inside the tile's 2 px padding + border
+// (the Bricks regroup, owner 2026-12-28 "Layer only": the set and the colours are picked in each layer's block; these all-layer
+// rows have no host on the app's page any more -- renderQuickSettings skips a missing host -- and are kept declared for a page
+// that hosts them)
 export const BRICK_QUICK_SETTINGS = [
-  { id: 'set', label: 'Set', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })), segmented: true, // item 12
+  { id: 'set', label: UI_LABELS.brickSetAll, host: 'brickBoardSetRow', stage: 'bricks', choices: () => BRICK_SET_IDS.map((id) => ({ id, label: _setLabel(id) })), segmented: true, // item 12
     mixed: { label: 'Mixed', title: 'The elements use different sets (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(SET_KINDS().map((k) => elementSetId(P.brickSettings, k))).size > 1 },
     isCurrent: (c) => SET_KINDS().every((k) => elementSetId(P.brickSettings, k) === c.id), apply: (c) => selectSet(c.id, 'auto', SET_KINDS(), { strokes: true }) }, // A6: applies to every element, strokes too
@@ -4073,13 +4385,13 @@ export const BRICK_QUICK_SETTINGS = [
   // grout's -- every element's FIELD role (the bricks; motif / accent / stone keep theirs), through the editor Colour
   // section's own setElementColour (paint only, nothing re-lays). A colour pick shows the Colour look (a board saved in
   // the Height look shows no colour at all); 'set' clears the user's own (each element's set / pattern colour again).
-  { id: 'brickColor', label: 'Brick colour', stage: 'heightMask', choices: () => BRICK_COLOR_CHOICES, iconFor: _brickSwatchSvg, // paint only, as the grout's
+  { id: 'brickColor', label: UI_LABELS.brickColourAll, host: 'brickBoardColourRow', stage: 'heightMask', choices: () => BRICK_COLOR_CHOICES, iconFor: _brickSwatchSvg, // paint only, as the grout's
     mixed: { label: 'Mixed', title: 'The elements have different brick colours (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(PALETTE_KINDS.map(_ownFieldColour)).size > 1 },
     isCurrent: (c) => PALETTE_KINDS.every((k) => _ownFieldColour(k) === c.color),
     apply: (c) => { if (c.color && lookModeOf(P.brickSettings) !== 'colour') { P.brickSettings.lookMode = 'colour'; syncLookModeRow(); } setElementColour(PALETTE_KINDS, 'field', c.color); } },
   // F35 item 55: the board-wide grout colour (paint only, nothing re-lays); any other hex from the Brick tab's picker
-  { id: 'groutColor', label: 'Grout colour', stage: 'heightMask', choices: () => GROUT_COLOR_CHOICES, iconFor: _groutSwatchSvg, // paint only: the re-mask
+  { id: 'groutColor', label: UI_LABELS.groutColourAll, host: 'brickBoardGroutRow', stage: 'heightMask', choices: () => GROUT_COLOR_CHOICES, iconFor: _groutSwatchSvg, // paint only: the re-mask
     isCurrent: (c) => c.color === ((P.brickSettings.groutPaint || {}).color ?? null), apply: (c) => setGroutPaint({ color: c.color }, null) },
 ];
 const quickButtonId = (row, choice) => `brickQuick_${row.id}_${choice.id}`;
@@ -4122,10 +4434,13 @@ function _groutSwatchSvg(c) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="${fill}" stroke="#888"/>${slash}</svg>`;
 }
 
-function renderQuickSettings(container) {
-  if (!container) return;
-  container.innerHTML = '';
+/** Each board-wide row into its own `host` (the regroup, owner 2026-12-28: the Set + Brick colour in the Bricks row's Bricks
+ *  section, the Grout colour in its Grout section -- main/brick-tab-sections.js). */
+function renderQuickSettings(doc = document) {
   for (const row of BRICK_QUICK_SETTINGS) {
+    const container = doc.getElementById(row.host);
+    if (!container) continue;
+    container.innerHTML = '';
     const label = document.createElement('label');
     label.className = 'cad-label';
     label.textContent = row.label;
@@ -4212,9 +4527,12 @@ function syncQuickSettings() {
 
 /** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
  *  combinations Fred actually asked for -- "maybe 2 and 3 bricks wide"). */
+/** `stripes` (audit bug 2, owner 2026-12-28): the courses a one-band pick lays -- written into the Stripes
+ *  (editor-brick-tool.js BRUSH_STRIPES) with the pick, so "N-wide" is N courses at every brick size; a saved stroke keeps
+ *  its own frozen settings. */
 const BRUSH_PRESET_LIST = [
-  { id: 'stretcher_1', label: '1-wide (Stretcher)' },
-  { id: 'stretcher_2_running', label: '2-wide (Running bond)' },
+  { id: 'stretcher_1', label: '1-wide (Stretcher)', stripes: 1 },
+  { id: 'stretcher_2_running', label: '2-wide (Running bond)', stripes: 2 },
   { id: 'flemish_soldier_flemish_3', label: '3-wide (Flemish / Soldier / Flemish)' },
 ];
 
@@ -4419,14 +4737,17 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickLookModeRow: 'lookMode',
   brickSuppressionRow: 'suppression', brickClumpingRow: 'clumping', brickTopBiasRow: `topBias|=${TOP_BIAS_DEFAULT}`,
   brickSurfaceWearRow: 'surfaceWear',
+  // the regroup (owner 2026-12-28): Brick top's and On the surface's rows, now panel rows in every card
+  brickSurfaceStyleRow: 'surfaceStyle', brickWearInRow: 'wearIn', brickTopRoundRow: 'topRoundIn',
+  brickReliefRow: 'invert', brickTopModeRow: 'brickTopMode|="organic"', brickCoverRow: 'cover',
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
-  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn',
-  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush',
+  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn', brickAccentOptionsRow: 'accent.params',
+  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
-  brickGroutWidthRow: 'groutByElement.*', brickGroutProfileToggle: 'groutProfileByElement.*', brickGroutDepth: 'groutDepthByElement.*',
+  brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
   brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
   brickGroutEdge: 'groutPaintByElement.*.paintInsetIn|groutPaint.paintInsetIn',
   // Frame: Offset, Fan centre, Frame crumble, Window surround
@@ -4492,7 +4813,10 @@ export function initBrickPanel() {
   document.getElementById('brickAccentLevel')?.addEventListener('change', (e) => setAccentLevel(e.target.value));
   syncAccentControls();
   syncBrickSizePresetButtons();
-  renderQuickSettings(document.getElementById('brickBoardLookRow')); // brick regions: General's board-wide rows
+  renderQuickSettings(document); // brick regions: General's board-wide rows (each in its declared host)
+  renderFinishRow(document.getElementById('brickFinishToggle')); // the regroup: Brick top's Finish
+  document.getElementById('brickBtnCoverCover')?.addEventListener('click', () => setBrickCover(true));
+  document.getElementById('brickBtnCoverAdd')?.addEventListener('click', () => setBrickCover(false));
 
   renderSetRow(document.getElementById('brickSetRow')); // item 23: from the brick sets' declarations
 
@@ -4504,8 +4828,10 @@ export function initBrickPanel() {
   groutBox?.addEventListener('change', (e) => setElementGrout(_jointKind(), e.target.value, 'onRelease'));
   // F35 item 55: the grout paint -- the app's colour mosaic, None, and the Edge (paint inset)
   const swatch = document.getElementById('brickGroutColorSwatch');
-  swatch?.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => setGroutPaint({ color: hex })); });
-  document.getElementById('brickGroutColorNone')?.addEventListener('click', () => setGroutPaint({ color: null }));
+  // paint only: the re-mask's loading card first (the Bricks regroup 2026-12-28: the layer's grout colour is the only one now --
+  // matrix blind measured 124 ms frozen before the card at phone CPU x4, as the retired quick row's 'heightMask' stage did)
+  swatch?.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: hex }))); });
+  document.getElementById('brickGroutColorNone')?.addEventListener('click', () => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: null })));
   document.getElementById('brickGroutEdge')?.addEventListener('change', (e) => setGroutPaint({ paintInsetIn: e.target.value }));
   syncGroutPaintRow();
   document.getElementById('brickLook_colour')?.addEventListener('click', () => setLookMode('colour'));
@@ -4513,10 +4839,9 @@ export function initBrickPanel() {
   syncLookModeRow();
   renderColourRow();
   applyBrickPalette(P.brickSettings);
-  bindGroutField('brickGroutDepth', 'groutDepth', 'surface'); // F35 item 18: the joint recess depth, height-only (per element)
+  // F35 item 18: the joint recess depth, height-only (per element); owner 2026-12-28: the one joint setting, 0 = flush
+  bindGroutField('brickGroutDepth', 'groutDepth', 'surface', (v) => _writeJointDepth(v));
   _renderLookResets(); // the Size & joint section's ↺ (ELEMENT_LOOK_RESETS)
-  document.getElementById('brickBtnGroutRecessed')?.addEventListener('click', () => setGroutProfile('recessed'));
-  document.getElementById('brickBtnGroutFlush')?.addEventListener('click', () => setGroutProfile('flush'));
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
@@ -4533,7 +4858,7 @@ export function initBrickPanel() {
   renderStripeBrickStyles(document.getElementById('stripeBrickStyles'));
   document.getElementById('stripeThree')?.addEventListener('change', () => { syncStripeBrickStyles(); });
   onPageEvent('stripeContext', 'editorTabChanged', () => syncStripePanelContext());
-  registerToolBarTab('brick', { tool: brickToolBarKey }); // the context bar's Brick rows follow the armed tool / sub-tool
+  registerToolBarTab('brick', { tool: brickToolBarKey, build: buildBrickBarItem, sync: syncBrickBarItem }); // the context bar's Brick rows follow the armed tool / sub-tool
   bindSlider('brickSurfaceWearSlider', 'brickSurfaceWear', 'surfaceWear', (v) => Math.max(0, Math.min(1, parseFloat(v))), 'surface');
   // a 'stand' board's top rounding + wear (owner 2026-12-27): inches, height-only
   bindSlider('brickTopRoundSlider', 'brickTopRound', 'topRoundIn', parseFloat, 'surface');
@@ -4589,6 +4914,7 @@ export function initBrickPanel() {
   }
   onPageEvent('editorCommit', 'editorCommit', () => { _relayIfBrushChanged(); syncControlRequires(); syncStartHint(); syncWallAreaHint(); });
   onPageEvent('controlRequires', 'bricksGenerated', () => syncControlRequires()); // audit v2 N5: bricks now laid
+  onPageEvent('samePick', 'click', _noteSamePick, true); // bricks audit 2: a lit choice tapped again re-lays nothing
   onPageEvent('controlRequiresFrame', 'frameRecordChanged', () => syncControlRequiresSoon()); // item 74b: a new outline, new corner facts
   // Fred 2026-10-14 ("suggest, don't hide"): a new template re-ORDERS the preset list (its family's first) -- it never
   // changes the board's own preset (it used to rewrite frameBandPreset to the family default, on load too)

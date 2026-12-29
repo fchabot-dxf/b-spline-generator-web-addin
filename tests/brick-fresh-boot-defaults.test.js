@@ -32,11 +32,11 @@ beforeAll(() => {
 });
 
 describe('fresh boot: the sidebar shows the declared brick defaults', () => {
-  it('grout is Recessed: Recessed active, Flush not', () => {
+  it('grout is Recessed: the Joint depth field shows the default recess (not 0 = flush)', () => {
     // per element since 2026-10-11: none overridden, each element on its pattern's default (Recessed)
     for (const k of ['wall', 'frame', 'brush']) expect(elementGroutProfile(P.brickSettings, k), k).toBe('recessed');
-    expect(active('brickBtnGroutRecessed')).toBe(true);
-    expect(active('brickBtnGroutFlush')).toBe(false);
+    // the Recessed / Flush pair retired (owner 2026-12-28): the one joint field shows the depth, 0 only when Flush
+    expect(Number(document.getElementById('brickGroutDepth').value)).toBeGreaterThan(0);
   });
   it('the wall sits Smooth (owner 2026-12-27, was Flat): Smooth active, Flat tiles and Follow terrain not', () => {
     expect(P.brickSettings.brickTopMode).toBe('smooth');

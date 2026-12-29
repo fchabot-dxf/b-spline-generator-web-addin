@@ -13,7 +13,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', async 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import {
-  FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, cardRowId, _resetLayerStackForTests,
+  FEATURE_TYPES, FEATURE_CARD_ROWS, initLayerStack, openLayerStackItem, refreshLayerStack, cardRowId, stackItems, _resetLayerStackForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { renderStlPanel, bindStlPanel, _resetStlPanelForTests } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
@@ -135,14 +135,19 @@ describe('each type\'s open card shows the slider; 40 stores 0.4 on its own reco
     await release('stl:s1', 100);
     expect(P.stlLayers.find((r) => r.id === 's1')).not.toHaveProperty('strength');
   });
-  it('Bricks: P.brickSettings.strength through the brick commit (a 3D-only setting: \'surface\')', async () => {
-    openLayerStackItem('bricks');
-    expect(slider('bricks').value).toBe('100');
-    await release('bricks', 40);
+  // the Bricks regroup (Fred 2026-12-28, "Remove Overall % only"): the row is retired -- not shown at 100 % (every new board);
+  // a saved board with another value shows it (its feature block's More) and it still writes the same field
+  it('Bricks: P.brickSettings.strength through the brick commit (a 3D-only setting: \'surface\'); retired: shown only off 100 %', async () => {
+    const row = FEATURE_TYPES.brick.rows.strength, item = stackItems().find((i) => i.type === 'brick');
+    expect(row.get(item)).toBe(100);
+    expect(row.hidden()).toBe(true);
+    await row.set(item, 40);
     expect(P.brickSettings.strength).toBe(0.4);
     expect(commitBrickSetting).toHaveBeenLastCalledWith('surface');
-    await release('bricks', 100);
+    expect(row.hidden()).toBe(false);
+    await row.set(item, 100);
     expect(P.brickSettings).not.toHaveProperty('strength');
+    expect(row.hidden()).toBe(true);
   });
 });
 

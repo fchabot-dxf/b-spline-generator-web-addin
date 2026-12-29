@@ -16,7 +16,7 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { BRICK_PATTERNS, FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { FAN_CENTRES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/fan-centre.js';
-import { ACCENT_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
+import { ACCENT_PRESETS, ACCENT_PANELS } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { QUOIN_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 
 const OUT = 'bspline-frame-builder/b-spline-gen/html/data/brick-icons.js';
@@ -33,7 +33,7 @@ const ICONS = [
   ...Object.keys(BRICK_PATTERNS).map((id) => ['patternTile', id, S.patternTile, wPatternTile, (px) => wallPatternTileSvg(id, px)]),
   ...FRAME_CORNERS.map(({ id }) => ['corner', id, S.corner, (px) => px, (px) => frameCornerIconSvg(id, px)]),
   ...FAN_CENTRES.map(({ id }) => ['fan', id, S.fan, (px) => px, (px) => fanCentreIconSvg(id, px)]),
-  ...['none', ...ACCENT_PRESETS.map((a) => a.id)].flatMap((id) => [false, true].map((sunk) =>
+  ...['none', ...ACCENT_PRESETS.map((a) => a.id), ...ACCENT_PANELS.map((a) => a.id)].flatMap((id) => [false, true].map((sunk) =>
     ['accent', `${id}:${sunk ? 's' : 'r'}:stretcher`, S.accent, wAccent, (px) => accentIconSvg(id, px, { sunk })])),
   // the quoin system (Fred 2026-12-28): the Corners picker's tiles, a frame corner laid with each named type
   ...Object.keys(QUOIN_TYPES).map((id) => ['quoin', id, S.quoin, (px) => px, (px) => quoinIconSvg(id, px)]),

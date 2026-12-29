@@ -127,3 +127,88 @@ export function framedSquareLayout(outline, set) {
   }
   return { cells };
 }
+
+/**
+ * Wall presets (Fred picked C off the 2026-12-28 sheet, matched to his reference photo): the EUROPEAN FAN. Fans of radius R
+ * on a lattice of 2R across and R / 2 down, each row offset by R (half a fan). A fan in FRONT (lower on the board) covers
+ * the ones behind it, so a fan is its own disc less the three discs in front of it that reach it: the fan directly below
+ * (centre R down: its arc is the floor the fan's small key sits on) and the two below-beside (R across, R / 2 down: the
+ * fan's sides). Each fan closes against those arcs and every meeting point is a real corner -- two arcs of radius R whose
+ * centres are R or 1.118 R apart cross at 68 deg or more, never tangent -- so there is no cusp and no gap filler.
+ * The setts: a key (FAN_LAYOUT.keyPieces pieces round the centre) then rings one sett deep; each ring is shared out
+ * evenly between where it meets the arcs (the count grows with the ring, the length stays near FAN_LAYOUT.aspect setts),
+ * the radial joints run through the fan's centre (setts taper inward) and the end setts are cut by the arcs: four-sided,
+ * whole-size pieces. Every joint is the set's grout g (a ring's edges sit g / 2 off its neighbours', the fan's outer
+ * edge g / 2 inside its disc, the arcs it closes on g / 2 outside theirs).
+ */
+export const FAN_LAYOUT = Object.freeze({
+  settsPerBrick: 3, // a sett is a third of a brick (the brick size slider scales it)
+  rings: 6, // the key + 5 rings (Fred's photo: 5 to 6)
+  keyPieces: 2, // the key: a half disc in 2 pieces, as the photo
+  aspect: 1.1, // a ring sett's length over its depth, near square
+});
+export function europeanFanLayout(outline, set) {
+  const U = set.brickLengthIn, g = set.grout.widthIn;
+  const w = U / FAN_LAYOUT.settsPerBrick, p = w + g;
+  const R = FAN_LAYOUT.rings * p, reach = R + g / 2; // a fan's disc; a disc in front, one half joint out
+  // the discs in front, from a fan's centre: (distance, direction) in math angles (y up, the board's y flipped)
+  const FRONT = [[0, -R], [-R, -R / 2], [R, -R / 2]].map(([x, y]) => ({ d: Math.hypot(x, y), phi: Math.atan2(y, x) + 2 * Math.PI }));
+  /** the arc of radius r the fan shows, [lo, hi] (lo < pi/2 < hi), or null where the discs in front cover it all */
+  const shown = (r) => {
+    let lo = -Infinity, hi = Infinity;
+    for (const { d, phi } of FRONT) {
+      if (r + d <= reach) return null;
+      if (d - r >= reach) continue;
+      const a = Math.acos(Math.max(-1, Math.min(1, (r * r + d * d - reach * reach) / (2 * r * d))));
+      hi = Math.min(hi, phi - a); lo = Math.max(lo, phi + a - 2 * Math.PI);
+    }
+    return lo < hi ? [lo, hi] : null;
+  };
+  const SIDE_STEPS = 8, ARC_STEP_IN = 0.04;
+  /** one sett of a ring [r0, r1]: between the radial joints a0 / a1 (null = the arc it meets), as a polygon */
+  const sett = (cx, cy, r0, r1, a0, a1) => {
+    const lim = (r) => {
+      const s = shown(r);
+      if (!s) return null;
+      const half = Math.asin(Math.min(1, g / 2 / r));
+      const lo = a0 === null ? s[0] : Math.max(s[0], a0 + half), hi = a1 === null ? s[1] : Math.min(s[1], a1 - half);
+      return lo < hi ? [lo, hi] : null;
+    };
+    const rs = Array.from({ length: SIDE_STEPS + 1 }, (_, k) => r0 + ((r1 - r0) * k) / SIDE_STEPS).filter((r) => lim(r));
+    if (rs.length < 2) return null;
+    const at = (r, t) => ({ x: cx + r * Math.cos(t), y: cy - r * Math.sin(t) });
+    const arc = (r, from, to) => { const n = Math.max(1, Math.ceil((Math.abs(to - from) * r) / ARC_STEP_IN)); return Array.from({ length: n + 1 }, (_, k) => at(r, from + ((to - from) * k) / n)); };
+    const top = rs[rs.length - 1], bot = rs[0], lt = lim(top), lb = lim(bot);
+    return [
+      ...arc(top, lt[0], lt[1]),
+      ...rs.slice(1, -1).reverse().map((r) => at(r, lim(r)[1])),
+      ...arc(bot, lb[1], lb[0]),
+      ...rs.slice(1, -1).map((r) => at(r, lim(r)[0])),
+    ];
+  };
+  const { minX, maxX, minY, maxY } = bbox(outline);
+  const midX = (minX + maxX) / 2;
+  const cells = [];
+  const rows = Math.ceil((maxY - minY + R) / (R / 2)) + 2;
+  for (let j = -1; j <= rows; j++) {
+    const cy = minY + (j * R) / 2;
+    const off = (((j % 2) + 2) % 2) * R;
+    const span = Math.ceil((maxX - minX) / (2 * R)) + 2;
+    for (let i = -span; i <= span; i++) {
+      const cx = midX + 2 * i * R + off;
+      if (cx + R < minX || cx - R > maxX || cy - R > maxY) continue;
+      for (let k = 0; k < FAN_LAYOUT.rings; k++) {
+        const r0 = k === 0 ? g : k * p + g / 2, r1 = (k + 1) * p - g / 2;
+        const s = shown((r0 + r1) / 2);
+        if (!s) continue;
+        const n = k === 0 ? FAN_LAYOUT.keyPieces : Math.max(1, Math.round((((r0 + r1) / 2) * (s[1] - s[0])) / (w * FAN_LAYOUT.aspect)));
+        for (let q = 0; q < n; q++) {
+          const a0 = q === 0 ? null : s[0] + ((s[1] - s[0]) * q) / n, a1 = q === n - 1 ? null : s[0] + ((s[1] - s[0]) * (q + 1)) / n;
+          const poly = sett(cx, cy, r0, r1, a0, a1);
+          if (poly) pushCell(cells, outline, poly, j);
+        }
+      }
+    }
+  }
+  return { cells };
+}

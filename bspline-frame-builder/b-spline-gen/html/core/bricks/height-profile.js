@@ -19,6 +19,7 @@
 import { mulberry32, seedFor } from './rng.js';
 import { valueNoise2 } from './noise2d.js';
 import { ornamentCutIn } from './ornaments.js'; // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
+import { TOP_PROFILES } from './library.js';
 
 /** Perpendicular distance from (x,y) to the nearest EDGE of a convex polygon (every brick this
  *  engine produces -- a plain quad, or a mitred triangle/pentagon -- is convex). */
@@ -161,6 +162,40 @@ function tiltOf(brick, seed, tiltIn) {
   return t;
 }
 
+/** brick-turned-units (library.js TOP_PROFILES): a top profile's SECTION -- the share [0, 1] of its rise at `t`, the
+ *  point's distance from the axis over its reach on that side (0 on the axis, 1 at the piece's edge). */
+const TOP_SECTIONS = Object.freeze({
+  ridge: (t) => 1 - t, // two plane faces meeting at the arris
+  round: (t) => Math.sqrt(Math.max(0, 1 - t * t)), // a half round (an ellipse when the rise is not the reach)
+});
+/** A piece's top AXIS (band-motif.js / layouts/bond.js lay it, in board inches): a LINE through (ax, ay) whose across-
+ *  direction is the unit (ux, uy) -- signed distance d = (p - a) . u -- or a CIRCLE (cx, cy, r) -- d = |p - c| - r; `a` is
+ *  the reach on the negative side, `b` on the positive one (a half unit's arris on its edge: one reach 0). */
+export function topAxisDistance(axis, x, y) {
+  return axis.kind === 'circle' ? Math.hypot(x - axis.cx, y - axis.cy) - axis.r : (x - axis.ax) * axis.ux + (y - axis.ay) * axis.uy;
+}
+/** The rise share [0, 1] of a piece's top profile at (x, y): 1 on the axis, 0 at its reach (and past it). */
+export function topProfileShare(top, x, y) {
+  const def = TOP_PROFILES[top.profile], section = def && TOP_SECTIONS[def.section];
+  if (!section || !top.axis) return 1;
+  const d = topAxisDistance(top.axis, x, y), reach = d < 0 ? top.axis.a : top.axis.b;
+  if (!(reach > 1e-9)) return Math.abs(d) < 1e-9 ? 1 : 0;
+  return Math.max(0, Math.min(1, section(Math.min(1, Math.abs(d) / reach))));
+}
+/** The axis written onto a drawn piece (one attribute, read back by the height mask): 'L ax ay ux uy a b' | 'C cx cy r a b'. */
+export function encodeTopAxis(axis) {
+  const f = (v) => +(+v).toFixed(6);
+  return axis.kind === 'circle' ? ['C', axis.cx, axis.cy, axis.r, axis.a, axis.b].map((v, i) => (i ? f(v) : v)).join(' ')
+    : ['L', axis.ax, axis.ay, axis.ux, axis.uy, axis.a, axis.b].map((v, i) => (i ? f(v) : v)).join(' ');
+}
+export function decodeTopAxis(text) {
+  const [k, ...n] = String(text || '').trim().split(/\s+/);
+  const v = n.map(Number);
+  if (k === 'C' && v.length === 5 && v.every(Number.isFinite)) return { kind: 'circle', cx: v[0], cy: v[1], r: v[2], a: v[3], b: v[4] };
+  if (k === 'L' && v.length === 6 && v.every(Number.isFinite)) return { kind: 'line', ax: v[0], ay: v[1], ux: v[2], uy: v[3], a: v[4], b: v[5] };
+  return null;
+}
+
 /**
  * The height (inches) of a brick's own top face at board-inch point (x,y), shape-only plus an
  * optional surface-detail contribution. Does NOT clamp to reliefMaxIn (engine.js's sampleHeight
@@ -182,6 +217,13 @@ export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   // 2026-10-11 (Fred: a motif's raised pieces read as plateaus): a `topFlat` piece is flat at the relief -- no shoulder,
   // crown, photo detail or chips; its heightOffset still lifts it (as every brick's, below)
   if (brick.topFlat) return (set.reliefIn ?? 0.125) + (brick.heightOffset || 0);
+  // brick-turned-units (library.js TOP_PROFILES): a profiled top rises from its floor (`top.floorIn`, the joint floor the
+  // height mask sets -- absent: the ground) at its edges to its top on the axis (reliefIn + its heightOffset, as a flat top's);
+  // no shoulder, crown, photo detail or chips: the section is the shape
+  if (brick.top) {
+    const peak = (set.reliefIn ?? 0.125) + (brick.heightOffset || 0), floor = Number.isFinite(brick.top.floorIn) ? brick.top.floorIn : 0;
+    return floor + (peak - floor) * topProfileShare(brick.top, x, y);
+  }
   const hp = set.heightProfile || {};
   const edgeRadiusIn = hp.edgeRadiusIn ?? 0;
   const crown = hp.crown ?? 0;

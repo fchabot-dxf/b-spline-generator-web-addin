@@ -55,11 +55,11 @@ export const BLIND_BUDGET = {
     // the sidebar's quick settings on a board WITH bricks (seat D 2026-10-09, feedback audit on seat A's loaded board:
     // a pick re-rendered the Brick panel before its stage could paint, 53-79 ms frozen with no card)
     // the Brick panel's body is the Brick card's now (main/layer-stack.js HOSTED): its card is opened first (pre), then stays open
-    // brick regions (Fred 2026-12-25): the quick card is gone -- the board-wide Set, Brick colour and Grout colour are the Bricks
-    // row's General card, its 'Set & colours' group (folded at first: unfolded with a tap on its head, as a user does)
-    { name: 'Bricks card (General): brick set (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'unfold:brick:general_board'], act: { tap: 'brickQuick_set_4' } },
-    { name: 'Bricks card (General): grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_groutColor_none' } },
-    { name: 'Bricks card (General): brick colour Charcoal (bricks laid)', sidebar: 'layers', act: { tap: 'brickQuick_brickColor_charcoal' } },
+    // the Bricks regroup (Fred 2026-12-28, B): Brick type / Brick colour / Grout colour live ONLY in each layer's block -- the
+    // Wall row picked in the sidebar (a touch), then its own controls (the colour: its swatch opens the app's mosaic, a cell picked)
+    { name: 'Wall card: brick type Grey brick (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'sidebar:wall'], act: { tap: 'brickSet_4' } },
+    { name: 'Wall card: grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickGroutColorNone' } },
+    { name: 'Wall card: brick colour from the mosaic (bricks laid)', sidebar: 'layers', pre: ['brickColour_field'], act: { tapSel: '.color-mosaic-cell:nth-child(5)' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
@@ -140,6 +140,8 @@ const step = async (id) => (lastPick = '', String(id).startsWith('row:') ? picke
   : String(id).startsWith('region:') ? picked(await pickRegion(String(id).slice(7), { wait: 700, tapper: (x, y) => touch([[x, y]]) }))
   // 'unfold:<type>:<group>': a main-app card's folded group (main/layer-stack.js mirrorRegion) opened with a touch on its head; an open one is left
   : String(id).startsWith('unfold:') ? (await js(`(()=>{ const h=document.querySelector('[data-card-group-toggle="${String(id).slice(7)}"]'); return h ? (h.getAttribute('aria-expanded')==='true' ? 'open' : 'folded') : 'missing'; })()`).then((st) => (st === 'folded' ? tap(`[data-card-group-toggle="${String(id).slice(7)}"]`) : st === 'open')))
+  // 'sidebar:<kind>': the main sidebar's brick layer row of that kind (Wall / Frame / Strokes) picked with a touch
+  : String(id).startsWith('sidebar:') ? (await js(`(()=>{ const l=(window.svgEditor?._layers||[]).find((x)=>x && x.brickKind===${JSON.stringify(String(id).slice(8))}); return l ? 'layerCardSub_bricks__' + String(l.id).replace(/[^A-Za-z0-9_-]/g, '_') : ''; })()`).then((rid) => (rid ? tap('#' + rid) : false)))
   : String(id).startsWith('set:') ? (await js(`(()=>{ const [k, v]=${JSON.stringify(String(id).slice(4))}.split('='); const e=document.getElementById(k); if(!e) return false; e.value=v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); return true; })()`))
   : tap('#' + id));
 async function strokeIn(fracs) {

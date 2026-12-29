@@ -49,9 +49,9 @@ export const LAYOUT = { ...E(false, true, true), ...AT_ONCE };       // a 2D lay
 export const LEVEL = { ...E(false, null, true), ...AT_ONCE };        // a brick level: at once, relief only
 export const SURFACE = E(false, null, true);    // a 3D-only setting: never pending, new relief
 export const AUTO = E(false, true, true);       // a sidebar quick setting: re-lays at once
-export const click = (id) => ({ click: id });
-export const NEEDS_SUPPRESSION = { control: 'brickSuppression', satisfied: { gt: 0 }, why: 'Clumping only shapes which bricks Suppression removes -- it has no effect at Suppression 0' };
+export const click = (id, { then } = {}) => ({ click: id, ...(then ? { then } : {}) }); // `then`: a selector clicked next (a popover's choice: the colour mosaic)
 export const NEEDS_THREE_STYLES = { control: 'stripeThree', satisfied: { checked: true }, why: 'Style C only exists when the stripe uses three styles' };
 export const STRIPE = E(false, true, null);
-export const NEEDS_RECESSED = { control: 'brickBtnGroutRecessed', satisfied: { active: true }, why: 'Grout depth is the recess depth -- it has no effect while the grout is Flush' };
+// (NEEDS_RECESSED left with the Recessed / Flush pair, owner 2026-12-28: Joint depth is the one joint setting, 0 = flush;
+// NEEDS_SUPPRESSION left with Missing bricks + Clumping, the same day: their rows show only on a saved crumbling board)
 export const set = (id, value, event = 'change') => ({ set: id, value, event });

@@ -66,7 +66,7 @@ describe('the Brick rows', () => {
       expect(inBar('brickWallAreaRow')).toBe(true);
     }
     // the Wall's own settings stay in its panel sections
-    for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickLevelRow_wall']) expect(inPanel(id), id).toBe(true);
+    for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickRusticRow_wall']) expect(inPanel(id), id).toBe(true); // (the Wall's Lift retired 2026-12-28)
   });
   it('Frame: its tools in the tools row; Blocks: the Blocks row; Heights: its own Heights row', () => {
     selectBrickRegion('frame');
@@ -99,7 +99,7 @@ describe('the Brick rows', () => {
     expect($('brickRaisedModeRow')).toBeNull(); // the Bricks / Grout cut toggle: the Grout cut is a tool now
     $('brickTool_brush').click();
     for (const id of ['brickRaisedLevelRow', 'brickBrushStripesRow']) { expect(inBar(id), id).toBe(true); expect(inPanel(id), id).toBe(false); }
-    expect($('brickSec_brush_height').contains($('brickRaisedLevelRow'))).toBe(false);
+    expect($('brickBrushSection').contains($('brickRaisedLevelRow'))).toBe(false); // (no Height section since the regroup: none of the Brush's sections)
     expect($('brickBrushStripesToggle').querySelectorAll('button').length).toBe(4); // BRUSH_STRIPES.choices
     $('brickTool_groutCut').click();
     expect(brickToolBarKey()).toBe('groutCut');
@@ -118,17 +118,20 @@ describe('the Brick rows', () => {
     selectBrickRegion('frame');
     expect($('editorGridGroup').style.display).toBe('none');
   });
-  it('a section with no control on screen hides (Window surround while the frame has no inset window)', async () => {
+  // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands -- the rule is checked on
+  // the Wall's More, whose one row is Rustic since the Wall's Lift and the layers' Edge rounding retired, 2026-12-28)
+  it('a section with no control on screen hides (the Wall\'s More while its Rustic row is hidden)', async () => {
     const { syncBrickSectionVisibility, sectionDomId } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
-    selectBrickRegion('frame');
-    const rows = $('brickSurroundRows');
-    rows.style.display = 'none'; // what brick-panel does without an inset window: only the hint is left
+    selectBrickRegion('wall');
+    const row = $('brickRusticRow_wall');
+    const was = row.style.display;
+    row.style.display = 'none';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'surround')).style.display).toBe('none');
-    rows.style.display = '';
-    $('brickSurroundPresetList').innerHTML = '<button type="button">x</button>';
+    expect($(sectionDomId('wall', 'more')).style.display).toBe('none');
+    row.style.display = '';
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'surround')).style.display).toBe('');
+    expect($(sectionDomId('wall', 'more')).style.display).toBe('');
+    row.style.display = was;
   });
   it('no SHARED_ROWS node is hosted by the bar (they stay in the element sections)', () => {
     const hosted = new Set(toolBarHostIds());

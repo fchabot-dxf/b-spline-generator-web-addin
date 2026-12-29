@@ -125,7 +125,10 @@ describe('Bricks on Cover', () => {
     const alone = await build([bricks]);
     const over = await build([plateau(), bricks]);
     for (const [x, y] of [[-0.5, 0], [0.5, 0.3]]) expect(over[cellOf(x, y)] - alone[cellOf(x, y)]).toBeCloseTo(0.25, 5);
-    expect(FEATURE_TYPES.brick.rows.over.get()).toBe('add');
+    // the card reads Add: since the Bricks regroup (owner 2026-12-28) the Bricks' Over-features-below is the On the surface
+    // section's #brickCoverRow (main/brick-panel.js setBrickCover lights Add while cover !== true), no card row of its own
+    expect(FEATURE_TYPES.brick.rows.over).toBeUndefined();
+    expect(P.brickSettings.cover === true ? 'cover' : 'add').toBe('add');
   }, 60000);
   it('Flat: the plane is fitted to the terrain and the plateau is not added back (Add: 0.25 higher); with nothing below, Cover = Add byte for byte', async () => {
     const add = await build([plateau(), wall({ flat: true })]);

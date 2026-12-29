@@ -72,7 +72,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickWallSection"></div><div id="brickSharedSet"><div id="brickSetRow"></div></div><!-- the set row inside its block, as the palette has it (a section with no control on screen hides: brick-tab-sections.js) --><div id="brickSharedLayout"><div id="brickSizeBlock"><input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75"></div><div id="brickGroutWidthRow"><input id="brickGroutWidth"></div><div id="brickGroutDepthRow"><input id="brickGroutDepth"></div></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -163,7 +163,8 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
     expect(P.brickSettings.pattern).toBe('herringbone');
     expectReLaidAtOnce((call) => expect(call[1].pattern).toBe('herringbone'));
   });
-  it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_1').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(1)); });
+  // (bricks audit 2: the Grey brick set -- a tap on the lit Red brick changes nothing and re-lays nothing)
+  it('the set picker (item 23: the Wall element\'s set)', () => { $('brickSet_4').click(); expectReLaidAtOnce((c) => expect(c[1].setIds.wall).toBe(4)); });
   it('a typed brick size (Fred 2026-12-25: the stepper is the one size control)', () => { pickSize('brickSize', 3); expectReLaidAtOnce(); });
   it('the brick-size stepper, drag and release', () => {
     fire('brickSize', 1.5, 'input'); fire('brickSize', 1.5, 'change');
@@ -175,12 +176,14 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
   });
   // F35 item 18 turn 181: the grout PROFILE and DEPTH only drive the joint recess in the height mask --
   // 3D-only ('surface'): re-mask at once, never re-lay, never pending. Grout WIDTH stays a layout setting.
-  it('the grout profile toggle and the grout depth field are 3D-only', () => {
+  it('the joint depth field (the one joint setting: 0 = flush, owner 2026-12-28) is 3D-only', () => {
     const notify = vi.fn();
     window.svgEditor._notifyChange = notify;
-    const other = prof() === 'flush' ? 'brickBtnGroutRecessed' : 'brickBtnGroutFlush';
-    $(other).click();
+    fire('brickGroutDepth', 0, 'change'); // 0 = Flush: re-mask
+    expect(prof()).toBe('flush');
+    expect(notify).toHaveBeenCalledTimes(1);
     fire('brickGroutDepth', 0.07, 'input'); // typing: saved, no re-mask yet (turn 189)
+    expect(prof()).toBe('recessed');
     expect(depthOf()).toBe(0.07);
     expect(notify).toHaveBeenCalledTimes(1);
     fire('brickGroutDepth', 0.07, 'change'); // settled: re-mask
@@ -329,7 +332,7 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('recessed');
-    expect($('brickBtnGroutRecessed').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // Recessed shows its depth
   });
 });
 
@@ -346,18 +349,19 @@ describe('turn 183: Weathered switches the grout to Recessed; Clean restores wha
   it('Weathered -> Recessed (button shows it); Clean -> back to Flush; one re-mask each, never pending', () => {
     $('brickSurfaceStyle_weathered').click();
     expect(prof()).toBe('recessed');
-    expect($('brickBtnGroutRecessed').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // the depth field shows the recess (the Recessed / Flush pair retired 2026-12-28)
+    expect(depthOf()).toBeGreaterThan(0);
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('flush');
-    expect($('brickBtnGroutFlush').classList.contains('active')).toBe(true);
+    expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     expect(notify).toHaveBeenCalledTimes(2);
     expect(pending()).toBe(false);
   });
   it("the user's own grout pick after Weathered wins: Clean does not undo it", () => {
     $('brickSurfaceStyle_weathered').click();
-    $('brickBtnGroutFlush').click();
-    $('brickBtnGroutRecessed').click();
+    fire('brickGroutDepth', 0, 'change'); // the user's own pick: flush, then a recess again
+    fire('brickGroutDepth', 0.05, 'change');
     $('brickSurfaceStyle_clean').click();
     expect(prof()).toBe('recessed');
   });
@@ -389,15 +393,17 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
   // brick regions (Fred 2026-12-25): the quick Brick size / Wall pattern / Frame bands rows moved to their region panels
   // (#brickSize, the pattern picker, the frame preset picker); the board-wide rows left are Set, Brick colour, Grout colour
   it('one quick row per declared setting, a button per choice, the current one active', () => {
-    const rows = [...$('brickBoardLookRow').querySelectorAll('label')].map((l) => l.textContent);
-    expect(rows).toEqual(['Set', 'Brick colour', 'Grout colour']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
+    // (the regroup, owner 2026-12-28: each in its own host -- the feature block's Bricks and Grout sections -- said "all layers")
+    const rows = ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow'].flatMap((h) => [...($(h)?.querySelectorAll('label') || [])].map((l) => l.textContent));
+    expect(rows).toEqual(['Brick type · all layers', 'Brick colour · all layers', 'Grout colour · all layers']); // + F35 item 55; + Brick colour (Fred 2026-12-25)
     expect($('brickQuick_set_1').classList.contains('active')).toBe(true);
     for (const gone of ['brickQuickRow_size', 'brickQuickRow_pattern', 'brickQuickRow_frameBands']) expect($(gone), gone).toBeNull();
     expect($('brickPattern_stretcher').classList.contains('active')).toBe(true); // the Wall panel's own picker
     expect($('brickFramePreset_single_soldier').classList.contains('active')).toBe(true);
   });
   it.each([
-    ['set', 'brickQuick_set_1', (c) => expect(c[1].setIds).toEqual({ wall: 1, frame: 1, brush: 1, raisedBrush: 1 }), 'brickSet_1'],
+    // (bricks audit 2: Grey brick -- the lit Red brick tapped again re-lays nothing)
+    ['set', 'brickQuick_set_4', (c) => expect(c[1].setIds).toMatchObject({ wall: 4, frame: 4, brush: 4 }), 'brickSet_4'],
   ])("quick %s: re-lays once, never pending, and the editor's own button follows", (_n, quickId, check, editorId) => {
     $(quickId).click();
     expect(runBricks).toHaveBeenCalledTimes(1);
@@ -759,10 +765,10 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
   });
-  // brick regions (Fred 2026-12-25): General is the Bricks row's -- shown while NO region is selected (a region shows its own
-  // sections instead); the Wall / Frame / Strokes rows keep the size + joint as the region's own
-  it('brick regions: General shows while no region is selected, the selected region\'s sections instead otherwise', () => {
-    expect(onScreen('brickSharedLayout')).toBe(false); // General's host: a region (Wall) is selected
+  // brick regions (Fred 2026-12-25): the Wall / Frame / Strokes rows keep the size + joint as the region's own. The Bricks
+  // regroup (Fred 2026-12-28, "general above + layer"): General (the feature block) shows ABOVE the selected region's
+  it('brick regions: General always shows; the selected region\'s sections under it, none while no region is selected', () => {
+    expect(onScreen('brickSharedLayout')).toBe(true); // General's host: shown above the Wall's
     for (const id of ['brickSharedSet', 'brickSizeBlock', 'brickGroutWidthRow', 'brickWallSection', 'brickToolHint']) expect(onScreen(id), id).toBe(true);
     selectBrickRegion(null, { arm: true }); // the Bricks row
     expect(onScreen('brickSharedLayout')).toBe(true);
@@ -803,34 +809,35 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
   it('Clumping (both inputs) is disabled at Suppression 0, with the reason; Suppression > 0 enables it', () => {
     expect($('brickClumpingSlider').disabled).toBe(true);
     expect($('brickClumping').disabled).toBe(true);
-    expect($('brickClumping').title).toMatch(/Crumble 0/); // the reason names the control by its label (Suppression -> 'Remove bricks', Fred 2026-11-22 -> 'Crumble', 2026-12-26)
+    expect($('brickClumping').title).toMatch(/Missing bricks 0/); // the reason names the control by its label (Suppression -> 'Remove bricks', Fred 2026-11-22 -> 'Crumble', 2026-12-26; the regroup's mock 2026-12-28 -> 'Missing bricks')
     fire('brickSuppressionSlider', 0.3, 'input');
     fire('brickSuppressionSlider', 0.3, 'change');
     expect($('brickClumpingSlider').disabled).toBe(false);
     expect($('brickClumping').title).toBe('');
   });
-  it('Grout depth is disabled while Flush; Recessed enables it', () => {
+  it('Joint depth is never greyed (owner 2026-12-28: the one joint setting, 0 = flush): live at Flush and at a recess', () => {
     window.svgEditor._notifyChange = vi.fn();
-    expect($('brickGroutDepth').disabled).toBe(true);
-    $('brickBtnGroutRecessed').click();
     expect($('brickGroutDepth').disabled).toBe(false);
-    $('brickBtnGroutFlush').click();
-    expect($('brickGroutDepth').disabled).toBe(true);
+    fire('brickGroutDepth', 0.05, 'change');
+    expect($('brickGroutDepth').disabled).toBe(false);
+    fire('brickGroutDepth', 0, 'change');
+    expect($('brickGroutDepth').disabled).toBe(false);
   });
   // A2 (3D-panel audit, measured: under Flush the field was greyed but its + still moved 0.05 -> 0.055): a number
   // field's -/+ stepper (ui-bindings.js attachNumberSteppers' wrapper, buttons without ids) follows the field's rule
   it('a greyed number field greys its -/+ stepper too, with the same reason', () => {
     window.svgEditor._notifyChange = vi.fn();
-    const input = $('brickGroutDepth');
+    // (was Grout depth under Flush; that rule left with the Recessed / Flush pair, 2026-12-28 -- Clumping at Missing bricks 0 now)
+    const input = $('brickClumping');
     const wrap = document.createElement('div'); wrap.className = 'cad-stepper';
     input.parentNode.insertBefore(wrap, input);
     const minus = document.createElement('button'), plus = document.createElement('button');
     wrap.append(minus, input, plus);
-    $('brickBtnGroutRecessed').click();
-    $('brickBtnGroutFlush').click();
+    fire('brickSuppressionSlider', 0.3, 'change');
+    fire('brickSuppressionSlider', 0, 'change');
     expect([minus.disabled, plus.disabled]).toEqual([true, true]);
-    expect(plus.title).toMatch(/Flush/);
-    $('brickBtnGroutRecessed').click();
+    expect(plus.title).toMatch(/Missing bricks 0/);
+    fire('brickSuppressionSlider', 0.3, 'change');
     expect([minus.disabled, plus.disabled]).toEqual([false, false]);
   });
 });
@@ -913,7 +920,7 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
     const { BRICK_PATTERNS } = await import('../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js');
     expect($('brickPatternList').querySelectorAll('.brick-pattern-family, .brick-pattern-family-label')).toHaveLength(0);
     const order = [...$('brickPatternList').children].map((b) => b.id.replace('brickPattern_', ''));
-    expect(order.slice(0, 6)).toEqual(['none', 'stretcher', 'stack', 'soldier', 'header', 'flemish']); // Bonds first
+    expect(order.slice(0, 7)).toEqual(['none', 'stretcher', 'banded_running', 'stack', 'soldier', 'header', 'flemish']); // Bonds first; Banded (a stretcher wall with soldier courses) sits beside Stretcher
     expect(order.indexOf('herringbone')).toBeLessThan(order.indexOf('fieldstone'));
     const btns = [...$('brickPatternList').querySelectorAll('button')];
     expect(btns.map((b) => b.id.replace('brickPattern_', '')).sort()).toEqual(Object.keys(BRICK_PATTERNS).sort());
@@ -1001,13 +1008,12 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   it('N5: no Wall/Frame bricks -> the sidebar BRICK controls are greyed with a visible reason; a Generate enables them', () => {
     setup('brush');
     expect($('brickBtnReliefCarved').disabled).toBe(true);
-    expect($('brickQuick_set_4').disabled).toBe(true);
+    // (the board-wide quick Set left the page: the Bricks regroup, Fred 2026-12-28 -- Brick type is per layer only)
     expect($('brickBtnReliefCarved').title).toMatch(/No bricks on this board yet/);
     expect(shown('brickSidebarNoBricks')).toBe(true);
     selectBrickRegion('wall');
     $('brickGenerate').click();
     expect($('brickBtnReliefCarved').disabled).toBe(false);
-    expect($('brickQuick_set_4').disabled).toBe(false);
     expect(shown('brickSidebarNoBricks')).toBe(false);
   });
 
@@ -1152,7 +1158,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
     // rubble) is not a bond set, so like White Rocks it is not listed here
     // item 61: the row holds every set some element can take; the Wall shows its own (the Frame adds the band-capable ones)
     expect([...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => [b.id, b.textContent])).toEqual([['brickSet_1', 'Red brick'], ['brickSet_4', 'Grey brick']]);
-    expect([...document.querySelectorAll('#brickBoardLookRow [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
+    expect([...document.querySelectorAll('#brickBoardSetRow [id^=brickQuick_set_]')].map((b) => b.id)).toEqual(['brickQuick_set_1', 'brickQuick_set_4']);
   });
 
   it('Wall + Fieldstone: the wall is rock (no brick set shown active), laid with the Fieldstone pattern', () => {

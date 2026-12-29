@@ -51,11 +51,11 @@ const PALETTE_INVENTORY = Object.freeze({
   sculptTopHardness: 'Strength / Hardness',
   sculptBotHardness: 'Strength / Hardness',
   brickReliefHeight: 'Height (in)', // the layer-card redesign vocabulary (core/frame-labels.js UI_LABELS)
-  brickGroutDepth: 'Joint depth (in)',
-  brickLevel_wall: 'Lift (in)',
-  brickLevel_frame: 'Lift (in)',
+  brickGroutDepth: 'Joint depth (in)', // owner 2026-12-28: the one joint setting, 0 = flush (was the regroup's 'Grout depth (in)')
+  brickLevel_wall: 'Wall lift (in)', // retired 2026-12-28: a saved board's only
+  brickLevel_frame: 'Frame lift (in)', // owner 2026-12-28 (naming)
   brickAccentLevel: 'Accent lift (in)',
-  brickRaisedLevel: 'Lift (in, proud of the other bricks · 0 = a plain stroke)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26)
+  brickRaisedLevel: 'Stroke lift (in)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26; 'Stroke lift', owner 2026-12-28)
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',
   stampSurfaceFlat: 'Organic ↔ Flat (%)', // Fred 2026-12-27: replaced Surface + "Smooth the terrain under it"

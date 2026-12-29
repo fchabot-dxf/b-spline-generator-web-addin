@@ -24,7 +24,7 @@ describe('item 43: the Brick tab strip', () => {
     // brick regions (Fred 2026-12-25): Wall / Frame are regions (layer rows), not tool buttons; the Raised brush merged into Brush
     // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): the Brush is the Brick stroke, + Grout cut
     // Fred 2026-12-28 ("start editor tools"): + the regions' canvas tools (each shown while a region offering it is selected)
-    expect(brickTabs().map((t) => t.label)).toEqual(['Brick stroke', 'Grout cut', 'Scissors', 'Select', 'Area', 'Heights', 'Pick bricks', 'Blocks']);
+    expect(brickTabs().map((t) => t.label)).toEqual(['Brick stroke', 'Grout cut', 'Scissors', 'Select', 'Area', 'Heights', 'Pick accent bricks', 'Blocks']);
     expect(brickTabs().filter((t) => t.regionTool).map((t) => t.buttonId)).toEqual(['brickTool_select', 'brickTool_area', 'brickTool_heights', 'brickTool_pick', 'brickTool_blocks']);
     expect(brickTabs().find((t) => t.id === 'groutCut').buttonId).toBe('brickTool_groutCut');
     expect(brickTabs().some((t) => t.id === BRICK_GENERAL_TAB.id)).toBe(false);

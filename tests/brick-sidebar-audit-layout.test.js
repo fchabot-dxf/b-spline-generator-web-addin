@@ -34,15 +34,18 @@ beforeAll(() => {
 });
 
 describe('BRICK audit layout items', () => {
-  it('A5: the quick Set row shows "Mixed" while the elements use different sets, nothing when they agree', () => {
+  // the Bricks regroup (owner 2026-12-28, "Layer only"): the all-layer Set row (and its "Mixed") left the page -- each layer
+  // picks its own set in its block; a set picked for one element leaves the others as they were
+  it('A5 (retired 2026-12-28): no all-layer Set row; a set picked for the Frame leaves the Wall\'s', () => {
     const [a, b] = BRICK_SET_IDS;
+    expect($('brickQuickRow_set')).toBeNull();
+    expect($('brickQuickMixed_set')).toBeNull();
     selectSet(a, 'auto', ['wall', 'frame', 'brush', 'raisedBrush']);
-    expect($('brickQuickMixed_set').style.display).toBe('none');
+    const before = JSON.stringify(P.brickSettings);
     selectSet(b, 'auto', ['frame']);
-    expect($('brickQuickMixed_set').style.display).toBe('');
-    expect([...$('brickQuickRow_set').querySelectorAll('button.active')]).toEqual([]);
-    selectSet(a, 'auto', ['wall', 'frame', 'brush', 'raisedBrush']);
-    expect($('brickQuickMixed_set').style.display).toBe('none');
+    expect(JSON.stringify(P.brickSettings)).not.toBe(before);
+    selectSet(a, 'auto', ['frame']);
+    expect(JSON.stringify(P.brickSettings)).toBe(before);
   });
   // Fred (2026-10-11, redesign phase 1) replaced A9's 4-column tile grid in the sidebar: the Wall pattern and the Frame
   // bands are ONE chip each -- the wood frame's picker (icon-select), its grid at QUICK_PICKER's size -- with the name
@@ -92,17 +95,16 @@ describe('BRICK audit layout items', () => {
     expect(row.querySelector('[id^=brickFrameBandPatternSelect_0]')).not.toBeNull();
     expect(row.querySelector('[id^=brickAccentClick_band0]')).not.toBeNull(); // the band's accents (and the rock pick in its patterns)
   });
-  it('A7: the Recessed / Flush toggle sits above the depth -- per element since 2026-10-11, in the editor, not the sidebar', () => {
-    const toggle = $('brickGroutProfileToggle');
-    expect(toggle.compareDocumentPosition($('brickGroutDepth')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(toggle.closest('#brickGroutDepthRow')).not.toBeNull(); // the element's Size & joint section names it
-    expect(toggle.closest('.panel-brick')).toBeNull(); // no longer the sidebar's board-wide 3D block
+  it('A7: the joint is per element (2026-10-11), in the editor, not the sidebar -- one Joint depth field, the Recessed / Flush pair retired (2026-12-28)', () => {
+    expect($('brickGroutProfileToggle')).toBeNull();
+    expect($('brickGroutDepth').closest('#brickGroutDepthRow')).not.toBeNull();
+    expect($('brickGroutDepth').closest('.panel-brick')).toBeNull(); // no longer the sidebar's board-wide 3D block
   });
   it('A11: the grout depth is a compact stepper with its label on its row (not a full-width box)', () => {
     const input = $('brickGroutDepth');
     expect(input.closest('.cad-stepper').classList.contains('cad-stepper-wide')).toBe(true);
     expect(input.style.width).toBe('');
-    expect(input.closest('.cad-slider-row').querySelector('label').textContent).toBe('Joint depth (in)');
+    expect(input.closest('.cad-slider-row').querySelector('label').textContent).toBe('Joint depth (in)'); // owner 2026-12-28: the one joint setting (was the regroup's 'Grout depth (in)')
   });
   it('A8 + A10: "Hide filter texture" sits in FILTER (not BRICK), its box beside its text', () => {
     const box = $('isolateSkeleton');
@@ -128,7 +130,7 @@ describe('item 43: revealBrickControl (the brick matrix acts with the tab of the
     revealBrickControl('brickSuppression');
     expect($('brickBranch_general').classList.contains('open')).toBe(true);
     expect(activeBrickTab()).toBe('wall');
-    expect($('brickSec_general_crumble').style.display).toBe(''); // Brick-tab v2: General's Crumble section
+    expect($('brickSec_general_bricks').style.display).toBe(''); // the regroup: General's Bricks section holds Missing bricks
     revealBrickControl('brickGroutWidth'); // the Joint width is per element: the tool's tab
     expect(activeBrickTab()).toBe('wall');
     revealBrickControl('isolateSkeleton'); // not a Brick-panel control

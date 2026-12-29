@@ -16,6 +16,7 @@ import { globalHistoryLog, globalRedoLog } from '../bspline-frame-builder/b-spli
 import {
   renderStlPanel, bindStlPanel, addStlFromSoup, activeStlLayer, setStlField, STL_ACTIONS, _resetStlPanelForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
+import { SANDBOX_TOOLS, openStlSandbox } from '../bspline-frame-builder/b-spline-gen/html/main/stl-sandbox.js';
 
 const CSS = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
 const tri = (a, b, c) => [...a, ...b, ...c];
@@ -167,46 +168,57 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('the panel: declared buttons, one copy-on-write write + one undo step each', () => {
-  it('Lay flat and the six turns are declared in STL_ACTIONS (Rotate group) and rendered as panel buttons (>= 32 px rows)', () => {
-    const rot = STL_ACTIONS.filter((a) => a.group === 'rotate');
-    expect(rot.map((a) => a.id)).toEqual(['stlLayFlat', 'stlTurnXMinus', 'stlTurnXPlus', 'stlTurnYMinus', 'stlTurnYPlus', 'stlTurnZMinus', 'stlTurnZPlus']);
-    for (const a of rot) {
-      const b = $(a.id);
-      expect(b && b.tagName, a.id).toBe('BUTTON');
-      expect(b.classList.contains('cad-btn')).toBe(true);
-      expect(b.closest('.photo-layer-buttons'), a.id).toBeTruthy();
-    }
-    expect(CSS).toMatch(/\.photo-layer-buttons \.cad-btn \{[^}]*min-height: 32px/);
+describe('the panel: Lay flat and the turns live in Edit base model (MESH-SANDBOX), one copy-on-write write + one undo step on Done', () => {
+  it('the card has no rotate buttons any more; SANDBOX_TOOLS declares Lay flat (Easy) and Turn (Full); the sandbox draws its buttons', async () => {
+    expect(STL_ACTIONS.filter((a) => a.group === 'rotate')).toEqual([]);
+    expect(SANDBOX_TOOLS.map((t) => [t.id, t.tier])).toEqual([['crop', 'easy'], ['layflat', 'easy'], ['turn', 'full'], ['mirror', 'full'], ['centre', 'full']]);
+    addStlFromSoup(Float32Array.from(boxSoup(0, 1, 0, 10, 0, 6)), 'slab');
+    const ctl = await openStlSandbox(activeStlLayer().id);
+    for (const t of SANDBOX_TOOLS) expect(document.querySelector(`#stlSbBar [data-tool="${t.id}"]`).getAttribute('data-tier'), t.id).toBe(t.tier);
+    ctl.tool('turn');
+    for (const id of ['stlSbTurnXMinus', 'stlSbTurnXPlus', 'stlSbTurnYMinus', 'stlSbTurnYPlus', 'stlSbTurnZMinus', 'stlSbTurnZPlus']) expect($(id), id).toBeTruthy();
+    expect(CSS).toMatch(/\.stl-sandbox-pill \{[^}]*min-height: 32px/);
+    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.stl-sandbox \[data-tier="full"\] \{ display: none !important; \}/);
+    ctl.cancel();
   });
-  it('+90 about X writes ONLY the rotation, into a new record; one undo step', () => {
+  it('+90 about X then Done writes ONLY the rotation, into a new record; one undo step', async () => {
     addStlFromSoup(Float32Array.from(boxSoup(0, 1, 0, 10, 0, 6)), 'slab');
     setStlField('rotZ', 30);
     vi.advanceTimersByTime(500);
     const before = activeStlLayer(), n = globalHistoryLog.length;
-    $('stlTurnXPlus').click();
+    const ctl = await openStlSandbox(before.id);
+    ctl.tool('turn');
+    $('stlSbTurnXPlus').click();
+    expect(activeStlLayer()).toBe(before); // nothing is written before Done
+    await ctl.done();
     vi.advanceTimersByTime(500);
     const after = activeStlLayer();
     expect(after).not.toBe(before);
     expect(before.rotation).toEqual({ x: 0, y: 0, z: 30 });
     const { rotation, ...rest } = after, { rotation: r0, ...restBefore } = before;
     expect(rest).toEqual(restBefore);
-    expectMatrix(R(rotation), mul(axisTurnMatrix('x', 90), R(r0)));
+    expectMatrix(R(rotation), mul(axisTurnMatrix('x', 90), R(r0)), 3);
     expect(globalHistoryLog.length).toBe(n + 1);
+    expect($('stlSandbox')).toBeNull();
   });
-  it('Lay flat replaces the rotation (absolute) from the stored mesh, nothing else', () => {
-    addStlFromSoup(Float32Array.from(boxSoup(0, 1, 0, 10, 0, 6).concat(boxSoup(0.2, 0.6, 1, 3, 4, 5.5))), 'lopsided slab');
+  it('Lay flat then Done replaces the rotation (absolute) from the whole model, nothing else', async () => {
+    const soup = boxSoup(0, 1, 0, 10, 0, 6).concat(boxSoup(0.2, 0.6, 1, 3, 4, 5.5));
+    addStlFromSoup(Float32Array.from(soup), 'lopsided slab');
     setStlField('rotX', 33);
     vi.advanceTimersByTime(500);
     const before = activeStlLayer(), n = globalHistoryLog.length;
-    $('stlLayFlat').click();
+    const ctl = await openStlSandbox(before.id);
+    ctl.tool('layflat');
+    $('stlSbLayFlat').click();
+    await ctl.done();
     vi.advanceTimersByTime(500);
     const after = activeStlLayer();
     // written rounded to 0.1 degree (advisor 2026-11-22: the boxes showed 7.4001 / -2.97684...), wrapped to [-180, 180)
-    const exact = layFlatFrame(decodeMesh(before.mesh), before.rotation).rotation;
-    const tenth = (v) => wrapDeg(Math.round(v * 10) / 10) + 0;
+    const exact = layFlatFrame(mesh(soup), before.rotation).rotation; // the whole original (Edit base model works on it)
+    const t1 = (v) => Math.round(v * 10) / 10, tenth = (v) => t1(wrapDeg(t1(v))) + 0; // no 0.70000000000005 (wrapDeg's float error)
     expect(Object.values(exact).some((v) => Math.abs(v * 10 - Math.round(v * 10)) > 1e-6)).toBe(true); // the case has untidy angles
-    expect(after.rotation).toEqual({ x: tenth(exact.x), y: tenth(exact.y), z: tenth(exact.z) });    const { rotation, ...rest } = after, { rotation: r0, ...restBefore } = before;
+    expect(after.rotation).toEqual({ x: tenth(exact.x), y: tenth(exact.y), z: tenth(exact.z) });
+    const { rotation, ...rest } = after, { rotation: r0, ...restBefore } = before;
     expect(rest).toEqual(restBefore);
     const [ex, , ez] = extents(decodeMesh(after.mesh), after.rotation);
     expect(ez).toBeLessThan(ex);

@@ -12,8 +12,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 
 import {
   ACCENT_PRESETS, ACCENT_MOTIFS, ACCENT_ZONES, accentGrid, accentedBrickIndices, toggleAccentClick,
-  accentPresetsForPattern, PATTERN_ACCENT_PRESETS,
-} from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
+  accentPresetsForPattern, PATTERN_ACCENT_PRESETS, accentPanelFor } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { accentIconSvg, BRICK_GEN_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { generateBricks, polygonCentroid } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
@@ -58,9 +57,10 @@ describe('the course/column grid, derived from brick positions', () => {
 describe('the presets', () => {
   const bricks = wall();
   const up = upIn(bricks);
-  it('14 presets, unique ids, each naming a declared motif', () => {
-    expect(ACCENT_PRESETS).toHaveLength(14);
-    expect(new Set(ACCENT_PRESETS.map((p) => p.id)).size).toBe(14);
+  // + the Zigzag band (Wall presets, Fred 2026-12-28): 15
+  it('15 presets, unique ids, each naming a declared motif', () => {
+    expect(ACCENT_PRESETS).toHaveLength(15);
+    expect(new Set(ACCENT_PRESETS.map((p) => p.id)).size).toBe(15);
     for (const p of ACCENT_PRESETS) expect(ACCENT_MOTIFS[p.motif], p.id).toBeTypeOf('function');
   });
   it.each(ACCENT_PRESETS.map((p) => [p.id]))('%s raises some bricks, all inside its zone', (id) => {
@@ -72,13 +72,15 @@ describe('the presets', () => {
   });
   // F35 item 57 (Fred: "always puts them at the bottom, never higher"): the presets cover the whole wall, as the
   // icons show. Pyramid is the one motif anchored on course 0 by its own rule (a pyramid stands on the bottom).
-  it.each(ACCENT_PRESETS.filter((p) => p.motif !== 'pyramid').map((p) => [p.id]))('%s also raises bricks in the TOP third of the wall', (id) => {
+  // (a POSITIONED band -- a preset declaring the zoneFrom option, the Zigzag band -- sits where the user puts it:
+  // tests/wall-presets.test.js checks it moves)
+  it.each(ACCENT_PRESETS.filter((p) => p.motif !== 'pyramid' && !(p.options && p.options.zoneFrom)).map((p) => [p.id]))('%s also raises bricks in the TOP third of the wall', (id) => {
     const raised = [...accentedBrickIndices(bricks, { preset: id }, { seed: 1 })];
     expect(raised.filter((k) => up(bricks[k]) > 2 / 3).length).toBeGreaterThan(0);
   });
   it('every preset raises a different set of bricks', () => {
     const sets = ACCENT_PRESETS.map((p) => [...accentedBrickIndices(bricks, { preset: p.id }, { seed: 1 })].join(','));
-    expect(new Set(sets).size).toBe(14);
+    expect(new Set(sets).size).toBe(15);
   });
   it('Course bands raise WHOLE courses: every brick of course 0, none of course 1', () => {
     const grid = accentGrid(bricks);
@@ -132,7 +134,7 @@ describe('picker icons, drawn by the real engine', () => {
       expect(doc.querySelectorAll('g[fill="#d07a5c"] > polygon').length).toBeGreaterThan(10);
       expect(doc.querySelectorAll('g[fill="#8e2f1c"] > polygon').length).toBeGreaterThan(0);
     }
-    expect(new Set(icons).size).toBe(14);
+    expect(new Set(icons).size).toBe(15);
     expect(accentIconSvg('none')).toMatch(/<g fill="#8e2f1c"><\/g>/);
   });
 });
@@ -204,6 +206,7 @@ describe('Per-pattern accent presets', () => {
     expect(bricks.length, `${pat} should have generated bricks`).toBeGreaterThan(10);
     const presets = accentPresetsForPattern(pat);
     for (const p of presets) {
+      if (accentPanelFor({ preset: p.id })) continue; // a panel raises the units it LAYS (tests/brick-turned-units.test.js)
       const raised = accentedBrickIndices(bricks, { preset: p.id }, { seed: 1 });
       expect(raised.size, `${pat} preset ${p.id} should raise bricks`).toBeGreaterThan(0);
       expect(raised.size, `${pat} preset ${p.id} should not raise all bricks`).toBeLessThan(bricks.length);

@@ -3,7 +3,7 @@
 // one view. Starts its own server (tools/brick-matrix/serve.py, from the repo root) and Chrome (fresh profile in the OS
 // temp dir), and stops both by their own PIDs on every exit path.
 //
-//   node tools/filter-lab/grid.mjs --mode mycelium --vary tendrilStrength=0.1,0.3,0.6,1 --out shot.png
+//   node tools/filter-lab/grid.mjs --mode mycelium --vary tubeAmount=0,0.5,1,2 --out shot.png
 //   node tools/filter-lab/grid.mjs --mode proto:exampleRidges --seeds 1,2,3,4 --sym x --ref photo.jpg --out grid.png
 //
 // Options: --mode <id | proto:id> --vary key=a,b,c  --vary2 key=a,b  --seeds 1,2,3  --ref <file | url>  --size WxH

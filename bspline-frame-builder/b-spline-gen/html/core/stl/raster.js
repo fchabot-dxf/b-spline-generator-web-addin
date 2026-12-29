@@ -4,7 +4,8 @@
  * Both sides of every triangle count (an inside-out or open mesh renders the same); undercuts are lost -- the top-most surface wins.
  *
  * Frame (the SCENE's own, core/preview/terrain-mesh.js: x right, y UP the screen in the top view, origin at the board centre): the
- * mesh is centred on its own bounding box, scaled uniformly (unitIn * scale), rotated (X, then Y, then Z, degrees), then its
+ * mesh is centred on its own bounding box, scaled uniformly (unitIn * scale), mirrored (`mirror`, absent = none), rotated (X, then Y,
+ * then Z, degrees), then its
  * BOARD-VERTICAL height (scene z, after the rotation) is multiplied by zScale ("Depth"), then it is moved by position.x / position.y.
  * Its LOWEST point is height 0 (the base rests on the surface); position.z (the Z offset) is applied by the stamp pass, not here.
  * So an STL seen from above lands on the board the way it looks in the 3D view (the ghost, core/stl/ghost.js, uses placeMesh too).
@@ -29,6 +30,12 @@ export function rotationMatrix(rx = 0, ry = 0, rz = 0) {
   ];
 }
 
+/** MESH-SANDBOX (Mirror): the record's `mirror` ({ x?, y?, z?: true }, absent = none) as the sign of each OWN axis of the mesh,
+ *  applied after centring and before the rotation (placeMesh: the one place every stamp, ghost and the Fusion relief reads). */
+export const mirrorSigns = (layer) => { const m = layer && layer.mirror; return [m && m.x ? -1 : 1, m && m.y ? -1 : 1, m && m.z ? -1 : 1]; };
+/** True when the mirror turns the mesh inside out (an odd number of flipped axes): its triangles' winding is reversed. */
+export const mirrorFlipsWinding = (layer) => mirrorSigns(layer).reduce((a, b) => a * b, 1) < 0;
+
 /**
  * The mesh's vertices placed in scene inches (Float64Array xyz, origin at the board centre), base at z = 0.
  * zScale ("Depth") multiplies the BOARD-vertical height AFTER the rotation, so it always stretches what stands up out of the
@@ -41,12 +48,13 @@ export function placeMesh(mesh, layer) {
   const s = (layer.unitIn ?? 1) * (layer.scale ?? 1);
   const zs = layer.zScale ?? 1;
   const R = rotationMatrix(layer.rotation?.x, layer.rotation?.y, layer.rotation?.z);
+  const [mx, my, mz] = mirrorSigns(layer);
   const ox = layer.position?.x || 0;
   const oy = layer.position?.y || 0;
   const out = new Float64Array(positions.length);
   let minZ = Infinity, maxZ = -Infinity;
   for (let i = 0; i < positions.length; i += 3) {
-    const x = (positions[i] - c[0]) * s, y = (positions[i + 1] - c[1]) * s, z = (positions[i + 2] - c[2]) * s;
+    const x = (positions[i] - c[0]) * s * mx, y = (positions[i + 1] - c[1]) * s * my, z = (positions[i + 2] - c[2]) * s * mz;
     const X = R[0] * x + R[1] * y + R[2] * z + ox;
     const Y = R[3] * x + R[4] * y + R[5] * z + oy;
     const Z = (R[6] * x + R[7] * y + R[8] * z) * zs;

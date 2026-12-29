@@ -33,6 +33,7 @@ import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
+import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY } from '../core/bricks/library.js';
 import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
@@ -427,6 +428,13 @@ export const MIGRATIONS = [
     // heights bit for bit (tests/terrain-fit.test.js pins framed, no-frame and session-restored boards against main 68937a66).
     when: (p) => p.terrainFit === undefined,
     apply: (p) => { p.terrainFit = 'legacy'; },
+  },
+  {
+    id: 'stl-fit-on-insert-legacy',
+    // Fred 2026-12-27 (a new Mesh fits the carve depth when added, core/state.js stlFitOnInsert true): a board saved before has
+    // no key (NEW_BOARD_ONLY_KEYS) and keeps off, so a Mesh it adds later lands as before. Meshes already on it are never rescaled.
+    when: (p) => p.stlFitOnInsert === undefined,
+    apply: (p) => { p.stlFitOnInsert = false; },
   },
   {
     id: 'hidden-not-carved',
@@ -1049,6 +1057,10 @@ export async function initApp(preview, wireGlobalEvents) {
   setUndoRestoring(true);
   Object.keys(P).forEach(k => syncUItoParam(k, P[k]));
   setUndoRestoring(false);
+  // the Edit Filter rows: the restored filter's own, at its saved values. main.js rendered the panel once, before this
+  // restore, for the dropdown's first filter, and only a user pick rendered it again (measured 2026-12-28: a board restored on
+  // Mars showed Simplex's two rows). A render only READS P.filterTweaks: the loaded board's values are not touched.
+  renderTweaksPanel(P.noiseType);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons

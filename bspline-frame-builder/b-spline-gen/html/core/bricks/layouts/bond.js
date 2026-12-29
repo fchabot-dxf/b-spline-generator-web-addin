@@ -36,8 +36,9 @@
  */
 import { rectPolygon } from '../geometry.js';
 import { clipBoardCellParts, recordCellParts, orphanParentId } from '../cell-parts.js';
-import { BRICK_PATTERNS, MIN_PIECE_FRACTION, RUSTIC, COURSE_ROW_ORIGIN } from '../library.js';
+import { BRICK_PATTERNS, MIN_PIECE_FRACTION, RUSTIC, COURSE_ROW_ORIGIN, ridgeAngleOf } from '../library.js';
 import { hashedRandom } from '../rng.js';
+import { SMALL_CUT_RULES } from '../small-cuts.js';
 
 function patternFor(name) {
   const p = BRICK_PATTERNS[name];
@@ -65,10 +66,31 @@ export function courseHeightFor(pattern, L, H) {
 
 /** Resolve a declared zone list into a concrete per-zone row count, given the board's total
  *  height -- an unsized zone (no `rows`/`heightIn`) fills whatever's left over. */
+/** Wall presets (Fred 2026-12-28, B Banded running bond): a zone whose pattern is a 'course-cycle' entry
+ *  (library.js BRICK_PATTERNS) becomes its declared cycle of plain zones, repeated top -> bottom: to the zone's own
+ *  `rows` (the last cycle cut there), else past its height (`heightIn`, or the whole board) -- the bond lay stops at
+ *  the board's edge as for any zone list. No layout of its own: the cycle's courses are laid by the code below. */
+function expandCycles(list, pitchFor, totalHeight) {
+  return list.flatMap((z) => {
+    const def = BRICK_PATTERNS[z.pattern || z.bond];
+    if (!def || def.kind !== 'course-cycle') return [z];
+    const cycle = def.cycle.filter((c) => c.rows > 0);
+    const out = [];
+    if (z.rows != null) {
+      for (let left = z.rows, k = 0; left > 0; k++) { const c = cycle[k % cycle.length], n = Math.min(c.rows, left); out.push({ pattern: c.pattern, rows: n }); left -= n; }
+      return out;
+    }
+    const cycleIn = cycle.reduce((s, c) => s + c.rows * pitchFor(c.pattern), 0);
+    const target = z.heightIn != null ? z.heightIn : totalHeight;
+    for (let h = 0; h <= target + cycleIn; h += cycleIn) for (const c of cycle) out.push({ pattern: c.pattern, rows: c.rows });
+    return out;
+  });
+}
+
 function resolveZones(set, zones, totalHeight) {
-  const list = (zones && zones.length) ? zones : [{ pattern: 'stretcher' }];
   const J = set.grout.widthIn;
   const pitchFor = (name) => courseHeightFor(patternFor(name), set.brickLengthIn, set.brickHeightIn) + J;
+  const list = expandCycles((zones && zones.length) ? zones : [{ pattern: 'stretcher' }], pitchFor, totalHeight);
 
   const sized = list.map((z) => {
     const pattern = z.pattern || z.bond || 'stretcher'; // z.bond: deprecated pre-item-7 alias
@@ -287,7 +309,147 @@ function applyAccentCuts(courses, accentCuts, minX, L, J) {
   });
 }
 
-export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fences, { rustic = 0, accentCuts, customBond } = {}) {
+/**
+ * brick-turned-units (owner 2026-12-28, approved from the drawn mock wall_F_v2): a PANEL of turned units set into the
+ * wall -- editor/brick-accents.js ACCENT_PRESETS 'dogtoothPanel' -> generateBricks `accentPanel` = { profile, units,
+ * unitPitch, x, y }. One row of units per course, `units` across the widest course (the course nearest the wall's height
+ * share `y`, centred at its width share `x`) and one fewer per course above and below, so the opening steps out HALF a
+ * unit per course into a diamond and each course is offset half a unit. A unit is unitPitch x a brick's pitch (L + J),
+ * less a joint, one course high; its arris runs up the course through its middle (library.js TOP_PROFILES). The wall's
+ * bricks stop SQUARE one joint off the opening, course by course: each brick across it is cut there, both ends kept as
+ * laid, unless the panel names a small-cut rule (`smallCuts`, small-cuts.js SMALL_CUT_RULES; Fred 2026-12-28 picked 'even':
+ * an end piece under a quarter brick and its neighbour become two equal pieces). Units come out `relief: 'raised'` with
+ * their `top`.
+ */
+function applyAccentPanel(courses, panel, minX, maxX, minY, maxY, L, J) {
+  if (panel.shape === 'bands') return applyAccentBands(courses, panel, minX, maxX, minY, maxY, L, J); // diamond-band
+  return diamondPanel(courses, panel, minX, maxX, minY, maxY, L, J);
+}
+/** A panel's geometry: N units across its widest course, the unit pitch P, its centre (cx, yc) and the course nearest yc. */
+function panelFrame(courses, panel, minX, maxX, minY, maxY, L, J) {
+  const N = Math.max(1, Math.round(Number(panel.units) || 0)), P = (Number(panel.unitPitch) || 0.6) * (L + J);
+  const cx = minX + (Number.isFinite(panel.x) ? panel.x : 0.5) * (maxX - minX);
+  const yc = minY + (Number.isFinite(panel.y) ? panel.y : 0.5) * (maxY - minY);
+  const rowCy = courses.map((row) => (row.length ? row[0].cy : null));
+  let c0 = -1;
+  rowCy.forEach((cy, c) => { if (cy !== null && (c0 < 0 || Math.abs(cy - yc) < Math.abs(rowCy[c0] - yc))) c0 = c; });
+  return { N, P, cx, yc, c0 };
+}
+/** A turned unit over [ua, ub] of a course (cy, hh): raised, its arris up the course through its middle. */
+const turnedUnit = (panel, c, ua, ub, cy, hh) => {
+  const ux = (ua + ub) / 2;
+  return { courseIndex: c, cx: ux, cy, polygon: rectPolygon(ux, cy, (ub - ua) / 2, hh), relief: 'raised',
+    top: { profile: panel.profile || 'turned', axis: { kind: 'line', ax: ux, ay: cy, ux: 1, uy: 0, a: (ub - ua) / 2, b: (ub - ua) / 2 },
+      angleDeg: ridgeAngleOf(panel.ridgeAngle) } }; // the preset's ridge angle (accent.params[presetId].ridgeAngle), else 90
+};
+function diamondPanel(courses, panel, minX, maxX, minY, maxY, L, J) {
+  const { N, P, cx, c0 } = panelFrame(courses, panel, minX, maxX, minY, maxY, L, J);
+  if (c0 < 0) return courses;
+  return courses.map((row, c) => {
+    const n = N - Math.abs(c - c0);
+    if (n <= 0 || !row.length) return row;
+    const x0 = cx - (n * P) / 2, x1 = cx + (n * P) / 2;
+    const ys = row[0].polygon.map((q) => q.y), y0 = Math.min(...ys), y1 = Math.max(...ys), cy = (y0 + y1) / 2, hh = (y1 - y0) / 2;
+    const left = [], right = [];
+    for (const cell of row) {
+      const xs = cell.polygon.map((q) => q.x), a = Math.min(...xs), b = Math.max(...xs);
+      if (b <= x0 - J / 2) { left.push({ cell, a, b }); continue; }
+      if (a >= x1 + J / 2) { right.push({ cell, a, b }); continue; }
+      if (Math.min(b, x0 - J / 2) - a > 1e-9) left.push({ cell, a, b: x0 - J / 2, cut: true });
+      if (b - Math.max(a, x1 + J / 2) > 1e-9) right.push({ cell, a: Math.max(a, x1 + J / 2), b, cut: true });
+    }
+    const rule = panel.smallCuts && SMALL_CUT_RULES[panel.smallCuts];
+    const byX = (p, q) => p.a - q.a;
+    const runs = [left.sort(byX), right.sort(byX)];
+    const [lRun, rRun] = rule ? [rule(runs[0], L, J, { ends: 'end' }), rule(runs[1], L, J, { ends: 'start' })] : runs;
+    const out = [...lRun, ...rRun].map((p, k) => {
+      const was = (k < lRun.length ? runs[0] : runs[1])[k < lRun.length ? k : k - lRun.length];
+      if (!p.cut && p.a === was.a && p.b === was.b) return p.cell; // laid as it was
+      return { ...p.cell, cx: (p.a + p.b) / 2, polygon: rectPolygon((p.a + p.b) / 2, cy, (p.b - p.a) / 2, hh) };
+    });
+    for (let k = 0; k < n; k++) out.push(turnedUnit(panel, c, x0 + k * P + J / 2, x0 + (k + 1) * P - J / 2, cy, hh));
+    out.sort((p, q) => p.cx - q.cx);
+    return out.map((cell, k) => ({ ...cell, colIndex: k }));
+  });
+}
+
+/**
+ * diamond-band (owner 2026-12-28: "Add bands of diamonds as a setting in any wall that can use horizontal bands"; Fred's
+ * drawing: two full-width bands, one above and one below the diamond panel, each two courses tall): editor/brick-accents.js
+ * ACCENT_PANELS 'diamondBand' -> `accentPanel` = { shape: 'bands', count, centrePanel, + the panel's params }. Each band =
+ * TWO whole courses of the wall's own course height laid as turned units at the panel's pitch P, the upper course offset
+ * HALF a unit (the Dogtooth frame band's look), wall edge to wall edge: the wall's courses above and below are untouched, so
+ * its bricks end square one joint off the band. A band's end pieces follow the panel's small-cut rule (`smallCuts`,
+ * small-cuts.js: 'even' = an end piece under a quarter UNIT and its neighbour become two equal pieces); every piece keeps
+ * its arris through its own middle.
+ * Placement: `count` bands at (j + 1) / (count + 1) of the wall's height (the pair of courses whose middle is nearest).
+ * With `centrePanel: 'diamond'` the Diamond dogtooth panel is laid too (the same engine input, the same units on the same
+ * grid), and the bands share the wall around it, symmetric about it: half of them centred in the wall below the panel,
+ * half above (one wall course clear of its tips), an odd one through the panel's widest course (on the panel's own unit
+ * grid, so the two read as one).
+ */
+function applyAccentBands(courses, panel, minX, maxX, minY, maxY, L, J) {
+  const { N, P, cx, yc, c0 } = panelFrame(courses, panel, minX, maxX, minY, maxY, L, J);
+  const count = Math.max(1, Math.round(Number(panel.count) || 1));
+  const withPanel = panel.centrePanel === 'diamond' && c0 >= 0;
+  const span = courses.map((row) => {
+    if (!row.length) return null;
+    const ys = row[0].polygon.map((q) => q.y);
+    return { y0: Math.min(...ys), y1: Math.max(...ys) };
+  });
+  // a band course: a whole course of the wall's usual height, inside the wall (not the cut top course, not a soldier course)
+  const tally = new Map();
+  for (const s of span) if (s) { const h = +(s.y1 - s.y0).toFixed(6); tally.set(h, (tally.get(h) || 0) + 1); }
+  const usual = [...tally].sort((p, q) => q[1] - p[1])[0]?.[0];
+  const whole = (c) => !!span[c] && Math.abs(span[c].y1 - span[c].y0 - usual) < 1e-6 && span[c].y0 >= minY - 1e-6 && span[c].y1 <= maxY + 1e-6;
+  const used = new Set();
+  const pick = (target, lo, hi) => { // the free pair (c, c + 1) in [lo, hi] whose middle is nearest target, one course clear of another band
+    let best = -1;
+    for (let c = Math.max(0, lo); c + 1 <= Math.min(hi, courses.length - 1); c++) {
+      if (!whole(c) || !whole(c + 1) || [c - 1, c, c + 1, c + 2].some((k) => used.has(k))) continue;
+      const d = Math.abs((span[c].y0 + span[c + 1].y1) / 2 - target);
+      if (best < 0 || d < Math.abs((span[best].y0 + span[best + 1].y1) / 2 - target) - 1e-9) best = c;
+    }
+    if (best >= 0) { used.add(best); used.add(best + 1); }
+    return best;
+  };
+  const bands = []; // each band's lower course
+  const spread = (m, lo, hi) => { // m bands evenly over courses lo..hi
+    if (m <= 0 || lo < 0 || hi >= courses.length || hi - lo < 1 || !span[lo] || !span[hi]) return;
+    const y0 = span[lo].y0, y1 = span[hi].y1;
+    for (let j = 0; j < m; j++) { const c = pick(y0 + ((j + 1) / (m + 1)) * (y1 - y0), lo, hi); if (c >= 0) bands.push(c); }
+  };
+  if (withPanel) {
+    if (count % 2 === 1) { const c = pick(yc, c0 - 1, c0 + 1); if (c >= 0) bands.push(c); }
+    const side = Math.floor(count / 2), last = courses.length - 1;
+    spread(side, 0, c0 - N - 1); // below the panel's bottom tip (course c0 - N + 1), one wall course clear
+    spread(side, c0 + N + 1, last);
+  } else {
+    spread(count, 0, courses.length - 1);
+  }
+  const laid = withPanel ? diamondPanel(courses, panel, minX, maxX, minY, maxY, L, J) : courses.map((row) => row);
+  const rule = panel.smallCuts && SMALL_CUT_RULES[panel.smallCuts];
+  for (const lower of bands) {
+    for (const c of [lower, lower + 1]) {
+      // the unit grid: with the panel, the panel's own (a course of n = N - |c - c0| units has its edges at cx - nP/2 + mP);
+      // else the band's lower course has an edge at the wall's centre, the upper course half a unit along
+      const n = withPanel ? N - Math.abs(c - c0) : c - lower;
+      const shift = (((n % 2) + 2) % 2) * (P / 2);
+      const e0 = cx + shift - Math.ceil((cx + shift - minX) / P + 1) * P;
+      const cy = (span[c].y0 + span[c].y1) / 2, hh = (span[c].y1 - span[c].y0) / 2;
+      const run = [];
+      for (let e = e0; e < maxX; e += P) {
+        const a = Math.max(minX, e + J / 2), b = Math.min(maxX, e + P - J / 2);
+        if (b - a > 1e-9) run.push({ a, b });
+      }
+      const pieces = rule ? rule(run, P - J, J, { ends: 'both' }) : run;
+      laid[c] = pieces.map((p, k) => ({ ...turnedUnit(panel, c, p.a, p.b, cy, hh), colIndex: k }));
+    }
+  }
+  return laid;
+}
+
+export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fences, { rustic = 0, accentCuts, customBond, accentPanel } = {}) {
   let below = []; // T86 item 22: the previous rustic course's joints
   const custom = customBond && Array.isArray(customBond.courses) && customBond.courses.length ? customBond : null;
   const xs = boardOutline.map((p) => p.x), ys = boardOutline.map((p) => p.y);
@@ -363,7 +525,8 @@ export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fe
     const last = courses.length - 1;
     courses.forEach((slot, c) => { courses[c] = customRow(tileRowOf(c, last), custom, minX, maxX, slot.courseCy, slot.cH, L, J); });
   }
-  const laid = accentCuts ? applyAccentCuts(courses, accentCuts, minX, L, J) : courses;
+  const cut = accentCuts ? applyAccentCuts(courses, accentCuts, minX, L, J) : courses;
+  const laid = accentPanel ? applyAccentPanel(cut, accentPanel, minX, maxX, minY, maxY, L, J) : cut; // brick-turned-units
   const cells = [];
   let nextId = 0;
   const idGrid = laid.map(() => []);
@@ -380,7 +543,8 @@ export function bondLayout(boardOutline, set, zones, seed = 0, _largeStones, _fe
       const id = nextId++;
       idGrid[c].push(id);
       const laidCell = { id, polygon: clipped, courseIndex: c, colIndex: k, cx: cell.cx, cy: cell.cy, neighbors: {},
-        ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}) };
+        ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}),
+        ...(cell.top ? { top: cell.top, relief: cell.relief } : {}) }; // brick-turned-units: a panel unit
       cells.push(laidCell);
       recordCellParts(cells, laidCell, extra);
     }

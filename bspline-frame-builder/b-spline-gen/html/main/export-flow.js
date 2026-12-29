@@ -18,7 +18,7 @@ import { resolveGrid } from '../core/terrain.js';
 import { frameSendPayload, currentFrameSolidSpec, FRAME_PRE_CUT_KEY } from './frame-panel.js';
 import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
 import { mbText } from '../core/stl/libraries.js';
-import { meshFootprints, footprintSvg } from '../core/stl/footprint.js';
+import { OUTLINE_SOURCES, footprintSvg } from '../core/stl/footprint.js';
 import { frameLoopsWorld, windowHoleWorld } from '../core/preview/frame-mesh.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
@@ -751,6 +751,18 @@ export const MESH_OUTLINES_KEY = 'meshOutlines';
  * [{ id, name, svg }] with the SVG in editor board inches (bakeSvgForCarving comes after, as for every sketch).
  */
 export function fusionMeshOutlines({ shared, stepVariants, isAppend = false, layers = P.stlLayers }) {
+    return fusionOutlines(OUTLINE_SOURCES.find((o) => o.type === 'mesh'), { shared, stepVariants, isAppend, layers });
+}
+
+/** The Pixel twin (Fred 2026-12-28: "add outline of pixels as sketches to a send"): the same rows for every visible Pixel
+ *  layer's painted footprint, field `pixelOutlines`, sketch "Pixel outline . <name>". */
+export const PIXEL_OUTLINES_KEY = 'pixelOutlines';
+export function fusionPixelOutlines({ shared, stepVariants, isAppend = false, layers = P.heightLayers }) {
+    return fusionOutlines(OUTLINE_SOURCES.find((o) => o.type === 'pixel'), { shared, stepVariants, isAppend, layers });
+}
+
+/** The ONE mechanism (OUTLINE_SOURCES, core/stl/footprint.js): the rows of one layer type's outlines, or null (see above). */
+function fusionOutlines(source, { shared, stepVariants, isAppend, layers }) {
     if (isAppend || !Array.isArray(layers) || !layers.length) return null;
     if (!(stepVariants || []).some((v) => v.name === 'Stamped')) return null;
     const { widthIn: W, heightIn: H, nx, nz } = shared;
@@ -760,7 +772,7 @@ export function fusionMeshOutlines({ shared, stepVariants, isAppend = false, lay
         clip.clipPoly = frameLoopsWorld(spec, { W, H, nx, nz }).panel;
         clip.hole = windowHoleWorld(spec, W, H);
     }
-    const rows = meshFootprints(layers, { nx, nz, widthIn: W, heightIn: H }, clip)
+    const rows = source.footprints(layers, { nx, nz, widthIn: W, heightIn: H }, clip)
         .map((f) => ({ id: f.id, name: f.name, svg: footprintSvg(f.loops, W, H) }));
     return rows.length ? rows : null;
 }
@@ -899,17 +911,21 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
     }
     // 2026-12-27 (Fred): each visible Mesh's outline, its own sketch in the Stamped component (fusionMeshOutlines). Left
     // out (null) on append, without a Stamped body, with no Mesh, or on a failure: never a wrong removal, never fails a Send
-    let meshOutlines = null;
-    try {
-        const rows = fusionMeshOutlines({ shared, stepVariants, isAppend });
-        if (rows) {
-            meshOutlines = [];
-            for (const r of rows) meshOutlines.push({ ...r, svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96) });
+    const outlineFields = {};
+    for (const src of OUTLINE_SOURCES) {
+        try {
+            const rows = fusionOutlines(src, { shared, stepVariants, isAppend, layers: P[src.list] });
+            if (rows) {
+                const baked = [];
+                for (const r of rows) baked.push({ ...r, svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96) });
+                outlineFields[src.key] = baked;
+            }
+        } catch (e) {
+            delete outlineFields[src.key];
+            if (typeof fusLog === 'function') fusLog(`[EXPORT] ${src.type} outlines failed: ` + (e && e.message));
         }
-    } catch (e) {
-        meshOutlines = null;
-        if (typeof fusLog === 'function') fusLog('[EXPORT] Mesh outlines failed: ' + (e && e.message));
     }
+    const meshOutlines = outlineFields[MESH_OUTLINES_KEY] || null;
     const payload = JSON.stringify({
         params: { ...P },
         stepVariants,
@@ -930,11 +946,11 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             decal,
             bricks,
             brickOutlines,
-            ...(meshOutlines ? { [MESH_OUTLINES_KEY]: meshOutlines } : {}),
+            ...outlineFields,
         },
     });
     if (typeof fusLog === 'function') {
-        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'} meshOutlines=${meshOutlines ? meshOutlines.length : 0}`);
+        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'} meshOutlines=${meshOutlines ? meshOutlines.length : 0}${outlineFields[PIXEL_OUTLINES_KEY] ? ` pixelOutlines=${outlineFields[PIXEL_OUTLINES_KEY].length}` : ''}`);
     }
     // item 70: the transfer, then Fusion's first stage HELD and painted BEFORE generate_finish -- the add-in runs the
     // import from that call, and the palette must already say what Fusion is doing however long it takes

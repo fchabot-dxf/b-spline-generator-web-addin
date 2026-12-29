@@ -237,11 +237,11 @@ describe('moving a control never changes the job-timeline step that locks it', (
 // a board where every Shape control acts: radial symmetry, smoothing on, a flat border
 const LIVE = { ...DEFAULT, nx: 41, nz: 53, carveZ: 1.5, symmetry: 'radial', symOffsetX: 0.04, symOffsetY: -0.03, smoothIntensity: 0.6,
   smoothRadius: 0.8, smoothRespectSymmetry: true, edgeMargin: 0.15, shapeFlat: true, surfaceHeightIn: 0.3 };
-const ALT = { macroScale: 1.3, peakShape: 4, density: 0.35, clustering: 0.6, mapZoom: 1.7, seedOffsetX: 0.21, seedOffsetY: -0.17,
+const ALT = { shapeAmount: 0.4, macroScale: 1.3, peakShape: 4, density: 0.35, clustering: 0.6, mapZoom: 1.7, seedOffsetX: 0.21, seedOffsetY: -0.17,
   symmetry: 'x', symOffsetX: 0.2, symOffsetY: 0.2, edgeMargin: 0.3, smoothIntensity: 0.1, smoothRadius: 2.5,
   smoothRespectSymmetry: false, surfaceHeightIn: 0.5 };
 // the Shape panel's P keys (edgeMarginIn reaches terrain.js as edgeMargin, core/engine/rebuild.js)
-const SHAPE_KEYS = ['surfaceHeightIn', 'macroScale', 'peakShape', 'density', 'clustering', 'mapZoom', 'seedOffsetX', 'seedOffsetY',
+const SHAPE_KEYS = ['surfaceHeightIn', 'shapeAmount', 'macroScale', 'peakShape', 'density', 'clustering', 'mapZoom', 'seedOffsetX', 'seedOffsetY',
   'symmetry', 'symOffsetX', 'symOffsetY', 'edgeMargin', 'smoothIntensity', 'smoothRadius', 'smoothRespectSymmetry'];
 
 describe('Flat (no hills): the Shape rows that no longer act are greyed, not hidden', () => {
@@ -251,7 +251,7 @@ describe('Flat (no hills): the Shape rows that no longer act are greyed, not hid
     const base = sha(generateHeightmap(LIVE).heights);
     const inert = SHAPE_KEYS.filter((k) => sha(generateHeightmap({ ...LIVE, [k]: ALT[k] }).heights) === base);
     expect(greyedOn.sort()).toEqual(inert.sort());
-    expect(inert.sort()).toEqual(['clustering', 'density', 'macroScale', 'peakShape']);
+    expect(inert.sort()).toEqual(['clustering', 'density', 'macroScale', 'peakShape', 'shapeAmount']); // (Shape Amount: 2026-12-28, with Filter Terrain)
   });
   it('switching it on greys those rows (the app\'s greyed style) and keeps them shown; the surface height greys while it is off', async () => {
     const { SHAPE_FLAT_ROWS, syncShapeFlatUI } = await flatUi();

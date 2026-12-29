@@ -22,14 +22,23 @@ MESH_OUTLINES_KEY = "meshOutlines"           # = main/export-flow.js MESH_OUTLIN
 MESH_OUTLINE_SKETCH_PREFIX = "Mesh outline \u00b7 "  # "Mesh outline · <name>"
 MESH_OUTLINE_DEFAULT_NAME = "Mesh"           # a row with no name (core/stl/layer.js createStlLayer's own fallback)
 
+# 2026-12-28 (Fred: "add outline of pixels as sketches to a send"): THE declared table of outline layer types, one row each:
+# type -> (stamp field, sketch-name prefix, default name). = core/stl/footprint.js OUTLINE_SOURCES (test_mesh_outlines checks
+# the keys agree). The Mesh row is the constants above, byte for byte.
+OUTLINE_KINDS = {
+    "mesh": (MESH_OUTLINES_KEY, MESH_OUTLINE_SKETCH_PREFIX, MESH_OUTLINE_DEFAULT_NAME),
+    "pixel": ("pixelOutlines", "Pixel outline \u00b7 ", "Pixel"),
+}
+
 _PATH_D = re.compile(r"""\bd\s*=\s*(["'])(.*?)\1""", re.S)
 
 
-def mesh_outline_rows(stamp_data):
+def outline_rows(stamp_data, kind="mesh"):
     """The payload's Mesh outline rows as [(sketch_name, svg)], or None when the payload gives no instruction (field absent
     or not a list). A row without an SVG is skipped. Two Meshes with the same name get distinct sketch names ("Dome",
     "Dome (2)"), so one never replaces the other."""
-    rows = (stamp_data or {}).get(MESH_OUTLINES_KEY) if isinstance(stamp_data, dict) else None
+    key, prefix, default = OUTLINE_KINDS[kind]
+    rows = (stamp_data or {}).get(key) if isinstance(stamp_data, dict) else None
     if not isinstance(rows, list):
         return None
     out, seen = [], set()
@@ -39,19 +48,28 @@ def mesh_outline_rows(stamp_data):
         svg = row.get("svg")
         if not isinstance(svg, str) or not svg.strip():
             continue
-        base = str(row.get("name") or "").strip() or MESH_OUTLINE_DEFAULT_NAME
-        name, n = MESH_OUTLINE_SKETCH_PREFIX + base, 2
+        base = str(row.get("name") or "").strip() or default
+        name, n = prefix + base, 2
         while name in seen:
-            name = f"{MESH_OUTLINE_SKETCH_PREFIX}{base} ({n})"
+            name = f"{prefix}{base} ({n})"
             n += 1
         seen.add(name)
         out.append((name, svg))
     return out
 
 
-def is_mesh_outline_sketch(name):
+def mesh_outline_rows(stamp_data):
+    """The Mesh rows (outline_rows, kind 'mesh')."""
+    return outline_rows(stamp_data, "mesh")
+
+
+def is_outline_sketch(name, kind="mesh"):
     """A sketch this field owns (only these are ever replaced or removed by it)."""
-    return isinstance(name, str) and name.startswith(MESH_OUTLINE_SKETCH_PREFIX)
+    return isinstance(name, str) and name.startswith(OUTLINE_KINDS[kind][1])
+
+
+def is_mesh_outline_sketch(name):
+    return is_outline_sketch(name, "mesh")
 
 
 def closed_loop_count(svg):

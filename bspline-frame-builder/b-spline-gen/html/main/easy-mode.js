@@ -28,6 +28,7 @@
  */
 import { P, DEFAULT, INPUT_PAIRS, SLIDER_PAIRS } from '../core/state.js';
 import { NoiseTweaks, filterSharedBest } from '../core/noise/index.js';
+import { FILTER_TERRAIN_KEY, filterTerrainRow } from '../core/noise/filter-terrain.js';
 
 export const UI_TIERS = Object.freeze(['easy', 'full']);
 /** A device that never chose starts here (advisor's reading of Fred's "I really like your new UI", 2026-12-26). ONE constant. */
@@ -53,7 +54,7 @@ export const EASY_TIER = Object.freeze({
   frameShapeControls: 'full', frameBottomZ: 'full', frameTrimOffset: 'full', framePanelLip: 'full',
   frameInsetWindowToggle: 'full', frameInsetWindowFields: 'full',
   // ── Shape > Terrain Shape ──
-  shapeFlat: 'easy', surfaceHeightIn: 'easy', macroScale: 'easy', peakShape: 'easy', symmetry: 'easy',
+  shapeFlat: 'easy', surfaceHeightIn: 'easy', shapeAmount: 'easy', macroScale: 'easy', peakShape: 'easy', symmetry: 'easy',
   density: 'full', clustering: 'full', mapZoom: 'full', seedOffsetX: 'full', seedOffsetY: 'full', symOffsetX: 'full',
   symOffsetY: 'full', edgeMarginIn: 'full', smoothIntensity: 'full', smoothRadius: 'full', smoothRespectSymmetry: 'full',
   // ── Shape > Flat Border ──
@@ -74,8 +75,9 @@ export const EASY_TIER = Object.freeze({
   anatomy: 'easy', plant: 'easy',
   // ── Features: the layer list, its cards and the bodies they host (a brick card's own rows: their tables, see above) ──
   layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
-  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear is Full
-  brickSurfaceWear: 'full',
+  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear shows too (Fred
+  // 2026-12-28, using it in Easy on his phone: its row whole -- slider, number and - / +)
+  brickSurfaceWear: 'easy',
   // a Vector / Lattice card's hosted Stamp settings (#stampLayerSettings: its home is the 2D editor's Draw tree, a card moves it
   // in; owner 2026-12-27 "Ok"): Height shows (Relief is the card's own row), the rest is Full; the SVG Blueprint is Full whole
   // (stampProfileRow: Tool profile + V-bit angle, a container -- main/stamp/profile-control.js fills its segments at run time)
@@ -89,7 +91,7 @@ export const EASY_TIER = Object.freeze({
   shapeLatticeRailsAnchorGroup: 'full', shapeLatticeRailsAnchorWhy: 'full', shapeLatticeRailsSpacingCount: 'full',
   // ── Features > a Mesh card (the Mesh settings section retired 2026-12-28): its parked body; the board-wide block a Mesh card's
   // feature block hosts (#stlGlobal, rendered at run time) reads easy there through the card (layerStackPane), as it did here ──
-  stlLayerBody: 'easy',
+  stlLayerBody: 'easy', // its rows declare their own tier (main/stl-panel.js STL_GROUPS / STL_CONTROLS / STL_ACTIONS)
   // ── Output > View ──
   envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
   // ── Output > Export ──
@@ -151,6 +153,11 @@ export function declaredTier(el, root = null, table = EASY_TIER) {
   const key = controlKey(el);
   if (key && table[key]) return table[key];
   if (el.id && table[el.id]) return table[el.id];
+  // the controls of ONE setting (one key: a brick setting's slider, its number box and the box's - / +) share a tier -- the
+  // table may name any one of them by id (bricks audit 2, 2026-12-28: `brickSurfaceWear: 'full'` then hid the number box alone
+  // in Easy, leaving the slider and an empty - / + stepper)
+  const unit = key && el.closest ? el.closest(`[${BRICK_SETTING_ATTR}], [data-card-row]`) : null;
+  if (unit) for (const c of unit.querySelectorAll('[id]')) if (c !== el && table[c.id] && controlKey(c) === key) return table[c.id];
   for (let a = el; a && a !== root; a = a.parentElement) {
     if (builderTier(a)) return builderTier(a);
     if (a !== el && a.id && table[a.id]) return table[a.id];
@@ -246,7 +253,7 @@ const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.ab
 export function controlChanged(el, key = controlKey(el)) {
   if (!key) return undefined;
   if (key.startsWith('tweak:')) {
-    const k = key.slice(6), row = (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
+    const k = key.slice(6), row = k === FILTER_TERRAIN_KEY ? filterTerrainRow(P.noiseType) : (NoiseTweaks[P.noiseType] || []).find((t) => t.key === k);
     const cur = P.filterTweaks && P.filterTweaks[P.noiseType] && P.filterTweaks[P.noiseType][k];
     return row && typeof row.default === 'number' ? (typeof cur === 'number' && !near(cur, row.default)) : undefined;
   }

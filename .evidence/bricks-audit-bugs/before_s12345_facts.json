@@ -1,0 +1,117 @@
+{
+ "seed": "12345",
+ "tag": "before_s12345",
+ "add": "ok [\"wall\",\"frame\",\"brush\"]",
+ "bug1": {
+  "sub": "ok",
+  "region": "wall",
+  "pat": "ok",
+  "pattern": "fieldstone",
+  "trigger": "ok",
+  "tap": "ok",
+  "preset": "none",
+  "chip": "None",
+  "rebuilt": false,
+  "diff": {
+   "changed": 0,
+   "of": 25521,
+   "pct": 0
+  }
+ },
+ "bug2": {
+  "row": "ok",
+  "region": "strokes",
+  "bricks1": 4,
+  "rows1": 1,
+  "preset0": "stretcher_1",
+  "region2": "strokes",
+  "tap": "ok",
+  "preset1": "stretcher_2_running",
+  "stripes": null,
+  "bricks2": 4,
+  "rows2": 1,
+  "diff": {
+   "changed": 0,
+   "of": 25521,
+   "pct": 0
+  }
+ },
+ "bug3": {
+  "row": "block",
+  "disabled": false,
+  "title": "",
+  "note": "(none in this build)",
+  "set": {
+   "wall": 0,
+   "brush": 0.5
+  },
+  "diff": {
+   "changed": 0,
+   "of": 25521,
+   "pct": 0
+  }
+ },
+ "bug4": {
+  "sub": "ok",
+  "region": "strokes",
+  "laid": [
+   "wall",
+   "grout",
+   "brush"
+  ],
+  "relief0": 0.125,
+  "size0": "1.25",
+  "relief1": 0.075,
+  "heightBox": "0.075",
+  "sizeBy": {
+   "wall": null,
+   "frame": null,
+   "brush": 0.75
+  },
+  "wallLayoutSame": false,
+  "diff": {
+   "changed": 22560,
+   "of": 25521,
+   "pct": 88.4
+  }
+ },
+ "bug5": {
+  "plain": {
+   "sub": "ok",
+   "tap": "ok",
+   "preset": "plain_soldier_1",
+   "frameBricks": 188,
+   "fold": true,
+   "eye": true,
+   "stone": true,
+   "needle": false,
+   "title": "This frame has no fan corner at this brick size",
+   "note": "(none in this build)"
+  },
+  "arch": {
+   "sub": "ok",
+   "tap": "ok",
+   "preset": "arch_keystone",
+   "frameBricks": 197,
+   "fold": false,
+   "eye": true,
+   "stone": true,
+   "needle": false,
+   "title": "This frame has no fan corner at this brick size",
+   "note": "(none in this build)"
+  },
+  "raised": {
+   "sub": "ok",
+   "tap": "ok",
+   "preset": "crenellated_battlement",
+   "frameBricks": 142,
+   "fold": false,
+   "eye": false,
+   "stone": false,
+   "needle": false,
+   "title": "Eye: each slice is cut square, leaving a round mortar eye",
+   "note": "(none in this build)"
+  }
+ },
+ "errors": []
+}

@@ -76,6 +76,7 @@ describe('declared, not hand-built', () => {
     const groups = new Set(STL_GROUPS.map((g) => g.id));
     for (const c of STL_CONTROLS) {
       expect(groups.has(c.group), c.id).toBe(true);
+      if (c.host === 'sandbox') { expect($(`stl_${c.id}`), c.id).toBeNull(); continue; } // MESH-SANDBOX: edited in Edit base model
       if (c.kind === 'slider') { expect($(`stl_${c.id}Slider`), c.id).toBeTruthy(); expect($(`stl_${c.id}`), c.id).toBeTruthy(); }
       else expect(document.querySelectorAll(`#stl_${c.id} [data-stl-choice]`).length, c.id).toBe(c.options.length);
     }

@@ -61,3 +61,20 @@ def test_closed_loop_count_reads_the_paths():
     assert mo.closed_loop_count(_SVG1) == 1
     assert mo.closed_loop_count("<svg><path d='M 0 0 L 1 1'/></svg>") == 0  # an open path: no profile
     assert mo.closed_loop_count("") == 0
+
+
+def test_pixel_outlines_are_the_same_mechanism_with_their_own_field_and_prefix():
+    stamp = {"pixelOutlines": [{"id": "hp1", "name": "Ring", "svg": _SVG2}, {"id": "hp2", "name": "", "svg": _SVG1}]}
+    assert mo.outline_rows(stamp, "pixel") == [("Pixel outline \u00b7 Ring", _SVG2), ("Pixel outline \u00b7 Pixel", _SVG1)]
+    assert mo.outline_rows(stamp, "mesh") is None  # a Pixel field is no Mesh instruction
+    assert mo.outline_rows({"meshOutlines": []}, "pixel") is None
+    assert mo.is_outline_sketch("Pixel outline \u00b7 Ring", "pixel") and not mo.is_outline_sketch("Mesh outline \u00b7 Ring", "pixel")
+    assert not mo.is_mesh_outline_sketch("Pixel outline \u00b7 Ring")
+
+
+def test_the_kinds_table_agrees_with_the_web_apps_declared_table():
+    js = open(os.path.join(_REPO, "b-spline-gen", "html", "core", "stl", "footprint.js"), encoding="utf-8").read()
+    for kind, (key, _prefix, _default) in mo.OUTLINE_KINDS.items():
+        assert re.search(r"type: '%s', key: '%s'" % (kind, key), js), kind
+    flow = open(_EXPORT_FLOW, encoding="utf-8").read()
+    assert re.search(r"export const PIXEL_OUTLINES_KEY = '%s'" % mo.OUTLINE_KINDS["pixel"][0], flow)

@@ -1,0 +1,65 @@
+{
+  "facts": {
+    "dogtooth_band": {
+      "preset": "dogtooth_band",
+      "accent": "none",
+      "pieces": 650,
+      "profiled": {
+        "turned": 240
+      },
+      "profiledExtent": [
+        0.284,
+        null,
+        8.716,
+        null
+      ],
+      "profiledVisible": 240,
+      "layers": [
+        "1"
+      ],
+      "W": 9
+    },
+    "dogtooth_band badge": "20 thin spots",
+    "bullnose_band": {
+      "preset": "bullnose_band",
+      "accent": "none",
+      "pieces": 438,
+      "profiled": {
+        "bullnose": 84
+      },
+      "profiledExtent": [
+        0,
+        null,
+        9,
+        null
+      ],
+      "profiledVisible": 84,
+      "layers": [
+        "1"
+      ],
+      "W": 9
+    },
+    "bullnose_band badge": "20 thin spots",
+    "dogtoothPanel": {
+      "preset": "none",
+      "accent": "dogtoothPanel",
+      "pieces": 834,
+      "profiled": {
+        "turned": 128
+      },
+      "profiledExtent": [
+        2.035,
+        null,
+        6.378,
+        null
+      ],
+      "profiledVisible": 128,
+      "layers": [
+        "0"
+      ],
+      "W": 9
+    },
+    "dogtooth_panel badge": "20 thin spots"
+  },
+  "errors": []
+}
