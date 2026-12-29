@@ -125,12 +125,18 @@ await openSidebar('layers');
 await tap('#layerStackAddBtn'); await sleep(900);
 await timed('fresh + Bricks', () => tap('#layerStackAdd_brick'));
 await shot('1-fresh-bricks');
-// the main app's Bricks card (General): its Set & colours group
+// the main app's Bricks card, the Wall layer's block (the Bricks regroup, owner 2026-12-28: the set and the colours are picked
+// in each layer's block; the blind matrix group's rows 'Wall card: brick type' / 'brick colour from the mosaic')
 await js(`(()=>{ const e=document.getElementById('layerCardName_bricks'); if(e) e.click(); return 1; })()`); await sleep(1500);
-console.log('unfold general_board', await unfold('brick:general_board'));
-await timed('brick set Grey stone', () => tap('#brickQuick_set_4'));
-await timed('brick colour Charcoal', () => tap('#brickQuick_brickColor_charcoal'));
-await timed('brick colour same', () => tap('#brickQuick_brickColor_charcoal'));
+const wallRow = await js(`(()=>{ const l=(window.svgEditor?._layers||[]).find((x)=>x && x.brickKind==='wall'); return l ? 'layerCardSub_bricks__' + String(l.id).replace(/[^A-Za-z0-9_-]/g, '_') : ''; })()`);
+console.log('wall row', wallRow, wallRow ? await tap('#' + wallRow) : false); await sleep(1500);
+// the mosaic opens before the clock starts (opening it is not the pick); the timed act is the cell tap
+const openMosaic = async () => { const ok = await tap('#brickColour_field'); await sleep(800); return ok; };
+await timed('brick set Grey brick', () => tap('#brickSet_4'));
+console.log('mosaic', await openMosaic());
+await timed('brick colour (mosaic)', () => tap('.color-mosaic-cell:nth-child(5)'));
+console.log('mosaic', await openMosaic());
+await timed('brick colour same', () => tap('.color-mosaic-cell:nth-child(5)'));
 await timed('Wear 0.03', () => setField('brickWearIn', 0.03));
 await timed('Height 0.25', () => setField('brickReliefHeight', 0.25));
 await shot('2-after-taps');
