@@ -53,11 +53,12 @@ export const rows = [
   { name: 'Window surround: Same as frame', kind: 'editor', tool: 'frame', do: click('brickSurroundPreset_follow'), expect: LAYOUT, introducedBy: 'follow' },
   { name: 'Window surround: None', kind: 'editor', tool: 'frame', do: click('brickSurroundPreset_none'), expect: LAYOUT, introducedBy: 'item9' },
   { name: 'Inset window off', kind: 'editor', tool: 'frame', do: click('editorFrameInsetWindowToggle'), expect: E(false, null, null), introducedBy: 'item9' },
-  // brick type everywhere (Fred 2026-12-28): Plain takes Grey ashlar (courses of square stones); Raised cannot lay its motif
-  // with it, so picking Raised moves the frame to its first type (Red brick); Plain back
+  // brick type everywhere (Fred 2026-12-28): Plain takes Grey ashlar (courses of square stones); a Raised look (Dentil: its own
+  // tile since each look is one, batch-1228c) cannot lay its motif with it, so picking it moves the frame to its first type
+  // (Red brick); Plain back
   { name: 'Frame Set: Grey ashlar (Plain)', kind: 'editor', tool: 'frame', do: click('brickSet_6'), expect: { ...LAYOUT, sets: { frame: 6 } }, introducedBy: 'brick-type-everywhere' },
-  { name: 'Frame preset: Raised (Grey ashlar -> Red brick)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_raised'), expect: { ...LAYOUT, sets: { frame: 1 } }, introducedBy: 'brick-type-everywhere' },
-  { name: 'Frame preset: Plain (back from Raised)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_plain'), expect: LAYOUT, introducedBy: 'brick-type-everywhere' },
+  { name: 'Frame preset: Dentil (Grey ashlar -> Red brick)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_dentil'), expect: { ...LAYOUT, sets: { frame: 1 } }, introducedBy: 'brick-type-everywhere' },
+  { name: 'Frame preset: Plain (back from Dentil)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_plain'), expect: LAYOUT, introducedBy: 'brick-type-everywhere' },
 ];
 
 // ---- group setup pins (advisor, 2026-10-05): what a group's rows depend on is declared, never the new-board default.
