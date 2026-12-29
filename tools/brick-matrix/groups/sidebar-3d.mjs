@@ -42,6 +42,8 @@ export const rows = [
   // (Finish: Ruin retired 2026-12-28 with Missing bricks: Finish is New | Weathered; a saved Ruin board keeps its chip)
   { name: 'Finish: Weathered', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
   { name: 'Finish: New', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
-  { name: 'Over features below: Add', kind: 'sidebar', do: click('brickBtnCoverAdd'), expect: SURFACE },
+  // a NEW board's bricks start on Add (Fred 2026-12-28, ee18ac73): Cover first (a change), then Add back -- Add first was the
+  // lit choice tapped again, which by design changes nothing (setBrickCover)
   { name: 'Over features below: Cover', kind: 'sidebar', do: click('brickBtnCoverCover'), expect: SURFACE },
+  { name: 'Over features below: Add', kind: 'sidebar', do: click('brickBtnCoverAdd'), expect: SURFACE },
 ];
