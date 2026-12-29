@@ -39,8 +39,22 @@ export const EDGE_BAND = {
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
 // groups/index.mjs bindGroups(ctx) before the first runner runs.
-let js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue;
-export function bind(ctx) { ({ js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue } = ctx); }
+let js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue, send, waitApp, sleep;
+export function bind(ctx) { ({ js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue, send, waitApp, sleep } = ctx); }
+
+// The joint-depth rows (GROUT_JOINTS) measure brick and joint MEDIANS on the board the page lays (advisor 2026-12-29, the grout row
+// settled: a fresh start picks a random terrain and Generate draws a seed, so each run measured another board, and the
+// Flush offset moved 0.000-0.017 in against its 0.015 in bar). They run on ONE board: a fresh page (storage cleared,
+// Math.random seeded -- blind.mjs's FRESH_SEEDED) and the generator reseeded just before Generate (blind.mjs RESEED: the
+// draws before it depend on timing).
+const SEED_FN = (a0) => `(() => { let a = ${a0}; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return 1; })()`;
+const FRESH_SEEDED = `try { localStorage.clear(); } catch (e) {} ${SEED_FN('0x2f6b9d1')};`;
+const RESEED = SEED_FN('0x5eed1');
+async function freshSeededPage() {
+  const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: FRESH_SEEDED });
+  try { await send('Page.reload', {}); await waitApp(); } finally { await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier }); }
+  await sleep(3000);
+}
 export async function run() { await runGroutJoints(); await runEdgeBand(); }
 
 // item 74n: the raised share of the grid points in the edge band (inside the panel's trim outline) vs the interior
@@ -92,9 +106,12 @@ const setModel = (model) => `(async()=>{ const st=await import('./core/state.js'
   st.P.brickSettings.heightModel=${JSON.stringify(model)}; (await import('./main/brick-panel.js')).commitBrickSetting('surface'); return 1; })()`;
 async function runGroutJoints() {
   const G = GROUT_JOINTS;
+  await freshSeededPage();
   await openEditorTab('row:brick');
   await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s) return 0; s.value=${JSON.stringify(G.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
-  await click(G.wallTool, 800); await click('brickGenerate', 3000);
+  await click(G.wallTool, 800); await js(RESEED); await click('brickGenerate', 3000);
+  // the board measured (GROUT_BOARD_HASH=1): the laid pieces and the heights, so two builds can be compared on it
+  if (process.env.GROUT_BOARD_HASH) console.log(`GROUT_BOARD ${await js(BOARD_PRINT)}`);
   let Z = null;
   const hasModel = await js(`import('./core/bricks/library.js').then((m) => Array.isArray(m.HEIGHT_MODELS), () => false)`);
   for (const pr of G.profiles) {
@@ -107,8 +124,14 @@ async function runGroutJoints() {
   }
   if (hasModel && G.restoreModel) { if (!(await editorOpen())) await openEditorTab('row:brick'); await js(setModel(G.restoreModel)); await apply(); await heightsSettled(Z); }
 }
+const BOARD_PRINT = `(async()=>{ const m=await import('./core/state.js'); const fnv=(s)=>{ let h=0x811c9dc5; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); } return (h>>>0).toString(16).padStart(8,'0'); };
+  const drawn=['id','data-layer','data-brick-owner','data-brick-element']; const own=(n)=>n.tagName+' '+[...n.attributes].filter((a)=>!drawn.includes(a.name)).map((a)=>a.name+'='+a.value).sort().join(' ');
+  const laid=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick-gen]')].map(own).join('|');
+  const h=m.lastResult&&m.lastResult.heights; let hh='none'; if (h) { const u=new Uint32Array(h.buffer,h.byteOffset,h.length); let x=0x811c9dc5; for (let i=0;i<u.length;i++){ x^=u[i]; x=Math.imul(x,0x01000193); } hh=(x>>>0).toString(16); }
+  return 'pieces ' + fnv(laid) + ' heights ' + hh + ' seed ' + m.P.brickSettings.seed + ' terrain ' + m.P.seed; })()`;
 async function runProfile(pr, Z) {
   await setValue(GROUT_JOINTS.control, pr.depth, 'change'); await new Promise((r) => setTimeout(r, 1200)); await apply(); Z = await heightsSettled(Z);
+  if (process.env.GROUT_BOARD_HASH) console.log(`GROUT_BOARD ${pr.name}: ${await js(BOARD_PRINT)}`);
   const m = await jsJSON(jointProbe());
   let ok, why = '';
   if (pr.topMinusJoint) {

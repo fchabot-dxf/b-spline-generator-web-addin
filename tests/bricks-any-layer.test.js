@@ -18,6 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/stamp.js', () => ({
   rasterizeSvg: vi.fn(async (svg, nx, nz, blur, w, h, profile, depth) => { masks.svg.push({ svg, profile, depth }); return { body: new Float32Array(nx * nz).fill(0.5), fillet: new Float32Array(nx * nz), isStamped: new Uint8Array(nx * nz), metrics: null }; }),
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js', () => ({
+  brickHeightMaskText: vi.fn(() => ({ text: '', settled: false })), // never settled: every refresh rasterizes (bricks speed's kept mask stays out)
   rasterizeBrickHeightMask: vi.fn(async (editor, layer, nx, nz) => { masks.brick.push({ id: layer.id, depth: layer.depth }); return { body: new Float32Array(nx * nz).fill(1), fillet: new Float32Array(nx * nz), isStamped: new Uint8Array(nx * nz), metrics: null }; }),
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));

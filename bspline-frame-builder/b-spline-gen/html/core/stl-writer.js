@@ -219,7 +219,7 @@ const FLAT_AREA2 = 1e-14;
  */
 function trimmedTop(field, nx, nz, W, H, spec) {
   const { pos, indices } = field;
-  const { kept, rim } = trimPanelToSpec(pos, indices, { W, H, nx, nz }, spec);
+  const { kept, rim } = trimPanelToSpec(pos, indices, { W, H, nx, nz }, spec, {}, undefined, { remember: false }); // reads the view's trim plan, never keeps its own
   // grid points first (exact), then the rim's
   const n = nx * nz, all = new Float64Array(pos.length + rim.position.length);
   all.set(pos, 0);

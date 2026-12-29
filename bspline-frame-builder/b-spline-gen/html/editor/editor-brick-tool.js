@@ -51,6 +51,7 @@
  */
 import { ensureActiveLayer, BRICKS_LAYER_NAME, isBricksLayer, bricksLayerOf, applyLayerStateTo, BRICK_RECORD_ATTR, BRICK_ELEMENT_ATTR, BRICK_OWNER_ATTR, brickElementNodes, brickKindLayer, LOCKED_ATTR, isUserLocked, isOnUserLockedLayer, toastLayersLeftAsIs, toastLayerLocked } from './layers.js';
 import { commitEdit } from './editor-commit.js';
+import { perfStage } from '../core/perf-stage.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
@@ -2241,7 +2242,7 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
  *  each LAID element's record (BRICK_LAID_ATTR) BEFORE the undo commit, so every undo snapshot, the saved
  *  drawing and Cancel's restored document all carry the key of the bricks they hold. */
 export function runBricks(editor, settings, frameGeom, { laidKey, kinds, amend } = {}) {
-  const counts = _generateAndDraw(editor, settings, frameGeom, kinds);
+  const counts = perfStage('lay:generateDraw', () => _generateAndDraw(editor, settings, frameGeom, kinds));
   kinds = layableKinds(editor, kinds); // a locked kind was not laid: its record is left as it is
   // item 22: each laid element's record keeps the settings it was laid with (its own, per element) and, from a
   // committed lay, the key of them (step 3). The record itself is what makes the element exist (audit B1: a Wall
@@ -2260,7 +2261,7 @@ export function runBricks(editor, settings, frameGeom, { laidKey, kinds, amend }
     rec.setAttribute(BRICK_SETTINGS_ATTR, JSON.stringify(elementSettings(settings, kind)));
     if (laidKey != null) rec.setAttribute(BRICK_LAID_ATTR, laidKey);
   }
-  commitEdit(editor, { amend }); // audit B9: `amend` = the step a frame undo's re-lay corrects in place
+  perfStage('lay:commit', () => commitEdit(editor, { amend })); // audit B9: `amend` = the step a frame undo's re-lay corrects in place
   notifyBricksGenerated(settings);
   return counts;
 }

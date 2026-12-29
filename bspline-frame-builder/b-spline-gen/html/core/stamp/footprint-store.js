@@ -18,6 +18,11 @@ let _rev = 0;
 /** Layer `id`'s footprint from its fresh masks (any of them null = that part covers nothing). */
 export function noteLayerFootprint(id, nx, nz, masks) {
   const covered = (masks || []).map((m) => m && m.isStamped).filter((a) => a && a.length === nx * nz);
+  // bricks speed (2026-12-28): a KEPT mask (main/stamp-mask-manager.js) notes the very arrays already stored -- nothing to
+  // redraw, so no new revision (the 3D outline redrew 25-35 ms per refresh for nothing)
+  const was = _store.get(String(id));
+  if (covered.length && was && was.nx === nx && was.nz === nz && was.covered.length === covered.length && was.covered.every((a, k) => a === covered[k])) return;
+  if (!covered.length && !was) return;
   if (covered.length) _store.set(String(id), { nx, nz, covered }); else _store.delete(String(id));
   _rev++;
 }

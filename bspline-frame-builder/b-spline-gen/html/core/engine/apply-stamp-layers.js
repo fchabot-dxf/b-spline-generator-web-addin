@@ -26,6 +26,31 @@ import { fitPlane } from '../bricks/plane-fit.js';
 import { sampleGridAt } from '../stl/ghost.js';
 import { passStrength } from '../stamp/strength.js';
 import { closeFootprint } from '../stamp/soften.js';
+import { perfStage } from '../perf-stage.js';
+
+/** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: a Smooth wall smoothed the same terrain twice per build --
+ *  the surface under the bricks and the Cover reference, 35-65 ms each -- and again on every brick tap though the terrain had
+ *  not moved): gaussianSmooth of a grid whose BITS and sigma equal one of the last SMOOTH_MEMO_SIZE calls' gets a copy of that
+ *  result. The input is compared word for word (never hashed): the same bytes in, the same bytes out. */
+const SMOOTH_MEMO_SIZE = 3;
+const _smoothMemo = []; // [{ nx, nz, sigma, bits, out }], the newest last
+export function smoothReusing(arr, nx, nz, sigma) {
+  if (!(arr instanceof Float32Array)) return gaussianSmooth(arr, nx, nz, sigma);
+  const bits = new Uint32Array(arr.buffer, arr.byteOffset, arr.length);
+  const same = (e) => {
+    if (e.nx !== nx || e.nz !== nz || !Object.is(e.sigma, sigma) || e.bits.length !== bits.length) return false;
+    for (let k = 0; k < bits.length; k++) if (e.bits[k] !== bits[k]) return false;
+    return true;
+  };
+  const hit = _smoothMemo.find(same);
+  if (hit) return hit.out.slice();
+  const out = gaussianSmooth(arr, nx, nz, sigma);
+  _smoothMemo.push({ nx, nz, sigma, bits: bits.slice(), out: out.slice() });
+  while (_smoothMemo.length > SMOOTH_MEMO_SIZE) _smoothMemo.shift();
+  return out;
+}
+/** Tests: forget the remembered smoothings. */
+export function _forgetSmoothMemo() { _smoothMemo.length = 0; }
 
 /**
  * F35 item 18 (1), brick top FLAT: per grid point, the height of the plane its brick sits on --
@@ -74,7 +99,7 @@ export const PLACEMENT_PASS_KINDS = Object.freeze([STAMP_PASS_KIND.art, STAMP_PA
  *  inches) -- else null, and each point is paintedAt its stamped flag / body / fillet. */
 function coverageOf(layer, m, isStamped, nx, nz, cellIn) {
   if (m.coverage && m.coverage.length === nx * nz) return m.coverage;
-  return layer.kind === STAMP_PASS_KIND.bricks && isStamped ? closeFootprint(isStamped, nx, nz, cellIn) : null;
+  return layer.kind === STAMP_PASS_KIND.bricks && isStamped ? perfStage('stamps:cover', () => closeFootprint(isStamped, nx, nz, cellIn)) : null;
 }
 const paintedAt = (stamped, bodyVal, filletVal) => (stamped || bodyVal > 1e-6 || filletVal > 1e-6 ? 1 : 0);
 
@@ -223,7 +248,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const suppressStrength = follows ? 0 : strength === null ? effectiveSuppression : effectiveSuppression * strength;
     const blurRadius = effectiveSmoothing || 0;
     const smoothedTerrain = suppressStrength > 0
-      ? gaussianSmooth(reference, nx, nz, blurRadius)
+      ? smoothReusing(reference, nx, nz, blurRadius)
       : null;
 
     const layerDepth = strength === null ? effectiveDepth : effectiveDepth * strength;
@@ -263,13 +288,13 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const smoothCells = !isArt && m.smoothCells > 0 ? m.smoothCells : 0;
     if (stand && !brickDelta) brickDelta = new Float32Array(nx * nz);
     const raw = stand || smoothCells ? stampedHeights.map((v, k) => v - artDelta[k] - (stand ? brickDelta[k] : 0)) : null;
-    const under = raw && smoothCells ? gaussianSmooth(raw, nx, nz, smoothCells) : raw;
+    const under = raw && smoothCells ? perfStage('stamps:smooth', () => smoothReusing(raw, nx, nz, smoothCells)) : raw;
     // a Cover brick pass (both models): the terrain it goes back to -- `reference`, smoothed first on a Smooth wall
-    const coverRef = covers && !isArt && smoothCells ? gaussianSmooth(reference, nx, nz, smoothCells) : reference;
+    const coverRef = covers && !isArt && smoothCells ? perfStage('stamps:smoothRef', () => smoothReusing(reference, nx, nz, smoothCells)) : reference;
     // Flat tiles' planes: fitted to the surface the pass sits on -- Cover: the terrain (coverRef); stand: `under`; else the
     // heights below without the art
     const base = flatTop && covers ? coverRef : stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
-    const planeZ = flatTop ? flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx) : null;
+    const planeZ = flatTop ? perfStage('stamps:planes', () => flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx)) : null;
     // STL-RELIEF: Carved (read only by the two STL branches below); a pass without the flag falls back to its depth's sign
     const stlCarves = layer.carve === true || (layer.carve === undefined && effectiveDepth < 0);
     // STL-RELIEF 'Level' (Fred 2026-11-22, core/stl/layer.js STL_SURFACES): ONE rigid object whose base is the clean terrain

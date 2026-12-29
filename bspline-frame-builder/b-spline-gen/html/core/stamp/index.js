@@ -69,7 +69,8 @@ function setCachedSdf(key, value) {
 }
 
 /** Empty two-channel mask, returned on rasterizer failure paths so the
- *  engine's mask consumer always sees the same shape. */
+ *  engine's mask consumer always sees the same shape. `failed: true` (bricks speed review B2, 2026-12-28): the render
+ *  failed (no native render, no canvg -- offline, a flaky palette), so main/stamp-mask-manager.js never keeps it. */
 function emptyMask(nx, nz) {
     const N = nx * nz;
     return {
@@ -77,6 +78,7 @@ function emptyMask(nx, nz) {
         fillet: new Float32Array(N),
         isStamped: new Uint8Array(N),
         metrics: null,
+        failed: true,
     };
 }
 

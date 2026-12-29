@@ -29,6 +29,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { initBrickPanel, selectBrickRegion, selectBrickElement, activeBrickRegion, brushRaisedOverrides, setWallPattern,
   NEW_BRICK_BOARD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { initLayerStack, _resetLayerStackForTests, selectSidebarRow, FEATURE_TYPES, FEATURE_PANEL_REGIONS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { savedBoard, REGION_PIN_BOARDS } from './brick-regions-boards.js';
@@ -201,6 +202,32 @@ describe('point 4: + Brick makes the three regions', () => {
     expect(runBricks.mock.calls.at(-1)[3].kinds).not.toContain('frame');
     freshEditor(REGION_LAYERS());
     setWallPattern('stretcher', 'auto');
+  });
+});
+
+// bricks speed review R4 (2026-12-28): the new board's layers are made behind the card, so a double tap on '+ Brick' inside
+// its paint wait saw no bricks twice and laid two boards (two sets of region layers, two lays)
+describe('+ Brick tapped twice before the first board is laid', () => {
+  it('lays ONE board: the second tap does nothing while the first is pending', async () => {
+    freshEditor([{ id: '1', name: 'Layer 1', visible: true }]);
+    const paints = [];
+    setPaintScheduler((cb) => paints.push(cb));
+    runBricks.mockClear();
+    try {
+      const first = FEATURE_TYPES.brick.add();
+      const second = FEATURE_TYPES.brick.add();
+      for (let i = 0; i < 50 && paints.length < 2; i++) await Promise.resolve();
+      setPaintScheduler((cb) => cb());
+      while (paints.length) paints.shift()();
+      expect(await first).toBe('bricks');
+      expect(await second).toBeNull();
+      expect(window.svgEditor._layers.map((l) => l.brickKind).filter(Boolean).sort()).toEqual(['brush', 'frame', 'wall']);
+      expect(runBricks.mock.calls.filter((c) => c[3] && c[3].kinds && c[3].kinds.includes('wall')).length).toBe(1);
+    } finally {
+      setPaintScheduler((cb) => cb());
+      freshEditor(REGION_LAYERS());
+      setWallPattern('stretcher', 'auto');
+    }
   });
 });
 

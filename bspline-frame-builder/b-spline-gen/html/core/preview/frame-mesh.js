@@ -24,6 +24,7 @@
  * never from the grid arrays: the thickened underside is offset along the
  * surface normal, so its vertices are not on the x,y grid.
  */
+import { perfStage } from '../perf-stage.js';
 import { FRAME_COLORS } from '../color-utils.js';
 import { rectContains, rectToPrimitives } from '../inset-window.js';
 import { pointInPolygon, earClip } from '../polygon.js';
@@ -441,7 +442,31 @@ function _polyMinusRect(poly, rect) {
  * interpolated in the triangle's own plane. Off (the terrain, the STEP / STL downloads): exactly as before.
  */
 export const WALL_FLAT_RATIO = 1e-6;
+// BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick edit that moved a height re-clipped the whole panel to
+// the frame outline -- frame:trim 100-230 ms of the 3D update -- though the outline had not moved and the panel's top grid
+// keeps its x, y): each triangle's trim DECISION (dropped, kept whole, or cut into which pieces) reads only its three
+// vertices' x, y and the outline (+ the search cell); z and the attributes are read only when a piece's corners are written.
+// A trim (no walls: those read z, _area3x2) with the same outline and cell as one of the last CLIP_PLAN_SIZE remembers each
+// triangle's decision; a triangle whose vertex ids and their x, y are the same as then (compared value by value, never
+// hashed) takes it again, and its pieces' corners go through the very same baryHit / lerpAttr calls on today's z and
+// attributes, in the same order -- the same output, bit for bit. A moved vertex (the thickened underside follows the
+// surface normal) is decided again, as before.
+// review R3: only the 3D view's trim is remembered (a plan holds the whole panel's x, y and pieces: an STL download's, at
+// its finer grid, was kept for the session); the download reads the view's plan, never stores its own
+const CLIP_PLAN_SIZE = 1;
+const _clipPlans = []; // [{ poly, cell, xy, index, out }], the newest last; out[t / 3]: 0 dropped | 1 kept | [{ piece, faces }]
+function _samePolyCell(e, poly, cell) {
+  if (!Object.is(e.cell, cell) || e.poly.length !== poly.length * 2) return false;
+  for (let k = 0; k < poly.length; k++) if (!Object.is(e.poly[2 * k], poly[k].x) || !Object.is(e.poly[2 * k + 1], poly[k].y)) return false;
+  return true;
+}
+/** Tests: forget the remembered trim decisions / how many are remembered. */
+export function _forgetClipPlans() { _clipPlans.length = 0; }
+export function _clipPlanCount() { return _clipPlans.length; }
+
 export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.1, opts = {}) {
+  const plan = opts.walls ? null : _clipPlans.find((e) => _samePolyCell(e, poly, cell)) || null;
+  const outs = opts.walls || opts.remember === false ? null : new Array(index.length / 3).fill(0); // remember: false = read only
   const P = positions, n = poly.length;
   const inside = new Int8Array(P.length / 3).fill(-1);
   const inPoly = polygonPointTester(poly);
@@ -486,11 +511,31 @@ export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.
   const kept = [], rim = { position: [], index: [] };
   const names = Object.keys(attrs);
   for (const nm of names) rim[nm] = [];
+  const pushPieces = (t, list) => {
+    for (const { piece, faces } of list) {
+      const base = rim.position.length / 3;
+      for (const q of piece) {
+        const h = baryHit(P, index, t, q.x, q.y, Infinity);
+        rim.position.push(q.x, q.y, h.z);
+        for (const nm of names) rim[nm].push(...lerpAttr(attrs[nm].array, attrs[nm].itemSize, index, h));
+      }
+      for (const f of faces) rim.index.push(base + f);
+    }
+  };
+  const sameXY = (v) => 2 * v + 1 < plan.xy.length && Object.is(plan.xy[2 * v], P[v * 3]) && Object.is(plan.xy[2 * v + 1], P[v * 3 + 1]);
   for (let t = 0; t < index.length; t += 3) {
     const ia = index[t], ib = index[t + 1], ic = index[t + 2];
+    if (plan && t + 2 < plan.index.length && plan.index[t] === ia && plan.index[t + 1] === ib && plan.index[t + 2] === ic
+      && sameXY(ia) && sameXY(ib) && sameXY(ic)) { // decided before, on the same x, y: the same decision
+      const o = plan.out[t / 3];
+      if (outs) outs[t / 3] = o;
+      if (o === 1) kept.push(ia, ib, ic);
+      else if (o) pushPieces(t, o);
+      continue;
+    }
     const a = { x: P[ia * 3], y: P[ia * 3 + 1] }, b = { x: P[ib * 3], y: P[ib * 3 + 1] }, c = { x: P[ic * 3], y: P[ic * 3 + 1] };
     const hitsOutline = crossed(Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y));
-    if (!hitsOutline) { if (isIn(ia) && isIn(ib) && isIn(ic)) kept.push(ia, ib, ic); continue; }
+    if (!hitsOutline) { if (isIn(ia) && isIn(ib) && isIn(ic)) { kept.push(ia, ib, ic); if (outs) outs[t / 3] = 1; } continue; }
     const s2 = _area2([a, b, c]);
     if (opts.walls && Math.abs(s2) < WALL_FLAT_RATIO * _area3x2(P, ia, ib, ic)) {
       const cand = candidates(Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y), t);
@@ -500,29 +545,36 @@ export function clipPanelToOutline(positions, index, poly, attrs = {}, cell = 0.
       continue;
     }
     if (Math.abs(s2) < 1e-14) {
-      if (inPoly((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) kept.push(ia, ib, ic);
+      if (inPoly((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) { kept.push(ia, ib, ic); if (outs) outs[t / 3] = 1; }
       continue;
     }
     const tri = s2 > 0 ? [a, b, c] : [a, c, b];
     let pieces = _trianglePolygonPieces(tri, subjectCCW,
       candidates(Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y), t));
     if (!pieces) { // nothing crosses it: wholly in or out, decided at a strictly interior point
-      if (inPoly((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) kept.push(ia, ib, ic);
+      if (inPoly((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) { kept.push(ia, ib, ic); if (outs) outs[t / 3] = 1; }
       continue;
     }
+    const list = [];
     for (const piece of pieces) {
       if (piece.length < 3 || Math.abs(_area2(piece)) < 1e-14) continue;
-      const base = rim.position.length / 3;
-      for (const q of piece) {
-        const h = baryHit(P, index, t, q.x, q.y, Infinity);
-        rim.position.push(q.x, q.y, h.z);
-        for (const nm of names) rim[nm].push(...lerpAttr(attrs[nm].array, attrs[nm].itemSize, index, h));
-      }
+      const faces = [];
       for (const [i, j, k] of _earClip(piece)) {
-        if (s2 > 0) rim.index.push(base + i, base + j, base + k);
-        else rim.index.push(base + i, base + k, base + j); // keep the source triangle's facing
+        if (s2 > 0) faces.push(i, j, k);
+        else faces.push(i, k, j); // keep the source triangle's facing
       }
+      list.push({ piece, faces });
     }
+    pushPieces(t, list);
+    if (outs) outs[t / 3] = list;
+  }
+  if (outs) { // this trim's decisions, for the next one on the same outline
+    const xy = new Float64Array((P.length / 3) * 2), pl = new Float64Array(poly.length * 2);
+    for (let v = 0; v < P.length / 3; v++) { xy[2 * v] = P[v * 3]; xy[2 * v + 1] = P[v * 3 + 1]; }
+    poly.forEach((p, k) => { pl[2 * k] = p.x; pl[2 * k + 1] = p.y; });
+    if (plan) _clipPlans.splice(_clipPlans.indexOf(plan), 1);
+    _clipPlans.push({ poly: pl, cell, xy, index: Int32Array.from(index), out: outs });
+    while (_clipPlans.length > CLIP_PLAN_SIZE) _clipPlans.shift();
   }
   return { kept, rim };
 }
@@ -778,6 +830,22 @@ export function creasedNormals(positions, index, creaseDeg = FRAME_CREASE_ANGLE_
 
 /** A mesh with CREASED normals (hard edges stay hard). `attrs` = extra per-input-vertex attributes
  *  ({ name: { array, itemSize } }), carried across the vertex split. */
+// bricks speed (2026-12-29): each _mesh's vertex source (creasedNormals' c.source: built vertex -> input vertex), kept for
+// the walls a new drape recolours in place (recolourFrameEdges)
+const _meshSource = new WeakMap();
+// the walls coloured from the drape (frame-panel-wall, frame-window-wall): mesh -> recolour(edgeSampler)
+const _edgeRecolour = new WeakMap();
+/** bricks speed (2026-12-29; MEASURED, phone rig CPU x4: a colour pick with Colour edges on made the whole frame again for
+ *  the walls' colours, ~200-400 ms): the drape-coloured walls among `meshes` take their colours from `edgeSampler` in place
+ *  -- the same colourOfHit on the same edge points, written in the same vertex order as building them again with that
+ *  sampler (tests/frame-wall-edge-colour.test.js pins it to the byte). false when a wall here cannot (the caller builds the
+ *  frame again). */
+export function recolourFrameEdges(meshes, edgeSampler) {
+  const walls = (meshes || []).filter((m) => m && (m.name === 'frame-panel-wall' || m.name === 'frame-window-wall') && m.geometry && m.geometry.attributes && m.geometry.attributes.color);
+  if (walls.some((m) => !_edgeRecolour.has(m))) return false;
+  for (const m of walls) _edgeRecolour.get(m)(edgeSampler);
+  return true;
+}
 function _mesh(THREE, { positions, index }, material, attrs = {}) {
   const c = creasedNormals(positions, index);
   const g = new THREE.BufferGeometry();
@@ -789,7 +857,9 @@ function _mesh(THREE, { positions, index }, material, attrs = {}) {
     g.setAttribute(name, new THREE.Float32BufferAttribute(out, itemSize));
   }
   g.setIndex(c.index);
-  return new THREE.Mesh(g, material);
+  const mesh = new THREE.Mesh(g, material);
+  _meshSource.set(mesh, c.source);
+  return mesh;
 }
 
 /**
@@ -819,15 +889,15 @@ export function applyFrameToPanel(THREE, panelMesh, grid, spec, edgeSampler) {
   if (!spec) { geom.setIndex(full.slice()); return []; }
   const { W, H, nx, nz, botPos } = grid;
   // Grid-fine loops: the edge wall must follow the terrain top even without bars.
-  const loops = frameLoopsWorld(spec, grid);
+  const loops = perfStage('frame:loops', () => frameLoopsWorld(spec, grid));
   const { cell, outer, inner } = loops;
   const pos = geom.attributes.position.array;
   const attrs = {};
   for (const nm of ['color', 'uv', 'normal']) if (geom.attributes[nm]) attrs[nm] = geom.attributes[nm];
-  const { kept: keptFinal, rim, windowed } = trimPanelToSpec(pos, full, grid, spec, attrs, loops);
+  const { kept: keptFinal, rim, windowed } = perfStage('frame:trim', () => trimPanelToSpec(pos, full, grid, spec, attrs, loops));
   const win = spec.insetWindow;
   geom.setIndex(keptFinal);
-  return _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs, cell, outer, inner, spec, win, windowed, rim, edgeSampler });
+  return perfStage('frame:extras', () => _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs, cell, outer, inner, spec, win, windowed, rim, edgeSampler }));
 }
 
 /**
@@ -838,10 +908,10 @@ export function applyFrameToPanel(THREE, panelMesh, grid, spec, edgeSampler) {
  * own geometry ({ position, index, <attr>... }), `windowed` = the hole in world coordinates (or null).
  * `loops` = frameLoopsWorld(spec, grid) when the caller already has it.
  */
-export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frameLoopsWorld(spec, grid)) {
+export function trimPanelToSpec(pos, full, grid, spec, attrs = {}, loops = frameLoopsWorld(spec, grid), opts = {}) {
   const { W, H } = grid;
   const { cell, panel } = loops;
-  const { kept, rim } = clipPanelToOutline(pos, full, panel, attrs, cell); // F22: the lip, else the outline
+  const { kept, rim } = clipPanelToOutline(pos, full, panel, attrs, cell, { remember: opts.remember }); // F22: the lip, else the outline
   const names = Object.keys(attrs);
   // The inset window is a literal hole -- no panel triangle may stay inside it. World mapping per this
   // file's own header comment: editor (x, y-down) -> world (x - W/2, H/2 - y), x unflipped, y flipped (and
@@ -898,7 +968,7 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
     extra.push(m);
   }
   if (botPos) { // a solid panel (thickened): the outline wall and the bars
-    const surf = panelSurface(pos, full, W, H, nx, nz);
+    const surf = perfStage('frame:surface', () => panelSurface(pos, full, W, H, nx, nz));
     // the walls read every loop point 4x (zBot + zTop of both its segments): one lookup per point object
     const hits = new Map();
     const at = (p) => { let h = hits.get(p); if (h === undefined) hits.set(p, (h = surf.at(p.x, p.y))); return h; };
@@ -917,21 +987,38 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
     // overrides when the board has heat-map colour data at all (attrs.color) -- same precondition
     // as before this item (wallMat.vertexColors only reads true when the panel material has it,
     // which `useColours` in terrain-mesh.js already gates on that same data existing).
-    const edgeColor = (p) => {
-      const hit = at(p).hi;
-      if (edgeSampler && attrs.uv) {
+    const colourOfHit = (hit, sampler) => {
+      if (sampler && attrs.uv) {
         const [u, v] = lerpAttr(attrs.uv.array, 2, full, hit);
-        const c = edgeSampler(u, v);
+        const c = sampler(u, v);
         if (c) return [c.r, c.g, c.b];
       }
       return lerpAttr(attrs.color.array, 3, full, hit);
+    };
+    // each colour-sampled edge point's surface hit, in the order wallArraysFlat asks (one per segment): a recolour reads them
+    let hitsAsked = null;
+    const edgeColor = (p) => { const hit = at(p).hi; if (hitsAsked) hitsAsked.push(hit); return colourOfHit(hit, edgeSampler); };
+    // a flat-coloured wall (wallArraysFlat: 4 vertices per segment, one colour each) and its in-place recolour
+    const colouredWall = (loop, mat) => {
+      hitsAsked = [];
+      const flat = wallArraysFlat(loop, bot, top, edgeColor);
+      const segHits = hitsAsked; hitsAsked = null;
+      const mesh = _mesh(THREE, flat, mat, { color: { array: flat.colors, itemSize: 3 } });
+      _edgeRecolour.set(mesh, (sampler) => {
+        const colours = [];
+        for (const hit of segHits) { const c = colourOfHit(hit, sampler); for (let i = 0; i < 4; i++) colours.push(c[0], c[1], c[2]); }
+        const attr = mesh.geometry.attributes.color, out = attr.array;
+        let o = 0;
+        for (const v of _meshSource.get(mesh)) for (let k = 0; k < 3; k++) out[o++] = colours[v * 3 + k];
+        attr.needsUpdate = true;
+      });
+      return mesh;
     };
     // H23 item 67c: wallArraysFlat (not wallArrays) -- flat, non-blended colour per segment, see
     // that function's own doc comment for why (the misalignment/blur rework).
     let wall;
     if (attrs.color) {
-      const flat = wallArraysFlat(fineWallLoop, bot, top, edgeColor);
-      wall = _mesh(THREE, flat, wallMat, { color: { array: flat.colors, itemSize: 3 } });
+      wall = colouredWall(fineWallLoop, wallMat);
     } else {
       wall = _mesh(THREE, wallArrays(fineWallLoop, bot, top), wallMat, {});
     }
@@ -998,8 +1085,7 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
       // frame-panel-wall above.
       let winWall;
       if (attrs.color) {
-        const flat = wallArraysFlat(winHoleLoop, bot, top, edgeColor);
-        winWall = _mesh(THREE, flat, wallMat.clone(), { color: { array: flat.colors, itemSize: 3 } });
+        winWall = colouredWall(winHoleLoop, wallMat.clone());
       } else {
         winWall = _mesh(THREE, wallArrays(winHoleLoop, bot, top), wallMat.clone(), {});
       }

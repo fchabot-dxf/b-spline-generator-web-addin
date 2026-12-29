@@ -24,6 +24,7 @@ import { checkPreBounds, countPostIntersections, resampleDelta } from '../sculpt
 import { sendFusionMeshPreview } from '../fusion-bridge.js';
 import { updateEditorTopView } from '../render-topview.js';
 import { withLoadingStage } from '../loading-signal.js';
+import { perfStage } from '../perf-stage.js';
 
 import { applyStampLayers, seatReport, STAMP_PASS_KIND, PLACEMENT_PASS_KINDS } from './apply-stamp-layers.js';
 import { intersectOff, bareTerrainParams, shapeOnlyOff } from '../noise/texture-over.js';
@@ -71,6 +72,13 @@ export const REBUILD_INERT_KEYS = new Set([
     'stlUnits', // read only by the STL download (main/export-flow.js exportStl)
     'boardResizeMode', 'boardScaleRef', // read only by the board-size control (main/board-scale.js)
 ]);
+/** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: a brick colour pick, which changes no height, rebuilt the whole
+ *  3D -- 1.5-1.9 s -- because it rewrites the brick settings and the drawing): P keys a build reads ONLY through the editor
+ *  layers' masks, which the digest holds by identity (a mask made again from the same inputs is the same object,
+ *  main/stamp-mask-manager.js) -- the heights stage never reads them (HEIGHTS_INERT_KEYS) and neither does anything after it
+ *  (the thicken, the preview, the top view: tests/rebuild-input-digest.test.js scans that code). A change to one of them that
+ *  makes no new mask builds nothing; one that does, builds (the mask is a new object). */
+export const BUILD_VIA_MASKS_KEYS = new Set(['brickSettings', 'editorSvg']);
 const _objectIds = new WeakMap();
 let _nextObjectId = 1;
 const _idOf = (o) => { if (!o || typeof o !== 'object') return 0; if (!_objectIds.has(o)) _objectIds.set(o, _nextObjectId++); return _objectIds.get(o); };
@@ -95,7 +103,7 @@ export function rebuildInputDigest(preview, nx, nz) {
         // + the async input outside P: the height patches' decoded rasters (the photo's decoded image was one until the
         // photo's removal, Fred 2026-11-23)
         h = _fnv(h, `${nx}x${nz}|${_idOf(preview)}|${isFusionMode}${_heightReadyTerm()}`);
-        h = _fnv(h, JSON.stringify(P, (k, v) => (REBUILD_INERT_KEYS.has(k) ? undefined : _digestValue(v))));
+        h = _fnv(h, JSON.stringify(P, function (k, v) { return REBUILD_INERT_KEYS.has(k) || (this === P && BUILD_VIA_MASKS_KEYS.has(k)) ? undefined : _digestValue(v); }));
         h = _fnvArray(h, preDelta); h = _fnvArray(h, postDelta); h = _fnvArray(h, extraThickenThinMask);
         const layers = (typeof window !== 'undefined' && window.svgEditor && Array.isArray(window.svgEditor._layers)) ? window.svgEditor._layers : [];
         for (const l of layers) {
@@ -163,7 +171,43 @@ function buildHeightsReusing(nx, nz) {
     return built;
 }
 /** Tests: forget the reusable heights (the next build computes them). */
-export function _forgetHeights() { _heightsCache = null; }
+export function _forgetHeights() { _heightsCache = null; _terrainCache.length = 0; }
+
+// BRICKS SPEED (Fred 2026-12-28, "start speed"; MEASURED on the phone rig, CPU x4, a fresh board: every brick tap re-ran the
+// terrain -- 30-190 ms of each 1.5-3.5 s rebuild -- though a brick edit never changes it): the TERRAIN (generateHeightmap) has
+// its own declared inputs, its params; a call with the same params as one of the last TERRAIN_CACHE_SIZE gets a copy of that
+// terrain. The key is the params' exact text -- every top-level key but the inert ones (REBUILD_INERT_KEYS, HEIGHTS_INERT_KEYS:
+// never read by the heights stage, terrain.js included -- tests/heights-inert-keys.test.js), -0 / NaN / +-Infinity spelled out
+// (JSON would merge them) -- compared whole, never hashed. Byte-identical by construction: the same bytes, copied.
+const TERRAIN_CACHE_SIZE = 3; // buildHeights' three terrains: the board's, the bare one (Texture intersect), the shape (Texture < 100 %)
+const _terrainCache = []; // [{ key, heights, grainMin }], the newest last
+function _terrainKey(params) {
+    try {
+        return JSON.stringify(params, function (k, v) {
+            if (this === params && (REBUILD_INERT_KEYS.has(k) || HEIGHTS_INERT_KEYS.has(k))) return undefined;
+            if (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v))) return `${Object.is(v, -0) ? '-0' : String(v)}#num`;
+            return _digestValue(v);
+        });
+    } catch (_) { return null; }
+}
+/** generateHeightmap(params, { mask: null }, grain) -- or a copy of the same call's terrain from before. `grain`: the out
+ *  object generateHeightmap writes grainMin into (only a Carved board's call writes it). */
+export function generateTerrainReusing(params, grain = null) {
+    const text = _terrainKey(params), key = text === null ? null : `${grain ? 'grain|' : ''}${text}`;
+    const hit = key !== null ? _terrainCache.find((e) => e.key === key) : null;
+    if (hit) {
+        if (grain && hit.grainMin !== undefined) grain.grainMin = hit.grainMin;
+        return { heights: hit.heights.slice(), nx: hit.nx, nz: hit.nz, unstampedHeights: null };
+    }
+    const own = grain ? {} : null;
+    const generated = generateHeightmap(params, { mask: null }, own);
+    if (grain && own.grainMin !== undefined) grain.grainMin = own.grainMin;
+    if (key !== null) {
+        _terrainCache.push({ key, heights: generated.heights.slice(), nx: generated.nx, nz: generated.nz, grainMin: own ? own.grainMin : undefined });
+        while (_terrainCache.length > TERRAIN_CACHE_SIZE) _terrainCache.shift();
+    }
+    return generated;
+}
 
 export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode) {
     if (rebuild.isRebuilding) {
@@ -194,7 +238,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         // HEIGHT-PAINTER: a height patch whose raster is not decoded yet (a loaded project) is decoded before the build
         // reads it -- a board without patches never enters here
         if (!heightRastersReady(P.heightLayers)) await withLoadingStage('heightPatch', () => decodeHeightLayers(P.heightLayers));
-        const digest = rebuildInputDigest(preview, nx, nz);
+        const digest = perfStage('build:digest', () => rebuildInputDigest(preview, nx, nz));
         if (digest !== null && digest === _lastBuiltDigest && lastResult) {
             if (preview) updatePreviewSculptMode(preview, scheduleRebuild); // the cheap interaction sync still runs
             updateCanvasHeights(lastResult.baseHeights, lastResult.heights, lastResult.thickenData);
@@ -203,7 +247,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, stlUnder, heightStock, seats } = buildHeightsReusing(nx, nz);
+            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, stlUnder, heightStock, seats } = perfStage('build:heights', () => buildHeightsReusing(nx, nz));
             setStlStockReport(stlStock, stlUnder); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
             setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
@@ -216,14 +260,14 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
             const backSnap = P.jobTimeline?.snapshots?.back;
             const backHeights = (isJobTimelineEnabled() && isBackLocked(P.jobTimeline) && backSnap)
                 ? dequantizeHeights(backSnap, nx, nz) : null;
-            const thicken = buildThickenData(heights, nx, nz, P, {
+            const thicken = perfStage('build:thicken', () => buildThickenData(heights, nx, nz, P, {
                 extraThickenThinMask,
                 postDelta,
                 backHeights,
                 backFrom: backBase, // null unless an 'afterBack' STL: the back from the heights without it
                 rimOutline: P.backMode === 'rim' ? frameOutlineOf(P) : null, // Back = Rim: the frame's outline (the trim's own)
                 backDelta, // undefined unless an 'onBack' feature: carved into the back points
-            });
+            }));
             // ONE publish, heights + their back together (brick-matrix stl-export, 2026-12-27): published before this step's
             // yield, a reader in that gap (the STL download) took the new heights with NO thickenData -- a flat back at 0
             setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz, thickenData: thicken.data });
@@ -231,7 +275,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
             await yieldToMain();
             applySculptNotices(generated.heights, thicken, nx, nz);
 
-            if (preview) {
+            if (preview) perfStage('build:preview', () => {
                 preview.update(
                     heights, nx, nz, P.widthIn, P.heightIn, P.carveZ,
                     thicken.data?.meshColours, thicken.data?.worstPts ?? [], P.showLeaders,
@@ -243,10 +287,10 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
                 // STL-RELIEF: the placement ghosts follow the surface just built (none = removes them). They sit on the
                 // surface BEFORE the stamps (ghostSurface = cleanHeights), never on top of their own relief.
                 updateStlGhosts(preview, P.stlLayers, ghostSurface({ heights, cleanHeights }), { nx, nz, widthIn: P.widthIn, heightIn: P.heightIn });
-            }
+            });
 
             await yieldToMain();
-            updateEditorTopView(heights, nx, nz);
+            perfStage('build:topview', () => updateEditorTopView(heights, nx, nz));
             updateCanvasHeights(baseHeights, heights, thicken);
             if (isFusionMode) sendFusionMeshPreview(preview);
 
@@ -344,7 +388,7 @@ function buildHeights(nx, nz) {
     const tParams = terrainParams(nx, nz);
     const off = intersectOff(P); // TEXTURE INTERSECT: the textures the features meet instead of riding (null: none = exactly as before)
     const grain = off ? {} : null;
-    const generated = generateHeightmap(tParams, { mask: null }, grain);
+    const generated = perfStage('heights:terrain', () => generateTerrainReusing(tParams, grain));
 
     const cleanHeights = new Float32Array(generated.heights);
     if (preDelta) {
@@ -362,7 +406,7 @@ function buildHeights(nx, nz) {
     // every texture off, so Texture 0 % is the same shape on Cover and on Intersect.
     let stampBase = cleanHeights;
     if (off && passes.length) {
-        stampBase = generateHeightmap(bareTerrainParams(tParams, off, grain.grainMin), { mask: null }).heights;
+        stampBase = generateTerrainReusing(bareTerrainParams(tParams, off, grain.grainMin)).heights;
         if (preDelta) for (let k = 0; k < nx * nz; k++) stampBase[k] += preDelta[k];
     }
     // Placement 'afterBack' ("After thicken", core/stamp/placement.js): those passes are stamped LAST, on the top only; the back
@@ -387,7 +431,7 @@ function buildHeights(nx, nz) {
         onBefore,
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
-    let surfaceHeights = applyStampLayers(stampBase, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults);
+    let surfaceHeights = perfStage('heights:stamps', () => applyStampLayers(stampBase, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults));
     let heights = late.length ? applyStampLayers(surfaceHeights, late, nx, nz, { ...defaults, reference: stampBase, artDelta }) : surfaceHeights;
     if (stampBase !== cleanHeights) { // TEXTURE INTERSECT: the features (on the clean surface) meet the textured surface
         const dx = P.widthIn / Math.max(1, nx - 1), dy = P.heightIn / Math.max(1, nz - 1);
@@ -414,7 +458,7 @@ function buildHeights(nx, nz) {
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
     // FLAT EMBOSS READOUT (seating review 2026-12-27): each 100 % Flat layer's top against the highest terrain under it (the
     // card's Z offset line; detection only). No such layer: an empty report, one pass over nothing.
-    const seats = seatReport(topPasses, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
+    const seats = perfStage('heights:seats', () => seatReport(topPasses, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0));
 
     return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats, ...(backDelta ? { backDelta } : {}) };
 }
@@ -426,7 +470,7 @@ function shapeFor(passes, tParams, nx, nz) {
     if (!passes.some((p) => p && p.enabled && typeof p.surfaceFlat === 'number' && p.surfaceTexture < 1)) return {};
     const off = shapeOnlyOff(P);
     if (!off) return {};
-    const shape = Float32Array.from(generateHeightmap(bareTerrainParams(tParams, off), { mask: null }).heights);
+    const shape = Float32Array.from(generateTerrainReusing(bareTerrainParams(tParams, off)).heights);
     if (preDelta && preDelta.length === shape.length) for (let k = 0; k < shape.length; k++) shape[k] += preDelta[k];
     return { shape };
 }

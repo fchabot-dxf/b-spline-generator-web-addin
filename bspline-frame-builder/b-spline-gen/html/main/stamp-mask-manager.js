@@ -12,8 +12,9 @@ import { maskEdgeSource } from '../core/bricks/mask-edge.js';
 import { frameWindowGeometry } from '../editor/contour-from-frame.js';
 import { rectContains } from '../core/inset-window.js';
 import { layerHasBrickPieces, brickDepth, elementGroutWidth, elementGroutDepth, elementGroutProfile, BRICK_KINDS } from '../editor/editor-brick-tool.js';
-import { rasterizeBrickHeightMask } from '../editor/editor-brick-height-mask.js';
+import { rasterizeBrickHeightMask, brickHeightMaskText } from '../editor/editor-brick-height-mask.js';
 import { withLoadingStage } from '../core/loading-signal.js';
+import { perfStage } from '../core/perf-stage.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { brickPassFieldsOf } from '../core/stamp/pass-fields.js';
 import { softenBody } from '../core/stamp/soften.js';
@@ -134,6 +135,26 @@ export function panelTrimOutline(ctx, nx, nz, widthIn, heightIn) {
   return loop && loop.length >= 3 ? loop.map((p) => ({ x: p.x + widthIn / 2, y: heightIn / 2 - p.y })) : null;
 }
 
+/** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-made every carved layer's masks -- the Wall's
+ *  90-250 ms -- and a mask made again is a new object, so the 3D rebuilt in full though a colour pick or the same value picked
+ *  again changes no height, 1.5-1.9 s): a layer's mask is KEPT -- the same object, its post-steps (the window hole, the edge
+ *  heights past the panel outline, Soften edges) already applied -- while everything it is made from is the same: its key is
+ *  the raster's own inputs (editor-brick-height-mask.js brickHeightMaskKey: every piece attribute it reads; the art: the
+ *  transformed SVG text and the tool settings) + the post-steps' inputs. The build digests a mask by identity
+ *  (core/engine/rebuild.js), so a kept mask = no new heights. A key that cannot be made (a set's photo detail still loading;
+ *  art with text, an image or a url() reference, whose raster can wait on a font or a load) = made again, as before. */
+const _keptMasks = new Map(); // `${'art'|'bricks'}:${layer id}` -> { key, mask }
+const keptMask = (slot, key) => { const e = key !== null ? _keptMasks.get(slot) : null; return e && e.key === key ? e.mask : null; };
+const keepMask = (slot, key, mask) => { if (key !== null && mask) _keptMasks.set(slot, { key, mask }); else _keptMasks.delete(slot); };
+/** Exact text of a value (-0 / NaN / +-Infinity kept apart, which JSON would merge). */
+const exactText = (v) => JSON.stringify(v, (k, x) => (typeof x === 'number' && (Object.is(x, -0) || !Number.isFinite(x)) ? `${Object.is(x, -0) ? '-0' : String(x)}#num` : x));
+const ART_KEY_REFUSES = /<text|<image|url\(/i; // a raster that can wait on a font or a load: never kept
+let _edgeMemo = { text: null, src: null }; // maskEdgeSource of the last trim outline (by its exact text + grid)
+/** Tests: forget every kept mask. */
+export function _forgetKeptMasks() { _keptMasks.clear(); _edgeMemo = { text: null, src: null }; }
+/** Tests: the kept masks' slots (`${'art'|'bricks'}:${layer id}`). */
+export function _keptMaskSlots() { return [..._keptMasks.keys()]; }
+
 export async function updateStampMasks(nx, nz) {
   const myGeneration = ++_refreshGeneration;
   const editor = (typeof window !== 'undefined') ? window.svgEditor : null;
@@ -143,9 +164,17 @@ export async function updateStampMasks(nx, nz) {
   // a literal hole in the panel regardless of what any individual stamp layer is doing.
   const windowHole = frameWindowGeometry(frameContext(editor))?.hole || null;
   // item 74n: past the panel outline, each brick mask carries its edge points' height (maskEdgeSource), computed once
-  let edgeSource;
-  const brickEdgeSource = () => (edgeSource !== undefined ? edgeSource
-    : (edgeSource = maskEdgeSource(panelTrimOutline(frameContext(editor), nx, nz, P.widthIn, P.heightIn), nx, nz, P.widthIn, P.heightIn)));
+  // (its outline, and its exact text -- a kept brick mask's key -- read once per refresh; the edge source made once per outline)
+  let trim;
+  const trimOutline = () => {
+    if (trim === undefined) { const loop = panelTrimOutline(frameContext(editor), nx, nz, P.widthIn, P.heightIn); trim = { loop, text: exactText([loop, nx, nz, P.widthIn, P.heightIn]) }; }
+    return trim;
+  };
+  const brickEdgeSource = () => {
+    const t = trimOutline();
+    if (_edgeMemo.text !== t.text) _edgeMemo = { text: t.text, src: maskEdgeSource(t.loop, nx, nz, P.widthIn, P.heightIn) };
+    return _edgeMemo.src;
+  };
 
   // Build the work list. Each entry: { idx, layer, svg }
   const work = [];
@@ -162,7 +191,7 @@ export async function updateStampMasks(nx, nz) {
       if (!carvesNow(layer)) { dropLayerFootprint(layer.id); return; } // the selection outline's copy: carves nothing now
       // F35 item 22 slice 3: a layer's ART (getLayerSvg leaves the brick-tool nodes out) and its BRICKS, each
       // its own mask -- combined per layer by the compositor (rebuild.js: the art pass, then the brick pass)
-      const svg = getLayerSvg(editor, layer.id);
+      const svg = perfStage('masks:svg', () => getLayerSvg(editor, layer.id));
       const bricks = layerHasBrickPieces(editor, layer.id);
       if (!svg && !bricks) { emptyIdxs.push(idx); dropLayerFootprint(layer.id); return; }   // nothing on this layer yet — skip
       work.push({ idx, layer, svg, bricks });
@@ -175,6 +204,10 @@ export async function updateStampMasks(nx, nz) {
   // was rasterized from content that no longer exists.
   clearEmptyLayerMasks(editorLayers, emptyIdxs);
   if (editorLayers) keepLayerFootprints(editorLayers.filter(Boolean).map((l) => l.id)); // a removed layer's copy goes
+  if (editorLayers) { // review R3: a removed layer's kept masks go too (a deleted layer, another project's layers)
+    const ids = new Set(editorLayers.filter(Boolean).map((l) => String(l.id)));
+    for (const slot of [..._keptMasks.keys()]) if (!ids.has(slot.slice(slot.indexOf(':') + 1))) _keptMasks.delete(slot);
+  }
 
   if (work.length === 0) { announceFootprints(); return myGeneration === _refreshGeneration; }
 
@@ -208,12 +241,26 @@ export async function updateStampMasks(nx, nz) {
     // editor-brick-height-mask.js's own header.
     // the bricks' own height (brickDepth: relief + Raised/Carved), never the layer's art depth
     const bDepth = brickDepth(P.brickSettings);
-    const brickResult = !bricks ? null
-      : await withLoadingStage('heightMask', () => rasterizeBrickHeightMask(editor, { id: eLayer.id, depth: bDepth }, nx, nz, P.widthIn, P.heightIn,
-          brickMaskOptions(P.brickSettings)));
-    const result = !svg ? null
-      : await rasterizeSvg(
-          applyLayerTransform(svg, layerTransform, P.widthIn, P.heightIn),
+    const bSoft = P.brickSettings && P.brickSettings.softness;
+    const bLayer = { id: eLayer.id, depth: bDepth }, bOpts = bricks ? brickMaskOptions(P.brickSettings) : null;
+    const bText = () => perfStage('masks:bricksKey', () => brickHeightMaskText(editor, bLayer, nx, nz, P.widthIn, P.heightIn, bOpts));
+    const bPost = () => `|${exactText([windowHole, bSoft])}|${trimOutline().text}`;
+    const bBefore = bricks ? bText() : null;
+    let bKey = bBefore && bBefore.settled ? bBefore.text + bPost() : null;
+    const keptBricks = bricks ? keptMask(`bricks:${eLayer.id}`, bKey) : null;
+    const brickResult = !bricks ? null : keptBricks
+      || await withLoadingStage('heightMask', () => perfStage('masks:bricks', () => rasterizeBrickHeightMask(editor, bLayer, nx, nz, P.widthIn, P.heightIn, bOpts)));
+    // review R1: a fresh raster is filed under the key it read itself (the drawing as the raster read it, after the paint
+    // wait; null while a set's detail is unsettled), never under bBefore -- read before that wait, it can name a drawing the
+    // raster never saw
+    if (bricks && !keptBricks) bKey = brickResult && brickResult.key != null ? brickResult.key + bPost() : null;
+    const artSvg = svg ? applyLayerTransform(svg, layerTransform, P.widthIn, P.heightIn) : null;
+    const aKey = artSvg && !ART_KEY_REFUSES.test(artSvg)
+      ? exactText([artSvg, nx, nz, blurIn, P.widthIn, P.heightIn, stampProfile, stampDepth, stampVBitAngle, edgeFilletRadius, filletPower, windowHole]) : null;
+    const keptArt = svg ? keptMask(`art:${eLayer.id}`, aKey) : null;
+    const result = !svg ? null : keptArt
+      || await perfStage('masks:art', () => rasterizeSvg(
+          artSvg,
           nx,
           nz,
           blurIn,
@@ -224,23 +271,26 @@ export async function updateStampMasks(nx, nz) {
           stampVBitAngle,
           edgeFilletRadius,
           filletPower
-        );
+        ));
     // Drop the result if a newer refresh has started. Comparing to the
     // global generation (rather than just `myGeneration === current`)
     // means newer raster passes can clobber older ones in any order.
     if (myGeneration !== _refreshGeneration) return;
-    for (const m of [result, brickResult]) if (m && windowHole) clearStampMaskInWindow(m, windowHole, nx, nz, P.widthIn, P.heightIn);
-    if (brickResult) { const src = brickEdgeSource(); if (src) brickResult.edgeSource = src; }
+    // (a kept mask has its post-steps already: they run on a fresh one only)
+    for (const m of [keptArt ? null : result, keptBricks ? null : brickResult]) if (m && windowHole) clearStampMaskInWindow(m, windowHole, nx, nz, P.widthIn, P.heightIn);
+    if (brickResult && !keptBricks) { const src = brickEdgeSource(); if (src) brickResult.edgeSource = src; }
     // Fred 2026-11-27: the bricks' "Soften edges" (P.brickSettings.softness, inches): the one footprint softening
     // (core/stamp/soften.js), on the fresh mask -- none set = the mask exactly as rasterized
-    const bSoft = P.brickSettings && P.brickSettings.softness;
-    if (brickResult && bSoft > 0) {
+    if (brickResult && !keptBricks && bSoft > 0) {
       const soft = softenBody(brickResult.body, brickResult.isStamped || Uint8Array.from(brickResult.body, (v) => (v > 1e-6 ? 1 : 0)), bSoft, { nx, nz, widthIn: P.widthIn });
       brickResult.body = soft.body;
       brickResult.isStamped = soft.covered;
     }
     layer._mask = result;
     layer._brickMask = brickResult;
+    // (review B2: a FAILED render -- rasterizeSvg's empty mask, `failed` -- is never kept: the next refresh renders again)
+    if (svg) keepMask(`art:${eLayer.id}`, result && result.failed ? null : aKey, result); else _keptMasks.delete(`art:${eLayer.id}`);
+    if (bricks) keepMask(`bricks:${eLayer.id}`, bKey, brickResult); else _keptMasks.delete(`bricks:${eLayer.id}`);
     noteLayerFootprint(layer.id, nx, nz, [result, brickResult]); // the selection outline's own copy (core/stamp/footprint-store.js)
     layer._brickDepth = bDepth;
     layer._brickPlacement = placementOf(P.brickSettings && P.brickSettings.placement); // Fred 2026-11-23: Before / After thicken
@@ -277,7 +327,7 @@ export async function refreshAllStampMasks(nx, nz, preview, updatePreviewSculptM
     // sweep, claude_1, 900 px, CPU x4): a Decor slider / brick setting serialised and rasterised every carved layer here
     // BEFORE its 'carving relief' card painted -- 59-261 ms blind (profiled: updateStampMasks -> getLayerSvg ->
     // _parseLayerContent, rasterizeSvg). The whole pass is the declared 'heightMask' stage, painted first.
-    const isLatest = await withLoadingStage('heightMask', () => updateStampMasks(nx, nz));
+    const isLatest = await withLoadingStage('heightMask', () => perfStage('masks', () => updateStampMasks(nx, nz)));
     if (!isLatest) return;
     scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode));
     // Notify any UI that wants to read the per-layer mask.metrics now

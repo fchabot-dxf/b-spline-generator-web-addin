@@ -20,7 +20,7 @@
  */
 import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis } from '../core/bricks/index.js';
 import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf } from '../core/bricks/library.js';
-import { preloadSetDetail, sampleDetailAtFor } from './editor-brick-surface.js';
+import { preloadSetDetail, sampleDetailAtFor, setDetailSettled } from './editor-brick-surface.js';
 import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR, BRICK_ORNAMENT_ATTR } from './editor-brick-tool.js';
 import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
@@ -81,15 +81,51 @@ function parsePoints(pointsAttr) {
   });
 }
 
+/** The attributes collectLiveBrickGroups reads off each live piece -- the ONE list brickHeightMaskKey reads too, so the key
+ *  covers every input the raster takes from the drawing (tests/brick-mask-reuse.test.js checks the reader names no other). */
+export const LIVE_BRICK_ATTRS = Object.freeze(['data-brick-set', 'data-brick-seed', 'data-brick-relief', BRICK_ATTR, 'data-brick-id', 'points',
+  'data-brick-sample', 'data-brick-flip', 'data-brick-height-offset', BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, 'data-brick-band',
+  'data-brick-row', 'data-brick-piece', 'data-brick-owner', ACCENT_MARK_ATTR,
+  BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR]); // the quoin look + profiled tops (main 2026-12-28)
+const liveBrickNodes = (editor, layer) => editor._sketchLayer.node.querySelectorAll(`[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`);
+
+/** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-rasterized the Wall's height mask, 90-250 ms,
+ *  and a mask made again is a new object, so the 3D rebuilt in full even when nothing it carves had changed -- a colour pick,
+ *  1.5-1.9 s): EVERYTHING rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, heightIn, opts) reads, as one exact text --
+ *  the layer's id and depth, the grid and board, the options, each live piece's LIVE_BRICK_ATTRS in drawing order -- or null
+ *  when a set's photo detail is not settled yet (the raster awaits it; nothing is reused before). Two calls with the same key
+ *  make the same mask, so main/stamp-mask-manager.js keeps the one it has. */
+export function brickHeightMaskKey(editor, layer, nx, nz, widthIn, heightIn, opts = {}) {
+  const { text, settled } = brickHeightMaskText(editor, layer, nx, nz, widthIn, heightIn, opts);
+  return settled ? text : null;
+}
+/** brickHeightMaskKey's text whether or not the sets' detail is settled, and whether it is (`settled`): the same text read
+ *  again AFTER a raster that awaited the detail (rasterizeBrickHeightMask preloads it first), now settled, is that raster's
+ *  key -- the drawing did not change while it waited. */
+export function brickHeightMaskText(editor, layer, nx, nz, widthIn, heightIn, opts = {}) {
+  const { text, sets } = readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts);
+  let settled = true;
+  for (const id of sets) if (Number.isFinite(id) && !setDetailSettled(id)) settled = false;
+  return { text, settled };
+}
+/** brickHeightMaskText's text and the set ids it names, read off the drawing as it is now (no settled check). */
+function readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts) {
+  const pieces = [], sets = new Set();
+  liveBrickNodes(editor, layer).forEach((n) => {
+    pieces.push(LIVE_BRICK_ATTRS.map((a) => n.getAttribute(a)));
+    sets.add(Number(n.getAttribute('data-brick-set')));
+  });
+  const num = (k, v) => (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v)) ? `${Object.is(v, -0) ? '-0' : String(v)}#num` : v);
+  return { text: JSON.stringify([String(layer.id), layer.depth, nx, nz, widthIn, heightIn, opts, pieces], num), sets };
+}
+
 /** Groups the Bricks layer's own live polygons by `${setId}:${seed}:${relief}`,
  *  reconstructing just enough of core/bricks/'s own brick shape
  *  ({id, polygon, sampleId, flip, heightOffset}) for buildSpatialIndex/
  *  sampleHeight to consume -- see this file's own header for why the DOM,
  *  not a parallel cache, is the source of truth here. */
 function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
-  const nodes = editor._sketchLayer.node.querySelectorAll(
-    `[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`,
-  );
+  const nodes = liveBrickNodes(editor, layer);
   const groups = new Map();
   nodes.forEach((n) => {
     const setId = Number(n.getAttribute('data-brick-set'));
@@ -184,6 +220,10 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const smoothCells = opts.smoothIn > 0 && widthIn > 0 ? opts.smoothIn * Math.max(1, nx - 1) / widthIn : 0;
   const modelFields = { ...(stand ? { stand: true } : {}), ...(smoothCells > 0 ? { smoothCells } : {}) };
   const groups = collectLiveBrickGroups(editor, layer, opts.levels, opts.edges);
+  // bricks speed review R1: this mask's key (`key`) is the text of THIS read of the drawing (no await between the two reads),
+  // so a piece changed while the raster waits (a paint frame, a set's photo detail) never files this mask under its new
+  // text. Its sets' detail is settled once preloadSetDetail below resolves (decoded or failed, both recorded first).
+  const key = readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts).text;
   // F35 item 15: the raised ACCENT lifts its Wall bricks by its Level (brick-accents.js, the same rule the
   // 2D highlight shows), over the WHOLE wall (its zone is measured on the wall's own extent)
   const accent = opts.accent;
@@ -210,7 +250,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // Fred 2026-10-11 (the Raised brush retired): each selected brick's own HEIGHT, a declared record re-matched to the bricks
   // of THIS lay (core/bricks/height-records.js: a tap's points, a box's region by centroid; the latest record wins)
   if (opts.heights && opts.heights.length) for (const [k, level] of heightLevelsFor(opts.heights, all)) all[k].heightOffset += level;
-  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
+  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
 
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
 
@@ -399,5 +439,5 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
   const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
 }

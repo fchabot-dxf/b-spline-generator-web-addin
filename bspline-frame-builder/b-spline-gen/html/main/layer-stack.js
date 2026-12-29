@@ -380,6 +380,7 @@ async function addBrickRegions(regions) {
 /** The regions the Bricks rows' Add layer offers now (BRICK_REGIONS `layerAdd`): a 'many' one always (Strokes: Fred
  *  2026-12-27, "Several"), a `true` one while the board has no layer for it. */
 const brickLayersToAdd = () => BRICK_REGIONS.filter((r) => r.layerAdd === 'many' || (r.layerAdd && !hasBrickRegion(r)));
+let _bricksAddPending = false; // '+ Brick' on a board with no bricks, its new board not laid yet (FEATURE_TYPES.brick.add)
 export const FEATURE_TYPES = Object.freeze({
   brick: Object.freeze({
     label: 'Brick', theme: 'brick', icon: SECTION_ICONS.brick, editorTab: 'brick', tabLabel: 'Brick', previews: 'layers',
@@ -425,8 +426,13 @@ export const FEATURE_TYPES = Object.freeze({
       if (!ed) return null;
       const bp = await lazy.brickPanel();
       if (!stackItems().some((i) => i.type === 'brick')) {
-        for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind);
-        await bp.layNewBrickBoard();
+        // review R4 (2026-12-28): the layers come behind the card, so a second tap inside its paint wait still saw no
+        // bricks and laid a second board: while one is pending, another tap does nothing
+        if (_bricksAddPending) return null;
+        _bricksAddPending = true;
+        try {
+          await bp.layNewBrickBoard(() => { for (const r of BRICK_REGIONS) brickKindLayer(ed, r.layerKind); }); // the layers behind the card
+        } finally { _bricksAddPending = false; }
         return STACK_BRICKS_KEY;
       }
       const missing = BRICK_REGIONS.some(hasBrickRegion) ? BRICK_REGIONS.filter((r) => !hasBrickRegion(r)) : [];

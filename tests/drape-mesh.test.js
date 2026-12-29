@@ -29,7 +29,7 @@
  * instead — see WORK-LOG SE11e (the diagnostic there counts painted
  * (non-transparent) pixels directly on the real rendered canvas).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
 
 function mockTHREE() {
@@ -278,5 +278,53 @@ describe('setDrapeTexture: disposes the previous texture and delegates to _rebui
     expect(oldTexture.disposed).toBe(true);
     expect(preview._drapeTexture).toBeNull();
     expect(preview._drapeMesh).toBeNull();
+  });
+});
+
+// bricks speed review B1 (2026-12-28): a colour pick skips the rebuild (BUILD_VIA_MASKS_KEYS), so nothing re-applied the frame
+// and its rim overlay + Colour-edges walls kept the OLD drape; a new texture now re-applies the frame (refreshFrame)
+describe('setDrapeTexture: the frame parts that read the drape follow a new one', () => {
+  const removed = [];
+  const host = (frameMeshes, colourEdges = false) => {
+    const rim = frameMeshes.find((m) => m.name === 'frame-panel-rim') || null;
+    const p = { _drapeTexture: null, _frameMeshes: frameMeshes, _frameRimMesh: rim, _frameRimDrapeMesh: null, _colourEdges: colourEdges,
+      _rebuildDrapeMesh: () => {}, refreshFrame: vi.fn(), _scene: { add: vi.fn(), remove: (o) => removed.push(o) },
+      _THREE: { Mesh: class { constructor(g, m) { this.geometry = g; this.material = m; } }, MeshPhongMaterial: class { constructor(o) { Object.assign(this, o); this.dispose = vi.fn(); } } } };
+    p._drapeOverlayMaterial = TerrainPreview.prototype._drapeOverlayMaterial.bind(p);
+    p._rebuildFrameRimDrape = TerrainPreview.prototype._rebuildFrameRimDrape.bind(p);
+    return p;
+  };
+  const rimMesh = () => ({ name: 'frame-panel-rim', geometry: { id: 'rim' }, material: { side: 2, shininess: 30, flatShading: false } });
+  it('Colour edges off: the rim\'s drape overlay is made again on the new texture (no whole frame); the same texture: nothing', () => {
+    const p = host([rimMesh()]);
+    const t1 = { dispose: vi.fn() }, t2 = { dispose: vi.fn() };
+    TerrainPreview.prototype.setDrapeTexture.call(p, t1);
+    const o1 = p._frameRimDrapeMesh;
+    expect(o1.material.map).toBe(t1);
+    expect(o1.geometry).toBe(p._frameRimMesh.geometry);
+    TerrainPreview.prototype.setDrapeTexture.call(p, t1);
+    expect(p._frameRimDrapeMesh).toBe(o1);
+    TerrainPreview.prototype.setDrapeTexture.call(p, t2);
+    expect(p._frameRimDrapeMesh.material.map).toBe(t2);
+    expect(removed).toContain(o1);
+    expect(o1.material.dispose).toHaveBeenCalled();
+    TerrainPreview.prototype.setDrapeTexture.call(p, null); // cleared: the rim drops its overlay
+    expect(p._frameRimDrapeMesh).toBeNull();
+    expect(p.refreshFrame).not.toHaveBeenCalled();
+  });
+  it('Colour edges on: the walls are recoloured in place (no whole frame); a wall that cannot be -> the frame made again', () => {
+    const p = host([rimMesh()], true);
+    TerrainPreview.prototype.setDrapeTexture.call(p, { dispose() {} });
+    expect(p.refreshFrame).not.toHaveBeenCalled();
+    expect(p._frameRimDrapeMesh).toBeTruthy();
+    const q = host([rimMesh(), { name: 'frame-panel-wall', geometry: { attributes: { color: { array: [0, 0, 0] } } } }], true);
+    TerrainPreview.prototype.setDrapeTexture.call(q, { dispose() {} });
+    expect(q.refreshFrame).toHaveBeenCalledTimes(1);
+  });
+  it('no frame applied: nothing to refresh', () => {
+    const p = host([]);
+    TerrainPreview.prototype.setDrapeTexture.call(p, { dispose() {} });
+    expect(p.refreshFrame).not.toHaveBeenCalled();
+    expect(p._frameRimDrapeMesh).toBeNull();
   });
 });

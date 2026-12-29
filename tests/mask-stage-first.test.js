@@ -48,3 +48,112 @@ describe('a brick surface setting release: the heightMask stage first', () => {
     expect(pushes.length).toBeGreaterThan(0);
   });
 });
+
+// bricks-speed 2026-12-28 (phone CPU x4, the Bricks card's Wear: 88-117 ms blind before the 'heightMask' card -- the profile
+// named the requires sync and the layer stack's stale summary, run in the tap after the stage was only queued): both wait
+// for the stage's paint too (BRICK_COMMIT.surface stagesRelease)
+describe('a brick surface setting release: the stack summary waits for the stage', () => {
+  it('no layerStackStale before the paint; one after it', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    const stale = [];
+    const onStale = () => stale.push(currentLoadingStage()?.id ?? null);
+    document.addEventListener('layerStackStale', onStale);
+    let paint = null;
+    setPaintScheduler((cb) => { paint = cb; });
+    try {
+      commitBrickSetting('surface', 'onRelease');
+      expect(currentLoadingStage()?.id).toBe('heightMask');
+      expect(stale).toEqual([]); // the stack's rebuild waits for the paint
+      while (paint) { const p = paint; paint = null; p(); await Promise.resolve(); }
+      expect(stale).toEqual(['heightMask']); // ran inside the stage, its card still up
+    } finally { document.removeEventListener('layerStackStale', onStale); }
+  });
+});
+
+// bricks-speed 2026-12-28 (phone CPU x4, '+ Brick' on a fresh board: 213-280 ms blind before the 'bricks' card -- the three
+// region layers' creation rebuilt the layer stack in the tap): layNewBrickBoard runs the caller's layer creation behind it
+describe("'+ Brick': the region layers are made behind the 'bricks' card", () => {
+  it('prepare runs after the paint, inside the stage, before the lay', async () => {
+    const { layNewBrickBoard } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    const seen = [];
+    let paint = null;
+    setPaintScheduler((cb) => { paint = cb; });
+    const run = layNewBrickBoard(() => seen.push(currentLoadingStage()?.id ?? null));
+    expect(currentLoadingStage()?.id).toBe('bricks');
+    expect(seen).toEqual([]); // nothing made before the card paints
+    while (paint) { const p = paint; paint = null; p(); await Promise.resolve(); }
+    await run;
+    expect(seen).toEqual(['bricks']);
+  });
+});
+
+// bricks-speed 2026-12-28 (PROFILED, phone CPU x4, the Bricks card's Height typed: its 'input' tick ran the requires sync and
+// the stack's rebuild in the tap, 51-72 ms before the release's 'bricks' card): a drag tick runs neither; the release does
+describe('a drag tick defers the requires sync and the stack summary to its release', () => {
+  it('no layerStackStale on the tick; one on the release', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      commitBrickSetting('surface', 'onDrag');
+      expect(stale).toBe(0);
+      commitBrickSetting('surface', 'onRelease');
+      await Promise.resolve(); await Promise.resolve();
+      expect(stale).toBe(1);
+    } finally { document.removeEventListener('layerStackStale', onStale); }
+  });
+});
+
+// review B3 (2026-12-28): a drag that never releases (pointercancel) left the stack summary stale until the next commit;
+// the deferred summary also runs once the ticks stop (a trailing timer -- never on pointerdown, which would re-render the
+// row under the press)
+describe('a drag tick that never releases: the stack summary runs once the ticks stop', () => {
+  it('no layerStackStale during the ticks; one 250 ms after the last', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    vi.useFakeTimers();
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      expect(stale).toBe(0);
+      vi.advanceTimersByTime(60);
+      expect(stale).toBe(1);
+    } finally { vi.useRealTimers(); document.removeEventListener('layerStackStale', onStale); }
+  });
+
+  it('a release just after the last tick: the summary waits for the release\'s own card, never the drag\'s timer', async () => {
+    const { commitBrickSetting } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+    const { setPaintScheduler } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
+    document.body.innerHTML = '<div id="loading-stage" hidden><span class="loading-stage-text"></span></div>';
+    window.svgEditor = { pushState: () => {}, _notifyChange: () => {}, _undoStack: [], _layers: [] };
+    let stale = 0;
+    const onStale = () => { stale++; };
+    document.addEventListener('layerStackStale', onStale);
+    const paints = [];
+    vi.useFakeTimers();
+    try {
+      commitBrickSetting('surface', 'onDrag');
+      vi.advanceTimersByTime(200);
+      setPaintScheduler((cb) => paints.push(cb));
+      commitBrickSetting('surface', 'onRelease'); // its 'heightMask' card not painted yet
+      vi.advanceTimersByTime(300);
+      expect(stale).toBe(0);
+      expect(paints.length).toBe(1);
+      paints.shift()();
+      expect(stale).toBe(1);
+    } finally { setPaintScheduler((cb) => cb()); vi.useRealTimers(); document.removeEventListener('layerStackStale', onStale); }
+  });
+});

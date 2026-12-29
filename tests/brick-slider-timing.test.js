@@ -8,8 +8,12 @@
  * so these tests bind a fixture slider pair with commit 'auto' (#autoSlider/#autoNumber).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, saveLastSession, sessionSavePending, flushSessionSave } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/state.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, saveLastSession: vi.fn((...a) => actual.saveLastSession(...a)) };
+});
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, runBricks: vi.fn(), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
@@ -133,6 +137,49 @@ describe('Brick slider timing: live preview while dragging, full commit on relea
     expect(runBricks).toHaveBeenCalledTimes(1);
     raf.runPending(); // even if something were still queued, nothing further should fire
     expect(runBricksPreview).not.toHaveBeenCalled();
+  });
+
+  // bricks-speed 2026-12-28 (phone CPU x4, the Bricks card's Height: the release froze 51-72 ms before its 'bricks' card --
+  // the drag's last live preview, still queued, laid in the frame before the card's second frame): the release drops it
+  // at once, before the card's paint, not only when the staged lay finally runs
+  it('release drops the queued live preview BEFORE the staged lay\'s card paints (no preview lay ahead of the card)', async () => {
+    const { setPaintScheduler } = await import('../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js');
+    let paint = null;
+    setPaintScheduler((cb) => { paint = cb; });
+    try {
+      setAndFire('autoNumber', 1.5, 'input');
+      expect(raf.pendingCount()).toBe(1); // the live preview's frame
+      setAndFire('autoNumber', 1.5, 'change');
+      expect(paint).not.toBe(null); // the staged lay waits for its card's paint
+      expect(raf.pendingCount()).toBe(0); // ... and the preview frame is already gone
+      raf.runPending();
+      expect(runBricksPreview).not.toHaveBeenCalled();
+      const p = paint; paint = null; p();
+      expect(runBricks).toHaveBeenCalledTimes(1);
+    } finally { setPaintScheduler((cb) => cb()); if (paint) paint(); } // a failure never leaves the lay queued for the next test
+  });
+
+  // bricks-speed 2026-12-28 (the same Height row: the input tick's session save, 10-60 ms at CPU x4, ran before the card): a
+  // drag / typing tick saves nothing; the release saves, inside its staged lay (as BRICK_COMMIT.surface since 2026-10-11)
+  it('a drag tick saves no session; the release does (once)', () => {
+    saveLastSession.mockClear();
+    setAndFire('autoNumber', 1.25, 'input');
+    setAndFire('autoNumber', 1.3, 'input');
+    expect(saveLastSession).not.toHaveBeenCalled();
+    setAndFire('autoNumber', 1.3, 'change');
+    expect(saveLastSession).toHaveBeenCalledTimes(1);
+  });
+
+  // review B3 (2026-12-28): the tick no longer saved anything, so a drag / typing that never released (pointercancel, an app
+  // switch before the release) was lost -- flushSessionSave on hide writes only a PENDING save. The tick schedules one.
+  it('a drag tick leaves a session save pending (a trailing timer, not a save in the tap); the release takes it', () => {
+    saveLastSession.mockClear();
+    setAndFire('autoNumber', 1.35, 'input');
+    expect(saveLastSession).not.toHaveBeenCalled(); // nothing written in the tap
+    expect(sessionSavePending()).toBe(true); // ... but an app switch now (flushSessionSave) writes it
+    setAndFire('autoNumber', 1.35, 'change');
+    expect(sessionSavePending()).toBe(false); // the release saved (and dropped the timer)
+    flushSessionSave();
   });
 
   it('a slider drag with no prior release still calls runBricks on its own first "change"', () => {

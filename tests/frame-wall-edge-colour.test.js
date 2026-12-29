@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameSolidSpec } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
-import { applyFrameToPanel, frameLoopsWorld, wallArraysFlat } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
+import { applyFrameToPanel, frameLoopsWorld, wallArraysFlat, recolourFrameEdges } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { sampleDrapeUV } from '../bspline-frame-builder/b-spline-gen/html/core/preview/drape-svg.js';
 import { topCapIndices } from '../bspline-frame-builder/b-spline-gen/html/core/preview/terrain-mesh.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
@@ -387,5 +387,33 @@ describe('H23 item 67c: wall/bars colour ALIGNS with the rim at the same outline
     expect(bars.material.vertexColors).toBeFalsy();
     expect(bars.geometry.attributes.color).toBeUndefined();
     expect(bars.material.color).toBe(spec.color);
+  });
+});
+
+// bricks speed (2026-12-29; MEASURED, phone rig CPU x4: with Colour edges on, a colour pick made the whole frame again for
+// the walls' colours): a new drape recolours the walls IN PLACE -- the same colours, to the byte, as building them again
+describe('recolourFrameEdges: a new drape recolours the walls in place, as building them again would', () => {
+  const colours = (meshes, name) => Array.from(meshes.find((m) => m.name === name).geometry.attributes.color.array);
+  // two different artwork drapes over the board's uv (u: 0..1 across), and a half-empty one (null = the heat-map colour)
+  const drapeA = (u, v) => ({ r: u, g: 0.2, b: v });
+  const drapeB = (u, v) => (u < 0.4 ? null : { r: 0.1, g: v, b: 1 - u });
+  const winRec = rec('template_1', { insetWindow: { enabled: true, x1: 2, y1: 3, x2: 5, y2: 6 }, frameBottomZ: -1 });
+  it.each([['the outline wall', rec('template_1'), ['frame-panel-wall']], ['the outline and window walls', winRec, ['frame-panel-wall', 'frame-window-wall']]])('%s: built with drape A, recoloured to B = built with B (and back to no drape)', (_, record, names) => {
+    const spec = frameSolidSpec(FRAME_DEFS, record, BOARD);
+    const shown = applyFrameToPanel(FakeTHREE, panel(7, 9, 71, 91).mesh, panel(7, 9, 71, 91).grid, spec, drapeA);
+    const before = names.map((n) => colours(shown, n));
+    expect(recolourFrameEdges(shown, drapeB)).toBe(true);
+    const fresh = applyFrameToPanel(FakeTHREE, panel(7, 9, 71, 91).mesh, panel(7, 9, 71, 91).grid, spec, drapeB);
+    for (const [i, n] of names.entries()) {
+      expect(colours(shown, n), n).toEqual(colours(fresh, n));
+      expect(colours(shown, n), `${n} really changed`).not.toEqual(before[i]);
+    }
+    expect(recolourFrameEdges(shown, null)).toBe(true);
+    const plain = applyFrameToPanel(FakeTHREE, panel(7, 9, 71, 91).mesh, panel(7, 9, 71, 91).grid, spec);
+    for (const n of names) expect(colours(shown, n), n).toEqual(colours(plain, n));
+  });
+  it('a wall this module did not build: false (the caller makes the frame again)', () => {
+    expect(recolourFrameEdges([{ name: 'frame-panel-wall', geometry: { attributes: { color: { array: [0, 0, 0] } } } }], drapeA)).toBe(false);
+    expect(recolourFrameEdges([{ name: 'frame-panel-rim', geometry: { attributes: {} } }], drapeA)).toBe(true); // nothing to recolour
   });
 });
