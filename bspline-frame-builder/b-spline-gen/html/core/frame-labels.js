@@ -49,6 +49,7 @@ export const UI_LABELS = Object.freeze({
   crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
   liftIn: 'Frame lift (in)', // owner 2026-12-28 (naming): was 'Lift (in)' -- the Brick frame's own (the Wall's retired)
   accentLift: 'Accent lift (in)',
+  useNewBrickHeights: 'Use new brick heights', // frame-accent-lift (Fred: older boards keep theirs; one tap moves a board onto the new heights)
   strokeLift: 'Stroke lift (in)', // owner 2026-12-28 (naming): was 'Lift (in, proud of the other bricks · 0 = a plain stroke)'
   strokeLiftHint: '0 = a plain stroke', // under Stroke lift
   // owner 2026-12-28 (naming; was 'Rustic'): the Wall's and the stroke's brick LENGTHS varied within a course (0.6-1.4x at 1,

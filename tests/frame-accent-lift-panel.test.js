@@ -27,7 +27,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setFrameBandPreset, setFrameQuoin, setFrameAccentLift, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setFrameBandPreset, setFrameQuoin, setFrameAccentLift, selectBrickRegion, useNewBrickHeights, keepsOldBrickHeights } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_ROW_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { ACCENT_LEVEL_RANGE } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -65,6 +65,7 @@ const FIXTURE = `
   <div id="stripeTargetHint">Tap a rail, a contour segment or a line.</div>
   <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
   <div id="brickFrameAccentLiftRow" style="display:none;"><input type="number" id="brickFrameAccentLift" value="0.025"></div>
+  <div id="brickNewHeightsRow" style="display:none;"><button type="button" id="brickNewHeights">Use new brick heights</button></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
   <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
@@ -75,7 +76,7 @@ const FIXTURE = `
 `;
 const $ = (id) => document.getElementById(id);
 let root;
-function setup(preset) {
+function setup(preset, over = {}) {
   root = document.createElement('div');
   root.innerHTML = FIXTURE;
   document.body.appendChild(root);
@@ -90,6 +91,7 @@ function setup(preset) {
   P.brickSettings.reliefIn = 0.125;
   P.brickSettings.frameQuoin = null;
   delete P.brickSettings.frameAccentLiftIn;
+  Object.assign(P.brickSettings, over);
   initBrickPanel();
   selectBrickRegion('frame');
   vi.clearAllMocks();
@@ -142,5 +144,42 @@ describe('Brick frame: Accent lift row', () => {
     expect(bricks.rows).toContain('brickFrameAccentLiftRow');
     expect(bricks.easyRows).toContain('brickFrameAccentLiftRow');
     expect(more.rows).not.toContain('brickFrameAccentLiftRow');
+  });
+});
+
+describe('Brick frame: Use new brick heights (an older board keeps its heights until the user taps)', () => {
+  const NEW = { reliefRule: 'ratio', uniformBricks: true, heightModel: 'stand' };
+  it('shown while any of the new-board height fields differs (rule, one kind, stand model); hidden on a new board', () => {
+    for (const [over, show] of [[{}, false], [{ reliefRule: 'absolute' }, true], [{ reliefRule: 'share' }, true], [{ uniformBricks: false }, true],
+      [{ heightModel: 'legacy' }, true], [{ reliefRule: 'absolute', uniformBricks: false, heightModel: 'legacy' }, true]]) {
+      setup('arch_banded', { ...NEW, ...over });
+      expect(shown('brickNewHeightsRow'), JSON.stringify(over)).toBe(show);
+      for (const [k, v] of Object.entries({ ...NEW, ...over })) expect(P.brickSettings[k], `${k}: opening the panel writes nothing`).toBe(v);
+      root.remove();
+    }
+    setup('arch_banded');
+    delete P.brickSettings.reliefRule; // a board saved before the key (a load writes 'absolute' first; here: still old)
+    expect(keepsOldBrickHeights()).toBe(true);
+  });
+  it('one tap (papa Hourglass\'s shape: absolute, jitter, legacy): the new height set, the Accent lift back to its default, one re-lay; the button goes', () => {
+    setup('arch_banded', { reliefRule: 'absolute', uniformBricks: false, heightModel: 'legacy', zOffset: 0.075, frameAccentLiftIn: 0.1 });
+    expect(Number($('brickFrameAccentLift').value)).toBe(0.1);
+    $('brickNewHeights').click();
+    expect(P.brickSettings.reliefRule).toBe('ratio');
+    expect(P.brickSettings.uniformBricks).toBe(true);
+    expect(P.brickSettings.heightModel).toBe('stand');
+    expect(P.brickSettings.zOffset).toBe(0.075); // kept as saved: the stand model does not add it (apply-stamp-layers.js stand branch)
+    expect('frameAccentLiftIn' in P.brickSettings).toBe(false);
+    expect(runBricks).toHaveBeenCalledTimes(1);
+    expect(shown('brickNewHeightsRow')).toBe(false);
+    expect(Number($('brickFrameAccentLift').value)).toBeCloseTo(0.025, 9); // the new rule's step: 0.2 x Max Height 0.125
+    useNewBrickHeights(); // nothing left to do: no second re-lay
+    expect(runBricks).toHaveBeenCalledTimes(1);
+  });
+  it('declared: the label from core/frame-labels.js, beside the Accent lift in the Bricks section, Easy too', () => {
+    expect(UI_LABELS.useNewBrickHeights).toBe('Use new brick heights');
+    const bricks = BRICK_TAB_SECTIONS.frame.sections.find((x) => x.id === 'bricks');
+    expect(bricks.rows.indexOf('brickNewHeightsRow')).toBe(bricks.rows.indexOf('brickFrameAccentLiftRow') + 1);
+    expect(bricks.easyRows).toContain('brickNewHeightsRow');
   });
 });

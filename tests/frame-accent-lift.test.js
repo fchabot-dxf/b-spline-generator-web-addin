@@ -10,9 +10,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
-import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, NEW_BRICK_HEIGHTS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { frameReliefLevels, frameLaysAccents, frameAccentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
+import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 const PINNED = 'tests/fixtures/frame-accent-lift-pins.json';
@@ -148,5 +150,45 @@ describe('the row shows exactly for the frames that lay an accent (declared data
     expect(own.liftIn).toBe(-0.03);
     expect(own.own).toBe(true);
     expect(own.todayIn).toBeCloseTo(0.2 * 0.125, 12);
+  });
+});
+
+describe('Use new brick heights: an older board, after the tap, lays exactly as a new board on the same frame', () => {
+  for (const [name, over] of PIN_CASES) {
+    for (const rule of ['absolute', 'share']) {
+      it(`${name}: ${rule}, jitter on, legacy model -> the ratio pin`, () => {
+        const s = { ...pinBoard(presetOf(name, over), rule, over), uniformBricks: false, heightModel: 'legacy', frameAccentLiftIn: 0.1 };
+        for (const k of NEW_BRICK_HEIGHTS.keys) s[k] = DEFAULT.brickSettings[k]; // the tap's one path (main/brick-panel.js useNewBrickHeights)
+        for (const k of NEW_BRICK_HEIGHTS.clears) delete s[k];
+        expect(layDigest(layBoard(s, PIN_BOARD))).toBe(pinned[`${name} ratio`]);
+      });
+    }
+  }
+});
+
+/* papa Hourglass's shape (synthetic: template_10, never his file): a board saved before the redo -- no reliefRule /
+ * uniformBricks / heightModel keys, MIGRATIONS write absolute / jitter / legacy -- Banded arch on Set 1 at 0.55 in, Height 0.01,
+ * Corners Plain, Bottom edge off. Pinned on cd8e88d1: it lays byte-identical until the user taps Use new brick heights. */
+const papaLike = () => { const p = { brickSettings: pascalLike({ frameBandPreset: 'arch_banded', frameBandPatterns: [], pattern: 'none', reliefIn: 0.01,
+  setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: 0.75, frame: 0.55, brush: 0.75 }, frameQuoin: { type: 'plain', size: 1.25 },
+  frameBottomEdge: false, seed: 677458 }) }; runMigrations(p); return p.brickSettings; };
+describe('a saved board shaped like papa Hourglass keeps its lay until the tap', () => {
+  it('migrated: absolute rule, jitter, legacy model -- laid as pinned', () => {
+    const s = papaLike();
+    expect([s.reliefRule, s.uniformBricks, s.heightModel]).toEqual(['absolute', false, 'legacy']);
+    check('papa-like arch_banded legacy', layDigest(layBoard(s, PIN_BOARD)));
+  });
+});
+
+/* The quoin double-raise (found here 2026-12-29, NOT fixed on this branch -- the coordinator asks Fred first): a raised Corners
+ * pick on a raised motif band stands a FURTHER 1/8 in above the band's other raised pieces on every rule (contour-bands.js
+ * tagQuoinPieces adds its RELIEF_LEVELS lift to the motif's own; the rules take only one off). Measured: Cornice dentil + Long &
+ * short, ratio 0.025 / 0.150 above plain. Fails on today's code; skipped until Fred decides. */
+describe('a raised corner on a raised band stands at the raised level', () => {
+  it.skip('Cornice dentil + Long & short: every raised piece one top (ratio, absolute)', () => {
+    for (const rule of ['ratio', 'absolute']) {
+      const r = layBoard(pinBoard('dentil_cornice', rule, { frameQuoin: { type: 'long_short' } }), PIN_BOARD);
+      expect(levelSteps(r).raised.length, rule).toBe(1);
+    }
   });
 });
