@@ -1318,30 +1318,10 @@ export function setBrickTopMode(mode, commit = 'surface') {
   commitBrickSetting(commit);
 }
 
-/** F35 item 18 (2): the Surface style toggle, one button per declared BRICK_SURFACE_STYLES entry. */
-function renderSurfaceStyleToggle(container) {
-  if (!container) return;
-  container.innerHTML = '';
-  for (const style of Object.values(BRICK_SURFACE_STYLES)) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'relief-toggle-btn';
-    btn.id = `brickSurfaceStyle_${style.id}`;
-    btn.title = style.title;
-    const label = document.createElement('span');
-    label.textContent = style.label;
-    btn.appendChild(label);
-    btn.addEventListener('click', () => setSurfaceStyle(style.id));
-    container.appendChild(btn);
-  }
-}
-
+/** The Wear slider's row follows the Finish: shown only for a surface style that declares `wear` (Weathered; a saved board's
+ *  Custom one too). (The Surface row retired 2026-12-29 -- Finish New | Weathered is the one choice; the stored fields are unchanged.) */
 function syncSurfaceStyleToggle() {
   const current = surfaceStyleById(P.brickSettings.surfaceStyle);
-  for (const style of Object.values(BRICK_SURFACE_STYLES)) {
-    document.getElementById(`brickSurfaceStyle_${style.id}`)?.classList.toggle('active', style.id === current.id);
-  }
-  // the Wear slider shows only for a style that declares `wear` (Weathered)
   const row = document.getElementById('brickSurfaceWearRow');
   if (row) row.style.display = current.wear ? '' : 'none';
   if (current.wear) {
@@ -1350,22 +1330,7 @@ function syncSurfaceStyleToggle() {
   }
 }
 
-export function setSurfaceStyle(styleId, commit = 'surface') {
-  const was = surfaceStyleById(P.brickSettings.surfaceStyle).id;
-  _applySurfaceStyle(styleId);
-  // WEAR, ONE SLIDER (Fred 2026-12-28, decision A): the user picking a style with a Wear (Weathered) puts the pair on the line --
-  // its Wear depth follows its Wear (editor/brick-surface-styles.js wearInAtWear), so no stray Wear depth row. A user tap only:
-  // a load / undo never comes here; the lit style tapped again changes nothing (a saved board's own pair kept).
-  const style = surfaceStyleById(P.brickSettings.surfaceStyle);
-  if (style.wear && style.id !== was) {
-    const w = Number.isFinite(P.brickSettings.surfaceWear) ? P.brickSettings.surfaceWear : style.wear.default;
-    P.brickSettings.wearIn = wearInAtWear(w);
-    _wearDepthKept = false;
-  }
-  syncSurfaceStyleToggle();
-  commitBrickSetting(commit);
-}
-/** The Surface style written (+ its declared grout profile swap, below), nothing committed: setSurfaceStyle's and setFinish's. */
+/** The Surface style written (+ its declared grout profile swap, below), nothing committed: setFinish's. */
 function _applySurfaceStyle(styleId) {
   const style = surfaceStyleById(styleId);
   P.brickSettings.surfaceStyle = style.id;
@@ -1391,7 +1356,7 @@ const finishValue = (s, k) => (k === 'surfaceStyle' ? surfaceStyleById(s && s[k]
 export function finishOf(settings) {
   return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
 }
-export const FINISH_CUSTOM_NOTE = 'Custom: set in Full (Surface, Wear).'; // (Missing bricks retired 2026-12-28; Wear depth is the Wear's own since Wear became one slider)
+export const FINISH_CUSTOM_NOTE = 'Custom: tap New or Weathered to reset it.'; // (Missing bricks retired 2026-12-28; Wear depth is the Wear's own since Wear became one slider)
 function renderFinishRow(container) {
   if (!container) return;
   container.innerHTML = '';
@@ -1405,7 +1370,7 @@ function renderFinishRow(container) {
     label.textContent = f.label;
     btn.appendChild(label);
     // one global undo step per pick, behind the loading card (the quick rows' path: a finish with a crumble re-lays)
-    btn.addEventListener('click', () => withLoadingStageShownFirst('bricks', () => recordBoardStep(`Bricks: Finish ${f.label}`, () => setFinish(f.id))));
+    btn.addEventListener('click', () => (finishOf(P.brickSettings) || {}).id === f.id ? undefined : withLoadingStageShownFirst('bricks', () => recordBoardStep(`Bricks: Finish ${f.label}`, () => setFinish(f.id))));
     container.appendChild(btn);
   }
   syncFinishRow();
@@ -4939,7 +4904,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickSuppressionRow: 'suppression', brickClumpingRow: 'clumping', brickTopBiasRow: `topBias|=${TOP_BIAS_DEFAULT}`,
   brickSurfaceWearRow: 'surfaceWear',
   // the regroup (owner 2026-12-28): Brick top's and On the surface's rows, now panel rows in every card
-  brickSurfaceStyleRow: 'surfaceStyle', brickWearInRow: 'wearIn', brickTopRoundRow: 'topRoundIn',
+  brickWearInRow: 'wearIn', brickTopRoundRow: 'topRoundIn',
   brickReliefRow: 'invert', brickTopModeRow: 'brickTopMode|="organic"', brickCoverRow: 'cover',
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
@@ -5051,7 +5016,6 @@ export function initBrickPanel() {
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
   for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.addEventListener('click', () => setBrickTopMode(w.id));
-  renderSurfaceStyleToggle(document.getElementById('brickSurfaceStyleToggle'));
   document.getElementById('brickRaisedLevel')?.addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;

@@ -51,8 +51,8 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     const feature = new Set(rowsOf('general'));
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
-  it('the board-wide rows are the feature block\'s: Finish, Surface, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
-    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickSurfaceStyleRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
+  it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
+    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
       ['brickSuppressionRow', 'bricks'], ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }

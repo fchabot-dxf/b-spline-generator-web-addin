@@ -9,7 +9,7 @@
 //              (serve from bspline-frame-builder/ so ../../ CSS resolves)
 // Env: SIZE_IN (brick length, default 1.5), SPACING (default 0.03), PEAK (P.peakShape override, optional),
 //      VARIANTS (name:buttonId,... clicked in order, one shot each; default the Organic/Flat pair --
-//      e.g. VARIANTS=clean:brickSurfaceStyle_clean,weathered:brickSurfaceStyle_weathered for item 18 (2)),
+//      e.g. VARIANTS=clean:brickFinish_new,weathered:brickFinish_weathered for item 18 (2)),
 //      RADIUS (camera distance override, inches), TARGET (camera target "x,y" in board-centred inches),
 //      TILT (camera tilt from straight down, radians; default 1.05)
 import { spawn } from 'node:child_process';

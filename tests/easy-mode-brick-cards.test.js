@@ -136,11 +136,11 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     }
   });
 
-  it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits, Surface and Wear in are Full (Finish sets them)', () => {
+  it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits and Wear depth are Full', () => {
     expect(tierOf($('brickFinish_new'))).toBe('easy');
     expect(tierOf($('brickBtnReliefCarved'))).toBe('easy');
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
-    for (const id of ['brickBtnTopFlat', 'brickSurfaceStyle_weathered', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
+    for (const id of ['brickBtnTopFlat', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
   });
 
   it('the surface Wear shows in Easy, its whole row (Fred 2026-12-28, using it on his phone; later than the regroup\'s Full)', () => {

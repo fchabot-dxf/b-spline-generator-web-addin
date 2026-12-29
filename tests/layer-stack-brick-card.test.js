@@ -1,7 +1,7 @@
 /**
  * Fred 2026-11-23 ("are layers expandable into their full previous panel fields?"): the layer stack's Brick card, opened,
  * holds the old BRICK panel's whole body (#brickPanelBody: Brick editor, the quick settings, the lay notes, Relief, Brick
- * top, Surface, Wear, Max height) -- MOVED from its park, never copied -- and those fields still write the brick settings.
+ * top, Finish, Wear, Max height) -- MOVED from its park, never copied -- and those fields still write the brick settings.
  * The REAL palette markup, the REAL brick panel (initBrickPanel; the lay itself stubbed), the REAL stack.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -26,7 +26,7 @@ const $ = (id) => document.getElementById(id);
 // (the Bricks regroup, owner 2026-12-28: the board-wide rows in their three hosts, + Finish and Over features below -- every one in
 // the Bricks row's five sections, mirrored into its card)
 const FIELDS = ['brickFinishToggle', 'brickBtnCoverCover', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
-  'brickBtnTopFlat', 'brickSurfaceStyleToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
+  'brickBtnTopFlat', 'brickFinishToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
 const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]'); // the selected row's card, under the list
 let saved;
 

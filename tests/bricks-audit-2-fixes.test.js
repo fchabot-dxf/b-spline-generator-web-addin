@@ -112,7 +112,7 @@ describe('7. the lit choice tapped again rebuilds nothing', () => {
     $(lit).click(); // back
     expect(stages).toEqual(['heightMask']);
   });
-  it('Relief (a re-lay) and the Surface style: the lit one again stages nothing, the other one its rebuild', () => {
+  it('Relief (a re-lay): the lit one again stages nothing, the other one its rebuild', () => {
     const relief = $('brickBtnReliefRaised').classList.contains('active') ? ['brickBtnReliefRaised', 'brickBtnReliefCarved'] : ['brickBtnReliefCarved', 'brickBtnReliefRaised'];
     $(relief[0]).click();
     expect(stages).toEqual([]);
@@ -120,11 +120,6 @@ describe('7. the lit choice tapped again rebuilds nothing', () => {
     expect(stages.length).toBe(1);
     stages.length = 0;
     $(relief[0]).click();
-    const surf = [...$('brickSurfaceStyleToggle').querySelectorAll('button')];
-    const on = surf.find((b) => b.classList.contains('active'));
-    stages.length = 0;
-    on.click();
-    expect(stages).toEqual([]);
   });
 });
 

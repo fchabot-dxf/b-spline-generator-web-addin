@@ -15,9 +15,9 @@ export const rows = [
   { name: 'Brick top: Organic', kind: 'sidebar', do: click('brickBtnTopOrganic'), expect: SURFACE },
   { name: 'Brick top: Flat', kind: 'sidebar', do: click('brickBtnTopFlat'), expect: SURFACE },
   { name: 'Wall sits: Smooth', kind: 'sidebar', do: click('brickBtnTopSmooth'), expect: SURFACE, introducedBy: 'e40d7b3d' },
-  { name: 'Surface: Weathered', kind: 'sidebar', do: click('brickSurfaceStyle_weathered'), expect: SURFACE },
+  { name: 'Finish: Weathered, then Wear', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
   { name: 'Wear 0.9 (Weathered)', kind: 'sidebar', do: set('brickSurfaceWear', 0.9), expect: SURFACE },
-  { name: 'Surface: Clean', kind: 'sidebar', do: click('brickSurfaceStyle_clean'), expect: SURFACE },
+  { name: 'Finish: New, after Wear', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
   { name: 'Max Height 0.2', kind: 'sidebar', do: set('brickReliefHeight', 0.2), expect: SURFACE },
   // (the joint profile + depth moved to each element's Size & joint section, 2026-10-11: groups/wall.mjs editor3d rows)
   // BRICK audit A8: the checkbox lives in the FILTER section now (a surface setting); still a 3D-only sidebar control

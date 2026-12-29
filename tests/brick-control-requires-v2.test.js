@@ -15,7 +15,7 @@ describe('N5: the sidebar BRICK controls need laid bricks (a board fact)', () =>
     const rule = ruleFor('brickBtnReliefCarved');
     expect(rule.requires).toEqual({ fact: 'bricksLaid' });
     // the Bricks regroup (owner 2026-12-28): the board-wide rows in three hosts, + the Finish and Over-features-below pairs
-    expect(rule.within).toEqual(['brickSurfaceStyleToggle', 'brickFinishToggle', 'brickCoverToggle']);
+    expect(rule.within).toEqual(['brickFinishToggle', 'brickCoverToggle']);
     expect(requirementMet(rule.requires, null, { facts: { bricksLaid: false } })).toBe(false);
     expect(requirementMet(rule.requires, null, { facts: { bricksLaid: true } })).toBe(true);
     expect(requirementMet(rule.requires, null, {})).toBe(true);
