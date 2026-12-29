@@ -50,6 +50,8 @@ import { downloadName } from '../core/download-name.js';
 import { SEAT_CHIPS, seatChipOf, seatChipWrite, surfaceFollowView, surfaceFollowWrite, surfaceFollowStored, TEXTURE_INERT_WHY, OVER_INERT_WHY } from '../core/stamp/pass-fields.js'; // the seat rows (seating review 2026-12-27)
 import { greyWithWhy } from './brick-control-requires.js';
 import { UI_LABELS } from '../core/frame-labels.js';
+import { setCanvasSideSource, syncCanvasSide, canvasSide, recordSide } from '../editor/back-view.js';
+import { applyLayerState } from '../editor/layers.js';
 
 /** The canvas view: the shaded picture's longest side in pixels (display only; the raster keeps its 100 px/in). */
 export const HEIGHT_VIEW = Object.freeze({
@@ -185,7 +187,8 @@ export const HEIGHT_CONTROLS = Object.freeze([
     help: 'Added everywhere the patch is painted, over its painted height (into the surface when Carved).' },
   // no "On the terrain" choice: a height patch always follows the terrain, like an SVG layer (Fred 2026-11-22, "No rigid")
   { id: 'placement', group: 'stamp', target: 'patch', kind: 'choice', path: ['placement'], label: 'Thicken',
-    options: [['withSurface', 'Before thicken', 'The back follows the patch'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this patch']] },
+    options: [['withSurface', 'Before thicken', 'The back follows the patch'], ['afterBack', 'After thicken', 'Top only: the back stays as it is without this patch'],
+      ['onBack', 'Back', 'Carved into the back, drawn as the back is seen (the piece flipped over)']] },
 ]);
 
 /**
@@ -2151,9 +2154,20 @@ export function setPatchShown(id, on) {
   setHeightStampField(id, 'visible', on ? undefined : false);
   syncHeightOverlay();
 }
+// The Pixel tab picks the canvas side (editor/back-view.js): its active patch's -- a patch carved in the back shows the back canvas.
+setCanvasSideSource('pixel', () => (getEditorTab() === 'height' ? recordSide(activeHeightLayer()) : null));
+/** The canvas follows the side its selection asks for; a change re-reads every layer's side classes (applyLayerState). */
+function followCanvasSide(ed) {
+  if (!ed || !ed._sketchLayer) return;
+  const before = canvasSide(ed);
+  syncCanvasSide(ed);
+  if (canvasSide(ed) !== before) applyLayerState(ed);
+}
 export function syncHeightOverlay() {
   ensureTool();
   const ed = editor();
+  followCanvasSide(ed);
+  const side = canvasSide(ed); // a patch shows on its own side's canvas only (the back's are drawn as the back is seen)
   const sketch = ed && ed._sketchLayer && ed._sketchLayer.node;
   const host = sketch && sketch.parentNode;
   if (!host) return;
@@ -2181,7 +2195,7 @@ export function syncHeightOverlay() {
     }
     const [ox, oy] = patchDragOffset(rec.id);
     node.setAttribute('transform', `translate(${fmt(P.widthIn / 2 + p.position.x + ox)} ${fmt(P.heightIn / 2 - p.position.y - oy)}) rotate(${fmt(-p.rotation)})`);
-    if (isPatchShown(rec.id)) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye
+    if (isPatchShown(rec.id) && recordSide(rec) === side) node.removeAttribute('display'); else node.setAttribute('display', 'none'); // the Pixel eye, its side
     const img = node.querySelector('image');
     for (const [k, v] of [['x', -p.sizeIn.w / 2], ['y', -p.sizeIn.h / 2], ['width', p.sizeIn.w], ['height', p.sizeIn.h]]) img.setAttribute(k, fmt(v));
     const wl = _work && _work.id === rec.id ? patchLayers(rec).find((l) => l.id === _work.layerId) : null;

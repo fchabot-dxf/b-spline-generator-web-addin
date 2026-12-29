@@ -20,7 +20,7 @@ import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/ter
 import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/stl/layer.js';
 import { defaultStackKeys, effectiveOrder, orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
-  FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
+  FEATURE_TYPES, FEATURE_ADD_TYPES, THICKEN_LINE_KEY, BACK_LINE_KEY, stackItems, applyStackDrop, initLayerStack, refreshLayerStack, openLayerStackItem,
   addStackFeature, stackSequence, _resetLayerStackForTests, ROW_DRAG, SIDEBAR_CARD,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
@@ -163,12 +163,12 @@ const card = (key) => cards().find((c) => c.dataset.stackKey === key);
 describe('the stack: every layer a card in stamp order, split by the Thicken line', () => {
   it('a saved board\'s default order (no field) with each layer on its side; types, theme colours and icons declared', () => {
     mount();
-    expect(stackSequence()).toEqual(['layer:0', 'layer:1', 'layer:2', 'bricks', 'layer:5', 'stl:s1', 'height:h1', THICKEN_LINE_KEY, 'stl:s2']);
+    expect(stackSequence()).toEqual([BACK_LINE_KEY, 'layer:0', 'layer:1', 'layer:2', 'bricks', 'layer:5', 'stl:s1', 'height:h1', THICKEN_LINE_KEY, 'stl:s2']); // the Back line under the body (2026-12-28)
     expect(P.layerOrder).toBeNull(); // nothing written by showing it
     // the display reads like the piece (STACK_DISPLAY, Fred 2026-11-25): the stamp order reversed, top-only detail on top
     // the fixed Wood frame row on top (STACK_DISPLAY fixedRows, Fred 2026-11-27), never a stack key
     // a generated Lattice (Rails + Ties) is ONE feature card (owner 2026-12-23, "Reduced layer in main": the editor tree's rows)
-    expect(cards().map((c) => c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'))).toEqual(['fixed', 'stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'draw']);
+    expect(cards().map((c) => c.dataset.stackType || (c.dataset.stackFixed ? 'fixed' : 'line'))).toEqual(['fixed', 'stl', 'line', 'height', 'stl', 'draw', 'brick', 'lattice', 'draw', 'line']);
     for (const [type, T] of Object.entries(FEATURE_TYPES)) {
       expect(SECTION_THEMES[T.theme], type).toBeTruthy();
       expect(T.icon, type).toBeTruthy();
@@ -179,7 +179,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
       // Fred 2026-11-30 (ROW_DRAG): no ≡ handle on a card -- its head drags; the Thicken line keeps its own; the fixed row never drags
       if (c.dataset.stackKey === THICKEN_LINE_KEY) expect(c.querySelector(':scope > .panel-header .layer-card-handle').textContent).toBe('≡');
       else expect(c.querySelector('.layer-card-handle')).toBeNull();
-      expect(c.querySelector(':scope > .panel-header').classList.contains('layer-card-drag')).toBe(!!c.dataset.stackKey && c.dataset.stackKey !== THICKEN_LINE_KEY);
+      expect(c.querySelector(':scope > .panel-header').classList.contains('layer-card-drag')).toBe(!!c.dataset.stackKey && ![THICKEN_LINE_KEY, BACK_LINE_KEY].includes(c.dataset.stackKey)); // a line never drags by its row
     }
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
     expect(card('bricks').querySelector('.layer-card-title').textContent).toBe('Bricks');
@@ -219,11 +219,11 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     card('layer:0').querySelector('.layer-card-name').click(); // another row selected: parked again
     expect($('thickenSettingsPark').contains($('thickenSettings'))).toBe(true);
   });
-  it('a new drawing\'s stack: only the Thicken line', () => {
+  it('a new drawing\'s stack: only the Thicken and Back lines', () => {
     document.body.innerHTML = STACK_DOM;
     window.svgEditor = { _layers: [], _activeLayer: null };
     initLayerStack();
-    expect(stackSequence()).toEqual([THICKEN_LINE_KEY]);
+    expect(stackSequence()).toEqual([BACK_LINE_KEY, THICKEN_LINE_KEY]);
   });
 });
 
@@ -263,7 +263,7 @@ describe('reorder by dragging a card (its head: ROW_DRAG); the Thicken line spli
     expect(onChange).toHaveBeenCalled();
     expect(P.brickSettings.placement).toBe('afterBack'); // the bricks' one field (core/stamp/placement.js)
     expect(P.stlLayers.find((s) => s.id === 's1').placement).toBe('afterBack');
-    expect(stackSequence()).toEqual(seq);
+    expect(stackSequence()).toEqual([BACK_LINE_KEY, ...seq]); // an old line-less-back drop: nothing under the Back line
     // back above: the brick field is removed again (absent = Before thicken), not written 'withSurface'
     await applyStackDrop(['height:h1', 'layer:0', 'layer:1', 'layer:2', 'layer:5', 'bricks', THICKEN_LINE_KEY, 'stl:s2', 'stl:s1']);
     expect(P.brickSettings).not.toHaveProperty('placement');

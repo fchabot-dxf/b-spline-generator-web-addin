@@ -1,0 +1,73 @@
+(node:37560) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/back-features/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\back-features\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: the side lane is busy (bspline: matrix blind); waiting
+cpu_lock: short job running beside the main lane (bspline: matrix layers, eta 5 min)
+brick-matrix: removed 1 leftover Chrome profile dir(s) no Chrome was using
+baseline 290#2ls6ez 25521#gw2izg | requires from: app (main/brick-control-requires.js)
+      time 41.1s  Fresh board: Wall + Frame each on their own kind layer (item 64)
+pass  Fresh board: Wall + Frame each on their own kind layer (item 64) active null -> 1; wall on 0 (Wall = 0), frame on 1 (Frame = 1); layers 0 -> 3
+      time 5.2s  Fixed region layers: a wall piece has no Move to layer; the wall + its record stay on the Wall layer
+pass  Fixed region layers: a wall piece has no Move to layer; the wall + its record stay on the Wall layer menu [Colour…, Duplicate, Delete]; wall on 0 (59), record on 0, frame on 1
+      time 5.2s  A frame change re-lays the wall on its own layer
+pass  A frame change re-lays the wall on its own layer wall re-laid true, on 0 -> 0
+      time 22.8s  The wall layer carve off -> 3D changes; on -> 3D identical
+pass  The wall layer carve off -> 3D changes; on -> 3D identical carve toggles ok/ok; 3D 25521#5gvybn -> off 25521#rm6bp7 -> on 25521#5gvybn
+      time 15.5s  Save + reload: layers per kind, carve, nothing re-laid
+pass  Save + reload: layers per kind, carve, nothing re-laid wall 0 -> 0, frame  -> , wall-layer carve false, wall identical
+      time 33.0s  Clear Artwork: a layer holding bricks stays, with its bricks
+pass  Clear Artwork: a layer holding bricks stays, with its bricks wall layer kept true; wall 140 -> 140 on 1; art 1 -> 0
+      time 27.3s  Clear Bricks: every brick goes, the art on its layer stays
+pass  Clear Bricks: every brick goes, the art on its layer stays art on 0, wall on 1 (shared false); bricks 140 -> 0; art 1 -> 1
+      time 15.0s  A Brush stroke goes on the Brush kind layer (item 64), spine and bricks
+pass  A Brush stroke goes on the Brush kind layer (item 64), spine and bricks active 4 of 5 layers; Brush layer 2; bricks (8) on 2, spine on 2
+      time 5.1s  Fixed region layers: a stroke piece has no Move to layer; spine and pieces stay on the Strokes layer
+pass  Fixed region layers: a stroke piece has no Move to layer; spine and pieces stay on the Strokes layer menu [Colour…, Duplicate, Delete]; bricks (8) on 2, spine on 2 (Strokes = 2)
+      time 19.1s  Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row
+pass  Brick tab: the layers show with a tool; a new wall goes on the Wall layer, not the picked row stack above the Brick panel true, shown true, rows 9, Bricks selected true; active 2 (picked 1): wall on 2 (Wall = 2)
+      time 10.5s  Draw layer: a fresh board has none; the only one can be deleted, leaving none
+pass  Draw layer: a fresh board has none; the only one can be deleted, leaving none fresh Draw rows 0; lone layer 0; Delete tap ok; layers after 0
+      time 16.8s  Bricks row > Delete: every brick + brick layer goes; one undo brings them back
+pass  Bricks row > Delete: every brick + brick layer goes; one undo brings them back row ok, Delete ok; wall bricks 140 -> 0 -> undo 140; brick layers 3 -> 0 -> 3
+      time 10.8s  Feature stack: editor rows keep no fields; the panel's own Relief shows and works
+pass  Feature stack: editor rows keep no fields; the panel's own Relief shows and works Bricks row selected true, card rows in the stack 0; Vector row: card rows 0, Draw tab Relief on screen true (superseded false, Stamp branch open); Carved tap ok depth 0.25 -> -0.25; Raised tap ok -> 0.25
+      time 8.8s  Feature stack (sidebar): the Wood frame on top; a tap selects (its card under the list, the list unmoved); a chevron folds the layer rows
+pass  Feature stack (sidebar): the Wood frame on top; a tap selects (its card under the list, the list unmoved); a chevron folds the layer rows first row frame (handle false, gap true); rows: frame: tap ok, selected true, card frame, list moved 0px; fold none, layer:3: tap ok, selected true, card layer:3, list moved 0px; fold ▾->▸->▾; chevron 18px, bricks: tap ok, selected true, card bricks, list moved 0px; fold ▾->▸->▾; chevron 18px; order null -> null
+      time 46.2s  Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back
+pass  Vector Properties Stamp toggle (real taps): 3D changes, the toggle says off, row stays selected; again -> 3D back Vector layer 0; tap ok: pressed false, struck true, carve false, row selected true, toggles on the row false; 3D 25521#1s4meuf -> 25521#rmcl06; tap ok: pressed true, carve true -> 3D 25521#1s4meuf
+      time 8.9s  Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back
+pass  Row drag (real mouse, from the name; no ≡): reorders, the release selects nothing, one undo puts it back ≡ on rows 0; order ["back","layer:0","bricks","thicken"] -> drag ["back","bricks","layer:0","thicken"] -> undo ["back","layer:0","bricks","thicken"]; selected after the drop bricks
+      time 4.5s  Row drag by touch: a quick swipe never drags; a long-press then a move reorders
+pass  Row drag by touch: a quick swipe never drags; a long-press then a move reorders hold 450 ms; order ["back","layer:0","bricks","thicken"] -> swipe ["back","layer:0","bricks","thicken"] -> long-press drag ["back","bricks","layer:0","thicken"]
+      time 40.2s  Vector inner layers: + Layer (real tap) adds "Layer 2" above the selected one, selected; a real Pen drag draws into it; the 3D changes
+pass  Vector inner layers: + Layer (real tap) adds "Layer 2" above the selected one, selected; a real Pen drag draws into it; the 3D changes + Layer tap ok: layers 4 -> 5, feature layer:0 -> layer:0 (featureId 0), new 4 'Layer 2' above 0 true; inner rows Layer 2*, Layer 1; Pen ok: 1 element(s) on 4; 3D 25521#4lqw8g -> 25521#l50ykl
+      time 9.7s  Vector inner layers: the chevron (real taps) folds / unfolds the Vector's inner rows, in the editor and the sidebar
+pass  Vector inner layers: the chevron (real taps) folds / unfolds the Vector's inner rows, in the editor and the sidebar editor chevron ok/ok: open false (0 rows) -> true (2) -> false (0); sidebar chevron ok/ok: true (2) -> false (0) -> true (2)
+      time 19.8s  Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back
+pass  Pixel card Relief (real taps, 6 paint layers, Strength 23 %): Carved -> 3D changes; Raised -> 3D back 6 paint layers, strength 0.23; Carved tap ok: raise true -> false (button carved), 3D 25521#kgja4j -> 25521#a0qbe; Raised tap ok: raise true (button raised), 3D 25521#kgja4j (back)
+      time 30.7s  Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows
+pass  Editor tree (real taps): a generated Lattice is ONE "Lattice N" row holding Nodes / Ties / Rails; two levels, an eye on each row, no ⋯ / toggles on rows rows Lattice 1 [Rails, Nodes, Ties]; Bricks [Strokes, Brick frame, Wall]; Vector 1 [Layer 1]; lattice rows 1; ⋯/toggles on rows 0; third level 0; Properties outside the list true
+      time 2.4s  Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel
+pass  Editor tree Properties (real taps): a Vector feature row vs its layer row -- the Name, the buttons and the panels follow; a chevron tap moves no panel feature tap ok: Name 'Vector 1', [addLayer, stamp, colour, delete], Stamp panel false (artwork:feature); layer tap ok: Name 'Layer 1', [addLayer, stamp, colour], Stamp panel true (artwork:layer); chevron ok: Properties top 323 -> 323, panels top 369 -> 369
+      time 8.9s  Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it
+pass  Editor tree on a phone 390x844 (real taps): starts folded to its title line "Layers N Feature › Layer +" (list + icon bar gone); the chevron (>= 28 px) opens it, a pick never folds it, the chevron folds it, the word Layers opens it start: folded true, line path 'Lattice 1 › Rails' shown true, list 0 px, icon bar false, chevron 32 px; chevron tap ok: folded false, list 195 px; Vector pick ok: folded false, path 'Vector 1'; row tap ok: folded false, path 'Lattice 1 › Rails'; chevron tap ok: folded true, line 'Lattice 1 › Rails', list 0 px; Layers tap ok: folded false, list 195 px
+      time 3.0s  Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves
+pass  Editor list separator on a phone 390x844 (real touch drags): up 60 shortens the list (stored), all the way up folds it, down from folded opens it; the canvas never moves list 195 px; up 60 ok: 135 px (stored 135); to the top ok: folded true; down 100 ok: folded false, 100 px; canvas top 146 / 146 / 146 / 146
+      time 1.0s  Editor + menu on a phone 390x844 (a real tap): the declared heading ("Feature", ADD_PICKERS) first, then every feature row fully inside the menu's visible box and the screen, scrolled to its top; a tap at the first row's top edge lands on it
+pass  Editor + menu on a phone 390x844 (a real tap): the declared heading ("Feature", ADD_PICKERS) first, then every feature row fully inside the menu's visible box and the screen, scrolled to its top; a tap at the first row's top edge lands on it + tap ok: open true; heading 'Feature' (declared 'Feature') inside true; 5 rows, cut []; scrollTop 0; visible box 492-660; first row's top edge hit true
+      time 40.8s  Feature Download, main Features list (real right-click + tap): Vector saves '<board> - <feature>.svg', that feature only
+pass  Feature Download, main Features list (real right-click + tap): Vector saves '<board> - <feature>.svg', that feature only row 'Vector 1', tap ok: B-Spline - Vector 1.svg 447 B, art [art:0], bricks 0 (grey 0), grout groups 0, frame false
+      time 2.5s  Feature Download, main Features list (real right-click + tap): Lattice saves '<board> - <feature>.svg', that feature only
+pass  Feature Download, main Features list (real right-click + tap): Lattice saves '<board> - <feature>.svg', that feature only row 'Lattice 1', tap ok: B-Spline - Lattice 1.svg 8572 B, art [art:5 art:6 art:7], bricks 0 (grey 0), grout groups 0, frame false
+      time 2.6s  Feature Download, main Features list (real right-click + tap): Bricks saves '<board> - <feature>.svg', that feature only
+pass  Feature Download, main Features list (real right-click + tap): Bricks saves '<board> - <feature>.svg', that feature only row 'Bricks', tap ok: B-Spline - Bricks.svg 31413 B, art [], bricks 140 (grey 0), grout groups 1, frame false
+      time 2.5s  Feature Download, main Features list (real right-click + tap): Pixel saves '<board> - <feature>.png', that feature only
+pass  Feature Download, main Features list (real right-click + tap): Pixel saves '<board> - <feature>.png', that feature only Pixel added height:hpmy7x52tb0/ok, painted [object Object]; row 'Pixel 1', tap ok: B-Spline - Pixel 1.png 5579 B, PNG true 16-bit
+      time 15.3s  Feature Download, editor tree (real right-click + tap): every feature row saves its own file
+pass  Feature Download, editor tree (real right-click + tap): every feature row saves its own file Vector: row 'Vector 1', tap ok: B-Spline - Vector 1.svg 507 B, art [art:0], bricks 0 (grey 0), grout groups 0, frame false; Lattice: row 'Lattice 1', tap ok: B-Spline - Lattice 1.svg 11092 B, art [art:5 art:6 art:7], bricks 0 (grey 0), grout groups 0, frame false; Bricks: row 'Bricks', tap ok: B-Spline - Bricks.svg 31413 B, art [], bricks 140 (grey 0), grout groups 1, frame false; Pixel: row 'Pixel 1', tap ok: B-Spline - Pixel 1.png 5579 B, PNG true 16-bit
+      time 6.9s  Main app picks Brick frame, then 2D: the editor opens on Brick frame (its layer, the Brick tab, the Frame region)
+pass  Main app picks Brick frame, then 2D: the editor opens on Brick frame (its layer, the Brick tab, the Frame region) pick ok, 2D ok; editor layer frame, tab brick, region frame, Vector Stamp drawer hidden
+
+31 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\back-features\brick-matrix-report
+cpu_lock: short job done (bspline)

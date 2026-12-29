@@ -61,8 +61,10 @@ export function addSculptDeltas(heights, nx, nz, pre, nxLow, nzLow) {
  * @param {number} nx
  * @param {number} nz
  * @param {string} symmetry - P.symmetry ('x'/'y'/'radial'/'none')
+ * @param {{slope?: number, cavity?: number}} [gains] - the shading's slope / cavity gains (absent: the top view's own 35 / 30;
+ *   the editor's back canvas passes softer ones, editor/back-view.js BACK_SHADING)
  */
-export function computeTopViewPixels(heights, nx, nz, symmetry) {
+export function computeTopViewPixels(heights, nx, nz, symmetry, { slope = 35.0, cavity: cavityGain = 30.0 } = {}) {
     const data = new Uint8ClampedArray(nx * nz * 4);
 
     const lx = -1.0, ly = 1.0, lz = 0.8;
@@ -91,15 +93,15 @@ export function computeTopViewPixels(heights, nx, nz, symmetry) {
                 const symY = symmetry === 'y' || symmetry === 'radial';
                 if (symY && j === centerY) hU = hD;
 
-                const dzdx = (hR - hL) * 35.0;
-                const dzdy = (hD - hU) * 35.0;
+                const dzdx = (hR - hL) * slope;
+                const dzdy = (hD - hU) * slope;
                 const nx_ = -dzdx, ny_ = -dzdy, nz_ = 1.0;
                 const nmag = Math.sqrt(nx_*nx_ + ny_*ny_ + nz_*nz_);
                 dot = (nx_/nmag)*nlx + (ny_/nmag)*nly + (nz_/nmag)*nlz;
 
                 const h = heights[k];
                 const avg = (hL + hR + hU + hD) * 0.25;
-                cavity = (h - avg) * 30.0;
+                cavity = (h - avg) * cavityGain;
             }
 
             const off = (py * nx + px) * 4;

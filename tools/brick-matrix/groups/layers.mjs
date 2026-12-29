@@ -380,7 +380,7 @@ async function runBrickLayers() {
   // chevron down, read as ▾; aria-expanded true), a second folds them (right, ▸; 2026-12-24 feature-icons); nothing is written (the stack order stays as it was)
   await js(`import('./main/sidebar-tabs.js').then((m) => { m.revealSidebarSection('panel-layers'); return 1; })`); await sleep(500);
   const side = () => jsJSON(`JSON.stringify((()=>{ const l=document.getElementById('layerStackList'); const f=l.firstElementChild;
-    const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken'));
+    const rows=[...l.children].filter((c)=>c.dataset.stackFixed || (c.dataset.stackKey && c.dataset.stackKey !== 'thicken' && !c.classList.contains('ed-stack-line'))); // lines (STACK_LINES) are not feature rows
     const card=document.querySelector('#layerStackCard [data-card-key]');
     return { first: f ? (f.dataset.stackFixed || f.dataset.stackKey) : null, handle: !!(f && f.querySelector('.layer-card-handle')), gap: !!(f && f.classList.contains('stack-fixed-gap')),
       card: card ? card.dataset.cardKey : null, cardInList: !!l.querySelector('.layer-card-body, [data-card-key]'), tops: [...l.children].map((c) => Math.round(c.getBoundingClientRect().top)), keys: [...l.children].map((c) => c.dataset.stackFixed || c.dataset.stackKey || ''),
@@ -627,7 +627,7 @@ async function runPixelCardRelief() {
 // ---------------------------------------------------------------- the editor tree (EDITOR_TREE_ROWS above)
 // the tree as drawn: each feature row (its name, eye, ⋯ / toggles left on it), its layer rows, a third level (none expected)
 const TREE_STATE = `JSON.stringify((()=>{ const L=document.getElementById('editorLayerStackList'); if (!L) return null;
-  const cards=[...L.querySelectorAll(':scope > [data-stack-key]')].filter((c)=>c.dataset.stackKey !== 'thicken');
+  const cards=[...L.querySelectorAll(':scope > [data-stack-key]')].filter((c)=>c.dataset.stackKey !== 'thicken' && !c.classList.contains('ed-stack-line')); // the LINE rows (Thicken, Back: STACK_LINES) are not features
   return { rows: cards.map((c)=>({ key: c.dataset.stackKey, type: c.dataset.stackType || '', name: ((c.querySelector(':scope > .layer-card-head .layer-card-name')||{}).textContent||'').trim(),
       members: c.dataset.stackMembers || '', eye: !!c.querySelector(':scope > .layer-card-head [data-ed-eye]'), sel: c.classList.contains('is-selected'),
       subs: [...c.querySelectorAll(':scope > .ed-stack-subs > .ed-stack-sub')].map((r)=>((r.querySelector('.ed-stack-sub-name')||{}).textContent||'').trim()) })),

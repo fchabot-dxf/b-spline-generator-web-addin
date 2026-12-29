@@ -116,6 +116,7 @@ export const UI_ICONS = Object.freeze({
   'lattice-tie': LIB('lattice-ties'), // ... the Ties chip
   'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip
   'lattice-contour': L('circle'), // ... the Contour chip (Fred 2026-12-25: every lattice row its kind's icon; drawn in the lattice's contour colour)
+  'back-line': L('arrow-left-right'), // the layer lists' Back line row (main/layer-stack.js STACK_LINES): the piece flipped side to side
   'thicken-line': L('unfold-vertical'), // the layer lists' Thicken line row (main/layer-stack.js thickenLine; was the ⛓️ emoji)
   // the Brick REGION tools in the editor's top bar (Fred 2026-12-28, "start editor tools": main/brick-panel.js BRICK_TOOLS `uiIcon`)
   'brick-select': L('mouse-pointer'), // Wall / Frame Select: Vector's Select arrow (same action, same picture)

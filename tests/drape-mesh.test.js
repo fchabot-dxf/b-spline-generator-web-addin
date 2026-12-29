@@ -74,6 +74,10 @@ function mockPreview({ mesh = null, drapeTexture = null, meshIsSolid = false, co
     // to this (shared with the frame rim's own overlay) — same convention,
     // the real method against this mock, not a reimplementation.
     _drapeOverlayMaterial: TerrainPreview.prototype._drapeOverlayMaterial,
+    // back features (2026-12-28): the back drape is rebuilt with the top one -- the real methods (no back drape here: off)
+    _removeBackDrape: TerrainPreview.prototype._removeBackDrape,
+    _buildBackDrape: TerrainPreview.prototype._buildBackDrape,
+    _shareGeometry: TerrainPreview.prototype._shareGeometry,
     _meshIsSolid: meshIsSolid,
     _colourEdges: colourEdges,
     _lastNx: lastNx,

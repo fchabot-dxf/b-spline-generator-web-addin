@@ -60,6 +60,8 @@ import { showToast } from '../core/toast.js';
 import { isSendCentrelinesEnabled } from '../core/device-settings.js';
 import { brickPieceLayers, BRICK_GEN_ATTR, groutNodes, GROUT_REGION_ATTR } from '../editor/editor-brick-tool.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { BACK_VIEW } from '../core/stamp/placement.js';
+import { featureIdOf } from '../core/stamp/order.js';
 
 // ── Stamp-layer helpers ──────────────────────────────────────────────────
 //
@@ -88,6 +90,9 @@ import { notoEmojify } from '../core/noto-emoji.js';
 // read them back, so the visible-is-master rule lives in one place
 // (editor/layers.js), not re-derived here.
 const isCarvingLayer = (l) => l.carve && l.mask && Math.abs(l.depth) > 0.001;
+/** A layer's extra bake argument: a back layer is mirrored into board coordinates (editor-io.js bakeSvgForCarving mirrorX);
+ *  any other layer: none (the call exactly as before). */
+const backBake = (l) => (l && l.back ? [{ mirrorX: true }] : []);
 const hasShippableSvg = (l) => l.enabled && l.svg;
 
 /**
@@ -122,8 +127,22 @@ function _stampExportCandidates() {
             mask: layer._mask || layer._brickMask || null,
             ...(!layer._mask && layer._brickMask ? { depth: layer._brickDepth } : {}),
             svg: editor ? (getLayerSvg(editor, layer.id) || null) : null,
+            // BACK FEATURES (Fred 2026-12-28, "body + back sketch"): a back layer goes as a MIRRORED sketch on the back face, named
+            // for it (backSketchName); a board without back layers: no field, the payload as before
+            ...(layer.placement === BACK_VIEW.placement ? { back: true, sketchName: backSketchName(editorLayers, layer) } : {}),
         };
     });
+}
+
+/** The Fusion sketch of a back layer (Fred 2026-12-28): 'Back · <feature>' -- its inner layer's name added when the feature
+ *  has several ('Back · Vector 3 · Layer 2'). Pure. */
+export const BACK_SKETCH_PREFIX = 'Back · ';
+export function backSketchName(layers, layer) {
+    const fid = featureIdOf(layer);
+    const own = (layers || []).filter((l) => l && featureIdOf(l) === fid);
+    const feature = own.find((l) => String(l.id) === fid) || layer;
+    const name = feature.name || 'Vector';
+    return own.length > 1 ? `${BACK_SKETCH_PREFIX}${name} · ${layer.name || 'Layer'}` : `${BACK_SKETCH_PREFIX}${name}`;
 }
 
 /** SE12 Slice 4: swap in this layer's OWN fusionGeometry pick
@@ -315,6 +334,7 @@ function _drawnContourPrimitives(editor, shapeId) {
 
 export function _fusionLayerManifest(editor, l) {
     if (!editor || l.id == null) return null;
+    if (l.back) return null; // a back layer goes whole as its mirrored plain sketch (its pattern's manifest is the drawing's, unmirrored)
     // T76 (SE17): the pattern may live on a DIFFERENT layer than `l` itself
     // -- `l` could be any one of the pattern's own Contour/Rails/Ties/Nodes
     // kind-layers, only the rails/primary one actually holds `.pattern`.
@@ -821,8 +841,10 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
                 // turn 193 (Fred): does this layer CARVE? The add-in puts a carving layer's sketch in the
                 // Carved component and every other exported layer's sketch on root (b-spline-gen.py).
                 config: { profile: layersToExport[i].profile, depth: layersToExport[i].depth, carve: isCarvingLayer(layersToExport[i]) },
-                svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96),
+                svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96, ...backBake(layersToExport[i])),
                 ...(manifest ? { sketchManifest: manifest } : {}),
+                // BACK FEATURES: the add-in puts it on a plane at the body's back face (b-spline-gen.py _compute_back_plane)
+                ...(layersToExport[i].back ? { sketchName: layersToExport[i].sketchName, side: 'back' } : {}),
             };
         }))
         : [];
@@ -973,9 +995,10 @@ async function downloadFiles({ shared, heights, offsetPts, unstamped, selectedVa
         const editor = (typeof window !== 'undefined') ? window.svgEditor : null;
         for (let i = 0; i < layersToExport.length; i++) {
             const { svg: fusionSvg } = await _fusionLayerSvg(editor, layersToExport[i]);
-            const bakedSvg = await bakeSvgForCarving(fusionSvg, P.widthIn, P.heightIn, 96);
+            const bakedSvg = await bakeSvgForCarving(fusionSvg, P.widthIn, P.heightIn, 96, ...backBake(layersToExport[i]));
+            const stem = layersToExport[i].back ? `artwork-back-layer-${i + 1}` : `artwork-layer-${i + 1}`;
             exportFiles.push({
-                name: downloadName(`artwork-layer-${i + 1}`, 'svg', currentProjectName(), `B-Spline-artwork-layer-${i + 1}.svg`),
+                name: downloadName(stem, 'svg', currentProjectName(), `B-Spline-${stem}.svg`),
                 blob: new Blob([bakedSvg], { type: 'image/svg+xml' }),
             });
         }

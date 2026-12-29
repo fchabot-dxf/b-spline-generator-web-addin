@@ -62,6 +62,8 @@ import { FRAME_LABELS } from '../core/frame-labels.js';
 import { showToast } from '../core/toast.js';
 import { featureIdOf, featureLayersOf, isBrickLayerRecord } from '../core/stamp/order.js';
 import { SURFACE_FOLLOW_NEW } from '../core/stamp/pass-fields.js';
+import { STAMP_PLACEMENTS, STAMP_PLACEMENT_DEFAULT } from '../core/stamp/placement.js';
+import { syncCanvasSide, canvasSide, layerSide } from './back-view.js';
 
 /**
  * SE12 T36: which geometry a layer's Fusion export uses — an EXPLICIT
@@ -791,7 +793,7 @@ export function setLayerPlacement(editor, id, placement) {
   if (!Array.isArray(editor._layers)) return;
   const layer = editor._layers.find(l => String(l.id) === String(id));
   if (!layer) return;
-  if (placement === 'afterBack') layer.placement = 'afterBack'; else delete layer.placement;
+  if (placement !== STAMP_PLACEMENT_DEFAULT && STAMP_PLACEMENTS.includes(placement)) layer.placement = placement; else delete layer.placement;
   renderLayersPanel(editor);
   commitEdit(editor); // the one commit: persist + remask + rebuild
   _notifyLayerToolingCommit('placement');
@@ -868,6 +870,7 @@ export function setActiveLayer(editor, layerId) {
  *  longer editable. */
 export function applyLayerState(editor) {
   if (!editor._sketchLayer) return;
+  syncCanvasSide(editor); // the BACK canvas while a back feature is active (editor/back-view.js): before the side's classes
   const state = _layerStateMaps(editor);
   editor._sketchLayer.children().forEach(child => _applyLayerClasses(child, state));
 
@@ -892,7 +895,10 @@ export function applyLayerStateTo(editor, child) {
 function _layerStateMaps(editor) {
   const activeLayer = getActiveLayer(editor);
   const layers = Array.isArray(editor._layers) ? editor._layers : [];
-  const visById = new Map(layers.map(l => [l.id, l.visible !== false]));
+  // the canvas SIDE (editor/back-view.js): the other side's features are hidden from view (display only, like the eye's class;
+  // never a write to `visible`) -- a board without back features is always on the front: every layer as before
+  const side = canvasSide(editor);
+  const visById = new Map(layers.map(l => [l.id, l.visible !== false && layerSide(l) === side]));
   // T27: showsColor(l) — visible is the master here too, so a hidden
   // layer's color state is moot (layer-hidden already drops it from view)
   // and never disagrees with the row's own showColor stored value once

@@ -1,0 +1,261 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "layer row ok, tool ok; open: 3 dots, preview 4; after Enter: +1 (path M 1.5 3.25 L 5 3.25 L 4.75 5.5), undo +1, preview 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 29446
+  },
+  {
+   "name": "Line: 3 real clicks + a double-click = one 3-point path",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "+1 (path M 1.5 3.25 L 5 3.25 L 4.75 5.5), undo +1, preview 0, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1108
+  },
+  {
+   "name": "Line: 2 real clicks + Esc = nothing added",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "open with 2 dots; after Esc: +0, undo +0, preview 0, mode select"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1153
+  },
+  {
+   "name": "Line: a real drag = one <line> (unchanged)",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "tool ok; +1 (line x1 1.0710000000000002 x2 5.5), undo +1, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1713
+  },
+  {
+   "name": "Pen: a real click = one dot of the stroke width",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "tool ok; +1 (circle r 0.25, fill #000000; stroke width 0.5, colour #000000), undo +1, open false"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 838
+  },
+  {
+   "name": "Pen: a real drag = one freehand path (unchanged)",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "+1 (path, M 1.071,1.869 L 1.155,1.867 L 2.249,2.340 L 3.500,1.980 L 4....), undo +1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 1508
+  },
+  {
+   "name": "Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "circle r by step 1.28409 -> 0.02500 -> 0.02500 -> 0.23297; final diameter 0.465930 (min 0.05); corner handles 4; selected 1; tool ok, select ok"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 4548
+  },
+  {
+   "name": "Emoji burn: a dove text, menu Burn in as Vector > Noto = 10 Noto shapes, one undo step back to the text",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "menu ok; fetched https://fchabot-assets.pages.dev/noto-emoji/svg/emoji_u1f54a.svg; texts 1 -> 0 -> undo 1; paths +10 -> undo 0; undo +1"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3133
+  },
+  {
+   "name": "Emoji burn: menu Convert to Pixel > As shown on this device = one Pixel patch at the text, one undo step back to the text",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "menu ok; patches 0 -> 1 -> undo 0; texts 0 -> undo 1; menus left open 0"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: back-mid-cl (onBack middle centerline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [-0.43,1.795,3.245,2.3] sketch [-0.4286,1.79,3.2414,2.3] (paths, back) off 0.005 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5572
+  },
+  {
+   "name": "Text sketch on its carve: back-mid-ol (onBack middle outline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [-0.43,0.715,3.245,1.22] sketch [-0.4286,0.71,3.2414,1.2201] (paths, back) off 0.005 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: back-start-cl (onBack start centerline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [-1.955,-3.155,-0.4,-2.64] sketch [-1.95,-3.16,-0.4,-2.64] (paths, back) off 0.005 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: top-start-cl (withSurface start centerline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [-2.63,-0.725,-0.725,-0.21] sketch [-2.63,-0.725,-0.725,-0.21] (text, top) off 0 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: top-start-ol (withSurface start outline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [-2.63,-1.805,-0.635,-1.29] sketch [-2.63,-1.81,-0.63,-1.29] (paths, top) off 0.005 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: top-mid-cl (withSurface middle centerline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [0.44,-0.725,2.38,-0.22] sketch [0.44,-0.725,2.38,-0.22] (text, top) off 0 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: top-mid-ol (withSurface middle outline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [0.44,-1.8,2.38,-1.3] sketch [0.4485,-1.8,2.3785,-1.3] (paths, top) off 0.0085 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Text sketch on its carve: top-end-ol (withSurface end outline), every edge within 0.02 in",
+   "kind": "vector-draw",
+   "result": "ok",
+   "observed": {
+    "detail": "carve [0.635,-2.885,2.635,-2.37] sketch [0.6369,-2.8901,2.6369,-2.37] (paths, top) off 0.0051 in"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  }
+ ],
+ "pageErrors": []
+}

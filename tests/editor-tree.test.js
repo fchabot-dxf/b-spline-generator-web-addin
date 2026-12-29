@@ -111,6 +111,7 @@ describe('two levels only: feature > layer, no shape rows', () => {
     expect(tree).toEqual([
       ['Wood frame', []], ['Thicken', []],
       ['Pixel 1', ['Paint 2', 'Paint 1']], ['Bricks', ['Wall']], ['Lattice 1', ['Nodes', 'Ties', 'Rails']], ['Lines', ['Layer 2', 'Layer 1']],
+      ['Back', []], // the Back line under the body (back features, 2026-12-28)
     ]);
     expect(document.querySelectorAll('#editorLayerStackList .ed-stack-sub .ed-stack-subs').length).toBe(0);
   });

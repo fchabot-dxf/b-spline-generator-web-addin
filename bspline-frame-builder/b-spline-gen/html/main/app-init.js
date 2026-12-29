@@ -18,7 +18,7 @@ import { showToast } from '../core/toast.js';
 let _serializeSeq = 0;
 import { refreshAllStampMasks, updateStampMasks } from './stamp-mask-manager.js';
 import { VectorEditor } from '../editor/index.js';
-import { buildDrapeSvg, nextPow2 } from '../core/preview/drape-svg.js';
+import { buildDrapeSvg, nextPow2, hasBackLayers } from '../core/preview/drape-svg.js';
 import { dbg, isDebugEnabled } from '../core/debug.js';
 import { fusLog } from '../core/fusion-bridge.js';
 import { buildSketchManifest } from '../editor/editor-sketch-manifest.js';
@@ -1132,6 +1132,7 @@ export async function refreshDrape(preview) {
     const svg = window.svgEditor.save();
     const layers = window.svgEditor._layers || [];
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
+    await syncBackDrape(preview, layers, svg); // BACK FEATURES: the back's own paint (a board without back features: nothing)
     const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings) }); // the Colour look's palette (3D = 2D)
     _drapeLog(`buildDrapeSvg returned length=${drapeSvg.length}`);
     if (!drapeSvg) {
@@ -1166,6 +1167,23 @@ export async function refreshDrape(preview) {
     _drapeLog(`setDrapeTexture done: drapeMesh=${drapeMesh ? drapeMesh.type : 'none'} ` +
         `material=${drapeMat ? drapeMat.type : 'none'} mapSet=${!!(drapeMat && drapeMat.map)} ` +
         `transparent=${drapeMat ? drapeMat.transparent : 'n/a'}`);
+}
+
+/** BACK FEATURES (Fred 2026-12-28, the advisor's call: "the 3D back shows the back features' own colours, not the top's"): the
+ *  back features' coloured elements as the back cap's texture (core/preview/index.js setBackDrape mirrors it on). A board
+ *  without back features: never touched (its back shows the drape exactly as before). */
+async function syncBackDrape(preview, layers, svg) {
+    if (typeof preview.setBackDrape !== 'function') return;
+    if (!hasBackLayers(layers)) { if (preview._backDrapeOn || preview._backDrapeTexture) preview.setBackDrape(null, false); return; }
+    const backSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), side: 'back' });
+    let texture = null;
+    if (backSvg) {
+        const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
+        try {
+            texture = await preview.buildDrapeTexture(backSvg, nextPow2(Math.min(2048, Math.max(512, nx * 8))), nextPow2(Math.min(2048, Math.max(512, nz * 8))));
+        } catch (e) { _drapeLog('back buildDrapeTexture threw: ' + (e && e.message ? e.message : e)); }
+    }
+    preview.setBackDrape(texture, true);
 }
 
 /**

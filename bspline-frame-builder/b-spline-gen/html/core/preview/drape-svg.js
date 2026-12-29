@@ -20,10 +20,17 @@
  * never a raw check of its own, so the rule can't drift").
  */
 import { showsColor } from '../../editor/layers.js';
+import { BACK_VIEW } from '../stamp/placement.js';
 
-function layerQualifies(layer) {
-  return showsColor(layer);
+/** The drape's two SIDES (Fred 2026-12-28): the top's paint (every layer but the back features) and the back's (the back
+ *  features only: carved in the back, drawn as the back is seen -- core/preview/index.js setBackDrape mirrors it on). */
+export const DRAPE_SIDES = Object.freeze(['top', 'back']);
+const isBackLayer = (layer) => !!layer && layer.placement === BACK_VIEW.placement;
+function layerQualifies(layer, side = 'top') {
+  return showsColor(layer) && isBackLayer(layer) === (side === 'back');
 }
+/** The board has back features (any layer carved in the back, coloured or not): the top's paint then stays off the back. */
+export const hasBackLayers = (editorLayers) => (editorLayers || []).some(isBackLayer);
 
 /** An element's SE9 color: whichever of stroke/fill is real, stroke
  *  preferred — same read order as properties-shape.js's
@@ -44,7 +51,7 @@ function elementColor(el) {
  *   coloured elements, or "" when nothing qualifies (caller treats that
  *   as "no drape" — the model looks exactly as today).
  */
-export function buildDrapeSvg(editorLayers, sketchSvg, { css = '' } = {}) {
+export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', side = 'top' } = {}) {
   if (!sketchSvg) return '';
 
   let doc;
@@ -57,7 +64,7 @@ export function buildDrapeSvg(editorLayers, sketchSvg, { css = '' } = {}) {
   if (!root || root.nodeName === 'parsererror') return '';
 
   const qualifyingIds = new Set(
-    (editorLayers || []).filter(layerQualifies).map(l => String(l.id))
+    (editorLayers || []).filter((l) => layerQualifies(l, side)).map(l => String(l.id))
   );
   // A colour-off layer draws NOTHING here (main app 3D/2D drape and the Fusion decal alike; Fred 2026-12-26). Its outline is the EDITOR's own
   // (styles/editor.css .layer-no-color), not this drape's.

@@ -1,0 +1,13 @@
+(node:62852) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/back-features/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\back-features\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix pixel, eta 5 min)
+baseline 290#1nsmnz1 25521#gyqlis | requires from: app (main/brick-control-requires.js)
+      time 31.8s  Pixel Shape stamp (real pointer): Star picked in the panel, one click -> one star footprint, one undo step
+pass  Pixel Shape stamp (real pointer): Star picked in the panel, one click -> one star footprint, one undo step arm ok, chip ok, tile ok, picked star/shapeStamp; label rail 'Shape stamp', branch 'Shape stamp', shown [Shape stamp | Patch & layers | View | Stamp | Position & size | Heightmap file]; canvas ok; 708 px changed, 0 outside the star footprint (worst 0.000 R), undo 2 -> 3
+      time 4.2s  Pixel Text tool (real pointer + keyboard): tap the board, type words + an emoji, Enter -> ONE Pixel patch, no text element, one undo step
+pass  Pixel Text tool (real pointer + keyboard): tap the board, type words + an emoji, Enter -> ONE Pixel patch, no text element, one undo step arm ok; canvas ok; input focused true, gone after Enter true; patches 1 -> 2, text elements 0 -> 0, undo 3 -> 4
+
+2 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\back-features\brick-matrix-report
+cpu_lock: short job done (bspline)

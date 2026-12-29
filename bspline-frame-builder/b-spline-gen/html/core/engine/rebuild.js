@@ -30,7 +30,7 @@ import { intersectOff, bareTerrainParams, shapeOnlyOff } from '../noise/texture-
 import { intersectTexture } from './texture-intersect.js';
 import { strengthOf } from '../stamp/strength.js';
 import { zOffsetOf, coverOf, surfaceFollowOf, setSeatReport } from '../stamp/pass-fields.js';
-import { placementOf } from '../stamp/placement.js';
+import { placementOf, BACK_VIEW, mirrorGridX } from '../stamp/placement.js';
 import { orderPasses, editorLayerKey, STACK_BRICKS_KEY } from '../stamp/order.js';
 import { stlPasses } from '../stl/layer.js';
 import { heightPasses, heightRastersReady, decodeHeightLayers } from '../height/layer.js';
@@ -152,7 +152,7 @@ function _copyBuilt(b) {
     const c = (a) => { if (!ArrayBuffer.isView(a)) return a; if (!seen.has(a)) seen.set(a, a.slice()); return seen.get(a); };
     const generated = {};
     for (const [k, v] of Object.entries(b.generated)) generated[k] = c(v);
-    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, stlUnder: b.stlUnder, heightStock: b.heightStock, seats: b.seats };
+    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, stlUnder: b.stlUnder, heightStock: b.heightStock, seats: b.seats, ...(b.backDelta ? { backDelta: c(b.backDelta) } : {}) };
 }
 function buildHeightsReusing(nx, nz) {
     const digest = heightsInputDigest(nx, nz);
@@ -203,7 +203,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, stlStock, stlUnder, heightStock, seats } = buildHeightsReusing(nx, nz);
+            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, stlUnder, heightStock, seats } = buildHeightsReusing(nx, nz);
             setStlStockReport(stlStock, stlUnder); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
             setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
@@ -222,6 +222,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
                 backHeights,
                 backFrom: backBase, // null unless an 'afterBack' STL: the back from the heights without it
                 rimOutline: P.backMode === 'rim' ? frameOutlineOf(P) : null, // Back = Rim: the frame's outline (the trim's own)
+                backDelta, // undefined unless an 'onBack' feature: carved into the back points
             });
             // ONE publish, heights + their back together (brick-matrix stl-export, 2026-12-27): published before this step's
             // yield, a reader in that gap (the STL download) took the new heights with NO thickenData -- a flat back at 0
@@ -369,8 +370,12 @@ function buildHeights(nx, nz) {
     // vector layer's art and the bricks too since Fred 2026-11-23 (PLACEMENT_PASS_KINDS). None = today's one call, same
     // arguments. The late call smooths the same clean terrain (reference) and shares the art deltas, so a late layer's
     // suppression and a late Flat brick read what they would in one call.
-    const late = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
-    const early = late.length ? passes.filter((p) => !late.includes(p)) : passes;
+    // Placement 'onBack' ("Back", Fred 2026-12-28): those passes never touch the top -- stamped alone on a zero plane, the delta
+    // mirrored into board coordinates (BACK_VIEW) and handed to the thicken (buildThickenData backDelta). None = no split.
+    const onBack = passes.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === BACK_VIEW.placement);
+    const topPasses = onBack.length ? passes.filter((p) => !onBack.includes(p)) : passes;
+    const late = topPasses.filter((p) => PLACEMENT_PASS_KINDS.includes(p.kind) && p.placement === 'afterBack');
+    const early = late.length ? topPasses.filter((p) => !late.includes(p)) : topPasses;
     // the surface each STL stamps on (terrain + every pass before it: bricks, art, earlier Meshes; a Cover Mesh: the terrain where it
     // covers): its Fit to carve depth measures THAT, not the bare terrain (a copy per STL pass, only the STL's own pass is looked at)
     const stlUnder = {};
@@ -390,6 +395,8 @@ function buildHeights(nx, nz) {
         if (late.length) { surfaceHeights = met(surfaceHeights); heights = met(heights); } else heights = surfaceHeights = met(surfaceHeights);
     }
     const backBase = late.length ? surfaceHeights : null;
+    // (the back stamps on their zero plane: the Fillet / depth defaults only -- no terrain shape under them, no STL surface record)
+    const backDelta = onBack.length ? backStampDelta(onBack, nx, nz, { stampDepth: P.stampDepth, stampEdgeFilletRadius: P.stampEdgeFilletRadius }) : null;
     // FLATTEN ABOVE THE STOCK TOP (Fred 2026-11-30, core/clip-stock-top.js): the final heights -- every stamp / layer pass done --
     // clipped at Carve Depth before anything reads them: the thicken + the back (backBase), the stock reports below, the
     // preview, the export and the Send (lastResult.heights). Off / absent: nothing is touched.
@@ -407,9 +414,9 @@ function buildHeights(nx, nz) {
     const heightStock = { patches: stockReport(passes, heights, P.carveZ, 'height'), board: { ...stockOvershoot(heights, null, P.carveZ), carveZ: P.carveZ } };
     // FLAT EMBOSS READOUT (seating review 2026-12-27): each 100 % Flat layer's top against the highest terrain under it (the
     // card's Z offset line; detection only). No such layer: an empty report, one pass over nothing.
-    const seats = seatReport(passes, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
+    const seats = seatReport(topPasses, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0);
 
-    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats };
+    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats, ...(backDelta ? { backDelta } : {}) };
 }
 
 /** TEXTURE below 100 % (core/stamp/pass-fields.js surfaceFollowOf): `{ shape }` = the terrain's SHAPE under the sculpt (the
@@ -422,6 +429,13 @@ function shapeFor(passes, tParams, nx, nz) {
     const shape = Float32Array.from(generateHeightmap(bareTerrainParams(tParams, off), { mask: null }).heights);
     if (preDelta && preDelta.length === shape.length) for (let k = 0; k < shape.length; k++) shape[k] += preDelta[k];
     return { shape };
+}
+
+/** The 'onBack' passes' delta in BOARD coordinates: stamped on a zero plane in their own back-view coordinates (raised > 0,
+ *  carved < 0), then mirrored side to side (core/stamp/placement.js BACK_VIEW). */
+export function backStampDelta(passes, nx, nz, defaults = {}) {
+    const d = applyStampLayers(new Float32Array(nx * nz), passes, nx, nz, defaults);
+    return mirrorGridX(d, nx, nz);
 }
 
 /** The terrain's parameters for an nx x nz grid, from P now (a copy): what buildHeights gives generateHeightmap. */

@@ -97,6 +97,8 @@ import {
   buildIsoCurves,
   extractSolidExportArrays,
   topCapIndices,
+  bottomCapSplit,
+  mirroredUvs,
   TERRAIN_BASE_COLOUR,
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
@@ -198,6 +200,11 @@ export class TerrainPreview {
     // separate mesh, not a
     // material property on the terrain mesh itself.
     this._drapeMesh = null;
+    // BACK FEATURES (Fred 2026-12-28): the back features' own colours on the back cap (setBackDrape). `_backDrapeOn`: the
+    // board has back features -- the top's drape then stays off the back cap. Off (every board without them): as before.
+    this._backDrapeTexture = null;
+    this._backDrapeOn = false;
+    this._backDrapeMesh = null;
     // H23 item 67: "Colour edges" view toggle, default ON (today's new
     // behaviour) -- OFF reverts the WALLS (not the top surface, which always
     // showed the drape) to their pre-item-67 wood/heat-map look. Survives
@@ -560,10 +567,10 @@ export class TerrainPreview {
   /** The drape overlay's own LIT material, matching whatever base material it's drawn on top of
    *  (specular/shininess/flatShading/side) -- shared by the terrain's own overlay (_rebuildDrapeMesh)
    *  and the frame rim's own overlay (_applyFrame, H23 item 67), so there's one recipe, not two. */
-  _drapeOverlayMaterial(baseMat) {
+  _drapeOverlayMaterial(baseMat, map = this._drapeTexture) {
     const THREE = this._THREE;
     return new THREE.MeshPhongMaterial({
-      map: this._drapeTexture,
+      map,
       color: 0xffffff,
       transparent: true,
       depthWrite: false,
@@ -583,6 +590,8 @@ export class TerrainPreview {
       this._drapeMesh.material.dispose();
       this._drapeMesh = null;
     }
+    this._removeBackDrape();
+    if (this._mesh) this._buildBackDrape();
     if (!this._drapeTexture || !this._mesh) return;
     const THREE = this._THREE;
     const mat = this._drapeOverlayMaterial(this._mesh.material);
@@ -604,9 +613,50 @@ export class TerrainPreview {
       capGeom.setIndex(geometry.userData?.adaptiveCaps || topCapIndices(this._lastNx, this._lastNz));
       geometry = capGeom;
     }
+    // a board with BACK FEATURES: the top's colours stay off the back cap (its own drape is the back features', below)
+    if (this._meshIsSolid && this._backDrapeOn && geometry.index) geometry = this._shareGeometry(geometry, bottomCapSplit(geometry.index.array, this._lastNx * this._lastNz).keep);
     this._drapeMesh = new THREE.Mesh(geometry, mat);
     this._drapeMesh.visible = this._mesh.visible;
     this._scene.add(this._drapeMesh);
+  }
+
+  /** A wrapper geometry SHARING `geometry`'s attribute objects (never disposed: see _rebuildDrapeMesh) with its own index, and
+   *  `uv` replaced when given. */
+  _shareGeometry(geometry, index, uv = null) {
+    const THREE = this._THREE;
+    const g = new THREE.BufferGeometry();
+    for (const name of ['position', 'uv', 'normal', 'color']) if (geometry.attributes[name]) g.setAttribute(name, geometry.attributes[name]);
+    if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(index);
+    return g;
+  }
+  /** The back features' drape: the back cap only, its uvs mirrored (the texture is drawn as the back is seen). */
+  _buildBackDrape() {
+    const geometry = this._mesh && this._mesh.geometry;
+    if (!this._backDrapeOn || !this._backDrapeTexture || !this._meshIsSolid || !geometry || !geometry.index || !geometry.attributes.uv) return;
+    const THREE = this._THREE;
+    const { bottom } = bottomCapSplit(geometry.index.array, this._lastNx * this._lastNz);
+    if (!bottom.length) return;
+    const g = this._shareGeometry(geometry, bottom, mirroredUvs(geometry.attributes.uv.array));
+    this._backDrapeMesh = new THREE.Mesh(g, this._drapeOverlayMaterial(this._mesh.material, this._backDrapeTexture));
+    this._backDrapeMesh.visible = this._mesh.visible;
+    this._scene.add(this._backDrapeMesh);
+  }
+  _removeBackDrape() {
+    if (!this._backDrapeMesh) return;
+    this._scene.remove(this._backDrapeMesh);
+    this._backDrapeMesh.material.dispose();
+    // never geometry.dispose(): it would free the attribute buffers it SHARES with the terrain mesh (_rebuildDrapeMesh's rule)
+    this._backDrapeMesh = null;
+  }
+  /** BACK FEATURES: the back features' colour texture (or null) and whether the board has back features at all (`on`: the top's
+   *  colours then stay off the back cap). Off: the drape exactly as before. */
+  setBackDrape(texture, on) {
+    if (this._backDrapeTexture && this._backDrapeTexture !== texture) this._backDrapeTexture.dispose();
+    this._backDrapeTexture = texture || null;
+    this._backDrapeOn = !!on;
+    this._rebuildDrapeMesh();
+    this._needsRender = true;
   }
 
   /** Set (or clear, with null) the drape texture and rebuild the overlay
@@ -654,6 +704,7 @@ export class TerrainPreview {
     // once the surface it's drawn on top of disappears.
     if (this._drapeMesh) this._drapeMesh.visible = !visible;
     for (const m of this._selOutlineMeshes || []) m.visible = !visible; // the selection outline too
+    if (this._backDrapeMesh) this._backDrapeMesh.visible = !visible;
     if (this._curves)    this._curves.visible    =  visible;
     this._needsRender = true;
   }
@@ -750,6 +801,8 @@ export class TerrainPreview {
     this._sculpt.dispose();
     this._stlGizmo?.dispose();
     if (this._drapeMesh) { this._scene.remove(this._drapeMesh); this._drapeMesh.material.dispose(); }
+    this._removeBackDrape();
+    if (this._backDrapeTexture) this._backDrapeTexture.dispose();
     if (this._frameRimDrapeMesh) { this._scene.remove(this._frameRimDrapeMesh); this._frameRimDrapeMesh.material.dispose(); }
     if (this._drapeTexture) this._drapeTexture.dispose();
     clearSelectionOutline(this);
@@ -898,6 +951,7 @@ export class TerrainPreview {
       this._drapeMesh.material.dispose();
       this._drapeMesh = null;
     }
+    this._removeBackDrape();
     if (this._curves) {
       this._scene.remove(this._curves);
       this._curves.children.forEach(l => l.geometry.dispose());

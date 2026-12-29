@@ -79,6 +79,56 @@ import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './do
 
 /** The stack key of the Thicken line (never a layer: not stored, not in P.layerOrder). */
 export const THICKEN_LINE_KEY = 'thicken';
+/** The stack key of the Back line (Fred 2026-12-28, "add a vector text or pixel on the back after thicken"; never a layer). */
+export const BACK_LINE_KEY = 'back';
+/** The stack's ZONES, in DISPLAY order (top first): each is a placement (core/stamp/placement.js) -- top-only detail, the body,
+ *  carved in the back. STACK_LINES are the line rows BETWEEN them, in the same order. */
+export const STACK_ZONES = Object.freeze(['afterBack', 'withSurface', 'onBack']);
+/**
+ * The LINE rows of the stack (ONE row builder, lineRow; ONE drop rule, applyStackDrop). Each sits between its `above` and
+ * `below` zones:
+ *   handle    the line itself drags by its ≡ (the Thicken line, as before); none: rows cross it, the line stays
+ *   accepts   the feature types that may sit BELOW it (null = every type); a drop of another type there is refused
+             (STACK_DROP_RULES 'backTypes')
+ *   greys     (P) => the line has no effect now: its row greys with `note` (DISPLAY ONLY, as main/back-flat-ui.js greys rows)
+ *   opens     the row a tap on the line selects (its settings card): the Back line opens the Thicken card (its Back: Shell /
+ *             Flat / Rim live there)
+ */
+export const STACK_LINES = Object.freeze([
+  Object.freeze({ key: THICKEN_LINE_KEY, above: 'afterBack', below: 'withSurface', title: 'Thicken', icon: 'thicken-line', theme: 'thicken',
+    type: '↓ body · ↑ top only', tip: 'Thicken: below the line part of the body, above it top-only detail', handle: true,
+    handleTip: 'Drag the line: features below it are part of the body, above it top-only detail',
+    stateIds: Object.freeze({ sidebar: 'layerStackThickenState', editor: 'editorLayerStackThickenState' }), accepts: null, opens: THICKEN_LINE_KEY }),
+  Object.freeze({ key: BACK_LINE_KEY, above: 'withSurface', below: 'onBack', title: 'Back', icon: 'back-line', theme: 'thicken',
+    type: '↓ carved in the back', tip: 'Back: Vector and Pixel features below the line are carved into the back, drawn as the back is seen (the piece flipped over)',
+    handle: false, stateIds: null, accepts: Object.freeze(['draw', 'height', 'lattice']),
+    greys: (p) => !p.thickenEnabled, note: 'Thicken is off: no back to carve', opens: THICKEN_LINE_KEY }),
+]);
+const lineOf = (key) => STACK_LINES.find((l) => l.key === key) || null;
+export const isLineKey = (key) => !!lineOf(key);
+/**
+ * The drops the stack REFUSES (owner 2026-12-28, via the advisor): the drop is undone (the list redraws, nothing is written)
+ * and its `reason` shows (a toast). Each rule reads the drop: { want: key -> zone (null: the lines out of their order),
+ * byKey } and answers the keys it refuses (or true for the whole drop). First rule that refuses wins.
+ *   lineOrder  the Thicken line dragged under the Back line (the zones would read upside down)
+ *   backTypes  a feature type its line does not take below it (STACK_LINES accepts: Bricks and Mesh are never carved in the back)
+ */
+export const STACK_DROP_RULES = Object.freeze([
+  Object.freeze({ id: 'lineOrder', reason: 'The Thicken line stays above the Back line', refuses: ({ want }) => !want }),
+  Object.freeze({ id: 'backTypes', reason: 'Bricks and Mesh can\'t be carved in the back: only Vector, Pixel and Lattice',
+    refuses: ({ want, byKey }) => [...want].filter(([k, zone]) => {
+      const L = STACK_LINES.find((l) => l.below === zone);
+      return !!L && !!L.accepts && !L.accepts.includes(byKey.get(k).type);
+    }).map(([k]) => k) }),
+]);
+/** Pure: the first STACK_DROP_RULES rule a drop breaks: { rule, keys } (keys: the refused rows; [] = the whole drop), or null. */
+export function refusedDrop(want, byKey) {
+  for (const rule of STACK_DROP_RULES) {
+    const r = rule.refuses({ want, byKey });
+    if (r === true || (Array.isArray(r) && r.length)) return { rule, keys: Array.isArray(r) ? r : [] };
+  }
+  return null;
+}
 
 const editor = () => (typeof window !== 'undefined' ? window.svgEditor : null);
 const byId = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
@@ -391,7 +441,7 @@ export const FEATURE_TYPES = Object.freeze({
     summary: (item) => { const n = recordsOf(item).length, s = stampSummaryText(layerStampTarget(innerOf(item))); return n > 1 ? `${s} · ${n} layers` : s; },
     placement: (item) => placementOf(item.ref.placement),
     // ONE Thicken side per feature: a several-layer Vector writes every inner layer, ONE commit (setLayerPlacement's route)
-    setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'afterBack' ? 'afterBack' : undefined)
+    setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'withSurface' ? undefined : v)
       : setLayerPlacement(editor(), item.ref.id, v)),
     enabled: { get: (item) => recordsOf(item).some(isCarved),
       set: (item, on) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'carve', !!on) : setLayerCarve(editor(), item.ref.id, on)),
@@ -422,7 +472,7 @@ export const FEATURE_TYPES = Object.freeze({
     name: (item) => (item.group ? item.groupName : item.ref.name || 'Lattice'),
     summary: (item) => stampSummaryText(layerStampTarget(featRef(item))),
     placement: (item) => placementOf(item.ref.placement),
-    setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'afterBack' ? 'afterBack' : undefined)
+    setPlacement: (item, v) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'placement', v === 'withSurface' ? undefined : v)
       : setLayerPlacement(editor(), item.ref.id, v)),
     enabled: { get: (item) => recordsOf(item).some(isCarved),
       set: (item, on) => (recordsOf(item).length > 1 ? setLayerStampField(editor(), idsOf(item), 'carve', !!on) : setLayerCarve(editor(), item.ref.id, on)),
@@ -748,7 +798,16 @@ export const STACK_DISPLAY = Object.freeze({ topRow: 'stampedLast', aboveLine: '
 /** The class of the last fixed row: the small gap between the fixed rows and the draggable ones (layout-app.css). */
 export const STACK_FIXED_GAP_CLASS = 'stack-fixed-gap';
 /** One side's items in display order (top row first): that side's stamp order, reversed. */
-const displayOrder = (items, side) => items.filter((i) => (itemPlacement(i) === 'afterBack') === (side === 'afterBack')).reverse();
+const displayOrder = (items, side) => items.filter((i) => itemPlacement(i) === side).reverse();
+/** The rows of a list in DISPLAY order (STACK_ZONES with STACK_LINES between them): the one assembly both views use. */
+function appendZones(listEl, V, items, sel) {
+  STACK_ZONES.forEach((zone, z) => {
+    if (z > 0) listEl.appendChild(lineRow(V, STACK_LINES[z - 1], sel));
+    for (const i of displayOrder(items, zone)) listEl.appendChild(stackCard(V, i, { after: zone === 'afterBack', back: zone === 'onBack', sel }));
+  });
+}
+/** Every row of the stack in display order (the zones' rows, the lines left out). */
+const displayRows = (items) => STACK_ZONES.flatMap((z) => displayOrder(items, z));
 
 // ── the items ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Pure-ish: every layer of the board as { key, type, ref } in STACK ORDER (core/stamp/order.js effectiveOrder): editor
@@ -775,7 +834,7 @@ export function stackItems() {
 export const itemPlacement = (item) => FEATURE_TYPES[item.type].placement(item);
 
 /** Pure: the keys of each side of the line, in order, for a key sequence and a placement rule. */
-const sides = (keys, side) => ['withSurface', 'afterBack'].map((z) => keys.filter((k) => side(k) === z));
+const sides = (keys, side) => STACK_ZONES.map((z) => keys.filter((k) => side(k) === z));
 const sameSides = (a, b) => a.every((zone, i) => zone.length === b[i].length && zone.every((k, j) => k === b[i][j]));
 
 /**
@@ -787,11 +846,11 @@ const sameSides = (a, b) => a.every((zone, i) => zone.length === b[i].length && 
 export async function applyStackDrop(seq) {
   const items = stackItems();
   const byKey = new Map(items.map((i) => [i.key, i]));
-  const line = seq.indexOf(THICKEN_LINE_KEY);
-  const keys = seq.filter((k) => k !== THICKEN_LINE_KEY && byKey.has(k));
+  const keys = seq.filter((k) => !isLineKey(k) && byKey.has(k));
   if (keys.length !== items.length) return { order: false, moved: [] }; // a stale drop (the board changed under it)
-  const aboveCount = line < 0 ? keys.length : seq.slice(0, line).filter((k) => byKey.has(k)).length;
-  const want = new Map(keys.map((k, i) => [k, i < aboveCount ? 'withSurface' : 'afterBack']));
+  const want = dropZones(seq, byKey);
+  const no = refusedDrop(want, byKey); // STACK_DROP_RULES: undone, its reason said, nothing written
+  if (no) { showToast(no.rule.reason, 'warn'); refreshLayerStack(); return { order: false, moved: [], refused: no.rule.id }; }
   const side = (k) => want.get(k);
   let order = false;
   if (!sameSides(sides(keys, side), sides(items.map((i) => i.key), side))) { P.layerOrder = [...keys]; order = true; }
@@ -808,6 +867,19 @@ export async function applyStackDrop(seq) {
   }
   refreshLayerStack();
   return { order, moved };
+}
+
+/** Pure: each key's zone from a drop's sequence (stamp order: the display reversed). Read in DISPLAY order, every row takes
+ *  the zone BELOW the last line above it ('afterBack' above every line); a sequence without any line (an old caller) reads
+ *  every row as the body, as before. null = the lines are not in their declared order. */
+export function dropZones(seq, byKey) {
+  const shown = [...seq].reverse();
+  const at = STACK_LINES.map((l) => shown.indexOf(l.key)).filter((i) => i >= 0);
+  if (at.some((v, i) => i > 0 && v < at[i - 1])) return null;
+  const want = new Map();
+  let zone = at.length ? STACK_ZONES[0] : 'withSurface';
+  for (const k of shown) { const L = lineOf(k); if (L) { zone = L.below; continue; } if (byKey.has(k)) want.set(k, zone); }
+  return want;
 }
 
 /** Pure: the editor roster (bottom of the drawing first) for the stamp order `keys` (stamped first first): the same order --
@@ -855,8 +927,8 @@ registerUndoPart('layerOrder', {
 export function landAboveLine(key) {
   const items = stackItems();
   const it = items.find((i) => i.key === key);
-  if (!it || itemPlacement(it) === 'afterBack') return false;
-  const above = items.filter((i) => itemPlacement(i) !== 'afterBack').map((i) => i.key);
+  if (!it || itemPlacement(it) !== 'withSurface') return false;
+  const above = items.filter((i) => itemPlacement(i) === 'withSurface').map((i) => i.key);
   if (above[above.length - 1] === key) return false;
   const rest = items.map((i) => i.key).filter((k) => k !== key);
   const lastAbove = above.filter((k) => k !== key).pop();
@@ -1063,14 +1135,14 @@ const NO_SEL = Object.freeze({ key: null, sub: null });
  * A row has no body: the selected row's settings are the editor's panels below its list, the sidebar's card below its list
  * (V.fields 'cardBelow', sidebarCard).
  */
-function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
+function stackCard(V, item, { after = false, back = false, sel = NO_SEL } = {}) {
   const T = typeOf(item);
   const fixed = !!item.fixed;
   const selected = V.select && sel.key === item.key;
   const subs = V.innerRows && !fixed && T.subRows ? T.subRows(item) : [];
   const subsOpen = subs.length > 0 && _subsOpen[V.id].has(item.key);
   const cls = ['panel', 'layer-card', ...V.cardClass,
-    after && 'layer-card-after', subsOpen && 'subs-open', selected && 'is-selected', selected && sel.sub != null && 'sub-selected',
+    after && 'layer-card-after', back && 'layer-card-back', subsOpen && 'subs-open', selected && 'is-selected', selected && sel.sub != null && 'sub-selected',
     fixed && 'layer-card-fixed', fixed && V.fixedClass, fixed && item.gap && STACK_FIXED_GAP_CLASS].filter(Boolean).join(' ');
   // a tree group (EDITOR_TREE groups: a generated Lattice) carries its member stack keys, top first: a drop reads them
   // (stackSequence), so the group moves as one and every key keeps its own place in the stored order
@@ -1080,7 +1152,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
   const name = T.name(item);
   const label = fixed ? null : T.label;
   // the type line only says 'top only' (a new feature's name says its type, typedLayerName)
-  const typeLine = after ? 'top only' : null;
+  const typeLine = after ? 'top only' : back ? 'in back' : null;
   const head = el('div', { class: `panel-header layer-card-head${fixed ? '' : ' layer-card-drag'}`,
     ...(fixed ? {} : { title: 'Drag to move (stamp order; across the Thicken line: body or top only)' }) }, [
     subs.length ? caretGlyph(el('button', { type: 'button', class: 'ed-stack-caret', 'data-ed-caret': item.key, 'aria-expanded': String(subsOpen), 'aria-label': `${subsOpen ? 'Fold' : 'Unfold'} the layers of ${name}` }), subsOpen)
@@ -1090,7 +1162,7 @@ function stackCard(V, item, { after = false, sel = NO_SEL } = {}) {
     V.enableBox && T.enabled ? el('input', { type: 'checkbox', class: 'layer-card-enable', title: T.enabled.title, 'aria-label': T.enabled.title }) : null,
     // one row at any width: the name truncates (ellipsis); its title is the full name + type (Fred 2026-11-23)
     el('button', { type: 'button', class: 'layer-card-name ed-stack-name', id: V.rowId(item.key), 'data-ed-select': item.key, 'aria-pressed': String(selected && sel.sub == null),
-      title: fixed ? name : `${name} — ${label}${after ? ', top only' : ''}` },
+      title: fixed ? name : `${name} — ${label}${after ? ', top only' : back ? ', carved in the back' : ''}` },
     [el('span', { class: 'layer-card-title', text: name }), typeLine ? el('span', { class: 'layer-card-type', text: typeLine }) : null]),
     // a Mesh over the stock: main/stl-panel.js shows its warning (every [data-stl-warn])
     item.type === 'stl' ? el('span', { class: 'stl-row-warn', 'data-stl-warn': item.ref.id, role: 'img', 'aria-label': 'Over the stock', text: '⚠', hidden: true }) : null,
@@ -1282,30 +1354,50 @@ function syncRows(card, item) {
 
 /** The Thicken line's icon (owner 2026-12-24, editor icon audit 2: the ⛓️ read as "link"): Lucide unfold-vertical, the line the
  *  layers thicken from (core/icons.js UI_ICONS thicken-line); the section's glyph only if the icon table had no drawing. */
-function thickenIcon() {
-  const svg = uiIconSvg('thicken-line');
+function lineIcon(line) {
+  const svg = uiIconSvg(line.icon);
   const e = el('span', { class: `layer-card-icon${svg ? ' layer-thicken-icon' : ''}`, 'aria-hidden': 'true', text: svg ? null : SECTION_ICONS.thicken });
   if (svg) e.innerHTML = svg;
   return e;
 }
-/** The Thicken line: the same striped row in both lists (its own ids per view). The sidebar selects it (its card below holds
- *  its settings, HOSTED #thickenSettings); in the editor it is a line only (its settings stay in the sidebar). */
-function thickenLine(V, sel = NO_SEL) {
+/** A LINE row (STACK_LINES: the Thicken line, the Back line): the same striped row in both lists (its own ids per view). The
+ *  sidebar selects it (its card below: the line's `opens` row -- the Thicken settings, HOSTED #thickenSettings); in the editor
+ *  it is a line only (its settings stay in the sidebar). A line with no effect now (`greys`) greys with its one-line note. */
+function lineRow(V, line, sel = NO_SEL) {
   const side = V.id === 'sidebar';
-  const selected = V.select && side && sel.key === THICKEN_LINE_KEY;
-  const card = el('div', { class: `panel layer-card layer-thicken-line ${V.cardClass.join(' ')} ed-stack-line${selected ? ' is-selected' : ''}`, role: 'listitem', 'data-stack-key': THICKEN_LINE_KEY });
-  themeSectionEl(card, 'thicken');
+  const selected = V.select && side && sel.key === line.key;
+  const grey = !!(line.greys && line.greys(P));
+  const card = el('div', { class: `panel layer-card layer-thicken-line layer-line-${line.key} ${V.cardClass.join(' ')} ed-stack-line${selected ? ' is-selected' : ''}${grey ? ` ${LINE_GREYED_CLASS}` : ''}`,
+    role: 'listitem', 'data-stack-key': line.key });
+  themeSectionEl(card, line.theme);
+  const stateId = line.stateIds ? line.stateIds[side ? 'sidebar' : 'editor'] : null;
   const head = el('div', { class: 'panel-header layer-card-head' }, [
-    el('span', { class: 'layer-card-handle', title: 'Drag the line: features below it are part of the body, above it top-only detail', 'aria-label': 'Move the Thicken line', role: 'button', text: '≡' }),
-    thickenIcon(),
-    el('button', { type: 'button', class: 'layer-card-name ed-stack-name', id: side ? cardNameId(THICKEN_LINE_KEY) : edRowId(THICKEN_LINE_KEY),
-      'data-stack-line': THICKEN_LINE_KEY, 'aria-pressed': String(selected), title: 'Thicken: below the line part of the body, above it top-only detail' },
-    [el('span', { class: 'layer-card-title', text: 'Thicken' }), el('span', { class: 'layer-card-state', id: side ? 'layerStackThickenState' : 'editorLayerStackThickenState', text: thickenState() }),
-      el('span', { class: 'layer-card-type', text: '↓ body · ↑ top only' })]),
+    line.handle ? el('span', { class: 'layer-card-handle', title: line.handleTip, 'aria-label': `Move the ${line.title} line`, role: 'button', text: '≡' })
+      : el('span', { class: 'layer-line-slot', 'aria-hidden': 'true' }), // its room only (lines aligned): never a handle
+    lineIcon(line),
+    el('button', { type: 'button', class: 'layer-card-name ed-stack-name', id: side ? cardNameId(line.key) : edRowId(line.key),
+      'data-stack-line': line.key, 'aria-pressed': String(selected), title: grey ? `${line.tip} -- ${line.note}` : line.tip },
+    [el('span', { class: 'layer-card-title', text: line.title }),
+      stateId ? el('span', { class: 'layer-card-state', id: stateId, text: thickenState() }) : null,
+      el('span', { class: 'layer-card-type', 'data-line-note': line.key, text: grey ? line.note : line.type })]),
   ]);
   card.append(head);
   notoEmojify(head);
   return card;
+}
+/** A line with no effect now (STACK_LINES greys): the greyed look main/back-flat-ui.js gives its rows (display only). */
+export const LINE_GREYED_CLASS = 'shape-flat-greyed';
+/** The lines' grey + note re-read in place (a Thicken write: THICKEN_SETTINGS_SYNCED). */
+function syncLineGreys() {
+  if (typeof document === 'undefined') return;
+  for (const line of STACK_LINES) {
+    if (!line.greys) continue;
+    const grey = !!line.greys(P);
+    for (const c of document.querySelectorAll(`[data-stack-key="${line.key}"]`)) {
+      c.classList.toggle(LINE_GREYED_CLASS, grey);
+      const n = c.querySelector(`[data-line-note="${line.key}"]`); if (n) n.textContent = grey ? line.note : line.type;
+    }
+  }
 }
 
 // ── the sidebar's CARD BELOW the list (STACK_VIEWS sidebar fields 'cardBelow'; the owner's mock 2026-12-23) ───────────────
@@ -1560,7 +1652,7 @@ export const cardNameId = (key) => `layerCardName_${String(key).replace(/[^A-Za-
 const THICKEN_BACK_LABELS = Object.freeze({ flat: 'flat back', rim: 'rim back' });
 const thickenState = () => (!P.thickenEnabled ? 'off' : THICKEN_BACK_LABELS[P.backMode] || `${inches(P.thickness)} in`);
 /** Both views' Thicken line state text, from its one function. */
-const syncThickenStates = () => { for (const id of ['layerStackThickenState', 'editorLayerStackThickenState']) { const s = byId(id); if (s) s.textContent = thickenState(); } };
+const syncThickenStates = () => { for (const id of ['layerStackThickenState', 'editorLayerStackThickenState']) { const s = byId(id); if (s) s.textContent = thickenState(); } syncLineGreys(); };
 
 /** A feature's ACTIVE inner layer (FEATURE_TYPES activeSub): its id, null = none, undefined = not known (yet). */
 const activeSubOf = (item) => { const T = FEATURE_TYPES[item.type]; try { return T.activeSub ? T.activeSub(item) : null; } catch (_) { return undefined; } };
@@ -1585,9 +1677,9 @@ export function sidebarSelection(rows = viewItems(STACK_VIEWS.sidebar)) {
     _side.seenActive = act;
   }
   let key = _side.key;
-  if (key && key !== THICKEN_LINE_KEY && !isFixedKey(key) && !rows.some((i) => i.key === key)) key = (sidebarRowOf(key, rows) || {}).key || null;
+  if (key && !isLineKey(key) && !isFixedKey(key) && !rows.some((i) => i.key === key)) key = (sidebarRowOf(key, rows) || {}).key || null;
   if (!key) {
-    const top = [...displayOrder(rows, 'afterBack'), ...displayOrder(rows, 'withSurface')][0];
+    const top = displayRows(rows)[0];
     key = (actRow && actRow.key) || (top && top.key) || STACK_FIXED_ROWS[0].key;
   }
   const item = rows.find((i) => i.key === key);
@@ -1621,7 +1713,8 @@ export function refreshLayerStack() {
     const spec = cardSpec(sel, items);
     syncStlOpen(spec);
     const subsSig = (i) => { const T = FEATURE_TYPES[i.type]; return T.subRows ? T.subRows(i).map((x) => `${x.id}:${x.name}`) : null; };
-    const sig = JSON.stringify([items.map((i) => [i.key, i.type, FEATURE_TYPES[i.type].name(i), itemPlacement(i), subsSig(i), _subsOpen[V.id].has(i.key)]), sel]);
+    const sig = JSON.stringify([items.map((i) => [i.key, i.type, FEATURE_TYPES[i.type].name(i), itemPlacement(i), subsSig(i), _subsOpen[V.id].has(i.key)]), sel,
+      STACK_LINES.map((l) => !!(l.greys && l.greys(P)))]);
     if (sig === _lastSig && listEl.childElementCount) {
       syncRowControls(listEl, items); // the eyes re-read in place
       const st = byId('layerStackThickenState'); if (st) st.textContent = thickenState();
@@ -1631,9 +1724,7 @@ export function refreshLayerStack() {
       // the fixed rows on top (STACK_DISPLAY fixedRows), then -- read like the piece -- the top-only detail, the line, the
       // body; each side's order reversed: the top row is stamped LAST
       for (const f of fixedItems()) listEl.appendChild(stackCard(V, f, { sel }));
-      for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(stackCard(V, i, { after: true, sel }));
-      listEl.appendChild(thickenLine(V, sel));
-      for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(stackCard(V, i, { after: false, sel }));
+      appendZones(listEl, V, items, sel);
       const sum = byId('layerStackSummary');
       if (sum) sum.textContent = `${items.length}`; // the features (the Wood frame is the board's)
     }
@@ -1708,6 +1799,7 @@ function holdCardRoom() {
  *  Mesh its panel's open card), then the card below shows its settings. Nothing stored. */
 export async function selectSidebarRow(key, sub = null) {
   const rows = viewItems(STACK_VIEWS.sidebar);
+  if (isLineKey(key)) key = lineOf(key).opens; // a line: the row its card is (the Back line: the Thicken settings)
   if (key === THICKEN_LINE_KEY || isFixedKey(key)) { _side = { ..._side, key, scope: 'feature' }; refreshLayerStack(); return true; }
   const item = sidebarRowOf(key, rows);
   if (!item) return false;
@@ -1758,7 +1850,7 @@ export function openLayerStackItem(key) {
 export function stackListRows(items = stackItems()) {
   const rows = STACK_FIXED_ROWS.map((f) => ({ key: f.key, sub: null, label: f.name(), indent: 0 }));
   const shown = viewItems(STACK_VIEWS.sidebar, items); // the rows the lists show (STACK_VIEWS tree: a Lattice is ONE feature)
-  for (const i of [...displayOrder(shown, 'afterBack'), ...displayOrder(shown, 'withSurface')]) {
+  for (const i of displayRows(shown)) {
     const T = FEATURE_TYPES[i.type];
     rows.push({ key: i.key, sub: null, label: T.name(i), indent: 0 });
     for (const s of T.subRows ? T.subRows(i) : []) rows.push({ key: i.key, sub: String(s.id), label: s.name, indent: 1 });
@@ -1837,10 +1929,11 @@ function scrollParent(node) {
   return null;
 }
 function paintSides(listEl) {
-  let after = true; // above the line (STACK_DISPLAY): top-only detail
+  let zone = STACK_ZONES[0]; // above every line (STACK_DISPLAY): top-only detail
   for (const c of listEl.children) {
-    if (c.dataset.stackKey === THICKEN_LINE_KEY) { after = false; continue; }
-    if (c.dataset.stackKey) c.classList.toggle('layer-card-after', after);
+    const L = lineOf(c.dataset.stackKey);
+    if (L) { zone = L.below; continue; }
+    if (c.dataset.stackKey) { c.classList.toggle('layer-card-after', zone === 'afterBack'); c.classList.toggle('layer-card-back', zone === 'onBack'); }
   }
 }
 /** The stack's keys in STAMP ORDER (stamped first first, the Thicken line between the sides), read from a list on screen:
@@ -3226,9 +3319,7 @@ export function refreshEditorStack() {
   listEl.innerHTML = '';
   // the fixed rows on top (STACK_DISPLAY fixedRows), then the top-only detail, the line, the body (each side reversed)
   for (const f of fixedItems()) listEl.appendChild(stackCard(V, f, { sel }));
-  for (const i of displayOrder(items, 'afterBack')) listEl.appendChild(stackCard(V, i, { after: true, sel }));
-  listEl.appendChild(thickenLine(V, sel));
-  for (const i of displayOrder(items, 'withSurface')) listEl.appendChild(stackCard(V, i, { after: false, sel }));
+  appendZones(listEl, V, items, sel);
   listEl.scrollTop = scroll;
   if (pane) {
     pane.classList.toggle('is-folded', folded);
@@ -3418,7 +3509,8 @@ export function initLayerStack(hooks = {}) {
     const caret = e.target.closest('[data-ed-caret]');
     if (caret) { toggleSubs(V, caret.dataset.edCaret); return; }
     if (e.target.closest('.layer-card-handle')) return;
-    if (e.target.closest('[data-stack-line]') || e.target.closest('.layer-thicken-line > .layer-card-head')) { selectSidebarRow(THICKEN_LINE_KEY); return; }
+    const lineHit = e.target.closest('[data-stack-line]') || e.target.closest('.layer-thicken-line > .layer-card-head');
+    if (lineHit) { selectSidebarRow(lineHit.closest('[data-stack-key]')?.dataset.stackKey || THICKEN_LINE_KEY); return; }
     // a row (its name, its icon, anywhere on its head) or a layer row: it becomes the selection, its card shows below
     const pick = e.target.closest('[data-ed-select]') || rowPickOf(e.target);
     if (!pick) return;

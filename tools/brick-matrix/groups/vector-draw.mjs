@@ -22,6 +22,93 @@ export const VECTOR_DRAW = {
   introducedBy: 'line-click-path',
 };
 export const rows = [];
+
+// Text sketch over its carve (helper for the advisor 2026-12-28, the back-features live check): every text layer's Fusion
+// sketch -- the `stamp.layers[i].svg` of a REAL captured Send payload -- must sit on the label it carves. Live, the back text's
+// Centreline sketch landed 2.95 in off (above the board's top edge) and its Outline sketch half the text width aside.
+// Each case: one text layer made as the editor's text tool makes it (alphabetic baseline at x/y, buildTspans), Arial 0.7 in,
+// carved 0.06 in flat. `at` = the text's anchor point (fractions of the board, editor frame). `anchor` = its text-anchor.
+// The carve's footprint = the layer's own svg (getLayerSvg, what the stamp mask rasterises) rendered by the browser at
+// TEXT_SKETCH.ppi, its ink box; a back layer's mirrored side to side (core/stamp/placement.js BACK_VIEW axis 'x'). The
+// sketch's box = the sent svg's geometry box (paths: getBBox; a <text> left as text: its rendered ink, the same render).
+// Both in board inches (centred, y up, as the Fusion sketch). Pass: every edge within TEXT_SKETCH.tolIn.
+export const TEXT_SKETCH = {
+  ppi: 200, tolIn: 0.02, size: 0.7, family: 'Arial', depth: -0.06,
+  cases: [
+    { id: 'back-mid-cl', text: 'TULIP 2026', placement: 'onBack', anchor: 'middle', geometry: 'centerline', at: [0.30, 0.30] },
+    { id: 'back-mid-ol', text: 'TULIP 2026', placement: 'onBack', anchor: 'middle', geometry: 'outline', at: [0.30, 0.42] },
+    { id: 'back-start-cl', text: 'NO 7', placement: 'onBack', anchor: 'start', geometry: 'centerline', at: [0.55, 0.85] },
+    { id: 'top-start-cl', text: 'OAK 1', placement: 'withSurface', anchor: 'start', geometry: 'centerline', at: [0.12, 0.58] },
+    { id: 'top-start-ol', text: 'OAK 2', placement: 'withSurface', anchor: 'start', geometry: 'outline', at: [0.12, 0.70] },
+    { id: 'top-mid-cl', text: 'ELM 3', placement: 'withSurface', anchor: 'middle', geometry: 'centerline', at: [0.70, 0.58] },
+    { id: 'top-mid-ol', text: 'ELM 4', placement: 'withSurface', anchor: 'middle', geometry: 'outline', at: [0.70, 0.70] },
+    { id: 'top-end-ol', text: 'ASH 5', placement: 'withSurface', anchor: 'end', geometry: 'outline', at: [0.88, 0.82] },
+  ],
+  introducedBy: 'back-features',
+};
+/** The page code (run in the palette page, the 2D editor open): makes TEXT_SKETCH's layers (a case whose placement the build
+ *  does not know is skipped: origin/main has no 'onBack'), captures ONE real Send payload through a stand-in
+ *  adsk.fusionSendData (export-flow.js onFusionApply, sendTarget 'newComponent': no board check), and returns per case
+ *  { id, carve: [x0,y0,x1,y1], sketch: [...], dmax, kind } in board inches. Used by the vector-draw rows and by
+ *  tools/repro/text_sketch_vs_carve.mjs (any served build). */
+export function textSketchProbe(spec = TEXT_SKETCH) {
+  return `(async()=>{ const W8=(ms)=>new Promise((r)=>setTimeout(r,ms)); const SPEC=${JSON.stringify(spec)};
+  const ed=window.svgEditor; const S=await import('./core/state.js'); const L=await import('./editor/layers.js');
+  const C=await import('./editor/editor-commit.js'); const IO=await import('./editor/editor-io.js'); const X=await import('./main/export-flow.js');
+  const B=await import('./editor/editor-text-baseline.js'); const PL=await import('./core/stamp/placement.js');
+  const Wd=S.P.widthIn, Hd=S.P.heightIn; const known=PL.STAMP_PLACEMENTS||['withSurface'];
+  const made=[];
+  for (const c of SPEC.cases) {
+    if (!known.includes(c.placement)) { made.push({ id: c.id, skipped: 'placement ' + c.placement + ' unknown to this build' }); continue; }
+    L.addLayer(ed, {}); const lay=ed._layers[ed._layers.length-1]; L.setActiveLayer(ed, lay.id);
+    const x=Wd*c.at[0], y=Hd*c.at[1];
+    const t=ed._sketchLayer.text('').font({ family: SPEC.family, size: SPEC.size, anchor: c.anchor }).fill('#1e88e5')
+      .attr({ 'data-layer': lay.id, 'data-anchor-y': y - B.getAscenderForFont(SPEC.family, SPEC.size) });
+    t.attr({ x, y }); B.buildTspans(t, c.text, x, y);
+    C.commitEdit(ed); await W8(150);
+    L.setLayerStampField(ed, lay.id, 'depth', SPEC.depth); L.setLayerStampField(ed, lay.id, 'profile', 'flat');
+    L.setLayerStampField(ed, lay.id, 'fusionGeometry', c.geometry);
+    if (c.placement !== 'withSurface') L.setLayerPlacement(ed, lay.id, c.placement);
+    made.push({ id: c.id, layer: lay.id, back: c.placement === 'onBack' });
+  }
+  const R=await import('./core/engine/rebuild.js'); if (R.whenRebuildIdle) await R.whenRebuildIdle(); await W8(1500); if (R.whenRebuildIdle) await R.whenRebuildIdle();
+  // the ink box of an svg rendered as the stamp renders it (an <img>), in its viewBox's own frame scaled to the board
+  const clean = (t) => String(t).split(' svgjs:data=').map((part, i) => (i ? part.slice(part.indexOf('"', 1) + 1) : part)).join(''); // svg.js's undeclared-prefix attribute: not XML
+  const ink = (svgText) => new Promise((res) => { const doc=new DOMParser().parseFromString(clean(svgText), 'image/svg+xml'); const root=doc.documentElement;
+    const w=Math.round(Wd*SPEC.ppi), h=Math.round(Hd*SPEC.ppi); root.setAttribute('width', w); root.setAttribute('height', h); root.setAttribute('preserveAspectRatio', 'none');
+    const img=new Image(); img.onload=()=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); g.drawImage(img,0,0,w,h);
+      const a=g.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=-1,y1=-1;
+      for (let j=0;j<h;j++) for (let i=0;i<w;i++) if (a[(j*w+i)*4+3]>40) { if(i<x0)x0=i; if(i>x1)x1=i; if(j<y0)y0=j; if(j>y1)y1=j; }
+      res(x1<0 ? null : [x0/SPEC.ppi, y0/SPEC.ppi, (x1+1)/SPEC.ppi, (y1+1)/SPEC.ppi]); };
+    img.onerror=()=>res(null); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root)); });
+  // editor frame (origin top-left, y down) -> board (centred, y up); a back layer is mirrored first (BACK_VIEW axis x)
+  const toBoard = (b, back) => { const xs = back ? [Wd-b[2], Wd-b[0]] : [b[0], b[2]]; return [xs[0]-Wd/2, Hd/2-b[3], xs[1]-Wd/2, Hd/2-b[1]].map((v)=>+v.toFixed(4)); };
+  // the sent svg (96 px / in, viewBox centred, y down): paths by geometry; any <text> by its rendered ink
+  const sketchBox = async (svgText) => { if (!svgText) return null;
+    if (svgText.indexOf('<text') >= 0) { const b=await ink(svgText); return b && toBoard(b, false); }
+    const holder=document.createElement('div'); holder.style.cssText='position:fixed;left:-9999px;top:0;width:10px;height:10px;overflow:hidden';
+    holder.innerHTML=clean(svgText); document.body.appendChild(holder); const sv=holder.querySelector('svg'); let bb=null; try { bb=sv.getBBox(); } catch (_) {} holder.remove();
+    if (!bb || !(bb.width>0)) return null; return [bb.x/96, -(bb.y+bb.height)/96, (bb.x+bb.width)/96, -bb.y/96].map((v)=>+v.toFixed(4)); };
+  // ONE real Send payload, captured
+  const sends=[]; const hadAdsk=window.adsk; window.adsk={ fusionSendData(a, d) { sends.push([a, d]); return ''; } };
+  let payload=null;
+  try { S.setIsFusionMode(true); X.onFusionApply(window.__preview, { sendTarget: 'newComponent' });
+    for (let i=0;i<240 && !sends.some((s)=>s[0]==='generate_finish'||s[0]==='generate');i++) await W8(250);
+    const ch=sends.filter((s)=>s[0]==='generate_chunk').map((s)=>JSON.parse(s[1])).sort((a,b)=>a.index-b.index).map((c)=>c.data);
+    const one=sends.find((s)=>s[0]==='generate'); payload=JSON.parse(ch.length ? ch.join('') : one[1]);
+  } finally { S.setIsFusionMode(false); try { (await import('./core/fusion-bridge.js')).stopFusionPolling(); } catch (_) {} if (hadAdsk === undefined) delete window.adsk; else window.adsk=hadAdsk; }
+  const order=X.exportableStampLayers().map((l)=>String(l.id)); const sent=(payload.stamp && payload.stamp.layers) || [];
+  const out=[];
+  for (const m of made) { if (m.skipped) { out.push(m); continue; }
+    const k=order.indexOf(String(m.layer)); const sl=sent.find((s)=>s.index===k+1);
+    const cb=await ink(IO.getLayerSvg(ed, m.layer)); const carve=cb && toBoard(cb, m.back);
+    const sketch=sl ? await sketchBox(sl.svg) : null;
+    const dmax=carve && sketch ? +Math.max(...carve.map((v,i)=>Math.abs(v-sketch[i]))).toFixed(4) : null;
+    out.push({ id: m.id, carve, sketch, dmax, side: sl ? (sl.side||'top') : null, name: sl ? (sl.sketchName||null) : null, kind: sl ? (sl.svg.indexOf('<text')>=0 ? 'text' : 'paths') : null, svg: sl ? sl.svg : null });
+  }
+  for (const m of made) if (m.layer != null && L.removeLayer) L.removeLayer(ed, m.layer);
+  return JSON.stringify(out); })()`;
+}
 /** The Noto dove the burn row's fetch stand-in serves (the test fixture: a real Noto file). */
 // read when the row runs, not at import: vitest imports the group index under jsdom, where import.meta.url is not a file: URL
 const doveSvg = () => readFileSync(fileURLToPath(new URL('../../../tests/fixtures/noto/emoji_u1f54a.svg', import.meta.url)), 'utf8');
@@ -169,5 +256,20 @@ async function runVectorDraw() {
   checkRow('vector-draw', names[8], burn && burn.pp === 'ok' && burn.p1.patches === burn.v0.patches + 1 && burn.p1.texts === burn.v0.texts - 1 && burn.p2.patches === burn.v0.patches
     && burn.p2.texts === burn.v0.texts && burn.menuLeft === 0,
     burn ? `menu ${burn.pp}; patches ${burn.v0.patches} -> ${burn.p1.patches} -> undo ${burn.p2.patches}; texts ${burn.p1.texts} -> undo ${burn.p2.texts}; menus left open ${burn.menuLeft}` : 'no result');
+  await runTextSketch();
   if (await editorOpen()) await apply();
+}
+
+// Text sketch over its carve (TEXT_SKETCH): one row per case, the real Send payload's sketch box against the carved label's box.
+async function runTextSketch() {
+  const T = TEXT_SKETCH;
+  const nameOf = (c) => `Text sketch on its carve: ${c.id} (${c.placement} ${c.anchor} ${c.geometry}), every edge within ${T.tolIn} in`;
+  let res = null, err = '';
+  try { res = await jsJSON(textSketchProbe(T)); } catch (e) { err = String(e.message || e).slice(0, 160); }
+  for (const c of T.cases) {
+    const r = res && res.find((o) => o.id === c.id);
+    if (r && r.skipped) { checkRow('vector-draw', nameOf(c), false, '', T.introducedBy); continue; }
+    const ok = !!(r && r.carve && r.sketch && r.dmax != null && r.dmax <= T.tolIn);
+    checkRow('vector-draw', nameOf(c), ok, r ? `carve [${r.carve}] sketch [${r.sketch}] (${r.kind}, ${r.side}) off ${r.dmax} in` : (err || 'no result'));
+  }
 }

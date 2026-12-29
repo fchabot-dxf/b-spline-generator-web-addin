@@ -73,7 +73,7 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
     thickenMode, thickenDir, extraThickenThin,
     extraThickenThinFalloff, thickenYellowOffset,
   } = params;
-  const { extraThickenThinMask = null, postDelta = null, backHeights = null, backFrom = null, rimOutline = null } = opts;
+  const { extraThickenThinMask = null, postDelta = null, backHeights = null, backFrom = null, rimOutline = null, backDelta = null } = opts;
 
   // STL-RELIEF 'afterBack': the OFFSET (back) side reads `under` (the heights without the afterBack STLs); the TOP side
   // (z bounds, analysis, the returned normals) reads `heights`. No backFrom = one array, one normals pass, as before.
@@ -132,6 +132,16 @@ export function buildThickenData(heights, nx, nz, params, opts = {}) {
     : params.backMode === 'rim'
     ? rimOffsetPts(shellPts(), { nx, nz, widthIn, heightIn, rimWidthIn: params.rimWidthIn, flatDrop, outline: rimOutline })
     : shellPts();
+
+  // BACK FEATURES (placement 'onBack', Fred 2026-12-28): the back stamps' delta (board coordinates, carved < 0) laid on the
+  // back points AFTER the back is built and smoothed -- carved = INTO the wood (toward the top), raised = out of it -- on the
+  // Shell, the Flat and the Rim back alike. A LOCKED back is the underside as cut: never re-carved. None = the points as before.
+  if (backDelta && !backHeights && backDelta.length === nx * nz) {
+    const into = thickenDir === 'up' && params.backMode !== 'flat' && params.backMode !== 'rim' ? -1 : 1; // the back above the top (Thicken up shell): down; Rim is always the down shell
+    const pts = new Float32Array(offsetPts.smoothed);
+    for (let k = 0; k < nx * nz; k++) pts[k * 3 + 2] -= backDelta[k] * into;
+    offsetPts.smoothed = pts;
+  }
 
   // Update z-bounds with bottom-surface z.
   for (let k = 0; k < nx * nz; k++) {

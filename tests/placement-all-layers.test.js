@@ -62,8 +62,8 @@ async function build(layers) {
 const same = (a, b) => a.length === b.length && a.every((v, k) => v === b[k]);
 
 describe('the one placement table', () => {
-  it('two values, absent / unknown = withSurface; STL and height patches read the same table', () => {
-    expect(STAMP_PLACEMENTS).toEqual(['withSurface', 'afterBack']);
+  it('three values (onBack: carved in the back, 2026-12-28), absent / unknown = withSurface; STL and height patches read the same table', () => {
+    expect(STAMP_PLACEMENTS).toEqual(['withSurface', 'afterBack', 'onBack']);
     expect(STL_PLACEMENTS).toBe(STAMP_PLACEMENTS);
     expect(HEIGHT_PLACEMENTS).toBe(STAMP_PLACEMENTS);
     expect([placementOf(undefined), placementOf('x'), placementOf('afterBack')]).toEqual(['withSurface', 'withSurface', 'afterBack']);

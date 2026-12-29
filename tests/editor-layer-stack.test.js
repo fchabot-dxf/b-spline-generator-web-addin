@@ -17,7 +17,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import {
   initLayerStack, stackSequence, STACK_VIEWS, STACK_FIXED_ROWS, EDITOR_STACK_LAYOUTS, ADD_PICKERS, FEATURE_ADD_TYPES, FEATURE_TYPES,
-  selectEditorRow, editorSelection, refreshEditorStack, edRowId, THICKEN_LINE_KEY, _resetLayerStackForTests,
+  selectEditorRow, editorSelection, refreshEditorStack, edRowId, THICKEN_LINE_KEY, BACK_LINE_KEY, _resetLayerStackForTests,
   EDITOR_ROW_MENU, EDITOR_ROW_EYE, rowSubject, rowMenuItems, openRowMenu, stackItems, applyStackDrop, drawOrderForStack,
   STACK_DISPLAY, refreshLayerStack, addStackFeature,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
@@ -95,7 +95,7 @@ describe('the editor view: one data with the sidebar, the fixed Wood frame row o
     mount();
     expect(STACK_VIEWS.editor.list).toBe('editorLayerStackList');
     expect(stackSequence($('editorLayerStackList'))).toEqual(stackSequence($('layerStackList')));
-    expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY]);
+    expect(stackSequence($('editorLayerStackList'))).toEqual([BACK_LINE_KEY, 'layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY]); // the Back line under the body (back features, 2026-12-28)
     const first = rows()[0]; // the Frame: on top (STACK_DISPLAY fixedRows, Fred 2026-11-27)
     expect(first.dataset.stackFixed).toBe(STACK_FIXED_ROWS[0].key);
     expect(first.dataset.stackKey).toBeUndefined();
@@ -318,9 +318,9 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
     refreshLayerStack();
     expect(STACK_DISPLAY).toEqual({ topRow: 'stampedLast', aboveLine: 'afterBack', belowLine: 'withSurface', fixedRows: 'top' });
     // stamp order (stackSequence reads the rows bottom to top): unchanged
-    expect(stackSequence($('layerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY, 'stl:s2']);
-    expect(shown('layerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0']);
-    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0']);
+    expect(stackSequence($('layerStackList'))).toEqual([BACK_LINE_KEY, 'layer:0', 'layer:1', 'bricks', 'stl:s1', THICKEN_LINE_KEY, 'stl:s2']);
+    expect(shown('layerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0', BACK_LINE_KEY]);
+    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', 'stl:s2', THICKEN_LINE_KEY, 'stl:s1', 'bricks', 'layer:1', 'layer:0', BACK_LINE_KEY]);
     // above the line = top-only detail (dashed), below = the body
     const card = (key) => [...$('layerStackList').children].find((c) => c.dataset.stackKey === key);
     expect(card('stl:s2').classList.contains('layer-card-after')).toBe(true);
@@ -345,7 +345,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
   });
   it('a drag UP = stamped later + drawn on top; ONE editor step; the placement stays (a move within the body)', async () => {
     const { ed, g } = withDrawing();
-    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0']); // nothing top-only: the line under the Frame
+    expect(shown('editorLayerStackList')).toEqual(['fixed:frame', THICKEN_LINE_KEY, 'stl:s1', 'layer:5', 'bricks', 'layer:1', 'layer:0', BACK_LINE_KEY]); // nothing top-only: the line under the Frame
     expect(drawn(g)).toEqual(['0', '5']);
     const steps = ed.pushState.mock.calls.length;
     layoutRows('editorLayerStackList');
@@ -396,7 +396,7 @@ describe('the stack READS LIKE THE PIECE (Fred 2026-11-25): top row = stamped la
     expect(P.layerOrder).toBeNull();
     expect(drawn(g)).toEqual(['0', '5']);
     refreshEditorStack();
-    expect(stackSequence($('editorLayerStackList'))).toEqual(['layer:0', 'layer:1', 'bricks', 'layer:5', 'stl:s1', THICKEN_LINE_KEY]);
+    expect(stackSequence($('editorLayerStackList'))).toEqual([BACK_LINE_KEY, 'layer:0', 'layer:1', 'bricks', 'layer:5', 'stl:s1', THICKEN_LINE_KEY]);
   });
   it('+ Add layer: a new layer keeps today\'s stored placement (the body) and lands at the top of the body, just BELOW the line', async () => {
     withDrawing();

@@ -2535,6 +2535,19 @@
     border-top: 2px solid var(--section-stripe); border-bottom: 2px solid var(--section-stripe); border-radius: 2px;
 }
 .ed-stack-line .layer-card-name { cursor: default; }
+/* the Back line (main/layer-stack.js STACK_LINES): no handle (rows cross it); the rows under it carved in the back */
+.layer-line-slot { display: inline-block; width: 1em; flex: none; visibility: hidden; } /* the Back line's handle room (no handle) */
+.ed-stack .ed-stack-card.panel.layer-line-back > .layer-card-head {
+    background: repeating-linear-gradient(45deg, rgba(90, 110, 140, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
+}
+.ed-stack .ed-stack-card.panel.layer-card-back > .layer-card-head { border-left-style: double; border-left-width: 5px; }
+/* the 2D editor's BACK canvas (editor/back-view.js): the badge, and a cool tint so the back never reads as the front */
+.canvas-side-badge {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+    padding: 4px 12px; border-radius: 14px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0.02em;
+    background: #3d5a80; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+#editorCanvasContainer.canvas-back-view { background: #dfe6ee !important; box-shadow: inset 0 0 0 3px #3d5a80; }
 /* THE EDITOR TREE (owner 2026-12-23; main/layer-stack.js EDITOR_TREE): a "Layers" box, feature > layer. Nothing jumps on a
    tap: the desktop box is a FIXED height (--ed-stack-max-rows rows, its own scroll) and the Properties a fixed two lines,
    so a chevron or a pick never moves the panels below; the phone's tree folds to ONE path row only when the user folds it.
@@ -2714,6 +2727,9 @@
 .ed-stack[data-list-style] .ed-stack-card.panel.ed-stack-line > .layer-card-head {
     min-height: 26px; border-top: 1px solid var(--section-stripe); border-bottom: 1px solid var(--section-stripe); border-radius: 0;
     background: repeating-linear-gradient(135deg, rgba(201, 162, 39, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
+}
+.ed-stack[data-list-style] .ed-stack-card.panel.ed-stack-line.layer-line-back > .layer-card-head {
+    background: repeating-linear-gradient(45deg, rgba(90, 110, 140, 0.22) 0 8px, transparent 8px 16px), var(--section-header);
 }
 .ed-stack[data-list-style] .ed-stack-rename { min-height: calc(var(--ls-row-h) - 10px); font-size: var(--ls-name); }
 /* 'previews': the 40 px preview between the chevron and the type icon -- a checkerboard until its picture exists */

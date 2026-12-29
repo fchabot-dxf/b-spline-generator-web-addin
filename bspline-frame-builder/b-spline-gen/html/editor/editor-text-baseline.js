@@ -49,6 +49,18 @@ export function getAscenderForFont(family, size) {
 }
 
 /**
+ * The advance width of `text` set in `family` at `size` (user units), by the same browser font metrics the live render,
+ * the stamp's <img> rasterisation and getAscenderForFont read (measured at 100 px, scaled: a canvas font of a fraction of a
+ * pixel rounds). null without a canvas (then nothing is moved by it).
+ */
+export function textRunWidth(family, size, text) {
+    if (!_measureCtx || !(size > 0)) return null;
+    const cleaned = String(family || 'Arial').replace(/['"]/g, '').trim();
+    _measureCtx.font = `100px "${cleaned}", Arial, sans-serif`;
+    return _measureCtx.measureText(String(text || '')).width * size / 100;
+}
+
+/**
  * Re-anchor a <text> element after a font/size change so its visual top
  * stays at `data-anchor-y`. Updates both the parent <text> y and the
  * inner text-content tspan (when present during an edit session).

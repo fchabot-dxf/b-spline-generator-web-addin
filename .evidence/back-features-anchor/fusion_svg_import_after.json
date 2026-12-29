@@ -1,0 +1,57 @@
+{
+ "mem0": 9.0655517578125,
+ "top-start-cl": {
+  "curves": 4,
+  "texts": [
+   {
+    "text": "OAK 1",
+    "bbox": [
+     -2.66,
+     -0.72,
+     -0.7603,
+     -0.2015
+    ],
+    "glyph_err": "'NurbsCurve3D' object has no attribute 'boundingBox'"
+   }
+  ]
+ },
+ "top-mid-cl": {
+  "curves": 4,
+  "texts": [
+   {
+    "text": "ELM 3",
+    "bbox": [
+     0.3885,
+     -0.72,
+     2.3244,
+     -0.208
+    ],
+    "glyph_err": "'Line3D' object has no attribute 'boundingBox'"
+   }
+  ]
+ },
+ "back-start-cl": {
+  "curves": 41,
+  "texts": [],
+  "bbox": [
+   -1.95,
+   -3.16,
+   -0.4,
+   -2.64
+  ]
+ },
+ "top-end-ol": {
+  "curves": 133,
+  "texts": [],
+  "bbox": [
+   0.6369,
+   -2.8901,
+   2.6369,
+   -2.37
+  ]
+ },
+ "docsAfter": [
+  "Untitled"
+ ],
+ "mem1": 9.859542846679688
+}

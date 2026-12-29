@@ -1,0 +1,27 @@
+(node:83360) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/APPS/b-spline-generator-web-addin-wt/back-features/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\APPS\b-spline-generator-web-addin-wt\back-features\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cpu_lock: short job running beside the main lane (bspline: matrix vector-draw, eta 5 min)
+baseline 290#sweiht 25521#v1z1y4 | requires from: app (main/brick-control-requires.js)
+      time 29.3s  Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left
+pass  Line: 3 real clicks + Enter = one 3-point path, one undo step, no aids left layer row ok, tool ok; open: 3 dots, preview 4; after Enter: +1 (path M 1.5 3.25 L 5 3.25 L 4.75 5.5), undo +1, preview 0
+      time 1.1s  Line: 3 real clicks + a double-click = one 3-point path
+pass  Line: 3 real clicks + a double-click = one 3-point path +1 (path M 1.5 3.25 L 5 3.25 L 4.75 5.5), undo +1, preview 0, open false
+      time 1.2s  Line: 2 real clicks + Esc = nothing added
+pass  Line: 2 real clicks + Esc = nothing added        open with 2 dots; after Esc: +0, undo +0, preview 0, mode select
+      time 1.7s  Line: a real drag = one <line> (unchanged)
+pass  Line: a real drag = one <line> (unchanged)       tool ok; +1 (line x1 1.0710000000000002 x2 5.5), undo +1, open false
+      time 0.8s  Pen: a real click = one dot of the stroke width
+pass  Pen: a real click = one dot of the stroke width  tool ok; +1 (circle r 0.25, fill #000000; stroke width 0.5, colour #000000), undo +1, open false
+      time 1.5s  Pen: a real drag = one freehand path (unchanged)
+pass  Pen: a real drag = one freehand path (unchanged) +1 (path, M 1.071,1.869 L 1.155,1.867 L 2.249,2.340 L 3.500,1.980 L 4....), undo +1
+      time 4.6s  Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left
+pass  Circle: three real corner drags onto the opposite corner (one past the anchor) stop at diameter >= 0.05 in, r positive, 4 corner handles left circle r by step 1.28409 -> 0.02500 -> 0.02500 -> 0.23297; final diameter 0.465930 (min 0.05); corner handles 4; selected 1; tool ok, select ok
+      time 3.1s  Emoji burn: a dove text, menu Burn in as Vector > Noto = 10 Noto shapes, one undo step back to the text
+pass  Emoji burn: a dove text, menu Burn in as Vector > Noto = 10 Noto shapes, one undo step back to the text menu ok; fetched https://fchabot-assets.pages.dev/noto-emoji/svg/emoji_u1f54a.svg; texts 1 -> 0 -> undo 1; paths +10 -> undo 0; undo +1
+      time 0.0s  Emoji burn: menu Convert to Pixel > As shown on this device = one Pixel patch at the text, one undo step back to the text
+pass  Emoji burn: menu Convert to Pixel > As shown on this device = one Pixel patch at the text, one undo step back to the text menu ok; patches 0 -> 1 -> undo 0; texts 0 -> undo 1; menus left open 0
+
+9 rows, 0 FAIL, page errors 0 -> D:\APPS\b-spline-generator-web-addin-wt\back-features\brick-matrix-report
+cpu_lock: short job done (bspline)

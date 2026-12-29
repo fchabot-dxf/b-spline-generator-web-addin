@@ -1644,6 +1644,9 @@ def _svg_layer_import_plan(layers, design_available):
             # BOUNDARY-GUIDE (L1): a manifest-only entry (the "Lattice
             # Boundary" sketch, export-flow.js) declares its own name.
             'sketch_name': layer.get('sketchName') or f"L{idx} - {prof} ({depth}\")",
+            # BACK FEATURES (Fred 2026-12-28, "body + back sketch"): a layer carved in the back arrives already mirrored into
+            # board coordinates (export-flow.js); its sketch lands on a plane at the body's back face, not above the top
+            'side': 'back' if layer.get('side') == 'back' else 'top',
             'manifest': manifest,
             'svg': svg,
             'build_constrained': bool(manifest and design_available),
@@ -1651,6 +1654,13 @@ def _svg_layer_import_plan(layers, design_available):
             'import_svg': bool(svg),
         })
     return plan
+
+
+def back_plane_offset(face_lows):
+    """BACK FEATURES: the back sketch plane's offset from the XY (z-up) / XZ (y-up) plane -- the lowest face bound of the
+    body (cm, Fusion's internal unit), 0.0 with no body faces. Pure."""
+    lows = [float(v) for v in (face_lows or [])]
+    return min(lows) if lows else 0.0
 
 
 def _ordered_svg_layer_import_plan(layers, design_available):
@@ -3299,9 +3309,13 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
 
             if step['import_svg']:
                 _log(f'[STAMP] Starting Import: {sketch_name}')
+                if plane is None and step.get('side') == 'back':
+                    plane = self._compute_back_plane(sketch_target, sketch_name, body_target, orientation)
                 if plane is None:
                     plane = self._compute_artwork_plane(sketch_target, sketch_name, top_face, orientation)
-                self._import_single_layer_svg(sketch_target, step['svg'], plane, sketch_name, params)
+                # a back sketch keeps its own name ('Back · Vector 3'); every other one the 'Source - ...' template
+                self._import_single_layer_svg(sketch_target, step['svg'], plane, sketch_name, params,
+                                              full_name=sketch_name if step.get('side') == 'back' else None)
         if skipped_carved:
             _log(f'SVG Stamp Import: no Stamped (Carved) component in this Send -- skipped carving sketches only: {skipped_carved}')
 
@@ -3332,6 +3346,27 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         artwork_plane = planes.add(plane_input)
         artwork_plane.name = f"Plane for {sketch_name}"
         return artwork_plane
+
+    def _compute_back_plane(self, sketch_target, sketch_name, body_target, orientation='z-up'):
+        """BACK FEATURES (Fred 2026-12-28, "body + back sketch"): the plane a back layer's sketch lands on -- parallel to the
+        top's artwork planes, at the body's LOWEST point (back_plane_offset: a Flat back's own face; a Shell back's deepest
+        point), so a V-bit / engrave toolpath in the Back setup can project it onto the carved back. The svg already
+        arrives mirrored into board coordinates (export-flow.js), so the sketch reads right seen from below."""
+        if orientation == 'y-up':
+            target_plane = sketch_target.xZConstructionPlane
+        else:
+            target_plane = sketch_target.xYConstructionPlane
+        boxes = []
+        if body_target.bRepBodies.count > 0:
+            body = body_target.bRepBodies.item(0)
+            boxes = [face.boundingBox for face in body.faces]
+        low = back_plane_offset([(b.minPoint.y if orientation == 'y-up' else b.minPoint.z) for b in boxes])
+        planes = sketch_target.constructionPlanes
+        plane_input = planes.createInput()
+        plane_input.setByOffset(target_plane, adsk.core.ValueInput.createByReal(low))
+        back_plane = planes.add(plane_input)
+        back_plane.name = f"Plane for {sketch_name}"
+        return back_plane
 
     def _build_constrained_sketch_for_layer(self, sketch_target, design, manifest, sketch_name, plane, ctx=None, kind_to_sketch=None):
         """T63 (SE15 §7): builds a real constrained sketch for one layer,
