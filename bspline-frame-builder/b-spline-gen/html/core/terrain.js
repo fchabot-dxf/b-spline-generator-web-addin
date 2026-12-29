@@ -37,29 +37,77 @@ export const terrainKeepsBelowZero = (params) => terrainFills(params);
  *  sampling (TERRAIN_FIT_REF). Depends on the terrain's own settings only, never on the caller's nx / nz. */
 export function terrainFitRange(params) {
   // the last range is reused while every other setting is the same: a carve depth or smoothing change, or another grid, keeps
-  // it (the sampler never reads them). A long text value (the drawing's SVG) is left out of the key -- no terrain setting is one.
-  let key = null;
-  try {
-    key = JSON.stringify(params, function (k, v) {
-      if (this !== params) return v;
-      if (k === 'nx' || k === 'nz' || k === 'carveZ' || k === 'terrainFit' || k === 'terrainFloorIn' || k === 'smoothIntensity' || k === 'smoothRadius' || k === 'smoothRespectSymmetry') return undefined;
-      if (k === 'thickness' || k === 'thickenEnabled' || k === 'thickenDir' || k === 'backMode') return undefined; // the back: the floor only
-      if (k.startsWith('band')) return undefined; // the FLATTEN BAND (core/flatten-band.js) applies after the fit: never its range
-      return typeof v === 'string' && v.length > 512 ? undefined : v;
-    });
-  } catch (_) { key = null; }
+  // it (the reference sampling sets its own grid size). A long text value (the drawing's SVG) is left out of the key -- no terrain setting is one.
+  const key = fitKey(params);
   if (key !== null && _fitMemo && _fitMemo.key === key) return _fitMemo.range.slice();
   const range = _terrainFitRange(params);
   if (key !== null) _fitMemo = { key, range: range.slice() };
   return range;
 }
 let _fitMemo = null;
+/** terrainFitRange's memo key: the terrain's own settings (null: not readable). */
+function fitKey(params) {
+  try {
+    return JSON.stringify(params, function (k, v) {
+      if (this !== params) return v;
+      if (k === 'nx' || k === 'nz' || k === 'carveZ' || k === 'terrainFit' || k === 'terrainFloorIn' || k === 'smoothIntensity' || k === 'smoothRadius' || k === 'smoothRespectSymmetry') return undefined;
+      if (k === 'thickness' || k === 'thickenEnabled' || k === 'thickenDir' || k === 'backMode') return undefined; // the back: the floor only
+      if (k.startsWith('band')) return undefined; // the FLATTEN BAND (core/flatten-band.js) applies after the fit: never its range
+      return typeof v === 'string' && v.length > 512 ? undefined : v;
+    });
+  } catch (_) { return null; }
+}
+/** TERRAIN FIT 'fill' sampler fix (Fred 2026-12-29, "Fix the sampler" + saved boards open with the fix: main/app-init.js
+ *  MIGRATIONS 'terrain-fit-fill-sampler'). The reference sampling above can miss a narrow low (or high) spot -- and a filter
+ *  whose detail follows the board's own mesh (core/noise/faceted.js, cells.js meshCellsInLattice: params.nx) builds a slightly
+ *  different terrain on the carve's grid than on the reference's -- so a grid point could land under the floor or over carveZ
+ *  (MEASURED on main 014d9e52: Faceted Stone 1234 + Back, Amount 2, 70 x 100: -0.00099 in; Old female 0.6, 7 x 9 at
+ *  90 x 128: -0.00053; Old female, 141 x 201: up to +0.0019 over carveZ). The fit range is now the reference's WIDENED by the
+ *  grid's own exact lowest / highest value (the very h values the grid is built from): a grid inside the reference range --
+ *  most boards -- keeps the reference range, so it builds bit for bit as before, on every grid alike; a grid that reaches
+ *  past it is fitted by its own extremes, so it spans floor..carveZ exactly. The grid's [lo, hi] of h for (terrain, nx, nz):
+ *  kept for the last few grids (the textured build, then the terrain without a texture (fitFrom), the ESP zoom's point
+ *  heights all read the same grid's range). */
+const _gridMemo = []; // [{ key, nx, nz, range }], newest first
+const GRID_MEMO_SIZE = 6;
+function gridRangeMemo(params, nx, nz) {
+  const key = fitKey(params);
+  if (key === null) return { key, range: null };
+  for (const m of _gridMemo) if (m.key === key && m.nx === nx && m.nz === nz) return { key, range: m.range };
+  return { key, range: null };
+}
+function rememberGridRange(key, nx, nz, range) {
+  if (key === null) return;
+  _gridMemo.unshift({ key, nx, nz, range });
+  if (_gridMemo.length > GRID_MEMO_SIZE) _gridMemo.pop();
+}
+/** The fit's value of one sample (terrainFitRange's and the grid's alike): below zero kept on a fill board, NaN -> 0. */
+const fitValue = (s, keep) => { const h = keep ? s : Math.max(0, s); return isNaN(h) ? 0 : h; };
+/** The [lowest, highest] fit value over an nx x nz grid of `params`' terrain (memoised; `sample`: the caller's sampler of
+ *  those very params, else one is made; `into`: a Float64Array the raw samples are written to, so the caller reuses them). */
+function gridFitRange(params, nx, nz, sample = null, into = null) {
+  const memo = gridRangeMemo(params, nx, nz);
+  if (memo.range && !into) return memo.range;
+  const s = sample || makeTerrainSampler({ ...params, nx, nz }).sample;
+  const keep = terrainKeepsBelowZero(params);
+  let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const raw = s(i / (nx - 1), j / (nz - 1));
+    if (into) into[j * nx + i] = raw;
+    const h = fitValue(raw, keep);
+    if (h < lo) lo = h;
+    if (h > hi) hi = h;
+  }
+  const range = [lo, hi];
+  if (!memo.range) rememberGridRange(memo.key, nx, nz, range);
+  return range;
+}
 function _terrainFitRange(params) {
   const { intervals: R, candidates: K, steps: S } = TERRAIN_FIT_REF;
   const n = R + 1;
   const { sample } = makeTerrainSampler({ ...params, nx: n, nz: n });
   const keep = terrainKeepsBelowZero(params);
-  const val = (u, v) => { const s = sample(u, v); const h = keep ? s : Math.max(0, s); return isNaN(h) ? 0 : h; }; // generateHeightmap's own value
+  const val = (u, v) => fitValue(sample(u, v), keep); // generateHeightmap's own value
   const vals = new Float64Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vals[j * n + i] = val(i / R, j / R);
   // the K highest local maxima (sign 1) / lowest local minima (sign -1) of the grid
@@ -108,7 +156,7 @@ function makeTerrainSampler(params) {
     macroScale     = 0.35,
     edgeMargin     = 0,
     noiseType      = 'simplex',
-  } = params; // (the sampler never reads carveZ, the smoothing or the grid size: terrainFitRange's memo relies on it)
+  } = params; // (the sampler never reads carveZ or the smoothing: terrainFitRange's memo relies on it; the grid size it is given -- a mesh-following filter reads it)
 
   const noiseFine   = new PerlinNoise(seed);
   const noiseWarp   = new PerlinNoise(seed ^ 0x9e3779b9);
@@ -334,21 +382,32 @@ function makeTerrainSampler(params) {
 /** One point's terrain height (inches) from its sample h (makeTerrainSampler's sample(u, v)), as generateHeightmap sets it
  *  before the Flatten band: the TERRAIN FIT, the 'Flat (no hills)' surface height, Carved texture relief's cut from the
  *  grain's minimum `gzMin` (the caller's: generateHeightmap's over its own grid). ONE rule: generateHeightmap and
- *  terrainHeightAt both read it. -> { sample, shapeFlat, carved, last, heightOf(h, gzMin) }. */
+ *  terrainHeightAt both read it. -> { sample, shapeFlat, carved, last, fills, fit(gridRange), heightOf(h, gzMin) }: on a
+ *  'fill' board call fit() before heightOf, with the grid's own [lo, hi] (gridFitRange; null = the reference range alone). */
 function makePointHeight(params) {
   const { carveZ = 0.5 } = params;
   const { sample, shapeFlat, surfaceZ, carved, last } = makeTerrainSampler(params);
-  // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi] maps onto 0..carveZ; a terrain with no range
-  // (hi === lo) is left as built. Not on Flat (no hills): that shape is a flat base at its surface height plus grain.
+  // TERRAIN FIT 'fill' (TERRAIN_FIT_REF above): the reference range [lo, hi], widened by the grid's own (the sampler fix,
+  // gridFitRange above), maps onto 0..carveZ; a terrain with no range (hi === lo) is left as built. Not on Flat (no hills):
+  // that shape is a flat base at its surface height plus grain.
   // TEXTURE AROUND (core/noise/texture-over.js): the terrain WITHOUT a texture, built for under the features, is fitted with the
   // textured terrain's range (`params.fitFrom`, its params) -- so the two differ by the texture's relief alone, never by a refit
-  const fitRange = terrainFills(params) ? terrainFitRange(params.fitFrom || params) : null;
-  const fitLo = fitRange && fitRange[1] > fitRange[0] ? fitRange[0] : null;
-  const fitSpan = fitLo === null ? 1 : fitRange[1] - fitRange[0];
+  // The reference range is measured HERE, before this sampler reads a point, as it always was: a filter memo shared across
+  // samplers (core/noise/anatomy.js lastBuild, keyed without the grid size) keeps the first sampler's build, so the order stays.
+  const fills = terrainFills(params);
+  const refRange = fills ? terrainFitRange(params.fitFrom || params) : null;
+  let fitLo = null, fitSpan = 1, keepBelow = false;
+  const fit = (gridRange) => {
+    if (!fills) return;
+    let fitRange = refRange;
+    if (gridRange) fitRange = [Math.min(fitRange[0], gridRange[0]), Math.max(fitRange[1], gridRange[1])];
+    fitLo = fitRange[1] > fitRange[0] ? fitRange[0] : null;
+    fitSpan = fitLo === null ? 1 : fitRange[1] - fitRange[0];
+    keepBelow = fitLo !== null && terrainKeepsBelowZero(params); // TERRAIN FIT below zero (above): no cut at 0 inside the fit
+  };
   // the FILL FLOOR (Fred 2026-11-23): the height the lowest point maps to -- the body's bottom clearance under the terrain,
   // decided by the caller from the back (core/engine/build-thicken-data.js fillFloorIn); absent = 0. The highest stays carveZ.
   const fitFloor = Number(params.terrainFloorIn) || 0;
-  const keepBelow = fitLo !== null && terrainKeepsBelowZero(params); // TERRAIN FIT below zero (above): no cut at 0 inside the fit
   const heightOf = (h, gzMin) => {
     if (shapeFlat) { // Flat (no hills): the grain alone, from the surface height (up, or down when carved)
       const grainH = Math.max(0, h) * (carveZ || 0);
@@ -358,7 +417,7 @@ function makePointHeight(params) {
     const finalH = fitLo === null ? Math.max(0, h) * (carveZ || 0) : fitFloor + ((keepBelow ? h : Math.max(0, h)) - fitLo) / fitSpan * ((carveZ || 0) - fitFloor);
     return isNaN(finalH) ? 0 : finalH;
   };
-  return { sample, shapeFlat, carved, last, heightOf };
+  return { sample, shapeFlat, carved, last, fills, fit, heightOf };
 }
 
 /**
@@ -371,6 +430,8 @@ function makePointHeight(params) {
 export function terrainHeightAt(params) {
   const m = makePointHeight(params);
   if (m.carved) return null;
+  // the fit of the grid generateHeightmap builds from these params (its nx / nz, its defaults when absent): the same range
+  if (m.fills) { const src = params.fitFrom || params; m.fit(gridFitRange(src, params.nx ?? 20, params.nz ?? 16, src === params ? m.sample : null)); }
   return (u, v) => m.heightOf(m.sample(u, v), 0);
 }
 
@@ -396,7 +457,20 @@ export function generateHeightmap(params, stampParams = null, out = null) {
   } = params;
 
   const heights = new Float32Array(nx * nz);
-  const { sample, carved, last, heightOf } = makePointHeight(params);
+  const { sample, carved, last, heightOf, fills, fit } = makePointHeight(params);
+  // TERRAIN FIT 'fill' (the sampler fix, gridFitRange above): the fit range takes in this grid's own lowest / highest value.
+  // A grid not seen yet is sampled once up front (`hsFit`, the raw samples, read again by the loop below: no second sample);
+  // the terrain without a texture (fitFrom) reads the textured grid's range, sampled here only when not built before.
+  let hsFit = null;
+  if (fills) {
+    const src = params.fitFrom || params;
+    if (src !== params) fit(gridFitRange(src, nx, nz));
+    else {
+      const known = gridRangeMemo(params, nx, nz).range;
+      if (known) fit(known);
+      else { hsFit = new Float64Array(nx * nz); fit(gridFitRange(params, nx, nz, sample, hsFit)); }
+    }
+  }
   // FLATTEN BAND (core/flatten-band.js): its weight per point (null = off / no point in reach = the loop below as before).
   // Applied here, after the fit and before stamps, layers, smoothing and Thicken -- like the terrain itself.
   let band = bandActive(params) ? bandWeightGrid(params, nx, nz) : null;
@@ -444,7 +518,7 @@ export function generateHeightmap(params, stampParams = null, out = null) {
         const w = band ? band[j * nx + i] : 0;
         const wTex = w > 0 && bandParts.texture ? w : 0;
         const wShape = w > 0 && bandParts.shape ? w : 0;
-        const h = hs ? hs[j * nx + i] : wTex > 0 || wShape > 0 ? sample(u, v, wTex, wShape > 0) : sample(u, v);
+        const h = hs ? hs[j * nx + i] : wTex > 0 || wShape > 0 ? sample(u, v, wTex, wShape > 0) : hsFit ? hsFit[j * nx + i] : sample(u, v);
         let H = heightOf(h, gzMin);
         if (wShape > 0) { // the band's flat: 'Flat (no hills)' at the band's height (its grain gone where TEXTURE is flattened)
             const gH = Math.max(0, fgs ? fgs[j * nx + i] : last.flatGrain) * (carveZ || 0);
