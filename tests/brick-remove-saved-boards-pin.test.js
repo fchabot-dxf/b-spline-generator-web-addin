@@ -9,6 +9,7 @@
  * main's own brick drawing moved after 4a610152; the merged code with the tool draws those digests byte for byte.
  * Then brick-type-everywhere's new setting (wallStoneSetId, null on these boards) joins each element's data-brick-settings
  * record: the drawn SVG with that key taken out is byte-identical to the digests before (measured 46defd83 vs 743e2ebf).
+ * And ornament-tiles' frameOrnamentProfile / frameOrnamentRelief (null) the same way (measured 2f0b1b65 vs 465671fb).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
