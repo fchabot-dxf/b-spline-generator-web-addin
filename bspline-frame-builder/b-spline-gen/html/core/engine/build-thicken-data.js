@@ -219,7 +219,9 @@ export function rimWidthOf(p) {
  *  The shell leans along its normals (its (x, y) are not the grid's), so just inside the rim its (x, y) are eased back to
  *  the grid's over a band BLEND wide (4x the shell's largest lean, at least two cells): the rim's inner wall never folds
  *  over the shell (MEASURED on the default board: pinning nothing painted pink self-intersection stripes there). z is
- *  always the shell's own. */
+ *  the shell's own, but never below the rim's flat bottom (Fred 2026-12-28, "flatten it": measured live on a 7 x 9
+ *  template_1 + window board, the hollow dipped 0.0165 in below the rim, so the piece would rock on its middle; it now
+ *  rests on the rim only). Every reader (preview, STL, STEP) takes these points. */
 function rimOffsetPts(shell, { nx, nz, widthIn, heightIn, rimWidthIn, flatDrop, outline }) {
   const rw = rimWidthOf({ rimWidthIn });
   const W = widthIn, H = heightIn, dx = W / (nx - 1), dy = H / (nz - 1);
@@ -233,13 +235,15 @@ function rimOffsetPts(shell, { nx, nz, widthIn, heightIn, rimWidthIn, flatDrop, 
   const field = outlineField(outline && outline.length ? outline : rectOutline(W, H));
   const reach = Math.max(0, rw) + blend;
   const pts = new Float32Array(src);
+  const bottom = flatDrop ? -flatDrop : 0; // the rim's flat bottom (z 0, or Base below 0's -flatBaseDropIn)
   for (let k = 0; k < nx * nz; k++) {
     const i = k % nx, j = (k / nx) | 0;
     const x = -W / 2 + i * dx, y = -H / 2 + j * dy;
     const ex = x + W / 2, ey = H / 2 - y; // the editor's frame
     const d = field.within(ex, ey, reach); // signed: < 0 inside the outline; +Infinity = farther than reach (either side)
     const inside = d !== Infinity ? -d : field.contains(ex, ey) ? Infinity : -Infinity; // how far in (negative = outside)
-    if (inside <= rw) { pts[k * 3] = x; pts[k * 3 + 1] = y; pts[k * 3 + 2] = flatDrop ? -flatDrop : 0; continue; } // +0, as Flat's
+    if (inside <= rw) { pts[k * 3] = x; pts[k * 3 + 1] = y; pts[k * 3 + 2] = bottom; continue; } // +0, as Flat's
+    if (src[k * 3 + 2] < bottom) pts[k * 3 + 2] = bottom; // the hollow never below the rim's flat bottom (Fred 2026-12-28)
     if (inside >= rw + blend) continue;
     const t = (inside - rw) / blend, w = t * t * (3 - 2 * t); // 0 at the rim's inner edge -> 1 = the shell's own (x, y)
     pts[k * 3] = x + w * (src[k * 3] - x);

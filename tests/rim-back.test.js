@@ -59,7 +59,7 @@ const SHELL_PIN = 'be831a3', FLAT_PIN = '581fca35', FLAT_DROP_PIN = 'e5392e4b', 
 
 describe('Rim geometry (no frame: the board rectangle)', () => {
   const shell = board({ backMode: 'shell' }).back;
-  it('the band within 3/4 in of the edge sits at z 0 at its own grid point; deep inside, the back IS the shell', () => {
+  it("the band within 3/4 in of the edge sits at z 0 at its own grid point; deep inside, the back IS the shell (z never below the rim's 0)", () => {
     const { back } = board({ backMode: 'rim' });
     let rim = 0, mid = 0;
     for (let k = 0; k < NX * NZ; k++) {
@@ -70,7 +70,8 @@ describe('Rim geometry (no frame: the board rectangle)', () => {
         expect(back[k * 3]).toBeCloseTo(gx(k), 5); expect(back[k * 3 + 1]).toBeCloseTo(gy(k), 5);
       } else if (d > 1.5) {
         mid++;
-        for (let c = 0; c < 3; c++) expect(back[k * 3 + c]).toBe(shell[k * 3 + c]);
+        for (let c = 0; c < 2; c++) expect(back[k * 3 + c]).toBe(shell[k * 3 + c]);
+        expect(back[k * 3 + 2]).toBe(Math.max(shell[k * 3 + 2], 0)); // the hollow flattened at the rim's bottom (Fred 2026-12-28)
       }
     }
     expect(rim).toBeGreaterThan(4000); expect(mid).toBeGreaterThan(8000);
@@ -98,18 +99,60 @@ describe('Rim geometry (no frame: the board rectangle)', () => {
   }
 });
 
+// Fred 2026-12-28 ("flatten it"): the hollow inside the rim never goes below the rim's flat bottom, so the piece rests on
+// its rim only. MEASURED live (Fusion, thicken-rim-back cf0dc24f) on this board -- the RA case's own Send payload params
+// (7 x 9, template_1 + inset window, seed 21075, the rest default): the back's lowest z was -0.0165 in, in the hollow.
+const RA = {
+  ...DEFAULT, seed: 21075, backMode: 'rim',
+  frame: { recordVersion: 1, templateId: 'template_1', params: {}, seeds: {}, genSeed: null, frameBottomZ: -1, panelLip: 0,
+    appearance: '3D Ash - Unfinished', insetWindow: { enabled: true, cx: 0, cy: 0.6, w: 2, h: 2.4 }, joinedMiters: [], bars: false },
+};
+function raBoard(o = {}) {
+  const p = { ...RA, ...o };
+  const { heights } = generateHeightmap({ ...p, nx: NX, nz: NZ, terrainFloorIn: fillFloorIn(p) });
+  return buildThickenData(heights, NX, NZ, p, { rimOutline: p.backMode === 'rim' ? frameOutlineOf(p) : null }).data.offsetPts;
+}
+const lowestZ = (b) => { let m = Infinity; for (let k = 0; k < NX * NZ; k++) m = Math.min(m, b[k * 3 + 2]); return m; };
+describe("Rim: the hollow never goes below the rim's flat bottom (the RA board from the live check)", () => {
+  const shell = raBoard({ backMode: 'shell' });
+  it('the board does dip: its Shell back goes below z 0 in the middle (else this proves nothing)', () => {
+    expect(lowestZ(shell)).toBeLessThan(-0.01);
+  });
+  for (const drop of [0, 0.25]) {
+    it(`Base below 0 = ${drop}: the lowest back point is the rim bottom (${-drop}); every other point is the shell's z, or the rim bottom where the shell dipped under it`, () => {
+      const back = raBoard({ flatBaseDropIn: drop });
+      const bottom = Math.fround(drop ? -drop : 0);
+      expect(lowestZ(back)).toBe(bottom);
+      let clamped = 0, kept = 0;
+      for (let k = 0; k < NX * NZ; k++) {
+        const z = back[k * 3 + 2], s = shell[k * 3 + 2];
+        if (z === bottom) { if (s < bottom) clamped++; continue; } // the rim band, or the flattened dip
+        expect(z).toBe(s); kept++;
+      }
+      expect(kept).toBeGreaterThan(8000);
+      if (drop === 0) expect(clamped).toBeGreaterThan(0); // the dip is there to flatten at z 0; under a 0.25 drop it is above the rim bottom
+    });
+  }
+  it('the Shell and Flat backs of the same board are unchanged, bit for bit (pins measured on cf0dc24f)', () => {
+    expect([fnv(shell), fnv(raBoard({ backMode: 'flat' })), fnv(raBoard({ backMode: 'flat', flatBaseDropIn: 0.25 }))])
+      .toEqual([RA_SHELL_PIN, RA_FLAT_PIN, RA_FLAT_DROP_PIN]);
+  });
+});
+const RA_SHELL_PIN = '632b5c89', RA_FLAT_PIN = '581fca35', RA_FLAT_DROP_PIN = 'e5392e4b'; // Flat ignores the terrain: the same as the BASE board's
+
 describe('Rim follows the FRAME OUTLINE at any width (Template 10 - Arched Hourglass: waist notches + an arch)', () => {
   const frame = { templateId: 'template_10' };
   for (const w of [0.25, 0.5, 0.75, 1, 2]) {
     it(`width ${w}: a grid point is rim exactly when it is within ${w} in inside the outline, or outside it`, () => {
       const inside = insideOf(frameOutlineOf({ ...BASE, frame }));
       const { back } = board({ backMode: 'rim', rimWidthIn: w, frame });
+      const shell = board({ backMode: 'shell', frame }).back;
       let rectWouldMiss = 0;
       for (let k = 0; k < NX * NZ; k++) {
         const d = inside(k);
         if (Math.abs(d - w) < 1e-4) continue; // on the band's inner edge itself: either side
         const isRim = back[k * 3 + 2] === 0 && Math.abs(back[k * 3] - gx(k)) < 1e-5 && Math.abs(back[k * 3 + 1] - gy(k)) < 1e-5;
-        if (d < w) { expect(isRim, `k ${k} d ${d}`).toBe(true); } else expect(back[k * 3 + 2]).not.toBe(0);
+        if (d < w) { expect(isRim, `k ${k} d ${d}`).toBe(true); } else expect(back[k * 3 + 2]).toBe(Math.max(shell[k * 3 + 2], 0)); // the shell's z, never below the rim's bottom
         const rect = Math.min(gx(k) + W / 2, W / 2 - gx(k), gy(k) + H / 2, H / 2 - gy(k));
         if (d < w && rect > w + 0.05) rectWouldMiss++;
       }
