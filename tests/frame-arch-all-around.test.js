@@ -44,9 +44,10 @@ describe('all-around frames: no thin row -- the band below the springers is the 
   it.each(HEADS)('%s_all', (id) => {
     const { r, arch } = lay({ frameBandPreset: `${id}_all` });
     expect(r.archFit, `${id}_all laid`).toBeUndefined();
-    // (round 2: a springer at both ends of each curve -- four; the lower one of each side stands where the side starts)
+    // (round 2: a springer at both ends of each curve; round 3: the upper one merged with the top corner's stone over the
+    // short straight between -- two springers left, each where the side starts)
     const sprs = arch.filter((b) => b.part === 'springer');
-    expect(sprs.length).toBe(4);
+    expect(sprs.length).toBe(2);
     const low = sprs.filter((b) => bbox(b.polygon).x0 < X0 + 1e-3).reduce((a, b) => (bbox(b.polygon).y1 > bbox(a.polygon).y1 ? b : a));
     const left = bbox(low.polygon), headDepth = footW(low.polygon); // the springer's foot: the head's full depth
     // the left side band between the springer's foot and the bottom corner: its depth from the frame's side
@@ -104,8 +105,9 @@ describe('all-around frames: the full Arch (Keystone) all around honours Corners
     const look = quoinLookOf(quoinParamsOf(RUST));
     const all = lay({ frameBandPreset: 'arch_keystone_all', frameQuoin: RUST }).arch;
     const stones = all.filter((b) => b.part === 'springer' || b.part === 'sillBlock');
-    // its two top-corner springers, the two sill blocks and (round 2) a springer at both ends of each curve
-    expect(stones.map((b) => b.part).sort()).toEqual(['sillBlock', 'sillBlock', ...Array(6).fill('springer')]);
+    // its two top-corner springers (round 3: each merged with its curve's upper springer over the short straight), the two
+    // sill blocks and a springer at each curve's lower end
+    expect(stones.map((b) => b.part).sort()).toEqual(['sillBlock', 'sillBlock', ...Array(4).fill('springer')]);
     for (const st of stones) { expect(st.quoinLook).toEqual(look); expect(st.relief).toBe('raised'); }
     for (const st of lay({ frameBandPreset: 'arch_keystone', frameQuoin: RUST }).arch.filter((b) => b.part === 'springer' || b.part === 'sillBlock')) expect(st.quoinLook).toBeUndefined();
   });
@@ -169,18 +171,21 @@ describe('all-around frames round 2: a stone at every corner of the frame (top a
   });
 });
 
-describe('all-around frames round 2: each curve has a springer at BOTH ends, centred on the joint', () => {
+describe('all-around frames round 2: each curve has a stone at BOTH ends; the lower a springer centred on the joint', () => {
   it.each(ALL7)('%s_all + Rusticated', (id) => {
     const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
-    const spr = arch.filter((b) => b.part === 'springer');
+    const stones = arch.filter((b) => STONES.has(b.part));
     for (const e of CURVE_ENDS) {
       const ix = e.x < W / 2 ? 1 : -1; // the band lies towards the centre: both joints here are on vertical tangents
       const pt = { x: e.x + 0.1 * ix, y: e.y };
-      const st = spr.filter((b) => inside(b.polygon, pt));
-      expect(st.length, `${id}_all: a springer on the curve end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(1);
+      const st = stones.filter((b) => inside(b.polygon, pt));
+      expect(st.length, `${id}_all: a stone on the curve end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(1);
+      expect(st[0].quoinLook).toEqual(quoinLookOf(quoinParamsOf(RUST)));
+      // (round 3: the upper end's stone is the top corner's, merged over the short straight -- the next describe)
+      if (e.y < H / 4) continue;
+      expect(st[0].part).toBe('springer');
       const b = bbox(st[0].polygon), h = b.y1 - b.y0;
       expect(Math.abs((b.y0 + b.y1) / 2 - e.y), `${id}_all: centred on the joint (height ${h.toFixed(3)})`).toBeLessThan(0.3 * h);
-      expect(st[0].quoinLook).toEqual(quoinLookOf(quoinParamsOf(RUST)));
     }
   });
   it('the arches as they were keep their stones where they were (arch_head: two springers, on the jambs below the curves)', () => {
@@ -188,4 +193,65 @@ describe('all-around frames round 2: each curve has a springer at BOTH ends, cen
     expect(spr.length).toBe(2);
     for (const s of spr) expect(bbox(s.polygon).y0).toBeGreaterThan(Math.max(...CURVE_ENDS.map((e) => e.y)));
   });
+});
+
+// Fred 2026-12-29 (round 3, "too much stone"): a springer about half a brick long along the band; two stones with a straight
+// between too short for a whole brick and its joints are ONE stone over it; no orphan brick bits (SURROUND_MODES
+// all_around springerAlongL / mergeUnderL / absorbUnder).
+const onContour = (p) => primitives.some((pr) => (pr.type === 'line'
+  ? (() => { const dx = pr.p1.x - pr.p0.x, dy = pr.p1.y - pr.p0.y, l2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((p.x - pr.p0.x) * dx + (p.y - pr.p0.y) * dy) / l2)); return Math.hypot(pr.p0.x + dx * t - p.x, pr.p0.y + dy * t - p.y) < 2e-3; })()
+  : Math.abs(Math.hypot(p.x - pr.cx, p.y - pr.cy) - pr.r) < 2e-3));
+// a stone's length along the band: between its two outer corners (its vertices on the frame's edge, farthest apart)
+const alongOuter = (q) => { const o = q.filter(onContour); let m = 0; for (const a of o) for (const b of o) m = Math.max(m, Math.hypot(a.x - b.x, a.y - b.y)); return m; };
+const area = (q) => Math.abs(q.reduce((a, p, i) => { const n = q[(i + 1) % q.length]; return a + p.x * n.y - n.x * p.y; }, 0) / 2);
+
+describe('all-around frames round 3: a springer is about half a brick long along the band', () => {
+  it.each(ALL7)('%s_all', (id) => {
+    const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
+    for (const e of CURVE_ENDS.filter((c) => c.y > H / 4)) { // the lower ends: where each side starts
+      const st = arch.filter((b) => b.part === 'springer' && inside(b.polygon, { x: e.x + (e.x < W / 2 ? 0.1 : -0.1), y: e.y }));
+      expect(st.length).toBe(1);
+      const len = alongOuter(st[0].polygon);
+      expect(Math.abs(len - 0.5), `${id}_all: the springer ${len.toFixed(3)} along (half a 1 in brick)`).toBeLessThan(0.06);
+    }
+  });
+});
+
+describe('all-around frames round 3: a straight too short for a whole brick between two stones is one stone', () => {
+  it.each(ALL7)('%s_all', (id) => {
+    const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
+    const stones = arch.filter((b) => STONES.has(b.part)), bricks = arch.filter((b) => !STONES.has(b.part));
+    // template_2's short verticals: from each top corner down to its curve's upper end (1.84 in: the corner's stone, a
+    // springer and less than a brick between)
+    for (const x of [TX0, TX1]) {
+      const e = CURVE_ENDS.find((c) => Math.abs(c.x - x) < 1e-3), ix = x < W / 2 ? 1 : -1;
+      expect(e).toBeDefined();
+      const pts = []; for (let y = Y0 + 0.08; y <= e.y + 0.1; y += 0.05) pts.push({ x: x + 0.08 * ix, y });
+      const holders = new Set(pts.map((pt) => stones.findIndex((b) => inside(b.polygon, pt))));
+      expect([...holders], `${id}_all: one stone down the short straight at x ${x.toFixed(2)}`).toHaveLength(1);
+      expect(holders.has(-1)).toBe(false);
+      expect(pts.filter((pt) => bricks.some((b) => inside(b.polygon, pt))), 'no bricks on it').toHaveLength(0);
+    }
+    // a straight long enough keeps its bricks: the top, between a top corner's stone and the keystone
+    const along = []; for (let x = TX0 + 1.3; x < W / 2 - 0.5; x += 0.05) along.push({ x, y: Y0 + 0.08 });
+    expect(along.some((pt) => bricks.some((b) => inside(b.polygon, pt))), `${id}_all: bricks along the top`).toBe(true);
+  });
+});
+
+describe('all-around frames round 3: no brick bit under a quarter of its row\'s whole brick', () => {
+  for (const id of ALL7) for (const bottom of [true, false]) {
+    it(`${id}_all${bottom ? '' : ', Bottom edge Off'}`, () => {
+      const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST, frameBottomEdge: bottom });
+      const bricks = arch.filter((b) => !STONES.has(b.part));
+      // a row's whole brick: its median piece (a curve's outer row lays wider than nominal). A planned closer is a quarter
+      // of the pitch along the row (piece-plan.js MIN_CLOSER_FRACTION); on a curve its AREA runs a little under that share
+      // of the median's (MEASURED Banded all around: 0.24, mid-run) -- so the floor here is 0.9 of the quarter
+      const rows = new Map();
+      for (const b of bricks) { const k = `${b.part}${b.bandIndex}`; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(area(b.polygon)); }
+      const whole = new Map([...rows].map(([k, v]) => [k, v.sort((a, c) => a - c)[v.length >> 1]]));
+      const bits = bricks.filter((b) => area(b.polygon) < 0.9 * 0.25 * whole.get(`${b.part}${b.bandIndex}`))
+        .map((b) => `${b.part} ${(area(b.polygon) / whole.get(`${b.part}${b.bandIndex}`)).toFixed(2)} at (${cen(b.polygon).x.toFixed(2)}, ${cen(b.polygon).y.toFixed(2)})`);
+      expect(bits).toEqual([]);
+    });
+  }
 });
