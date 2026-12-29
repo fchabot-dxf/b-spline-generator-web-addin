@@ -6,13 +6,13 @@
 import { canvasSide, backSurfaceCanvas } from './back-view.js';
 import { encodeLayersAttr, repairLayersAttr } from './layers-attr.js';
 import { stripSvgjsAttributes, stripOriginalAttrs, decodeSnapshot } from '../core/svg-utils.js';
-import { migrateTextElement } from './editor-text-baseline.js';
+import { migrateTextElement, textRunWidth } from './editor-text-baseline.js';
 import { fusLog } from '../core/fusion-bridge.js';
 import { applyToolingDefaults, migrateLegacyBricksLayer, stripEditorOnlyBrickAttrs, isBrickToolNode, setActiveLayer, syncLayerZOrder } from './layers.js';
 import { OWNERSHIP_ATTR, BOUNDARY_REF_ATTR, hasGeneratedSilhouette } from './editor-lattice-pattern.js';
 import { carveMatrix, transformPoint } from './editor-coords.js';
 import { bakeMatrixIntoElement } from './editor-transform-handles.js';
-import { textGlyphPathD } from './editor-expand-text.js';
+import { textGlyphPathD, textAnchorShare } from './editor-expand-text.js';
 import { resetPanState } from './editor-interaction.js';
 import { clearSnapCursor, clearGridHover } from './editor-grid.js';
 import { dbg } from '../core/debug.js';
@@ -531,13 +531,44 @@ async function _carveText(container, textEl, m, { glyphsOnFlip = false } = {}) {
 
 /** <text> carve: position the anchor + scale font-size (no glyph flip).
  *  Correct only when `m` carries no rotation/skew/non-uniform scale — see
- *  _needsGlyphBake, which gates every call site that reaches this. */
+ *  _needsGlyphBake, which gates every call site that reaches this (so m is
+ *  x -> a*x + e, y -> d*y + f).
+ *  2026-12-28 (measured live: a top Centreline text's Fusion sketch sat at the board's centre, whatever the text's place):
+ *  the editor's text tool writes each line as a <tspan> with its OWN x / y (buildTspans), which an SVG renderer -- and
+ *  Fusion's importer -- read instead of the <text>'s; they are baked by the same matrix now (dx / dy scaled). Fusion's
+ *  importer also ignores text-anchor: a middle / end anchored line is moved to its start (textAnchorShare x the run's
+ *  measured width, textRunWidth) and written as start -- the place it already rendered at. Unmeasurable (no canvas): left as
+ *  it was. */
 function _carveTextAnchor(textEl, m) {
-    const p = transformPoint(m, { x: parseFloat(textEl.attr('x')) || 0, y: parseFloat(textEl.attr('y')) || 0 });
-    textEl.attr('x', p.x);
-    textEl.attr('y', p.y);
-    const fs = parseFloat(textEl.attr('font-size'));
-    if (fs) textEl.attr('font-size', fs * Math.abs(m.a));
+    const X = (x) => m.a * x + m.e, Y = (y) => m.d * y + m.f;
+    const share = textAnchorShare(textEl);
+    const family = String(textEl.attr('font-family') || 'Arial').replace(/['"]/g, '').trim();
+    const size = parseFloat(textEl.attr('font-size'));
+    let moved = false;
+    const start = (x, run) => {
+        if (!share) return x;
+        const w = textRunWidth(family, size, run);
+        if (w === null || !Number.isFinite(w)) return x;
+        moved = true;
+        return x - share * w;
+    };
+    const node = textEl.node;
+    const spans = Array.from(node.childNodes || []).filter((c) => c.nodeType === 1 && String(c.nodeName).toLowerCase() === 'tspan');
+    const num = (el, a) => (el.hasAttribute(a) ? parseFloat(el.getAttribute(a)) : null);
+    const x0 = parseFloat(textEl.attr('x')) || 0, y0 = parseFloat(textEl.attr('y')) || 0;
+    const firstRun = spans.length ? spans[0].textContent : node.textContent;
+    const firstHasX = spans.length && spans[0].hasAttribute('x');
+    textEl.attr('x', X(firstHasX ? x0 : start(x0, firstRun)));
+    textEl.attr('y', Y(y0));
+    for (const t of spans) {
+        const tx = num(t, 'x'), ty = num(t, 'y'), tdx = num(t, 'dx'), tdy = num(t, 'dy');
+        if (tx !== null) t.setAttribute('x', X(start(tx, t.textContent)));
+        if (ty !== null) t.setAttribute('y', Y(ty));
+        if (tdx !== null) t.setAttribute('dx', tdx * m.a);
+        if (tdy !== null) t.setAttribute('dy', tdy * m.d);
+    }
+    if (moved) { textEl.attr('text-anchor', 'start'); for (const t of spans) if (t.hasAttribute('text-anchor')) t.setAttribute('text-anchor', 'start'); }
+    if (size) textEl.attr('font-size', size * Math.abs(m.a));
     textEl.attr('transform', null);
 }
 

@@ -56,16 +56,22 @@ function _loadFont(fontFile) {
 
 /**
  * Load the bundled font for `el`'s font-family, generate its glyph
- * outline, and bake matrix `m` into every coordinate. `m` is the FULL
- * bake matrix the caller wants applied — expandText composes
- * el.matrix().translate(ax, ay) (interactive Expand, in-place); the
- * carve-bake path (editor-io.js) composes carveMatrix x el.matrix()
- * translated the same way, folding the board->Fusion mapping and the
- * glyph bake into one step, exactly like bakeMatrixIntoElement does for
- * every other geometry type; OUTLINE_KINDS.text (editor-outline-preview.js,
- * T40 part 2) composes a translate-only matrix (localGlyphPathD, below)
- * to get LOCAL-frame `d`, matching every other outline kind's own
- * contract instead of baking a world transform in directly.
+ * outline AT THE ELEMENT'S OWN ANCHOR, and bake matrix `m` into every
+ * coordinate. The anchor is the element's own x/y attributes (localAnchor)
+ * moved by its text-anchor (start / middle / end: 0, a half, the whole of
+ * the run's advance width) -- where an SVG renderer, hence the editor
+ * canvas and the carve mask, draws it. `m` is the matrix from the text's
+ * LOCAL frame onward: expandText passes el.matrix() (in place), the carve
+ * bake (editor-io.js _carveText) carveMatrix x el.matrix() (the back
+ * features' mirrored one too), localGlyphPathD the identity (LOCAL-frame
+ * `d` for OUTLINE_KINDS.text, whose preview copies the element's own
+ * transform). Every glyph point p goes to m x (p + anchor) -- the SVG
+ * order (the transform applies to the positioned glyphs). Before
+ * 2026-12-28 each caller added the anchor itself, or not: the carve bake
+ * never did (a mirrored back text's sketch landed at the board's corner,
+ * measured live), Expand added it OUTSIDE el.matrix() (a rotated text
+ * jumped ~2 in on Expand), and none read text-anchor (a middle-anchored
+ * text's outline sat half its width aside).
  *
  * Returns the baked path `d` string, or null on any failure (no font
  * mapping for the family, font fetch/parse error) — callers decide the
@@ -123,6 +129,7 @@ export async function textGlyphPathD(el, m) {
 
         const pathObj = font.getPath(processedContent, 0, baselineYOffset, fontSize);
         const rawD = pathObj.toPathData(2);
+        const { x: ax, y: ay } = glyphAnchor(el, font.getAdvanceWidth(processedContent, fontSize));
 
         // Bake matrix `m` into every coord in the path. SVG.js's
         // .transform() API has historically failed to bake transforms
@@ -135,7 +142,7 @@ export async function textGlyphPathD(el, m) {
                     // Manual affine (transformPoint), not SVG.Point.transform —
                     // the latter is unreliable/absent in some host builds and
                     // silently dropped the scale → micro text (EX1).
-                    const pt = transformPoint(m, { x: seg[i], y: seg[i + 1] });
+                    const pt = transformPoint(m, { x: seg[i] + ax, y: seg[i + 1] + ay });
                     seg[i] = pt.x;
                     seg[i + 1] = pt.y;
                 }
@@ -158,20 +165,27 @@ export async function textGlyphPathD(el, m) {
  * null-on-failure contract as textGlyphPathD.
  */
 export async function localGlyphPathD(el) {
-    const { x: ax, y: ay } = localAnchor(el);
-    return textGlyphPathD(el, { a: 1, b: 0, c: 0, d: 1, e: ax, f: ay });
+    return textGlyphPathD(el, { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }); // the anchor (x/y + text-anchor) is textGlyphPathD's own
+}
+
+/** TEXT_ANCHOR_SHARE: how much of the run's advance width an SVG text-anchor puts LEFT of x (absent / unknown = start). */
+export const TEXT_ANCHOR_SHARE = Object.freeze({ start: 0, middle: 0.5, end: 1 });
+/** Where a <text>'s glyph run starts in its LOCAL frame: its x/y attributes (localAnchor), x moved left by its text-anchor's
+ *  share of `advance` (the run's advance width, font units already scaled to the font size). Pure. */
+export function glyphAnchor(el, advance) {
+    const { x, y } = localAnchor(el);
+    return { x: x - textAnchorShare(el) * (Number(advance) || 0), y };
+}
+/** A <text>'s TEXT_ANCHOR_SHARE (its text-anchor attribute; absent / unknown = start, 0). */
+export function textAnchorShare(el) {
+    return TEXT_ANCHOR_SHARE[String((el && el.attr('text-anchor')) || 'start').trim()] ?? 0;
 }
 
 export async function expandText(editor, el, { commit = true } = {}) {
     if (el.type !== 'text') return false;
 
-    // localAnchor reads the raw x/y attrs (NOT el.x() / el.y(), which
-    // would return bbox.x/y with the transform already baked in — using
-    // those here would double-count any prior drag).
-    const { x: ax, y: ay } = localAnchor(el);
-    const m = el.matrix().translate(ax, ay);
-
-    const bakedD = await textGlyphPathD(el, m);
+    // the glyphs at the element's own anchor (textGlyphPathD: x/y + text-anchor, inside el.matrix() as SVG draws them)
+    const bakedD = await textGlyphPathD(el, el.matrix());
     if (!bakedD) return false;
 
     const expanded = commitExpandedPath(editor, el, bakedD, {
