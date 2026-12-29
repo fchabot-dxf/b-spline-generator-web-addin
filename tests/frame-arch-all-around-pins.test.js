@@ -27,11 +27,16 @@ const round = (pieces) => pieces.map((b) => [b.part || '', b.setId ?? '', +(b.he
 const ARCHES = ['arch_keystone', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead'];
 /** [board, W, H] at 1 in bricks; the Keystone arch does not fit template_2 4x6 (archTooNarrow at 1, 0.75 and 0.5 in, MEASURED):
  *  its small board is 7x9 */
-const sizesFor = (preset) => (preset === 'arch_keystone' ? [['7x9', 7, 9], ['9x12', 9, 12]] : [['4x6', 4, 6], ['9x12', 9, 12]]);
+const sizesFor = (preset) => (preset.startsWith('arch_keystone') ? [['7x9', 7, 9], ['9x12', 9, 12]] : [['4x6', 4, 6], ['9x12', 9, 12]]);
 const CORNERS = [['no corners', null], ['rusticated corners', { type: 'rusticated' }]];
-const BOARDS = ARCHES.flatMap((preset) => sizesFor(preset).flatMap(([sz, W, H]) => [true, false].flatMap((edge) => CORNERS.map(([cl, q]) => [
+const boardsOf = (presets) => presets.flatMap((preset) => sizesFor(preset).flatMap(([sz, W, H]) => [true, false].flatMap((edge) => CORNERS.map(([cl, q]) => [
   `T2 ${sz} ${preset} edge ${edge ? 'on' : 'off'} ${cl}`, 'template_2', W, H,
   { frameBandPreset: preset, brickLengthIn: 1, ...(edge ? {} : { frameBottomEdge: false }), ...(q ? { frameQuoin: q } : {}) }]))));
+const BOARDS = boardsOf(ARCHES);
+/** the seven all-around presets this change adds (library.js ALL_AROUND_ARCHES): pinned as built (PIN_ALL_AROUND_NEW=1, sha
+ *  in the fixture's commit), the same boards as their arches -- any later change to how they lay shows here */
+const PINNED_NEW = 'tests/fixtures/frame-arch-all-around-new-pins.json';
+const NEW_BOARDS = boardsOf(ARCHES.map((id) => `${id}_all`));
 
 function digest(templateId, W, H, over) {
   const editor = { _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
@@ -58,5 +63,21 @@ describe('all-around frames: every existing arch type lays exactly as on the bas
     expect(Object.keys(pins).length).toBe(BOARDS.length);
     const unfit = Object.entries(pins).filter(([, v]) => v.split(':')[4] !== '-').map(([k]) => k);
     expect(unfit).toEqual([]);
+  });
+});
+
+describe('all-around frames: the seven new presets lay as built', () => {
+  const pinned = (() => { try { return JSON.parse(readFileSync(PINNED_NEW, 'utf8')); } catch (_) { return {}; } })();
+  const got = {};
+  it.each(NEW_BOARDS)('%s', (label, templateId, W, H, over) => {
+    got[label] = digest(templateId, W, H, over);
+    if (process.env.PIN_ALL_AROUND_NEW === '1') { writeFileSync(PINNED_NEW, JSON.stringify({ ...pinned, ...got }, null, 1) + '\n'); return; }
+    expect(pinned[label], `${label}: pinned as built`).toBeTruthy();
+    expect(got[label]).toBe(pinned[label]);
+  });
+  it('every new pin laid its arch (no fit note)', () => {
+    const pins = JSON.parse(readFileSync(PINNED_NEW, 'utf8'));
+    expect(Object.keys(pins).length).toBe(NEW_BOARDS.length);
+    expect(Object.entries(pins).filter(([, v]) => v.split(':')[4] !== '-').map(([k]) => k)).toEqual([]);
   });
 });

@@ -16,10 +16,10 @@
  * hood, then one ring -- and skipped (fit note 'archTooNarrow') when even that does not fit. The wall fills the opening.
  */
 import { mulberry32, seedFor } from './rng.js';
-import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION } from './library.js';
+import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION, ALL_AROUND_ARCHES } from './library.js';
 import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
 import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
-import { quoinBlock, springerQuoinOf } from './quoin-types.js';
+import { quoinBlock, springerQuoinOf, slotQuoinOf, quoinLookOf } from './quoin-types.js';
 import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
@@ -50,7 +50,7 @@ const ARCH_HEAD_BASE = Object.freeze({
   head: Object.freeze({ sideRowH: 1, jambRunL: 0.5 }),
   ladder: Object.freeze([Object.freeze({ hood: true, rings: 2 }), Object.freeze({ hood: false, rings: 2 }), Object.freeze({ hood: false, rings: 1 })]),
 });
-export const ARCH_SPECS = Object.freeze({
+const ARCH_SPECS_OWN = {
   rowlock_keystone: Object.freeze({
     hoodDepthH: 0.5, // the hood: one row this x H deep, all round, directly inside the frame's bands
     rings: 2, // rowlock rings: soldier rows (pitch H along the contour), each ringDepthL x L deep
@@ -102,7 +102,37 @@ export const ARCH_SPECS = Object.freeze({
   arch_bead: headVariant({
     ladder: rungs([[0.6, 0.5, 2], [0.6, 0.5, 1], [0.5, 0.4, 1]].map(([b, r, n]) => [['stretcher', 0, b, 'bead', 'bullnose'], ...Array.from({ length: n }, () => ['soldier', r, 0, 'ring'])])),
   }),
+};
+/** Fred 2026-12-29 (all-around frames): each arch of library.js ALL_AROUND_ARCHES also as `<id>_all` -- the same spec plus
+ *  surround 'all_around' (SURROUND_MODES), never a copy of its rows. */
+export const ARCH_SPECS = Object.freeze({
+  ...ARCH_SPECS_OWN,
+  ...Object.fromEntries(ALL_AROUND_ARCHES.map(([, , , id]) => [`${id}_all`, Object.freeze({ ...ARCH_SPECS_OWN[id], surround: 'all_around' })])),
 });
+
+/**
+ * SURROUND MODES (Fred 2026-12-29, all-around frames: "arch bricks on every curve, a corner stone at every corner (top and
+ * bottom, look set by Corners), plain bricks at full width on the straight parts, down the sides and along the bottom. With
+ * Bottom edge Off, the sides run to the edge."). How an arch treats the frame round its head; a spec names one by `surround`
+ * (absent = 'head': every arch before, byte-identical).
+ *   sideFull -- an arch over the head (spec.head): the band below the springers as deep as the head's rows, in plain
+ *               stretcher courses about a brick high each (false: one course sideRowH x H, the "thin row");
+ *   corners  -- the QUOIN_SLOTS slot (quoin-types.js) the frame's corner stones stand: the head arch's bottom corners are stones
+ *               (the band's corner a block, the inner courses cut square on it), the full arch's springers and sill blocks
+ *               carry it; the board's Corners pick's look and relief (slotQuoinOf), None = the plain stone (null: no corner
+ *               stones -- the head's bottom corners mitred, the full arch's stones as they always were).
+ * With the Bottom edge off the side band runs to the board's edge (the open runs, as before).
+ */
+export const SURROUND_MODES = Object.freeze({
+  head: Object.freeze({ sideFull: false, corners: null }),
+  all_around: Object.freeze({ sideFull: true, corners: 'springer' }),
+});
+/** Pure: the side band's rows for a mode -- full: the head's depth `d` in stretcher courses about H each (at least one). */
+function sideRowsOf(mode, spec, d, H) {
+  if (!mode.sideFull) return [row('stretcher', spec.head.sideRowH * H)];
+  const n = Math.max(1, Math.round(d / H));
+  return Array.from({ length: n }, () => row('stretcher', d / n));
+}
 
 /** Pure: a declared C variant -- arch_head's fields (springer quoin, keystone, side course, stone set) and the overrides. */
 function headVariant(over) {
@@ -297,7 +327,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
     for (let step = 0; step < sp.ladder.length; step++) {
       const res = sp.head
         ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
-        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed });
+        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed, quoin: opts.quoin || null });
       if (res) return { ...res, step };
     }
     return { fit: 'archTooNarrow', pieces: [] };
@@ -334,7 +364,7 @@ function widenRings(spec, by, maxTf) {
   return over ? null : { ...spec, ladder };
 }
 
-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
+function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed, quoin = null }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
   const head = [...fb, ...(rung.hood ? [hood] : [])];
@@ -409,6 +439,12 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
   hoodPieces = clear(hoodPieces);
   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
   const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
+  // all around (SURROUND_MODES corners): the corner stones -- the springers and sill blocks -- carry the Corners pick's look
+  // and relief (none: as they were)
+  const slot = SURROUND_MODES[spec.surround || 'head'].corners;
+  const cq = slot && quoin ? slotQuoinOf(slot, quoin) : null;
+  const cornerLook = cq ? quoinLookOf(cq) : null, cornerRelief = cq && cq.relief !== 'flush' ? cq.relief : null;
+  const isCorner = (part) => part === 'springer' || part === 'sillBlock';
   const pieces = [
     ...hoodPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'hood' })), // tagged by its motif (relief + level)
     ...ringPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'ring' })),
@@ -416,7 +452,8 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
       const { sampleId, flip } = pickSample(stone, seed, 'arch-stone', id);
       return { id: `arch-stone-${id}`, polygon: st.polygon, pieceId: 'arch', sampleId, flip, part: st.part, setId: spec.stoneSetId,
         ...(st.part === 'keystone' ? { relief: spec.keystoneRelief } : {}),
-        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : 0) };
+        ...(isCorner(st.part) && cornerLook ? { quoinLook: cornerLook } : {}), ...(isCorner(st.part) && cornerRelief ? { relief: cornerRelief } : {}),
+        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : isCorner(st.part) && cornerRelief ? RELIEF_LEVELS[cornerRelief] || 0 : 0) };
     }),
   ];
   return {
@@ -552,7 +589,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // the head's rows, outer -> inner (rungRows: a rung's declared rows, or the hood + rings it always laid)
   const { bands: rows, roles } = rungRows(spec, rung, L, H);
   const stack = [...fb, ...rows];
-  const sideStack = [...fb, row('stretcher', spec.head.sideRowH * H)];
+  const mode = SURROUND_MODES[spec.surround || 'head'];
+  const sideRows = sideRowsOf(mode, spec, rows.reduce((a, r) => a + r.widthIn, 0), H);
+  const sideStack = [...fb, ...sideRows];
   const archOuter = plan(fb), full = plan(stack), sideOpen = plan(sideStack);
   if (!archOuter || !full || !sideOpen || full.length < 3 || sideOpen.length < 3 || lobesOf(full, 1e-4).length !== 1) return null;
   const nf = fb.length;
@@ -563,7 +602,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     const xo = levelCrossing(archOuter, yMid, jb.x, jb.n), xFull = levelCrossing(full, yMid, jb.x, jb.n), xSide = levelCrossing(sideOpen, yMid, jb.x, jb.n);
     if (xo == null || xFull == null || xSide == null) return null;
     const Dw = Math.abs(xFull - xo), Sw = Math.abs(xSide - xo); // wall depths: a joint past the rows' inner edges
-    if (!(Dw > Sw + J)) return null;
+    if (mode.sideFull ? Math.abs(Dw - Sw) > J : !(Dw > Sw + J)) return null;
     const turn = jambRunTop(full, xFull, yMid); // where the head's deepest row turns onto the jamb
     if (turn == null) return null;
     const yCut = Math.max(jb.yTop, turn) + spec.head.jambRunL * L + J; // the head's rows end here, level
@@ -644,17 +683,23 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   const lineOf = Object.fromEntries(cuts.map((c) => [c.name, c.line]));
   // the run from cut a to cut b, the way that passes no other cut (contour order: its start at a)
   const run = (a, b) => { const [p, q] = forward ? [a, b] : [b, a]; const out = []; for (let k = pos[p]; k !== pos[q]; k = (k + 1) % N) out.push(k); return { idx: out, start: p, end: q }; };
-  const layRun = (bands, r, tag) => {
+  const layRun = (bands, r, tag, extra = {}) => {
     if (!r.idx.length) return null;
     const keep = new Set(r.idx), gap = prims.map((_, k) => k).filter((k) => !keep.has(k));
     const res = bricksContourBands(prims, bands, { set: layOpts.set, scale: layOpts.scale, bandFit: false, seed: seedFor(seed, 'arch-head', tag),
-      openRun: { gap, cutEnds: { start: lineOf[r.start], end: lineOf[r.end] } } });
+      openRun: { gap, cutEnds: { start: lineOf[r.start], end: lineOf[r.end] } }, ...extra });
     return res.bricks.filter((b) => b.bandIndex >= nf).map((b) => ({ ...b, id: `arch-${tag}-${b.id}` }));
   };
   const headA = layRun(stack, run('headA', 'keyA'), 1), headZ = layRun(stack, run('keyZ', 'headZ'), 2);
   if (!headA || !headZ) return null;
   // the side course: from one springer's foot round the sill to the other's (open at the bottom edge: two runs, cut on it)
   const sideRun = run('footZ', 'footA'), sidePieces = [];
+  // all around (SURROUND_MODES corners): the side band's corners are stones -- the outer row's corner a block of the slot's
+  // size x the band (the springer's: its full depth, square), the inner rows cut square on it (one stone, wrap none); the
+  // slot's bundle of the springer's pick (the Corners look and relief, or the plain block) -- contour-bands.js opts.quoin
+  const cornerQ = mode.corners ? slotQuoinOf(mode.corners, springerPick) : null;
+  const sideBands = cornerQ ? sideStack.map((b, i) => (i === nf ? { ...b, cornerStyle: 'block', quoinScale: cornerQ.size } : b)) : sideStack;
+  const sideExtra = cornerQ ? { quoin: cornerQ } : {};
   if (layOpts.openBottom) {
     const edge = new Set(bottomEdgeOf(prims));
     const parts = []; let cur = [];
@@ -667,9 +712,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       const first = idx[0], last = idx[idx.length - 1];
       lineOf[`edge${j}s`] = j === 0 ? lineOf[sideRun.start] : edgeCut(before(first), true);
       lineOf[`edge${j}e`] = j === 1 ? lineOf[sideRun.end] : edgeCut(after(last), false);
-      sidePieces.push(...(layRun(sideStack, { idx, start: `edge${j}s`, end: `edge${j}e` }, 3 + j) || []));
+      sidePieces.push(...(layRun(sideBands, { idx, start: `edge${j}s`, end: `edge${j}e` }, 3 + j, sideExtra) || []));
     });
-  } else sidePieces.push(...(layRun(sideStack, sideRun, 3) || []));
+  } else sidePieces.push(...(layRun(sideBands, sideRun, 3, sideExtra) || []));
   if (!sidePieces.length) return null;
   // the wall: the side course's opening less the head's band, the springers (and the keystone in it), a joint off each
   const sAt = (Q, p) => Q.nearest(p);
@@ -699,7 +744,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // The row's piece: its pitch x its LAID depth (the row less a joint), so a planned closer (piece-plan.js: at least
   // MIN_CLOSER_FRACTION of the pitch) always stays -- MEASURED: on the nominal depth a 0.254-pitch closer under the
   // springer (T12 7x9 1.25 in) fell under it and left a hole (the gap sweep, 0.25 of a face)
-  const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (spec.head.sideRowH * H - J) };
+  const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (sideRows[sideRows.length - 1].widthIn - J) };
   const nearStone = (q) => stones0.some((st) => polygonIntersection(q, grow(grow(st))).length >= 3);
   const stones0 = [keystone, ...sides.map((sd) => sd.springer)];
   const floorKeep = (part) => (b) => Math.abs(signedArea(b.polygon)) >= MIN_PIECE_FRACTION * faceOfPart[part] || !nearStone(b.polygon);
@@ -724,7 +769,8 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     ...(rung.rows ? headPieces : [
       ...headPieces.filter((b) => rung.hood && b.bandIndex === nf).map((b) => ({ ...b, part: 'hood' })),
       ...headPieces.filter((b) => !(rung.hood && b.bandIndex === nf)).map((b) => ({ ...b, part: 'ring' }))]),
-    ...sidePieces.map((b) => ({ ...b, part: 'side' })),
+    // all around: a side corner stone (contour-bands.js quoinPart) is stone, as the springers are (spec.stoneSetId)
+    ...sidePieces.map((b, k) => (b.quoinPart ? { ...b, ...pickSample(stone, seed, 'arch-corner', k), pieceId: 'arch', setId: spec.stoneSetId, part: 'cornerStone' } : { ...b, part: 'side' })),
     ...stones.map((st, id) => {
       const { sampleId, flip } = pickSample(stone, seed, 'arch-stone', id);
       return { id: `arch-stone-${id}`, polygon: st.polygon, pieceId: 'arch', sampleId, flip, part: st.part, setId: spec.stoneSetId,
