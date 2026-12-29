@@ -1,0 +1,189 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/filters-new
+
+ ✓ tests/noise-filters-relief-summary.test.js (6 tests) 840ms
+ ✓ tests/heightmap-golden.test.js (1 test) 2442ms
+     ✓ hashes  2440ms
+ ✓ tests/noise-new-filters.test.js (13 tests) 7052ms
+     ✓ wornRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board  1354ms
+     ✓ crackedRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board  1325ms
+     ✓ honeycombRock: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board  789ms
+     ✓ microscopic: the DEFAULT board at its default tweaks and two other tweak sets, and a flat unmirrored board  499ms
+     ✓ hashes (measured before the new filters were added)  2962ms
+ ✓ tests/filter-lab.test.js (26 tests) 7587ms
+     ✓ mycelium hills heights = generateHeightmap on the app board params  508ms
+     ✓ --plant and --anatomy change the heights (every declared id vs none)  2966ms
+     ✓ --vary sweeps plantAmount / plantFollowHillsAmount / plant / anatomy: one distinct tile per value  2886ms
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > A -> B -> A: B (not visited yet) keeps the user's values, A gets its own back (P, the fields, the sliders, the Relief button)
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > first visit to a filter that declares values: still the user's own values within the board (the declared best is for Reset / New project)
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=stone
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > the pick is ONE rebuild (no extra per slider, no mask refresh)
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > the pick is ONE undo step: one Undo puts the filter, the five and the memory back
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > the pick is ONE undo step: one Undo puts the filter, the five and the memory back
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=8
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > the ESP panel's pick (writeControl on the same select) goes through the same switch
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=stone
+
+ ✓ tests/noise-removed.test.js (12 tests) 5454ms
+     ✓ hashes  5306ms
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > the ESP panel's pick (writeControl on the same select) goes through the same switch
+[DEBUG] applyParam called: key=scale, value=9
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=stone
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=9
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > RESET: the Edit Filter's Reset all puts the five on the filter's declared best and forgets its entry, in ONE undo step
+[DEBUG] applyParam called: key=noiseType, value=stone
+[DEBUG] applyParam called: key=scale, value=9
+[DEBUG] applyParam called: key=detailDensity, value=0.3
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=1
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=scale, value=3.7
+[DEBUG] applyParam called: key=detailDensity, value=1
+[DEBUG] applyParam called: key=detailStrength, value=0.25
+[DEBUG] applyParam called: key=noiseType, value=stone
+[DEBUG] applyParam called: key=textureStrength, value=1
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=scale, value=9
+[DEBUG] applyParam called: key=detailDensity, value=0.3
+[DEBUG] applyParam called: key=detailStrength, value=0.25
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > RESET: the Edit Filter's Reset all puts the five on the filter's declared best and forgets its entry, in ONE undo step
+[DEBUG] applyParam called: key=textureStrength, value=2
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=5.5
+[DEBUG] applyParam called: key=detailDensity, value=1
+[DEBUG] applyParam called: key=detailStrength, value=0.25
+[DEBUG] applyParam called: key=textureSymmetry, value=shape
+[DEBUG] applyParam called: key=detailDensityRespectSymmetry, value=true
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > NEW PROJECT: the five start on the filter's declared best and the memory is empty (Fred: "reset to default in a new file")
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=eroded
+[DEBUG] applyParam called: key=scale, value=8
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > NEW PROJECT: the five start on the filter's declared best and the memory is empty (Fred: "reset to default in a new file")
+[DEBUG] applyParam called: key=noiseType, value=stone
+
+stdout | tests/filter-shared-settings.test.js > each filter dictates its shared sliders (option A + reset) > a pick of the filter already on changes nothing
+[DEBUG] applyParam called: key=textureStrength, value=3.25
+[DEBUG] applyParam called: key=textureRelief, value=carved
+[DEBUG] applyParam called: key=scale, value=6.1
+[DEBUG] applyParam called: key=detailDensity, value=0.6
+[DEBUG] applyParam called: key=detailStrength, value=0.4
+[DEBUG] applyParam called: key=noiseType, value=simplex
+
+stdout | tests/filter-shared-settings.test.js > SAVED BOARDS: a board saved without P.filterShared loads bit for bit; a load never runs the switch > a saved memory comes back with the board, is not applied on load, and serves the next user pick
+[DEBUG] applyParam called: key=noiseType, value=simplex
+[DEBUG] applyParam called: key=textureStrength, value=1
+[DEBUG] applyParam called: key=textureRelief, value=raised
+[DEBUG] applyParam called: key=scale, value=2.2
+[DEBUG] applyParam called: key=detailDensity, value=1
+[DEBUG] applyParam called: key=detailStrength, value=0.25
+
+ ✓ tests/filter-shared-settings.test.js (13 tests) 10666ms
+     ✓ DECLARE: NoiseShared reads each filter module's `shared`; filterSharedBest fills every undeclared key from DEFAULT  772ms
+     ✓ A -> B -> A: B (not visited yet) keeps the user's values, A gets its own back (P, the fields, the sliders, the Relief button)  826ms
+     ✓ first visit to a filter that declares values: still the user's own values within the board (the declared best is for Reset / New project)  612ms
+     ✓ the pick is ONE rebuild (no extra per slider, no mask refresh)  736ms
+     ✓ the pick is ONE undo step: one Undo puts the filter, the five and the memory back  1765ms
+     ✓ the ESP panel's pick (writeControl on the same select) goes through the same switch  1216ms
+     ✓ RESET: the Edit Filter's Reset all puts the five on the filter's declared best and forgets its entry, in ONE undo step  2253ms
+     ✓ NEW PROJECT: the five start on the filter's declared best and the memory is empty (Fred: "reset to default in a new file")  1148ms
+     ✓ a pick of the filter already on changes nothing  578ms
+
+ Test Files  6 passed (6)
+      Tests  71 passed (71)
+   Start at  11:09:09
+   Duration  26.46s (transform 38.07s, setup 1.83s, import 43.79s, tests 34.04s, environment 9.56s)
+
+
+SLOW TESTS (> 5000 ms; detection only, not a failure): 1
+     5306 ms  tests/noise-removed.test.js > the Anatomy styles on the remaining filters: bit for bit as before the removal > hashes

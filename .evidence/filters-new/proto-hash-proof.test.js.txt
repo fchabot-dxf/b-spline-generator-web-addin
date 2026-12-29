@@ -1,0 +1,32 @@
+// ONE-TIME PROOF (kept as .evidence/filters-new/proto-hash-proof.test.js.txt, not part of the suite): the hashes of the
+// approved PROTOTYPE files' heights, through generateHeightmap, on the boards tests/noise-new-filters.test.js declares.
+// To re-run: git show the proto files (origin/filter-honeycomb:tools/filter-lab/protos/honeycomb-rock.js,
+// origin/filter-desmids:.../microscopic.js, origin/filter-stone-v2:.../{worn-rock,cracked-rock,rock-blocks}.js) into
+// tools/filter-lab/_proto_orig/, copy this file to tests/_proto-hash-proof.test.js, npx vitest run it, delete both.
+import { describe, it, expect } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
+import { NoiseModes, NoiseMetadata } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { sha, casesOf } from './noise-new-filters-cases.js';
+import * as wornRock from '../tools/filter-lab/_proto_orig/worn-rock.js';
+import * as crackedRock from '../tools/filter-lab/_proto_orig/cracked-rock.js';
+import * as honeycombRock from '../tools/filter-lab/_proto_orig/honeycomb-rock.js';
+import * as microscopic from '../tools/filter-lab/_proto_orig/microscopic.js';
+
+describe('prototype hashes', () => {
+  it('measures them', () => {
+    const out = {};
+    for (const m of [wornRock, crackedRock, honeycombRock, microscopic]) {
+      const had = Object.prototype.hasOwnProperty.call(NoiseModes, m.id), prevFn = NoiseModes[m.id], prevMeta = NoiseMetadata[m.id];
+      try {
+        NoiseModes[m.id] = m.fn; // the PROTOTYPE's fn, whatever the app has under that id
+        NoiseMetadata[m.id] = { cMultiplier: m.cMultiplier, nominalRange: m.nominalRange || null };
+        for (const [name, p] of casesOf(m.id, m.shared || {})) out[name] = sha(generateHeightmap(p, { mask: null }).heights);
+      } finally {
+        if (had) { NoiseModes[m.id] = prevFn; NoiseMetadata[m.id] = prevMeta; } else { delete NoiseModes[m.id]; delete NoiseMetadata[m.id]; }
+      }
+    }
+    writeFileSync(process.env.PROOF_OUT, JSON.stringify(out, null, 2) + '\n');
+    expect(Object.keys(out).length).toBe(16);
+  });
+});
