@@ -35,6 +35,8 @@ function lay(over) {
 }
 const bbox = (q) => { const xs = q.map((p) => p.x), ys = q.map((p) => p.y); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; };
 const cen = (q) => q.reduce((a, p) => ({ x: a.x + p.x / q.length, y: a.y + p.y / q.length }), { x: 0, y: 0 });
+// a springer's foot: its lower face's width (round 2: the springer stands across the curve's end, its top on the curve)
+const footW = (q) => { const y1 = Math.max(...q.map((p) => p.y)), xs = q.filter((p) => p.y > y1 - 1e-3).map((p) => p.x); return Math.max(...xs) - Math.min(...xs); };
 const HEADS = ['arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead'];
 const RUST = { type: 'rusticated' };
 
@@ -42,9 +44,11 @@ describe('all-around frames: no thin row -- the band below the springers is the 
   it.each(HEADS)('%s_all', (id) => {
     const { r, arch } = lay({ frameBandPreset: `${id}_all` });
     expect(r.archFit, `${id}_all laid`).toBeUndefined();
-    const spr = arch.filter((b) => b.part === 'springer').map((b) => bbox(b.polygon));
-    expect(spr.length).toBe(2);
-    const left = spr.reduce((a, b) => (b.x0 < a.x0 ? b : a)), headDepth = left.x1 - X0; // the springer: the head's full depth
+    // (round 2: a springer at both ends of each curve -- four; the lower one of each side stands where the side starts)
+    const sprs = arch.filter((b) => b.part === 'springer');
+    expect(sprs.length).toBe(4);
+    const low = sprs.filter((b) => bbox(b.polygon).x0 < X0 + 1e-3).reduce((a, b) => (bbox(b.polygon).y1 > bbox(a.polygon).y1 ? b : a));
+    const left = bbox(low.polygon), headDepth = footW(low.polygon); // the springer's foot: the head's full depth
     // the left side band between the springer's foot and the bottom corner: its depth from the frame's side
     const side = arch.filter((b) => b.part === 'side' && cen(b.polygon).x < W / 2 && cen(b.polygon).y > left.y1 + 0.5 && cen(b.polygon).y < Y1 - 2);
     expect(side.length, 'side pieces').toBeGreaterThan(0);
@@ -66,10 +70,11 @@ describe('all-around frames: no thin row -- the band below the springers is the 
 describe('all-around frames: a square, full-band corner stone at each bottom corner, the Corners look on it', () => {
   it.each(HEADS)('%s_all + Rusticated', (id) => {
     const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
-    const corners = arch.filter((b) => b.part === 'cornerStone');
+    // (round 2: the top corners take one too -- the bottom two read here)
+    const corners = arch.filter((b) => b.part === 'cornerStone' && bbox(b.polygon).y1 > Y1 - 1e-3);
     expect(corners.length, 'two bottom corner stones').toBe(2);
-    const spr = arch.filter((b) => b.part === 'springer');
-    const sprSide = bbox(spr[0].polygon).x1 - bbox(spr[0].polygon).x0;
+    const spr = arch.filter((b) => b.part === 'springer').sort((a, b) => bbox(b.polygon).y1 - bbox(a.polygon).y1); // the lower ones first
+    const sprSide = footW(spr[0].polygon);
     const look = quoinLookOf(quoinParamsOf(RUST));
     for (const st of corners) {
       const b = bbox(st.polygon);
@@ -89,7 +94,7 @@ describe('all-around frames: a square, full-band corner stone at each bottom cor
   });
   it('Corners None: the corner stones are still laid, plain (no look, flush)', () => {
     const corners = lay({ frameBandPreset: 'arch_head_all' }).arch.filter((b) => b.part === 'cornerStone');
-    expect(corners.length).toBe(2);
+    expect(corners.length).toBe(4); // round 2: the two top corners and the two bottom ones
     for (const st of corners) { expect(st.quoinLook).toBeUndefined(); expect(st.relief).toBeUndefined(); }
   });
 });
@@ -99,7 +104,8 @@ describe('all-around frames: the full Arch (Keystone) all around honours Corners
     const look = quoinLookOf(quoinParamsOf(RUST));
     const all = lay({ frameBandPreset: 'arch_keystone_all', frameQuoin: RUST }).arch;
     const stones = all.filter((b) => b.part === 'springer' || b.part === 'sillBlock');
-    expect(stones.map((b) => b.part).sort()).toEqual(['sillBlock', 'sillBlock', 'springer', 'springer']);
+    // its two top-corner springers, the two sill blocks and (round 2) a springer at both ends of each curve
+    expect(stones.map((b) => b.part).sort()).toEqual(['sillBlock', 'sillBlock', ...Array(6).fill('springer')]);
     for (const st of stones) { expect(st.quoinLook).toEqual(look); expect(st.relief).toBe('raised'); }
     for (const st of lay({ frameBandPreset: 'arch_keystone', frameQuoin: RUST }).arch.filter((b) => b.part === 'springer' || b.part === 'sillBlock')) expect(st.quoinLook).toBeUndefined();
   });
@@ -113,17 +119,73 @@ describe('all-around frames: with Bottom edge Off the sides run to the edge', ()
   it.each(HEADS)('%s_all', (id) => {
     const { r, arch } = lay({ frameBandPreset: `${id}_all`, frameBottomEdge: false, frameQuoin: RUST });
     expect(r.archFit).toBeUndefined();
-    expect(arch.filter((b) => b.part === 'cornerStone').length, 'no bottom corners: none').toBe(0);
+    expect(arch.filter((b) => b.part === 'cornerStone' && bbox(b.polygon).y1 > Y1 - 0.5).length, 'no bottom corners: none').toBe(0);
     const side = arch.filter((b) => b.part === 'side');
     for (const [name, pick] of [['left', (c) => c.x < W / 2], ['right', (c) => c.x > W / 2]]) {
       const atEdge = side.filter((b) => pick(cen(b.polygon)) && bbox(b.polygon).y1 > Y1 - 1e-3);
       expect(atEdge.length, `${name} side reaches the edge`).toBeGreaterThan(0);
       // the full band reaches it: its depth there as the side's
       const depth = name === 'left' ? Math.max(...atEdge.map((b) => bbox(b.polygon).x1)) - X0 : X1 - Math.min(...atEdge.map((b) => bbox(b.polygon).x0));
-      const spr = arch.filter((b) => b.part === 'springer').map((b) => bbox(b.polygon).x1 - bbox(b.polygon).x0)[0];
+      const spr = footW(arch.filter((b) => b.part === 'springer').sort((a, b) => bbox(b.polygon).y1 - bbox(a.polygon).y1)[0].polygon);
       expect(depth).toBeGreaterThan(spr - 2 * J);
     }
     // nothing along the bottom: the band is open there
     expect(side.filter((b) => { const c = cen(b.polygon); return c.y > Y1 - 0.5 && c.x > W / 2 - 1 && c.x < W / 2 + 1; }).length).toBe(0);
+  });
+});
+
+// Fred 2026-12-29 (round 2, "a stone at every corner", his marks on the Banded all-around shot): every corner of the frame
+// takes a stone -- the top corners as well as the bottom ones -- and every curve a springer at BOTH its ends, centred on the
+// joint where the curve meets the straight (the upper box: where it leaves the short straight below the top; the lower:
+// where the outer side starts). All seven all-around tiles, both sides.
+const STONES = new Set(['keystone', 'springer', 'sillBlock', 'voussoirStone', 'cornerStone']);
+// template_2 at 9x12 (the contour itself, read above): its four corners and the four ends of its two curves
+const tops = primitives.filter((p) => p.type === 'line' && Math.abs(p.p0.y - p.p1.y) < 1e-9 && p.p0.y < H / 2);
+const Y0 = Math.min(...ends.map((p) => p.y)), TX0 = Math.min(...tops.flatMap((p) => [p.p0.x, p.p1.x])), TX1 = Math.max(...tops.flatMap((p) => [p.p0.x, p.p1.x]));
+const CORNERS = [{ x: TX0, y: Y0, ix: 1, iy: 1 }, { x: TX1, y: Y0, ix: -1, iy: 1 }, { x: X0, y: Y1, ix: 1, iy: -1 }, { x: X1, y: Y1, ix: -1, iy: -1 }];
+const arcs = primitives.filter((p) => p.type === 'arc');
+const arcEnds = arcs.flatMap((p) => [{ x: p.cx + p.r * Math.cos(p.theta1), y: p.cy + p.r * Math.sin(p.theta1) }, { x: p.cx + p.r * Math.cos(p.theta2), y: p.cy + p.r * Math.sin(p.theta2) }]);
+// a curve's end: an arc end that is also a line's end (the two arcs of each S meet each other, not a straight)
+const lineEnds = primitives.filter((p) => p.type === 'line').flatMap((p) => [p.p0, p.p1]);
+const CURVE_ENDS = arcEnds.filter((e) => lineEnds.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < 1e-6));
+const inside = (q, pt) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], b = q[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; };
+const ALL7 = ['arch_keystone', ...HEADS];
+
+describe('all-around frames round 2: a stone at every corner of the frame (top and bottom)', () => {
+  it('template_2 has four corners and four curve ends (the board the tests read)', () => {
+    expect(CORNERS.length).toBe(4);
+    expect(CURVE_ENDS.length).toBe(4);
+  });
+  it.each(ALL7)('%s_all + Rusticated', (id) => {
+    const { r, arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
+    expect(r.archFit).toBeUndefined();
+    const stones = arch.filter((b) => STONES.has(b.part));
+    for (const c of CORNERS) {
+      const pt = { x: c.x + 0.08 * c.ix, y: c.y + 0.08 * c.iy }; // just inside the corner, in the band
+      const st = stones.filter((b) => inside(b.polygon, pt));
+      expect(st.length, `${id}_all: a stone at the corner (${c.x.toFixed(2)}, ${c.y.toFixed(2)})`).toBe(1);
+      expect(st[0].quoinLook, 'the Corners look').toEqual(quoinLookOf(quoinParamsOf(RUST)));
+    }
+  });
+});
+
+describe('all-around frames round 2: each curve has a springer at BOTH ends, centred on the joint', () => {
+  it.each(ALL7)('%s_all + Rusticated', (id) => {
+    const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
+    const spr = arch.filter((b) => b.part === 'springer');
+    for (const e of CURVE_ENDS) {
+      const ix = e.x < W / 2 ? 1 : -1; // the band lies towards the centre: both joints here are on vertical tangents
+      const pt = { x: e.x + 0.1 * ix, y: e.y };
+      const st = spr.filter((b) => inside(b.polygon, pt));
+      expect(st.length, `${id}_all: a springer on the curve end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(1);
+      const b = bbox(st[0].polygon), h = b.y1 - b.y0;
+      expect(Math.abs((b.y0 + b.y1) / 2 - e.y), `${id}_all: centred on the joint (height ${h.toFixed(3)})`).toBeLessThan(0.3 * h);
+      expect(st[0].quoinLook).toEqual(quoinLookOf(quoinParamsOf(RUST)));
+    }
+  });
+  it('the arches as they were keep their stones where they were (arch_head: two springers, on the jambs below the curves)', () => {
+    const spr = lay({ frameBandPreset: 'arch_head' }).arch.filter((b) => b.part === 'springer');
+    expect(spr.length).toBe(2);
+    for (const s of spr) expect(bbox(s.polygon).y0).toBeGreaterThan(Math.max(...CURVE_ENDS.map((e) => e.y)));
   });
 });

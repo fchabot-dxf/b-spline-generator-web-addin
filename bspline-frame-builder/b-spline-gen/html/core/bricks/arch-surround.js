@@ -121,12 +121,43 @@ export const ARCH_SPECS = Object.freeze({
  *               (the band's corner a block, the inner courses cut square on it), the full arch's springers and sill blocks
  *               carry it; the board's Corners pick's look and relief (slotQuoinOf), None = the plain stone (null: no corner
  *               stones -- the head's bottom corners mitred, the full arch's stones as they always were).
+ *   everyCorner -- Fred 2026-12-29 round 2 ("a stone at every corner"): every corner of the contour along the head (the top
+ *               corners; the bottom ones are the side band's blocks) a square stone the head's full depth, the Corners look
+ *               (the full arch's springers already stand at its top corners);
+ *   springers -- where the springers stand: 'jamb' (the head arch's two, on the jambs below the curves, as always; the full
+ *               arch none but its top-corner ones) or 'curveEnds' (Fred's marks on the Banded all-around shot: one at BOTH
+ *               ends of every curve, centred on the joint where the curve meets the straight -- the upper where it leaves
+ *               the short straight below the top, the lower where the outer side starts), across the band's full depth;
+ *   springerAlong -- a curve-end springer's length along the band: 'keystone' = the keystone's width (Fred's boxes: about
+ *               half the band's depth -- a stone the depth long crowded the curves out on 9x12 at 1 in); absent = the depth.
  * With the Bottom edge off the side band runs to the board's edge (the open runs, as before).
  */
 export const SURROUND_MODES = Object.freeze({
-  head: Object.freeze({ sideFull: false, corners: null }),
-  all_around: Object.freeze({ sideFull: true, corners: 'springer' }),
+  head: Object.freeze({ sideFull: false, corners: null, everyCorner: false, springers: 'jamb' }),
+  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlong: 'keystone' }),
 });
+const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
+/** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
+ *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
+export function contourJoints(primitives) {
+  const tan = (pr, end) => {
+    if (pr.type === 'line') { const dx = pr.p1.x - pr.p0.x, dy = pr.p1.y - pr.p0.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
+    if (pr.type !== 'arc') return null;
+    const th = end ? pr.theta2 : pr.theta1, sg = Math.sign(pr.theta2 - pr.theta1) || 1;
+    return { x: -Math.sin(th) * sg, y: Math.cos(th) * sg };
+  };
+  const out = [];
+  for (let k = 0; k < primitives.length; k++) {
+    const a = primitives[k], b = primitives[(k + 1) % primitives.length], ta = tan(a, true), tb = tan(b, false);
+    if (!ta || !tb) continue;
+    const p = endsOf(a)[1], q = endsOf(b)[0];
+    if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) continue;
+    const turn = (Math.acos(Math.max(-1, Math.min(1, ta.x * tb.x + ta.y * tb.y))) * 180) / Math.PI;
+    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner' });
+    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd' });
+  }
+  return out;
+}
 /** Pure: the side band's rows for a mode -- full: the head's depth `d` in stretcher courses about H each (at least one). */
 function sideRowsOf(mode, spec, d, H) {
   if (!mode.sideFull) return [row('stretcher', spec.head.sideRowH * H)];
@@ -424,6 +455,18 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed, quoi
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;
   if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
+  // all around (SURROUND_MODES springers 'curveEnds', everyCorner): a springer at both ends of every curve, centred on its
+  // joint, and a stone on every corner (its top corners' springers and the sill blocks already stand on template_2's), each
+  // the band's depth long; one a stone already covers (or that cannot stand in the band) is not laid twice
+  const aMode = SURROUND_MODES[spec.surround || 'head'];
+  if (aMode.springers === 'curveEnds' || aMode.everyCorner) {
+    for (const jt of contourJoints(primitives)) {
+      if (jt.kind === 'corner' ? !aMode.everyCorner : aMode.springers !== 'curveEnds') continue;
+      const sj = P.nearest(jt.p);
+      const half = jt.kind === 'corner' || aMode.springerAlong !== 'keystone' ? depth / 2 : spec.keystoneHalfIn;
+      for (const q of slab(sj - half, sj + half)) if (!anyOverlap([q, ...stones.map((x) => x.polygon)])) stones.push({ polygon: q, part: jt.kind === 'corner' ? 'cornerStone' : 'springer' });
+    }
+  }
   // the bricks are cleared off the stones, a joint off -- every cut piece kept (fill-shape.js bricksClearOf's rule). A
   // stone's outline first loses its sub-joint edges (STONE_EDGE_MIN_JOINTS): a mitred grow throws the vertex of a
   // degenerate edge up to 5 joints out (MEASURED: a sill block's zero-length edge and a springer's 0.009 in one cut
@@ -444,7 +487,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed, quoi
   const slot = SURROUND_MODES[spec.surround || 'head'].corners;
   const cq = slot && quoin ? slotQuoinOf(slot, quoin) : null;
   const cornerLook = cq ? quoinLookOf(cq) : null, cornerRelief = cq && cq.relief !== 'flush' ? cq.relief : null;
-  const isCorner = (part) => part === 'springer' || part === 'sillBlock';
+  const isCorner = (part) => part === 'springer' || part === 'sillBlock' || part === 'cornerStone';
   const pieces = [
     ...hoodPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'hood' })), // tagged by its motif (relief + level)
     ...ringPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'ring' })),
@@ -603,6 +646,8 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     if (xo == null || xFull == null || xSide == null) return null;
     const Dw = Math.abs(xFull - xo), Sw = Math.abs(xSide - xo); // wall depths: a joint past the rows' inner edges
     if (mode.sideFull ? Math.abs(Dw - Sw) > J : !(Dw > Sw + J)) return null;
+    // all around: the springer stands on the curve's end (below, once the mid line is known)
+    if (mode.springers === 'curveEnds') { sides.push({ jb, xo, Dw, Sw }); continue; }
     const turn = jambRunTop(full, xFull, yMid); // where the head's deepest row turns onto the jamb
     if (turn == null) return null;
     const yCut = Math.max(jb.yTop, turn) + spec.head.jambRunL * L + J; // the head's rows end here, level
@@ -659,6 +704,44 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   const faces = [faceOf(kOuter[0], kInner[0]), faceOf(kOuter[kOuter.length - 1], kInner[kInner.length - 1])];
   if (!faces[0] || !faces[1]) return null;
   const onContour = (p) => primitives.map((pr, k) => ({ k, ...nearestOnPrimitive(pr, p) })).reduce((a, b) => (b.d < a.d - 1e-12 ? b : a));
+  // all around (SURROUND_MODES): a stone centred on its joint, the runs laid through it and cleared off it (its own end
+  // faces as the runs' cuts left bare wedges on a curve tighter than the band: MEASURED T2 9x12 1 in, up to 0.2 sq in)
+  const allAround = mode.springers === 'curveEnds';
+  const springerLen = mode.springerAlong === 'keystone' ? 2 * spec.keystoneHalfIn : rowsDepth; // a springer's length along
+  // a stone's sides are the contour's NORMALS at its two ends (a voussoir's faces -- the band's own bricks run square to the
+  // contour, so a stone cut any other way left a bare wedge beside it: MEASURED the matching-stretch slab, T2 9x12 1 in,
+  // 0.2 sq in), from the outer edge to a joint off the opening; normals that meet inside close it at their meeting point
+  const fanSlab = (so, len) => {
+    const s0 = so - len / 2, s1 = so + len / 2, path = Po.sub(Po.wrap(s0), s1), R = 3 * depth;
+    const end = (sv) => {
+      const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
+      if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
+      return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
+    };
+    const e0 = end(s0), e1 = end(s1);
+    const X = segmentCross(e0.p, e0.f, e1.p, e1.f);
+    const q0 = [...path, ...(X ? [X] : [e1.f, e0.f])];
+    const q1 = polygonIntersection(q0, archOuter);
+    if (q1.length < 3) return null;
+    const parts = polygonDifference(q1, openingEdge).filter((q) => q && q.length >= 3);
+    if (!parts.length) return null;
+    const polygon = parts.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
+    const a = Math.abs(signedArea(polygon));
+    return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
+  };
+  const slabAt = (pt, len = rowsDepth) => fanSlab(Po.nearest(pt), len);
+  if (allAround) {
+    for (const sd of sides) {
+      // the lower springer: on the jamb's top end, where the curve (or the corner) meets the outer side
+      const sl = slabAt({ x: sd.jb.x, y: sd.jb.yTop }, springerLen);
+      if (!sl) return null;
+      // the head's runs come down through it and end level just under it (cleared off it, nothing of them below), the side
+      // course starts a joint under it
+      const yLow = Math.max(...sl.polygon.map((p) => p.y)), yCut = yLow + J / 2, yFoot = yLow + J;
+      if (yFoot + 2 * MIN_CLOSER_FRACTION * L + J > sd.jb.yBot) return null; // the jamb too short for a course below it
+      Object.assign(sd, { springer: sl.polygon, yCut, yFoot });
+    }
+  }
   // which face is the left jamb's: the nearer one along the contour's own reach (Euclidean, from the jamb's cut)
   const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
   const [fA, fZ] = dist(faces[0].o, { x: sides[0].xo, y: sides[0].yCut }) <= dist(faces[1].o, { x: sides[0].xo, y: sides[0].yCut }) ? faces : [faces[1], faces[0]];
@@ -726,7 +809,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   const headBand = [...outerRun, ...innerRun.reverse()];
   const grow = (q) => { const d = dedupePolygon(q, J * STONE_EDGE_MIN_JOINTS); return offsetPathInward(d, J, -inwardSignFor(d)); };
   let opening = sideOpen;
-  for (const q of [grow(headBand), ...sides.map((sd) => sd.clear)]) {
+  for (const q of [grow(headBand), ...sides.map((sd) => sd.clear || grow(sd.springer))]) {
     const d = polygonDifference(opening, q).filter((p) => p && p.length >= 3);
     if (!d.length) return null;
     opening = d.reduce((a, p) => (Math.abs(signedArea(p)) > Math.abs(signedArea(a)) ? p : a));
@@ -738,7 +821,41 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   if (!(mv > 0) || mv > depth) return null;
   const under = { x: tp.x + (mTop.x - tp.x) * (2 + (2 * J) / mv), y: tp.y + (mTop.y - tp.y) * (2 + (2 * J) / mv) };
   if (!pointInPolygon(under.x, under.y, full) || !pointInPolygon(under.x, under.y, opening)) return null;
-  const stones = [{ polygon: keystone, part: 'keystone' }, ...sides.map((sd) => ({ polygon: sd.springer, part: 'springer', look: sd.springerLook, relief: sd.springerRelief }))];
+  // all around: the springers and every other stone round the head carry the Corners look (the slot's bundle, cornerQ)
+  const aLook = allAround && cornerQ ? quoinLookOf(cornerQ) : null, aRelief = allAround && cornerQ ? cornerQ.relief : null;
+  const stones = [{ polygon: keystone, part: 'keystone' }, ...sides.map((sd) => (allAround ? { polygon: sd.springer, part: 'springer', look: aLook, relief: aRelief }
+    : { polygon: sd.springer, part: 'springer', look: sd.springerLook, relief: sd.springerRelief }))];
+  // all around (SURROUND_MODES everyCorner, springers 'curveEnds'): along the head, between the two springers over the top,
+  // a square stone the head's depth on every corner and a springer on every other curve end (where a curve leaves the short
+  // straight below the top); one a stone already covers (the springer on the jamb's end, the keystone) is not laid twice,
+  // one that cannot stand in the band not at all. The head's bricks are cleared off them, a joint off (the full arch's rule).
+  const extra = [];
+  if (allAround) {
+    const sA = P.nearest({ x: sides[0].jb.x, y: sides[0].jb.yTop }), sZ = P.nearest({ x: sides[1].jb.x, y: sides[1].jb.yTop });
+    const [s0, s1] = loopSpan(sA, sTop, P.per) <= loopSpan(sA, sZ, P.per) ? [sA, sZ] : [sZ, sA];
+    for (const jt of contourJoints(primitives)) {
+      if (jt.kind === 'corner' ? !mode.everyCorner : mode.springers !== 'curveEnds') continue;
+      const sj = P.nearest(jt.p);
+      if (!(loopSpan(s0, sj, P.per) < loopSpan(s0, s1, P.per))) continue; // not on the head
+      const sl = slabAt(jt.p, jt.kind === 'corner' ? 2 * rowsDepth : springerLen); // a corner: the depth along each leg
+      if (!sl || anyOverlap([sl.polygon, ...stones.map((x) => x.polygon), ...extra.map((x) => x.polygon)])) continue;
+      extra.push({ polygon: sl.polygon, part: jt.kind === 'corner' ? 'cornerStone' : 'springer', look: aLook, relief: aRelief });
+    }
+    stones.push(...extra);
+  }
+  // (the springers on the jambs' ends too: a run's inner rows can reach past its cut where the curve's inner edge folds -- a
+  // convex curve tighter than the band: MEASURED T2 9x12 1 in, a ring 0.002 sq in into the springer)
+  const holes = allAround ? [...sides.map((sd) => grow(sd.springer)), ...extra.map((st) => grow(st.polygon))] : [];
+  // every piece the clearing cut is kept, however small (the full arch's rule: the floor rule dropping one left a hole
+  // beside the stone -- MEASURED T2 9x12 1 in, up to 0.2 sq in bare next to a corner stone or springer)
+  const cutIds = new Set();
+  const clearOff = (list) => (holes.length ? list.flatMap((b) => {
+    let parts = [b.polygon];
+    for (const h of holes) parts = parts.flatMap((q) => { const d = polygonDifference(q, h); return d.holeIgnored ? [q] : d; });
+    parts = parts.filter((q) => q.length >= 3);
+    if (parts.length === 1 && parts[0] === b.polygon) return [b];
+    return parts.map((polygon, k) => { cutIds.add(`${b.id}~${k}`); return { ...b, id: `${b.id}~${k}`, polygon }; });
+  }) : list);
   // a run's end piece a cut left under the run floor (MIN_PIECE_FRACTION of its row's own piece: a keystone face landing
   // just past a corner of the contour) is not laid -- it reads as a slightly wider joint beside the stone, the floor rule.
   // The row's piece: its pitch x its LAID depth (the row less a joint), so a planned closer (piece-plan.js: at least
@@ -746,15 +863,15 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // springer (T12 7x9 1.25 in) fell under it and left a hole (the gap sweep, 0.25 of a face)
   const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (sideRows[sideRows.length - 1].widthIn - J) };
   const nearStone = (q) => stones0.some((st) => polygonIntersection(q, grow(grow(st))).length >= 3);
-  const stones0 = [keystone, ...sides.map((sd) => sd.springer)];
+  const stones0 = [keystone, ...sides.map((sd) => sd.springer), ...extra.map((st) => st.polygon)];
   const floorKeep = (part) => (b) => Math.abs(signedArea(b.polygon)) >= MIN_PIECE_FRACTION * faceOfPart[part] || !nearStone(b.polygon);
   // a declared row's piece: its own pitch (soldier / header: H, stretcher: L; x its tileFactor) x its laid depth
   const faceOfRow = (r) => (r.pattern === 'stretcher' ? L : H) * (r.tileFactor || 1) * (r.widthIn - J);
   const keepHead = rung.rows
     ? (b) => Math.abs(signedArea(b.polygon)) >= MIN_PIECE_FRACTION * faceOfRow(rows[b.bandIndex - nf]) || !nearStone(b.polygon)
     : (b) => floorKeep(rung.hood && b.bandIndex === nf ? 'hood' : 'ring')(b);
-  let headPieces = [...headA, ...headZ].filter(keepHead);
-  sidePieces.splice(0, sidePieces.length, ...sidePieces.filter(floorKeep('side')));
+  let headPieces = clearOff([...headA, ...headZ]).filter((b) => cutIds.has(b.id) || keepHead(b));
+  sidePieces.splice(0, sidePieces.length, ...clearOff(sidePieces).filter((b) => cutIds.has(b.id) || floorKeep('side')(b)));
   if (rung.rows) {
     // each piece's part is its row's declared role, the rows in order outer -> inner (stable within a row)
     headPieces = headPieces.map((b, i) => ({ b, i })).sort((u, v) => u.b.bandIndex - v.b.bandIndex || u.i - v.i).map(({ b }) => ({ ...b, part: roles[b.bandIndex - nf] }));
@@ -783,6 +900,13 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   return { pieces, region: [{ outer: archOuter, holes: [opening] }], opening };
 }
 
+/** Pure: where segments ab and cd cross (null: they do not). */
+function segmentCross(a, b, c, d) {
+  const r = { x: b.x - a.x, y: b.y - a.y }, q = { x: d.x - c.x, y: d.y - c.y }, den = r.x * q.y - r.y * q.x;
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((c.x - a.x) * q.y - (c.y - a.y) * q.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+  return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
+}
 /** Pure: a polygon's vertex centroid. */
 const centroidOf = (q) => q.reduce((a, p) => ({ x: a.x + p.x / q.length, y: a.y + p.y / q.length }), { x: 0, y: 0 });
 
