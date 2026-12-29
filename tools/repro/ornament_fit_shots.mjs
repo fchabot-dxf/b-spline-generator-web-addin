@@ -142,6 +142,8 @@ const cases = [
   // its narrow neck lays 1 of the 3 bands, so a size 1 corner would be a 0.4 in stone: size 2.5 = a 1 in springer stone
   ['fit_arch_rosette', 'template_18', 12, 16, 'ornamental', 1, 'bold_rosette', '[data-brick="frame"][data-brick-quoin-look]', 2.5],
   ['fit_arch_bead_border', 'template_18', 12, 16, 'ornamental', 1, 'bead_border', '[data-brick="frame"][data-brick-quoin-look]', 2.5],
+  // the Corners note on the narrow neck: a size 1 corner is a 0.4 in stone (the laid stack) and the note names the minimum
+  ['note_arch_rosette_size1', 'template_18', 12, 16, 'ornamental', 1, 'bold_rosette', '[data-brick="frame"][data-brick-quoin-look]', 1],
   ['fit_tapered_tiles_12x16', 'template_20', 12, 16, 'ornamental_bold', 1.25, null, '[data-brick="frame"][data-brick-ornament]'],
 ];
 // wait out a visible loading toast ("Refreshing - building surface ...") so it never sits over a shot

@@ -851,6 +851,111 @@
           "maskSpreadIn": 0.0625
         }
       ]
+    },
+    "note_arch_rosette_size1": {
+      "template": "template_18",
+      "board": "12x16",
+      "preset": "ornamental_band",
+      "quoin": {
+        "size": 1,
+        "shape": "square",
+        "longShare": 1.5,
+        "longArm": "horizontal",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "relief": "flush",
+        "edge": "square",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "bold_rosette",
+        "motifProfile": null,
+        "motifRelief": null,
+        "type": "custom"
+      },
+      "ornamentPieces": 62,
+      "ids": {
+        "five_petal": 62
+      },
+      "note": "Lays 1 of 3 bands here: the board is too narrow for all of them at this brick size. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "Bold rosette needs a 0.875 in corner rounded (this one is 0.40 in); try Beveled.",
+      "offRectangle": 2,
+      "pieces": [
+        {
+          "id": "bold_rosette",
+          "fit": "fixed",
+          "rectangle": false,
+          "fitSizeIn": 0.384,
+          "vertices": 7,
+          "centre": {
+            "x": 2.82,
+            "y": 1.88
+          },
+          "motifBox": {
+            "u": 0.424,
+            "v": 0.547,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.758,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "fit": "fixed",
+          "rectangle": false,
+          "fitSizeIn": 0.384,
+          "vertices": 7,
+          "centre": {
+            "x": 9.18,
+            "y": 1.88
+          },
+          "motifBox": {
+            "u": 0.424,
+            "v": 0.547,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.758,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "fit": "fixed",
+          "rectangle": true,
+          "fitSizeIn": 0.4,
+          "vertices": 4,
+          "centre": {
+            "x": 11.55,
+            "y": 15.55
+          },
+          "motifBox": {
+            "u": 0.4,
+            "v": 0.4,
+            "cells": 1
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "fit": "fixed",
+          "rectangle": true,
+          "fitSizeIn": 0.4,
+          "vertices": 4,
+          "centre": {
+            "x": 0.45,
+            "y": 15.55
+          },
+          "motifBox": {
+            "u": 0.4,
+            "v": 0.4,
+            "cells": 1
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0625
+        }
+      ]
     }
   },
   "errors": []
