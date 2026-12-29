@@ -231,3 +231,25 @@ describe('the record', () => {
   });
   it('rimWidthIn is no heights input (the back only)', () => { expect(HEIGHTS_INERT_KEYS.has('rimWidthIn')).toBe(true); });
 });
+
+describe('Rim + back features (batch-1228c: placement onBack carved into a Rim back)', () => {
+  // a back feature's delta (core/engine/rebuild.js backStampDelta: board coordinates, carved < 0) on the Rim's back points:
+  // INTO the wood is up (+z), as on Flat -- Rim is always the down shell, whatever the Thicken direction (the test above)
+  const withDelta = (o, backDelta) => {
+    const p = { ...BASE, ...o };
+    const { heights } = generateHeightmap({ ...p, nx: NX, nz: NZ, terrainFloorIn: fillFloorIn(p) });
+    return buildThickenData(heights, NX, NZ, p, { rimOutline: frameOutlineOf(p), backDelta }).data.offsetPts;
+  };
+  const delta = new Float32Array(NX * NZ);
+  const rimK = (NZ >> 1) * NX + 3, midK = (NZ >> 1) * NX + (NX >> 1); // a point on the rim band (3 cells in), one in the hollow
+  delta[rimK] = -0.05; delta[midK] = -0.05;
+  for (const thickenDir of ['down', 'up']) {
+    it(`Thicken ${thickenDir}: a carved back feature cuts up into the rim band and the hollow by its depth; elsewhere the Rim back is untouched`, () => {
+      const plain = board({ backMode: 'rim', thickenDir }).back, cut = withDelta({ backMode: 'rim', thickenDir }, delta);
+      expect(cut[rimK * 3 + 2] - plain[rimK * 3 + 2]).toBeCloseTo(0.05, 6);
+      expect(cut[midK * 3 + 2] - plain[midK * 3 + 2]).toBeCloseTo(0.05, 6);
+      let moved = 0; for (let k = 0; k < NX * NZ; k++) if (k !== rimK && k !== midK && cut[k * 3 + 2] !== plain[k * 3 + 2]) moved++;
+      expect(moved).toBe(0);
+    });
+  }
+});
