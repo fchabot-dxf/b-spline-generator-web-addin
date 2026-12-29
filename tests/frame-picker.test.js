@@ -303,13 +303,14 @@ describe('the Frame card', () => {
     expect($('brickFrameSillsRow').style.display).toBe('none');
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
   });
-  it('Easy shows the preset, its options, the Corners and the Bottom edge (with the Set and the brick size)', () => {
+  it('Easy shows the preset, its options, the Corners, the Accent lift and the Bottom edge (with the Set and the brick size)', () => {
     // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size;
     // the quoin system: the Corners picker replaced the Corner size)
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
-    expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    // (frame-accent-lift, Fred 2026-12-29: the Accent lift under the Corners -- a look row like them)
+    expect(bricks.easyRows.slice(0, 5)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickFrameBottomEdgeRow']);
     expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
-    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills', 'brickFrameAccentLiftRow', 'brickFrameAccentLift']) expect(html).toContain(`id="${id}"`);
   });
 });

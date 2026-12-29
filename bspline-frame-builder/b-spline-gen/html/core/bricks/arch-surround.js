@@ -19,7 +19,8 @@ import { mulberry32, seedFor } from './rng.js';
 import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION } from './library.js';
 import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
 import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
-import { quoinBlock, springerQuoinOf } from './quoin-types.js';
+import { quoinBlock, springerQuoinOf, quoinParamsOf } from './quoin-types.js';
+import { motifReliefs } from './band-motif.js';
 import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
@@ -103,6 +104,26 @@ export const ARCH_SPECS = Object.freeze({
     ladder: rungs([[0.6, 0.5, 2], [0.6, 0.5, 1], [0.5, 0.4, 1]].map(([b, r, n]) => [['stretcher', 0, b, 'bead', 'bullnose'], ...Array.from({ length: n }, () => ['soldier', r, 0, 'ring'])])),
   }),
 });
+
+/** frame-accent-lift: the relief levels an arch `spec` lays, from its declared data (layArch's own reads): every rung's
+ *  rows (a row's fill motif; a rung without rows: its hood, spec.hoodRelief), the keystone (spec.keystoneRelief), the
+ *  voussoirs (spec.voussoirs relief / longRelief) and the springers (the board's Corners pick `frameQuoin`, else the spec's
+ *  springerQuoin type). tests/frame-accent-lift.test.js holds it to the engine's laid tags. */
+export function archReliefLevels(spec, frameQuoin = null) {
+  const out = new Set();
+  if (!spec) return out;
+  for (const rung of spec.ladder || []) {
+    if (rung.rows) for (const r of rung.rows) for (const lv of motifReliefs(r.motif)) out.add(lv);
+    else if (rung.hood && spec.hoodRelief) for (const lv of motifReliefs(spec.hoodRelief)) out.add(lv);
+  }
+  if (spec.keystoneRelief) out.add(spec.keystoneRelief);
+  if (spec.voussoirs) for (const lv of [spec.voussoirs.relief, spec.voussoirs.longRelief]) if (lv) out.add(lv);
+  if (spec.springerQuoin) {
+    const q = quoinParamsOf(springerQuoinOf(spec.springerQuoin, frameQuoin));
+    if (q && q.relief) out.add(q.relief);
+  }
+  return out;
+}
 
 /** Pure: a declared C variant -- arch_head's fields (springer quoin, keystone, side course, stone set) and the overrides. */
 function headVariant(over) {

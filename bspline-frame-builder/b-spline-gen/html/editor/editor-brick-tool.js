@@ -57,7 +57,8 @@ import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
-import { layArch, ARCH_SPECS } from '../core/bricks/arch-surround.js';
+import { layArch, ARCH_SPECS, archReliefLevels } from '../core/bricks/arch-surround.js';
+import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
@@ -848,6 +849,29 @@ export const frameSillsOf = (settings) => !!(settings && settings.frameSills ===
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
 export const frameQuoinOf = (settings) => quoinParamsOf(settings && settings.frameQuoin);
+/** frame-accent-lift (Fred 2026-12-29): the relief levels the Brick frame lays ('raised' / 'flush' / 'recessed'), read from
+ *  the declared data the engine lays from: each band's motif (BAND_MOTIFS), the Corners pick's relief on a frame with bands,
+ *  the arch's own (arch-surround.js archReliefLevels: rows, keystone, voussoirs, springers). (The window surround, laid only
+ *  round an inset window, is not read.) tests/frame-accent-lift.test.js holds it to the engine's laid tags, every preset. */
+export function frameReliefLevels(settings) {
+  const out = new Set(), bands = frameBandsOf(settings), q = frameQuoinOf(settings), arch = frameArchOf(settings);
+  for (const b of bands) for (const lv of motifReliefs(b.motif)) out.add(lv);
+  if (q && q.relief && bands.length) out.add(q.relief);
+  if (arch && ARCH_SPECS[arch]) for (const lv of archReliefLevels(ARCH_SPECS[arch], q)) out.add(lv);
+  return out;
+}
+/** Whether the Brick frame lays any accent: a raised or recessed piece (the Accent lift row shows only then). */
+export const frameLaysAccents = (settings) => { const lv = frameReliefLevels(settings); return lv.has('raised') || lv.has('recessed'); };
+/** frame-accent-lift: the Brick frame's ACCENT LIFT -- brickSettings.frameAccentLiftIn (inches, signed: how far its raised
+ *  pieces stand above its plain ones), or, absent (every saved board; a new one until the user sets it), the step the
+ *  board's relief rule lays today (band-motif.js accentLiftToday: ratio 0.2 x Max Height, share 0.5 x, absolute 1/8 in;
+ *  negative on a frame that only recesses). { liftIn, todayIn, own }. */
+export function frameAccentLiftOf(settings) {
+  const lv = frameReliefLevels(settings), rule = reliefRuleOf(settings), M = Number(settings && settings.reliefIn) || 0;
+  const todayIn = accentLiftToday(rule, rule === 'absolute' ? 0 : M, lv.has('raised'), lv.has('recessed'));
+  const own = !!settings && typeof settings.frameAccentLiftIn === 'number' && Number.isFinite(settings.frameAccentLiftIn);
+  return { liftIn: own ? settings.frameAccentLiftIn : todayIn, todayIn, own };
+}
 /** Ornamental tiles (Fred 2026-12-28): the Frame's ornament style override -- brickSettings.frameOrnamentProfile (Rounded /
  *  Beveled) and frameOrnamentRelief (Raised / Incised); absent / unknown = none (the preset band's own, else each motif's). */
 export function frameOrnamentStyleOf(settings) {
@@ -2015,6 +2039,8 @@ function _layInput(editor, settings, frameGeom) {
   // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
   if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
   if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
+  // frame-accent-lift: the frame's own Accent lift -- sent only once the user set it (absent = the rule's step, byte-identical)
+  if (frameAccentLiftOf(settings).own) input.frameAccentLiftIn = settings.frameAccentLiftIn;
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);
