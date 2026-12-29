@@ -1247,9 +1247,10 @@ function applyWallPattern(input, settings) {
     input.skipWallFill = true;
   } else if (def.kind === 'tile2d') {
     input.set = { ...input.set, layout: pattern };
-    // brick type everywhere: a type picked over the pattern's own set lays its stones in its own proportions (typeAspect)
+    // brick type everywhere: a type the user picked over the pattern's own set (wallStoneSetId) lays its stones in its own
+    // proportions (typeAspect); the pattern's picker icon (laid with Set 1, no pick) keeps the pattern's own look
     const own = brickSetById(input.set.id);
-    if (def.typeAspect && own && own.id !== patternSetId(pattern) && own.brickLengthIn > 0 && own.brickHeightIn > 0) input.set.stoneAspect = own.brickHeightIn / own.brickLengthIn;
+    if (def.typeAspect && settings.wallStoneSetId != null && own && own.id !== patternSetId(pattern) && own.brickLengthIn > 0 && own.brickHeightIn > 0) input.set.stoneAspect = own.brickHeightIn / own.brickLengthIn;
     // F35 item 14: the user's pick of the pattern's declared params (the fill adds the defaults + pinned ones)
     const picked = settings.patternParams && settings.patternParams[pattern];
     if (picked && Object.keys(picked).length) input.set.layoutParams = { ...picked };
