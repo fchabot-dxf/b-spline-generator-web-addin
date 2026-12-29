@@ -411,7 +411,7 @@ export const ORNAMENT_MOTIFS = Object.freeze({
   // outline (Fred 2026-12-28, "some of the ornaments should actually adapt to the shape of the quoin"): a border that runs
   // inside EVERY edge of the piece, whatever its outline (a slanted, curved or arched stone)
   bead_border: M({ fit: 'outline', outline: BEAD_BORDER, label: 'Bead border', kind: 'tile', group: 'bold', relief: 'raised', profile: 'rounded',
-    source: 'beading (Fred 2026-12-28)', field: outlineCellField(BEAD_BORDER), minIn: { raised: { rounded: 0.625, beveled: 0.25 }, incised: { rounded: 0.625, beveled: 0.375 } } }),
+    source: 'beading (Fred 2026-12-28)', field: outlineCellField(BEAD_BORDER), minIn: { raised: { rounded: 0.625, beveled: 0.25 }, incised: { rounded: 0.375, beveled: 0.375 } } }),
 });
 /** The tile motifs (a square piece: a quoin's face, a band's square tile), in table order. */
 export const ORNAMENT_TILE_IDS = Object.freeze(Object.keys(ORNAMENT_MOTIFS).filter((id) => ORNAMENT_MOTIFS[id].kind === 'tile'));
