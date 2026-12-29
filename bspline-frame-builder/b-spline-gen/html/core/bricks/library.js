@@ -972,6 +972,12 @@ export const BRICK_TYPE_FITS = Object.freeze({
     chequer: BRICK_COURSES, dogtooth: BRICK_COURSES, bullnose: BRICK_COURSES,
     arch_head: ARCH_HEAD_TYPES, arch_alt: ARCH_HEAD_SQUARE, arch_gauged: ARCH_HEAD_TYPES, arch_banded: ARCH_HEAD_SQUARE,
     arch_stepped: ARCH_HEAD_TYPES, arch_bead: ARCH_HEAD_SQUARE, // (the Keystone, the 'arch' entry: every type lays it, ANY_TYPE)
+    // batch-1228d: the all-around tiles (arch-frame-rule, ALL_AROUND_ARCHES `<entry>_all`), MEASURED per type on the same
+    // boards and sizes (tests/arch-tiles-every-type.test.js): every type lays each one's arch -- the Keystone's on all three
+    // boards; the six head ones on template_10 7x10 (Grey stone and Grey ashlar too: the all-around band is not the head's
+    // jamb stack), none of them on template_1 at any type or size (archTooNarrow, as on arch-frame-rule's own tip) -- so ANY_TYPE
+    arch_all: ANY_TYPE, arch_head_all: ANY_TYPE, arch_alt_all: ANY_TYPE, arch_gauged_all: ANY_TYPE,
+    arch_banded_all: ANY_TYPE, arch_stepped_all: ANY_TYPE, arch_bead_all: ANY_TYPE,
     // the Ornamental band family (ornament-tiles): a fixed motif course between strips -- the Raised looks' row
     ornamental: BRICK_COURSES, ornamental_bold: BRICK_COURSES, ornamental_beveled: BRICK_COURSES,
     legacy: Object.freeze({ legacy: true }),
