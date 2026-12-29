@@ -933,12 +933,21 @@ export function framePickPreset(entryId, want = {}) {
  *   rings  -- false: only a set that lays a frame as COURSES (a stone RING, laysFrameRings, drops a Mixed / Raised / Quoin
  *             look: the mix, the motif, the quoins -- MEASURED: a Quoin in stone rings lays no quoin, piece for piece Plain's).
  *   legacy -- a Brick frame preset no picker option names: the sets it offered before (a bond set, or a set laying rings).
+ *   anyOf  -- a list of rows: a set fits when it fits one of them (a row two trait sets make).
  * Read by brickTypesFor only (editor-brick-tool.js elementSetId, main/brick-panel.js's Brick type row); null = no type (None).
  */
 const ALL_FACES = Object.freeze(['brick', 'block', 'square']);
 const KEEPS_A_BOND = Object.freeze({ faces: Object.freeze(['brick', 'block']) });
 const ANY_TYPE = Object.freeze({ faces: ALL_FACES });
 const BRICK_COURSES = Object.freeze({ faces: Object.freeze(['brick']) });
+// batch-1228c (advisor 2026-12-29: "a type that never lays an arch on a tile must not be offered there"): the Arch head tiles,
+// MEASURED per type on template_10 7x10, template_1 7x9 and 9x12, each at the type's own brick size, half and 1.5x
+// (tests/arch-tiles-every-type.test.js) -- a brick face and White rocks (a stone RING set: its arch is laid in brick) lay the
+// head everywhere a brick does; Grey stone (block faces) never lays one (archTooNarrow: tryHeadStack's no-overlap / wall-depth
+// rules); Grey ashlar (square faces, courses) lays the Alternating / Banded / Bead heads at its own size on 7x10 and 9x12,
+// the Head / Gauged / Stepped never at its own size (the Head only at half of it)
+const ARCH_HEAD_TYPES = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, Object.freeze({ faces: Object.freeze(['square']), rings: true })]) });
+const ARCH_HEAD_SQUARE = Object.freeze({ faces: Object.freeze(['brick', 'square']) });
 export const BRICK_TYPE_FITS = Object.freeze({
   wall: Object.freeze({ none: null, bond: KEEPS_A_BOND, weave: KEEPS_A_BOND, tiles: ANY_TYPE, stone: ANY_TYPE }),
   frame: Object.freeze({
@@ -946,11 +955,12 @@ export const BRICK_TYPE_FITS = Object.freeze({
     quoin: Object.freeze({ faces: ALL_FACES, rings: false }), // Grey ashlar lays courses with its quoins
     // batch-1228c: the picker's own tiles since each look became its own (FRAME_PICKER): Mixed's looks and Raised's take
     // their entry's row; the later motif bands (Chequer, Dogtooth, Bullnose) the Raised looks' (a fixed brick motif); the
-    // arch tiles the Arch's
+    // Arch head tiles the types MEASURED to lay their head (ARCH_HEAD_TYPES / ARCH_HEAD_SQUARE above)
     apron: BRICK_COURSES, twin: BRICK_COURSES, english: BRICK_COURSES,
     dentil: BRICK_COURSES, zigzag: BRICK_COURSES, diaper: BRICK_COURSES,
     chequer: BRICK_COURSES, dogtooth: BRICK_COURSES, bullnose: BRICK_COURSES,
-    arch_head: ANY_TYPE, arch_alt: ANY_TYPE, arch_gauged: ANY_TYPE, arch_banded: ANY_TYPE, arch_stepped: ANY_TYPE, arch_bead: ANY_TYPE,
+    arch_head: ARCH_HEAD_TYPES, arch_alt: ARCH_HEAD_SQUARE, arch_gauged: ARCH_HEAD_TYPES, arch_banded: ARCH_HEAD_SQUARE,
+    arch_stepped: ARCH_HEAD_TYPES, arch_bead: ARCH_HEAD_SQUARE, // (the Keystone, the 'arch' entry: every type lays it, ANY_TYPE)
     // the Ornamental band family (ornament-tiles): a fixed motif course between strips -- the Raised looks' row
     ornamental: BRICK_COURSES, ornamental_bold: BRICK_COURSES, ornamental_beveled: BRICK_COURSES,
     legacy: Object.freeze({ legacy: true }),
@@ -965,6 +975,7 @@ export function laysFrameRings(set) {
 }
 function typeFits(row, set) {
   if (!row) return false;
+  if (row.anyOf) return row.anyOf.some((r) => typeFits(r, set));
   if (row.legacy) return set.layout === 'bond' || laysFrameRings(set);
   return !!set.faces && row.faces.includes(set.faces) && (row.rings === undefined || laysFrameRings(set) === row.rings);
 }

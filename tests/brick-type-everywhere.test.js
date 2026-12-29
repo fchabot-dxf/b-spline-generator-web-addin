@@ -316,4 +316,22 @@ describe('a type the new pattern cannot lay (Fred: the layer moves to its first 
     expect(shownSets()).toEqual([RED, GREY, STONE]);
     expect(activeSet()).toEqual([STONE]);
   });
+  // batch-1228c: the Arch head tiles hide Grey stone (it never lays their arch, BRICK_TYPE_FITS) -- a board saved with it keeps it
+  it('a saved board keeps its combination: Arch head + Grey stone shown, active and not rewritten', () => {
+    root = document.createElement('div');
+    root.innerHTML = FIXTURE;
+    document.body.appendChild(root);
+    window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') } };
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    P.brickSettings.pattern = 'stretcher';
+    P.brickSettings.frameBandPreset = 'arch_head';
+    P.brickSettings.frameBandPatterns = [];
+    P.brickSettings.setIds = { wall: 1, frame: 5, brush: 1, raisedBrush: 1 };
+    initBrickPanel();
+    selectBrickRegion('frame');
+    expect(P.brickSettings.setIds.frame).toBe(STONE);
+    expect(shownSets()).toEqual([RED, ROCKS, GREY, STONE]);
+    expect(activeSet()).toEqual([STONE]);
+  });
 });
