@@ -25,7 +25,7 @@ describe('loadNote: words for a FAIL, never a verdict', () => {
   });
   it('the verdict never reads the calibration: ok is set first, the calibration runs only on a FAIL, after it', () => {
     const src = readFileSync('tools/brick-matrix/groups/blind.mjs', 'utf8');
-    const okAt = src.indexOf('const ok = !!m && m.blindMs <= budget;');
+    const okAt = src.indexOf('const ok = !!m && (tw ? tw.tapMs <= budget : m.blindMs <= budget);'); // tap work decides (tap-work.mjs); the long-task number only without a trace
     const loadAt = src.indexOf("const load = ok || !m ? '' : ` -- ${loadNote(await calibrate())}`;");
     expect(okAt).toBeGreaterThan(-1);
     expect(loadAt).toBeGreaterThan(okAt);

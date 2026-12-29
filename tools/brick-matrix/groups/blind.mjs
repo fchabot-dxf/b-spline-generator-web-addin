@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { touchSeq } from '../touch.mjs';
 import { blame, PROF_MARK } from '../blame.mjs';
+import { tapWork, TAP_TRACE_CATEGORIES } from '../tap-work.mjs';
 // Brick matrix group 'blind': no freeze without its card (Fred's rule: a loading signal before every long computation).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
@@ -9,6 +13,11 @@ import { blame, PROF_MARK } from '../blame.mjs';
 // Fred's phone rig -- 390x844, coarse pointer, REAL CDP touch, CPU throttled (`cpu`) for the measured action only --
 // and its BLIND time: long-task ms before the card's first visible animation frame (sampled per frame; a long task's
 // own entry is delivered after it ends, so a card set at the end of a blind task would read as shown -- MEASURED).
+// THE MEASURE (advisor 2026-12-28, tools/brick-matrix/tap-work.mjs): a light Chrome trace of each timed action. A row fails
+// when its TAP WORK -- the action's own JavaScript before the card (its input events, what they scheduled) -- is over its budget;
+// AMBIENT -- every main-thread task t0 -> card, no 50 ms floor (paint / commit frames, the 3D loop, the tap) -- is reported
+// against `ambientFlagMs` and only warns. The long-task blind above stays in each detail, labelled the old measure, for a
+// transition (history), and decides a row only when its trace could not be read. Row names and budgets are unchanged.
 // A row fails over its budget. `closeEditor`: Apply first (the editor closes, its board kept); `sidebar`: that sidebar tab, its collapsed panels opened (the editor closed); `open`: the
 // editor, on that tab; `pre`: taps (unthrottled) that set the action up; `act`: { tap } an element id,
 // { tapSel } a selector, { set, value } a field's input + change, { stroke } a touch drag in board fractions,
@@ -19,8 +28,14 @@ export const BLIND_BUDGET = {
   cpu: 4,
   quietMs: 800,
   // a long task is only REPORTED from 50 ms, so any real freeze before the card reads >= ~50: 25 catches every one (MEASURED
-  // broken: 52-281 ms; fixed: 0, once 1 ms -- a task overlapping the card's first frame); raised per row only with a reason
+  // broken: 52-281 ms; fixed: 0, once 1 ms -- a task overlapping the card's first frame); raised per row only with a reason.
+  // Kept for TAP WORK (2026-12-28): its rows with a card read 0.9-11.8 ms over 5 runs on main 8e053c12; a 60 ms busy loop in
+  // the eye's tap read red
   budgetMs: 25,
+  // AMBIENT's flag (warns, never fails). MEASURED 2026-12-28, 5 runs on main 8e053c12 (CPU x4): the rows with a card read
+  // 1-91 ms (the eye's hide row the highest, 50-91: its paint / commit frames and the 3D frames in flight; every other row
+  // under 45); 150 sits well above all of them, so a flag means more than the usual frames
+  ambientFlagMs: 150,
   // LOAD CALIBRATION -- DETECTION ONLY (advisor 2026-10-09: it must never pass a row on its own). On a FAIL the page
   // runs a fixed workload under the same CPU throttle, `runs` times, and its median is set against `quietMs`, the
   // same workload's median on a quiet PC: the FAIL's detail then says how loaded the machine was at that moment
@@ -86,8 +101,8 @@ export const BLIND_BUDGET = {
 export const sequential = true; // index.mjs: --parallel runs it alone, after the parallel groups
 export const runsLast = true; // it reloads the page
 
-let sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion;
-export function bind(ctx) { ({ sleep, send, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion } = ctx); }
+let sleep, send, onCdp, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion;
+export function bind(ctx) { ({ sleep, send, onCdp, js, jsJSON, shot, checkRow, waitApp, pickLayerRow, pickRegion } = ctx); }
 export async function run() { await runBlindBudget(); }
 
 /** Pure: the calibration's words for a FAIL's detail -- never a verdict. `medianMs` = this moment's workload median. */
@@ -190,6 +205,44 @@ const BOARD_HASH = `JSON.stringify((() => {
   return { bricks: laid.length, bricksHash: fnv(laid.join(String.fromCharCode(10))), seed: bs ? bs.seed : null, settingsHash: fnv(settings) };
 })())`;
 
+// the timed action's light trace (tap-work.mjs): on before t0, read after the row settles. The mark set at t0 names the page's
+// main thread and t0's trace time.
+const T0_MARK = 'blindT0';
+// BLIND_TAP_DUMP=<regex> (opt-in): the matching rows' traces are written as JSON (BLIND_TAP_DUMP_DIR, default the OS temp
+// folder) -- to read what TAP WORK counted, or to make a test fixture from a real trace
+const DUMP = process.env.BLIND_TAP_DUMP ? new RegExp(process.env.BLIND_TAP_DUMP, 'i') : null;
+function dumpTrace(name, events, t0, m) {
+  const f = path.join(process.env.BLIND_TAP_DUMP_DIR || os.tmpdir(), `blind-trace-${name.replace(/[^A-Za-z0-9]+/g, '_')}-${Date.now()}.json`);
+  fs.writeFileSync(f, JSON.stringify({ t0, m, events }));
+  console.log(`  TRACE ${name}: ${events.length} events -> ${f}`);
+}
+async function startTapTrace() {
+  const events = []; let done; const complete = new Promise((r) => { done = r; });
+  const off = onCdp((msg) => {
+    if (msg.method === 'Tracing.dataCollected') { for (const e of msg.params.value) events.push(e); } else if (msg.method === 'Tracing.tracingComplete') done();
+  });
+  const r = await send('Tracing.start', { categories: TAP_TRACE_CATEGORIES, transferMode: 'ReportEvents' });
+  if (r.error) { off(); console.log(`  blind: no trace (${r.error.message}) -- the long-task number decides`); return { stop: async () => [] }; }
+  await sleep(300); // the page's trace buffer is on before the mark (the earlier probes' wait)
+  return { stop: async () => { try { await send('Tracing.end'); await Promise.race([complete, sleep(20000)]); } finally { off(); } return events; } };
+}
+/** A gesture act (a stroke, a slider drag): its window starts at its release (tap-work.mjs fromRelease) -- the moves before
+ *  it are the gesture's live feedback. A tap / a field set: from t0. */
+export const isGesture = (act) => !!(act && (act.stroke || act.drag));
+/** Pure: a row's detail -- TAP WORK (the verdict), AMBIENT (a flag), and the old long-task number, labelled, for the transition.
+ *  A row with no card has no "before the card": its ambient (t0 -> settled) is reported, not flagged. */
+export function blindDetail(m, tw, budget, flagMs = BLIND_BUDGET.ambientFlagMs) {
+  const lastEnd = m.tasks.reduce((e, [s, d]) => Math.max(e, s + d), 0);
+  const flag = m.cardMs == null ? 'no card: to settled, not flagged' : `flag at ${flagMs}`;
+  const high = m.cardMs != null && tw && tw.ambientMs > flagMs ? ' AMBIENT HIGH -- a flag, not a failure' : '';
+  const from = tw && tw.fromMs > 0 ? ` from the gesture's release at ${tw.fromMs} ms` : '';
+  const head = tw
+    ? `tap work ${tw.tapMs} ms (budget ${budget}), ambient ${tw.ambientMs} ms (${flag})${high}${from}`
+    : 'tap work: no trace read (the old long-task number decides)';
+  const top = tw && tw.tapTop.length ? `, tap top ${tw.tapTop.map(([ms, l]) => `${ms}ms ${l}`).join(' | ')}` : '';
+  return `${head}, card at ${m.cardMs ?? 'never'} ms (the action took ${m.actMs} ms)${top}; old measure (transition): long-task blind ${m.blindMs} ms, longest task ${m.longestMs} ms, ${m.tasks.length} tasks to ${lastEnd} ms, first ${JSON.stringify(m.tasks.slice(0, 6))}`;
+}
+
 async function runBlindBudget() {
   const B = BLIND_BUDGET;
   await send('Emulation.setDeviceMetricsOverride', { ...B.viewport, deviceScaleFactor: 1, mobile: true });
@@ -221,15 +274,19 @@ async function runBlindBudget() {
       for (const id of row.pre || []) { if (!(await step(id))) { ready = false; failedStep = `${id} -> ${lastPick}`; break; } await sleep(700); }
       await sleep(1200); // the setup's own work settles before the measured action
       if (!ready) { checkRow('blind', name, false, `setup control missing (${(row.pre || []).join(', ')}): ${failedStep}`); continue; }
+      const trace = await startTapTrace(); // unthrottled, before t0: not timed (the throttle -> t0 gap stays as it was)
       await send('Emulation.setCPUThrottlingRate', { rate: B.cpu });
       let markT = null;
       const prof = !!PROFILE && PROFILE.test(row.name);
       if (prof) { await send('Profiler.start'); markT = await js('window.__profMark()'); }
       if (HASH && HASH.test(row.name)) await js(RESEED); // before t0: not timed
-      const t0 = await js('performance.now()');
+      const t0 = await js(`(console.timeStamp(${JSON.stringify(T0_MARK)}), performance.now())`); // the mark = t0 in the trace
       const did = await doAct(row.act);
       const m = did ? await jsJSON(`window.__blind(${t0}, ${B.quietMs})`) : null;
       await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      const traced = await trace.stop();
+      if (DUMP && DUMP.test(row.name)) dumpTrace(row.name, traced, t0, m);
+      const tw = m ? tapWork(traced, { t0Mark: T0_MARK, endMs: m.cardMs ?? Infinity, fromRelease: isGesture(row.act) }) : null;
       if (prof) {
         const p = (await send('Profiler.stop')).result?.profile;
         if (p && m) {
@@ -239,9 +296,10 @@ async function runBlindBudget() {
           for (const b of blame(p, w, markT, 6)) console.log(`   ${b.w}: ${b.top.map(([ms, c]) => ms + 'ms ' + c).join(' || ')}`);
         }
       }
-      const ok = !!m && m.blindMs <= budget;
+      // the verdict: TAP WORK against the row's budget; no trace read (its mark lost) -> the old long-task number decides
+      const ok = !!m && (tw ? tw.tapMs <= budget : m.blindMs <= budget);
       const load = ok || !m ? '' : ` -- ${loadNote(await calibrate())}`; // detection only: the verdict above is final
-      checkRow('blind', name, ok, m ? `blind ${m.blindMs} ms, card at ${m.cardMs ?? 'never'} ms (the action took ${m.actMs} ms), longest task ${m.longestMs} ms, ${m.tasks.length} tasks to ${m.tasks.reduce((e, [s, d]) => Math.max(e, s + d), 0)} ms, first ${JSON.stringify(m.tasks.slice(0, 6))}${load}` : 'the action could not be done');
+      checkRow('blind', name, ok, m ? `${blindDetail(m, tw, budget)}${load}` : 'the action could not be done');
       if (!ok) await shot(`FAIL_blind_${row.name.replace(/[^A-Za-z0-9]+/g, '_')}`);
       if (HASH && HASH.test(row.name)) { const h = await jsJSON(BOARD_HASH); console.log(`  HASH ${row.name}: bricks ${h.bricks} ${h.bricksHash}, seed ${h.seed}, saved brick settings ${h.settingsHash}`); }
       for (const id of row.post || []) { await tap('#' + id); await sleep(500); }

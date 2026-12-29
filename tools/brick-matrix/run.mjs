@@ -214,7 +214,12 @@ ws.addEventListener('message', (ev) => {
   if (m.method === 'Network.loadingFailed') failedRequests.push(`${(requestUrls.get(m.params.requestId) || '?').split('/html/').pop()}: ${m.params.errorText || `blocked ${m.params.blockedReason || '?'}`}`);
   if (m.method === 'Runtime.exceptionThrown') pageErrors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split('\n')[0]);
   if (m.method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true });
+  for (const fn of cdpListeners) fn(m);
 });
+/** A group's own DevTools event listener (groups/blind.mjs: its per-tap trace's Tracing.dataCollected): fn(message) for every
+ *  event message; returns the unsubscribe. */
+const cdpListeners = new Set();
+const onCdp = (fn) => { cdpListeners.add(fn); return () => cdpListeners.delete(fn); };
 // A DevTools reply that never comes (MEASURED: three runs booting at once, one sat 12+ min at "baseline
 // attempt 2" on an evaluate with no answer) must be a reported error, never a hang. CDP_TIMEOUT_MS is far
 // above the longest legitimate single call (an in-page click wait of 2.5 s; Page.navigate/reload return at
@@ -588,7 +593,7 @@ try {
   }
   // each group's own runner (groups/<name>.mjs), after the rows; persistence reloads the page, so it runs LAST (and
   // alone in --parallel's own 'persistence' group) -- groups/index.mjs RUNNER_ORDER
-  bindGroups({ sleep, send, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, exists, clearFingerprint, seedClearBoard, heightsSettled, editorOpen, apply, checkRow, wallCount, openEditorTab, reloadWithStorage, CANVAS, HERE, record, reloadWithSession, setValue, canvasSettled, drag, ROOT, act, openBrickTool, pickLayerRow, pickRegion, go, realTap, LAYER_ROWS });
+  bindGroups({ sleep, send, onCdp, js, jsJSON, shot, click, rows, verdict, waitApp, openBrickTab, key, exists, clearFingerprint, seedClearBoard, heightsSettled, editorOpen, apply, checkRow, wallCount, openEditorTab, reloadWithStorage, CANVAS, HERE, record, reloadWithSession, setValue, canvasSettled, drag, ROOT, act, openBrickTool, pickLayerRow, pickRegion, go, realTap, LAYER_ROWS });
   for (const g of RUNNER_ORDER) if (!arg('group') || arg('group') === g) await runGroup(g);
 } catch (e) {
   pageErrors.push(`run error: ${e.message}`); // e.g. setup failed -- reported, exit 1
