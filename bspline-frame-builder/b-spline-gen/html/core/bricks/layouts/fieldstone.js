@@ -497,6 +497,25 @@ function powerCell(point, allPoints, boxPoly, pointShrink) {
   return poly;
 }
 
+/** powerCell in the stretched sampling space (brick type everywhere, `set.stoneAspect`): the seeds' (u, v), real = (u / sx,
+ *  v / sy). A joint offset d' along a sample-space normal n is d' / |(n.x sx, n.y sy)| in real space, so each bisector moves
+ *  by the point's shrink times that length: the joint keeps its real width in every direction. Returns the REAL polygon. */
+function powerCellStretched(point, allPoints, boxPoly, pointShrink, sx, sy) {
+  let poly = boxPoly;
+  const at = { x: point.u, y: point.v };
+  for (const other of allPoints) {
+    if (other === point || poly.length < 3) continue;
+    const dx = other.u - point.u, dy = other.v - point.v;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 1e-12) continue;
+    const len = Math.sqrt(d2);
+    const realOfUnit = Math.hypot((dx / len) * sx, (dy / len) * sy);
+    const t = 0.5 + (point.radius * point.radius - other.radius * other.radius) / (2 * d2) - (pointShrink * realOfUnit) / len;
+    poly = clipToHalfPlane(poly, { point: { x: at.x + t * dx, y: at.y + t * dy }, dirX: -dy / len, dirY: dx / len }, at);
+  }
+  return poly.map((p) => ({ x: p.x / sx, y: p.y / sy }));
+}
+
 /**
  * @param {{x:number,y:number}[]} boardOutline — closed polygon, board inches
  * @param {object} set — {brickLengthIn (reused as target spacing), grout:{widthIn}}
@@ -670,13 +689,29 @@ export function fieldstoneLayout(boardOutline, set, _zones, seed, largeStones, f
   // a thin ring's seeds are its course (midlineSeeds): the area tiers' Poisson pass is not run for it (MEASURED, seat E
   // 2026-10-10: 28% of a T1 9x12 0.75 in stone-frame Generate went to seeds thrown away; each tier draws from its own
   // seeded stream, so skipping it changes nothing else)
+  // brick type everywhere (2026-12-28): `set.stoneAspect` (height / length: a Wall type picked over Fieldstone's own set --
+  // editor-brick-tool.js applyWallPattern, BRICK_PATTERNS typeAspect) lays the stones a : 1 at the same AREA (the same count,
+  // the same cost): seeds AND power cells in a space stretched by (sqrt a, 1 / sqrt a) -- the radius weights would round
+  // every cell back to a disk in real space (MEASURED: seeds alone gave 1.2 : 1 for a 3.75 : 1 type) -- each cell mapped
+  // back, its joints kept their real width (powerCellStretched), then clipped / rounded / floored in real space as always.
+  // A frame ring (fences) never gets it. Absent / 1: none of it runs (byte-identical)
+  const aspect = !fences && Number(set.stoneAspect) > 0 && Number(set.stoneAspect) !== 1 ? Number(set.stoneAspect) : 1;
+  const sx = Math.sqrt(aspect), sy = 1 / Math.sqrt(aspect);
+  const sampleOutline = aspect === 1 ? boardOutline : boardOutline.map((p) => ({ x: p.x * sx, y: p.y * sy }));
   let points = [];
   for (let i = 0; !thin && i < SIZE_TIERS.length; i++) {
     const tier = SIZE_TIERS[i];
     const tierSpacing = tierSpacings[i];
-    const gate = (x, y, rng) => tierAt(x, y, noiseCellSize, seedBase, rng, gateShares) === tier;
-    const found = poissonDiscSample(boardOutline, tierSpacing, seedFor(seedBase, 'fieldstone-tier', i), points, gate);
-    for (const p of found) points.push({ ...p, tierIndex: i });
+    if (aspect === 1) {
+      const gate = (x, y, rng) => tierAt(x, y, noiseCellSize, seedBase, rng, gateShares) === tier;
+      const found = poissonDiscSample(boardOutline, tierSpacing, seedFor(seedBase, 'fieldstone-tier', i), points, gate);
+      for (const p of found) points.push({ ...p, tierIndex: i });
+      continue;
+    }
+    // stretched: each tier rejects near the earlier tiers' seeds in the sampling space (u, v); x, y = the real point
+    const gate = (x, y, rng) => tierAt(x / sx, y / sy, noiseCellSize, seedBase, rng, gateShares) === tier;
+    const found = poissonDiscSample(sampleOutline, tierSpacing, seedFor(seedBase, 'fieldstone-tier', i), points.map((q) => ({ ...q, x: q.u, y: q.v })), gate);
+    for (const p of found) points.push({ ...p, x: p.x / sx, y: p.y / sy, u: p.x, v: p.y, tierIndex: i });
   }
   if (thin) points = midlineSeeds(fences, spacing, boardOutline, seed);
   if (!points.length) return { cells: [] };
@@ -688,6 +723,7 @@ export function fieldstoneLayout(boardOutline, set, _zones, seed, largeStones, f
     { x: minX - margin, y: minY - margin }, { x: maxX + margin, y: minY - margin },
     { x: maxX + margin, y: maxY + margin }, { x: minX - margin, y: maxY + margin },
   ];
+  const boxS = aspect === 1 ? null : box.map((p) => ({ x: p.x * sx, y: p.y * sy })); // the same box, in the sampling space
   const minPieceArea = fieldstoneMinPieceArea(set);
   let phantoms = fencePoints(fences, points, maxSpacing * FENCE_REACH_FACTOR, boardOutline);
   // only over SIMPLE fences: a band deeper than a neck pinches its inner edge to zero width (MEASURED T18 / T19, a 1 in
@@ -727,7 +763,7 @@ export function fieldstoneLayout(boardOutline, set, _zones, seed, largeStones, f
   const buildCells = (pts) => pts.map((point) => {
     const others = phantoms.length ? pts.filter((q) => q !== point).concat(phantoms.filter((ph) => ph.twin === point)) : pts.filter((q) => q !== point);
     const pointShrink = tierShrinks[point.tierIndex];
-    let poly = powerCell(point, others, box, pointShrink);
+    let poly = aspect === 1 ? powerCell(point, others, box, pointShrink) : powerCellStretched(point, others, boxS, pointShrink, sx, sy);
     if (poly.length < 3) return null;
     poly = annulus ? clipToAnnulus(poly, point) : clipPolygonToBoard(poly, boardOutline, point);
     if (poly.length < 3) return null;

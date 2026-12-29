@@ -429,7 +429,10 @@ export const BRICK_PATTERNS = Object.freeze({
   // pattern needs no new `kind` to become band-capable, just this one flag, since a band fill is the
   // SAME `fieldstoneLayout` call Wall already makes, just against the band's own ribbon region
   // instead of the whole interior (see contour-bands.js's own `buildAreaBandBricks`).
-  fieldstone: { kind: 'tile2d', bandCapable: true },
+  // typeAspect (brick type everywhere, 2026-12-28): a Wall type picked over the pattern's own (Grey stone, Red brick...) shapes
+  // the stones with its declared proportions (brickHeightIn / brickLengthIn: Grey stone's wider, flatter stones; layouts/
+  // fieldstone.js stoneAspect). The pattern's own set (White rocks, 1:1), the frame's stone rings, every saved board: unchanged
+  fieldstone: { kind: 'tile2d', bandCapable: true, typeAspect: true },
   // 37 (F35, grey-sets T86 item 25): Set 5's coursed rubble as a Wall pattern -- it picks that set the way Fieldstone
   // picks Set 3 (editor-brick-tool.js patternSetId: the set whose layout IS the pattern). Wall only: not band-capable.
   coursed_rubble: { kind: 'tile2d', family: 'fieldstone' },

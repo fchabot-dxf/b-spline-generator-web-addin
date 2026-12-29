@@ -26,6 +26,9 @@ export const rows = [
   { name: 'Back to the Wall tool', kind: 'editor', tool: 'wall', do: click('region:wall'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: ROCK_SET.grout.widthIn } }, introducedBy: '1404b72' },
   // shown only for a fieldstone wall (White Rocks or the Fieldstone pattern) -- hence right after the row above
   { name: 'Large stones 0.6 (Fieldstone)', kind: 'editor', tool: 'wall', do: set('brickLargeStones', 0.6), expect: LAYOUT, introducedBy: '88c7616' },
+  // brick type everywhere (advisor 2026-12-28: White rocks and Grey stone carved pixel-identical): Grey stone re-lays the
+  // Fieldstone wall in its own wider, flatter stones -- the canvas AND the 3D change, the pattern stays
+  { name: 'Wall Brick type: Grey stone on Fieldstone', kind: 'editor', tool: 'wall', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'brick-type-everywhere' },
   // T86 item 25 + 37's a30a605: Coursed rubble picks Set 5 (Grey stone) the way Fieldstone picks Set 3 (after the
   // fieldstone rows: rows run in sequence, and Large stones needs the Fieldstone wall)
   { name: 'Wall pattern: Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickPattern_coursed_rubble'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'a30a605' },

@@ -142,6 +142,7 @@ import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/m
 import { generateBricks as layBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { BRICK_TYPE_FITS, FRAME_PICKER } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { paletteOf, BRICK_SET_COLOURS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js';
 
 const shownSets = () => [...document.querySelectorAll('#brickSetRow button')].filter((b) => b.style.display !== 'none').map((b) => Number(b.id.replace('brickSet_', '')));
 const activeSet = () => [...document.querySelectorAll('#brickSetRow button.active')].map((b) => Number(b.id.replace('brickSet_', '')));
@@ -150,9 +151,9 @@ const RED = 1, ROCKS = 3, GREY = 4, STONE = 5, ASHLAR = 6;
 
 describe('the engine lays the picked type', () => {
   const board = { _mW: 4, _mH: 4, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
-  const lay = (extra) => {
+  const lay = (extra, on = board) => {
     const s = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameBandPreset: 'none', ...extra };
-    const input = brickLayInput(board, s, null);
+    const input = brickLayInput(on, s, null);
     return { s, input, bricks: layBricks(input).bricks };
   };
   it('a stone pattern lays the type picked for it (Fieldstone in Grey stone faces)', () => {
@@ -179,6 +180,31 @@ describe('the engine lays the picked type', () => {
     expect(bricks.every((b) => /^gs_/.test(b.sampleId))).toBe(true);
     // a 4 x 4 board in courses: most pieces whole rectangles (coursed rubble lays none with 4 corners)
     expect(bricks.filter((b) => b.polygon.length === 4).length / bricks.length).toBeGreaterThan(0.5);
+  });
+  // advisor 2026-12-28: White rocks and Grey stone on Fieldstone carved pixel-identical (the faces were the only difference):
+  // a picked type shapes the stones with its own proportions, at the same stone area (layouts/fieldstone.js stoneAspect)
+  const shapeOf = (bricks) => {
+    const whole = bricks.filter((b) => b.polygon && b.polygon.length >= 3);
+    const ratios = whole.map((b) => { const xs = b.polygon.map((p) => p.x), ys = b.polygon.map((p) => p.y); return (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys)); }).sort((a, b) => a - b);
+    return { median: ratios[Math.floor(ratios.length / 2)], polys: JSON.stringify(whole.map((b) => b.polygon)) };
+  };
+  it('Fieldstone in Grey stone lays its own wider, flatter stones, not White rocks\' (about its 1.57 : 1, the count about the same)', () => {
+    const big = { ...board, _mW: 8, _mH: 8 }; // (a 4 in board is mostly edge: its cut stones skew the count)
+    const rocks = lay({ pattern: 'fieldstone' }, big).bricks, stone = lay({ pattern: 'fieldstone', wallStoneSetId: STONE }, big).bricks;
+    const a = shapeOf(rocks), b = shapeOf(stone);
+    expect(b.polys).not.toBe(a.polys);
+    expect(a.median).toBeGreaterThan(0.8); expect(a.median).toBeLessThan(1.25); // White rocks: round-ish (1 : 1)
+    expect(b.median).toBeGreaterThan(1.35); expect(b.median).toBeLessThan(1.85); // Grey stone: 1.1 : 0.7 = 1.57 : 1 (MEASURED 1.58 on 10 x 10)
+    expect(stone.length / rocks.length).toBeGreaterThan(0.85); expect(stone.length / rocks.length).toBeLessThan(1.18); // same stone area
+  });
+  it('Fieldstone with its own White rocks picked lays exactly the unpicked wall (a saved board\'s)', () => {
+    expect(shapeOf(lay({ pattern: 'fieldstone', wallStoneSetId: ROCKS }).bricks).polys).toBe(shapeOf(lay({ pattern: 'fieldstone' }).bricks).polys);
+  });
+  it('the Wall\'s colour follows the stone type picked on a stone pattern; a saved one keeps the bonds\' type\'s', () => {
+    const base = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), pattern: 'fieldstone', setIds: { wall: RED, frame: RED, brush: RED, raisedBrush: RED } };
+    expect(paletteOf(base, 'wall').field).toBe(BRICK_SET_COLOURS[RED]);
+    expect(paletteOf({ ...base, wallStoneSetId: STONE }, 'wall').field).toBe(BRICK_SET_COLOURS[STONE]);
+    expect(paletteOf({ ...base, pattern: 'stretcher', wallStoneSetId: STONE }, 'wall').field).toBe(BRICK_SET_COLOURS[RED]); // a bond: the bonds' type
   });
 });
 

@@ -10,7 +10,7 @@
  * rules in its SVG) and the SVG download read -- never written into a brick's own attributes, so the sketch, the
  * height mask and Send's bytes stay identical.
  */
-import { patternDefaultsOf, ELEMENT_PATTERN } from './library.js';
+import { patternDefaultsOf, ELEMENT_PATTERN, wallPatternClassOf } from './library.js';
 import { BRICK_COLOUR_ROLES, BRICK_ROLE_ATTR } from './colour-roles.js';
 
 /** Each brick set's natural colour (its field default), by set id. */
@@ -42,6 +42,9 @@ const PAINTED_ROLES = BRICK_COLOUR_ROLES.filter((r) => r !== 'grout');
 
 const _setIdOf = (settings, kind) => {
   const ids = (settings && settings.setIds) || {};
+  // brick type everywhere: a type the user picked on a Wall stone pattern (wallStoneSetId) tints it as its own; absent (every
+  // saved board) = the bonds' type, as before
+  if (kind === 'wall' && settings && settings.wallStoneSetId != null && wallPatternClassOf(settings.pattern) === 'stone') return settings.wallStoneSetId;
   return ids[kind] ?? ids.wall ?? (settings && settings.setId) ?? 1;
 };
 
