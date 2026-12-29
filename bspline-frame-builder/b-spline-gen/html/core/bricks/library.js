@@ -951,6 +951,8 @@ export const BRICK_TYPE_FITS = Object.freeze({
     dentil: BRICK_COURSES, zigzag: BRICK_COURSES, diaper: BRICK_COURSES,
     chequer: BRICK_COURSES, dogtooth: BRICK_COURSES, bullnose: BRICK_COURSES,
     arch_head: ANY_TYPE, arch_alt: ANY_TYPE, arch_gauged: ANY_TYPE, arch_banded: ANY_TYPE, arch_stepped: ANY_TYPE, arch_bead: ANY_TYPE,
+    // the Ornamental band family (ornament-tiles): a fixed motif course between strips -- the Raised looks' row
+    ornamental: BRICK_COURSES, ornamental_bold: BRICK_COURSES, ornamental_beveled: BRICK_COURSES,
     legacy: Object.freeze({ legacy: true }),
   }),
   brush: Object.freeze({ strokes: KEEPS_A_BOND }), // an open stroke lays courses (never a ring): a bond's rule

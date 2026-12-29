@@ -172,5 +172,17 @@
  "frame arch_bead 1": "158/86:489b47c24c191694:ece41f41ae8ce5a1",
  "frame arch_bead 3": "158/86:489b47c24c191694:ece41f41ae8ce5a1",
  "frame arch_bead 4": "109/80:ddeba31805a70d83:b9dbf2bb827b2ab1",
- "frame arch_bead 5": "throws: Cannot read properties of undefined (reading 'x')"
+ "frame arch_bead 5": "throws: Cannot read properties of undefined (reading 'x')",
+ "frame ornamental_band 1": "41/113:6b81f709f7f621a9:2c266bc8bf031450",
+ "frame ornamental_band 3": "105/73:21dccaa72a3c8245:090acca93b644de2",
+ "frame ornamental_band 4": "33/103:dea0ea5e4d59d1dd:5446d92649881300",
+ "frame ornamental_band 5": "105/73:316c3b2d549e6742:090acca93b644de2",
+ "frame ornamental_band_bold 1": "44/110:2e9a6ec2ea705908:d62a1e4140e5f163",
+ "frame ornamental_band_bold 3": "105/73:21dccaa72a3c8245:090acca93b644de2",
+ "frame ornamental_band_bold 4": "34/92:a3ef49f43b2763fd:013f6a724506d25e",
+ "frame ornamental_band_bold 5": "105/73:316c3b2d549e6742:090acca93b644de2",
+ "frame ornamental_band_beveled 1": "50/113:43b34e819d0f3d05:2c266bc8bf031450",
+ "frame ornamental_band_beveled 3": "105/73:21dccaa72a3c8245:090acca93b644de2",
+ "frame ornamental_band_beveled 4": "37/103:486a8742c864f20e:5446d92649881300",
+ "frame ornamental_band_beveled 5": "105/73:316c3b2d549e6742:090acca93b644de2"
 }
