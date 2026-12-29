@@ -29,13 +29,21 @@ export const rows = [
   { name: 'Back to the Wall tool', kind: 'editor', tool: 'wall', do: click('region:wall'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: ROCK_SET.grout.widthIn } }, introducedBy: '1404b72' },
   // shown only for a fieldstone wall (White Rocks or the Fieldstone pattern) -- hence right after the row above
   { name: 'Large stones 0.6 (Fieldstone)', kind: 'editor', tool: 'wall', do: set('brickLargeStones', 0.6), expect: LAYOUT, introducedBy: '88c7616' },
+  // brick type everywhere (advisor 2026-12-28: White rocks and Grey stone carved pixel-identical): Grey stone re-lays the
+  // Fieldstone wall in its own wider, flatter stones -- the canvas AND the 3D change, the pattern stays
+  { name: 'Wall Brick type: Grey stone on Fieldstone', kind: 'editor', tool: 'wall', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'brick-type-everywhere' },
   // T86 item 25 + 37's a30a605: Coursed rubble picks Set 5 (Grey stone) the way Fieldstone picks Set 3 (after the
   // fieldstone rows: rows run in sequence, and Large stones needs the Fieldstone wall)
   { name: 'Wall pattern: Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickPattern_coursed_rubble'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'a30a605' },
+  // brick type everywhere (Fred 2026-12-28, "keep the look"): a stone pattern takes every type and keeps its pattern
+  { name: 'Wall Brick type: Grey ashlar on Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickSet_6'), expect: { ...LAYOUT, sets: { wall: 6 } }, introducedBy: 'brick-type-everywhere' },
   // Concentric (Fred approved the mock, centre B): rings round the frame contour + a running-bond panel
   { name: 'Wall pattern: Concentric', kind: 'editor', tool: 'wall', do: click('brickPattern_concentric'), expect: LAYOUT, introducedBy: '8a3a95e' },
   { name: 'Wall pattern: None', kind: 'editor', tool: 'wall', do: click('brickPattern_none'), expect: LAYOUT },
   { name: 'Wall pattern: Stretcher', kind: 'editor', tool: 'wall', do: click('brickPattern_stretcher'), expect: LAYOUT },
+  // ...and a bond takes Grey stone (a block bond: courses of its faces), then Red brick back for the rows below
+  { name: 'Wall Brick type: Grey stone on Stretcher', kind: 'editor', tool: 'wall', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'brick-type-everywhere' },
+  { name: 'Wall Brick type: Red brick again', kind: 'editor', tool: 'wall', do: click('brickSet_1'), expect: { ...LAYOUT, sets: { wall: 1 } }, introducedBy: 'brick-type-everywhere' },
   // T86 item 29 + F35 item 13 (37, fb-app 8d8d3f1): the wall rotation chips; 45 then back to 0 -- `backTo`: this row's
   // canvas and 3D must equal the named row's BEFORE-state (the same lay as before the turn)
   { name: 'Wall rotation 45', kind: 'editor', tool: 'wall', do: click('brickWallRotation_45'), expect: LAYOUT, introducedBy: '8d8d3f1' },

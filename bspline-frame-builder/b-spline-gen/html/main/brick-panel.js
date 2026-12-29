@@ -26,7 +26,7 @@ import {
   runBricks, runBricksPreview, runBricksOutlinePreview, buildRibbonPrimitives, layerOfElement, BRICK_KINDS,
   BRICK_STRIPE_STYLES, DEFAULT_STRIPE_STYLE_PICKS, brushExclusions, wallLayoutFor, wallPatternIconSvg,
   accentIconSvg, syncAccentHighlight, wallBrickPolygons,
-  BRICK_SET_IDS, FRAME_SET_IDS, setsOfferedFor, frameModeOfSet, elementSetId, isRockFrame, brickRecordNode, BRICK_LAID_ATTR, brickElementAt, showElementSelection, isRunningBond,
+  BRICK_SET_IDS, brickTypesFor, isStoneWallPattern, frameModeOfSet, elementSetId, isRockFrame, brickRecordNode, BRICK_LAID_ATTR, brickElementAt, showElementSelection, isRunningBond,
   syncRunAccentHighlight,
   elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
@@ -59,7 +59,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -312,8 +312,17 @@ function _setKind() {
   return tool && tool.ownsSet ? tool.id : 'wall';
 }
 
-// F35 item 61: one button per set any element can take (the row shows the active element's own, syncSetPicker)
-const SET_ROW_IDS = () => [...new Set([...BRICK_SET_IDS, ...FRAME_SET_IDS])].sort((a, b) => a - b);
+// one button per type any layer can take (library.js BRICK_TYPE_FITS, any row); the row shows the active layer's (syncSetPicker)
+const SET_ROW_IDS = () => brickTypesAnywhere(BRICK_SETS).sort((a, b) => a - b);
+/** Brick type everywhere (Fred 2026-12-28): the types the Brick type row SHOWS for layer `kind` -- the ones its pattern /
+ *  preset lays (brickTypesFor), plus the one it lays now when that is not among them (a saved board's combination: shown and
+ *  active so it can go back; nothing rewritten). None listed (Wall / Brick frame None): nothing. Hidden, not greyed. */
+export function brickTypesShown(kind, settings = P.brickSettings) {
+  const offered = brickTypesFor(kind, settings, BRICK_SETS);
+  if (!offered.length) return [];
+  const current = elementSetId(settings, kind);
+  return offered.includes(current) ? offered : [...offered, current];
+}
 /** Brick polish item 12: the Set row is the app's segmented toggle (.relief-toggle, as Relief / Brick top / Profile). */
 function renderSetRow(container) {
   if (!container) return;
@@ -334,14 +343,21 @@ function renderSetRow(container) {
   }
 }
 
-function syncSetPicker() {
-  const kind = _setKind(), current = elementSetId(P.brickSettings, kind), offered = setsOfferedFor(kind);
+/** The Brick type buttons (which show, which is active) and the row's own hide -- DOM only (syncSetPicker adds the rows a
+ *  type changes). */
+function syncSetButtons() {
+  const kind = _setKind(), current = elementSetId(P.brickSettings, kind), shown = brickTypesShown(kind);
   for (const id of SET_ROW_IDS()) {
     const btn = document.getElementById(`brickSet_${id}`);
     if (!btn) continue;
     btn.classList.toggle('active', id === current);
-    btn.style.display = offered.includes(id) ? '' : 'none'; // item 61: the Frame lists every band-capable set
+    btn.style.display = shown.includes(id) ? '' : 'none';
   }
+  // fewer than two to choose from (None): the row hides -- its own class, apart from the scope's display (syncToolSections)
+  document.getElementById('brickSharedSet')?.classList.toggle('hidden', shown.length < 2);
+}
+function syncSetPicker() {
+  syncSetButtons();
   if (_frameBandsMet() !== _frameBandsApplied) syncControlRequiresSoon(); // bricks audit 2: White rocks' grey follows the row's Frame
   syncQuickSettings();
   syncLargeStonesRow();
@@ -358,26 +374,38 @@ function syncSetPicker() {
  *  inches regardless of which photo texture is applied. */
 export function selectSet(setId, commit = 'generate', kinds = [_setKind()], { strokes = false } = {}) {
   const set = brickSetById(setId);
-  if (!set || !kinds.every((k) => setsOfferedFor(k).includes(setId))) return;
-  P.brickSettings.setIds = { ...(P.brickSettings.setIds || {}) };
-  for (const kind of kinds) {
-    // item 61: a set whose layout is a band pattern (White rocks) makes the frame rock -- the pattern implies the set
-    // (setFrameRock's rule, elementSetId derives the rock set); its own brick set (setIds.frame) is left as it was
-    if (kind === 'frame' && frameModeOfSet(setId) === 'pattern') {
-      const bands = FRAME_PRESETS[P.brickSettings.frameBandPreset] || [];
-      P.brickSettings.frameBandPatterns = bands.map(() => set.layout);
-      continue;
-    }
-    P.brickSettings.setIds[kind] = setId;
-    // a brick set on a ROCK element turns it back into bricks (the Fieldstone pattern is what made it rock)
-    if (kind === 'wall' && patternSetId(P.brickSettings.pattern) != null) P.brickSettings.pattern = DEFAULT_WALL_PATTERN;
-    if (kind === 'frame' && isRockFrame(P.brickSettings)) P.brickSettings.frameBandPatterns = [];
-  }
+  if (!set || !kinds.every((k) => brickTypesShown(k).includes(setId))) return;
+  for (const kind of kinds) _writeSet(kind, setId);
   // (the elements' joints fall back to the new set's own: _resetJointsOnSetChange, in commitBrickSetting)
   syncSetPicker();
   syncControlsFromState();
   // A6 (advisor): only the quick Set ("apply to all") reaches the drawn strokes; an element's own Set row never does
   commitBrickSetting(commit, 'onRelease', strokes ? Object.fromEntries(STROKE_FOLLOWS_QUICK_SET.map((k) => [k, setId])) : null);
+}
+
+/** Layer `kind` lays type `setId` from now on (selectSet; the pick follow below). */
+function _writeSet(kind, setId) {
+  const set = brickSetById(setId);
+  P.brickSettings.setIds = { ...(P.brickSettings.setIds || {}) };
+  // item 61: a set whose layout is a band pattern (White rocks) makes the frame rock -- the pattern implies the set
+  // (setFrameRock's rule, elementSetId derives the rock set); its own brick set (setIds.frame) is left as it was
+  if (kind === 'frame' && frameModeOfSet(setId) === 'pattern') {
+    const bands = FRAME_PRESETS[P.brickSettings.frameBandPreset] || [];
+    P.brickSettings.frameBandPatterns = bands.map(() => set.layout);
+    return;
+  }
+  // brick type everywhere: a stone pattern (Fieldstone...) keeps its pattern and takes the type as its own (wallStoneSetId)
+  if (kind === 'wall' && isStoneWallPattern(P.brickSettings.pattern)) { P.brickSettings.wallStoneSetId = setId; return; }
+  P.brickSettings.setIds[kind] = setId;
+  // a brick set on a ROCK frame turns it back into bricks (the Fieldstone bands are what made it rock)
+  if (kind === 'frame' && isRockFrame(P.brickSettings)) P.brickSettings.frameBandPatterns = [];
+}
+/** Brick type everywhere (Fred 2026-12-28, Q5): the user picked a pattern / preset the layer's type cannot lay -- the layer
+ *  takes that pattern's first type (as Fieldstone always brought White rocks). Called from the user's own picks only
+ *  (setWallPattern, setFrameBandPreset): a loaded board keeps every value it saved (AGENTS 3). */
+function _typeFollowsPick(kind) {
+  const offered = brickTypesFor(kind, P.brickSettings, BRICK_SETS);
+  if (offered.length && !offered.includes(elementSetId(P.brickSettings, kind))) _writeSet(kind, offered[0]);
 }
 
 /** F35 item 16 (Fred, "replacing the 0.5-2x multiplier with a BRICK SIZE control in inches"):
@@ -804,7 +832,7 @@ function _applyBuilderTile(commit = 'surface') {
   P.brickSettings.accent = { ..._accent(), preset: ACCENT_TILE.id, tile: { rows: t.rows, cols: t.cols, cells: t.cells.map((r) => r.slice()), unit: t.unit, base: t.base,
     ...(isCustomBondTile(t) ? { bond: { courses: t.bond.courses.map((c) => ({ ...c, pieces: c.pieces.slice() })) } } : {}) } };
   const pattern = wallPatternOfBase(t.base); // 31e: a custom bond lays on the stretcher course grid
-  if (P.brickSettings.pattern !== pattern) { P.brickSettings.pattern = pattern; syncWallPatternButtons(); commit = 'generate'; }
+  if (P.brickSettings.pattern !== pattern) { P.brickSettings.pattern = pattern; _typeFollowsPick('wall'); syncWallPatternButtons(); commit = 'generate'; }
   _accentChanged(commit, before);
 }
 export function builderToggleCell(row, col) {
@@ -882,6 +910,7 @@ export function applyUserPattern(id) {
   _disarmAccentClick();
   P.brickSettings.accent = { ...accentOfUserPattern(u), clicks: _accent().clicks || [] };
   P.brickSettings.pattern = wallPatternOfBase(P.brickSettings.accent.tile.base); // 31e: a custom bond on the stretcher grid
+  _typeFollowsPick('wall'); // brick type everywhere: a type the bond cannot lay moves to its first
   const list = document.getElementById('brickPatternList');
   if (list) list.style.display = 'none';
   syncWallPatternButtons();
@@ -2411,6 +2440,7 @@ export function layNewBrickBoard() {
     P.brickSettings.frameBandPreset = NEW_BRICK_BOARD.frameBandPreset;
     for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
     P.brickSettings.pattern = NEW_BRICK_BOARD.pattern;
+    _typeFollowsPick('wall'); // (the user's own '+ Brick': a type the stretcher cannot lay moves to its first)
     syncFramePresetButtons();
     renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
     syncFrameBandPatternButtons();
@@ -3113,7 +3143,9 @@ export function setFrameBandPreset(presetId, commit = 'generate') {
   if (_accentClickArmed && _accentClickTarget.kind === 'frameBand') _disarmAccentClick(); // its band's pick is gone
   // a rock frame stays rock with another band count: every band of the new preset fieldstone
   if (wasRock) P.brickSettings.frameBandPatterns = (FRAME_PRESETS[presetId] || []).map(() => 'fieldstone');
+  _typeFollowsPick('frame'); // brick type everywhere: a type this preset cannot lay its look with moves to its first
   syncFramePresetButtons();
+  syncSetPicker(); // the Brick type row follows the preset (its types; None hides it)
   // F35 item 8: a different preset can have a different BAND COUNT, so the per-band pattern
   // picker is fully re-rendered here (not just re-synced) every time the preset changes.
   renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
@@ -3404,6 +3436,7 @@ export function setWallPattern(patternId, commit = 'generate') {
     }
   }
   P.brickSettings.pattern = patternId;
+  _typeFollowsPick('wall'); // brick type everywhere: a type this pattern cannot lay moves to its first
   renderAccentList(document.getElementById('brickAccentList'));
   syncAccentControls();
   syncWallPatternButtons();
@@ -3425,6 +3458,7 @@ function syncWallPatternButtons() {
   syncRusticRows();
   renderPatternParams();
   renderWallRotation();
+  syncSetButtons(); // brick type everywhere: the Brick type row follows the pattern (its types; None hides it)
 }
 
 /** F35 item 13: the Wall pattern's ROTATION, declared: the chips the Wall section offers (degrees), 0 = as laid. */

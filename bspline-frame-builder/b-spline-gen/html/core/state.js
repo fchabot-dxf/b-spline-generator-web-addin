@@ -90,6 +90,9 @@ export const DEFAULT = {
       // implies it. A save from before item 23 carries one `setId` instead
       // (main/app-init.js MIGRATIONS 'brick-set-per-element' converts it).
       setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 },
+      // brick type everywhere (Fred 2026-12-28): the Wall's type on a STONE pattern (fieldstone / coursed rubble / rough
+      // ashlar), apart from setIds.wall (the bonds'); null / absent (every board saved before) = the pattern's own set
+      wallStoneSetId: null,
       // Fred 2026-10-11 (per-pattern defaults: "patterns aren't all bricks"): the brick SIZE (real inches) and the
       // joint's width / depth / profile are PER ELEMENT, each null = the element's pattern's declared default
       // (core/bricks/library.js patternDefaultsOf; editor-brick-tool.js elementSize / elementGroutWidth / ...). A number

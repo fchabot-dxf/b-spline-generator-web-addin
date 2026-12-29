@@ -73,7 +73,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
     LAYER_TOP(),
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickWallPatternRow', 'brickWallRotationRow', 'brickLargeStonesRow',
+    // brick type everywhere (2026-12-28): the Brick type right after the pattern (its types follow the pattern), as the frame's
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickWallPatternRow', 'brickSharedSet', 'brickWallRotationRow', 'brickLargeStonesRow',
       'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
@@ -83,8 +84,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     LAYER_TOP(),
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow',
-      'brickFrameBandsNoteRow', 'brickSharedSet', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
+    // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow',
+      'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
