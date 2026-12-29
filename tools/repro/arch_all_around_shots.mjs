@@ -2,7 +2,8 @@
 // version, Bottom edge On and Off, a Corners pick on, 2D (the editor's board) + 3D.
 // Usage: node tools/repro/arch_all_around_shots.mjs <outdir> <http port> <cdp port> [board WxH] [corners id] [pairs csv]
 //   serve the checkout first: python tools/brick-matrix/serve.py <http port> (from bspline-frame-builder/). Headless Chrome
-//   (windowsHide), Math.random seeded. pairs: FRAME_PICKER entry ids; each is shot with its `<id>_all` tile too.
+//   (windowsHide), Math.random seeded. pairs: FRAME_PICKER entry ids; each is shot with its `<id>_all` tile too (ONLY_ALL=1:
+//   that tile only). EDGES=on,off picks the Bottom edge runs.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -68,7 +69,7 @@ await setValue('editorFrameTemplate', 'template_2', 'change', 2500);
 await frameRegion();
 const facts = {};
 for (const base of PAIRS) {
-  for (const entry of [base, `${base}_all`]) {
+  for (const entry of process.env.ONLY_ALL ? [`${base}_all`] : [base, `${base}_all`]) { // ONLY_ALL=1: the all-around tiles only
     for (const edge of EDGES) {
       await clickEl('brickFramePreset_none', 400);
       if ((await clickEl(`brickFramePreset_${entry}`, 800)) !== 'ok') { facts[`${entry}_edge-${edge}`] = { missing: true }; continue; }
