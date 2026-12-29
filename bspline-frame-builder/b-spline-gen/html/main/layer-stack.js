@@ -1959,17 +1959,22 @@ export const ROW_DRAG = Object.freeze({
   not: '.ed-stack-eye, .ed-stack-tog, .ed-stack-more, .ed-stack-caret, .layer-card-fold, .layer-card-enable, .layer-card-del, .ed-stack-rename, input, select, textarea',
   holdMs: MULTISELECT_HOLD_MS,
 });
+/** An input event stamped before `at` (performance.now's clock, which event timeStamps share): it happened before then. */
+const heldBefore = (ev, at) => !!at && Number.isFinite(ev.timeStamp) && ev.timeStamp > 0 && ev.timeStamp < at;
 let _swallowClick = false; // the click a drag's release makes is not a tap (it would select / open the dropped row)
 /** ONE press reader for the lists' gestures (ROW_DRAG): after a press,
  *    onMove(ev, held)     the pointer moved past its input's click threshold (once; the press ends there)
  *    onHeld(ev)           a FINGER stayed within it for `holdMs` (false = the press ends there); while held the page does
  *                         not scroll under it and the browser's own long-press menu stays shut
  *    onRelease(ev, held)  the pointer lifted without moving
- *    onEnd()              the press is over, whichever way */
+ *    onEnd()              the press is over, whichever way
+ *  An event stamped BEFORE the hold fired (heldBefore) happened before it -- a busy page runs the hold's timer late, behind
+ *  the swipe's queued moves (matrix layers, batch-1228c): that move is a swipe, that release a tap, whatever ran first. */
 function pressHold(e, { onMove = null, onHeld = null, onRelease = null, onEnd = null } = {}) {
   const doc = e.target.ownerDocument, pointerId = e.pointerId, x0 = e.clientX, y0 = e.clientY;
   const slop = inputProfileFor(e.pointerType).clickThresholdPx;
-  let last = e, timer = null, held = false;
+  let last = e, timer = null, held = false, heldAt = 0;
+  const heldBy = (ev) => held && !heldBefore(ev, heldAt);
   const still = (ev) => { if (ev.cancelable) ev.preventDefault(); };
   const quit = () => {
     clearTimeout(timer);
@@ -1982,19 +1987,19 @@ function pressHold(e, { onMove = null, onHeld = null, onRelease = null, onEnd = 
     last = ev;
     if (Math.hypot(ev.clientX - x0, ev.clientY - y0) <= slop) return;
     quit();
-    if (onMove) onMove(ev, held);
+    if (onMove) onMove(ev, heldBy(ev));
   };
   const up = (ev) => {
     if (ev.pointerId !== pointerId) return;
     quit();
-    if (onRelease) onRelease(ev.clientX || ev.clientY ? ev : last, held);
+    if (onRelease) onRelease(ev.clientX || ev.clientY ? ev : last, heldBy(ev));
   };
   doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', quit);
   if (e.pointerType === 'touch') {
     timer = setTimeout(() => {
-      held = true;
+      held = true; heldAt = performance.now();
       doc.addEventListener('touchmove', still, { passive: false }); doc.addEventListener('contextmenu', still);
-      if (onHeld && onHeld(last) === false) quit();
+      if (onHeld && onHeld(last, heldAt) === false) quit();
     }, ROW_DRAG.holdMs);
   }
   return quit;
@@ -2018,8 +2023,8 @@ function armRowDrag(e, { onHold = null } = {}) {
   if (!draggable && !holdPick) return;
   pressHold(e, {
     onMove: (ev, held) => { if (draggable && (!touch || held)) startDrag(ev, head, { now: true }); },
-    onHeld: (ev) => {
-      if (!holdPick) { if (draggable && head.isConnected) startDrag(ev, head); return false; } // the sidebar: the hold drags
+    onHeld: (ev, heldAt) => {
+      if (!holdPick) { if (draggable && head.isConnected) startDrag(ev, head, { heldAt }); return false; } // the sidebar: the hold drags
       holdRow.classList.add('is-held');
       return true;
     },
@@ -2041,7 +2046,7 @@ function armListHold(e) {
   } });
 }
 
-function startDrag(e, handle, { now = false } = {}) {
+function startDrag(e, handle, { now = false, heldAt = 0 } = {}) {
   // only a PRESS says which button (a pointermove's is -1: measured in Chrome -- a mouse drag from the row never started)
   if (e.type === 'pointerdown' && e.button !== undefined && e.button !== 0) return;
   const card = handle.closest('[data-stack-key]');
@@ -2057,8 +2062,11 @@ function startDrag(e, handle, { now = false } = {}) {
   card.classList.add('dragging');
   // a finger's drag: the page must not scroll (nor open its long-press menu) under it
   const still = (ev) => { if (ev.cancelable) ev.preventDefault(); };
+  const x0 = e.clientX, y0 = e.clientY, slop = heldAt ? inputProfileFor(e.pointerType).clickThresholdPx : 0;
   const move = (ev) => {
     if (ev.pointerId !== pointerId) return;
+    // a drag a hold started: a move past the finger's threshold stamped before the hold fired was the swipe (pressHold)
+    if (heldAt && heldBefore(ev, heldAt)) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > slop) cancel(ev); return; }
     if (scroller) {
       const r = scroller.getBoundingClientRect();
       if (ev.clientY < r.top + AUTOSCROLL.edgePx) scroller.scrollTop -= AUTOSCROLL.stepPx;

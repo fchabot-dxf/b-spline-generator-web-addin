@@ -152,6 +152,31 @@ describe('touch: a long-press drags, a swipe scrolls', () => {
   });
 });
 
+// batch-1228c (matrix layers, "Row drag by touch", failing on a busy page): the hold's timer ran LATE -- the page busy past
+// ROW_DRAG.holdMs -- before the swipe's queued pointermoves were dispatched, so the swipe read as held and dragged. A move (or
+// release) whose event time is BEFORE the hold fired happened before it: still a swipe (a tap). Both lists, both hold paths.
+describe('touch on a busy page: a swipe whose moves arrive after a late hold timer never drags', () => {
+  const busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms) { /* the page busy */ } };
+  const late = (el, y) => new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', button: -1, clientX: 5, clientY: y });
+  for (const L of ['layerStackList', 'editorLayerStackList']) it(`${L}: the swipe's moves, queued behind the late hold, reorder nothing`, async () => {
+    const ed = mount();
+    layout(L);
+    const before = stackSequence($(L));
+    const name = () => row(L, 'layer:0').querySelector('.layer-card-name');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // (the clock events are stamped with stays real)
+    const el = name();
+    pe(el, 'pointerdown', 6 * 40 + 10, 'touch');
+    const moved = late(el, 1 * 40 + 10), up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', button: 0, clientX: 5, clientY: 1 * 40 + 10 });
+    busy(3); // the swipe happened (its events stamped); the page is busy, the hold's timer runs only now
+    vi.advanceTimersByTime(ROW_DRAG.holdMs + 50);
+    el.dispatchEvent(moved); el.dispatchEvent(up);
+    vi.useRealTimers();
+    await settle();
+    expect(stackSequence($(L))).toEqual(before);
+    expect(ed._layers[0]).not.toHaveProperty('placement');
+  });
+});
+
 describe('the row\'s buttons never start a drag; a fixed row never drags', () => {
   it('a mouse press on the eye / chevron then a long move reorders nothing; the head does', async () => {
     const ed = mount();
