@@ -3091,12 +3091,6 @@
                 <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
                 <input type="number" id="brickFrameAccentLift" value="0.025" min="-0.125" max="0.125" step="0.015625" style="width:100%; margin-bottom:12px;" title="How far the frame's raised pieces stand above its plain ones: + raises, - sinks (3D only)">
               </div>
-              <!-- frame-accent-lift (Fred: "Older boards must not change; add a 'Use new brick heights' button for them"): shown only on a
-                   board still on an older height rule (core/bricks/library.js NEW_BRICK_HEIGHTS); one tap = one undo step
-                   (main/brick-panel.js useNewBrickHeights). A load never writes these -->
-              <div id="brickNewHeightsRow" style="display:none;">
-                <button type="button" class="cad-btn" id="brickNewHeights" style="width:100%; min-height:32px; height:auto; margin-bottom:12px;" title="This board keeps the brick heights it was saved with. Tap to move it onto the new ones: every frame piece follows the Height, raised pieces by the Accent lift"><span data-ui-label="useNewBrickHeights">Use new brick heights</span></button>
-              </div>
               <!-- Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the bands' bottom run on / off (main/brick-panel.js
                    setFrameBottomEdge; brickSettings.frameBottomEdge). Off = the side bands run down to the board's bottom edge -->
               <div id="brickFrameBottomEdgeRow" style="display:none;">

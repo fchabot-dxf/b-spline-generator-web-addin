@@ -10,7 +10,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
-import { FRAME_PRESETS, NEW_BRICK_HEIGHTS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { frameReliefLevels, frameLaysAccents, frameAccentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
@@ -153,30 +153,47 @@ describe('the row shows exactly for the frames that lay an accent (declared data
   });
 });
 
-describe('Use new brick heights: an older board, after the tap, lays exactly as a new board on the same frame', () => {
+/* MIGRATIONS 'new-brick-heights' (Fred 2026-12-29: "Tout seuls a l'ouverture" + "Oui, tout appliquer" -- the owner's override of
+ * AGENTS.md rule 3 for this one change): a board saved on an older height rule OPENS on the new-board set -- relief rule
+ * 'ratio', one kind, the stand model, the Accent lift at its default -- and lays exactly as a new board on the same frame. */
+const migrated = (brickSettings) => { const p = { brickSettings }; runMigrations(p); return p.brickSettings; };
+describe('an older board opens on the new brick heights (MIGRATIONS new-brick-heights)', () => {
+  it('saved before the keys (absent: the legacy entries read absolute / jitter / legacy first) -> ratio, one kind, stand', () => {
+    const s = migrated(pascalLike({ frameAccentLiftIn: 0.1 }));
+    expect([s.reliefRule, s.uniformBricks, s.heightModel]).toEqual(['ratio', true, 'stand']);
+    expect('frameAccentLiftIn' in s).toBe(false);
+  });
   for (const [name, over] of PIN_CASES) {
-    for (const rule of ['absolute', 'share']) {
-      it(`${name}: ${rule}, jitter on, legacy model -> the ratio pin`, () => {
-        const s = { ...pinBoard(presetOf(name, over), rule, over), uniformBricks: false, heightModel: 'legacy', frameAccentLiftIn: 0.1 };
-        for (const k of NEW_BRICK_HEIGHTS.keys) s[k] = DEFAULT.brickSettings[k]; // the tap's one path (main/brick-panel.js useNewBrickHeights)
-        for (const k of NEW_BRICK_HEIGHTS.clears) delete s[k];
+    for (const old of [{ reliefRule: 'absolute', uniformBricks: false, heightModel: 'legacy' }, { reliefRule: 'share', uniformBricks: false, heightModel: 'legacy' },
+      { reliefRule: 'absolute', uniformBricks: true, heightModel: 'stand' }]) {
+      it(`${name}: saved ${old.reliefRule} / ${old.uniformBricks ? 'one kind' : 'jitter'} / ${old.heightModel} -> laid as the new board (the ratio pin)`, () => {
+        const s = migrated({ ...pinBoard(presetOf(name, over), old.reliefRule, over), ...old, frameAccentLiftIn: 0.1 });
+        expect([s.reliefRule, s.uniformBricks, s.heightModel]).toEqual(['ratio', true, 'stand']);
         expect(layDigest(layBoard(s, PIN_BOARD))).toBe(pinned[`${name} ratio`]);
       });
     }
   }
+  it('a new board is untouched: every key as it was, its own Accent lift kept; laid as pinned', () => {
+    const fresh = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
+    const s = migrated(JSON.parse(JSON.stringify(fresh)));
+    expect(s).toEqual(fresh);
+    const own = migrated({ ...JSON.parse(JSON.stringify(fresh)), frameAccentLiftIn: -0.03 });
+    expect(own.frameAccentLiftIn).toBe(-0.03);
+    check('new board arch_banded', layDigest(layBoard({ ...JSON.parse(JSON.stringify(fresh)), frameBandPreset: 'arch_banded' }, PIN_BOARD)));
+  });
 });
 
 /* papa Hourglass's shape (synthetic: template_10, never his file): a board saved before the redo -- no reliefRule /
- * uniformBricks / heightModel keys, MIGRATIONS write absolute / jitter / legacy -- Banded arch on Set 1 at 0.55 in, Height 0.01,
- * Corners Plain, Bottom edge off. Pinned on cd8e88d1: it lays byte-identical until the user taps Use new brick heights. */
-const papaLike = () => { const p = { brickSettings: pascalLike({ frameBandPreset: 'arch_banded', frameBandPatterns: [], pattern: 'none', reliefIn: 0.01,
+ * uniformBricks / heightModel keys -- Banded arch on Set 1 at 0.55 in, Height 0.01, Corners Plain, Bottom edge off. It opens
+ * on the new heights (re-pinned, the owner's override: its old lay was '443/0:066d262a02b4080b:97d170e1550eee4a'). */
+const papaLike = () => migrated(pascalLike({ frameBandPreset: 'arch_banded', frameBandPatterns: [], pattern: 'none', reliefIn: 0.01,
   setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: 0.75, frame: 0.55, brush: 0.75 }, frameQuoin: { type: 'plain', size: 1.25 },
-  frameBottomEdge: false, seed: 677458 }) }; runMigrations(p); return p.brickSettings; };
-describe('a saved board shaped like papa Hourglass keeps its lay until the tap', () => {
-  it('migrated: absolute rule, jitter, legacy model -- laid as pinned', () => {
+  frameBottomEdge: false, seed: 677458 }));
+describe('a saved board shaped like papa Hourglass opens on the new heights', () => {
+  it('migrated: ratio rule, one kind, stand model -- laid as pinned', () => {
     const s = papaLike();
-    expect([s.reliefRule, s.uniformBricks, s.heightModel]).toEqual(['absolute', false, 'legacy']);
-    check('papa-like arch_banded legacy', layDigest(layBoard(s, PIN_BOARD)));
+    expect([s.reliefRule, s.uniformBricks, s.heightModel]).toEqual(['ratio', true, 'stand']);
+    check('papa-like arch_banded new heights', layDigest(layBoard(s, PIN_BOARD)));
   });
 });
 

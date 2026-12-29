@@ -307,8 +307,8 @@ describe('the Frame card', () => {
     // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size;
     // the quoin system: the Corners picker replaced the Corner size)
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
-    // (frame-accent-lift, Fred 2026-12-29: the Accent lift under the Corners -- a look row like them -- and, on an older board, Use new brick heights)
-    expect(bricks.easyRows.slice(0, 6)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickNewHeightsRow', 'brickFrameBottomEdgeRow']);
+    // (frame-accent-lift, Fred 2026-12-29: the Accent lift under the Corners -- a look row like them)
+    expect(bricks.easyRows.slice(0, 5)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickFrameBottomEdgeRow']);
     expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills', 'brickFrameAccentLiftRow', 'brickFrameAccentLift']) expect(html).toContain(`id="${id}"`);

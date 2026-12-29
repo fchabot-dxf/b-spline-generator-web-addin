@@ -1055,13 +1055,13 @@ export const RELIEF_STEPS = Object.freeze({ raised: 0, flush: 1, recessed: 2 });
 /** A relief level's top as a share of Max Height, RELIEF_STEPS[level] ratio steps down (raised 1, flush 0.8, recessed 0.64). */
 export const reliefRatioShare = (steps) => RELIEF_NEIGHBOUR_RATIO ** -Math.max(0, steps);
 export const RELIEF_RULES = Object.freeze(['absolute', 'share', 'ratio']);
-/** frame-accent-lift ("Use new brick heights", Fred: "Older boards must not change; add a 'Use new brick heights' button for
- *  them"): the brickSettings keys that button writes, each to the NEW board's value (core/state.js DEFAULT.brickSettings), and
- *  the keys it clears back to absent (the frame's Accent lift: absent = the new rule's own step). A saved board is never
- *  rewritten on load (AGENTS.md rule 3): only the user's tap writes these (main/brick-panel.js useNewBrickHeights). */
-// Fred 2026-12-29 (picked B, on papa Hourglass: "the preset still have hardcoded height mixed in"): the whole new-board height
-// set -- the relief rule (no fixed +1/8 in on raised pieces), one kind (no +-0.015 in jitter per brick), the stand model (every
-// brick stands exactly Height over the surface; a legacy board's feature Lift no longer adds) -- and the Accent lift at default
+/** frame-accent-lift (Fred 2026-12-29, on papa Hourglass: "the preset still have hardcoded height mixed in"; then "Tout seuls
+ *  a l'ouverture" + "Oui, tout appliquer", seen on .evidence/frame-accent-lift/papa_new_heights_sheet.png): the NEW-board height
+ *  set every board opens with -- the relief rule (no fixed +1/8 in on raised pieces), one kind (no +-0.015 in jitter per brick,
+ *  no odd samples), the stand model (every brick stands exactly Height over the surface, its joints the real Grout depth below
+ *  the tops; a legacy board's feature Lift no longer adds) -- each key at core/state.js DEFAULT.brickSettings, and the keys
+ *  cleared back to absent (the frame's Accent lift: absent = the new rule's own step). main/app-init.js MIGRATIONS
+ *  'new-brick-heights' writes it at load (the owner's override of AGENTS.md rule 3 for this one change). */
 export const NEW_BRICK_HEIGHTS = Object.freeze({ keys: Object.freeze(['reliefRule', 'uniformBricks', 'heightModel']), clears: Object.freeze(['frameAccentLiftIn']) });
 /** The relief rule a board's settings lay with: 'share' / 'ratio' only when it says so; absent (a saved board) = 'absolute'. */
 export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 'share' || settings.reliefRule === 'ratio') ? settings.reliefRule : 'absolute');

@@ -38,8 +38,8 @@ const $ = (id) => document.getElementById(id);
 const EASY_ROWS = Object.freeze({
   general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickNewHeightsRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
-    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Accent lift + Use new brick heights (frame-accent-lift), Bottom edge (portal)
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
+    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Accent lift (frame-accent-lift), Bottom edge (portal)
   brush: ['brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
 });
 

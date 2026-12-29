@@ -92,11 +92,13 @@ describe('Generate: a seeded draw that stores its parameters and is never drawn 
   });
   it('the board lays the STORED parameters: its seed is never drawn again, a load or a lay never rewrites them', () => {
     const stored = { ...quoinParamsOf(generateGoodQuoin(11, ctx)), type: 'generated', seed: 11 };
-    const s = settingsOf('plain_soldier_2', stored);
+    // (a board on the new brick heights: a load moves an older one onto them, MIGRATIONS new-brick-heights -- not this test's subject)
+    const NEW_HEIGHTS = { reliefRule: 'ratio', uniformBricks: true, heightModel: 'stand' };
+    const s = settingsOf('plain_soldier_2', stored, NEW_HEIGHTS);
     const before = JSON.stringify(s);
     const a = layDigest(layBoard(s, BOARD));
     expect(JSON.stringify(s)).toBe(before);
-    expect(layDigest(layBoard(settingsOf('plain_soldier_2', { ...stored, seed: 999 }), BOARD))).toBe(a); // the seed lays nothing
+    expect(layDigest(layBoard(settingsOf('plain_soldier_2', { ...stored, seed: 999 }, NEW_HEIGHTS), BOARD))).toBe(a); // the seed lays nothing
     const loaded = { brickSettings: JSON.parse(before) };
     runMigrations(loaded);
     expect(loaded.brickSettings.frameQuoin).toEqual(stored);

@@ -3,8 +3,10 @@
  * stands at the board's Max Height (brickSettings.reliefIn) and the rest of that frame sits RELIEF_SHARE (library.js) of
  * Max Height lower -- raised bricks never stand above Max Height. Before, raised was +1/8 in absolute: 0.065 + 0.125 = 0.19
  * in on Pascal 4x6, about 3x his Max Height. brickSettings.reliefRule (core/state.js DEFAULT 'share', since brick-relief-ratio 'ratio'); a SAVED board has
- * no key: main/app-init.js MIGRATIONS 'relief-share-legacy' writes 'absolute', the +1/8 in lift as before (pinned here on
- * a Pascal-like board, tests/fixtures/brick-raised-legacy.json, PIN=1 re-pins -- taken on the code before the redo).
+ * no key: main/app-init.js MIGRATIONS 'relief-share-legacy' writes 'absolute', then 'new-brick-heights' (Fred 2026-12-29,
+ * "Tout seuls a l'ouverture": the owner's override of AGENTS.md rule 3) moves it onto the ratio rule, one kind -- its raised
+ * pieces at Max Height (tests/fixtures/brick-raised-legacy.json, PIN=1 re-pins -- taken on the code before the redo, the
+ * saved boards re-pinned on frame-accent-lift). A board laid on 'share' (below, no load) lays as that rule always did.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -34,16 +36,16 @@ const C64_BOARD = { templateId: 'template_10', W: 10, H: 14 };
 const c64Like = (over) => pascalLike({ frameBandPreset: 'arch_keystone', frameBandPatterns: [], pattern: 'none', reliefIn: 0.12,
   setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: 0.75, frame: 1.325, brush: 0.75 }, ...over });
 
-describe('a saved board keeps the +1/8 in raise', () => {
+describe('a saved board opens on the ratio rule: no +1/8 in raise (MIGRATIONS new-brick-heights)', () => {
   for (const [preset, over] of [['crenellated_battlement', {}], ['zigzag_band', { frameBandPatterns: [] }], ['diaper_lattice', { frameBandPatterns: [] }]]) {
-    it(`${preset}: lays byte-identical, raised pieces 1/8 in up`, () => {
+    it(`${preset}: laid as pinned, raised pieces at Max Height`, () => {
       const s = migrated({ frameBandPreset: preset, ...over });
       const r = layBoard(s);
       check(`${preset} T2 4x6`, layDigest(r));
-      expect(s.reliefRule).toBe('absolute');
+      expect(s.reliefRule).toBe('ratio');
       const raised = r.frameBricks.filter((b) => b.relief === 'raised');
       expect(raised.length).toBeGreaterThan(5);
-      for (const b of raised) expect(Math.abs(b.heightOffset - 0.125)).toBeLessThanOrEqual(0.015 + 1e-9); // + the set's own jitter (Grey brick: +-0.015)
+      for (const b of raised) expect(b.heightOffset || 0).toBe(0); // one kind: no jitter; the ratio rule's raised step is 0
     });
   }
 });
@@ -56,9 +58,9 @@ describe('a board saved on the share rule keeps its lay (pins taken before the 1
     it(`${preset} (share): byte-identical`, () => check(`${preset} T2 4x6 share`, layDigest(layBoard(fresh({ frameBandPreset: preset, ...over })))));
   }
   it('Claude-64-like arch_keystone (share): byte-identical', () => check('arch_keystone T10 10x14 share', layDigest(layBoard({ ...c64Like(), uniformBricks: true, reliefRule: 'share' }, C64_BOARD))));
-  it('Claude-64-like arch_keystone (absolute, as saved): byte-identical', () => {
+  it('Claude-64-like arch_keystone (absolute, as saved): opens on the ratio rule, laid as pinned', () => {
     const s = migrated(c64Like({ uniformBricks: false }));
-    expect(s.reliefRule).toBe('absolute');
+    expect(s.reliefRule).toBe('ratio');
     check('arch_keystone T10 10x14 absolute', layDigest(layBoard(s, C64_BOARD)));
   });
 });

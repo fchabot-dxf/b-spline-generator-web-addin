@@ -17,7 +17,7 @@
  * initBrickPanel() runs at app start. Every tool action below reads
  * `window.svgEditor` fresh at the point of use instead of caching it.
  */
-import { P, DEFAULT, saveLastSession, scheduleSessionSave, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
+import { P, saveLastSession, scheduleSessionSave, RESOLUTIONS, effectiveExportSpacing } from '../core/state.js';
 import { withLoadingStageShownFirst, beginLoadingSequence } from '../core/loading-signal.js';
 import { recordBoardStep, boardMatchesNewestStep } from '../core/history.js';
 import { joinRebuildHold } from '../core/engine/scheduler.js';
@@ -62,7 +62,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf, NEW_BRICK_HEIGHTS } from '../core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -3253,23 +3253,6 @@ export function syncFrameAccentLiftRow() {
     box.min = String(ACCENT_LEVEL_RANGE.min); box.max = String(ACCENT_LEVEL_RANGE.max); box.step = String(ACCENT_LEVEL_RANGE.step);
     if (document.activeElement !== box) box.value = String(+frameAccentLiftOf(P.brickSettings).liftIn.toFixed(6));
   }
-  const old = document.getElementById('brickNewHeightsRow'); // "Use new brick heights": only on a board on an older rule
-  if (old) old.style.display = keepsOldBrickHeights() ? '' : 'none';
-}
-
-/** frame-accent-lift ("Use new brick heights", Fred: "Older boards must not change; add a 'Use new brick heights' button for
- *  them"): whether the board still lays by an older height rule -- any NEW_BRICK_HEIGHTS key off the new board's value
- *  (core/state.js DEFAULT.brickSettings; an absent key, a board saved before it existed, counts as off). */
-export const keepsOldBrickHeights = (settings = P.brickSettings) => NEW_BRICK_HEIGHTS.keys.some((k) => !settings || settings[k] !== DEFAULT.brickSettings[k]);
-/** The button's tap -- the ONE path that moves a board onto the new heights: every NEW_BRICK_HEIGHTS key to the new board's
- *  value, its `clears` back to absent (the Accent lift at the new rule's own step), then one re-lay and one undo step. Only
- *  the user's tap calls it: a load never does (AGENTS.md rule 3). */
-export function useNewBrickHeights(commit = 'generate') {
-  if (!keepsOldBrickHeights()) return;
-  for (const k of NEW_BRICK_HEIGHTS.keys) P.brickSettings[k] = DEFAULT.brickSettings[k];
-  for (const k of NEW_BRICK_HEIGHTS.clears) delete P.brickSettings[k];
-  syncFrameAccentLiftRow();
-  commitBrickSetting(commit);
 }
 
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
@@ -5133,7 +5116,6 @@ export function initBrickPanel() {
     document.getElementById(`brickLevel_${kind}`)?.addEventListener('change', (e) => setElementLevel(kind, e.target.value));
   }
   document.getElementById('brickFrameAccentLift')?.addEventListener('change', (e) => setFrameAccentLift(e.target.value)); // frame-accent-lift
-  document.getElementById('brickNewHeights')?.addEventListener('click', () => useNewBrickHeights()); // "Use new brick heights"
   syncFrameAccentLiftRow();
   // F35 item 29 (a): Rustic per element -- applies on release / Enter (the Wall re-lays; Brush = next strokes)
   for (const kind of RUSTIC_ELEMENTS) {
