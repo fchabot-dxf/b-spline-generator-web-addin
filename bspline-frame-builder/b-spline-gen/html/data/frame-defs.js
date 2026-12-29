@@ -71,7 +71,7 @@ export default {
     "rule": "2 * frame_thickness < min(widthIn, heightIn) - 2 * boundingboxoffset"
   },
   "frameDefsVersion": 1,
-  "sourceHash": "b482880569adef3e31fa1f60eee9dd99bb2b27ef26cd53de62cca587c96d8b9e",
+  "sourceHash": "0749ee7786b18f7681f775883aa2d52b2e506103bc5f6d5156ac58053c4be0c8",
   "templates": [
     {
       "features": [
