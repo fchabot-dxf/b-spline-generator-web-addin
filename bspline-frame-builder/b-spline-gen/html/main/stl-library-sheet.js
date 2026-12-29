@@ -31,6 +31,7 @@ import { PICKER_TILE } from './icon-select.js';
 import { createSoupView } from './stl-preview-3d.js';
 import { renderCropSliders } from './stl-crop-controls.js';
 import { notoEmojify } from '../core/noto-emoji.js';
+import { uiIconEl } from '../core/icons.js';
 
 const el = (tag, attrs = {}, kids = []) => {
   const e = document.createElement(tag);
@@ -44,6 +45,8 @@ const msgOf = (e) => (e && e.message ? e.message : String(e));
 const fmt = (n) => Number(n).toLocaleString('en-US');
 /** The selected tile's size lookup (a 1-byte Range request) waits this long, so tapping through tiles sends nothing. */
 export const SIZE_LOOKUP_DELAY_MS = 400;
+/** The header's own-file button (`onFile`): its words, as declared (core/stl/libraries.js LIBRARY_OPS.local.deviceEntry). */
+export const SHEET_FILE_LABEL = opsOf(LOCAL_LIBRARY).deviceEntry.text;
 
 /** Box { min, max } turned by the unit quaternion `q` (null = as it is), as the axis-aligned box of its 8 turned corners: exact
  *  for the quarter turns a library's previewTurn is (core/stl/smk.js). */
@@ -63,10 +66,12 @@ const shapeWord = (d, ratio) => { const s = shapeOf(d, ratio); return [s.flat &&
 
 /**
  * Open the sheet. `fetchImpl` defaults to the page's fetch; `onPick(tile, library)` gets the chosen tile and the library it came
- * from. `libraries`: the declared list (several = the Library picker, All by default); none = the one `source`.
+ * from. `libraries`: the declared list (several = the Library picker, All by default); none = the one `source`. `onFile`: the
+ * header's "Your file…" button (the sheet closes, then it runs: main/stl-panel.js opens its own file input); none = no button.
+ * (Fred 2026-12-28: the Mesh settings section and its Add Mesh button retired, so a board with no Mesh adds its own file here.)
  * Returns { overlay, close }.
  */
-export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = null, fetchImpl, onPick } = {}) {
+export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = null, fetchImpl, onPick, onFile = null } = {}) {
   const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   const libs = Array.isArray(libraries) && libraries.length ? libraries : [source];
   const multi = libs.length > 1;
@@ -80,7 +85,13 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
   const win = el('div', { class: 'cad-modal-window stl-lib-window', role: 'dialog', 'aria-label': title });   // sized by .stl-lib-window (layout-app.css): the visible viewport
   const closeBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary stl-lib-close', 'aria-label': 'Close', title: 'Close', text: '✕',
     style: 'min-width:32px; min-height:32px;' });
-  const header = el('div', { class: 'cad-modal-header stl-lib-header' }, [el('span', { text: title }), closeBtn]);
+  // the ONE own-file entry (core/stl/libraries.js LIBRARY_OPS.local.deviceEntry: mesh-ux's "From your device" and the retired
+  // Add Mesh button's "Your file…", 2026-12-27 / 12-28, are this one button)
+  const dev = opsOf(LOCAL_LIBRARY).deviceEntry;
+  const fileBtn = typeof onFile === 'function' ? el('button', { type: 'button', id: dev.id, class: 'cad-btn cad-btn-secondary stl-lib-file', title: dev.title,
+    style: 'display:inline-flex; align-items:center; gap:6px;' }, [uiIconEl(dev.icon), el('span', { text: dev.text })]) : null;
+  const header = el('div', { class: 'cad-modal-header stl-lib-header' }, [el('span', { text: title }),
+    el('span', { class: 'stl-lib-head-actions', style: 'display:flex; gap:6px; align-items:center;' }, [fileBtn, closeBtn])]);
 
   // ── the search row ──
   // 'Recent' (core/stl/recent.js, Fred 2026-11-22) is the FIRST choice, listed when something was inserted lately (or an own
@@ -324,7 +335,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
       st.failNotes.set(f.lib.id, m.startsWith(name) ? m : `${name}: ${m}`);
     }
     if (failed.length && failed.length === want.length && !multi) setStatus(msgOf(failed[0][1]), true);
-    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus(msgOf(failed[0][1]), true);
+    else if (failed.length && failed.length === want.length && !st.feeds.some((f) => f.known)) setStatus("Couldn't load any models.", true); // each library's own error is its note line: said once
     else showCount();
     if (multi) setNotes([...st.notes, ...st.failNotes.values()]);
     showTotals();
@@ -626,6 +637,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     overlay.remove();
   }
   closeBtn.addEventListener('click', close);
+  if (fileBtn) fileBtn.addEventListener('click', () => { close(); onFile(); });
   searchBtn.addEventListener('click', search);
   query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
   more.addEventListener('click', () => { if (!pending) load(false); });

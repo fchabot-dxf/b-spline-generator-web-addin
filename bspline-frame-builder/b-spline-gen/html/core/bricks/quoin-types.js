@@ -1,0 +1,242 @@
+/**
+ * Quoin types (Fred 2026-12-28: "Use a quoin there" -- quoins are their own declared types, any frame corner slot takes
+ * one). A slot names its type by ONE declared field (the arch head's springer: ARCH_SPECS.arch_head.springerQuoin); the
+ * slot's code calls quoinBlock and never knows the shape.
+ *
+ * THE QUOIN SYSTEM (Fred 2026-12-28, the Corners picker; design: quoin-mock-evidence/PROPOSAL.md). A quoin is no longer part
+ * of a frame preset: a brick frame lays its bands, and the Frame card's CORNERS picker (brickSettings.frameQuoin, read by the
+ * engine as input.frame.quoin) says what stands at each corner. Quoins are PARAMETRIC: ONE declared parameter table
+ * (QUOIN_PARAMS), read by one mechanism per geometry --
+ *   corner stone   contour-bands.js (quoinLayOf -> blockIn) -> primitive-ribbon.js buildBlockJoint / buildCurveBlockJoint
+ *   chain stones   contour-bands.js (quoinLayOf .chain) -> frame-blocks.js placeFrameBlocks (whole bricks of the run)
+ *   look           height-profile.js quoinTopHeight (the face / edge cut DOWN from the stone's top: the clamp never eats it)
+ *   relief         the RELIEF_LEVELS tag every motif piece carries (the board's relief rule reads it)
+ * Every quoin, named or not, is a bundle of those parameters:
+ *   QUOIN_TYPES    the named presets (the picker's tiles): { label, term, params } over QUOIN_DEFAULTS
+ *   'custom'       the user's own bundle: frameQuoin = { type: 'custom', ...params }
+ *   'generated'    a seeded draw (generateQuoin) that STORES its parameters: frameQuoin = { type: 'generated', seed, ...params }
+ *                  -- a saved board never draws again
+ * quoinRisks() lists the combinations that may break the owner's rules. DETECTION ONLY: a note under the picker, never a
+ * clamp; Custom reaches every combination (the Generate button draws again until it has none: it hands out good results).
+ *
+ * The springer slot's API (the arch head): a type's stone standing on a straight vertical side (a jamb), in board inches --
+ *   ctx = { xo, n, y1, Dw, Sw, J }
+ *     xo  the side's outer edge (the band's outer line), n = +1 when the inside is +x, -1 when it is -x;
+ *     y1  the block's top (y grows down), a joint below the course above it;
+ *     Dw  the band's depth above the slot (the head: hood + rings), Sw the band's depth below it (the side course),
+ *         each measured from xo to a joint past the rows' inner edge; J the joint.
+ *   returns { polygon, clear, yFoot, look, relief }
+ *     polygon  the stone (convex);
+ *     clear    the board the wall keeps off: the stone and a joint round its inner faces, from a joint above its top
+ *              (y1 - J) to its foot line;
+ *     yFoot    the level line the course below it starts on (a joint below the stone);
+ *     look / relief  the bundle's look (quoinLookOf; null = the set's own profile) and relief level, for the height rule.
+ */
+import { mulberry32 } from './rng.js';
+
+/** The parameters, in the Custom rows' order. `kind` picks the row (number / int: a stepper; enum: a segmented row, or an
+ *  icon grid with `grid`); `shownWhen(q)` hides a row that does nothing for this bundle; `custom: false` = not a Custom row
+ *  (declared for saved boards only). Sizes are multiples of the frame's laid band STACK depth, so they follow the bands and
+ *  the brick size. */
+export const QUOIN_PARAMS = Object.freeze({
+  size: Object.freeze({ kind: 'number', min: 1, max: 4, step: 0.25, label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),
+  shape: Object.freeze({ kind: 'enum', values: Object.freeze(['square', 'oblong']), labels: Object.freeze(['Square', 'Oblong']), label: 'Corner stone' }),
+  longShare: Object.freeze({ kind: 'number', min: 1.25, max: 2.5, step: 0.25, label: 'Long side (x short)', shownWhen: (q) => q.shape === 'oblong' }),
+  longArm: Object.freeze({ kind: 'enum', values: Object.freeze(['horizontal', 'vertical', 'alternate']), labels: Object.freeze(['Across', 'Up', 'Alternate']), label: 'Long along', shownWhen: (q) => q.shape === 'oblong' }),
+  stones: Object.freeze({ kind: 'int', min: 0, max: 4, step: 1, label: 'Stones per arm', title: 'Stones along each side after the corner stone' }),
+  course: Object.freeze({ kind: 'number', min: 0.5, max: 2, step: 0.25, label: 'Stone length (x bands)', title: 'Each stone\'s length along the side; snapped to the run\'s own joints (whole bricks)', shownWhen: (q) => q.stones > 0 }),
+  alternation: Object.freeze({ kind: 'enum', values: Object.freeze(['none', 'long_short']), labels: Object.freeze(['None', 'Long & short']), label: 'Alternation', shownWhen: (q) => q.stones > 0 }),
+  ratio: Object.freeze({ kind: 'number', min: 1.25, max: 3, step: 0.25, label: 'Long : short', shownWhen: (q) => q.stones > 0 && q.alternation === 'long_short' }),
+  // Fred 2026-12-28 (q2, option B): ONE stone spans every band and the chain starts right after it. 'L' (the inner bands wrap
+  // the stone with an L) is how every quoin board before the picker laid: MIGRATIONS 'quoin-picker' writes it, nothing else
+  wrap: Object.freeze({ kind: 'enum', values: Object.freeze(['none', 'L']), labels: Object.freeze(['One stone', 'L wrap']), label: 'Inner bands', custom: false }),
+  relief: Object.freeze({ kind: 'enum', values: Object.freeze(['raised', 'flush', 'recessed']), labels: Object.freeze(['Raised', 'Flush', 'Recessed']), label: 'Relief' }),
+  edge: Object.freeze({ kind: 'enum', values: Object.freeze(['set', 'square', 'chamfer', 'bevel', 'round', 'vjoint']), labels: Object.freeze(['Set', 'Square', 'Chamfer', 'Bevel', 'Round', 'V']), label: 'Edge', title: 'Set = the brick set\'s own worn shoulder' }),
+  edgeIn: Object.freeze({ kind: 'number', min: 0.02, max: 0.12, step: 0.01, label: 'Edge width (in)', shownWhen: (q) => q.edge !== 'set' && q.edge !== 'square' }),
+  face: Object.freeze({ kind: 'enum', grid: true, values: Object.freeze(['plain', 'tooled', 'rock', 'pillow', 'diamond', 'motif']), labels: Object.freeze(['Plain', 'Tooled', 'Rock', 'Pillow', 'Diamond', 'Motif']), label: 'Face' }),
+  motif: Object.freeze({ kind: 'enum', values: Object.freeze(['rosette']), labels: Object.freeze(['Rosette']), label: 'Motif', shownWhen: (q) => q.face === 'motif' }),
+});
+/** Absent parameter = this. `size` absent from a type = the SLOT's own default (QUOIN_SLOTS sizeDefault). */
+export const QUOIN_DEFAULTS = Object.freeze({
+  size: 1.25, shape: 'square', longShare: 1.5, longArm: 'horizontal', stones: 0, course: 1, alternation: 'none', ratio: 2,
+  wrap: 'none', relief: 'flush', edge: 'set', edgeIn: 0.04, face: 'plain', motif: 'rosette',
+});
+/** How every quoin board laid before the Corners picker wrapped its inner bands (MIGRATIONS 'quoin-picker' writes it). */
+export const QUOIN_LEGACY_WRAP = 'L';
+
+/** The named presets, picker order (None first). `params` over QUOIN_DEFAULTS; null = None (the mitre). The `block` of the
+ *  arch-head helper's 'plain' is kept: the springer's stone (quoinBlock below). */
+const plainBlock = ({ xo, n, y1, Dw, J }) => {
+  const w = Dw - J, y2 = y1 + w, yFoot = y2 + J;
+  return {
+    polygon: [{ x: xo, y: y1 }, { x: xo + n * w, y: y1 }, { x: xo + n * w, y: y2 }, { x: xo, y: y2 }],
+    clear: [{ x: xo - n * Dw, y: y1 - J }, { x: xo + n * Dw, y: y1 - J }, { x: xo + n * Dw, y: yFoot }, { x: xo - n * Dw, y: yFoot }],
+    yFoot,
+  };
+};
+export const QUOIN_TYPES = Object.freeze({
+  none: Object.freeze({ label: 'None', term: 'mitred corner', params: null }),
+  // plain: one square block, the band stack's full depth each way -- no sloped face; the arch head's springer is this stone
+  plain: Object.freeze({ label: 'Plain', term: 'plain block quoin', params: Object.freeze({}), block: plainBlock }),
+  long_short: Object.freeze({ label: 'Long & short', term: 'long-and-short work (alternating quoins)',
+    params: Object.freeze({ size: 2, stones: 3, course: 0.75, alternation: 'long_short', ratio: 2, relief: 'raised', edge: 'square' }) }),
+  raised: Object.freeze({ label: 'Raised', term: 'proud / projecting quoin', params: Object.freeze({ size: 1.75, relief: 'raised', edge: 'chamfer', edgeIn: 0.05 }) }),
+  rusticated: Object.freeze({ label: 'Rusticated', term: 'V-jointed rustication (channelled quoins)',
+    params: Object.freeze({ size: 1.5, stones: 2, course: 1, relief: 'raised', edge: 'vjoint', edgeIn: 0.07, face: 'tooled' }) }),
+  bevelled: Object.freeze({ label: 'Bevelled', term: 'bevelled / diamond-point quoin', params: Object.freeze({ size: 1.75, relief: 'raised', face: 'diamond', edge: 'square' }) }),
+  cushion: Object.freeze({ label: 'Cushion', term: 'cushioned (pulvinated) rustication, rounded arris', params: Object.freeze({ size: 1.75, relief: 'raised', edge: 'round', edgeIn: 0.08, face: 'pillow' }) }),
+  rosette: Object.freeze({ label: 'Rosette', term: 'rosette corner block (ornament)', params: Object.freeze({ size: 1.75, face: 'motif', motif: 'rosette', edge: 'square' }) }),
+});
+/** The picker's two non-preset tiles (brickSettings.frameQuoin.type). */
+export const QUOIN_CUSTOM = 'custom', QUOIN_GENERATED = 'generated';
+
+/** Where a quoin stands. Each reads the SAME bundle; `uses` = the parameters that slot reads (absent = every one).
+ *  frame_corner: every convex corner of a brick frame's band stack that takes a stone -- the Corners row shows only on a
+ *    frame with at least one (the engine's own count: contour-bands.js frameCornerEffect, every band 'block').
+ *  springer: the arch head's springers follow the Corners pick's LOOK (Fred 2026-12-28, one setting): the stone stays the
+ *    head's full depth (the plain block), its edge / face / relief the pick's. None = the spec's own type.
+ *  wall_edge / block: declared, NOT BUILT (a wall zone's vertical edge: the chain only; the mid-course blocks: the look). */
+export const QUOIN_SLOTS = Object.freeze({
+  frame_corner: Object.freeze({ label: 'Frame corners', sizeDefault: 1.25, built: true }),
+  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif']) }),
+  wall_edge: Object.freeze({ label: 'Wall edge', built: false, uses: Object.freeze(['stones', 'course', 'alternation', 'ratio', 'edge', 'edgeIn', 'relief', 'face']) }),
+  block: Object.freeze({ label: 'Mid-course blocks', built: false, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif']) }),
+});
+
+/** The Generate button's draw ranges -- narrower than Custom's (QUOIN_PARAMS). A draw, not a rule: Custom reaches everything.
+ *  A value listed twice is drawn twice as often. */
+export const QUOIN_GENERATE = Object.freeze({
+  size: Object.freeze([1.25, 1.5, 1.75, 2, 2.5]), shape: Object.freeze(['square', 'square', 'oblong']), longShare: Object.freeze([1.5, 2]),
+  longArm: Object.freeze(['horizontal', 'vertical', 'alternate']), stones: Object.freeze([0, 0, 1, 2, 3]), course: Object.freeze([0.75, 1, 1.25]),
+  alternation: Object.freeze(['none', 'long_short']), ratio: Object.freeze([1.5, 2]),
+  edge: Object.freeze(['square', 'chamfer', 'bevel', 'round', 'vjoint']), edgeIn: Object.freeze([0.04, 0.06, 0.08]), relief: Object.freeze(['raised', 'raised', 'flush']),
+  face: Object.freeze(['plain', 'plain', 'tooled', 'rock', 'pillow', 'diamond', 'motif']), motif: Object.freeze(['rosette']),
+});
+
+/**
+ * The face MOTIFS a stone may carry (face 'motif'): the declared hook the ornament table (ornament-mock-evidence) feeds later
+ * -- each entry { label, depthIn, fieldAt(u, v) }: (u, v) in [-1, 1] across the stone's face inside its margin, the field
+ * 0 (cut down by depthIn) .. 1 (the stone's top). height-profile.js quoinTopHeight reads it; nothing else knows a motif.
+ */
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+export const QUOIN_MOTIFS = Object.freeze({
+  // eight petals round a boss: the outline radius swells with |cos 4 theta|, each petal rising toward the centre
+  rosette: Object.freeze({ label: 'Rosette', depthIn: 0.05, fieldAt: (u, v) => {
+    const r = Math.hypot(u, v), th = Math.atan2(v, u);
+    const R = 0.4 + 0.5 * Math.pow(Math.abs(Math.cos(2 * th)) * 0.35 + Math.abs(Math.cos(4 * th)) * 0.65, 0.7);
+    const petal = smooth((R - r) / 0.1) * (0.72 + 0.28 * Math.max(0, 1 - r / R));
+    const boss = smooth((0.2 - r) / 0.05);
+    const groove = r > 0.2 && r < 0.27 ? 0.55 : 1; // a ring cut round the boss
+    return Math.max(boss, petal * groove);
+  } }),
+});
+
+/** The full parameter bundle a pick resolves to, or null (None: the mitre; an unknown type lays as None). `pick` = a
+ *  QUOIN_TYPES id, or { type, ...params } (a named type with its own values -- e.g. its size -- custom, generated). */
+export function quoinParamsOf(pick) {
+  if (pick == null) return null;
+  const p = typeof pick === 'string' ? { type: pick } : pick;
+  if (!p || typeof p !== 'object' || !p.type || p.type === 'none') return null;
+  const named = QUOIN_TYPES[p.type];
+  if (!named && p.type !== QUOIN_CUSTOM && p.type !== QUOIN_GENERATED) return null;
+  const own = {};
+  for (const k of Object.keys(QUOIN_DEFAULTS)) if (p[k] !== undefined) own[k] = p[k];
+  return { ...QUOIN_DEFAULTS, ...(named && named.params ? named.params : {}), ...own, type: p.type }; // the type rides along: a bundle
+}                                                                                // resolves to itself (quoinBlock, the springer)
+/** The picker tile a pick shows: 'none', a QUOIN_TYPES id, 'custom' or 'generated'. */
+export function quoinPickId(pick) {
+  const t = typeof pick === 'string' ? pick : pick && typeof pick === 'object' ? pick.type : null;
+  return t && (QUOIN_TYPES[t] || t === QUOIN_CUSTOM || t === QUOIN_GENERATED) ? t : 'none';
+}
+
+/** A seeded draw over QUOIN_GENERATE: same seed = same quoin. Stores every parameter (a saved board never draws again). */
+export function generateQuoin(seed) {
+  const s = Math.floor(Number(seed)) >>> 0;
+  const rng = mulberry32(s ^ 0x51a0c0de);
+  const q = { type: QUOIN_GENERATED, seed: s };
+  for (const k of Object.keys(QUOIN_GENERATE)) q[k] = QUOIN_GENERATE[k][Math.floor(rng() * QUOIN_GENERATE[k].length)];
+  if (q.alternation === 'long_short' && q.stones === 0) q.stones = 3; // alternation needs stones to show (the draw's own coherence)
+  return q;
+}
+/** The Generate button: draws from `seed` on (seed, seed + 1, ...) until a draw has no risk note on this frame (quoinRisks,
+ *  ctx), at most `tries` draws; none clean = the draw with the fewest notes. Same seed + ctx = same quoin. */
+export function generateGoodQuoin(seed, ctx, tries = 64) {
+  let best = null, bestN = Infinity;
+  for (let k = 0; k < tries; k++) {
+    const q = generateQuoin((Math.floor(Number(seed)) >>> 0) + k);
+    const n = quoinRisks(quoinParamsOf(q), ctx).length;
+    if (n === 0) return q;
+    if (n < bestN) { best = q; bestN = n; }
+  }
+  return best;
+}
+
+/** The look a quoin piece carries (height-profile.js quoinTopHeight); null = the set's own profile (a plain / legacy quoin). */
+export function quoinLookOf(q) {
+  if (!q || (q.edge === 'set' && q.face === 'plain')) return null;
+  return { edge: q.edge === 'set' ? 'square' : q.edge, edgeIn: q.edgeIn, face: q.face, motif: q.motif };
+}
+
+/** What contour-bands.js reads (opts.quoin): the corner stone's sides (an oblong's; null = square, `size` x the stack), the
+ *  chain stones per arm ({ alongIn, depthIn } from the corner out), the look, the relief. `unitIn` = the stone a sizeless
+ *  bundle stands (a saved board's 1.1 in White rocks unit). */
+export function quoinLayOf(q, stackDepth, unitIn = 0) {
+  if (!q) return null;
+  const s = q.size > 0 ? q.size * stackDepth : unitIn;
+  const corner = q.shape === 'oblong' ? { long: s * q.longShare, short: s, longArm: q.longArm } : null;
+  const chain = [];
+  for (let k = 0; k < (q.stones | 0); k++) {
+    // long & short: short first after the corner stone, then long
+    const depth = q.alternation === 'long_short' && k % 2 === 0 ? s / q.ratio : s;
+    chain.push({ alongIn: q.course * stackDepth, depthIn: Math.max(depth, 0) });
+  }
+  return { corner, chain, look: quoinLookOf(q), relief: q.relief };
+}
+
+/** The bands a frame lays with a quoin picked: the corner stone `size` x the stack (contour-bands.js quoinScale; a sizeless
+ *  bundle: the 1.1 in unit). wrap 'none' (option B): only the outer band lays the stone -- one stone across every band, the
+ *  inner bands cut square against it (contour-bands.js cutUnderQuoins); wrap 'L': every band's corner a block (the inner
+ *  bands wrap it with an L, as before the picker). None = the bands untouched. A NEW array. */
+export function bandsWithQuoin(bands, q) {
+  if (!q || !bands) return bands;
+  return bands.map((b, i) => (q.wrap !== QUOIN_LEGACY_WRAP && i > 0 ? { ...b } : { ...b, cornerStyle: 'block', ...(q.size > 0 ? { quoinScale: q.size } : {}) }));
+}
+
+/** The combinations that MAY break the owner's rules, declared once: { id, note, test(q, c) } with c = { s (the corner
+ *  stone, in), stack, joint, ballIn, course (a chain stone's length, in) }. */
+export const QUOIN_RISKS = Object.freeze([
+  Object.freeze({ id: 'shortShallow', note: 'Short stones are shallower than the bands: the inner band is cut into an L.', test: (q, c) => q.stones > 0 && q.alternation === 'long_short' && c.s / q.ratio < c.stack - 1e-9 }),
+  Object.freeze({ id: 'shortGrain', note: 'Stones under about 0.15 in long: short grain.', test: (q, c) => q.stones > 0 && c.course < 2 * c.joint + 0.12 }),
+  Object.freeze({ id: 'edgeWide', note: 'The edge is wider than the stone: no flat face is left.', test: (q, c) => q.edge !== 'set' && q.edge !== 'square' && 2 * q.edgeIn > 0.6 * Math.min(c.s, q.stones > 0 ? c.course : c.s) }),
+  Object.freeze({ id: 'vjointBall', note: 'V-joint near the 1/16 in ball: the V cuts round-bottomed.', test: (q, c) => q.edge === 'vjoint' && q.edgeIn < 2 * c.ballIn }),
+  Object.freeze({ id: 'motifSmall', note: 'A motif on a stone under 0.75 in: its petals fall below the bit.', test: (q, c) => q.face === 'motif' && c.s < 0.75 }),
+  Object.freeze({ id: 'recessedV', note: 'Recessed with a V-joint: the V sits below the band and reads as a hole.', test: (q) => q.relief === 'recessed' && q.edge === 'vjoint' }),
+  Object.freeze({ id: 'oblongLong', note: 'An oblong side over 3 in: a short side takes the mitre there.', test: (q, c) => q.shape === 'oblong' && q.longShare * c.s > 3 }),
+]);
+/** The 1/16 in ball's radius (the finishing bit the risks are read against). */
+export const QUOIN_BALL_IN = 1 / 32;
+/** DETECTION ONLY: the notes for bundle `q` on a frame (ctx = { stackDepth, joint, ballIn?, unitIn? }). Never a clamp. */
+export function quoinRisks(q, ctx) {
+  if (!q || !ctx) return [];
+  const stack = Number(ctx.stackDepth) || 0;
+  const c = { s: q.size > 0 ? q.size * stack : (ctx.unitIn || 0), stack, joint: Number(ctx.joint) || 0, ballIn: ctx.ballIn ?? QUOIN_BALL_IN, course: (q.course || 0) * stack };
+  return QUOIN_RISKS.filter((r) => r.test(q, c)).map((r) => r.note);
+}
+
+/** The springer's pick: the Corners pick's bundle (its look and relief, QUOIN_SLOTS.springer.uses) when the board has one,
+ *  else the spec's own declared type (frame-arch-head: ARCH_SPECS.arch_head.springerQuoin). */
+export function springerQuoinOf(specType, frameQuoin) {
+  return frameQuoin && typeof frameQuoin === 'object' ? frameQuoin : specType;
+}
+
+/**
+ * The stone for a SPRINGER slot standing on a straight vertical side (the header's ctx). `type` = a QUOIN_TYPES id or a
+ * bundle (quoinParamsOf). The stone is the plain block, the head's full depth (the springer slot reads the look only:
+ * QUOIN_SLOTS.springer.uses); the bundle's look and relief ride on the result. Throws on an undeclared type.
+ */
+export function quoinBlock(type, ctx) {
+  const q = typeof type === 'string' ? (QUOIN_TYPES[type] && QUOIN_TYPES[type].params ? quoinParamsOf(type) : null) : quoinParamsOf(type);
+  if (!q) throw new Error(`quoin-types: no quoin type '${typeof type === 'string' ? type : type && type.type}'`);
+  const look = quoinLookOf(q);
+  return { ...plainBlock(ctx), look, relief: q.relief };
+}

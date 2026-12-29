@@ -26,7 +26,7 @@ import { LATTICE_KIND_LAYER_DEFAULTS } from '../bspline-frame-builder/b-spline-g
 import { LAYER_TOOLING_FIELDS, restoreLayerTooling } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
 import { save } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-io.js';
 import { decodeLayersAttr } from '../bspline-frame-builder/b-spline-gen/html/editor/layers-attr.js';
-import { FEATURE_CARD_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { FEATURE_CARD_ROWS, FEATURE_TYPES } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 const W = 5, H = 6, SP = 0.1;
 const sha = (a) => createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex').slice(0, 16);
@@ -119,6 +119,17 @@ describe('Bricks on Cover', () => {
     const outside = cellOf(1.3, 0); // past the wall, still on the plateau
     expect(cover[outside] - terrain[outside]).toBeCloseTo(0.25, 5);
   }, 60000);
+  it('a NEW board\'s Wall is on Add (Fred 2026-12-28): the Vector under it raises its bricks; the card reads Add', async () => {
+    P.brickSettings = JSON.parse(JSON.stringify(DEFAULT.brickSettings)); // a new board
+    const bricks = wall(); const f = brickPassFieldsOf(P.brickSettings); if (Object.keys(f).length) bricks._brickPassFields = f;
+    const alone = await build([bricks]);
+    const over = await build([plateau(), bricks]);
+    for (const [x, y] of [[-0.5, 0], [0.5, 0.3]]) expect(over[cellOf(x, y)] - alone[cellOf(x, y)]).toBeCloseTo(0.25, 5);
+    // the card reads Add: since the Bricks regroup (owner 2026-12-28) the Bricks' Over-features-below is the On the surface
+    // section's #brickCoverRow (main/brick-panel.js setBrickCover lights Add while cover !== true), no card row of its own
+    expect(FEATURE_TYPES.brick.rows.over).toBeUndefined();
+    expect(P.brickSettings.cover === true ? 'cover' : 'add').toBe('add');
+  }, 60000);
   it('Flat: the plane is fitted to the terrain and the plateau is not added back (Add: 0.25 higher); with nothing below, Cover = Add byte for byte', async () => {
     const add = await build([plateau(), wall({ flat: true })]);
     const cover = await build([plateau(), wall({ flat: true, cover: true })]);
@@ -162,24 +173,19 @@ describe('saved boards keep their look; NEW layers are on Cover', () => {
     expect(P.brickSettings.cover === true).toBe(false);
     expect(sha(heights)).toBe(SAVED_BOARD_HASH);
   }, 60000);
-  it('new: addLayer makes a Vector / Lattice layer on Cover (a brick layer: the bricks\' own setting); a new Mesh is on Cover; a new board\'s bricks too', () => {
+  it('new: addLayer makes a Vector / Lattice layer on Cover (a brick layer: the bricks\' own setting); a new Mesh is on Cover; a new board\'s bricks on Add (Fred 2026-12-28)', () => {
     const ed = { _layers: [], _activeLayer: null, _notifyChange() {} };
     expect(addLayer(ed, { skipUndo: true }).cover).toBe(true);
     expect(addLayer(ed, { ...LATTICE_KIND_LAYER_DEFAULTS.rails, skipUndo: true }).cover).toBe(true);
     expect(addLayer(ed, { name: 'Wall', brickKind: 'wall', skipUndo: true }).cover).toBeUndefined();
     expect(mesh().blend).toBe('cover');
     expect(normaliseStlLayer({}).blend).toBe('max'); // a saved Mesh without the field: Max, as before
-    expect(DEFAULT.brickSettings.cover).toBe(true);
+    expect(DEFAULT.brickSettings.cover).toBe(false);
   });
-  it('MIGRATIONS: brick-cover-legacy writes false on a saved board (and leaves a new one); layer-new-cover / mesh-new-cover write nothing', () => {
+  it('MIGRATIONS: brick-cover-legacy, layer-new-cover and mesh-new-cover write nothing (a saved board\'s bricks read Add: no key)', () => {
     const m = (id) => MIGRATIONS.find((x) => x.id === id);
-    const old = { brickSettings: { reliefIn: 0.125 } };
-    if (m('brick-cover-legacy').when(old)) m('brick-cover-legacy').apply(old);
-    expect(old.brickSettings.cover).toBe(false);
-    const fresh = { brickSettings: { cover: true } };
-    expect(m('brick-cover-legacy').when(fresh)).toBe(false);
-    for (const id of ['layer-new-cover', 'mesh-new-cover']) {
-      const p = { stlLayers: [{ id: 's' }], editorSvg: '<svg/>' }; const before = JSON.stringify(p);
+    for (const id of ['brick-cover-legacy', 'layer-new-cover', 'mesh-new-cover']) {
+      const p = { stlLayers: [{ id: 's' }], editorSvg: '<svg/>', brickSettings: { reliefIn: 0.125 } }; const before = JSON.stringify(p);
       expect(m(id), id).toBeTruthy();
       if (m(id).when(p)) m(id).apply(p);
       expect(JSON.stringify(p)).toBe(before);

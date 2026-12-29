@@ -1,0 +1,202 @@
+{
+ "adds": [
+  {
+   "n": 1,
+   "sessionChars": 107743,
+   "refs": 1,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 602365
+  },
+  {
+   "n": 2,
+   "sessionChars": 108216,
+   "refs": 2,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 1199612
+  },
+  {
+   "n": 3,
+   "sessionChars": 108689,
+   "refs": 3,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 1796859
+  },
+  {
+   "n": 4,
+   "sessionChars": 109162,
+   "refs": 4,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 2394106
+  },
+  {
+   "n": 5,
+   "sessionChars": 109635,
+   "refs": 5,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 2991353
+  },
+  {
+   "n": 6,
+   "sessionChars": 110108,
+   "refs": 6,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 3588600
+  },
+  {
+   "n": 7,
+   "sessionChars": 110581,
+   "refs": 7,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 4185847
+  },
+  {
+   "n": 8,
+   "sessionChars": 111054,
+   "refs": 8,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 4783094
+  },
+  {
+   "n": 9,
+   "sessionChars": 111527,
+   "refs": 9,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 5380341
+  },
+  {
+   "n": 10,
+   "sessionChars": 112000,
+   "refs": 10,
+   "inline": 0,
+   "idbKeys": 1,
+   "inlineEstimateChars": 5977588
+  }
+ ],
+ "beforeReload": {
+  "meshes": 10,
+  "meshHashes": [
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf"
+  ],
+  "triangles": [
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961
+  ],
+  "heightsSha": "af12d6c1740e46ff",
+  "sessionChars": 112000,
+  "refs": 10,
+  "inline": 0,
+  "idbKeys": 1,
+  "inlineEstimateChars": 5977588,
+  "toasts": []
+ },
+ "bootRestoreOk": true,
+ "reloadToBuiltS": 3.8,
+ "afterReload": {
+  "meshes": 10,
+  "meshHashes": [
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf"
+  ],
+  "triangles": [
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961
+  ],
+  "heightsSha": "af12d6c1740e46ff",
+  "sessionChars": 112000,
+  "refs": 10,
+  "inline": 0,
+  "idbKeys": 1,
+  "inlineEstimateChars": 5977588,
+  "toasts": []
+ },
+ "prepareMsThrottled4x": [
+  3.9,
+  4.6,
+  4.8,
+  5.3,
+  4.5
+ ],
+ "same": {
+  "count": true,
+  "hashes": true,
+  "heights": true,
+  "heights2": true
+ },
+ "afterReload2": {
+  "meshes": 10,
+  "meshHashes": [
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf",
+   "73untf"
+  ],
+  "triangles": [
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961,
+   49961
+  ],
+  "heightsSha": "af12d6c1740e46ff",
+  "sessionChars": 112000,
+  "refs": 10,
+  "inline": 0,
+  "idbKeys": 1,
+  "inlineEstimateChars": 5977588,
+  "toasts": []
+ },
+ "warns": []
+}

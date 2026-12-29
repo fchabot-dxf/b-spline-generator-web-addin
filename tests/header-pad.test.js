@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PM_TOOLBAR, renderPmToolbar } from '../bspline-frame-builder/b-spline-gen/html/main/pm-toolbar.js';
+import { renderDeviceSettings } from '../bspline-frame-builder/b-spline-gen/html/core/device-settings.js';
 import { bindFullscreenButton, FULLSCREEN_FACES } from '../bspline-frame-builder/b-spline-gen/html/main/fullscreen-button.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -99,6 +100,7 @@ describe('Settings checkbox rows are a row (box beside label)', () => {
   });
   it('the four switch rows are checkbox-first labels in the Settings window', () => {
     document.body.innerHTML = BODY;
+    renderDeviceSettings(document);   // the first two rows are painted from core/device-settings.js into their shells
     for (const id of ['hapticEnabled', 'jobTimelineEnabled', 'espPanelEnabled', 'gamepadEnabled']) {
       const c = document.getElementById(id);
       expect(c.parentElement.matches('#settings-panel label'), id).toBe(true);

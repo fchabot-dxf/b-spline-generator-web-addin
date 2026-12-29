@@ -42,9 +42,9 @@ const FIXTURE = `
     <div id="brickBrushProfileToggle"><button id="brickBtnProfileStripped" class="active"></button><button id="brickBtnProfileContinuous"></button></div>
     <div id="brickBrushOrientationToggle"><button id="brickBtnOrientationStretcher" class="active"></button><button id="brickBtnOrientationSoldier"></button></div>
   </div>
-  <div id="brickFrameSection"><div id="brickSubTools_frame"></div><div id="brickHeightPickRow_frame" style="display:none;"></div><div id="brickElementLabel_frame"></div></div><div id="brickFramePresetList"></div>
+  <div id="brickFrameSection"><div id="brickHeightPickRow_frame" style="display:none;"></div><div id="brickElementLabel_frame"></div></div><div id="brickFramePresetList"></div>
   <div id="brickBrushPresetList"></div>
-  <div id="brickWallSection"><div id="brickSubTools_wall"></div><div id="brickHeightPickRow_wall" style="display:none;"></div><div id="brickElementLabel_wall"></div></div><div id="brickPatternList"></div>
+  <div id="brickWallSection"><div id="brickHeightPickRow_wall" style="display:none;"></div><div id="brickElementLabel_wall"></div></div><div id="brickPatternList"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
   <div id="brickSetRow"></div>
   <div id="brickSizePresetList"></div>
@@ -55,7 +55,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -138,14 +138,16 @@ describe('item 22 step 4: Select in the panel', () => {
   it('Wall opens on Select (the editor mode is armed); Area is declared but hidden until the engine lists wallRegion', () => {
     setup();
     expect(window.svgEditor.modes.at(-1)).toBe('brickElementSelect');
-    expect($('brickSubTool_wall_select').classList.contains('active')).toBe(true);
-    expect($('brickSubTool_wall_area').style.display).toBe('none');
-    expect($('brickSubTool_frame_select')).toBeTruthy();
-    expect($('brickSubTool_frame_area')).toBeNull(); // Frame = Select only
+    expect($('brickTool_select').classList.contains('active')).toBe(true); // Fred 2026-12-28: a top-bar tool
+    expect($('brickTool_area').style.display).toBe('none');
+    selectBrickRegion('frame');
+    expect($('brickTool_select').classList.contains('active')).toBe(true); // the Frame opens on Select too
+    expect($('brickTool_area').style.display).toBe('none'); // Area is the Wall's only
+    selectBrickRegion('wall');
     expect(Object.keys(BRICK_SUB_TOOLS)).toEqual(['draw', 'select', 'heights', 'blocks', 'pick', 'area']); // F35 item 36: + the brushes' Draw; brick regions (Fred 2026-12-25): + Pick bricks (a Wall tool); Fred 2026-12-27: Stripe gone
     root.remove(); engineOpts.extra = ['wallRegion'];
     setup();
-    expect($('brickSubTool_wall_area').style.display).toBe('');
+    expect($('brickTool_area').style.display).toBe('');
   });
 
   it('clicking a FRAME brick with the Wall tool: the frame element is selected, the Frame section shows, outlined', () => {
@@ -185,7 +187,7 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
   const tap = (pt) => window.svgEditor._brickHeightTap(pt);
   it('the sub-tool arms the pick mode; a tap picks the brick under it, outlines it, and a second tap unpicks it', () => {
     setup();
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     expect(window.svgEditor.modes.at(-1)).toBe('brickHeightPick');
     expect($('brickHeightPickRow_wall').style.display).not.toBe('none');
     expect($('brickHeightRaise').disabled).toBe(true); // nothing picked yet
@@ -200,7 +202,7 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
   it('Raise writes ONE record that re-matches the brick by point; Lower steps it back; Reset clears it; clear all empties the list', () => {
     setup();
     P.brickSettings.heights = [];
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     tap({ x: 1.5, y: 0.1 });
     $('brickHeightRaise').click();
     expect(P.brickSettings.heights).toHaveLength(1);
@@ -220,7 +222,7 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
     setup();
     P.brickSettings.heights = [];
     selectBrickRegion('frame');
-    $('brickSubTool_frame_heights').click();
+    $('brickTool_heights').click();
     expect(window.svgEditor.modes.at(-1)).toBe('brickHeightPick');
     window.svgEditor._brickHeightBox([{ x: 4.5, y: -1 }, { x: 6.5, y: -1 }, { x: 6.5, y: 1 }, { x: 4.5, y: 1 }]);
     expect($('brickHeightPicked').textContent).toMatch(/^1 brick picked/);
@@ -229,18 +231,18 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
   });
   it('picking another tool drops the picks', async () => {
     setup();
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     tap({ x: 1.5, y: 0.1 });
     selectBrickRegion('frame');
     selectBrickRegion('wall');
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     expect($('brickHeightPicked').textContent).toBe('No bricks picked');
   });
   it('Heights and the Brush do not fight: picking the Brush drops the picks and leaves pick mode, and Esc then touches no heights', async () => {
     setup();
     P.brickSettings.heights = [];
     expect($('brickTool_raisedBrush')).toBeNull(); // brick regions (Fred 2026-12-25): the Raised brush merged into the Brush
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     tap({ x: 1.5, y: 0.1 });
     $('brickHeightRaise').click();
     expect($('brickHeightPicked').textContent).toMatch(/^1 brick picked/); // Raise keeps the picks
@@ -251,7 +253,7 @@ describe('Fred 2026-10-11: Wall / Frame > Heights -- pick bricks, Raise / Lower 
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(P.brickSettings.heights).toHaveLength(1); // Esc is Heights' only while it holds picks
     selectBrickRegion('wall');
-    $('brickSubTool_wall_heights').click();
+    $('brickTool_heights').click();
     expect($('brickHeightPicked').textContent).toBe('No bricks picked');
   });
 });

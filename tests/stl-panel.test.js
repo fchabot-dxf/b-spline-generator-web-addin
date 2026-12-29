@@ -62,10 +62,10 @@ const setup = () => {
 };
 
 describe('declared, not hand-built', () => {
-  it('the section is in the real palette, in SIDEBAR_TABS (Features, after the layer list), themed, with an icon and a loading stage', () => {
-    expect(HTML).toContain('class="panel panel-stl"');
-    expect(HTML).toContain('id="stlLayerBody"');
-    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers', 'panel-stl']); // Mesh settings: a feature (Fred 2026-12-26)
+  it('its body is in the real palette, parked in the Features list (the Mesh settings SECTION retired, Fred 2026-12-28), themed, with an icon and a loading stage', () => {
+    expect(HTML).not.toContain('class="panel panel-stl"'); // no section of its own: a Mesh card hosts its blocks
+    expect(HTML).toMatch(/<div id="layerStackPark" hidden>[\s\S]*<div id="stlLayerBody" data-job-lock="stl"><\/div>/);
+    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers']);
     expect(SIDEBAR_TABS.flatMap(branchSections)).not.toContain('panel-thicken');
     expect(SECTION_THEMES.stl).toBeTruthy();
     expect(SECTION_ICONS.stl).toBeTruthy();
@@ -76,6 +76,7 @@ describe('declared, not hand-built', () => {
     const groups = new Set(STL_GROUPS.map((g) => g.id));
     for (const c of STL_CONTROLS) {
       expect(groups.has(c.group), c.id).toBe(true);
+      if (c.host === 'sandbox') { expect($(`stl_${c.id}`), c.id).toBeNull(); continue; } // MESH-SANDBOX: edited in Edit base model
       if (c.kind === 'slider') { expect($(`stl_${c.id}Slider`), c.id).toBeTruthy(); expect($(`stl_${c.id}`), c.id).toBeTruthy(); }
       else expect(document.querySelectorAll(`#stl_${c.id} [data-stl-choice]`).length, c.id).toBe(c.options.length);
     }

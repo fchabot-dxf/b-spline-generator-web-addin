@@ -19,6 +19,7 @@ import { TEXTURE_RELIEF, textureReliefOf } from '../core/texture-relief.js';
 
 export const SHAPE_FLAT_ROWS = Object.freeze([
   Object.freeze({ row: 'surfaceHeight', greysWhen: false, params: Object.freeze(['surfaceHeightIn']) }),
+  Object.freeze({ row: 'shapeAmount', greysWhen: true, params: Object.freeze(['shapeAmount']) }), // Flat has no hills to scale
   Object.freeze({ row: 'regionScale', greysWhen: true, params: Object.freeze(['macroScale']) }),
   Object.freeze({ row: 'peaks', greysWhen: true, params: Object.freeze(['peakShape', 'density', 'clustering']) }),
   // TERRAIN TEXTURE's Relief: a hills board never reads it (core/terrain.js); its control is #textureReliefGroup

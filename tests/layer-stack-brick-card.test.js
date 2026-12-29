@@ -23,7 +23,9 @@ const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_p
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['brickBoardLookRow', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
+// (the Bricks regroup, owner 2026-12-28: the board-wide rows in their three hosts, + Finish and Over features below -- every one in
+// the Bricks row's five sections, mirrored into its card)
+const FIELDS = ['brickFinishToggle', 'brickBtnCoverCover', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
   'brickBtnTopFlat', 'brickSurfaceStyleToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
 const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]'); // the selected row's card, under the list
 let saved;

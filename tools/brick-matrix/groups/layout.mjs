@@ -56,8 +56,12 @@ export const OUTLINE_STROKE = { viewport: { name: 'phone 390x844', width: 390, h
 // ---- panel fit (item 74, seat D, measured: at 1366 the Photo crop row's W/H sat off its 220 px panel, x 1368-1508): each
 // declared control (its JS-wrapped stepper when it has one) lies fully inside its nearest scrolling ancestor. One row per
 // viewport x section; `open` = the clicks that show the section.
+// bricks audit 2 (2026-12-28): `at` = the viewports (names) a section runs at (default: every viewport without `only`; an
+// `only` viewport runs just the sections naming it -- `mobile`: a touch screen, a coarse pointer); `oneLine`: each id's words
+// sit on one line (a choice row's button); `noClip`: each of these ids shows all its words or an ellipsis, never a middle cut
 export const PANEL_FIT = {
-  viewports: [{ name: 'desktop 1366x900', width: 1366, height: 900 }, { name: 'narrow 900x900', width: 900, height: 900 }],
+  viewports: [{ name: 'desktop 1366x900', width: 1366, height: 900 }, { name: 'narrow 900x900', width: 900, height: 900 },
+    { name: 'desktop 1400x900', width: 1400, height: 900, only: true }, { name: 'iPad portrait 820x1180 (touch)', width: 820, height: 1180, mobile: true, only: true }],
   sections: [
     // (the 'Photo crop' section, this table's first row, left with the photo, Fred 2026-11-23)
     // (item 74e's "Applies on the next Generate" lines retired with the Lattice regions, Fred 2026-12-25: every choice rebuilds)
@@ -69,6 +73,15 @@ export const PANEL_FIT = {
     // as a tap on it does (properties-shape-lattice.js noteSegmentPicked); this row checks the fit, not the tap
     { name: 'Shape segment styles', open: ['row:draw', 'row:lattice', 'shapeLatticeKindShape', 'region:Contour'], ids: ['shapeSegStyleAuto', 'shapeSegStyleStraight', 'shapeSegStyleCurve', 'shapeSegStyleKink'],
       pickSegment: 0, unfold: ['shapeLatticeSegmentsBlock'] }, // folded by default when narrow: opened by its label, as a user does
+    // bricks audit 2: the Brick stroke's bar row fits the bar (measured on 92f503ab: 1013 px of row in a 599 px bar at 820, the
+    // Width / pattern chip cut to "e (Stre" on a touch screen, Lift off the end). Its '⋯' has no id; the phone's bar (and a narrow
+    // mouse window's) scrolls sideways by its declaration (main/editor-tool-bar.js), so no 390 / 900 row here
+    { name: 'Brick stroke bar', open: ['row:brick', 'brickTool_brush'], ids: ['brickSubTools_brush', 'brickBrushProfileRow', 'brickBrushPresetChip', 'brickBrushStripesChip', 'brickRaisedLevel'],
+      noClip: ['brickBrushPresetChip'], at: ['desktop 1366x900', 'desktop 1400x900', 'iPad portrait 820x1180 (touch)'] },
+    // bricks audit 2: the main card's Wall sits choices each on one line (measured on 92f503ab at 1400: "Follow terrain" on two).
+    // Last: 'sidebar:' applies the editor
+    { name: 'Wall sits choices', open: ['sidebar:wall'], ids: ['brickBtnTopFlat', 'brickBtnTopSmooth', 'brickBtnTopOrganic'], oneLine: true,
+      at: ['desktop 1366x900', 'desktop 1400x900'] },
   ],
 };
 
@@ -261,22 +274,29 @@ async function runLayout() {
   }
 }
 
-function PANEL_FIT_PROBE(ids) { return `JSON.stringify(${JSON.stringify(ids)}.map((id)=>{ const e=document.getElementById(id); if(!e) return { id, missing: true };
+function PANEL_FIT_PROBE(ids, sec = {}) { return `JSON.stringify(${JSON.stringify(ids)}.map((id)=>{ const e=document.getElementById(id); if(!e) return { id, missing: true };
   const box=e.closest('.cad-stepper') || e; let a=box.parentElement; while (a && a!==document.body && getComputedStyle(a).overflowX==='visible') a=a.parentElement;
   const b=box.getBoundingClientRect(), r=(a||document.body).getBoundingClientRect();
-  return { id, shown: b.width>0 && b.height>0, left: Math.round(b.left), right: Math.round(b.right), panel: (a&&a.id)||'body', pLeft: Math.round(r.left), pRight: Math.round(r.right),
-    inside: b.left >= r.left - 0.5 && b.right <= r.right + 0.5 }; }))`; }
+  const out = { id, shown: b.width>0 && b.height>0, left: Math.round(b.left), right: Math.round(b.right), panel: (a&&a.id)||'body', pLeft: Math.round(r.left), pRight: Math.round(r.right),
+    inside: b.left >= r.left - 0.5 && b.right <= r.right + 0.5 };
+  if (${!!sec.oneLine}) { const t=e.querySelector('span') || e, cs=getComputedStyle(t), lh=parseFloat(cs.lineHeight) || parseFloat(cs.fontSize)*1.2;
+    out.lines = Math.round(t.getBoundingClientRect().height / lh); out.inside = out.inside && out.lines === 1; }
+  if (${JSON.stringify(sec.noClip || [])}.includes(id)) { const ell = getComputedStyle(e).textOverflow === 'ellipsis';
+    out.clip = { sw: e.scrollWidth, cw: e.clientWidth, ellipsis: ell }; out.inside = out.inside && (ell || e.scrollWidth <= e.clientWidth + 1); }
+  return out; }))`; }
 async function runPanelFit() {
   for (const vp of PANEL_FIT.viewports) {
-    await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: false });
-    await send('Emulation.setTouchEmulationEnabled', { enabled: false, maxTouchPoints: 1 });
+    const sections = PANEL_FIT.sections.filter((sec) => (sec.at ? sec.at.includes(vp.name) : !vp.only));
+    if (!sections.length) continue;
+    await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: !!vp.mobile });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: !!vp.mobile, maxTouchPoints: vp.mobile ? 5 : 1 });
     await send('Page.reload', {}); await waitApp(); await openBrickTab();
-    for (const sec of PANEL_FIT.sections) {
+    for (const sec of sections) {
       for (const id of sec.open) await go(id, 900);
       if (sec.pickSegment != null) { await js(`import('./editor/properties-shape-lattice.js').then((m) => { m.noteSegmentPicked(window.svgEditor, ${sec.pickSegment}); return 1; })`); await sleep(600); }
       for (const id of sec.unfold || []) await js(`(()=>{ const b=document.getElementById(${JSON.stringify(id)}); const body=b && b.firstElementChild && b.firstElementChild.nextElementSibling; if (body && body.offsetParent === null) b.firstElementChild.click(); return 1; })()`);
       if (sec.unfold) await sleep(600);
-      const r = await jsJSON(PANEL_FIT_PROBE(sec.ids));
+      const r = await jsJSON(PANEL_FIT_PROBE(sec.ids, sec));
       const ok = r.every((c) => !c.missing && c.shown && c.inside);
       const name = `Panel fit ${vp.name}: ${sec.name} fields inside the panel`;
       rows.push({ name, kind: 'layout', result: 'ok', observed: r, verdict: { pending: 'n/a', canvas: 'n/a', threeD: 'n/a', layout: ok ? 'PASS' : 'FAIL' } });

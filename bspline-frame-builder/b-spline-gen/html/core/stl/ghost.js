@@ -21,7 +21,7 @@
  */
 import { decodeMesh, meshBounds } from './mesh.js';
 import { cropBoxIn, isFullCropBox } from './crop.js';
-import { placeMesh } from './raster.js';
+import { placeMesh, mirrorFlipsWinding } from './raster.js';
 import { normaliseStlLayer, recordStlError, stlErrorId } from './layer.js';
 
 export const STL_GHOST_KINDS = Object.freeze(['shows', 'buried', 'meets', 'overhang', 'open']);
@@ -169,7 +169,7 @@ export function meetLine(positions, rel, indices) {
  */
 export function ghostGeometry(rawRec, heights, grid, { cropBox = null } = {}) {
   const rec = normaliseStlLayer(rawRec);
-  const full = decodeMesh(rec.mesh);
+  const full = withWinding(decodeMesh(rec.mesh), mirrorFlipsWinding(rec)); // MESH-SANDBOX: a mirrored Mesh keeps its outside out
   // STL-CROP preview (the Crop group's sliders, before Apply): the triangles whose centre is outside the box (fractions of the
   // stored mesh's own box, core/stl/crop.js) move to `cutIndices` (drawn faint); the rest stay solid. No box: as before.
   const split = cropBox && !isFullCropBox(cropBox) ? splitByCropBox(full, cropBox) : null;
@@ -235,6 +235,14 @@ export function ghostGeometry(rawRec, heights, grid, { cropBox = null } = {}) {
     place: { x: rec.position.x, y: rec.position.y, z: zOff, rotZ: rec.rotation.z, baseZ },
     ...(split ? { cutIndices: topSide(split.cut) } : {}),
   };
+}
+
+/** `mesh` with every triangle's winding reversed when `flip` (a mirror turned it inside out), else the same object. */
+function withWinding(mesh, flip) {
+  if (!flip) return mesh;
+  const ix = Uint32Array.from(mesh.indices);
+  for (let t = 0; t < ix.length; t += 3) { const b = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = b; }
+  return { ...mesh, indices: ix };
 }
 
 /** The triangles of `mesh` whose centroid lies inside fractional `box` (kept) and the others (cut), as two index arrays. */

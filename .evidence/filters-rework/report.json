@@ -1,0 +1,515 @@
+{
+ "exag": 2,
+ "cases": {
+  "mars texture desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mars\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "mars texture phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mars\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "mars hills desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mars\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "mars hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mars\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "dunes texture desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"dunes\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "dunes texture phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"dunes\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "dunes hills desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"dunes\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "dunes hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"dunes\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "faceted texture desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"faceted\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "faceted texture phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"faceted\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "faceted hills desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"faceted\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "faceted hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"faceted\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "mycelium texture desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mycelium\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "mycelium texture phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": true,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mycelium\"",
+    "shapeFlat": "true",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  },
+  "mycelium hills desktop": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mycelium\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    1010,
+    864
+   ]
+  },
+  "mycelium hills phone": {
+   "appGrid": [
+    81,
+    121
+   ],
+   "labGrid": [
+    81,
+    121
+   ],
+   "maxAbsDiffIn": 0,
+   "seed": 42,
+   "shapeFlat": false,
+   "notDefault": {
+    "widthIn": "4",
+    "heightIn": "6",
+    "noiseType": "\"mycelium\"",
+    "jobTimeline": "{\"order\":[\"stock\",\"seed\",\"skeleton\",\"filter\",\"sculptTop\",\"back\"],\"head\":0}"
+   },
+   "canvas": [
+    390,
+    237
+   ]
+  }
+ },
+ "editFilter": {
+  "mars": {
+   "coarse": true,
+   "shown": true,
+   "rows": [
+    {
+     "key": "warpFreq",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "warpStrength",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  },
+  "dunes": {
+   "coarse": true,
+   "shown": true,
+   "rows": [
+    {
+     "key": "warpFreq",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "warpStrength",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  },
+  "faceted": {
+   "coarse": true,
+   "shown": true,
+   "rows": [
+    {
+     "key": "warpFreq",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "warpStrength",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  },
+  "mycelium": {
+   "coarse": true,
+   "shown": true,
+   "rows": [
+    {
+     "key": "warpFreq",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    },
+    {
+     "key": "warpStrength",
+     "type": "slider",
+     "hidden": false,
+     "row": [
+      296,
+      76
+     ],
+     "target": [
+      188,
+      28
+     ]
+    }
+   ]
+  }
+ },
+ "errors": {
+  "app": [],
+  "lab": []
+ }
+}

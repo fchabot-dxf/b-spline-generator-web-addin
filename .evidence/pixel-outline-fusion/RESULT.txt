@@ -1,0 +1,3 @@
+Live Fusion check 2026-12-28 (scratch doc, closed by handle). Worktree add-in method run in-process against the real add-in's helpers.
+payload: stamp-outlines.json (real rows from the web app code: Mesh 'Dome' + Pixel ring with hole). SVG not baked (node has no canvas bake), so sketch size is small; only loops/profiles are the check.
+result: sketches in Stamped: 'Mesh outline . Dome' profiles=1 ; 'Pixel outline . Ring' profiles=2 (outer + hole). loops==profiles.

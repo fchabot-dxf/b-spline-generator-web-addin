@@ -34,8 +34,10 @@ import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { syncAnatomyUI } from './anatomy-ui.js';
 import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
+import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
-import { brickSetById, FRAME_PRESETS } from '../core/bricks/library.js';
+import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY } from '../core/bricks/library.js';
+import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId } from '../editor/editor-brick-tool.js';
 
@@ -294,12 +296,13 @@ export const MIGRATIONS = [
   },
   {
     id: 'brick-cover-legacy',
-    // Fred 2026-12-27 ("Yes, Cover for all new layers", core/state.js brickSettings.cover): a NEW board's bricks are on Cover --
-    // they sit on the terrain where they are laid and hide the features below them. A board saved before has no key (a load
-    // replaces brickSettings whole) and keeps its bricks riding on what is below, exactly (tests/cover-all-types.test.js pins
-    // a board's heights against main e3e7bd04).
-    when: (p) => p.brickSettings && p.brickSettings.cover == null,
-    apply: (p) => { p.brickSettings.cover = false; },
+    // Fred 2026-12-27 made a NEW board's bricks Cover and this entry wrote false on a board saved before; Fred 2026-12-28 put
+    // the new-board default back to Add (core/state.js brickSettings.cover false). A board saved before has no key (a load
+    // replaces brickSettings whole), which reads Add (only === true is Cover) -- what it was saved with -- so this entry now
+    // writes nothing, DECLARED so the default is on the record (tests/cover-all-types.test.js still pins a saved board's
+    // heights against main e3e7bd04). The Cover default never went live (batch 1227f), so no saved board holds it from there.
+    when: () => false,
+    apply: () => {},
   },
   {
     id: 'layer-new-cover',
@@ -426,6 +429,13 @@ export const MIGRATIONS = [
     // heights bit for bit (tests/terrain-fit.test.js pins framed, no-frame and session-restored boards against main 68937a66).
     when: (p) => p.terrainFit === undefined,
     apply: (p) => { p.terrainFit = 'legacy'; },
+  },
+  {
+    id: 'stl-fit-on-insert-legacy',
+    // Fred 2026-12-27 (a new Mesh fits the carve depth when added, core/state.js stlFitOnInsert true): a board saved before has
+    // no key (NEW_BOARD_ONLY_KEYS) and keeps off, so a Mesh it adds later lands as before. Meshes already on it are never rescaled.
+    when: (p) => p.stlFitOnInsert === undefined,
+    apply: (p) => { p.stlFitOnInsert = false; },
   },
   {
     id: 'hidden-not-carved',
@@ -943,6 +953,14 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.heightModel = 'legacy'; },
   },
   {
+    id: 'set-shapes-v1',
+    // Owner 2026-12-28 (core/bricks/library.js SET_SHAPES): a NEW board carves White rocks round and Grey stone as a leaning
+    // slab (setShapes 2); a board saved before has none and keeps every set as declared (tests/brick-set-shapes.test.js pins
+    // saved White rocks / Grey stone boards, legacy and stand).
+    when: (p) => p.brickSettings && p.brickSettings.setShapes == null,
+    apply: (p) => { p.brickSettings.setShapes = 1; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)
@@ -979,6 +997,25 @@ export const MIGRATIONS = [
     // gets the meander.
     when: (p) => p.brickSettings && p.brickSettings.frameBandPreset === 'greek_key_mosaic' && !p.brickSettings.frameBandMeanderCurves,
     apply: (p) => { p.brickSettings.frameBandMeanderCurves = [false]; },
+  },
+  {
+    id: 'quoin-picker',
+    // Fred 2026-12-28 (the quoin system, core/bricks/quoin-types.js): the Quoin preset left the frame picker -- a quoin is the
+    // Corners pick (brickSettings.frameQuoin). A board saved on an old quoin preset (quoin_corners, every <id>_quoin:
+    // library.js QUOIN_LEGACY) becomes its plain bands + the Corners pick { type: 'plain', size, wrap: 'L' } -- the SAME lay:
+    // size = the user's Corner size, else the preset's cornerScale, else null (the 1.1 in White rocks unit of the presets from
+    // before the redo); wrap 'L' = the inner bands wrap the stone as they always did (a NEW pick lays option B, one stone across
+    // every band). Pinned: tests/frame-preset-saved-boards-pin.test.js (72 old quoin boards, digests from before the picker).
+    // A board with an explicit legacy corner (frameCorner: the preset's own corner never laid) or a Corners pick is untouched.
+    when: (p) => p.brickSettings && Object.prototype.hasOwnProperty.call(QUOIN_LEGACY, p.brickSettings.frameBandPreset)
+      && p.brickSettings.frameQuoin === undefined && !p.brickSettings.frameCorner,
+    apply: (p) => {
+      const b = p.brickSettings, old = b.frameBandPreset, own = Number(b.frameCornerSize);
+      const size = Number.isFinite(own) && own > 0 ? own : (FRAME_PRESETS[old] && FRAME_PRESETS[old].cornerScale) || null;
+      b.frameBandPreset = QUOIN_LEGACY[old];
+      b.frameQuoin = { type: 'plain', size, wrap: QUOIN_LEGACY_WRAP };
+      delete b.frameCornerSize;
+    },
   },
 ];
 
@@ -1019,6 +1056,10 @@ export async function initApp(preview, wireGlobalEvents) {
   setUndoRestoring(true);
   Object.keys(P).forEach(k => syncUItoParam(k, P[k]));
   setUndoRestoring(false);
+  // the Edit Filter rows: the restored filter's own, at its saved values. main.js rendered the panel once, before this
+  // restore, for the dropdown's first filter, and only a user pick rendered it again (measured 2026-12-28: a board restored on
+  // Mars showed Simplex's two rows). A render only READS P.filterTweaks: the loaded board's values are not touched.
+  renderTweaksPanel(P.noiseType);
   syncBackFlatUI(); // Back: Flat greys what no longer acts; the Thicken line's label (the restore wrote P without events)
   syncFlattenBandUI({ boardLoaded: true }); // the Flatten band panel; the retiring Flat Border's row (shown on a board using it)
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons

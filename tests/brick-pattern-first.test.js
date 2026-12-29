@@ -6,16 +6,25 @@ import { describe, it, expect } from 'vitest';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 
 const ids = (tab) => BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id);
+const rowsOf = (tab, sec) => BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === sec).rows;
 
-describe('what-is-laid section comes first', () => {
-  it('Wall starts with Pattern, then the brick settings', () => {
-    expect(ids('wall')).toEqual(['pattern', 'bricks', 'colour', 'accent', 'height', 'joint']);
+// the Bricks regroup (Fred 2026-12-28): five sections per block -- the what-is-laid choice is the first row group of each layer's
+// Bricks section, above the size & spacing
+describe('what-is-laid comes first', () => {
+  it('Wall: the Pattern above the brick size, in its Bricks section', () => {
+    expect(ids('wall')).toEqual(['top', 'bricks', 'grout', 'more']);
+    const r = rowsOf('wall', 'bricks');
+    expect(r.indexOf('brickWallPatternRow')).toBeGreaterThanOrEqual(0);
+    expect(r.indexOf('brickWallPatternRow')).toBeLessThan(r.indexOf('brickSizeBlock'));
   });
-  it('Frame starts with Bands, then the brick settings', () => {
-    expect(ids('frame')).toEqual(['bands', 'bricks', 'colour', 'fanCentre', 'height', 'crumble', 'surround', 'joint']);
+  it('Frame: the frame (Bands) picker above the brick size, in its Bricks section', () => {
+    expect(ids('frame')).toEqual(['top', 'bricks', 'grout', 'more']);
+    const r = rowsOf('frame', 'bricks');
+    expect(r.indexOf('brickFramePresetRow')).toBe(0);
+    expect(r.indexOf('brickFramePresetRow')).toBeLessThan(r.indexOf('brickSizeBlock'));
   });
-  it('the other tabs keep their order', () => {
-    expect(ids('brush')[0]).toBe('bricks');
-    expect(ids('general')).toEqual(['look', 'board', 'height', 'crumble', 'random']); // + brick regions' board-wide Set & colours (Fred 2026-12-25), the Bricks row's Height (2026-12-27)
+  it('the other blocks keep the same order (the feature block has no Grout: it is per layer)', () => {
+    expect(ids('brush')).toEqual(['top', 'bricks', 'grout']); // (no More since Recessed / Flush retired, 2026-12-28)
+    expect(ids('general')).toEqual(['top', 'bricks', 'surface', 'more']);
   });
 });

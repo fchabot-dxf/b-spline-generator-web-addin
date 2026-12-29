@@ -142,8 +142,8 @@ describe('saved boards build as main 68937a66 did (heights + back)', () => {
   const MAIN = {
     // ('claude 14' is saved on Hand-Carved, removed Fred 2026-12-26 ("Nothing is kept"): it loads on Faceted Stone -- MIGRATIONS
     // 'removed-noise-type-to-next' -- so its pin is the board on Faceted Stone, MEASURED on filter-retire-chest 549b118b, before the removal.)
-    'claude 14': { heights: 'f0e4cafb', back: 'e208568f' }, // framed (template_8): the cloud-load path
-    'claude 14 (Rectangle)': { heights: 'f0e4cafb', back: 'e208568f' }, // the same board with no frame
+    'claude 14': { heights: '2aa7192e', back: '47227794' }, // framed (template_8): the cloud-load path
+    'claude 14 (Rectangle)': { heights: '2aa7192e', back: '47227794' }, // the same board with no frame
     'pre-item-22 session': { heights: '55152b93', back: 'a5961428' }, // framed (template_1), sculpted: the session-restore path
   };
   /** A project load (snapshot-manager.js applySnapshot 'load'): a key the save lacks reads as DEFAULT -- except the

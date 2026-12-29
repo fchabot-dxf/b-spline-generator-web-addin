@@ -42,13 +42,16 @@ describe('phase 5: the main sidebar tree', () => {
     expect(BOARD).toEqual(['panel-stock', 'panel-frame']);
     expect(SHAPE).toEqual(['panel-skeleton', 'panel-band', 'panel-sculpt-top', 'panel-sculpt-bot']);
     expect(SURFACE).toEqual(['panel-filter', 'panel-anatomy', 'panel-plant']); // ANATOMY after Texture (Fred 2026-12-25), PLANT after it (2026-12-26) // the Brick panel's body is the Brick card's (layer stack); the Flatten band after Texture (Fred 2026-11-25)
-    // the stack (its Thicken line holds the retired Thicken panel's settings), then Mesh settings
-    expect(LAYERS).toEqual(['panel-layers', 'panel-stl']);
+    // the stack alone (its Thicken line holds the retired Thicken panel's settings; the Mesh settings section retired into a
+    // Mesh card's feature block, Fred 2026-12-28: "Mesh setting, don't need that, no?")
+    expect(LAYERS).toEqual(['panel-layers']);
+    expect(SIDEBAR_TABS.flatMap(branchSections)).not.toContain('panel-stl');
     // the Vector stamping panel (an Open SVG Editor button + a pointer note) retired: nothing declares it, nothing in the page carries it
     expect(SIDEBAR_TABS.flatMap(branchSections)).not.toContain('panel-stamp');
     expect(SIDEBAR_TABS.flatMap((t) => t.groups || [])).toEqual([]);
-    expect(groupOfSection('panel-stl')).toBeNull();
+    expect(groupOfSection('panel-plant')).toBeNull();
     initSidebarTabs();
+    expect(document.querySelector('.panel-stl')).toBeNull(); // no Mesh settings section in the page either
     expect(document.querySelector('.panel-stamp')).toBeNull();
     expect($('btnStampEdit')).toBeNull();
     expect($('sidebarGroup_editor')).toBeNull();
@@ -70,8 +73,8 @@ describe('phase 5: the main sidebar tree', () => {
   });
 
   it('declaredSectionOrder: branch by branch in the declared order; an undeclared section after its branch\'s own', () => {
-    expect(declaredSectionOrder(['panel-view', 'panel-stl', 'panel-stock', 'panel-new', 'panel-skeleton']))
-      .toEqual(['panel-stock', 'panel-skeleton', 'panel-new', 'panel-stl', 'panel-view']);
+    expect(declaredSectionOrder(['panel-view', 'panel-layers', 'panel-stock', 'panel-new', 'panel-skeleton']))
+      .toEqual(['panel-stock', 'panel-skeleton', 'panel-new', 'panel-layers', 'panel-view']);
   });
 
   it('the first look is the mockup\'s: Board, Shape, Texture and the Features stack open, Output folded', () => {
@@ -155,13 +158,13 @@ describe('phase 5: the main sidebar tree', () => {
     expect(shown()).toEqual(SURFACE);
   });
 
-  it('Mesh settings sits in Features after the layer list; Sculpt Bottom in Shape right after Sculpt Top (DOM, not only the table)', () => {
+  it('Features holds the layer list alone (Mesh settings retired 2026-12-28); Sculpt Bottom in Shape right after Sculpt Top (DOM, not only the table)', () => {
     initSidebarTabs();
-    expect(inBranch('layers')).toEqual(['panel-layers', 'panel-stl']);
+    expect(inBranch('layers')).toEqual(['panel-layers']);
     expect(inBranch('shape')).toEqual(['panel-skeleton', 'panel-band', 'panel-sculpt-top', 'panel-sculpt-bot']);
     expect(inBranch('surface')).toEqual(['panel-filter', 'panel-anatomy', 'panel-plant']);
     expect(tabOfSection('panel-sculpt-bot')).toBe('shape');
-    expect(tabOfSection('panel-stl')).toBe('layers');
+    expect(tabOfSection('panel-layers')).toBe('layers');
   });
 
   it('a device with no tree state yet: the default plus the tab it last had open', () => {
@@ -172,38 +175,38 @@ describe('phase 5: the main sidebar tree', () => {
 
   it('a pinned section moves to the top, shows whatever is folded, and goes back into its place when unpinned', () => {
     initSidebarTabs();
-    const brick = document.querySelector('.panel.panel-stl'); // (the STL section)
+    const brick = document.querySelector('.panel.panel-plant'); // (the Plant section)
     const pin = brick.querySelector('.panel-header > .panel-pin');
     pin.click();
     expect(window.togglePanel).not.toHaveBeenCalled(); // the pin never folds the section
     expect(brick.parentElement.id).toBe('sidebarPinned');
     toggleSidebarBranch('board'); toggleSidebarBranch('shape'); toggleSidebarBranch('surface'); toggleSidebarBranch('layers');
-    expect(shown()).toEqual(['panel-stl']);
+    expect(shown()).toEqual(['panel-plant']);
     expect(pin.classList.contains('pinned')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(SIDEBAR_PINNED_STORAGE_KEY))).toEqual(['panel-stl']);
-    toggleSidebarPin('panel-stl');
-    expect(inBranch('layers')).toEqual(LAYERS);
-    expect(brick.parentElement.id).toBe('sidebarBranch_layers');
+    expect(JSON.parse(localStorage.getItem(SIDEBAR_PINNED_STORAGE_KEY))).toEqual(['panel-plant']);
+    toggleSidebarPin('panel-plant');
+    expect(inBranch('surface')).toEqual(SURFACE);
+    expect(brick.parentElement.id).toBe('sidebarBranch_surface');
   });
 
   it('the pinned block sits first among the sections; pins keep the declared order', () => {
     initSidebarTabs();
     toggleSidebarPin('panel-view');
-    toggleSidebarPin('panel-stl');
+    toggleSidebarPin('panel-plant');
     toggleSidebarPin('panel-sculpt-bot');
     const box = $('sidebarPinned');
     expect(box.parentElement.firstElementChild).toBe(box);
-    expect([...box.children].map((p) => sectionKey(p.classList))).toEqual(['panel-sculpt-bot', 'panel-stl', 'panel-view']);
+    expect([...box.children].map((p) => sectionKey(p.classList))).toEqual(['panel-sculpt-bot', 'panel-plant', 'panel-view']);
   });
 
   it('revealSidebarSection: its branch opens and the section unfolds (the brick matrix uses it); a pinned one stays put', () => {
     window.togglePanel = (h) => h.classList.toggle('collapsed');
     initSidebarTabs();
-    toggleSidebarBranch('layers'); // (folds it; revealSidebarSection opens it again)
-    const header = document.querySelector('.panel.panel-stl > .panel-header');
+    toggleSidebarBranch('surface'); // (folds it; revealSidebarSection opens it again)
+    const header = document.querySelector('.panel.panel-plant > .panel-header');
     expect(header.classList.contains('collapsed')).toBe(true);
-    revealSidebarSection('panel-stl');
-    expect(shown()).toContain('panel-stl');
+    revealSidebarSection('panel-plant');
+    expect(shown()).toContain('panel-plant');
     expect(header.classList.contains('collapsed')).toBe(false);
     toggleSidebarPin('panel-view');
     revealSidebarSection('panel-view');

@@ -25,9 +25,13 @@ from param_ownership import compute_stale_params
 from panel_finish import apply_panel_finish
 from pull_frame_shape import read_frame_shape  # noqa: E402
 from send_targets import (send_target_of, board_of, locked_of, is_locked, find_board_component,  # noqa: E402
-                          new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of)
+                          new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of,
+                          align_with_of, SEND_BOARD_CHECK, SEND_BOARD_STATE, board_toolpath_count,
+                          BSPLINE_OWNER_ATTR, board_owner)
 from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_components,  # noqa: E402
                                    BoardNamer, lattice_layer_prefix, naming)
+# 2026-12-27 (Fred): each Mesh's outline as its own sketch in the Stamped component (fb_engine/mesh_outlines.py)
+from fb_engine.mesh_outlines import mesh_outline_rows, is_mesh_outline_sketch, closed_loop_count, outline_rows, is_outline_sketch, OUTLINE_KINDS  # noqa: E402
 # 2026-11-30 (Fred: "what is the error?"): a failed Send's message to the palette, and Copy log inside Fusion
 from send_errors import DIRECT_MODELING_MSG, is_direct_design, is_not_parametric_error, send_failure_message  # noqa: E402
 import log_copy  # noqa: E402
@@ -662,6 +666,81 @@ def _clear_cam_build(des):
     return removed
 
 
+def _cam_of(des):
+    """The document's CAM product, or None (a never-CAM document RAISES '3 : failed to find product': None too)."""
+    try:
+        product = des.parentDocument.products.itemByProductType('CAMProductType')
+    except Exception:
+        return None
+    return adsk.cam.CAM.cast(product) if product else None
+
+
+def _cam_logger(tag):
+    return types.SimpleNamespace(log=lambda msg, level='INFO': _log(f'[{tag}] {level}: {msg}'))
+
+
+def _record_cam_for_keep(des):
+    """send-keep-cam, before a replace deletes the board: None when the document has no CAM (nothing to keep -- the
+    Send is unchanged), else what the user's own setups are bound to (cam_coordinator.record_for_send; {} = nothing of
+    the user's own to record). A failure is logged and the keep still runs for the declared setups."""
+    cam = _cam_of(des)
+    if cam is None:
+        _log('[CAM KEEP] no CAM in this document -- nothing to keep')
+        return None
+    try:
+        rec = _cam_coordinator().record_for_send(cam, _cam_logger('CAM KEEP'))
+    except Exception as e:
+        _log(f'[CAM KEEP] record failed: {type(e).__name__}: {e} -- the declared setups are still re-pointed')
+        return {}
+    _log(f'[CAM KEEP] recorded the models of {len(rec)} setup(s) of the user\'s own: {sorted(rec)}')
+    return rec
+
+
+def _keep_cam_after_replace(des, recorded):
+    """send-keep-cam, after the replace rebuilt the board (and its frame): cam_coordinator.keep_after_send -- every
+    setup, MM and operation kept, pointed at the new bodies, the toolpaths left out of date (Fusion's own mark) for the
+    user to generate. It runs in the Manufacture workspace (the MMs must be refiltered there, item 100); the Design
+    workspace the Send works in is active again afterwards. Best-effort: a failure is logged, the Send goes on."""
+    t0 = time.time()
+    cam = _cam_of(des)
+    if cam is None:
+        _log('[CAM KEEP] the CAM product is gone -- nothing re-pointed')
+        return None
+    try:
+        report = _cam_coordinator().keep_after_send(cam, des, recorded, app=app, logger=_cam_logger('CAM KEEP'))
+    except Exception as e:
+        _log(f'[CAM KEEP] failed: {type(e).__name__}: {e} (engine {CAM_BUILDER_DIR})')
+        report = None
+    _ensure_design_workspace()
+    _log(f'[CAM KEEP] done in {time.time() - t0:.1f}s: {report}')
+    return report
+
+
+def _set_owner(comp):
+    """The boardId a B-Spline Set was built for (BSPLINE_OWNER_ATTR), or None (built before the owner was written)."""
+    try:
+        a = comp.attributes.itemByName(*BSPLINE_OWNER_ATTR)
+        return a.value if a is not None else None
+    except Exception:
+        return None
+
+
+def _board_toolpath_count(des, scope):
+    """The CAM operations whose setups machine `scope`'s board (send_targets.board_toolpath_count; the models' tree
+    paths read by CAM-builder's setup_builder.model_path). 0 when the document has no CAM or the read fails."""
+    try:
+        product = des.parentDocument.products.itemByProductType('CAMProductType')  # RAISES on a never-CAM document
+        if not product:
+            return 0
+        cam = adsk.cam.CAM.cast(product)
+        board_names = {c.name for c in tagged_board_components(des)}
+        own = scope.host.name if scope.is_board else None
+        return board_toolpath_count(cam.setups, own, board_names, _cam_coordinator().setup_builder.model_path)
+    except Exception as e:
+        _log(f'[SEND ASK] toolpath count not read: {e}')
+        return 0
+
+
 def _handle_copy_log(data):
     """The palette's 'copy_log' {report, reportKb}: the end of this add-in's log + the palette's log on the Windows
     clipboard, saved next to the log too; the palette hears back 'log_copied' {copied, path, kb}."""
@@ -753,17 +832,33 @@ def _remove_last_import(scope=None):
     global last_imported_occurrences, current_import_group
     des = _active_design()
 
+    # MEASURED live (send-keep-cam, 2026-12-28, 3/3): on a tagged board the group is a root-context PROXY. Once it is
+    # deleted, the child proxies still listed below keep reading isValid True, but RESOLVE TO THE BOARD occurrence
+    # (fullPathName and component become the board's), so deleteMe() on one deleted the whole board. Each listed
+    # occurrence's path is therefore read BEFORE the group goes; one that sat inside the group went with it: it is
+    # dropped, never deleteMe'd.
+    def _path(o):
+        try:
+            return o.fullPathName or ''
+        except Exception:
+            return ''
+    listed = [(o, _path(o)) for o in last_imported_occurrences]
+    gone_under = None
     if 'current_import_group' in globals() and current_import_group:
         try:
             if _in_active_design(des, current_import_group) and _owned_by(scope, current_import_group):
+                path = _path(current_import_group)
                 current_import_group.deleteMe()
+                gone_under = path + '+' if path else None
         except Exception: pass
         current_import_group = None
 
-    if last_imported_occurrences:
-        _log(f'Removing {len(last_imported_occurrences)} previous occurrence(s)...')
-    for occ in last_imported_occurrences:
+    if listed:
+        _log(f'Removing {len(listed)} previous occurrence(s)...')
+    for occ, path in listed:
         try:
+            if gone_under and path.startswith(gone_under):
+                continue  # inside the group just deleted: already gone
             if _in_active_design(des, occ) and _owned_by(scope, occ):
                 occ.deleteMe()
         except Exception as e:
@@ -1671,17 +1766,33 @@ def _content_max_x_in(design):
     return max(xs) / 2.54 if xs else None
 
 
-def _create_board(design, board, width_in):
+def _create_board(design, board, width_in, transform=None):
     """Send as new component: a new board occurrence at the root, tagged BOARD_ATTR = its boardId, named by the
-    project, offset +X past the right-most content (send_targets.new_board_offset_in)."""
-    dx_in = new_board_offset_in(_content_max_x_in(design), width_in, BOARD_SPACING_IN)
-    m = adsk.core.Matrix3D.create()
-    m.translation = adsk.core.Vector3D.create(dx_in * 2.54, 0, 0)
+    project, offset +X past the right-most content (send_targets.new_board_offset_in). An overlay passes `transform`
+    (_board_transform: the aligned board's own) and the new board takes exactly that placement instead."""
+    if transform is not None:
+        m, where = transform, 'aligned on the existing board'
+    else:
+        dx_in = new_board_offset_in(_content_max_x_in(design), width_in, BOARD_SPACING_IN)
+        m = adsk.core.Matrix3D.create()
+        m.translation = adsk.core.Vector3D.create(dx_in * 2.54, 0, 0)
+        where = f'at x={dx_in:.3f} in'
     occ = design.rootComponent.occurrences.addNewComponent(m)
     occ.component.name = board['name']
     occ.component.attributes.add(*BOARD_ATTR, board['id'])
-    _log(f'[SEND TARGET] new board "{board["name"]}" ({board["id"]}) at x={dx_in:.3f} in')
+    _log(f'[SEND TARGET] new board "{board["name"]}" ({board["id"]}) {where}')
     return occ.component
+
+
+def _board_transform(design, align_id):
+    """Overlay (Fred 2026-12-27): the placement of the board a new one is checked against -- the tagged board
+    `align_id`'s root occurrence transform (a copy), else the legacy root board's, the origin (identity)."""
+    comp = find_board_component(design, align_id, tagged_board_components)
+    if comp is not None:
+        occ = BoardScope(design, comp).root_occurrence_of(comp)
+        if occ is not None:
+            return occ.transform2.copy()
+    return adsk.core.Matrix3D.create()
 
 
 def _new_send_document():
@@ -1703,11 +1814,15 @@ def _set_occurrence_in_root_context(scope, occ):
     return occ.createForAssemblyContext(board_occ) if board_occ is not None else occ
 
 
-def _resolve_send_scope(des, target, board, params):
-    """The board this Send builds into (fb_engine.board_scope.BoardScope): a new board (newComponent), the project's
-    tagged board (replace, when the design has it), else the legacy root board."""
+def _resolve_send_scope(des, target, board, params, align_with=''):
+    """The board this Send builds into (fb_engine.board_scope.BoardScope): a new board (newComponent: beside the
+    others; overlay: on top of the board `align_with`, same transform), the project's tagged board (replace, when the
+    design has it), else the legacy root board."""
     if target == 'newComponent':
         return BoardScope(des, _create_board(des, board, float(params.get('widthIn') or 0)))
+    if target == 'overlay':
+        return BoardScope(des, _create_board(des, board, float(params.get('widthIn') or 0),
+                                             transform=_board_transform(des, align_with)))
     if target == 'replace':
         comp = find_board_component(des, board['id'], tagged_board_components)
         if comp is not None:
@@ -2174,6 +2289,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML('pull_availability', json.dumps(self._handle_pull_available(avail_data), default=str))
 
+            # ── send_board_check — before a replace: is this board already in the design? (cheap, read-only) ─────
+            elif action == SEND_BOARD_CHECK:
+                try:
+                    check_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    check_data = {}
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML(SEND_BOARD_STATE, json.dumps(self._handle_send_board_state(check_data), default=str))
+
             # ── ping — bridge health check ────────────────────────────────────
             elif action == 'ping':
                 # Silenced to prevent refresh loop
@@ -2275,6 +2400,37 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         except Exception as e:
             _log(f'pull availability failed: {e}')
             res['reason'] = 'no_design'
+        return res
+
+    def _handle_send_board_state(self, data=None):
+        """Fred 2026-12-27 ("re-send my file, and be asked whether to replace it"): would a replace find THIS project's
+        board in the open design? Resolved exactly like a replace (_resolve_send_scope): the tagged board, else the
+        legacy root board, which exists when it holds a B-Spline Set. Read-only. Reply {exists, scope ('board' |
+        'root'), owner, name, toolpaths, reason}; toolpaths = the CAM operations in setups machining that board
+        (send_targets.board_toolpath_count) -- information for the palette's question, never a gate. owner
+        (send_targets.board_owner): a tagged board is 'own' (found by this project's tag); the legacy root board is
+        'own' / 'other' / 'unknown' by the owner its Sets carry -- 'other' and 'unknown' = the replace would wipe a
+        board that may be another project's."""
+        res = {'exists': False, 'scope': None, 'owner': None, 'name': None, 'toolpaths': 0, 'reason': None}
+        try:
+            des = _active_design()
+            if not des:
+                res['reason'] = 'no_design'
+                return res
+            scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+            res['scope'] = 'board' if scope.is_board else 'root'
+            sets = [] if scope.is_board else _bspline_set_occurrences(des, scope)
+            res['exists'] = bool(scope.is_board or sets)
+            if scope.is_board:
+                res['name'], res['owner'] = scope.host.name, 'own'
+            elif sets:
+                res['owner'] = board_owner([_set_owner(o.component) for o in sets], board_of(data or {})['id'])
+            if res['exists']:
+                res['toolpaths'] = _board_toolpath_count(des, scope)
+        except Exception as e:
+            _log(f'send board check failed: {e}')
+            res['reason'] = 'error'
+        _log(f'[SEND ASK] board check: {res}')
         return res
 
     def _handle_pull_sketch(self, data=None):
@@ -2577,7 +2733,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             global current_import_group
             scope = None
             if not is_preview and not data.get('isAppend', False):
-                scope = _resolve_send_scope(des, target, board, data.get('params', {}))
+                scope = _resolve_send_scope(des, target, board, data.get('params', {}), align_with_of(data))
                 _scope_stamp_manifests(data.get('stamp'), scope.namer)
             self._board_namer = scope.namer if scope is not None else None  # S2c: the layer sketches' dimension names
 
@@ -2598,6 +2754,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             is_append = data.get('isAppend', False)
             is_visible = data.get('isVisible', True)
             
+            keep_record = None  # send-keep-cam: the CAM a replace keeps (None = the document has no CAM)
             if not is_preview and not is_append:
                 # One Send = the whole BOARD (Send targets 2026-10-14): replace clears its own board only -- the
                 # previous frame goes first (it is extruded to the B-spline body, so it would break), then its
@@ -2605,9 +2762,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 # tagged. A new component / document clears nothing. The frame is rebuilt at the end when chosen.
                 if target == 'replace':
                     _send_stage('fusionClearCam')
+                    # send-keep-cam (Fred, "If there, yes keep"): the CAM is KEPT -- what the user's own setups machine
+                    # is recorded now, while those bodies still exist; it is all re-pointed after the frame
+                    # (fusionKeepCam). Only a broken legacy build still has its unused part cleared (_clear_cam_build).
+                    keep_record = _record_cam_for_keep(des)
                     if not scope.is_board:
-                        # the job-timeline lock work replaces this: today it deletes the 4 named setups + MMs (and
-                        # Fred's own ops in them); a board's Send does NOT extend it to boards
                         _clear_cam_build(des)
                     deleted_frames = _delete_frames(des, scope)
                     _remove_last_import(scope)
@@ -2619,6 +2778,8 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 current_import_group.component.name = "B-Spline Set"
                 try:
                     current_import_group.component.attributes.add(*BSPLINE_SET_ATTR, '1')
+                    if board['id']:  # whose board this is (send_targets.board_owner): the next project's Send asks first
+                        current_import_group.component.attributes.add(*BSPLINE_OWNER_ATTR, board['id'])
                 except Exception as e:
                     _log(f'B-Spline Set tag failed: {e}')
 
@@ -2941,6 +3102,10 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 _send_stage('fusionBricks')
                 _send_timed('Bricks sketch', self._apply_bricks_sketch, current_import_group, stamp_data, params, orientation)
                 _send_timed('Brick outline sketches', self._apply_brick_outline_sketches, current_import_group, stamp_data, params, orientation)
+                # 2026-12-27 (Fred): the Mesh outlines (CAM machining boundaries) -- same independence from stamp.enabled
+                _send_timed('Mesh outline sketches', self._apply_mesh_outline_sketches, current_import_group, stamp_data, params, orientation)
+                # 2026-12-28 (Fred): the Pixel outlines, the same mechanism (stamp.pixelOutlines)
+                _send_timed('Pixel outline sketches', self._apply_mesh_outline_sketches, current_import_group, stamp_data, params, orientation, 'pixel')
 
             # ── Finalise ─────────────────────────────────────────────────────────
             _send_stage('fusionCleanup', is_preview)
@@ -2986,6 +3151,10 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                     frame_error = send_frame_error(frame_result)
                     if frame_error:
                         _log(f'SEND: the frame failed -- {frame_error}')
+                if keep_record is not None:  # the replaced board's CAM, pointed at the new bodies (send-keep-cam)
+                    _send_stage('fusionKeepCam')
+                    _send_progress('Pointing the CAM at the new board...')
+                    _keep_cam_after_replace(des, keep_record)
                 _store_pull_fingerprint(des, {'board': board})  # Get Fusion edits: what Fusion holds NOW, after the build
                 importing_done = True
                 _send_stage('fusionFinalize', is_preview)
@@ -3282,6 +3451,56 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 PaletteHTMLEventHandler._apply_brick_svg_sketch(self, current_import_group, row, name, 'OUTLINES', params, orientation)
         except Exception as e:
             _log(f'[OUTLINES] apply FAILED (Send unaffected): {e}')
+
+    def _apply_mesh_outline_sketches(self, current_import_group, stamp_data, params, orientation='z-up', kind='mesh'):
+        """KIND 'pixel' (2026-12-28): the same, for stamp['pixelOutlines'] -> "Pixel outline · <name>" (fb_engine/mesh_outlines.py
+        OUTLINE_KINDS). 2026-12-27 (Fred, approved: "send each Mesh's outline to Fusion so CAM can run a fine finishing pass on just that
+        area"): `stamp_data['meshOutlines']` = [{id, name, svg}] (export-flow.js fusionMeshOutlines; fb_engine/mesh_outlines.py
+        reads it). Each row -> ONE sketch "Mesh outline · <name>" in the Stamped component, imported through the brick
+        outline sketches' own path (_apply_brick_svg_sketch, carve: the artwork plane above the Stamped top), its closed
+        loops the profiles Fred picks as a CAM machining boundary. No CAM operation is made. Field absent (an append, no
+        Mesh, an older palette) = NO instruction: nothing is touched, exactly as before. A list replaces every older
+        "Mesh outline · ..." sketch in the Stamped component first (a removed / renamed Mesh leaves none behind).
+        Returns [{name, loops, profiles}] (profiles None when Fusion's count can't be read); a sketch with fewer profiles
+        than its SVG's closed loops is logged with WARNING (detection only). MUST NEVER RAISE."""
+        report = []
+        tag = 'MESH OUTLINES' if kind == 'mesh' else kind.upper() + ' OUTLINES'
+        label = kind.capitalize()
+        try:
+            rows = outline_rows(stamp_data, kind)
+            if rows is None:
+                return report  # no instruction -- leave everything alone
+            carved = _find_stamped_component(current_import_group)
+            if carved is None:
+                _log(f'[{tag}] {len(rows)} outline(s) sent but no Stamped component in this Send -- skipped')
+                return report
+            stale = 0
+            for sk in list(getattr(carved, 'sketches', None) or []):
+                if is_outline_sketch(getattr(sk, 'name', None), kind):
+                    sk.deleteMe()
+                    stale += 1
+            if stale:
+                _log(f'[{tag}] removed {stale} earlier {label} outline sketch(es)')
+            for name, svg in rows:
+                PaletteHTMLEventHandler._apply_brick_svg_sketch(
+                    self, current_import_group, {'enabled': True, 'carve': True, 'svg': svg}, name, tag, params, orientation)
+                loops = closed_loop_count(svg)
+                sketch = next((sk for sk in (getattr(carved, 'sketches', None) or []) if getattr(sk, 'name', None) == name), None)
+                profiles = None
+                try:
+                    profiles = int(sketch.profiles.count) if sketch is not None else None
+                except Exception:
+                    profiles = None
+                report.append({'name': name, 'loops': loops, 'profiles': profiles})
+                if sketch is None:
+                    _log(f'[{tag}] WARNING "{name}" was not created (see the line above)')
+                elif profiles is not None and profiles < loops:
+                    _log(f'[{tag}] WARNING "{name}": {profiles} profile(s) for {loops} closed loop(s) -- check it before picking it as a boundary')
+                else:
+                    _log(f'[{tag}] "{name}": {loops} closed loop(s), {profiles if profiles is not None else "?"} profile(s)')
+        except Exception as e:
+            _log(f'[{tag}] apply FAILED (Send unaffected): {e}')
+        return report
 
     def _apply_brick_svg_sketch(self, current_import_group, bricks_data, sketch_name, tag, params, orientation='z-up'):
         """F35 item 11 (Fred: "SEND BRICKS WITH THE B-SPLINE... no lock button, no line-by-line API

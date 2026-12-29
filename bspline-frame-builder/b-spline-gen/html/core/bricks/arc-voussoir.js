@@ -29,9 +29,9 @@
  * band-row depth applies (bricksContourBands' own job) -- this file only ever sees ONE already-
  * correct circle.
  */
-import { mulberry32, seedFor } from './rng.js';
-import { FILL_FRACTIONS } from './library.js';
-import { planCornerRun, mergeSlivers, pickSample } from './piece-plan.js';
+import { mulberry32, seedFor, hashedRandom } from './rng.js';
+import { FILL_FRACTIONS, RUSTIC } from './library.js';
+import { planCornerRun, mergeSlivers, pickSample, unevenRunSpans } from './piece-plan.js';
 import { clipToHalfPlane, signedArea } from './geometry.js';
 
 const MAX_SEGMENT_ANGLE = (5 * Math.PI) / 180; // H23 item 76: an outer/inner arc edge is sampled
@@ -99,7 +99,7 @@ export function isArcFeasible(r, radialSign, halfWidth) {
  */
 export function voussoirPieces(
   cx, cy, r, theta1, theta2, halfWidth, radialSign, pitch, nominalJoint, set, seed, pieceId, startId,
-  jointStart = null, jointEnd = null, sequence, forcedFStart,
+  jointStart = null, jointEnd = null, sequence, forcedFStart, uneven = null,
 ) {
   const direction = Math.sign(theta2 - theta1) || 1;
   const totalArcLength = r * Math.abs(theta2 - theta1);
@@ -240,6 +240,23 @@ export function voussoirPieces(
     (thetaA, thetaB) => Math.abs(signedArea(buildPiece(thetaA, thetaB, isStartSpan(thetaA), isEndSpan(thetaB)))),
     pitch * halfWidth * 2,
   );
+  // Fred 2026-12-28 (a stroke's Rustic, its bends: `uneven` = { rustic, key, purpose, below, record }, null = as before): the
+  // arc's middle voussoirs (a stroke's rule: keepFirst / keepLast / wholeOnly, primitive-ribbon.js unevenRun) re-cut to uneven
+  // lengths along its centre line, their total kept, every moved joint clear of both joints' reach ([hiTheta, loTheta])
+  // (piece-plan.js unevenRunSpans, as linePieces); a row's joints are kept as ANGLES off theta1 (the
+  // rows of one arc share its centre, not its radius), the next row's lap read back at its own radius
+  let varied = null;
+  if (uneven) {
+    const sOf = (t) => (t - thetaStart) * direction * r, tOf = (sv) => thetaStart + (sv / r) * direction;
+    const arcSpans = spans.map(({ sA, sB }) => ({ sA: sOf(sA), sB: sOf(sB) }));
+    const angleOff = (t) => (t - theta1) * direction;
+    varied = unevenRunSpans(arcSpans, { pitch, jointWidth, rustic: uneven.rustic, from: sOf(hiTheta), to: sOf(loTheta),
+      below: (uneven.below || []).map((a) => sOf(theta1 + a * direction)), spread: RUSTIC.lengthSpread, minLap: RUSTIC.minLap,
+      rand: (k) => hashedRandom(seed, uneven.purpose, uneven.key * 100003 + k),
+      keepFirst: uneven.keepFirst !== false, keepLast: uneven.keepLast !== false, wholeOnly: uneven.wholeOnly !== false });
+    for (const i of varied) spans[i] = { sA: tOf(arcSpans[i].sA), sB: tOf(arcSpans[i].sB) };
+    uneven.record(spans.slice(1).map((sp, i) => angleOff((spans[i].sB + sp.sA) / 2)));
+  }
 
   const pieces = [];
   let nextId = startId;
@@ -253,7 +270,8 @@ export function voussoirPieces(
     // a phantom piece.
     if (polygon.length >= 3) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
-      const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+      let heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+      if (varied && varied.has(i)) heightOffset += RUSTIC.levelIn * uneven.rustic * (2 * hashedRandom(seed, `${uneven.purpose}-level`, nextId) - 1);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;

@@ -3,7 +3,7 @@
  * advisor pick A): one per editor tab (Brick, Draw, Lattice), each declared as data -- its branches, where it keeps its
  * fold state -- and built by this one mechanism (the third tree made it a shared one).
  *
- * A branch = { id, title, summary, hosts, armsTool?, headerId? }: its body holds the declared `hosts` (existing elements,
+ * A branch = { id, title, summary, hosts, armsTool?, headerId?, scope?, tint?, onPinnedTap? }: its body holds the declared `hosts` (existing elements,
  * MOVED in: ids and handlers kept) under a header -- a caret, the title, a short `summary` (text, or a function of the
  * document). `armsTool`: an ELEMENT / TOOL branch opens by arming its tool -- an accordion in step with the tool row
  * (the settings follow the armed tool); a branch without it folds on its own, remembered per device. `headerId`: the
@@ -20,7 +20,7 @@
  * names it), a free group keeps its header as a plain fold heading (same id, caret, open / fold). Its element stays, so
  * every id (brickBranch_*, the headerId) keeps working.
  */
-import { themeEditorCard } from './section-themes.js';
+import { themeEditorCard, themeColorEl } from './section-themes.js';
 import { uiIconSvg } from '../core/icons.js';
 
 /** A branch's caret (owner 2026-12-24, editor icon audit 2): the Lucide chevrons the layer list's rows wear (core/icons.js
@@ -98,10 +98,14 @@ export function createDrawerTree({ id, branches, openKey, defaultOpen = [], bran
         const title = doc.createElement('span');
         title.className = 'drawer-branch-title';
         title.textContent = b.title;
+        // `scope` (the Brick tree, 2026-12-28): its word as a quiet tag before the name -- "Feature Bricks" / "Layer Wall" (V2 "Stripe")
+        const scope = b.scope ? doc.createElement('span') : null;
+        if (scope) { scope.className = 'drawer-branch-scope'; scope.textContent = b.scope; }
         const summary = doc.createElement('span');
         summary.className = 'drawer-branch-summary';
-        head.append(caret, title, summary);
-        if (b.flat && b.armsTool) head.hidden = true; // a tool group: the tool row is its label
+        head.append(...[caret, scope, title, summary].filter(Boolean));
+        if (b.flat && b.armsTool && !b.scope) head.hidden = true; // a tool group: the tool row is its label (a `scope` one keeps its head)
+        if (b.tint) { themeColorEl(shell, b.tint); shell.classList.add('drawer-branch-tinted'); } // `tint`: the head in that colour (a layer's own)
         const body = doc.createElement('div');
         body.className = 'drawer-branch-body';
         body.id = `${branchDomId(b.id)}_body`;
@@ -110,7 +114,10 @@ export function createDrawerTree({ id, branches, openKey, defaultOpen = [], bran
         for (const h of b.hosts) { const el = doc.getElementById(h); if (el) body.appendChild(el); else missing.push(h); }
         // the caret and the header both fold / unfold; a tool branch whose tool is not armed is OPENED by arming it
         caret.addEventListener('click', (e) => { e.stopPropagation(); tree.toggle(b.id); });
-        head.addEventListener('click', () => { if (b.armsTool && state.armed !== b.armsTool) onArm(b.armsTool); else tree.toggle(b.id); });
+        head.addEventListener('click', () => {
+          if (b.onPinnedTap && b.onPinnedTap(head)) return; // `onPinnedTap`: a pinned head's tap does its own thing (scrolls back up)
+          if (b.armsTool && state.armed !== b.armsTool) onArm(b.armsTool); else tree.toggle(b.id);
+        });
       }
       tree.sync(state.armed);
       return missing;

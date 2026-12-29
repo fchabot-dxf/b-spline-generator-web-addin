@@ -51,6 +51,7 @@ import {
   TOP_DIP_SEGMENT_COUNT, topDipMirrorIndex, tabTopConstruction, iShapeConstruction, taperAngleForTopCornerX,
   diamondTopHourglassConstruction, diamondTopHourglassPinchConstruction, archedFunnelConstruction,
   sandTimerConstruction, flaskConstruction, trapezoidConstruction, spadeConstruction, diamondConstruction,
+  gobletConstruction,
 } from './editor-shape-lattice-generator.js';
 import { arcPointAtFraction, distToSegment, distToArc } from './editor-primitives.js'; // audit tidy-up: the one copy
 
@@ -180,6 +181,41 @@ export function computeParamHandles(preset, region, resolvedParams, keys = SHAPE
         key: 'footNeck', label: 'Neck width', axis: 'x', handleKind: 'position',
         anchor: { x: cx0 + g.N.x, y: cy0 + g.N.y },
         valueFromWorld: (pt) => within('footNeck', (pt.x - cx0) / g.hwe),
+      },
+    ]));
+  }
+
+  if (preset === 'goblet') {
+    // T23 GOBLET (a frame-only preset): four POSITION squares, right side only, each kept OFF the corners (every
+    // corner carries a joint marker, a tap that wins over a handle). Rim width: on the rim arc, three quarters of
+    // the way out (a horizontal drag scales the rim's span). Bowl depth: on the centre line at the stem top's height
+    // (a vertical drag moves where the bowl meets the stem). Stem width: halfway down the right stem. Bowl curve:
+    // the bowl arc's midpoint, a horizontal drag sets its outward bulge. All mirrored.
+    const g = gobletConstruction(region, resolvedParams);
+    const RIM_HANDLE_AT = 0.75;
+    const d = g.hh - Math.abs(g.RIM.y), r = (g.RIM.x * g.RIM.x + d * d) / (2 * d), cyRim = -g.hh + r;
+    const rx = RIM_HANDLE_AT * g.RIM.x, ry = cyRim - Math.sqrt(Math.max(0, r * r - rx * rx));
+    const mx = (g.RIM.x + g.ST.x) / 2;
+    return withRange(pick([
+      {
+        key: 'cupRimWidth', label: 'Rim width', axis: 'x', handleKind: 'position',
+        anchor: { x: cx0 + rx, y: cy0 + ry },
+        valueFromWorld: (pt) => within('cupRimWidth', (pt.x - cx0) / (RIM_HANDLE_AT * g.hwe)),
+      },
+      {
+        key: 'cupStemTop', label: 'Bowl depth', axis: 'y', handleKind: 'position',
+        anchor: { x: cx0, y: cy0 + g.ST.y },
+        valueFromWorld: (pt) => within('cupStemTop', (pt.y - cy0) / g.hh),
+      },
+      {
+        key: 'cupStemWidth', label: 'Stem width', axis: 'x', handleKind: 'position',
+        anchor: { x: cx0 + g.ST.x, y: cy0 + (g.ST.y + g.SB.y) / 2 },
+        valueFromWorld: (pt) => within('cupStemWidth', (pt.x - cx0) / g.hwe),
+      },
+      {
+        key: 'cupBowlBulge', label: 'Bowl curve', axis: 'x', handleKind: 'position',
+        anchor: { x: cx0 + g.VB.x, y: cy0 + g.VB.y },
+        valueFromWorld: (pt) => within('cupBowlBulge', (pt.x - cx0 - mx) / g.bowlNormal.x / g.hwe),
       },
     ]));
   }
@@ -916,6 +952,8 @@ export const HANDLE_SEGMENT_INDEX = {
   // (CARD_SUIT_SEGMENT_PAIRS below: the generic mirror formula assumes an even count).
   spade: { footNeck: 2 },
   diamond: { footNeck: 2 },
+  // T23 GOBLET (8 pieces: 0 rim, 1..3 bowl / stem / flare R, 4 base, 5..7 their mirrors): GOBLET_SEGMENT_PAIRS below.
+  goblet: { cupRimWidth: 0, cupStemTop: 2, cupStemWidth: 2, cupBowlBulge: 1 },
 };
 
 /** T8 DIPPED TOP + LEFT-ONLY WAVE: `controlledSegments`' own declared pairing (the shape has no bilateral
@@ -937,6 +975,9 @@ const TRAPEZOID_SEGMENT_PAIRS = { leftInset: [3], rightInset: [1] };
 /** T21 SPADE / T22 DIAMOND: `controlledSegments`' own declared pairing -- the neck point N ends the lobe / lower side
  *  and starts the foot, on both sides (mirror pairs 1-5, 2-4 of the odd 7-piece loop). */
 const CARD_SUIT_SEGMENT_PAIRS = { footNeck: [1, 2, 4, 5] };
+
+/** T23 GOBLET: `controlledSegments`' own declared pairing -- the pieces each handle moves, both sides. */
+const GOBLET_SEGMENT_PAIRS = { cupRimWidth: [0, 1, 7], cupStemTop: [1, 2, 6, 7], cupStemWidth: [1, 2, 3, 5, 6, 7], cupBowlBulge: [1, 7] };
 
 /** T7 DIAMOND-TOP HOURGLASS: `controlledSegments`' own declared pairing -- the generic `mirrorSegmentIndex(i,9)`
  *  assumes a different starting point/direction than this outline's own clockwise-from-the-peak convention
@@ -1029,6 +1070,7 @@ export function controlledSegments(preset, key, n) {
   if (preset === 'iShape') return I_SHAPE_SEGMENT_PAIRS[key] || [i];
   if (preset === 'trapezoid') return TRAPEZOID_SEGMENT_PAIRS[key] || [i]; // T20: each end on its own
   if (preset === 'spade' || preset === 'diamond') return CARD_SUIT_SEGMENT_PAIRS[key] || [i]; // T21 / T22
+  if (preset === 'goblet') return GOBLET_SEGMENT_PAIRS[key] || [i]; // T23
   // T7 DIAMOND-TOP HOURGLASS: a declared pairing too -- the generic mirror formula below gives the wrong index
   // for this outline's own starting point (see DIAMOND_TOP_HOURGLASS_SEGMENT_PAIRS' own doc comment).
   if (preset === 'diamondTopHourglass') return DIAMOND_TOP_HOURGLASS_SEGMENT_PAIRS[key] || [i];

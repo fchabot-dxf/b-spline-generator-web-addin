@@ -1,0 +1,75 @@
+{
+  "facts": {
+    "runs": {
+      "820_plain-soldier-1_uneven-0": {
+        "preset": "plain_soldier_1",
+        "uneven": 0,
+        "frameBricks": 344,
+        "rowShown": true
+      },
+      "820_plain-soldier-1_uneven-0.5": {
+        "preset": "plain_soldier_1",
+        "uneven": 0.5,
+        "frameBricks": 344,
+        "rowShown": true
+      },
+      "820_plain-soldier-1_uneven-1": {
+        "preset": "plain_soldier_1",
+        "uneven": 1,
+        "frameBricks": 344,
+        "rowShown": true
+      },
+      "820_plain-soldier-3_uneven-0": {
+        "preset": "plain_soldier_3",
+        "uneven": 0,
+        "frameBricks": 528,
+        "rowShown": true
+      },
+      "820_plain-soldier-3_uneven-0.5": {
+        "preset": "plain_soldier_3",
+        "uneven": 0.5,
+        "frameBricks": 528,
+        "rowShown": true
+      },
+      "820_plain-soldier-3_uneven-1": {
+        "preset": "plain_soldier_3",
+        "uneven": 1,
+        "frameBricks": 528,
+        "rowShown": true
+      }
+    },
+    "rowShown": {
+      "plain": {
+        "preset": "plain_soldier_1",
+        "uneven": 1,
+        "frameBricks": 344,
+        "rowShown": true
+      },
+      "mixed": {
+        "preset": "craftsman_apron",
+        "uneven": 1,
+        "frameBricks": 864,
+        "rowShown": true
+      },
+      "quoin": {
+        "preset": "plain_soldier_1_quoin",
+        "uneven": 1,
+        "frameBricks": 304,
+        "rowShown": false
+      },
+      "raised": {
+        "preset": "crenellated_battlement",
+        "uneven": 1,
+        "frameBricks": 648,
+        "rowShown": false
+      },
+      "arch": {
+        "preset": "arch_keystone",
+        "uneven": 1,
+        "frameBricks": 692,
+        "rowShown": false
+      }
+    }
+  },
+  "errors": []
+}

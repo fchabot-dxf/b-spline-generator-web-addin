@@ -16,8 +16,7 @@
 import { beginLoadingSequence } from '../core/loading-signal.js';
 import { isFusionMode } from '../core/state.js';
 import { applyParam } from './param-manager.js';
-import { isHapticEnabled, setHapticEnabled } from '../core/haptics.js';
-import { isJobTimelineEnabled, setJobTimelineEnabled } from '../core/job-timeline-enabled.js';
+import { renderDeviceSettings } from '../core/device-settings.js';
 import { renderJobStrips } from './job-timeline-strip.js';
 import { onClearFusionDesign } from './export-flow.js';
 import { copyLogToClipboard } from './copy-log.js';
@@ -90,28 +89,10 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
         });
     }
 
-    // H13 HAPTICS: isHapticEnabled() already resolves the persisted value,
-    // or the touch-device default when nothing was saved yet -- the
-    // checkbox just mirrors it and writes back on change.
-    const hapticCheckbox = document.getElementById('hapticEnabled');
-    if (hapticCheckbox) {
-        hapticCheckbox.checked = isHapticEnabled();
-        hapticCheckbox.addEventListener('change', () => {
-            setHapticEnabled(hapticCheckbox.checked);
-        });
-    }
-
-    // Fred 2026-10-16: DEFAULT OFF (isJobTimelineEnabled's own unset-default, core/job-timeline-enabled.js) -- the
-    // checkbox mirrors it and writes back on change, same shape as Haptic feedback above; re-renders at once so
-    // flipping it shows/hides the strip live, not only on the next reload.
-    const jobTimelineCheckbox = document.getElementById('jobTimelineEnabled');
-    if (jobTimelineCheckbox) {
-        jobTimelineCheckbox.checked = isJobTimelineEnabled();
-        jobTimelineCheckbox.addEventListener('change', () => {
-            setJobTimelineEnabled(jobTimelineCheckbox.checked);
-            renderJobStrips();
-        });
-    }
+    // The per-device switches (Haptic feedback, Job timeline, Send centrelines): ONE declared table
+    // (core/device-settings.js), ONE renderer. A switch that must act at once names its handler here: the Job timeline
+    // re-renders its strip so flipping it shows / hides the strip live, not only on the next reload.
+    renderDeviceSettings(document, { onChange: { jobTimelineEnabled: () => renderJobStrips() } });
 
     // the ESP panel: DEFAULT OFF; main/esp-panel-switch.js imports the panel modules only once it is on
     bindEspPanelSwitch(preview);

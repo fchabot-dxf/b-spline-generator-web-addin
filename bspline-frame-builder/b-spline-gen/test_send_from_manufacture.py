@@ -61,7 +61,7 @@ def test_a_send_from_manufacture_finds_the_design_and_switches_to_design(monkeyp
     monkeypatch.setattr(bsg, '_log', lambda m: logged.append(m))
     seen = {}
 
-    def _first(des, target, board, params):  # Send targets: the first thing the Send does with the design is resolving
+    def _first(des, target, board, params, align_with=''):  # Send targets: the first thing the Send does with the design is resolving
         seen['des'] = des                     # its board scope (legacy here): record it, stop there
         seen['active_product_then'] = fake.activeProduct
         raise _Stop()

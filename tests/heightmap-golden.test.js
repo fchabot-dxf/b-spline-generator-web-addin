@@ -7,6 +7,9 @@
  * Fred 2026-11-23 ("Remove photo"): the photo sampler and its cases left with the photo; every filter's hash is
  * unchanged by that removal (the same GOLDEN values). Fred 2026-12-26: Anatomical / Pond Ripples / Terraced Basalt removed,
  * then Fibrous Grain / Cracked Earth / Hand-Carved / Draped Silk (their cases with them); every other value unchanged.
+ * 2026-12-28 (filters-rework): Mars Surface, Wind Dunes, Faceted Stone and Mycelial Web were replaced in place by their
+ * approved Filter Lab reworks (owner override 2026-12-26: no old-look pin for a reworked filter): those four values are
+ * re-pinned (the Moon v2 precedent), every other value unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -29,16 +32,18 @@ const CASES = () => [
 // measured on the code before the change (see the header); a missing entry fails, never passes
 const GOLDEN = {
   "filter artifact": "70fe1f456535c168",
-  "filter dunes": "92b681846b89ca0d",
+  "filter dunes": "729862298a91ef52",
   "filter eroded": "72afcb4ab86a16ff",
-  "filter faceted": "8f878f5a69bca032",
+  "filter faceted": "89732c06ee05b770",
   "filter glacier": "b5267d81486f3436",
   "filter magma": "06b6c36bbc687bf7",
-  "filter mars": "0ae0ac7692aa2c99",
+  "filter mars": "78af2c03360cea34",
   "filter moon": "8740c466b0e6d591",
-  "filter mycelium": "5ffdf06ea3d022c9",
+  "filter mycelium": "6b4c8e5215369a74",
   "filter reef": "e02f8c696f1d2b70",
+  "filter ridges": "cdd5249a4f1213a0",
   "filter sandstone": "5d5e1b20fd38e4e2",
+  "filter scales": "ddfb763cc26d7df6",
   "filter sculptural": "54aaa9b9448a2b61",
   "filter simplex": "7d7fe10f715212ce",
   "filter stone": "a934b30b512c4fa4",

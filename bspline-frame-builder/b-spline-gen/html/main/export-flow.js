@@ -18,8 +18,11 @@ import { resolveGrid } from '../core/terrain.js';
 import { frameSendPayload, currentFrameSolidSpec, FRAME_PRE_CUT_KEY } from './frame-panel.js';
 import { buildStlSolid, writeBinaryStl, stlFileName, STL_UNITS, STL_UNITS_DEFAULT } from '../core/stl-writer.js';
 import { mbText } from '../core/stl/libraries.js';
+import { OUTLINE_SOURCES, footprintSvg } from '../core/stl/footprint.js';
+import { frameLoopsWorld, windowHoleWorld } from '../core/preview/frame-mesh.js';
 import { DOWNLOAD_FORMATS, downloadItemId } from './download-menu.js';
 import { sendTargetPayload } from './send-targets.js';
+import { chooseSendTarget } from './send-ask.js';
 import { currentProjectName } from './cloud-project-manager.js';
 import { downloadName } from '../core/download-name.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
@@ -54,6 +57,7 @@ import { primitiveFromContourD } from '../editor/editor-contour-cut.js';
 import { RAIL_ID_ATTR } from '../editor/editor-lattice.js';
 import { buildArtworkDecalPng } from '../core/stamp/decal-png.js';
 import { showToast } from '../core/toast.js';
+import { isSendCentrelinesEnabled } from '../core/device-settings.js';
 import { brickPieceLayers, BRICK_GEN_ATTR, groutNodes, GROUT_REGION_ATTR } from '../editor/editor-brick-tool.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 
@@ -159,8 +163,11 @@ export async function _fusionLayerSvg(editor, l, excludePattern) {
  *  contour) carry a `patternOwner` pointer, so asking the layer object for `.pattern` stripped nothing on them and their whole
  *  owned content went out a SECOND time as a plain 'Source - Lx' sketch next to the [constrained] one (seat D 2026-10-20,
  *  measured: ties 1874 chars, nodes 3400 chars). A layer WITHOUT a manifest (a plain art layer) is untouched.
+ *  That leftover (centrelines, hand-drawn or detached pieces) is sent only when `sendLeftovers` is true -- the device setting
+ *  'Send centrelines to Fusion' (core/device-settings.js), DEFAULT OFF (Fred 2026-10-20: "I never use centerlines").
  *  Returns {svg, declined, declinedKinds} like _fusionLayerSvg. */
-export async function _fusionLayerPlainSvg(editor, l, manifest) {
+export async function _fusionLayerPlainSvg(editor, l, manifest, sendLeftovers = false) {
+    if (manifest && !sendLeftovers) return { svg: '', declined: 0, declinedKinds: [] };
     const resolved = manifest ? resolvePatternLayer(editor, l.id) : null;
     return _fusionLayerSvg(editor, l, manifest && resolved && resolved.pattern);
 }
@@ -518,11 +525,24 @@ export function closeWizard() {
     if (modal) modal.style.display = 'none';
 }
 
-/** `sendTarget` (Send targets, main/send-targets.js): the Send ▾ menu's pick; absent = replace (the button). */
-export function onFusionApply(preview, { sendTarget = undefined } = {}) {
+/** `sendTarget` (Send targets, main/send-targets.js): the Send ▾ menu's pick; absent = replace (the button).
+ *  Inside Fusion a replace first asks whether the board is already there (main/send-ask.js chooseSendTarget, Fred
+ *  2026-12-27); the answer picks the target, or Cancel sends nothing. The button is held while it asks. */
+export async function onFusionApply(preview, { sendTarget = undefined } = {}) {
     if (!lastResult) {
         rebuild(preview, updateStampMasks, updatePreviewSculptMode);
         return;
+    }
+    if (isFusionMode) {
+        setFusionActionState('Checking...', true);
+        let picked;
+        try {
+            picked = await chooseSendTarget(sendTarget);
+        } finally {
+            setFusionActionState(FUSION_IDLE_LABEL, false);
+        }
+        if (picked === null) { setFusionStatus('Send cancelled: nothing was sent', 'info'); return; }
+        sendTarget = picked;
     }
 
     const hasStamp   = boardHasStampedRelief();
@@ -716,6 +736,47 @@ export function stepDownloadTexts({ shared, heights, offsetPts, unstamped, selec
     return [{ name: downloadName(String(stamp), 'step', projectName, `B-Spline-${stamp}.step`), text: generateThickenedStep(heights, offsetPts, { ...shared, ...cut }, unstamped) }];
 }
 
+/** The Send's optional Mesh outline field (fb_engine/mesh_outlines.py MESH_OUTLINES_KEY, the same literal), in `stamp`
+ *  beside `brickOutlines`: [{ id, name, svg }], one row per visible Mesh whose footprint lands on the board. The add-in
+ *  imports each row as the sketch "Mesh outline · <name>" in the Stamped component, closed loops CAM can pick as a
+ *  machining boundary (Fred 2026-12-27). Absent = the add-in does nothing (every payload before this field). */
+export const MESH_OUTLINES_KEY = 'meshOutlines';
+
+/**
+ * The Mesh outline rows of this Send (before the SVG bake), or null when the field is left out: an append (the Stamped
+ * component is not rebuilt), no Stamped body in the Send (nowhere to put them), or no visible Mesh footprint on the
+ * board -- then the payload is the payload of before, byte for byte. Each row's loops: the Mesh's stamp coverage at the
+ * Send's own grid (`shared`, the export resolution), clipped to the board and, with a frame, to the panel's trim loop
+ * with the inset window's hole out (currentFrameSolidSpec: the STEP's and the 3D view's own trim). Returns
+ * [{ id, name, svg }] with the SVG in editor board inches (bakeSvgForCarving comes after, as for every sketch).
+ */
+export function fusionMeshOutlines({ shared, stepVariants, isAppend = false, layers = P.stlLayers }) {
+    return fusionOutlines(OUTLINE_SOURCES.find((o) => o.type === 'mesh'), { shared, stepVariants, isAppend, layers });
+}
+
+/** The Pixel twin (Fred 2026-12-28: "add outline of pixels as sketches to a send"): the same rows for every visible Pixel
+ *  layer's painted footprint, field `pixelOutlines`, sketch "Pixel outline . <name>". */
+export const PIXEL_OUTLINES_KEY = 'pixelOutlines';
+export function fusionPixelOutlines({ shared, stepVariants, isAppend = false, layers = P.heightLayers }) {
+    return fusionOutlines(OUTLINE_SOURCES.find((o) => o.type === 'pixel'), { shared, stepVariants, isAppend, layers });
+}
+
+/** The ONE mechanism (OUTLINE_SOURCES, core/stl/footprint.js): the rows of one layer type's outlines, or null (see above). */
+function fusionOutlines(source, { shared, stepVariants, isAppend, layers }) {
+    if (isAppend || !Array.isArray(layers) || !layers.length) return null;
+    if (!(stepVariants || []).some((v) => v.name === 'Stamped')) return null;
+    const { widthIn: W, heightIn: H, nx, nz } = shared;
+    const clip = {};
+    const spec = currentFrameSolidSpec(W, H);
+    if (spec) {
+        clip.clipPoly = frameLoopsWorld(spec, { W, H, nx, nz }).panel;
+        clip.hole = windowHoleWorld(spec, W, H);
+    }
+    const rows = source.footprints(layers, { nx, nz, widthIn: W, heightIn: H }, clip)
+        .map((f) => ({ id: f.id, name: f.name, svg: footprintSvg(f.loops, W, H) }));
+    return rows.length ? rows : null;
+}
+
 async function sendToFusion({ shared, heights, offsetPts, unstamped, options, layersToExport, isAppend, filename_hint, btn }) {
     flushSessionSave(); // a Send: the session copy is current first (state.js SESSION_SAVE)
     // Per-base STEP files. Each PRODUCT in its own file → Fusion's multi-
@@ -750,7 +811,7 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
         ? layersToExport.map((l) => _fusionLayerManifest(editor, l))
         : [];
     const fusionResults = options.includeSVG
-        ? await Promise.all(layersToExport.map((l, i) => _fusionLayerPlainSvg(editor, l, manifests[i])))
+        ? await Promise.all(layersToExport.map((l, i) => _fusionLayerPlainSvg(editor, l, manifests[i], isSendCentrelinesEnabled())))
         : [];
     const bakedLayers = options.includeSVG
         ? await Promise.all(fusionResults.map(async (r, i) => {
@@ -848,6 +909,23 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             if (typeof fusLog === 'function') fusLog('[EXPORT] Brick outlines failed: ' + (e && e.message));
         }
     }
+    // 2026-12-27 (Fred): each visible Mesh's outline, its own sketch in the Stamped component (fusionMeshOutlines). Left
+    // out (null) on append, without a Stamped body, with no Mesh, or on a failure: never a wrong removal, never fails a Send
+    const outlineFields = {};
+    for (const src of OUTLINE_SOURCES) {
+        try {
+            const rows = fusionOutlines(src, { shared, stepVariants, isAppend, layers: P[src.list] });
+            if (rows) {
+                const baked = [];
+                for (const r of rows) baked.push({ ...r, svg: await bakeSvgForCarving(r.svg, P.widthIn, P.heightIn, 96) });
+                outlineFields[src.key] = baked;
+            }
+        } catch (e) {
+            delete outlineFields[src.key];
+            if (typeof fusLog === 'function') fusLog(`[EXPORT] ${src.type} outlines failed: ` + (e && e.message));
+        }
+    }
+    const meshOutlines = outlineFields[MESH_OUTLINES_KEY] || null;
     const payload = JSON.stringify({
         params: { ...P },
         stepVariants,
@@ -868,10 +946,11 @@ async function sendToFusion({ shared, heights, offsetPts, unstamped, options, la
             decal,
             bricks,
             brickOutlines,
+            ...outlineFields,
         },
     });
     if (typeof fusLog === 'function') {
-        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'}`);
+        fusLog(`[EXPORT] variants=${stepVariants.length} bases=${stepVariants.map(v => v.name).join(',')} totalStepLen=${totalLen} layers=${layersToExport.length} frame=${!frame ? 'none' : frame[FRAME_PRE_CUT_KEY] ? 'pre-cut' : 'uncut'} meshOutlines=${meshOutlines ? meshOutlines.length : 0}${outlineFields[PIXEL_OUTLINES_KEY] ? ` pixelOutlines=${outlineFields[PIXEL_OUTLINES_KEY].length}` : ''}`);
     }
     // item 70: the transfer, then Fusion's first stage HELD and painted BEFORE generate_finish -- the add-in runs the
     // import from that call, and the palette must already say what Fusion is doing however long it takes

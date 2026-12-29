@@ -16,8 +16,8 @@ export const STAMP_SUPERSAMPLE = 4;
 
 /**
  * The most raster pixels one layer's mask buffer may hold. Past it the factor drops for that layer (4 -> 3 -> 2 -> 1,
- * never below 1). 4 M px keeps the finest RESOLUTIONS entry ('Masonry max', 0.011 in) on the default 7x9 board at 2x
- * (637 x 819 grid -> 1274 x 1638 = 2.1 M px): about 8 MB of canvas kept between builds (core/stamp/index.js reuses one)
+ * never below 1). 4 M px keeps the finest RESOLUTIONS entry ('Masonry ultra', 0.008 in) on the default 7x9 board at 2x
+ * (881 x 1131 grid -> 1762 x 2262 = 3.99 M px, just under the budget; 'Masonry max' 0.011 in is 639 x 821 -> 2.1 M px): about 8 MB of canvas kept between builds (core/stamp/index.js reuses one)
  * and about 33 MB more while a mask builds (the RGBA read-back, the distance transform's Int16 offsets, its Float32
  * field). Only the grid-sized distances are cached.
  */

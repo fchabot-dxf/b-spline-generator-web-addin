@@ -1,0 +1,251 @@
+{
+ "tag": "390_easy",
+ "W": 390,
+ "H": 844,
+ "mode": "easy",
+ "boot": true,
+ "setup": {
+  "id": "stlmy64b27a0",
+  "original": {
+   "h": "m150000-s30lgxxmbo5s",
+   "nt": 150000
+  },
+  "tris": 150000
+ },
+ "entry": {
+  "door": true,
+  "visible": true,
+  "rect": [
+   27,
+   579,
+   336,
+   28
+  ]
+ },
+ "open": true,
+ "opened": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    1
+   ]
+  },
+  "rotation": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Left",
+   "xmax": "Right",
+   "ymin": "Front",
+   "ymax": "Back",
+   "zmin": "Bottom",
+   "zmax": "Top"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat"
+  ],
+  "smallest": 28,
+  "panel": [
+   0,
+   0,
+   390,
+   844
+  ],
+  "canvas": true
+ },
+ "drag": {
+  "x": 195,
+  "y": 186.9375,
+  "tx": 195,
+  "ty": 257.21028783395536,
+  "side": "Top side"
+ },
+ "afterDrag": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6199999524307542
+   ]
+  },
+  "rotation": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Left",
+   "xmax": "Right",
+   "ymin": "Front",
+   "ymax": "Back",
+   "zmin": "Bottom",
+   "zmax": "Top"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat"
+  ],
+  "smallest": 28,
+  "panel": [
+   0,
+   0,
+   390,
+   844
+  ],
+  "canvas": true
+ },
+ "layflat": true,
+ "afterLayFlat": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6199999524307542
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7000000000000455,
+   "z": 179.70000000000005
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Right",
+   "xmax": "Left",
+   "ymin": "Top",
+   "ymax": "Bottom",
+   "zmin": "Back",
+   "zmax": "Front"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat"
+  ],
+  "smallest": 32,
+  "panel": [
+   0,
+   0,
+   390,
+   844
+  ],
+  "canvas": true
+ },
+ "done": {
+  "closed": true,
+  "changed": true,
+  "crop": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6199999524307542
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7,
+   "z": 179.7
+  },
+  "storedTris": 49797
+ },
+ "position": {
+  "x": -0.003085873223819464,
+  "y": -0.0029141001408711916,
+  "z": 0
+ },
+ "reentry": {
+  "door": true,
+  "visible": true,
+  "rect": [
+   27,
+   579,
+   336,
+   28
+  ]
+ },
+ "reopen": true,
+ "reopened": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6199999524307542
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7,
+   "z": 179.7
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Right",
+   "xmax": "Left",
+   "ymin": "Top",
+   "ymax": "Bottom",
+   "zmin": "Back",
+   "zmax": "Front"
+  },
+  "kind": "original",
+  "note": "Your earlier choices are here. Drag a side back out to bring the cut part back.",
+  "tools": [
+   "crop",
+   "layflat"
+  ],
+  "smallest": 28,
+  "panel": [
+   0,
+   0,
+   390,
+   844
+  ],
+  "canvas": true
+ },
+ "errors": []
+}

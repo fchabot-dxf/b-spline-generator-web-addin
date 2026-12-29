@@ -48,15 +48,23 @@ describe('item 33 (audit N10): the band-preset icons', () => {
 });
 
 // Fred 2026-10-11: a preset bundles its corner -- item 33's fold (butt_frame / quoin_corners -> Soldier + a Corners-row
-// pick) and its migration ('frame-corner-presets') are retired: such a board stays on its preset and lays from its own bands
+// pick) and its migration ('frame-corner-presets') are retired: such a board stays on its preset and lays from its own bands.
+// The quoin system (Fred 2026-12-28): the corner STONES are their own picker now -- a board on quoin_corners moves to its bands
+// (Soldier) + the Corners pick Plain with the L wrap it always laid (MIGRATIONS 'quoin-picker'): the same bands, laid as before
 describe('the corner-variant presets are presets again (no fold, no migration)', () => {
-  it('a board saved on butt_frame / quoin_corners keeps its preset and lays its own bands', () => {
-    for (const old of ['butt_frame', 'quoin_corners']) {
-      const p = { brickSettings: { frameBandPreset: old, frameBandPatterns: [], setIds: {}, groutByElement: {} } };
-      runMigrations(p);
-      expect(p.brickSettings.frameBandPreset, old).toBe(old);
-      expect(p.brickSettings.frameCorner, old).toBeUndefined();
-      expect(frameBandsOf(p.brickSettings), old).toEqual(FRAME_PRESETS[old]);
-    }
+  it('a board saved on butt_frame keeps its preset and lays its own bands', () => {
+    const p = { brickSettings: { frameBandPreset: 'butt_frame', frameBandPatterns: [], setIds: {}, groutByElement: {} } };
+    runMigrations(p);
+    expect(p.brickSettings.frameBandPreset).toBe('butt_frame');
+    expect(p.brickSettings.frameCorner).toBeUndefined();
+    expect(frameBandsOf(p.brickSettings)).toEqual(FRAME_PRESETS.butt_frame);
+  });
+  it('a board saved on quoin_corners moves to Soldier + the Corners pick Plain (L wrap) and lays the same bands', () => {
+    const p = { brickSettings: { frameBandPreset: 'quoin_corners', frameBandPatterns: [], setIds: {}, groutByElement: {} } };
+    runMigrations(p);
+    expect(p.brickSettings.frameBandPreset).toBe('single_soldier');
+    expect(p.brickSettings.frameQuoin).toEqual({ type: 'plain', size: null, wrap: 'L' });
+    expect(p.brickSettings.frameCorner).toBeUndefined();
+    expect(frameBandsOf(p.brickSettings)).toEqual(FRAME_PRESETS.quoin_corners.map((b) => ({ ...b })));
   });
 });

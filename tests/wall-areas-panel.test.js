@@ -43,7 +43,7 @@ const FIXTURE = `
   </div>
   <div id="brickFramePresetList"></div>
   <div id="brickBrushPresetList"></div>
-  <div id="brickSubTools_wall"></div><div id="brickElementLabel_wall"></div><div id="brickWallAreaRow" style="display:none;"></div><div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
+  <div id="brickElementLabel_wall"></div><div id="brickWallAreaRow" style="display:none;"></div><div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
   <div id="brickSetRow"></div>
   <div id="brickSizePresetList"></div>
@@ -54,7 +54,7 @@ const FIXTURE = `
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
   <div id="brickSurfaceStyleToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
   <div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
   <div id="brickLargeStonesRow" style="display:none;"><input type="range" id="brickLargeStonesSlider" min="0" max="1" step="0.05"><input id="brickLargeStones"></div>
@@ -100,15 +100,15 @@ const pts = (x) => [{ x, y: 2 }, { x: x + 1, y: 2 }];
 describe('slice 2: the Area sub-tool', () => {
   it('hidden until the engine lists wallRegion', () => {
     setup();
-    expect(shown('brickSubTool_wall_area')).toBe(false);
+    expect(shown('brickTool_area')).toBe(false);
     root.remove(); engineOpts.extra = ['wallRegion'];
     setup();
-    expect(shown('brickSubTool_wall_area')).toBe(true);
+    expect(shown('brickTool_area')).toBe(true);
   });
   it('armed: the paint mode, the width chips + Clear areas row; a width chip sets the width of the next strokes', async () => {
     engineOpts.extra = ['wallRegion'];
     setup();
-    $('brickSubTool_wall_area').click();
+    $('brickTool_area').click();
     expect(ed().setMode).toHaveBeenLastCalledWith('brickWallArea');
     expect(shown('brickWallAreaRow')).toBe(true);
     expect([...$('brickWallAreaRow').querySelectorAll('button')].map((b) => b.id))
@@ -117,13 +117,13 @@ describe('slice 2: the Area sub-tool', () => {
     expect(P.brickSettings.wallAreaWidthIn).toBe(2);
     expect(ed()._brickAreaWidthIn).toBe(2);
     expect([...WALL_AREA_WIDTHS]).toEqual([0.5, 1, 2]);
-    $('brickSubTool_wall_select').click();
+    $('brickTool_select').click();
     expect(shown('brickWallAreaRow')).toBe(false);
   });
   it('a stroke starts a new area (selected, laid at once); the next stroke goes into it; deselected, a new one', () => {
     engineOpts.extra = ['wallRegion'];
     setup();
-    $('brickSubTool_wall_area').click();
+    $('brickTool_area').click();
     const a = ed()._brickWallArea(pts(1));
     expect(runBricks).toHaveBeenCalledTimes(1);
     expect(ed()._brickWallAreaId).toBe(a);
@@ -142,7 +142,7 @@ describe('slice 2: the Area sub-tool', () => {
   it('brick regions: a tap on the Wall row while Wall is up drops the painted area -- the next stroke is a NEW area', () => {
     engineOpts.extra = ['wallRegion'];
     setup();
-    $('brickSubTool_wall_area').click();
+    $('brickTool_area').click();
     const a = paintWallArea(pts(1));
     selectBrickRegion('wall'); // a follow / a repeat pick without a tap: nothing changes
     expect(ed()._brickWallAreaId).toBe(a);
@@ -184,7 +184,7 @@ describe('the Area brush width: an undo step of its own', () => {
     const { takeUndoParts, restoreUndoParts } = await import('../bspline-frame-builder/b-spline-gen/html/editor/undo-parts.js');
     engineOpts.extra = ['wallRegion'];
     setup();
-    $('brickSubTool_wall_area').click();
+    $('brickTool_area').click();
     const e = ed(), node = e._sketchLayer.node;
     e.pushState = () => { e._undoStack.push({ svg: node.innerHTML, parts: takeUndoParts() }); };
     const undo = () => { e._undoStack.pop(); const top = e._undoStack[e._undoStack.length - 1]; node.innerHTML = top.svg; restoreUndoParts(top.parts); };

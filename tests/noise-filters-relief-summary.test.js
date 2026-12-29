@@ -23,7 +23,8 @@ const FILTERS = { moon, mars, dunes, reef };
 function sample(mod, seed, n) {
   const noiseFine = new PerlinNoise(seed);
   const noiseWarp = new PerlinNoise(seed ^ 0x9e3779b9);
-  const noiseRefs = { noiseFine, noiseWarp };
+  // the refs core/terrain.js makeTerrainSampler hands a filter (Wind Dunes v2 reads noiseCoarse)
+  const noiseRefs = { noiseFine, noiseWarp, noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df), rawU: 0, rawV: 0 };
   const values = [];
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {

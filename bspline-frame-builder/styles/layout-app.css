@@ -249,6 +249,11 @@ aside {
     font-size: 11px;
 }
 
+/* bricks audit 2 (2026-12-28): the Wall sits row (Flat tiles | Smooth | Follow terrain) in a 1400 px window's ~178 px sidebar:
+   three equal thirds wrapped "Follow terrain" onto two lines -- each choice at least its words' width, on one line, the font
+   kept; equal thirds again wherever the row has the room (a touch screen's 28 px minimum is below every word here) */
+#brickTopModeToggle > .relief-toggle-btn { flex: 1 1 0; min-width: max-content !important; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+
 .relief-toggle-btn + .relief-toggle-btn {
     border-left: 1px solid #bcbcbc;
 }
@@ -933,6 +938,7 @@ body.fusion-mode #espPanelConnect .esp-connect-alt { display: none !important; }
    button rows below are SHARED -- the STL and Height panels build their rows with them (main/stl-panel.js, height-panel.js) */
 .photo-layer-check { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0 0 10px; min-height: 28px; }
 .photo-layer-check input { width: auto; margin: 0; flex: 0 0 auto; }
+@media (pointer: coarse) { .photo-layer-check input[type=checkbox] { width: var(--touch-target-min, 28px); height: var(--touch-target-min, 28px); } } /* a finger's target: the Mesh card's edge boxes and ghost box were 13 px */
 .photo-layer-note { font-size: 10px; opacity: 0.65; margin: -6px 0 8px; }
 /* CONTROL HELP (Fred 2026-11-30, main/control-help.js): what a value is measured from. A label with help keeps its words on
    one line with a small grey '?' after them; the '?' toggles the sentence inline under the label (one open at a time). On a
@@ -1284,12 +1290,35 @@ label.has-control-help > div { flex-basis: 100%; }
 .cad-sidebar .layer-card-split > .layer-card-layer.section-themed > .panel-header { text-transform: none; letter-spacing: 0; }
 .cad-sidebar .layer-card-split:last-child > .layer-card-section:last-child { border-radius: 0 0 var(--ls-radius, 6px) var(--ls-radius, 6px); }
 .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { font-size: 13px; }
+/* the SHARED block (main/layer-stack.js HOSTED section 'shared'; coordinator for Fred 2026-12-28: shared settings ABOVE, plain and
+   neutral, the item's own below, tinted): first in the card, white, a bold title and its grey note -- the Mesh's "All Meshes" */
+.cad-sidebar .layer-card-split > .layer-card-shared { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #fff; color: #222;
+    border-bottom: 1px solid var(--ls-frame-line, #c8c8c8); }
+.stl-global-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.stl-global-title { font-size: 13px; font-weight: 700; }
+.stl-global-note { flex: 1 0 auto; text-align: right; font-size: 11px; color: #6b7280; }
+/* a Mesh's feature block IS that one Mesh (layer-card-own): tinted whole in its theme, as a layer section, under the shared block */
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed { margin-left: 0; }
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header {
+    background: var(--section-header); color: var(--section-text); border-left: var(--section-stripe-w-card, 6px) solid var(--section-stripe); }
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-header:hover { background: var(--section-header); color: var(--section-text); }
+.cad-sidebar .layer-card-split > .layer-card-feature.layer-card-own.section-themed > .panel-body {
+    background: var(--section-body); border-left: var(--section-stripe-w-card, 6px) solid var(--section-stripe); }
+/* BOTH HEADS PINNED (owner 2026-12-28, the Bricks regroup): a layer row picked, the feature block lets its head pin over the
+   whole card (display: contents -- the head's sticky box becomes the card), and the layer head pins right under it
+   (--card-feature-head-h: main/layer-stack.js trackFeatureHead). Each head keeps its own fold; the pinned feature head, tapped,
+   scrolls back up to the feature block. The two heads stay within ~15 % of an 844 px phone. */
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-feature { display: contents; }
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-feature > .panel-header { z-index: calc(var(--z-sticky-head) + 1); }
+.cad-sidebar .layer-card-split.layer-card-stacked > .layer-card-layer > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--card-feature-head-h, 0px)); }
 .layer-card-section-kind { flex: 0 0 auto; font-weight: 400; opacity: 0.75; }
 .layer-card-feature-name, .layer-card-section-head .layer-card-detail-name { flex: 0 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the grey "applies to ..." sits right of the title; a narrow sidebar (the desktop column, ~220 px) wraps it to its own line
    rather than cutting the title */
-.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { flex-wrap: wrap; row-gap: 0; }
-.layer-card-section-sub { flex: 1 0 auto; max-width: 100%; text-align: right; font-size: 11px; font-weight: 400; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (owner 2026-12-28, option A: the heads stay one line -- they pin, the phone budget holds two of them; in a narrow column the
+   grey note is cut first, the feature / layer NAME stays) */
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head { flex-wrap: nowrap; row-gap: 0; }
+.layer-card-section-sub { flex: 1 1 0; min-width: 0; max-width: 100%; text-align: right; font-size: 11px; font-weight: 400; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layer-card-section-head .layer-card-detail-stamp { margin-left: auto; }
 .layer-card-body { gap: 6px; }
 .layer-card-summary { font-size: 12px; }
@@ -1336,6 +1365,7 @@ label.has-control-help > div { flex-basis: 100%; }
 .stl-lib-window { width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: 100vh !important; max-height: 100dvh !important; border-radius: 0 !important; }
 .stl-lib-header { font-size: 13px; }
 .stl-lib-close { min-width: 32px; min-height: 32px; padding: 0 6px; }
+.stl-lib-file { min-height: 32px; padding: 0 10px; white-space: nowrap; } /* the own-file button (main/stl-library-sheet.js onFile) */
 .stl-lib-search { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .stl-lib-query { flex: 2 1 160px; min-width: 0; min-height: 32px; font: inherit; padding: 2px 8px; }
 .stl-lib-museum { flex: 1 1 140px; min-width: 0; min-height: 32px; font: inherit; }
@@ -1424,7 +1454,7 @@ label.has-control-help > div { flex-basis: 100%; }
   .stl-group-head { min-height: 32px; }
   .stl-lib-tile { min-height: 32px; }
   .stl-lib-pill button { min-height: 36px; }
-  .stl-lib-close, .stl-lib-query, .stl-lib-library, .stl-lib-museum, .stl-lib-type, .stl-lib-shape, .stl-lib-search .cad-btn, .stl-lib-more, .stl-lib-pane-buttons .cad-btn { min-height: 36px; }
+  .stl-lib-close, .stl-lib-file, .stl-lib-query, .stl-lib-library, .stl-lib-museum, .stl-lib-type, .stl-lib-shape, .stl-lib-search .cad-btn, .stl-lib-more, .stl-lib-pane-buttons .cad-btn { min-height: 36px; }
   .stl-lib-ratio input { min-height: 36px; }
   .stl-lib-close { min-width: 36px; }
   .stl-crop-row input, #stlCropApply, #stlCropReset, #stlLibCropReset { min-height: 32px; }
@@ -1542,6 +1572,8 @@ body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-
 .easy-tab[aria-selected="true"] { background: var(--cad-accent-blue); border-color: var(--cad-accent-blue); color: #fff; }
 .easy-tab[aria-selected="true"] > small { opacity: 1; }
 .easy-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
+.easy-chips[hidden] { display: none; } /* a one-panel category (main/easy-view.js EASY_CHIPS_MIN) */
+.easy-chips[hidden] + .easy-actions { padding-top: 8px; } /* the chips' own gap under the tabs, kept */
 .easy-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px;
     border: 1.5px solid transparent; background: var(--easy-body); color: var(--easy-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .easy-chip[aria-selected="true"] { background: var(--easy-header); border-color: var(--easy-stripe); }
@@ -1595,3 +1627,76 @@ body[data-ui-tier="easy"] .cad-main-content { --cad-sidebar-width: var(--easy-sh
     body[data-ui-tier="easy"] .cad-main-content > .cad-resizer { display: none !important; } /* the sheet sizes to its panel */
     body[data-ui-tier="easy"] .cad-main-content > .cad-sidebar { grid-column: 1; grid-row: 3; width: 100%; border-left: none; border-top: 1px solid var(--cad-border-standard); padding-bottom: 16px; }
 }
+
+/* =========================================================================
+   MESH EDIT BASE MODEL (main/stl-sandbox.js, owner 2026-12-27): the Mesh alone in a full-screen sheet on a phone, a large
+   modal on a desktop. Under the loading card (10001) so Done's card shows over it. Its Full-only tools hide in Easy.
+   ========================================================================= */
+.stl-sandbox { position: fixed; inset: 0; z-index: 10000; background: rgba(20, 26, 34, 0.45); display: flex; align-items: center; justify-content: center; }
+.stl-sandbox-panel { display: flex; flex-direction: column; width: min(1100px, 94vw); height: min(820px, 92vh); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3); }
+.stl-sandbox-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--cad-border-standard, #d8dde3); }
+.stl-sandbox-title { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.stl-sandbox-title small { font-weight: 400; color: #5d6772; }
+.stl-sandbox-hbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; min-width: 32px; padding: 0 10px; border: 1px solid var(--cad-border-standard, #d8dde3); border-radius: 8px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.stl-sandbox-hbtn.icon { padding: 0; }
+.stl-sandbox-hbtn.done { background: var(--cad-accent-blue, #0078d4); border-color: var(--cad-accent-blue, #0078d4); color: #fff; }
+.stl-sandbox-hbtn:disabled { opacity: 0.4; cursor: default; }
+.stl-sandbox-hbtn svg, .stl-sandbox-tool svg, .stl-sandbox-pill svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.stl-sandbox-view { position: relative; flex: 1 1 auto; min-height: 0; background: linear-gradient(#f4f6f8, #e6eaef); overflow: hidden; touch-action: none; }
+.stl-sandbox-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stl-sandbox-chip { position: absolute; max-width: 46%; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.92); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); pointer-events: none; }
+.stl-sandbox-chip.tl { left: 8px; top: 8px; }
+.stl-sandbox-chip.tr { right: 8px; top: 8px; text-align: right; }
+.stl-sandbox-chip.bottom { left: 8px; right: 8px; bottom: 8px; max-width: none; background: #fff6d6; border: 1px solid #e7cf7a; }
+.stl-sandbox-chip[hidden] { display: none; }
+.stl-sandbox-handle { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--cad-accent-blue, #0078d4); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+.stl-sandbox-handle svg { width: 18px; height: 18px; }
+.stl-sandbox-handle.on { transform: scale(1.15); cursor: grabbing; }
+.stl-sandbox-handle.dim { opacity: 0.35; }
+.stl-sandbox-handle[hidden] { display: none; }
+.stl-sandbox-tag { position: absolute; transform: translate(-50%, -150%); padding: 3px 7px; border-radius: 6px; background: #1f2933; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.stl-sandbox-tag[hidden] { display: none; }
+.stl-sandbox-opts { padding: 8px 10px; border-top: 1px solid var(--cad-border-standard, #d8dde3); display: flex; flex-direction: column; gap: 6px; max-height: 40%; overflow: auto; }
+.stl-sandbox-opts[hidden] { display: none; }
+.stl-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stl-sandbox-grow { flex: 1 1 auto; }
+.stl-sandbox-hint { font-size: 12px; color: #5d6772; }
+.stl-sandbox-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.stl-sandbox-field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #5d6772; }
+.stl-sandbox-field.on span { color: var(--cad-accent-blue, #0078d4); font-weight: 700; }
+.stl-sandbox-field input { min-height: 30px; padding: 0 6px; border: 1px solid var(--cad-border-standard, #d8dde3); border-radius: 6px; font: inherit; font-size: 14px; color: #1f2933; width: 100%; box-sizing: border-box; }
+.stl-sandbox-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px; border: 1px solid var(--cad-border-standard, #d8dde3); border-radius: 16px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.stl-sandbox-pill.on { background: var(--cad-accent-blue, #0078d4); border-color: var(--cad-accent-blue, #0078d4); color: #fff; }
+.stl-sandbox-link { border: 0; background: none; color: var(--cad-accent-blue, #0078d4); font: inherit; font-size: 13px; min-height: 32px; padding: 0 6px; cursor: pointer; }
+.stl-sandbox-bar { display: flex; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--cad-border-standard, #d8dde3); background: #fafbfc; overflow-x: auto; }
+.stl-sandbox-tool { flex: 1 1 0; min-width: 56px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 11px; font-weight: 600; color: #3b4652; cursor: pointer; }
+.stl-sandbox-tool.on { background: #e5f1fb; border-color: var(--cad-accent-blue, #0078d4); color: var(--cad-accent-blue, #0078d4); }
+body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !important; }
+@media (pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+    .stl-sandbox { background: #fff; }
+    .stl-sandbox-panel { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .stl-sandbox-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* THE FEATURE / LAYER HEADS, V2 "Stripe" (Fred 2026-12-28, picked from three: sheet_header_styles.png): white heads, a 4 px left
+   stripe -- grey for the feature, the layer's colour for the layer, the tinted block's own left edge --, a hairline between
+   them, the layer head indented; one line of 30 px each (two pinned heads + the Generate bar stay under 15 % of an 844 px
+   phone), the name 14 px and never cut (the grey note is cut first). Every tier (Easy's band look included): one look. */
+.cad-sidebar .layer-card-split { --section-stripe-w-card: 4px; }
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head,
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head:hover {
+    background: #fff; color: #1f2328; border: 0; border-left: 4px solid #9ca3af; border-radius: 0; filter: none; box-sizing: border-box;
+    height: 30px; min-height: 30px; padding: 0 12px 0 10px; gap: 8px; align-items: center; flex-wrap: nowrap;
+    font-size: 13px; text-transform: none; letter-spacing: 0; }
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-layer > .layer-card-section-head,
+:is(body, body[data-ui-tier]) .cad-sidebar .layer-card-split > .layer-card-layer > .layer-card-section-head:hover {
+    border-left-color: var(--section-stripe, var(--easy-stripe, #9ca3af)); padding-left: 22px;
+    border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > .layer-card-section-kind { font-size: 11px; font-weight: 500; color: #6b7280; opacity: 1; }
+.cad-sidebar .layer-card-split > .layer-card-section > .layer-card-section-head > :is(.layer-card-feature-name, .layer-card-detail-name) {
+    flex: 0 0 auto; font-size: 14px; font-weight: 700; color: #1f2328; overflow: visible; text-overflow: clip; }
+
+/* The Bricks' setting icons (owner 2026-12-28, option A; main/brick-tab-sections.js BRICK_ROW_ICONS): 16 px, on the label's own
+   line (a label is a flex column, so the icon and the text sit in one inline line) -- the negative margin keeps the row's height. */
+.brick-row-line { display: inline-flex; align-items: center; gap: 6px; }
+.brick-row-head { font-size: 11px; font-weight: 600; opacity: 0.75; margin: 0 0 4px; }
+.ui-icon.brick-row-icon { font-size: 16px; margin: -2px 0; opacity: 0.8; }

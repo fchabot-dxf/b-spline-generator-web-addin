@@ -1,0 +1,281 @@
+{
+ "tag": "after",
+ "throttle": 4,
+ "files": {
+  "dome_200k.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 1180,
+   "settle": 1588,
+   "wallMs": 2780,
+   "toAdded": 378,
+   "toBuilt": 590,
+   "cardAfter": 12,
+   "cardFrames": 35,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "cardTexts": [
+    "Computing - reading the STL",
+    "Computing - reading the STL: joining the triangles",
+    "Computing - reading the STL: reducing the detail",
+    "Computing - reading the STL: checking for holes",
+    "Computing - reading the STL: packing",
+    "Refreshing - building surface 0.05″"
+   ],
+   "insert": {
+    "maxGap": 52,
+    "over100Total": 0,
+    "frames": 21
+   },
+   "rebuild": {
+    "maxGap": 191,
+    "over100Total": 191,
+    "frames": 14
+   },
+   "whole": {
+    "maxGap": 191,
+    "over100Total": 191,
+    "frames": 25
+   },
+   "longestTaskInsert": 0,
+   "longestTaskAll": 405,
+   "rec": {
+    "meshH": "73untf",
+    "nv": 24612,
+    "nt": 49961,
+    "unitIn": 0.033046744569480056,
+    "zScale": 1,
+    "origTris": 199396,
+    "storedTris": 49961,
+    "health": {
+     "triangles": 199396,
+     "vertices": 100173,
+     "openEdges": 948,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "a6rkzu:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     10
+    ],
+    [
+     "weld (indexMesh)",
+     61
+    ],
+    [
+     "reduce (decimate)",
+     571
+    ],
+    [
+     "health",
+     362
+    ],
+    [
+     "encode",
+     21
+    ],
+    [
+     "bounds",
+     2
+    ]
+   ]
+  },
+  "dome_1m.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 1884,
+   "settle": 1564,
+   "wallMs": 3459,
+   "toAdded": 1147,
+   "toBuilt": 1339,
+   "cardAfter": 6,
+   "cardFrames": 79,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "cardTexts": [
+    "Computing - reading the STL",
+    "Computing - reading the STL: reading the file",
+    "Computing - reading the STL: joining the triangles",
+    "Computing - reading the STL: reducing the detail",
+    "Computing - reading the STL: checking for holes",
+    "Computing - reading the STL: packing",
+    "Refreshing - building surface 0.05″"
+   ],
+   "insert": {
+    "maxGap": 65,
+    "over100Total": 0,
+    "frames": 63
+   },
+   "rebuild": {
+    "maxGap": 150,
+    "over100Total": 150,
+    "frames": 14
+   },
+   "whole": {
+    "maxGap": 150,
+    "over100Total": 150,
+    "frames": 68
+   },
+   "longestTaskInsert": 0,
+   "longestTaskAll": 383,
+   "rec": {
+    "meshH": "prqknq",
+    "nv": 24571,
+    "nt": 49965,
+    "unitIn": 0.033038225546427366,
+    "zScale": 1,
+    "origTris": 998991,
+    "storedTris": 49965,
+    "health": {
+     "triangles": 998991,
+     "vertices": 500557,
+     "openEdges": 2121,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "1it23he:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     99
+    ],
+    [
+     "weld (indexMesh)",
+     428
+    ],
+    [
+     "reduce (decimate)",
+     1396
+    ],
+    [
+     "health",
+     2958
+    ],
+    [
+     "encode",
+     24
+    ],
+    [
+     "bounds",
+     20
+    ]
+   ]
+  },
+  "dome_2m.stl": {
+   "hashBoard": "8i1tk5:141x181",
+   "wait": 3103,
+   "settle": 1586,
+   "wallMs": 4697,
+   "toAdded": 2239,
+   "toBuilt": 2405,
+   "cardAfter": 14,
+   "cardFrames": 140,
+   "cardText": "Refreshing - building surface 0.05″carving reliefbuilding surface 0.05″",
+   "cardTexts": [
+    "Computing - reading the STL",
+    "Computing - reading the STL: reading the file",
+    "Computing - reading the STL: joining the triangles",
+    "Computing - reading the STL: reducing the detail",
+    "Computing - reading the STL: checking for holes",
+    "Computing - reading the STL: packing",
+    "Refreshing - building surface 0.05″"
+   ],
+   "insert": {
+    "maxGap": 55,
+    "over100Total": 0,
+    "frames": 126
+   },
+   "rebuild": {
+    "maxGap": 145,
+    "over100Total": 145,
+    "frames": 14
+   },
+   "whole": {
+    "maxGap": 145,
+    "over100Total": 145,
+    "frames": 130
+   },
+   "longestTaskInsert": 0,
+   "longestTaskAll": 498,
+   "rec": {
+    "meshH": "1kz11sh",
+    "nv": 24573,
+    "nt": 49990,
+    "unitIn": 0.033037179862120875,
+    "zScale": 1,
+    "origTris": 1999000,
+    "storedTris": 49990,
+    "health": {
+     "triangles": 1999000,
+     "vertices": 1001001,
+     "openEdges": 3000,
+     "nonManifoldEdges": 0,
+     "boundaryLoops": 1,
+     "components": 1
+    },
+    "rotation": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   },
+   "hash": "1jakzja:141x181",
+   "stagesInline": [
+    [
+     "parse",
+     208
+    ],
+    [
+     "weld (indexMesh)",
+     732
+    ],
+    [
+     "reduce (decimate)",
+     2503
+    ],
+    [
+     "health",
+     5508
+    ],
+    [
+     "encode",
+     16
+    ],
+    [
+     "bounds",
+     31
+    ]
+   ]
+  }
+ },
+ "errors": [],
+ "workerAttach": [
+  {
+   "type": "worker",
+   "throttle": 4,
+   "err": "Operation is only supported for pages, not workers"
+  },
+  {
+   "type": "worker",
+   "throttle": 4,
+   "err": "Operation is only supported for pages, not workers"
+  },
+  {
+   "type": "worker",
+   "throttle": 4,
+   "err": "Operation is only supported for pages, not workers"
+  }
+ ]
+}

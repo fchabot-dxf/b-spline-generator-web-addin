@@ -32,7 +32,7 @@ import { AppState } from './app-state.js';
 import { deferToHold } from '../core/engine/scheduler.js';
 import { handleDragPatch, frameSeedGeometry, generateFrameSeeds, generateValidFrameSeeds, frameShapeControls, linkedSeedPatch } from '../editor/frame-handles.js';
 import { nextSeed } from '../editor/editor-lattice-pattern.js';
-import { frameCutProfile, frameGenerateIsValid, frameInnerProfile, frameMiters, miterStaysInsideWood, outlineHasUndercut, mitersCollide, blankWidthIn, formatBlankWidthIn, frameSeedSafeMax, frameCornersWithoutMitre } from '../editor/editor-frame-profile.js';
+import { frameCutProfile, frameGenerateIsValid, frameInnerProfile, frameMiters, miterStaysInsideWood, outlineHasUndercut, mitersCollide, blankWidthIn, formatBlankWidthIn, frameSeedSafeMax, frameCornersWithoutMitre, frameSplitRule, framePieces, effectiveJoinedMiters, framePiecesText } from '../editor/editor-frame-profile.js';
 import { setHandleCursor, paramHandleCursorAxis } from '../editor/editor-transform-handles.js';
 import { hitTestArcGrip } from '../editor/editor-shape-lattice-interaction.js';
 import { inputProfileFor } from '../editor/editor-input.js';
@@ -584,7 +584,13 @@ export function syncFramePanel() {
   if (joinInfo) {
     const seen = new Set();
     const lines = [];
-    if (tpl && frameBarsOn(rec) && (rec.joinedMiters || []).length) { // Bars Off: no bars, no blanks to cut
+    if (tpl && frameBarsOn(rec) && frameSplitRule(tpl)) {
+      // T23 (a split-rule template): every piece and the stock board it is cut from, e.g. "6 pieces: rim 3 in board, ..."
+      const board = { widthIn: P.widthIn, heightIn: P.heightIn };
+      const outerProf = frameCutProfile(FRAME_DEFS, rec, board);
+      const innerProf = outerProf && !outerProf.defects.length ? frameInnerProfile(FRAME_DEFS, rec, board) : null;
+      if (innerProf && !innerProf.defects.length) lines.push(framePiecesText(framePieces(tpl, rec, outerProf.primitives, innerProf.primitives)));
+    } else if (tpl && frameBarsOn(rec) && (rec.joinedMiters || []).length) { // Bars Off: no bars, no blanks to cut
       const board = { widthIn: P.widthIn, heightIn: P.heightIn };
       const outerProf = frameCutProfile(FRAME_DEFS, rec, board);
       const innerProf = !outerProf.defects.length ? frameInnerProfile(FRAME_DEFS, rec, board) : null;
@@ -671,6 +677,16 @@ function _hitJoinMarker(ed, clientX, clientY, pointerType = 'mouse') {
  *  every other Frame-tab control (`editFrame`'s own doc comment). */
 function _toggleJoinMarker(jm) {
   const rec = getFrameRecord();
+  const tpl = FRAME_DEFS.templates.find((t) => t.id === rec.templateId);
+  if (frameSplitRule(tpl)) {
+    // T23 (a split-rule template): the tap flips what the joint IS now (the rule's default or an earlier tap) and
+    // records it BY HAND for the pair, so a later handle move keeps it (editor-frame-profile.js joinedMitersFor)
+    const now = new Set(effectiveJoinedMiters(FRAME_DEFS, rec, { widthIn: P.widthIn, heightIn: P.heightIn }));
+    const hand = { ...(rec.joinOverrides || {}) };
+    for (const id of [jm.id, jm.mirror].filter(Boolean)) hand[id] = !now.has(jm.id);
+    editFrame({ joinOverrides: hand });
+    return;
+  }
   const cur = new Set(rec.joinedMiters || []);
   const pair = [jm.id, jm.mirror].filter(Boolean);
   const nowJoined = cur.has(jm.id);

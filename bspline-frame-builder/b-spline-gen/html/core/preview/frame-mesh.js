@@ -663,6 +663,35 @@ export function ringArrays(outer, inner, zBottom, zTop, maxStep = Infinity, incl
 }
 
 /**
+ * T23 (a split-rule template only: frameSolidSpec sets `miterSeams` for it alone): the cut mitres as seam lines on the
+ * bars -- down the outer wall at the outer corner, across the underside, up the inner wall, back across the top -- so
+ * the 3D shows the pieces the 2D does (a joined joint has no seam). `seams`: [{outer, inner}] in editor coords;
+ * returns flat line-segment positions (world, pairs of points), each nudged `lift` off the bar's own faces; the
+ * top-face crossing is 8 short segments following the top.
+ */
+export const MITER_SEAM_COLOR = 0x3b2a1a;
+export function miterSeamArrays(seams, W, H, zBottom, zTop, lift = 0.004) {
+  const out = [];
+  for (const sm of seams || []) {
+    const [o, i] = toWorld([sm.outer, sm.inner], W, H);
+    const dx = o.x - i.x, dy = o.y - i.y, len = Math.hypot(dx, dy) || 1;
+    const ox = o.x + (dx / len) * lift, oy = o.y + (dy / len) * lift, ix = i.x - (dx / len) * lift, iy = i.y - (dy / len) * lift;
+    const zb = zBottom - lift;
+    out.push(ox, oy, zb, ox, oy, zTop(o) - lift); // the outer wall
+    out.push(ox, oy, zb, ix, iy, zb); // the underside
+    out.push(ix, iy, zb, ix, iy, zTop(i) - lift); // the inner wall
+    // across the top face too, following it (zTop varies across the bar), nudged off it away from the bottom face
+    const steps = 8, at = (s) => ({ x: o.x + (i.x - o.x) * s, y: o.y + (i.y - o.y) * s });
+    const zt = (p) => { const z = zTop(p); return z + Math.sign(z - zBottom || 1) * lift; };
+    for (let k = 0; k < steps; k++) {
+      const a = at(k / steps), b = at((k + 1) / steps);
+      out.push(a.x, a.y, zt(a), b.x, b.y, zt(b));
+    }
+  }
+  return out;
+}
+
+/**
  * H23 item 67b (Fred's own close-up: a striped black/white contour showed alternating wall-
  * colour/stripe-colour TRIANGLES along the rim): `panel`'s own 1-sample-per-cell resolution is
  * coarse enough that a single stripe (routinely narrower than one cell once a contour segment is
@@ -1016,6 +1045,13 @@ function _frameExtras(THREE, panelMesh, { W, H, nx, nz, botPos, pos, full, attrs
         const bars = _mesh(THREE, ringArrays(outer, inner, spec.frameBottomZ, barTop, cell), barMat);
         bars.name = 'frame-bars';
         extra.push(bars);
+        if (spec.miterSeams && spec.miterSeams.length && THREE.LineSegments) { // T23: the cut mitres (split rule only)
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(miterSeamArrays(spec.miterSeams, W, H, spec.frameBottomZ, barTop), 3));
+          const seams = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: MITER_SEAM_COLOR }));
+          seams.name = 'frame-miter-seams';
+          extra.push(seams);
+        }
       }
       if (windowBars) {
         // T82 item 3 (Fred, phone shot from the BOTTOM: "inset window doesn't show a frame in 3D" -- the

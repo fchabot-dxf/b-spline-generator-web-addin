@@ -26,6 +26,7 @@ import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
 import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
 
 /**
  * @param {object} input
@@ -68,6 +69,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'rustic', // T86 item 22: rustic running bond, 0..1 (library.js RUSTIC); the Brush reads it too (along-path)
   'accentCuts', // T86 item 26: an accent tile at 1/2 or 1/4 brick splits bricks and marks the pieces (accentMarked)
   'customBond', // T86 item 27: a declared course sequence (pieces in brick units + an offset per course)
+  'accentPanel', // brick-turned-units: a panel of turned units set into the wall (layouts/bond.js applyAccentPanel)
   'suppressFrame', 'frameSuppression', // T86 item 29 (lane-b): the frame bands crumble by the wall's rule (suppression.js suppressBricks)
   'insetSurround', // T86 item 29 (lane-b): { rect, preset, corner?, set? } -- a band stack around the inset window (inset-surround.js)
   'groutCut', // T86 item 10: [{ polyline, widthIn? }] -- grout joints cut through the laid pieces (grout-cut.js), after the lay
@@ -75,6 +77,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
   'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
+  'wallRings', // Concentric wall (Fred 2026-12-28): a library.js WALL_RINGS spec -- the wall laid as rings + a centre panel (wall-rings.js); absent = the fill
 ]);
 
 const boxOf = (p) => [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
@@ -122,31 +125,43 @@ export function generateBricks(input) {
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
-    frameLay = { frameSet, bands: frame.bands || [], openBottom };
+    frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom }) : null;
+  // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 
   const region = wallRegionOf(input.wallRegion, set);
-  let laidWall = input.skipWallFill ? [] : bricksFillShape(interiorOutline, null, {
-    set, seed, scale,
-    suppression: input.suppression ?? 0,
-    topBias: input.topBias ?? 0.8,
-    clumping: input.clumping ?? 0.3,
-    zones: input.zones,
-    largeStones: input.largeStones,
-    rotationDeg: input.rotationDeg,
-    rustic: input.rustic,
-    accentCuts: input.accentCuts,
-    customBond: input.customBond,
-    exclusions: wallExclusions,
-    region,
-  }).bricks;
+  // Concentric wall (Fred 2026-12-28, wall-rings.js): rings round the frame contour from the frame's wall depth in, in the
+  // wall's set and size, + a running-bond centre panel and whatever the rings leave; crumbled below by the wall's rule over
+  // every piece. Absent = the fill, byte-identical.
+  const ringsLay = input.wallRings && !input.skipWallFill && interiorOutline && interiorOutline.length >= 3
+    ? layWallRings(frame && frame.primitives && frame.primitives.length ? frame.primitives : outlinePrimitives(boardOutline), interiorOutline, {
+      spec: input.wallRings, set, scale, seed, startDepthIn: frameLay ? frameLay.wallDepthIn : 0, exclusions: wallExclusions,
+      fill: { topBias: input.topBias ?? 0.8, clumping: input.clumping ?? 0.3, rotationDeg: input.rotationDeg, accentCuts: input.accentCuts, customBond: input.customBond, region },
+    }) : null;
+  let laidWall = input.skipWallFill ? [] : ringsLay
+    ? suppressBricks(ringsLay.bricks, { suppression: input.suppression ?? 0, topBias: input.topBias ?? 0.8, clumping: input.clumping ?? 0.3 }, seed, scaledSet(set, scale).brickHeightIn, 'wall-rings-suppression')
+    : bricksFillShape(interiorOutline, null, {
+      set, seed, scale,
+      suppression: input.suppression ?? 0,
+      topBias: input.topBias ?? 0.8,
+      clumping: input.clumping ?? 0.3,
+      zones: input.zones,
+      largeStones: input.largeStones,
+      rotationDeg: input.rotationDeg,
+      rustic: input.rustic,
+      accentCuts: input.accentCuts,
+      customBond: input.customBond,
+      ...(input.accentPanel ? { accentPanel: input.accentPanel } : {}),
+      exclusions: wallExclusions,
+      region,
+    }).bricks;
   // the arch starts at the frame's inner edge (Fred: no inward offset), so no wall is left outside it: the wall is laid
   // inside its opening only (its own courses, as a blind arch is built)
   if (arch) laidWall = [];
@@ -171,6 +186,9 @@ export function generateBricks(input) {
   const insideRelief = frameLay ? insideReliefOf(frameLay.bands) : null;
   // (let: the quoins that reach into the wall clear it below -- bricksClearOf keeps each piece's tags)
   let wallBricks = insideRelief ? tagInsideRelief(cutWall, insideRelief) : cutWall;
+  // brick-turned-units: a wall panel's units are tagged raised, so the wall raises them (Max Height) and the rest sits one
+  // step down; no panel = no wall piece tagged raised outside a frame's insideRelief = false, as before
+  const wallRaises = !insideRelief && raisesAny(wallBricks);
   const frameSetUsed = (frame && frame.set) || set;
   // the bands' pieces drop under the floor of the layout that laid them (a Grey stone ring: fieldstone; piece-floor.js)
   let surroundBricks = surround ? cutAll(surround.bricks, frameSetUsed, frameLaidBy(frameSetUsed, setBandPattern)) : null;
@@ -186,7 +204,9 @@ export function generateBricks(input) {
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
     const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
-      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}) }); // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
+      ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}), // Fred 2026-12-28: Uneven lengths (absent = as before)
+      ...(frame.quoin ? { quoin: frame.quoin } : {}) }); // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)
     frameBricks = laidFrame.bricks;
     frameBlocksSkipped = laidFrame.blocksSkipped || null; // a block that placed nothing, and why (frame-blocks.js)
     // an added wall part (cell-parts.js) is cut clear of the band (a joint off: a tip the band took, a piece reaching past the
@@ -244,7 +264,7 @@ export function generateBricks(input) {
     frameBricks = shareRelief(frameBricks, M, frameRaises);
     if (archBricks) archBricks = shareRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = shareRelief(surroundBricks, M, raisesAny(surroundBricks));
-    wallBricks = shareRelief(wallBricks, M, false);
+    wallBricks = shareRelief(wallBricks, M, wallRaises);
   }
   // brick-relief-ratio (Fred 2026-12-27, "a band no higher than 1.25x its neighbour", library.js RELIEF_NEIGHBOUR_RATIO):
   // input.reliefRatioOfIn = the board's Max Height on a board laid by the ratio rule (a new board) -- each element's relief
@@ -254,7 +274,7 @@ export function generateBricks(input) {
     frameBricks = ratioRelief(frameBricks, M, frameRaises);
     if (archBricks) archBricks = ratioRelief(archBricks, M, frameRaises);
     if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
-    wallBricks = ratioRelief(wallBricks, M, false);
+    wallBricks = ratioRelief(wallBricks, M, wallRaises);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

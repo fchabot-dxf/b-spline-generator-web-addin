@@ -1,10 +1,10 @@
 /**
- * THE EDITOR's list: a tap on a row that HAS layer rows selects it AND flips its fold, as a file explorer's folder (Fred
- * 2026-12-25: "Clicking a feature or layer should expand, not only clicking the chevron"; STACK_VIEWS rowTapFolds).
- * THE MAIN SIDEBAR (Fred 2026-12-26, the layer-card redesign, which reverses the 12-25 rule there): ONLY the chevron folds;
- * a tap on a feature's row SELECTS it and shows its feature-wide settings. The eye (and every other button on the row) keeps
- * its own action; a layer row only selects. Real shapes: the real palette markup, an editor roster as the app keeps it, a
- * Pixel with two paint layers.
+ * BOTH LISTS (the main sidebar's and the editor's): a tap on a row that HAS layer rows selects it AND OPENS its layer rows
+ * when they are folded; a row tap never folds -- only the chevron folds / opens --, and the other features keep their state
+ * (Fred 2026-12-28: "Deal with the collapse for feature list too, if selecting collapse them still"; STACK_VIEWS rowTapOpens).
+ * History: Fred 2026-12-25 made the editor's row tap flip the fold; Fred 2026-12-26 kept the sidebar's select-only. The eye
+ * (and every other button on the row) keeps its own action; a layer row only selects. Real shapes: the real palette markup,
+ * an editor roster as the app keeps it, a Pixel with two paint layers.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -62,52 +62,68 @@ const ed = (key) => row('editorLayerStackList', key);
 const caretOf = (r) => r.querySelector(':scope > .layer-card-head > [data-ed-caret]');
 const open = (r) => caretOf(r).getAttribute('aria-expanded') === 'true';
 
-describe('the main sidebar: ONLY the chevron folds; a tap on a feature row selects it (Fred 2026-12-26, the layer-card redesign)', () => {
-  it('the row body selects and shows the feature-wide block -- it never folds; the chevron folds / unfolds; the eye and a layer row leave the fold alone', async () => {
+// the other features with layer rows (their own fold state must not move)
+const others = (list) => rows(list).filter((r) => r.dataset.stackKey && r.dataset.stackKey !== 'height:h1' && caretOf(r));
+const states = (list) => others(list).map((r) => `${r.dataset.stackKey}:${open(r)}`);
+
+describe('the main sidebar: a row tap selects and OPENS a folded feature, never folds (Fred 2026-12-28)', () => {
+  it('a folded feature\'s row opens; an open one stays open; the chevron alone folds; the others keep their state', async () => {
     mount();
+    caretOf(others('layerStackList')[0]).click(); // another feature opened by hand: it must stay as it is
+    await settle();
+    const before = states('layerStackList');
     expect(open(side('height:h1'))).toBe(false);
-    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row's name (its body): selected, still folded
+    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the folded feature's row (its name): selected AND opened
     await settle();
     expect(side('height:h1').classList.contains('is-selected')).toBe(true);
-    expect(open(side('height:h1'))).toBe(false);
-    expect($('layerStackCard').querySelector('.layer-card-feature')).not.toBeNull(); // its feature-wide block shows
-    expect($('layerStackCard').querySelector('.layer-card-layer')).toBeNull(); // and nothing else
-    side('height:h1').querySelector(':scope > .layer-card-head .layer-card-icon').click(); // anywhere else on the head: the same
-    await settle();
-    expect(open(side('height:h1'))).toBe(false);
-    caretOf(side('height:h1')).click(); // the chevron: unfolded
-    await settle();
     expect(open(side('height:h1'))).toBe(true);
     expect(side('height:h1').querySelectorAll('.ed-stack-sub')).toHaveLength(2);
+    expect($('layerStackCard').querySelector('.layer-card-feature')).not.toBeNull(); // its feature-wide block shows
+    expect($('layerStackCard').querySelector('.layer-card-layer')).toBeNull(); // and nothing else
+    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row of an OPEN feature: it stays open
+    await settle();
+    expect(open(side('height:h1'))).toBe(true);
+    side('height:h1').querySelector(':scope > .layer-card-head .layer-card-icon').click(); // anywhere else on the head: the same
+    await settle();
+    expect(open(side('height:h1'))).toBe(true);
     side('height:h1').querySelector(':scope > .layer-card-head > [data-ed-eye]').click(); // the eye: its own write only
     await settle();
     expect(open(side('height:h1'))).toBe(true);
     side('height:h1').querySelector('.ed-stack-sub .ed-stack-sub-pick').click(); // a layer row: it only selects
     await settle();
     expect(open(side('height:h1'))).toBe(true);
-    $(S.STACK_VIEWS.sidebar.rowId('height:h1')).click(); // the row again: selected, still open
-    await settle();
-    expect(open(side('height:h1'))).toBe(true);
-    caretOf(side('height:h1')).click(); // the chevron again: folded
+    caretOf(side('height:h1')).click(); // the chevron: folded
     await settle();
     expect(open(side('height:h1'))).toBe(false);
-    expect(S.STACK_VIEWS.sidebar.rowTapFolds).toBe(false); // declared per view
+    expect(states('layerStackList')).toEqual(before); // the other features never moved
+    expect(S.STACK_VIEWS.sidebar.rowTapOpens).toBe(true); // declared per view
   });
 });
 
-describe('the editor\'s list: a tap on a row with layer rows selects AND folds / unfolds it (the chevron\'s own toggle)', () => {
-  it('the editor\'s Layers list (the same rows): the row body flips the fold and selects; the eye does not', async () => {
+describe('the editor\'s list: a row tap selects and OPENS a folded feature, never folds (Fred 2026-12-28)', () => {
+  it('the editor\'s Layers list: an open feature\'s row stays open; a folded one opens; the chevron folds; the others keep their state', async () => {
     mount();
     const drawn = () => { S.refreshEditorStack(); return open(ed('height:h1')); }; // the list as drawn now
-    const was = drawn();
-    ed('height:h1').querySelector(':scope > .layer-card-head .layer-card-title').click(); // the row's name text
+    const others0 = () => { S.refreshEditorStack(); return states('editorLayerStackList'); };
+    ed('height:h1').querySelector(':scope > .layer-card-head .layer-card-title').click(); // the row's name text: selected + open
     // (the editor's pick loads its tab module first: it lands a moment later)
-    await vi.waitFor(() => { expect(S.editorSelection().key).toBe('height:h1'); expect(drawn()).toBe(!was); }, { timeout: 5000 });
+    await vi.waitFor(() => { expect(S.editorSelection().key).toBe('height:h1'); expect(drawn()).toBe(true); }, { timeout: 5000 });
+    const before = others0();
+    ed('height:h1').querySelector(':scope > .layer-card-head .layer-card-title').click(); // the row of an OPEN feature again
+    await settle(8); await new Promise((r) => setTimeout(r, 300));
+    expect(drawn()).toBe(true); // stays open (it used to fold: Fred 2026-12-28)
+    ed('height:h1').querySelector(':scope > .layer-card-head .ed-stack-caret-none, :scope > .layer-card-head .layer-card-icon').click(); // off its name
+    await settle(8); await new Promise((r) => setTimeout(r, 300));
+    expect(drawn()).toBe(true);
     ed('height:h1').querySelector(':scope > .layer-card-head > [data-ed-eye]').click(); // the eye: its own write only
     await settle();
-    expect(drawn()).toBe(!was);
-    ed('height:h1').querySelector(':scope > .layer-card-head .ed-stack-caret-none, :scope > .layer-card-head .layer-card-icon').click(); // the row again, off its name
-    await vi.waitFor(() => expect(drawn()).toBe(was), { timeout: 5000 });
-    expect(S.STACK_VIEWS.editor.rowTapFolds).toBe(true); // declared per view (the main sidebar's is false: chevron only)
+    expect(drawn()).toBe(true);
+    caretOf(ed('height:h1')).click(); // the chevron: folded
+    await settle();
+    expect(drawn()).toBe(false);
+    ed('height:h1').querySelector(':scope > .layer-card-head .layer-card-title').click(); // the row of a FOLDED feature: opens
+    await vi.waitFor(() => expect(drawn()).toBe(true), { timeout: 5000 });
+    expect(others0()).toEqual(before); // the other features never moved
+    expect(S.STACK_VIEWS.editor.rowTapOpens).toBe(true); // declared per view
   });
 });

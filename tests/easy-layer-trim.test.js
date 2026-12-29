@@ -143,11 +143,12 @@ describe('Full is as before: every row still in the card (Easy only hides)', () 
 });
 
 describe('each block: Easy\'s section look and its own "N more settings  Show"', () => {
-  it('the blocks carry the Easy colours and a foot counting their hidden settings; Show reveals that block alone', async () => {
+  it('the layer block carries the Easy colours, the feature block stays plain (Fred 2026-12-28); each has a foot counting its hidden settings; Show reveals that block alone', async () => {
     mount();
     await pick('layer:0', '6');
     const [feat, lay] = [block('feature'), block('layer')];
-    for (const sec of [feat, lay]) expect(sec.style.getPropertyValue('--easy-stripe')).toMatch(/^hsl\(/);
+    expect(lay.style.getPropertyValue('--easy-stripe')).toMatch(/^hsl\(/);
+    expect(feat.style.getPropertyValue('--easy-stripe')).toBe(''); // the feature block: plain and neutral
     const foot = lay.querySelector('.easy-more-own');
     const n = hiddenSettings(lay).count;
     expect(n).toBeGreaterThan(5);
@@ -169,10 +170,9 @@ describe('the advisor\'s small fixes', () => {
     for (const n of boxes) expect([...n.closest('.cad-stepper').querySelectorAll('button')].map((b) => b.textContent), n.id).toEqual(['\u2212', '+']);
     expect([...$('stampHeight').closest('.cad-stepper').querySelectorAll('button')].length).toBe(2);
   });
-  it('3b: the Bricks\' General sections read "Set & colours · all layers" and "Seed"; the leaf-veins filter keeps its Randomness', () => {
+  it('3b: the Bricks\' feature block reads the regroup\'s sections (Fred 2026-12-28: no all-layer Set & colours -- per layer only); the leaf-veins filter keeps its Randomness', () => {
     const titles = Object.fromEntries(BRICK_TAB_SECTIONS.general.sections.map((s) => [s.id, s.title]));
-    expect(titles.board).toBe('Set & colours · all layers');
-    expect(titles.random).toBe('Seed');
+    expect(titles).toEqual({ top: 'Brick top', bricks: 'Bricks', surface: 'On the surface', more: 'More' });
     expect(PLANT_CONTROLS.find((c) => c.key === 'plantRandomness').label).toBe('Randomness');
   });
   it('3c: the Bricks summary names its layers in the order its rows list them', async () => {

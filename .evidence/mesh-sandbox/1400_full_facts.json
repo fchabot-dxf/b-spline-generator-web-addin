@@ -1,0 +1,318 @@
+{
+ "tag": "1400_full",
+ "W": 1400,
+ "H": 900,
+ "mode": "full",
+ "boot": true,
+ "setup": {
+  "id": "stlmy64bj960",
+  "original": {
+   "h": "m150000-s30lgxxmbo5s",
+   "nt": 150000
+  },
+  "tris": 150000
+ },
+ "entry": {
+  "door": true,
+  "visible": true,
+  "rect": [
+   1180,
+   452,
+   178,
+   32
+  ]
+ },
+ "open": true,
+ "opened": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    1
+   ]
+  },
+  "rotation": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Left",
+   "xmax": "Right",
+   "ymin": "Front",
+   "ymax": "Back",
+   "zmin": "Bottom",
+   "zmax": "Top"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat",
+   "turn",
+   "mirror",
+   "centre"
+  ],
+  "smallest": 30,
+  "panel": [
+   150,
+   40,
+   1100,
+   820
+  ],
+  "canvas": true
+ },
+ "drag": {
+  "x": 700,
+  "y": 153.828125,
+  "tx": 700,
+  "ty": 313.9167209545086,
+  "side": "Top side"
+ },
+ "afterDrag": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6200000081303758
+   ]
+  },
+  "rotation": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Left",
+   "xmax": "Right",
+   "ymin": "Front",
+   "ymax": "Back",
+   "zmin": "Bottom",
+   "zmax": "Top"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat",
+   "turn",
+   "mirror",
+   "centre"
+  ],
+  "smallest": 30,
+  "panel": [
+   150,
+   40,
+   1100,
+   820
+  ],
+  "canvas": true
+ },
+ "layflat": true,
+ "afterLayFlat": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6200000081303758
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7000000000000455,
+   "z": 179.70000000000005
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Right",
+   "xmax": "Left",
+   "ymin": "Top",
+   "ymax": "Bottom",
+   "zmin": "Back",
+   "zmax": "Front"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat",
+   "turn",
+   "mirror",
+   "centre"
+  ],
+  "smallest": 32,
+  "panel": [
+   150,
+   40,
+   1100,
+   820
+  ],
+  "canvas": true
+ },
+ "done": {
+  "closed": true,
+  "changed": true,
+  "crop": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6200000081303758
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7,
+   "z": 179.7
+  },
+  "storedTris": 49797
+ },
+ "position": {
+  "x": -0.003085873223819464,
+  "y": -0.0029141001408711916,
+  "z": 0
+ },
+ "reentry": {
+  "door": true,
+  "visible": true,
+  "rect": [
+   1180,
+   452,
+   178,
+   32
+  ]
+ },
+ "reopen": true,
+ "reopened": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.6200000081303758
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7,
+   "z": 179.7
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Right",
+   "xmax": "Left",
+   "ymin": "Top",
+   "ymax": "Bottom",
+   "zmin": "Back",
+   "zmax": "Front"
+  },
+  "kind": "original",
+  "note": "Your earlier choices are here. Drag a side back out to bring the cut part back.",
+  "tools": [
+   "crop",
+   "layflat",
+   "turn",
+   "mirror",
+   "centre"
+  ],
+  "smallest": 30,
+  "panel": [
+   150,
+   40,
+   1100,
+   820
+  ],
+  "canvas": true
+ },
+ "widen": {
+  "x": 649.5625,
+  "y": 406.8125,
+  "tx": 581.1200138774389,
+  "ty": 462.8864482085428,
+  "side": "Front side"
+ },
+ "afterWiden": {
+  "box": {
+   "x": [
+    0,
+    1
+   ],
+   "y": [
+    0,
+    1
+   ],
+   "z": [
+    0,
+    0.9000000376671903
+   ]
+  },
+  "rotation": {
+   "x": -90,
+   "y": 0.7,
+   "z": 179.7
+  },
+  "mirror": {},
+  "sides": {
+   "xmin": "Right",
+   "xmax": "Left",
+   "ymin": "Top",
+   "ymax": "Bottom",
+   "zmin": "Back",
+   "zmax": "Front"
+  },
+  "kind": "original",
+  "note": "",
+  "tools": [
+   "crop",
+   "layflat",
+   "turn",
+   "mirror",
+   "centre"
+  ],
+  "smallest": 30,
+  "panel": [
+   150,
+   40,
+   1100,
+   820
+  ],
+  "canvas": true
+ },
+ "cancel": true,
+ "errors": []
+}

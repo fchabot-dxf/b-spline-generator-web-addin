@@ -1,0 +1,268 @@
+[
+ {
+  "mode": "mars",
+  "case": "default tweaks, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "1abf7c2b",
+  "appHash": "1abf7c2b",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mars",
+  "case": "default tweaks, hills",
+  "view": "hills",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "160be107",
+  "appHash": "160be107",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mars",
+  "case": "default tweaks, texture, mirror X",
+  "view": "texture",
+  "symmetry": "x",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "217f2d68",
+  "appHash": "217f2d68",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mars",
+  "case": "tweak set A, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {
+   "craterAmount": 1.6,
+   "freshCraters": 0,
+   "fissures": 1,
+   "plainsDetail": 0.2
+  },
+  "grid": "161x241",
+  "protoHash": "2615e680",
+  "appHash": "2615e680",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mars",
+  "case": "tweak set B, hills, radial",
+  "view": "hills",
+  "symmetry": "radial",
+  "tweaks": {
+   "smallCraters": 2.5,
+   "chaosKnobs": 0.2,
+   "plainRoughness": 0.9,
+   "wrinkleRidges": 1.2,
+   "cracksFree": 0
+  },
+  "grid": "161x241",
+  "protoHash": "eff95f08",
+  "appHash": "eff95f08",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "dunes",
+  "case": "default tweaks, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "f32d3234",
+  "appHash": "f32d3234",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "dunes",
+  "case": "default tweaks, hills",
+  "view": "hills",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "58d1f4e4",
+  "appHash": "58d1f4e4",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "dunes",
+  "case": "default tweaks, texture, mirror X",
+  "view": "texture",
+  "symmetry": "x",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "6261fc69",
+  "appHash": "6261fc69",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "dunes",
+  "case": "tweak set A, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {
+   "windDirection": 135,
+   "duneType": 1,
+   "duneSize": 1.6,
+   "crestSharp": 0.3
+  },
+  "grid": "161x241",
+  "protoHash": "fa3cc3d1",
+  "appHash": "fa3cc3d1",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "dunes",
+  "case": "tweak set B, hills, radial",
+  "view": "hills",
+  "symmetry": "radial",
+  "tweaks": {
+   "duneType": 0.3,
+   "smallDunes": 1,
+   "rippleAmount": 0.8,
+   "interduneFlats": 0.7
+  },
+  "grid": "161x241",
+  "protoHash": "a7cf5dec",
+  "appHash": "a7cf5dec",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "faceted",
+  "case": "default tweaks, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "0cf86bc8",
+  "appHash": "0cf86bc8",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "faceted",
+  "case": "default tweaks, hills",
+  "view": "hills",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "bfa7dd06",
+  "appHash": "bfa7dd06",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "faceted",
+  "case": "default tweaks, texture, mirror X",
+  "view": "texture",
+  "symmetry": "x",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "b8ee0c83",
+  "appHash": "b8ee0c83",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "faceted",
+  "case": "tweak set A, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {
+   "stoneSize": 1.6,
+   "coursing": 0.6,
+   "jointWidth": 0.12,
+   "chinkStones": 0.2
+  },
+  "grid": "161x241",
+  "protoHash": "4bbdfceb",
+  "appHash": "4bbdfceb",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "faceted",
+  "case": "tweak set B, hills, radial",
+  "view": "hills",
+  "symmetry": "radial",
+  "tweaks": {
+   "sizeMix": 0.2,
+   "jointEven": 1,
+   "edgeChamfer": 0.15,
+   "faceDome": 0.8,
+   "stoneVariety": 0.9,
+   "grain": 0
+  },
+  "grid": "161x241",
+  "protoHash": "7db35c37",
+  "appHash": "7db35c37",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mycelium",
+  "case": "default tweaks, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "2a9511d5",
+  "appHash": "2a9511d5",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mycelium",
+  "case": "default tweaks, hills",
+  "view": "hills",
+  "symmetry": "none",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "5ec166d8",
+  "appHash": "5ec166d8",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mycelium",
+  "case": "default tweaks, texture, mirror X",
+  "view": "texture",
+  "symmetry": "x",
+  "tweaks": {},
+  "grid": "161x241",
+  "protoHash": "2a3b713f",
+  "appHash": "2a3b713f",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mycelium",
+  "case": "tweak set A, texture",
+  "view": "texture",
+  "symmetry": "none",
+  "tweaks": {
+   "tubeLayout": 0,
+   "starCells": 1,
+   "cellDensity": 0.6,
+   "filamentCount": 6
+  },
+  "grid": "161x241",
+  "protoHash": "d494fe1c",
+  "appHash": "d494fe1c",
+  "rawMaxAbsDiff": 0
+ },
+ {
+  "mode": "mycelium",
+  "case": "tweak set B, hills, radial",
+  "view": "hills",
+  "symmetry": "radial",
+  "tweaks": {
+   "hubRim": 1,
+   "hubDetail": 0.3,
+   "hubSize": 1.4,
+   "tubeWidth": 1.5,
+   "fineVessels": 0.4,
+   "dots": 0,
+   "webFree": 0
+  },
+  "grid": "161x241",
+  "protoHash": "7c86508c",
+  "appHash": "7c86508c",
+  "rawMaxAbsDiff": 0
+ }
+]

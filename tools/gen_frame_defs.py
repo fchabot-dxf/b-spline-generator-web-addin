@@ -37,6 +37,8 @@ def source_files():
     files.append(os.path.join(FRAME_BUILDER, "fb_engine", "frame_shape_fit.py"))
     # T21 / T22: the card-suit outline and phase table the two templates' phases are built from
     files += [os.path.join(FRAME_BUILDER, "fb_engine", n) for n in ("card_suit_geometry.py", "card_suit_phases.py")]
+    # T23: the goblet outline and phase table (its split rule included)
+    files += [os.path.join(FRAME_BUILDER, "fb_engine", n) for n in ("goblet_geometry.py", "goblet_phases.py")]
     files += sorted(glob.glob(os.path.join(GOLDENS_DIR, "*.json")))
     return files
 

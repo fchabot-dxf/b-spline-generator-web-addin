@@ -5,6 +5,10 @@
     newComponent  a NEW board component in this design, tagged with the project's (fresh) boardId, offset beside
                   the right-most content by BOARD_SPACING_IN; clears nothing
     newDocument   a new Fusion document (the other documents are never closed or modified); a legacy-layout Send into it
+    overlay       (Fred 2026-12-27, "add it at the same time as the other, to check they are exactly aligned") a NEW board
+                  component, tagged with the project's (fresh) boardId, placed with EXACTLY the transform of the board it
+                  is checked against (`alignWith`: that board's id; '' or a board the design lacks = the legacy root
+                  board, at the origin); clears nothing, the old board is untouched. Offered by the Send's question card.
 
 The palette mints the boardId (main/send-targets.js); a project's next replace targets the board it last created.
 `locked` (the job timeline's playhead, coming): names a replace must not touch -- a locked B-Spline Set / frame is
@@ -13,8 +17,9 @@ kept, never deleted (`is_locked`).
 
 SEND_TARGET_PLAN = {
     "replace": {"where": "own", "clears_own": True},
-    "newComponent": {"where": "new", "clears_own": False},
+    "newComponent": {"where": "new", "clears_own": False, "place": "beside"},
     "newDocument": {"where": "newDoc", "clears_own": False},
+    "overlay": {"where": "new", "clears_own": False, "place": "alignedTo"},
 }
 DEFAULT_SEND_TARGET = "replace"
 BOARD_SPACING_IN = 2.0  # the gap between a new board and the right-most content already in the design
@@ -55,6 +60,11 @@ def board_of(data):
     return {"id": str(b.get("id") or ""), "name": str(b.get("name") or "").strip() or "Board"}
 
 
+def align_with_of(data):
+    """An overlay's board to align with: its boardId ('' = the legacy root board)."""
+    return str((data or {}).get("alignWith") or "")
+
+
 def locked_of(data):
     """The names a replace must not touch (sketches / setups / components), as a set."""
     return {str(n) for n in ((data or {}).get("locked") or []) if n}
@@ -85,3 +95,80 @@ def new_board_offset_in(content_max_x_in, width_in, spacing_in=BOARD_SPACING_IN)
     if content_max_x_in is None:
         return 0.0
     return float(content_max_x_in) + float(spacing_in) + float(width_in) / 2.0
+
+
+# ---- the Send's question (Fred 2026-12-27: "re-send my file, and be asked whether to replace it") ----------------------
+# The palette asks SEND_BOARD_CHECK {board: {id}} before a replace; the add-in answers SEND_BOARD_STATE
+# {exists, scope, name, toolpaths, reason}. Read-only. `toolpaths` is information for the card, never a gate.
+SEND_BOARD_CHECK = "send_board_check"
+SEND_BOARD_STATE = "send_board_state"
+# Two projects, one file (Fred 2026-12-27, "if I send 2 different boards, what happens to the first?"): a project's
+# first replace lands on the legacy ROOT board, so a second project's replace would wipe the first. Every Send now
+# writes its project's boardId on the B-Spline Set it builds (BSPLINE_OWNER_ATTR); the check reads it back.
+BSPLINE_OWNER_ATTR = ("Bspline", "owner")
+
+
+def board_owner(owner_ids, project_id):
+    """Whose is the board a replace would land on? `owner_ids`: the BSPLINE_OWNER_ATTR of each of its Sets (None when
+    a Set has none: built before the owner was written). 'own' (every Set is this project's), 'other' (a Set names
+    another project) or 'unknown' (no Set names one)."""
+    owners = [str(o) if o else None for o in owner_ids]
+    if project_id and owners and all(o == project_id for o in owners):
+        return "own"
+    if any(o and o != project_id for o in owners):
+        return "other"
+    return "unknown"
+
+
+def path_components(path):
+    """The component names along a Manufacture-tree path ("A:1+B-Spline Set:1+Clean:1" -> ['A', 'B-Spline Set', 'Clean'])."""
+    out = []
+    for seg in str(path or "").split("+"):
+        name = seg.rsplit(":", 1)[0] if ":" in seg else seg
+        if name:
+            out.append(name)
+    return out
+
+
+def model_on_board(path, is_whole_mm, own_name, board_names):
+    """Does a setup model (by its tree `path`) machine this board? A tagged board (`own_name`): a model under it, or a
+    setup bound to a whole Manufacturing Model that names no board (it holds every board). The legacy root board
+    (`own_name` None): any model that sits under no tagged board."""
+    named = [n for n in path_components(path) if n in board_names]
+    if own_name:
+        return own_name in named or (is_whole_mm and not named)
+    return not named
+
+
+def _items(coll):
+    try:
+        return [coll.item(i) for i in range(coll.count)]
+    except Exception:
+        try:
+            return list(coll or [])
+        except Exception:
+            return []
+
+
+def board_toolpath_count(setups, own_name, board_names, model_path):
+    """How many CAM operations (toolpaths) sit in setups whose models machine this board (model_on_board).
+    `model_path(model)` = CAM-builder's setup_builder.model_path. A setup's operations count once."""
+    n = 0
+    for s in _items(setups):
+        try:
+            models = _items(s.models)
+        except Exception:
+            # MEASURED live 2026-12-28: a setup bound straight to a design body a Replace deleted RAISES on `models`
+            # ('3 : input is null'); which board it machined is unknown -- skipped, the other setups still count
+            continue
+        if not any(model_on_board(model_path(m), str(getattr(m, "objectType", "")).endswith("Occurrence"), own_name,
+                                  board_names) for m in models):
+            continue
+        ops = getattr(s, "allOperations", None)
+        if ops is None:
+            ops = getattr(s, "operations", None)
+        try:
+            n += int(ops.count)
+        except Exception:
+            n += len(_items(ops))
+    return n

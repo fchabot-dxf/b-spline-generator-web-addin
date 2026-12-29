@@ -48,7 +48,7 @@ const FIXTURE = `
   <div id="brickColourRow"></div>
   <div id="brickGroutPaintRow"><span id="brickGroutPaintLabel"></span><span id="brickGroutPaintScope"></span><button id="brickGroutColorSwatch"></button>
   <button id="brickGroutColorNone"></button><input id="brickGroutEdge"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;

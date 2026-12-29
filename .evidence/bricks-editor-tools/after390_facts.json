@@ -1,0 +1,344 @@
+{
+  "mode": "after",
+  "facts": {
+    "1-wall": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_area:Area",
+        "brickTool_heights:Heights",
+        "brickTool_pick:Pick bricks"
+      ],
+      "lit": [
+        "brickTool_select"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ],
+        [
+          208,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [],
+      "mode": "brickElementSelect",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "2-wall-area": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_area:Area",
+        "brickTool_heights:Heights",
+        "brickTool_pick:Pick bricks"
+      ],
+      "lit": [
+        "brickTool_area"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ],
+        [
+          208,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [
+        "wall.area"
+      ],
+      "mode": "brickWallArea",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "3-wall-heights": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_area:Area",
+        "brickTool_heights:Heights",
+        "brickTool_pick:Pick bricks"
+      ],
+      "lit": [
+        "brickTool_heights"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ],
+        [
+          208,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [
+        "wall.heights"
+      ],
+      "mode": "brickHeightPick",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "4-wall-pick": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_area:Area",
+        "brickTool_heights:Heights",
+        "brickTool_pick:Pick bricks"
+      ],
+      "lit": [
+        "brickTool_pick"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ],
+        [
+          208,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [],
+      "mode": "brickAccentClick",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "5-frame": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_heights:Heights",
+        "brickTool_blocks:Blocks"
+      ],
+      "lit": [
+        "brickTool_select"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [],
+      "mode": "brickElementSelect",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "6-frame-blocks": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors",
+        "brickTool_select:Select",
+        "brickTool_heights:Heights",
+        "brickTool_blocks:Blocks"
+      ],
+      "lit": [
+        "brickTool_blocks"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ],
+        [
+          109,
+          32
+        ],
+        [
+          142,
+          32
+        ],
+        [
+          175,
+          32
+        ]
+      ],
+      "subModeButtons": [],
+      "settingsRow": [
+        "frame.blocks"
+      ],
+      "mode": "brickBlocks",
+      "topBar": [
+        390,
+        93
+      ]
+    },
+    "7-strokes": {
+      "tools": [
+        "brickTool_brush:Brick stroke",
+        "brickTool_groutCut:Grout cut",
+        "brickTool_scissors:Scissors"
+      ],
+      "lit": [
+        "brickTool_brush"
+      ],
+      "toolRects": [
+        [
+          4,
+          32
+        ],
+        [
+          37,
+          32
+        ],
+        [
+          70,
+          32
+        ]
+      ],
+      "subModeButtons": [
+        "brickSubTool_brush_draw",
+        "brickSubTool_brush_select"
+      ],
+      "settingsRow": [
+        "brush"
+      ],
+      "mode": "brickBrush",
+      "topBar": [
+        390,
+        93
+      ]
+    }
+  },
+  "errors": []
+}

@@ -18,7 +18,7 @@ export const RECENT_MAX = 30;
 export const RECENT_LIBRARY = Object.freeze({ id: 'recent', label: 'Recent', short: 'Recent', pageSize: 1000, credit: '' });
 /** The library an own STL file's Recent tile names (its model is the in-memory original). */
 export const LOCAL_LIBRARY = Object.freeze({
-  id: 'local', label: 'Your STL files', short: 'Your file', format: 'local', licence: 'your own file', credit: '',
+  id: 'local', label: 'Your Mesh files', short: 'Your file', format: 'local', licence: 'your own file', credit: '',
   sourceNote: 'Your file', pageSize: 1000, shape: false,
 });
 
@@ -61,7 +61,7 @@ const _local = new Map(); // id -> { id, title, mesh }  (Map order = when noted;
 export function noteLocalModel(id, title, mesh) {
   if (id == null || !mesh) return;
   _local.delete(String(id));
-  _local.set(String(id), { id: String(id), title: title || 'STL', mesh, at: Date.now() });
+  _local.set(String(id), { id: String(id), title: title || 'Mesh', mesh, at: Date.now() });
 }
 export function forgetLocalModel(id) { _local.delete(String(id)); }
 export const localModel = (id) => _local.get(String(id)) || null;

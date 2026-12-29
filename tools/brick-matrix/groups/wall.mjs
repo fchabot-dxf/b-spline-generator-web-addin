@@ -1,7 +1,7 @@
 // Brick matrix group 'wall': the Wall tool's editor rows (+ its Generate re-lay row).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
-import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, NEEDS_SUPPRESSION, set, NEEDS_RECESSED } from './_shared.mjs';
+import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, set } from './_shared.mjs';
 
 const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
 export const rows = [
@@ -20,6 +20,9 @@ export const rows = [
     .map(([id, name]) => ({ name: `Wall pattern: ${name}`, kind: 'editor', tool: 'wall', do: click(`brickPattern_${id}`), expect: LAYOUT, introducedBy: '59550fe' })),
   { name: 'Octagon + square: ratio S', kind: 'editor', tool: 'wall', do: click('brickPatternParam_ratio_0'), expect: LAYOUT, introducedBy: '59550fe' },
   { name: 'Octagon + square: ratio L', kind: 'editor', tool: 'wall', do: click('brickPatternParam_ratio_2'), expect: LAYOUT, introducedBy: '59550fe' },
+  // Wall presets (Fred picked B + C off the 2026-12-28 sheet): the European fan (a tile) and the Banded running bond
+  { name: 'Wall pattern: European fan', kind: 'editor', tool: 'wall', do: click('brickPattern_european_fan'), expect: LAYOUT },
+  { name: 'Wall pattern: Banded running bond', kind: 'editor', tool: 'wall', do: click('brickPattern_banded_running'), expect: LAYOUT },
   { name: 'Wall pattern: Fieldstone', kind: 'editor', tool: 'wall', do: click('brickPattern_fieldstone'), expect: { ...LAYOUT, sets: { wall: 3 }, reads: { brickGroutWidth: ROCK_SET.grout.widthIn } } },
   // per-element joint: the Frame tool shows the frame's own (Red Brick) joint while the wall is rock
   { name: 'Frame tool shows its own joint', kind: 'editor', tool: 'wall', do: click('region:frame'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: RED_SET.grout.widthIn } }, introducedBy: '1404b72' },
@@ -29,28 +32,34 @@ export const rows = [
   // T86 item 25 + 37's a30a605: Coursed rubble picks Set 5 (Grey stone) the way Fieldstone picks Set 3 (after the
   // fieldstone rows: rows run in sequence, and Large stones needs the Fieldstone wall)
   { name: 'Wall pattern: Coursed rubble', kind: 'editor', tool: 'wall', do: click('brickPattern_coursed_rubble'), expect: { ...LAYOUT, sets: { wall: 5 } }, introducedBy: 'a30a605' },
+  // Concentric (Fred approved the mock, centre B): rings round the frame contour + a running-bond panel
+  { name: 'Wall pattern: Concentric', kind: 'editor', tool: 'wall', do: click('brickPattern_concentric'), expect: LAYOUT, introducedBy: '8a3a95e' },
   { name: 'Wall pattern: None', kind: 'editor', tool: 'wall', do: click('brickPattern_none'), expect: LAYOUT },
   { name: 'Wall pattern: Stretcher', kind: 'editor', tool: 'wall', do: click('brickPattern_stretcher'), expect: LAYOUT },
   // T86 item 29 + F35 item 13 (37, fb-app 8d8d3f1): the wall rotation chips; 45 then back to 0 -- `backTo`: this row's
   // canvas and 3D must equal the named row's BEFORE-state (the same lay as before the turn)
   { name: 'Wall rotation 45', kind: 'editor', tool: 'wall', do: click('brickWallRotation_45'), expect: LAYOUT, introducedBy: '8d8d3f1' },
   { name: 'Wall rotation 0 (back)', kind: 'editor', tool: 'wall', do: click('brickWallRotation_0'), expect: { ...LAYOUT, backTo: 'Wall rotation 45' }, introducedBy: '8d8d3f1' },
-  // Level (audit v2 N6; item 27): an editor Level change re-lays at once like every editor setting (LEVEL
-  // profile: no pending dot, relief changes); the 2D canvas is not checked (a level is height only)
-  { name: 'Wall Level +1/8', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0.125), expect: LEVEL, introducedBy: '90a1483' },
-  { name: 'Wall Level 0', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0), expect: LEVEL, introducedBy: '90a1483' },
+  // Level (audit v2 N6; item 27): an editor Level change re-lays at once like every editor setting (LEVEL profile: no pending
+  // dot, relief changes; the 2D canvas is not checked). The Wall's retired 2026-12-28 (it does what Height does): its row shows
+  // only on a saved board whose Wall lift is not 0 -- the rows run on one
+  { name: 'Wall lift +1/8 (saved board at 1/16)', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0.125), expect: LEVEL, introducedBy: '90a1483', board: { elementLevelIn: { wall: 0.0625, frame: 0 } } },
+  { name: 'Wall lift back to 0 (saved board at 1/16)', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0), expect: LEVEL, introducedBy: '90a1483', board: { elementLevelIn: { wall: 0.0625, frame: 0 } } },
   // F35 item 15 (seat 37): raised accents on the Wall -- 3D-only (never pending); the 2D shows an outline only
   // 0b04ee2: a pattern offers its OWN presets (Stretcher has no Course bands -- the row was skipped as "not in this build"
   // and the two rows after it saw no accent): Checkerboard is Stretcher's, the same legacy preset a saved board keeps
   { name: 'Raised accents: Checkerboard', kind: 'editor3d', tool: 'wall', do: click('brickAccent_checker'), expect: SURFACE, introducedBy: '82f3755' },
   { name: 'Accent level -1/16', kind: 'editor3d', tool: 'wall', do: set('brickAccentLevel', -0.0625), expect: SURFACE, introducedBy: '82f3755' },
+  // Wall presets (accent E, 2026-12-28): the Zigzag band, then its declared height option (a re-mask: 3D only)
+  { name: 'Raised accents: Zigzag band', kind: 'editor3d', tool: 'wall', do: click('brickAccent_zigzagBand'), expect: SURFACE },
+  { name: 'Zigzag band height: Low', kind: 'editor3d', tool: 'wall', do: click('brickAccentOption_zoneFrom_0'), expect: SURFACE },
   { name: 'Raised accents: None', kind: 'editor3d', tool: 'wall', do: click('brickAccent_none'), expect: SURFACE, introducedBy: '82f3755' },
   // Fred 2026-10-11 (per-pattern defaults): the joint profile + depth are the Wall's own now (its Size & joint section;
   // were the sidebar's board-wide 3D rows) -- 3D-only, a re-mask
-  { name: 'Joint: Flush (Wall)', kind: 'editor3d', tool: 'wall', do: click('brickBtnGroutFlush'), expect: SURFACE },
-  { name: 'Joint depth 0.05 (Wall, Flush)', kind: 'editor3d', tool: 'wall', do: set('brickGroutDepth', 0.05), expect: SURFACE, requires: NEEDS_RECESSED },
-  { name: 'Joint: Recessed (Wall)', kind: 'editor3d', tool: 'wall', do: click('brickBtnGroutRecessed'), expect: SURFACE },
-  { name: 'Joint depth 0.1 (Wall, Recessed)', kind: 'editor3d', tool: 'wall', do: set('brickGroutDepth', 0.1), expect: SURFACE, requires: NEEDS_RECESSED },
+  // owner 2026-12-28 ("make the joint depth the single setting"): the Recessed / Flush pair retired -- Joint depth 0 = flush
+  { name: 'Joint depth 0 (Wall: flush)', kind: 'editor3d', tool: 'wall', do: set('brickGroutDepth', 0), expect: SURFACE },
+  { name: 'Joint depth 0.05 (Wall: recessed again)', kind: 'editor3d', tool: 'wall', do: set('brickGroutDepth', 0.05), expect: SURFACE },
+  { name: 'Joint depth 0.1 (Wall)', kind: 'editor3d', tool: 'wall', do: set('brickGroutDepth', 0.1), expect: SURFACE },
   // F35 items 31b + 31e (seat C 02): the pattern builder -- open it (nothing laid yet: an empty tile), Checker's tile at
   // unit 1 (3D only), switch to 1/2 (the engine CUTS the bricks at the tile's cells: a re-lay), base Custom (a blank
   // custom bond: every cell its own half-brick piece), offset course 1 (the marks travel with it), then back to the
@@ -81,14 +90,9 @@ export const rows = [
   // seed makes Suppression + Clumping test the controls, not the dice.
   // owner 2026-12-27 (a new board, uniform bricks: one height, no chips; Wear 0 = the set's shape only, no grain): a seed re-picks
   // each brick's photo sample, whose grain is the Wear -- the seed rows run worn (run.mjs `board`) and still need a new carve
-  { name: 'Brick seed 7919 (Suppression/Clumping rows)', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT, board: WORN },
-  { name: 'Suppression 0.5', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0.5), expect: LAYOUT },
-  { name: 'Clumping 0.9 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.9), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
-  // item 9 (General only): where the crumble starts -- 0.1 = mostly anywhere, then back to the 0.8 every board reads
-  { name: 'Crumble top bias 0.1 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickTopBias', 0.1), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Crumble top bias 0.8 (Suppression 0.5)', kind: 'editor', tool: 'wall', do: set('brickTopBias', 0.8), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Suppression 0', kind: 'editor', tool: 'wall', do: set('brickSuppression', 0), expect: LAYOUT },
-  { name: 'Clumping 0.1 (Suppression 0)', kind: 'editor', tool: 'wall', do: set('brickClumping', 0.1), expect: LAYOUT, requires: NEEDS_SUPPRESSION },
+  { name: 'Brick seed 7919', kind: 'editor', tool: 'wall', do: set('brickSeed', 7919, 'input'), expect: LAYOUT, board: WORN },
+  // (Missing bricks / Clumping / Crumble top bias retired 2026-12-28, owner: "Remove missing bricks and its other settings" --
+  // a new board has none of their rows; a saved crumbling board shows them and lays as before: tests/bricks-kept-rows.test.js)
   { name: 'Seed 77', kind: 'editor', tool: 'wall', do: set('brickSeed', 77, 'input'), expect: LAYOUT, board: WORN },
   { name: 'Random seed', kind: 'editor', tool: 'wall', do: click('brickBtnRandomSeed'), expect: LAYOUT, board: WORN },
   // F35 item 39 (Fred: a restored board "isn't refreshable by a simple Generate"): Generate rolls a NEW brick seed --

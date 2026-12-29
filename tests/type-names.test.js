@@ -9,6 +9,7 @@ import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/edi
 import { typedLayerName } from '../bspline-frame-builder/b-spline-gen/html/editor/layers.js';
 import { newHeightLayer, normaliseHeightLayer } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import { createStlLayer } from '../bspline-frame-builder/b-spline-gen/html/core/stl/layer.js';
+import { STL_GLOBAL_HEAD } from '../bspline-frame-builder/b-spline-gen/html/main/stl-panel.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const tab = (id) => EDITOR_TABS.find((t) => t.id === id);
@@ -27,9 +28,10 @@ describe('type names on screen', () => {
     expect(HTML).toMatch(/id="editorTabArtwork"[^>]*>Vector</);
     expect(HTML).toMatch(/id="editorTabHeight"[^>]*>Pixel</);
   });
-  it('the Surface STL panel is the Mesh settings', () => {
-    expect(HTML).toContain('MESH SETTINGS');
+  it('the Mesh settings section retired (Fred 2026-12-28): no STL STAMP / MESH SETTINGS title; a Mesh card\'s shared block reads "All Meshes"', () => {
+    expect(HTML).not.toContain('MESH SETTINGS');
     expect(HTML).not.toContain('STL STAMP');
+    expect(STL_GLOBAL_HEAD).toEqual({ title: 'All Meshes', note: 'applies to every Mesh' });
   });
 });
 

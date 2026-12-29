@@ -62,10 +62,14 @@ def apply_joined_miters(template, joined_ids):
     `regions["joinable"]`) built as ONE continuous bar instead of two mitered ones -- or the
     template unchanged (`joined_ids` empty/absent, or an id not in this template's own declared
     set, which is silently ignored: a stale id from an old record after a template swap must never
-    crash the build, same tolerance normalizeFrameRecord's own JS-side filtering already gives it)."""
+    crash the build, same tolerance normalizeFrameRecord's own JS-side filtering already gives it).
+
+    T23 GOBLET (its split rule can join a CHAIN: bowl + stem + flare): the joints apply in their DECLARED order (not
+    the id set's, whose iteration order is per-process), each bar name resolving to the bar it was already merged
+    into, so a chain becomes one bar named after its first. Two unrelated joints (Templates 14-17, the only joinable
+    templates before T23) merge exactly as before."""
     ids = set(joined_ids or [])
-    joinable = joinable_by_id(template)
-    to_apply = [joinable[i] for i in ids if i in joinable]
+    to_apply = [j for j in (template.get("Frame", {}).get("regions", {}).get("joinable") or []) if j["id"] in ids]
     if not to_apply:
         return template
 
@@ -73,13 +77,22 @@ def apply_joined_miters(template, joined_ids):
     regions = out["Frame"]["regions"]
     bars = regions["bars"]
     by_name = {b["name"]: b for b in bars}
+    merged_into = {}
+
+    def root(name):
+        while name in merged_into:
+            name = merged_into[name]
+        return name
+
     for j in to_apply:
-        name_a, name_b = j["bars"]
+        name_a, name_b = (root(n) for n in j["bars"])
         if name_a not in by_name or name_b not in by_name:
-            continue  # already merged by another joined id sharing a bar, or a stale declaration
-        by_name[name_a]["curves"] = list(by_name[name_a]["curves"]) + list(by_name[name_b]["curves"])
-        bars[:] = [b for b in bars if b["name"] != name_b]
-        del by_name[name_b]
+            continue  # a stale declaration (a bar name this template does not have)
+        if name_a != name_b:  # the same bar already (a closed chain's last joint): only the cut goes
+            by_name[name_a]["curves"] = list(by_name[name_a]["curves"]) + list(by_name[name_b]["curves"])
+            bars[:] = [b for b in bars if b["name"] != name_b]
+            del by_name[name_b]
+            merged_into[name_b] = name_a
         _flip_miter_construction(out, j["miterSource"])
 
     bar_names = [b["name"] for b in bars]

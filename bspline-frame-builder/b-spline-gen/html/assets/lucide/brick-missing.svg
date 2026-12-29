@@ -1,0 +1,21 @@
+<!-- custom icon: based on lucide brick-wall, approved by Fred 2026-12-28, first used in b-spline -->
+<svg
+  class="lucide lucide-brick-missing"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="9" height="7" x="2" y="4" rx="1" />
+  <path d="M13 7V5a1 1 0 0 1 1-1h1.5" />
+  <path d="M19.5 4H21a1 1 0 0 1 1 1v2" />
+  <path d="M22 9v1a1 1 0 0 1-1 1h-1.5" />
+  <path d="M15.5 11H14a1 1 0 0 1-1-1V9" />
+  <rect width="12" height="7" x="2" y="13" rx="1" />
+  <rect width="6" height="7" x="16" y="13" rx="1" />
+</svg>

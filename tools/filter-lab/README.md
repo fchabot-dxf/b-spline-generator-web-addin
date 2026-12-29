@@ -20,13 +20,13 @@ From the repo root:
 
 then open `http://127.0.0.1:8765/tools/filter-lab/index.html`. Every setting is in the query string (Copy link).
 Drop a reference photo on the page (or `?ref=<url>`). Fill **Columns / Rows / Seeds** for a variant grid
-(`tendrilStrength=0.1,0.3,0.6`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
+(`tubeAmount=0,0.5,1`; keys: any tweak, seed, scale, strength, warp, macroScale, mapZoom, symmetry, view,
 mode, anatomy, plant, frame, any layer row; `mode=*` = every filter).
 **Export PNG** saves exactly the canvas on screen.
 
 ## Make a grid from the CLI
 
-    node tools/filter-lab/grid.mjs --mode mycelium --vary tendrilStrength=0.1,0.3,0.6,1 --out out.png
+    node tools/filter-lab/grid.mjs --mode mycelium --vary tubeAmount=0,0.5,1,2 --out out.png
     node tools/filter-lab/grid.mjs --mode proto:exampleRidges --seeds 1,2,3,4 --sym x --ref photo.jpg --out out.png
 
 Other options: `--vary2 key=a,b`, `--size 4x6`, `--res 40` (samples/in), `--view hills`, `--exag 2`,
@@ -81,6 +81,18 @@ the CLI (`grid.mjs`):
 
 Grid axes: `--all-modes`, `--all-frames`, `--vary`, `--vary2` fill columns then rows (two at most). Any axis value
 `*` means every declared value of that key (`mode`, `frame`, `plant`, `anatomy`, `symmetry`, `view`).
+
+## Filter Terrain and Shape Amount
+
+Every app filter has one more row, Filter Terrain (`core/noise/filter-terrain.js`: the filter's own landforms, drawn
+from its declaration), and the hills view has the `shape` global (TERRAIN SHAPE > Shape Amount). Both sweep like any
+other key:
+
+    node tools/filter-lab/grid.mjs --vary2 mode=dunes,moon,stone --vary filterTerrain=0,0.5,1 --view hills --out sheet.png
+    node tools/filter-lab/grid.mjs --mode mycelium --vary filterTerrain=0,0.5,1 --vary2 shape=1,0.5,0 --view hills --out grid.png
+
+A proto has no declaration, so the app gives it the generic terrain at 0. Do not name a proto tweak `filterTerrain`:
+the app reads that key for every filter.
 
 ## Add a prototype
 

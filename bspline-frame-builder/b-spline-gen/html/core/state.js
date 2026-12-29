@@ -2,6 +2,8 @@ import { COORD_SYSTEM } from './coords.js';
 import { isDirty, markDirty, onDirtyChange } from './dirty.js';
 import { dbg } from './debug.js';
 import { fusDebug } from './fusion-log.js';
+import { showToast } from './toast.js';
+import { sessionBlobsOut, prepareSessionBlobs, sessionBlobsIn, releaseLoadedSessionBlobs, scheduleSessionBlobGc } from './blob-store.js';
 import { stampTarget } from './stamp/target.js'; // a cycle by design: both only call each other at run time
 
 // Audit C4: the brick defaults' ONE source is Set 1's own declaration (library.js) -- the state
@@ -131,10 +133,11 @@ export const DEFAULT = {
       // neighbour"): a NEW board lays by 'ratio' (raised / flush / recessed at 100 / 80 / 64% of Max Height, library.js
       // RELIEF_NEIGHBOUR_RATIO); a board saved on 'share' holds the key and keeps it (a load replaces brickSettings whole)
       reliefRule: 'ratio',
-      // COVER (Fred 2026-12-27, "Yes, Cover for all new layers"; core/stamp/pass-fields.js coverOf): on a NEW board the bricks sit
-      // on the terrain where they are laid (their joints included), hiding the features below them; a saved board without the
-      // key keeps them riding on what is below (main/app-init.js MIGRATIONS 'brick-cover-legacy' writes false)
-      cover: true,
+      // COVER (core/stamp/pass-fields.js coverOf; the card's "Over features below"): true = the bricks sit on the terrain where
+      // they are laid (their joints included), hiding the features below them. Fred 2026-12-28: a NEW board's bricks start on
+      // ADD -- a wall shows the drawing raised on its bricks, as before (Vector / Lattice / Pixel / Mesh stay on Cover); a saved
+      // board without the key reads Add too (only === true is Cover)
+      cover: false,
       reliefIn: 0.125,
       invert: false,
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
@@ -151,6 +154,9 @@ export const DEFAULT = {
       heightModel: 'stand',
       topRoundIn: 0.01,
       wearIn: 0,
+      // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
+      // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
+      setShapes: 2,
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
@@ -174,7 +180,7 @@ export const DEFAULT = {
       elementLevelIn: { wall: 0, frame: 0 },
       // F35 item 29 (a): RUSTIC 0..1 per element (Wall, Brush) -- how irregular a running bond is laid; read by the
       // engine once it lists 'rustic' (seat B, T86 item 22); 0 = today's clean coursing. Hidden until then.
-      rusticByElement: { wall: 0, brush: 0 },
+      rusticByElement: { wall: 0, brush: 0, frame: 0 }, // + frame (Fred 2026-12-28, Uneven lengths on the Brick frame; absent = 0)
       // F35 item 15: RAISED ACCENTS on the Wall -- `preset` = an editor/brick-accents.js ACCENT_PRESETS id,
       // 'custom' (the bricks under `clicks`, wall-local board points, re-mapped after every re-lay) or
       // 'none'; `levelIn` = how far they sit proud (+) or recessed (-). 3D-only (never re-lays). A saved
@@ -209,6 +215,11 @@ export const DEFAULT = {
       // Fred 2026-12-26 ("allow to change size of corner pieces"): the quoin corner stones' size, a multiple of the band
       // stack's depth; null = the preset's own (library.js FRAME_CORNER_SIZE; every quoin preset from before: 1.1 in)
       frameCornerSize: null,
+      // the quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Frame card's CORNERS pick -- null / 'none' (no corner
+      // stone), a QUOIN_TYPES id, { type, ...own values } (a named type with its own size), { type: 'custom', ...params } or
+      // { type: 'generated', seed, ...params } (a draw that stores its parameters: never drawn again). The engine reads it as
+      // input.frame.quoin (editor-brick-tool.js frameQuoinOf). A board saved on an old quoin preset: MIGRATIONS 'quoin-picker'
+      frameQuoin: null,
       // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's bottom edge -- false = the band ring
       // open at the board's bottom edge (editor-brick-tool.js frameBottomEdgeOf); absent (a saved board) reads true, as laid
       frameBottomEdge: true,
@@ -293,6 +304,10 @@ export const DEFAULT = {
     peakShape: 2.2,
     density: 1.0,
     clustering: 0,
+    // SHAPE AMOUNT (Fred 2026-12-26 / 28, with Filter Terrain: core/noise/filter-terrain.js): how much of the panel's hills
+    // (the coarse field is multiplied by it, core/terrain.js Pass 2). 1 = the hills as before (absent on every board saved
+    // before reads 1); 0 = no hills, the texture and its Filter Terrain alone at the valley height.
+    shapeAmount: 1,
     // SEED panel — selects the underlying coarse-field generator.
     // Lives BEFORE the skeleton in the mental model: seed = raw pattern,
     // skeleton = transforms applied to it, filter = fine detail layered on top.
@@ -467,9 +482,10 @@ export const DEFAULT = {
     // the STL STAMPS (STL-RELIEF-DESIGN.md): one self-contained record per STL (core/stl/layer.js STL_LAYER_DEFAULTS), saved with
     // the project. [] = none = the board lays exactly as before (tests/stl-layers-absent.test.js).
     stlLayers: [],
-    // Fred 2026-11-22: fit a NEWLY added STL's Depth to the carve depth (main/stl-panel.js addStlFromSoup). An option, off by
-    // default; absent on a saved board = off. Never read by a build (core/engine/rebuild.js REBUILD_INERT_KEYS).
-    stlFitOnInsert: false,
+    // Fred 2026-11-22: fit a NEWLY added Mesh's Depth to the carve depth (main/stl-panel.js addStlFromSoup). On for a NEW board
+    // (Fred 2026-12-27: a fresh Mesh stood 2.08 in on a 1.5 in board); a NEW_BOARD_ONLY_KEYS key: a board saved before has none
+    // and keeps off (main/app-init.js MIGRATIONS 'stl-fit-on-insert-legacy'). Never read by a build (REBUILD_INERT_KEYS).
+    stlFitOnInsert: true,
     // the HEIGHT PATCHES (HEIGHT-PAINTER-DESIGN.md): one self-contained record per painted patch (core/height/layer.js
     // HEIGHT_LAYER_DEFAULTS), its raster stored encoded, saved with the project. [] = none = the board lays exactly as
     // before (tests/height-layers-absent.test.js).
@@ -483,7 +499,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect)
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver', 'stlFitOnInsert']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect) + a new Mesh fits the carve depth (mesh-ux)
 
 // DEEP copy of DEFAULT's object / array values (all JSON-safe: filterTweaks, filterShared, brickSettings, decalLayerIds, the
 // layer lists): a shallow spread made P.brickSettings the SAME object as DEFAULT.brickSettings, so an edit of the fresh board
@@ -541,6 +557,7 @@ export const SLIDER_PAIRS = {
     peakShape: 'peakShapeSlider',
     density: 'densitySlider',
     clustering: 'clusteringSlider',
+    shapeAmount: 'shapeAmountSlider',
     surfaceHeightIn: 'surfaceHeightInSlider', // TERRAIN-FLAT: TERRAIN SHAPE's surface height (travel 0..carveZ, main/terrain-shape-flat.js)
     // H19 item 1: seedOffsetX/Y are plain steppers now (no slider to pair
     // with) -- picked up automatically by the generic Object.keys(P)
@@ -589,6 +606,7 @@ export const RESOLUTIONS = [
     { name: 'Extreme', val: 0.02 },
     { name: 'Masonry', val: 0.015 },
     { name: 'Masonry max', val: 0.011 },
+    { name: 'Masonry ultra', val: 0.008 },
 ];
 
 /** The ONE place Display vs Export resolution is resolved -- `P.spacing`/`P.exportSpacing` are
@@ -679,8 +697,25 @@ export function scheduleSessionSave() {
 export function flushSessionSave() { if (_sessionSaveTimer) saveLastSession(); }
 export const sessionSavePending = () => _sessionSaveTimer !== null;
 
+/** MESH-SAVE-IDB: what the user sees, ONCE a page, when the browser copy could not be written (detection only, nothing blocks). */
+export const SESSION_TOO_BIG_MESSAGE = "This board is too big to keep in the browser. Save it to Projects or download it so you don't lose changes.";
+let _tooBigShown = false;
+/** Tests only: a fresh page (the message may show again). */
+export function _resetSessionTooBigForTests() { _tooBigShown = false; _unreadShown = false; _holdStoredCopy = false; }
+/** MESH-SAVE-IDB boot time limit: the saved copy refers to blobs the browser's storage could not give back (detection only). */
+export const SESSION_UNREAD_MESSAGE = "Some saved Meshes or Pixel images could not be read from the browser's storage. Reload to try again, or open the project from Projects.";
+let _unreadShown = false;
+let _sessionRestoring = false; // the boot restore is reading the session's blobs back: a save now would write the default board over it
+// IndexedDB did not answer (or failed) for blobs the stored copy refers to: that copy is kept as it is for the rest of this page
+// (no save writes over it), so a reload can still read them back. Blobs that IndexedDB answered are simply absent don't hold it.
+let _holdStoredCopy = false;
+const SESSION_KEY = 'splineGenLastSession';
+const _readStoredSessionP = () => { try { const raw = localStorage.getItem(SESSION_KEY); return raw ? (JSON.parse(raw) || {}).P : null; } catch (_) { return null; } };
+
 export function saveLastSession() {
     if (_sessionSaveTimer) { clearTimeout(_sessionSaveTimer); _sessionSaveTimer = null; }
+    if (_sessionRestoring || _holdStoredCopy) return;
+    let waiting = false;
     try {
         // Convert all geometry points in P to physical units if present
         const P_physical = { ...P };
@@ -694,8 +729,12 @@ export function saveLastSession() {
         // (content lives on editor._layers[i]._mask, never serialized here).
         // persistableP() is kept as the one declared serializer regardless.
         const P_persistable = persistableP(P_physical);
+        // MESH-SAVE-IDB: each stored Mesh / height raster IndexedDB holds is a `{ ref: h }` here (core/blob-store.js); one
+        // not written yet stays inline and its write lands a save again (then as a ref)
+        const out = sessionBlobsOut(P_persistable, scheduleSessionSave);
+        waiting = out.waiting;
         const session = {
-            P: P_persistable,
+            P: out.p,
             preDelta: preDelta ? Array.from(preDelta) : null,
             postDelta: postDelta ? Array.from(postDelta) : null,
             extraThickenThinMask: extraThickenThinMask ? Array.from(extraThickenThinMask) : null,
@@ -704,12 +743,31 @@ export function saveLastSession() {
         session.dirty = isDirty();
         // too big for the browser's storage: setItem throws and the PREVIOUS copy stays (item 74a, advisor: removing
         // it turned one failed save into a reload that lost the whole board) -- a reload restores the last one that fit
-        localStorage.setItem('splineGenLastSession', JSON.stringify(session));
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
         // The session JSON in the Fusion log is debug-level (H23 item 93: ~290 KB a save rotated the log twice a load)
         fusDebug(JSON.stringify(session));
+        scheduleSessionBlobGc(_readStoredSessionP, () => persistableP());
     } catch (e) {
         console.warn('saveLastSession failed:', e);
+        // a blob write in flight saves again when it lands (then smaller): only a save nothing will retry is reported
+        if (!waiting && !_tooBigShown) { _tooBigShown = true; showToast(SESSION_TOO_BIG_MESSAGE, 'warn'); }
     }
+}
+
+/** MESH-SAVE-IDB: boot, BEFORE loadLastSession -- read back the blobs the stored session refers to (IndexedDB is async; the
+ *  restore itself stays synchronous). Resolves at once for a session without refs (an old inline one, or no Mesh). */
+export async function prepareLastSession() {
+    let raw = null;
+    try { raw = localStorage.getItem(SESSION_KEY); } catch (_) { return; }
+    if (!raw || raw.indexOf('"ref":') < 0) return;
+    let sess = null;
+    try { sess = JSON.parse(raw); } catch (_) { return; }
+    if (!sess || !sess.P) return;
+    _sessionRestoring = true;
+    let r = null;
+    try { r = await prepareSessionBlobs(sess.P); } catch (e) { console.warn('prepareLastSession failed:', e); } finally { _sessionRestoring = false; }
+    if (r && r.unreadable) _holdStoredCopy = true;
+    if (r && r.missing && !_unreadShown) { _unreadShown = true; showToast(SESSION_UNREAD_MESSAGE, 'warn'); }
 }
 
 // A completed save/load (markClean) must leave the STORED session reading clean too, or a reload (or the browser dropping
@@ -731,6 +789,8 @@ export function loadLastSession() {
         if (!raw) return false;
         const sess = JSON.parse(raw);
         if (!sess || !sess.P) return false;
+        sess.P = sessionBlobsIn(sess.P); // MESH-SAVE-IDB: each `{ ref }` back to the blob prepareLastSession read
+        releaseLoadedSessionBlobs();
 
         Object.keys(sess.P).forEach(k => {
             if (k in P && k !== 'showMesh' && k !== 'activeSculptLayer') { // Fred: Sculpt never active on open

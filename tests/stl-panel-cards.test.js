@@ -96,8 +96,8 @@ describe('every control exists once, inside the OPEN card', () => {
     const [a] = two();
     pick(a.id);
     const ids = [];
-    for (const c of STL_CONTROLS) ids.push(...(c.kind === 'slider' ? [`stl_${c.id}Slider`, `stl_${c.id}`] : [`stl_${c.id}`]));
-    ids.push(...STL_ACTIONS.map((x) => x.id), 'stlSnap', 'stlCentre', 'stlRotReset', 'stlDetail', 'stlDetailSlider', 'stlReimport', 'stlRemove', 'stlStock', 'stlSource', 'stlStored', 'stlHealth');
+    for (const c of STL_CONTROLS.filter((x) => x.host !== 'sandbox')) ids.push(...(c.kind === 'slider' ? [`stl_${c.id}Slider`, `stl_${c.id}`] : [`stl_${c.id}`])); // MESH-SANDBOX: tilt is edited in Edit base model
+    ids.push(...STL_ACTIONS.map((x) => x.id), 'stlSnap', 'stlCentre', 'stlDetail', 'stlDetailSlider', 'stlReimport', 'stlRemove', 'stlStock', 'stlSource', 'stlStored', 'stlHealth');
     for (const id of ids) {
       expect(document.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
       expect(body(a.id).contains($(id)), `${id} in the open card`).toBe(true);
@@ -115,23 +115,23 @@ describe('every control exists once, inside the OPEN card', () => {
 
 describe('the settings fold in the declared groups', () => {
   // Crop joined after Detail with Fred's crop + edge-falloff feature (2026-11-22)
-  it('the declared order is Place, Size, Rotate, Stamp, Detail, Crop; Place is open by default, the rest closed', () => {
+  it('the declared order is Place, Size, Rotate, Stamp, Detail, Crop; Place, Size and Rotate are open by default (Depth, Fit and Lay flat are the everyday controls), the rest closed', () => {
     expect(STL_GROUPS.map((g) => g.id)).toEqual(['place', 'size', 'rotate', 'stamp', 'detail', 'crop']);
     two();
-    expect(group('place').classList.contains('collapsed')).toBe(false);
-    for (const g of ['size', 'rotate', 'stamp', 'detail', 'crop']) expect(group(g).classList.contains('collapsed'), g).toBe(true);
-    expect(group('rotate').contains($('stlRotReset'))).toBe(true);
+    for (const g of ['place', 'size', 'rotate']) expect(group(g).classList.contains('collapsed'), g).toBe(false);
+    for (const g of ['stamp', 'detail', 'crop']) expect(group(g).classList.contains('collapsed'), g).toBe(true);
+    expect(group('rotate').contains($('stl_rotZSlider'))).toBe(true); // MESH-SANDBOX: Around Z stays; tilt + Reset moved to Edit base model
     expect(group('detail').contains($('stlDetailSlider'))).toBe(true);
     expect(group('size').contains($('stlStock'))).toBe(true);
   });
-  it('opening Rotate survives syncStlPanel and a full renderStlPanel', () => {
+  it('opening Stamp survives syncStlPanel and a full renderStlPanel', () => {
     two();
-    group('rotate').querySelector('.panel-header').click();
-    expect(group('rotate').classList.contains('collapsed')).toBe(false);
+    group('stamp').querySelector('.panel-header').click();
+    expect(group('stamp').classList.contains('collapsed')).toBe(false);
     syncStlPanel();
-    expect(group('rotate').classList.contains('collapsed')).toBe(false);
+    expect(group('stamp').classList.contains('collapsed')).toBe(false);
     renderStlPanel($('stlLayerBody')); bindStlPanel({}); mountLayerStack();
-    expect(group('rotate').classList.contains('collapsed')).toBe(false);
+    expect(group('stamp').classList.contains('collapsed')).toBe(false);
     group('place').querySelector('.panel-header').click(); // and closing Place sticks too
     syncStlPanel();
     expect(group('place').classList.contains('collapsed')).toBe(true);

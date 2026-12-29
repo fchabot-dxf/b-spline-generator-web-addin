@@ -18,10 +18,10 @@
  * editor-brick-tool.js's own drawBrick) is the only place that's always
  * current regardless of which tool drew what.
  */
-import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight } from '../core/bricks/index.js';
-import { uniformSet } from '../core/bricks/library.js';
+import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis } from '../core/bricks/index.js';
+import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf } from '../core/bricks/library.js';
 import { preloadSetDetail, sampleDetailAtFor, setDetailSettled } from './editor-brick-surface.js';
-import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR } from './editor-brick-tool.js';
+import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR } from './editor-brick-tool.js';
 import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
 import { heightLevelsFor } from '../core/bricks/height-records.js';
@@ -44,7 +44,8 @@ const LOOK_KIND = Object.freeze({ raisedBrush: 'brush' });
  *  like sampleHeight. Flush grout fills a joint up to here (item 62). */
 export function brickFaceHeight(brick, set) {
   // a flat-topped piece (a motif's raisedTop 'flat') has no detail share: its face IS its plateau (height-profile.js)
-  const share = brick.topFlat ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
+  // (a profiled top -- library.js TOP_PROFILES -- likewise: its face is its top on the axis; a quoin look carves its own face)
+  const share = brick.topFlat || brick.top || brick.quoinLook ? 0 : Math.max(0, Math.min(1, (set.heightProfile && set.heightProfile.surfaceShare) || 0));
   const face = (set.reliefIn ?? 0.125) * (1 - share) + (brick.heightOffset || 0);
   return Math.max(0, Math.min(set.reliefMaxIn ?? 0.25, face));
 }
@@ -62,6 +63,17 @@ export function standSet(set, roundIn, wearIn) {
   return { ...set, reliefIn: R, heightProfile: { ...hp, surfaceShare: Wr / R, crown: domeIn / R } };
 }
 
+/** brick-turned-units: a drawn piece's top profile ({ top: { profile, axis } }), or nothing. */
+function topOf(n) {
+  const profile = n.getAttribute(BRICK_TOP_PROFILE_ATTR), axis = profile ? decodeTopAxis(n.getAttribute(BRICK_TOP_AXIS_ATTR)) : null;
+  const angle = n.hasAttribute(BRICK_TOP_ANGLE_ATTR) ? Number(n.getAttribute(BRICK_TOP_ANGLE_ATTR)) : NaN;
+  return axis ? { top: { profile, axis, ...(Number.isFinite(angle) ? { angleDeg: angle } : {}) } } : {};
+}
+/** A quoin piece's look attribute back (JSON); a broken one reads as no look (the set's own profile). */
+function parseQuoinLook(attr) {
+  try { const v = JSON.parse(attr); return v && typeof v === 'object' ? v : undefined; } catch (_) { return undefined; }
+}
+
 function parsePoints(pointsAttr) {
   return (pointsAttr || '').trim().split(/\s+/).filter(Boolean).map((pair) => {
     const [x, y] = pair.split(',').map(Number);
@@ -73,7 +85,8 @@ function parsePoints(pointsAttr) {
  *  covers every input the raster takes from the drawing (tests/brick-mask-reuse.test.js checks the reader names no other). */
 export const LIVE_BRICK_ATTRS = Object.freeze(['data-brick-set', 'data-brick-seed', 'data-brick-relief', BRICK_ATTR, 'data-brick-id', 'points',
   'data-brick-sample', 'data-brick-flip', 'data-brick-height-offset', BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, 'data-brick-band',
-  'data-brick-row', 'data-brick-piece', 'data-brick-owner', ACCENT_MARK_ATTR]);
+  'data-brick-row', 'data-brick-piece', 'data-brick-owner', ACCENT_MARK_ATTR,
+  BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR]); // the quoin look + profiled tops (main 2026-12-28)
 const liveBrickNodes = (editor, layer) => editor._sketchLayer.node.querySelectorAll(`[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`);
 
 /** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-rasterized the Wall's height mask, 90-250 ms,
@@ -135,7 +148,12 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
       // a motif's raised look (2026-10-11): a flat-topped plateau (height-profile.js brickTopHeight), joined to its raised
       // neighbours (the joint fill below)
       topFlat: n.getAttribute(BRICK_TOP_FLAT_ATTR) === '1',
+      // the quoin system (Fred 2026-12-28): a quoin piece's declared look -- its face / edge cut down from its top
+      // (core/bricks/height-profile.js quoinTopHeight); absent on every other piece
+      ...(n.hasAttribute(BRICK_QUOIN_LOOK_ATTR) ? { quoinLook: parseQuoinLook(n.getAttribute(BRICK_QUOIN_LOOK_ATTR)) } : {}),
       joinRaised: n.getAttribute(BRICK_JOIN_RAISED_ATTR) === '1',
+      // brick-turned-units: a profiled top (library.js TOP_PROFILES) and its axis; its floor is set per group below
+      ...topOf(n),
       // per-element accents on runs: the band / stroke it belongs to + its place on that run's own grid
       band: n.hasAttribute('data-brick-band') ? Number(n.getAttribute('data-brick-band')) : null,
       row: Number(n.getAttribute('data-brick-row')) || 0,
@@ -235,19 +253,38 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
 
   const style = styleAtWear(surfaceStyleById(opts.surfaceStyle), opts.surfaceWear); // F35 item 18: the Wear slider
+  // brick-turned-units: how far below the tops a profiled top's floor sits -- its element's joint depth (its own, Recessed or
+  // Flush: the depth is the floor either way), else the one joint depth, else Red brick's declared one
+  const topFloorDepth = (kind) => {
+    const look = opts.groutByKind ? opts.groutByKind[LOOK_KIND[kind] || kind] || opts.groutByKind.wall : null;
+    const d = look && Number.isFinite(look.depthIn) ? look.depthIn : Number.isFinite(opts.groutDepthIn) ? opts.groutDepthIn : brickSetById(1).grout.depthIn;
+    return Math.max(0, d) * (style.jointDepthScale || 1);
+  };
   let brickCount = 0;
   const faces = {};
   const built = groups.map((g) => {
     // brick frame redo (Fred 2026-12-26, "one kind, one height"): opts.uniform (brickSettings.uniformBricks) carves no
     // random chips -- the lay's own set resolution (resolvedSetFor) took the jitter and odd samples off already. Weathered,
     // a style that declares its own chips (profileScale.chipRate), keeps the set's: it is the user's own worn look.
-    const declared = brickSetById(g.setId) || brickSetById(1);
+    // owner 2026-12-28: the set in the board's shape version (library.js SET_SHAPES; absent / 1 = as declared)
+    const declared = shapedSet(brickSetById(g.setId) || brickSetById(1), opts.setShapes || 1);
     const librarySet = opts.uniform && !(style && style.profileScale && style.profileScale.chipRate) ? uniformSet(declared) : declared;
     const ownSet = g.edgeIn === null ? librarySet
       : { ...librarySet, heightProfile: { ...(librarySet.heightProfile || {}), edgeRadiusIn: g.edgeIn } }; // EDGE TAPER
     // stand: the group's top shape is the rounding + wear, never its relief (the Height is the pass's depth)
     const set = stand ? standSet(styledSet(ownSet, style), roundIn, opts.wearIn) : styledSet(g.relief ? { ...ownSet, reliefIn: g.relief } : ownSet, style);
     for (const b of g.bricks) b.heightOffset += styleTopJitter(style, g.seed, b.id);
+    // brick-turned-units: a profiled top falls to the JOINT FLOOR at its edges -- its element's joint depth below the brick
+    // tops (stand: brickTopHeight's frame, the set's reliefIn = the tops; legacy: the ground, where a brick's top floors)
+    // (a profile declaring a ridgeAngle -- library.js TOP_PROFILES turned -- slopes from its arris at half that angle instead:
+    // its valleys reach x tan(angle / 2) below the arris, under the joint floor -- the joints beside it follow them, below)
+    for (const b of g.bricks) {
+      if (!b.top) continue;
+      const ridge = stand && TOP_PROFILES[b.top.profile] && TOP_PROFILES[b.top.profile].ridgeAngle;
+      const reach = Math.max(b.top.axis.a || 0, b.top.axis.b || 0);
+      b.top.floorIn = !stand ? 0 : ridge ? set.reliefIn + (b.heightOffset || 0) - reach * Math.tan((ridgeAngleOf(b.top.angleDeg) * Math.PI) / 360)
+        : set.reliefIn - topFloorDepth(b.kind);
+    }
     // Fred 2026-10-08 (grey by height): each piece's FACE, every lift applied (Level, accents, style jitter) -- the SVG
     // download's one flat grey per brick reads it from here, the same level this mask carves (stand: the Height + its lifts)
     for (const b of g.bricks) faces[b.pieceKey] = stand ? standH + (b.heightOffset || 0) : brickFaceHeight(b, set);
@@ -285,8 +322,10 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
     }
     return out;
   };
-  // a brick's face as a body value: normalised like the bricks' own (stand: the Height + its lifts, over the Height)
-  const faceBody = (b, g) => (stand ? (standH + (b.heightOffset || 0)) / hn : brickFaceHeight(b, g.set) / (g.set.reliefIn || 1));
+  // a brick's face as a body value: normalised like the bricks' own (stand: the Height + its lifts, over the Height); a profiled
+  // top's edge is its floor (a joint beside it fills no higher)
+  const faceBody = (b, g) => (b.top ? (stand ? (standH + b.top.floorIn - g.set.reliefIn) / hn : 0)
+    : stand ? (standH + (b.heightOffset || 0)) / hn : brickFaceHeight(b, g.set) / (g.set.reliefIn || 1));
   // Flush: the lowest face (as a body value, normalised like the bricks' own) among the bricks the 4 probes reach
   const flushBody = (x, y) => {
     let low = Infinity;
@@ -317,6 +356,19 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const depthNorm = Number.isFinite(layer.depth) && Math.abs(layer.depth) > 1e-6 ? layer.depth : (built[0].set.reliefIn || 0.125);
   // a recessed joint's body: `recess` below the ground (legacy) / below the brick tops (stand: the Height - recess)
   const recessBody = (recess) => (stand ? (standH - recess) / hn : -recess / depthNorm);
+  // brick-turned-units (stand): a joint beside a profiled top sinks to its floor when that is lower (the turned unit's deep
+  // valleys run on through the joints between units); null when no probe reaches one
+  const anyTop = stand && groups.some((g) => g.bricks.some((b) => b.top));
+  const topFloorBody = (x, y) => {
+    let low = null;
+    for (const [px, py] of [[x + reach, y], [x - reach, y], [x, y + reach], [x, y - reach]]) {
+      for (const g of built) {
+        const b = g.index.query(px, py).find((c) => pointInPolygon(px, py, c.polygon));
+        if (b && b.top) { const f = faceBody(b, g); low = low === null ? f : Math.min(low, f); }
+      }
+    }
+    return low;
+  };
 
   const iSpan = Math.max(1, nx - 1), jSpan = Math.max(1, nz - 1);
   for (let j = 0; j < nz; j++) {
@@ -325,15 +377,17 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
     for (let i = 0; i < nx; i++) {
       const x = (i / iSpan) * widthIn;
       const k = j * nx + i;
+      let inBrick = false;
       for (const g of built) {
         if (stand) {
           // every point inside a brick: the Height + its own inches from its top (the rounding + wear measured down from it)
           const b = g.index.query(x, y).find((c) => pointInPolygon(x, y, c.polygon));
           if (!b) continue;
           if (flat) brickOf[k] = g.brickNo.get(b);
-          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat ? g.set.reliefIn : roundIn);
+          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat || b.top || b.quoinLook ? g.set.reliefIn : roundIn);
           body[k] = (standH + top) / hn;
           isStamped[k] = 1;
+          inBrick = true;
           break;
         }
         if (flat) {
@@ -371,6 +425,10 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
       } else if (!byKind && flush && !isStamped[k]) {
         const face = flushBody(x, y);
         if (face > 0 && face < Infinity) { body[k] = face; isStamped[k] = 1; }
+      }
+      if (anyTop && !inBrick) {
+        const f = topFloorBody(x, y);
+        if (f !== null && (!isStamped[k] || f < body[k])) { body[k] = f; isStamped[k] = 1; }
       }
     }
   }

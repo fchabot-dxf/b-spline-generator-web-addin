@@ -71,6 +71,7 @@ describe('Template 6: listing and declaration', () => {
       '2. Narrow Neck',
       '20. Trapezoid', // T20 (2026-11-22): template_20 sorts after template_2
       '21. Spade', '22. Diamond', // T21 / T22 (2026-12-26)
+      '23. Goblet', // T23 (2026-12-27)
       '3. Tapered Hourglass', '4. Offset Hourglass', '5. Hourglass Dipped Top', '6. Tab Top',
       '7. Diamond-top Hourglass', '8. Dipped Top + Left-Only Wave', '9. I Shape']);
     expect(T6.silhouettePreset).toBe('tabTop');

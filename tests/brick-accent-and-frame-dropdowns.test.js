@@ -99,13 +99,13 @@ describe('BRICK-DROPDOWNS: Wall accent, Frame preset, and Brush accent use singl
     triggerBtn.click();
     expect(list.style.display).toBe('grid');
 
-    // Click the Quoin entry: it lands on its start option (1 band); the older chip goes with the older preset
-    const quoinBtn = document.getElementById('brickFramePreset_quoin');
-    expect(quoinBtn).not.toBeNull();
-    quoinBtn.click();
+    // Click the Apron entry (a look, its own tile); the older chip goes with the older preset
+    const apronBtn = document.getElementById('brickFramePreset_apron');
+    expect(apronBtn).not.toBeNull();
+    apronBtn.click();
 
-    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1_quoin');
-    expect(triggerName.textContent).toBe('Quoin');
+    expect(P.brickSettings.frameBandPreset).toBe('craftsman_apron');
+    expect(triggerName.textContent).toBe('Apron');
     expect(document.getElementById('brickFramePreset_single_soldier')).toBeNull();
     expect(list.style.display).toBe('none');
   });

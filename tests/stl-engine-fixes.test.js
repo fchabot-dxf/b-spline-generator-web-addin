@@ -252,9 +252,9 @@ describe('A6: Carved carries its own sign (a flat mesh has depth -0)', () => {
 describe('A7: import robustness and the mesh health of the ORIGINAL', () => {
   const board = { widthIn: 20, heightIn: 20 };
   it('an empty or all-collapsed STL is refused with a message (no -0 unit, no Infinity in the record)', () => {
-    expect(() => createStlLayer({ soup: new Float32Array(0), board })).toThrow('The STL has no usable triangles.');
+    expect(() => createStlLayer({ soup: new Float32Array(0), board })).toThrow('The Mesh has no usable triangles.');
     const collapsed = Float32Array.from([...tri([0, 0, 0], [0, 0, 0], [1, 1, 1]), ...tri([2, 2, 2], [3, 3, 3], [3, 3, 3])]);
-    expect(() => createStlLayer({ soup: collapsed, board })).toThrow('The STL has no usable triangles.');
+    expect(() => createStlLayer({ soup: collapsed, board })).toThrow('The Mesh has no usable triangles.');
   });
   it('a closed thin slab stored decimated reports CLOSED (health of the original), though the stored copy is not', () => {
     // 40 x 40 x 0.3, top + bottom grids + side walls: closed. Clustering folds the top onto the bottom.

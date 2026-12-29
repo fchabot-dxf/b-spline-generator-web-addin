@@ -274,6 +274,12 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const covers = layer.cover === true;
     const surf = follows && !flatTop ? surfaceBase(layer, stampedHeights, reference, shape, m, body, fillet, isStamped, nx, nz, covers) : null;
     const coverage = covers && !surf ? coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn) : null;
+    // a look at the surface THIS pass stamps on (rebuild.js: what an STL's Fit measures), a fresh copy built only when asked: the
+    // heights so far, a Cover pass's covered points back on the terrain (`reference`, weighted as the loop below weights them)
+    if (defaults.onBefore) defaults.onBefore(layer, () => (covers && !surf ? stampedHeights.map((v, k) => {
+      const c = coverage ? coverage[k] : paintedAt(isStamped ? isStamped[k] : body[k] > 1e-6, body[k], fillet ? fillet[k] : 0);
+      return c > 0 ? v + c * (reference[k] - v) : v;
+    }) : Float32Array.from(stampedHeights)));
     const isArt = layer.kind !== STAMP_PASS_KIND.bricks;
     // a brick pass's model (the mask says it, editor-brick-height-mask.js): 'stand' -- SET over the surface below it (the
     // heights without the art and the earlier stand bricks); `smoothCells` (Wall sits Smooth, library.js WALL_SITS) -- that

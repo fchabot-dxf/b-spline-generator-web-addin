@@ -165,7 +165,7 @@ def inner_corner_step(ctx, sketch, s_name, step):
                     f2x, f2y = float(far2_ent.geometry.x), float(far2_ent.geometry.y)
                     dir1 = _unit((f1x - ox, f1y - oy))
                     dir2 = _unit((f2x - ox, f2y - oy))
-                    _, _, inner = line_line_inner_corner((ox, oy), dir1, dir2, dist_cm, (0.0, 0.0))
+                    _, _, inner = line_line_inner_corner((ox, oy), dir1, dir2, dist_cm, interior_point(emap, cfg))
                     expected_x, expected_y = inner
                 except Exception as e:
                     ctx.logger.log(
@@ -226,6 +226,22 @@ def inner_corner_step(ctx, sketch, s_name, step):
             f"INNER CORNER {label}: resolved {inner_id} at "
             f"({expected_x:.3f}, {expected_y:.3f}) "
             f"[match dist={nearest_dist:.4f} cm]")
+
+
+def interior_point(emap, cfg):
+    """The point a corner's lines are offset TOWARD (line_line_inner_corner / line_circle_corner's own
+    `interior_point`): the board centre (0, 0) -- every template's, as before -- unless the corner declares
+    'InteriorID', a tagged point known to lie on the inner side of BOTH its lines, read live (T23 Goblet: the board
+    centre is on the WRONG side of a flare line whose stem is narrow; the opposite base corner never is). A declared
+    id missing from the entity map falls back to the centre."""
+    iid = cfg.get('InteriorID')
+    ent = emap.get(iid) if iid else None
+    if ent is not None:
+        try:
+            return (float(ent.geometry.x), float(ent.geometry.y))
+        except Exception:
+            pass
+    return (0.0, 0.0)
 
 
 def _collect_sketch_points(sketch):
@@ -325,7 +341,8 @@ def line_circle_corner_step(ctx, sketch, s_name, step):
                                     }
     The "interior" reference point used to pick the correct offset side is the board's own
     centre, (0, 0) in Fusion's sketch coordinates -- true for any board-centred symmetric
-    template, not just T7; no per-corner config needed.
+    template, not just T7; no per-corner config needed -- unless the corner declares 'InteriorID'
+    (interior_point below: T23 Goblet, whose flare line can pass on the far side of the centre).
     """
     corners = step.get('Corners') or {}
     if not corners:
@@ -370,7 +387,7 @@ def line_circle_corner_step(ctx, sketch, s_name, step):
 
         concave = cfg.get('Concave', True)
         try:
-            e_in = line_circle_corner(far_pt, near_pt, (0.0, 0.0), ft_cm, circle_center, circle_radius,
+            e_in = line_circle_corner(far_pt, near_pt, interior_point(emap, cfg), ft_cm, circle_center, circle_radius,
                                        concave=concave)
         except Exception:
             e_in = near_pt  # no intersection left: search around the outer corner instead

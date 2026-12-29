@@ -78,7 +78,10 @@ describe('frame-defs (generated) — schema', () => {
       trapezoid: ['leftInset', 'rightInset'],
       // T21 SPADE / T22 DIAMOND: the card-suit presets' own model -- the foot's top half width (frame_shape_fit.py's
       // own _card_suit / provisional_card_suit_model).
-      spade: ['footNeck'], diamond: ['footNeck'] };
+      spade: ['footNeck'], diamond: ['footNeck'],
+      // T23 GOBLET: the goblet preset's own model -- rim / stem half widths, the stem top, the bowl's sagitta
+      // (frame_shape_fit.py's own _goblet / provisional_goblet_model).
+      goblet: ['cupBowlBulge', 'cupRimWidth', 'cupStemTop', 'cupStemWidth'] };
     // T3 TAPERED HOURGLASS: a narrow-top hourglass model also carries topInset (and, once fitted from its own
     // goldens, the two corners separately) -- the only extras paramsFromShapeModel reads.
     // T4 OFFSET HOURGLASS: an offset-waist model also carries the left pinch (waistCyLeft, notchLeft, depthLeft).
@@ -93,7 +96,7 @@ describe('frame-defs (generated) — schema', () => {
     // H23 item 78c (Template 18 only): `waistOpeningFtIn`, a scale-invariant `const` feature arming the
     // size-aware waist-opening clamp (editor-shape-lattice-generator.js's own paramsFromShapeModel) --
     // every other hourglass-preset template's own model omits it.
-    const EXTRA = { hourglass: ['cornerRBottom', 'cornerRTop', 'topInset', 'depthLeft', 'notchLeft', 'waistCyLeft', 'topDipDepth', 'topDipHalfWidth', 'archRise', 'taperAngle', 'waistOpeningFtIn'], bottle: ['taperAngle'], tabTop: [], dippedLeftWave: ['waveCornerR', 'waveNotch', 'waveR'], iShape: [], diamondTopHourglass: [], diamondTopHourglassPinch: [], archedFunnel: [], tulip: [], sandTimer: [], flask: [], trapezoid: [], spade: [], diamond: [] };
+    const EXTRA = { hourglass: ['cornerRBottom', 'cornerRTop', 'topInset', 'depthLeft', 'notchLeft', 'waistCyLeft', 'topDipDepth', 'topDipHalfWidth', 'archRise', 'taperAngle', 'waistOpeningFtIn'], bottle: ['taperAngle'], tabTop: [], dippedLeftWave: ['waveCornerR', 'waveNotch', 'waveR'], iShape: [], diamondTopHourglass: [], diamondTopHourglassPinch: [], archedFunnel: [], tulip: [], sandTimer: [], flask: [], trapezoid: [], spade: [], diamond: [], goblet: [] };
     const keys = Object.keys(t.shapeModel.features);
     expect(keys.filter((k) => FEATURES[t.silhouettePreset].includes(k)).sort()).toEqual(FEATURES[t.silhouettePreset]);
     expect(keys.filter((k) => !FEATURES[t.silhouettePreset].includes(k)).every((k) => EXTRA[t.silhouettePreset].includes(k))).toBe(true);

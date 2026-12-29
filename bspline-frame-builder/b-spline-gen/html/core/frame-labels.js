@@ -17,11 +17,11 @@ export const FRAME_LABELS = Object.freeze({
  * reads the table. LABELS ONLY: every id, key and stored field is what it was (a saved board lays exactly as before).
  *   brickHeight      the Bricks' height (was "Max Height (in)")       brickTop / brickTopFollow   was "Brick top" / "Organic"
  *   brickOverall     the Bricks card's Strength (was "Strength")      brickLift   its Z offset (was "Z offset")
- *   brickSoftenOutline  the card's whole-outline blur (was "Soften edges")
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
- *   softenEdge       each brick's shoulder (was "Edge taper (in)")    crumble     General's amount (was "Remove bricks (fraction)")
- *   liftIn           a Wall / Brick frame's own offset (was "Level (in)")   accentLift   was "Accent level (in)"
- *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)") and its parallel courses (Fred 2026-12-27)
+ *   crumble          General's amount (was "Remove bricks (fraction)")   (brickSoftenOutline / softenEdge / wallLift: retired rows, a saved board only)
+ *   liftIn           the Brick frame's own offset (was "Level (in)"; the Wall's retired 2026-12-28)   accentLift   was "Accent level (in)"
+ *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)", then "Lift (in, ...)") and its parallel courses
+ *   unevenLengths    the Wall's / a stroke's varied brick lengths (was "Rustic")   pickAccentBricks   was "Pick bricks"
  *   featureScope / layerScope     the card's two sections: "Feature · Bricks" over "Layer · Wall"
  *   overFeaturesBelow  the Cover row's label (Fred 2026-12-27): every feature card's, and the Anatomy / Plant panels' own
  *   surfaceFollow / surfaceTexture   a Vector / Lattice / Pixel layer's Organic <-> Flat and Texture sliders (Fred 2026-12-27)
@@ -29,6 +29,8 @@ export const FRAME_LABELS = Object.freeze({
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
  *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
+ *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
+ *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
@@ -40,13 +42,19 @@ export const UI_LABELS = Object.freeze({
   brickWearIn: 'Wear depth (in)',
   brickOverall: 'Overall %',
   brickLift: 'Lift',
-  brickSoftenOutline: 'Soften outline',
+  brickSoftenOutline: 'Soften outline', // retired 2026-12-28: shown only on a saved board that has a softness
   brickSmoothGround: 'Smooth ground',
-  softenEdge: 'Soften edge (in)',
-  crumble: 'Crumble (fraction)',
-  liftIn: 'Lift (in)',
+  softenEdge: 'Edge rounding (in)', // retired 2026-12-28: shown only on a saved board with its own (was 'Soften edge (in)')
+  wallLift: 'Wall lift (in)', // retired 2026-12-28: shown only on a saved board whose Wall lift is not 0
+  crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
+  liftIn: 'Frame lift (in)', // owner 2026-12-28 (naming): was 'Lift (in)' -- the Brick frame's own (the Wall's retired)
   accentLift: 'Accent lift (in)',
-  strokeLift: 'Lift (in, proud of the other bricks · 0 = a plain stroke)',
+  strokeLift: 'Stroke lift (in)', // owner 2026-12-28 (naming): was 'Lift (in, proud of the other bricks · 0 = a plain stroke)'
+  strokeLiftHint: '0 = a plain stroke', // under Stroke lift
+  // owner 2026-12-28 (naming; was 'Rustic'): the Wall's and the stroke's brick LENGTHS varied within a course (0.6-1.4x at 1,
+  // the bond kept staggered) + a small up / down jitter (core/bricks/library.js RUSTIC) -- one action, one name
+  unevenLengths: 'Uneven lengths',
+  pickAccentBricks: 'Pick accent bricks', // owner 2026-12-28 (naming; was 'Pick bricks'): the Wall tool and an Accent row's button
   strokeStripes: 'Stripes',
   featureScope: 'Feature',
   // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
@@ -55,12 +63,33 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdgeOff: 'Off · portal',
   frameSills: 'Sills',
   layerScope: 'Layer',
+  unevenLengths: 'Uneven lengths', // Fred 2026-12-28: the Brick frame's row (rusticByElement.frame; the Wall / Strokes' 'Rustic')
+  layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
+  // the Bricks regroup (owner 2026-12-28, the audit mock's five sections; main/brick-tab-sections.js): the rows' words there
+  brickFinish: 'Finish', // Easy's New / Weathered (Ruin retired 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES)
+  brickRelief: 'Bricks are', // Raised | Carved (was the card's 'Relief')
+  brickSurface: 'Surface',
+  brickSetRow: 'Brick type', // the set row (was the section title 'Bricks' over it)
+  // the feature block's all-layer pickers (main/brick-panel.js BRICK_QUICK_SETTINGS; the regroup keeps the feature / layer split,
+  // owner 2026-12-28): said so, next to each layer's own Brick type / colours / grout
+  brickSetAll: 'Brick type · all layers',
+  brickColourAll: 'Brick colour · all layers',
+  groutColourAll: 'Grout colour · all layers',
+  accentPattern: 'Raised pattern', // the Wall's accent presets (was 'Accent', under an 'Accent relief' section)
+  groutWidth: 'Grout width (in)', // was 'Joint width (in)': the section is Grout
+  groutDepth: 'Joint depth (in)', // owner 2026-12-28: the one joint setting (the Recessed / Flush pair retired); was 'Grout depth (in)'
+  groutDepthHint: '0 = flush (for paint)', // under Joint depth: 0 = no groove, the joints shown by the grout colour
+  groutEdge: 'Edge (in · 2D / print only)', // the grout paint inset: the 3D never reads it (audit 2: 0 cells)
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',
+  stockBoardUnit: 'in',
+  stockTooWide: 'too wide',
+  framePieces: 'pieces',
+  framePiecesBoard: 'in board',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

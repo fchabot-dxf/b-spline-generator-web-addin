@@ -10,13 +10,15 @@
 // row names its `model`; the runner sets brickSettings.heightModel to it first (a saved board = 'legacy' on this same wall).
 // `topMinusJoint` (stand): brick median - joint median = `near` (Recessed: the wall's Grout depth; Flush: 0) within `tolIn`.
 // Measured (stand, T1 7x9, Smooth, Grout depth 0.05): brick 0.1113 vs joint 0.0590 = 0.0523.
+// Owner 2026-12-28 ("make the joint depth the single setting"): the Recessed / Flush pair retired -- each row TYPES the one
+// Joint depth field (`depth`): 0 = flush, > 0 = recessed by it (main/brick-panel.js setJointDepth).
 export const GROUT_JOINTS = {
-  template: 'template_1', wallTool: 'region:wall',
+  template: 'template_1', wallTool: 'region:wall', control: 'brickGroutDepth',
   profiles: [
-    { button: 'brickBtnGroutFlush', model: 'stand', name: 'Flush sets the joints at the brick tops', topMinusJoint: { near: 'zero', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
-    { button: 'brickBtnGroutRecessed', model: 'stand', name: 'Recessed sits the joints Grout depth below the brick tops', topMinusJoint: { near: 'groutDepth', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
-    { button: 'brickBtnGroutFlush', model: 'legacy', name: 'Flush fills the joints to the brick face (saved board)', jointOverBrickAtLeast: 0.75 },
-    { button: 'brickBtnGroutRecessed', model: 'legacy', name: 'Recessed sinks the joints below the ground (saved board)', jointBelow: 0 },
+    { depth: 0, model: 'stand', name: 'Joint depth 0 (flush) sets the joints at the brick tops', topMinusJoint: { near: 'zero', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
+    { depth: 0.05, model: 'stand', name: 'Joint depth 0.05 sits the joints that far below the brick tops', topMinusJoint: { near: 'groutDepth', tolIn: 0.015 }, introducedBy: 'e40d7b3d' },
+    { depth: 0, model: 'legacy', name: 'Joint depth 0 (flush) fills the joints to the brick face (saved board)', jointOverBrickAtLeast: 0.75 },
+    { depth: 0.05, model: 'legacy', name: 'Joint depth 0.05 sinks the joints below the ground (saved board)', jointBelow: 0 },
   ],
   restoreModel: 'stand', // the board's own model again for the rows after (EDGE_BAND)
   introducedBy: 'a972287',
@@ -40,7 +42,7 @@ export const EDGE_BAND = {
 let js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue, send, waitApp, sleep;
 export function bind(ctx) { ({ js, jsJSON, click, exists, heightsSettled, editorOpen, apply, checkRow, openEditorTab, setValue, send, waitApp, sleep } = ctx); }
 
-// The Flush / Recessed rows measure brick and joint MEDIANS on the board the page lays (advisor 2026-12-29, the grout row
+// The joint-depth rows (GROUT_JOINTS) measure brick and joint MEDIANS on the board the page lays (advisor 2026-12-29, the grout row
 // settled: a fresh start picks a random terrain and Generate draws a seed, so each run measured another board, and the
 // Flush offset moved 0.000-0.017 in against its 0.015 in bar). They run on ONE board: a fresh page (storage cleared,
 // Math.random seeded -- blind.mjs's FRESH_SEEDED) and the generator reseeded just before Generate (blind.mjs RESEED: the
@@ -92,12 +94,13 @@ function jointProbe() { return `(async()=>{ const m=await import('./core/state.j
     const p=n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; });
     return { p, x0:Math.min(...p.map((q)=>q.x)), x1:Math.max(...p.map((q)=>q.x)), y0:Math.min(...p.map((q)=>q.y)), y1:Math.max(...p.map((q)=>q.y)) }; });
   const inB=(x,y)=>bb.some((b)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&pointInPolygon(x,y,b.p)); const R=0.04;
-  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.elementGroutDepth(m.P.brickSettings,'wall');
-  const brick=[], joint=[];
+  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.elementGroutDepth(m.P.brickSettings,'wall'), height=Math.abs(tool.brickDepth(m.P.brickSettings));
+  const brick=[], joint=[], rim=[], E=0.03;
   for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const k=j*nx+i, x=i/(nx-1)*W, y=H*(1-j/(nz-1)), d=h[k]-(base?base[k]:0);
-    if (inB(x,y)) brick.push(d); else if ((inB(x+R,y)&&inB(x-R,y))||(inB(x,y+R)&&inB(x,y-R))) joint.push(d); }
+    if (inB(x,y)) { brick.push(d); if (!(inB(x+E,y)&&inB(x-E,y)&&inB(x,y+E)&&inB(x,y-E))) rim.push(d); }
+    else if ((inB(x+R,y)&&inB(x-R,y))||(inB(x,y+R)&&inB(x,y-R))) joint.push(d); }
   const med=(a)=>{ const s=[...a].sort((u,v)=>u-v); return s.length ? s[Math.floor((s.length-1)/2)] : null; };
-  return JSON.stringify({ brick: med(brick), joint: med(joint), joints: joint.length, groutDepth, model: m.P.brickSettings.heightModel || null }); })()`; }
+  return JSON.stringify({ brick: med(brick), rim: med(rim), joint: med(joint), joints: joint.length, groutDepth, height, model: m.P.brickSettings.heightModel || null }); })()`; }
 // the board's height model set (a saved board = 'legacy') and re-masked: the app's own 3D-only brick commit
 const setModel = (model) => `(async()=>{ const st=await import('./core/state.js'); if (st.P.brickSettings.heightModel === ${JSON.stringify(model)}) return 0;
   st.P.brickSettings.heightModel=${JSON.stringify(model)}; (await import('./main/brick-panel.js')).commitBrickSetting('surface'); return 1; })()`;
@@ -112,7 +115,7 @@ async function runGroutJoints() {
   let Z = null;
   const hasModel = await js(`import('./core/bricks/library.js').then((m) => Array.isArray(m.HEIGHT_MODELS), () => false)`);
   for (const pr of G.profiles) {
-    if (!(await exists(pr.button))) { checkRow('grout', `Grout: ${pr.name}`, false, 'control missing', G.introducedBy); continue; }
+    if (!(await exists(G.control))) { checkRow('grout', `Grout: ${pr.name}`, false, 'control missing', G.introducedBy); continue; }
     // a build before the height model: its boards are all 'legacy' -- the stand rows are skipped (introducedBy), the legacy ones run
     if (pr.model === 'stand' && !hasModel) { checkRow('grout', `Grout: ${pr.name}`, false, '', pr.introducedBy); continue; }
     if (!(await editorOpen())) await openEditorTab('row:brick');
@@ -127,15 +130,19 @@ const BOARD_PRINT = `(async()=>{ const m=await import('./core/state.js'); const 
   const h=m.lastResult&&m.lastResult.heights; let hh='none'; if (h) { const u=new Uint32Array(h.buffer,h.byteOffset,h.length); let x=0x811c9dc5; for (let i=0;i<u.length;i++){ x^=u[i]; x=Math.imul(x,0x01000193); } hh=(x>>>0).toString(16); }
   return 'pieces ' + fnv(laid) + ' heights ' + hh + ' seed ' + m.P.brickSettings.seed + ' terrain ' + m.P.seed; })()`;
 async function runProfile(pr, Z) {
-  await click(pr.button, 1200); await apply(); Z = await heightsSettled(Z);
+  await setValue(GROUT_JOINTS.control, pr.depth, 'change'); await new Promise((r) => setTimeout(r, 1200)); await apply(); Z = await heightsSettled(Z);
   if (process.env.GROUT_BOARD_HASH) console.log(`GROUT_BOARD ${pr.name}: ${await js(BOARD_PRINT)}`);
   const m = await jsJSON(jointProbe());
   let ok, why = '';
   if (pr.topMinusJoint) {
+    // the brick TOPS on a stand board = where the bricks stand, read at their RIMS (within 0.03 in of their edge): a set's own
+    // crown / lean rises over the middle (library.js SET_SHAPES 2: a White rock's dome 0.044 in), so the bricks' median is
+    // not their top; and the Height over the raw terrain is not either (Wall sits Smooth: the surface under them moves by
+    // +/-0.02 in with the board's random terrain) -- 2026-12-28, measured
     const want = pr.topMinusJoint.near === 'groutDepth' ? m.groutDepth : 0;
-    const got = m.brick - m.joint;
-    ok = m.joints > 0 && m.model === pr.model && Math.abs(got - want) <= pr.topMinusJoint.tolIn;
-    why = `; brick - joint ${got?.toFixed(4)} vs ${want?.toFixed(4)} +/- ${pr.topMinusJoint.tolIn}`;
+    const got = m.rim - m.joint;
+    ok = m.joints > 0 && m.model === pr.model && Math.abs(got - want) <= pr.topMinusJoint.tolIn && m.brick >= m.joint;
+    why = `; rim - joint ${got?.toFixed(4)} vs ${want?.toFixed(4)} +/- ${pr.topMinusJoint.tolIn} (rim median ${m.rim?.toFixed(4)}, Height ${m.height?.toFixed(4)})`;
   } else {
     ok = m.joints > 0 && (pr.model !== 'legacy' || m.model !== 'stand') && ('jointOverBrickAtLeast' in pr ? m.joint >= pr.jointOverBrickAtLeast * m.brick : m.joint < pr.jointBelow);
   }

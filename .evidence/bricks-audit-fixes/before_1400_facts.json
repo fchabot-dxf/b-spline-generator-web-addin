@@ -1,0 +1,90 @@
+{
+ "bar": {
+  "bar": [
+   119,
+   1226
+  ],
+  "rowWidth": 1107,
+  "barWidth": 1107,
+  "fits": true,
+  "scrollsSideways": false,
+  "presetChip": {
+   "text": "1-wide (Stretcher)",
+   "w": 98,
+   "textW": 98
+  },
+  "stripes": 4,
+  "grid": [
+   1242,
+   1296
+  ]
+ },
+ "groutcut": [
+  {
+   "el": "brickToolHint",
+   "text": "Drag across bricks to cut a grout joint ",
+   "shown": true,
+   "onScreen": true,
+   "uncovered": true
+  }
+ ],
+ "arch": [
+  {
+   "id": "brickSet_1",
+   "text": "Red brick",
+   "active": true,
+   "disabled": false,
+   "title": ""
+  },
+  {
+   "id": "brickSet_3",
+   "text": "White rocks",
+   "active": false,
+   "disabled": false,
+   "title": ""
+  },
+  {
+   "id": "brickSet_4",
+   "text": "Grey brick",
+   "active": false,
+   "disabled": false,
+   "title": ""
+  },
+  {
+   "id": "brickSet_5",
+   "text": "Grey stone",
+   "active": false,
+   "disabled": false,
+   "title": ""
+  }
+ ],
+ "sits": [
+  {
+   "id": "brickBtnTopFlat",
+   "text": "Flat tiles",
+   "lines": 1,
+   "font": "11px",
+   "w": 58
+  },
+  {
+   "id": "brickBtnTopSmooth",
+   "text": "Smooth",
+   "lines": 1,
+   "font": "11px",
+   "w": 59
+  },
+  {
+   "id": "brickBtnTopOrganic",
+   "text": "Follow terrain",
+   "lines": 2,
+   "font": "11px",
+   "w": 59
+  }
+ ],
+ "same": {
+  "lit": "brickBtnTopSmooth",
+  "rebuilds": 1,
+  "loadingCardFrames": 27,
+  "waitedMs": 4522
+ }
+}

@@ -1,0 +1,90 @@
+{
+  "facts": {
+    "diamond_band_2": {
+      "preset": "none",
+      "accent": "diamondBand",
+      "pieces": 810,
+      "profiled": {
+        "turned": 124
+      },
+      "profiledExtent": [
+        0,
+        null,
+        8.637,
+        null
+      ],
+      "profiledVisible": 124,
+      "layers": [
+        "0"
+      ],
+      "W": 9
+    },
+    "diamond_band_2 accent": "{\"preset\":\"diamondBand\",\"levelIn\":0.0625,\"clicks\":[]}",
+    "diamond_band_2 badge": "",
+    "diamond_band_2_panel": {
+      "preset": "none",
+      "accent": "diamondBand",
+      "pieces": 882,
+      "profiled": {
+        "turned": 252
+      },
+      "profiledExtent": [
+        0,
+        null,
+        8.637,
+        null
+      ],
+      "profiledVisible": 252,
+      "layers": [
+        "0"
+      ],
+      "W": 9
+    },
+    "diamond_band_2_panel accent": "{\"preset\":\"diamondBand\",\"levelIn\":0.0625,\"clicks\":[],\"params\":{\"diamondBand\":{\"centrePanel\":\"diamond\"}}}",
+    "diamond_band_2_panel badge": "20 thin spots",
+    "chips390": {
+      "x": 32,
+      "y": 701,
+      "w": 390,
+      "h": 282,
+      "chips": [
+        [
+          "brickAccentOption_count_0",
+          "1",
+          28.2,
+          24,
+          false
+        ],
+        [
+          "brickAccentOption_count_1",
+          "2",
+          28.2,
+          24,
+          true
+        ],
+        [
+          "brickAccentOption_count_2",
+          "3",
+          28.2,
+          24,
+          false
+        ],
+        [
+          "brickAccentOption_centrePanel_0",
+          "Off",
+          37.9,
+          24,
+          false
+        ],
+        [
+          "brickAccentOption_centrePanel_1",
+          "Diamond",
+          68.6,
+          24,
+          true
+        ]
+      ]
+    }
+  },
+  "errors": []
+}

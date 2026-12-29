@@ -39,7 +39,10 @@ function frameUiState() {
     return JSON.stringify({ ownCorner: T.frameCornerOf(s), preset: s.frameBandPreset, pick: s.frameCorner ?? null,
       presetCorners: Object.fromEntries(Object.entries(L.FRAME_PRESETS).map(([k,b])=>[k,(b[0]&&b[0].cornerStyle)||'mitre'])),
       pickChip: Object.fromEntries(Object.keys(L.FRAME_PRESETS).map((k)=>[k,(L.framePickOf(k).entry||{}).id||k])),
-      picker: L.FRAME_PICKER.map((e)=>e.id),
+      picker: L.FRAME_PICKER.map((e)=>e.id), quoin: s.frameQuoin ?? null,
+      quoinTiles: [...document.querySelectorAll('[id^="brickFrameQuoin_"]')].map((b)=>b.id.replace('brickFrameQuoin_','')),
+      quoinRow: (document.getElementById('brickFrameQuoinRow')||{style:{display:'none'}}).style.display!=='none',
+      quoinName: (document.getElementById('brickFrameQuoinTriggerName')||{}).textContent||'',
       cornerButtons: document.querySelectorAll('[id^="brickFrameCorner_"]').length,
       chips: [...document.querySelectorAll('[id^="brickFramePreset_"]')].map((b)=>b.id.replace('brickFramePreset_','')),
       activeChip: [...document.querySelectorAll('[id^="brickFramePreset_"].active')].map((b)=>b.id.replace('brickFramePreset_','')),
@@ -54,29 +57,32 @@ async function runFrameUi() {
   await click('region:wall', 800); await click('brickGenerate', 2000);
   await click('region:frame', 900);
   await click('brickFramePreset_plain', 2000);
-  // 1. no corner picker. Brick frame redo (Fred 2026-12-26): the picker is None + 5 entries (library.js FRAME_PICKER) -- a
-  //    corner variant is the Quoin entry's options, an older one (butt / lapped / the pre-redo quoins) is shown only while
-  //    the board uses it ("Older preset"), still laying with its own corner
+  // 1. no corner picker in the frame picker. Brick frame redo (Fred 2026-12-26) + the quoin system (Fred 2026-12-28): the
+  //    frame picker lists its entries only (library.js FRAME_PICKER, no Quoin tile: the frames lay bands); every cornered
+  //    preset (butt / lapped / the pre-redo quoins) is an older preset, shown only while a board uses it; the corners are
+  //    their own picker, Corners (brickFrameQuoin_* tiles, core/bricks/quoin-types.js QUOIN_TYPES + Custom + Generate)
   let st = await frameUiRead();
   const cornered = Object.keys(st.presetCorners).filter((k) => st.presetCorners[k] !== 'mitre');
-  checkRow('frame-ui', 'Presets: no corner picker; the picker lists exactly None + 5 entries (the Quoin entry carries the corner stones)',
-    st.cornerButtons === 0 && cornered.length > 0 && [...st.chips].sort().join() === [...st.picker].sort().join() && cornered.some((k) => st.pickChip[k] === 'quoin'),
-    `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === 'quoin').length} corner variants under Quoin, ${cornered.filter((k) => st.pickChip[k] === k).length} older`);
-  // 2. each corner variant re-lays the frame at once and is the active chip; its corner is its own (no pick)
-  for (const id of cornered) {
-    // from None each time: two variants the fit rule reduces to the same stack lay the same frame (MEASURED: T1 9x12 at
-    // 1.25 in keeps one band of soldier_stretcher_quoin and of three_band_quoin -- the second click changed nothing)
-    await click('brickFramePreset_none', 1500);
+  const quoinTypes = await jsJSON(`(async()=>JSON.stringify(Object.keys((await import('./core/bricks/quoin-types.js')).QUOIN_TYPES)))()`);
+  checkRow('frame-ui', 'Presets: no corner picker in the frame picker (no Quoin tile); the Corners picker lists None + the quoin types + Custom + Generate',
+    st.cornerButtons === 0 && cornered.length > 0 && [...st.chips].sort().join() === [...st.picker].sort().join() && !st.picker.includes('quoin') && cornered.every((k) => st.pickChip[k] === k)
+      && st.quoinRow && st.quoinTiles.join() === [...quoinTypes, 'custom', 'generate'].join(),
+    `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === k).length}/${cornered.length} cornered presets older, Corners ${st.quoinRow ? 'shown' : 'HIDDEN'}: ${st.quoinTiles.join(',')}`);
+  // 2. each Corners type re-lays the frame at once, is the saved pick; the frame preset is untouched (a Corners pick lays
+  //    the corners only)
+  for (const id of quoinTypes.filter((t) => t !== 'none')) {
+    await click('brickFrameQuoin_none', 1500);
     const before = await js(CANVAS);
-    await click(`brickFramePreset_${id}`, 400);
+    await click(`brickFrameQuoin_${id}`, 400);
     const moved = await relaid(before);
     const s2 = await frameUiRead();
-    checkRow('frame-ui', `Presets: ${id} re-lays the frame at once with its own corner (${st.presetCorners[id]})`, moved && s2.activeChip.join() === st.pickChip[id] && s2.ownCorner === st.presetCorners[id] && s2.pick === null && s2.frames > 0,
-      `re-laid ${moved}, active ${s2.activeChip.join(',')}, corner ${s2.ownCorner}, pick ${s2.pick}, ${s2.frames} frame bricks${st.presetCorners[id] === 'block' ? `, ${s2.notGrey} not grey` : ''}`);
-    // grey by height (Fred 2026-10-08, "grey only"): the quoin blocks (their own element set) read like every frame brick --
-    // their layer's height greys, or the neutral grey until its mask lands; never a set colour or a photo
-    if (id === 'quoin_corners') checkRow('frame-ui', 'Presets: quoin blocks wear the frame’s height greys', s2.notGrey === 0, `${s2.notGrey} of ${s2.frames} frame bricks neither their layer's greys nor neutral (quoin-element-set)`);
+    checkRow('frame-ui', `Corners: ${id} re-lays the frame at once and is the board's pick`, moved && s2.quoin === id && s2.preset === st.preset && s2.frames > 0,
+      `re-laid ${moved}, pick ${JSON.stringify(s2.quoin)}, preset ${s2.preset}, chip "${s2.quoinName}", ${s2.frames} frame bricks, ${s2.notGrey} not grey`);
+    // grey by height (Fred 2026-10-08, "grey only"): the corner stones read like every frame brick -- their layer's height
+    // greys, or the neutral grey until its mask lands; never a set colour or a photo
+    if (id === 'plain') checkRow('frame-ui', 'Corners: the corner stones wear the frame’s height greys', s2.notGrey === 0, `${s2.notGrey} of ${s2.frames} frame bricks neither their layer's greys nor neutral`);
   }
+  await click('brickFrameQuoin_none', 1500);
   // 3. a board with an explicit (legacy) corner: a preset pick drops it -- the preset's own corner from then on
   await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = 'butt'; return 1; })()`);
   await click('brickFramePreset_three_band', 2000);
@@ -126,19 +132,27 @@ async function runFrameUi() {
     checkRow('frame-ui', 'Accents: brush checker outlines brush bricks', br.n > 0 && br.marked > 0, `${br.marked}/${br.n} brush bricks outlined`);
   }
   if (await editorOpen()) await apply();
-  // 7. a board saved on butt_frame / quoin_corners (item 33 folded them; 2026-10-11 they are presets again, the fold's
-  //    migration retired) restores on its OWN preset and corner: the migration fixture's session with its preset rewritten
+  // 7. a board saved on butt_frame (item 33 folded it; 2026-10-11 a preset again) restores on its OWN preset and corner; one
+  //    saved on quoin_corners restores through MIGRATIONS 'quoin-picker' (Fred 2026-12-28): its bands (single_soldier) + the
+  //    Corners pick Plain at its old size, the L wrap kept -- the migration fixture's session with its preset rewritten
   const session = JSON.parse(readFileSync(path.join(HERE, MIGRATION.fixture), 'utf8'));
   for (const old of ['butt_frame', 'quoin_corners']) {
     session.P.brickSettings.frameBandPreset = old;
     delete session.P.brickSettings.frameCorner;
+    delete session.P.brickSettings.frameQuoin;
     await reloadWithSession(MIGRATION.sessionKey, JSON.stringify(session));
     await openEditorTab('row:brick'); await click('region:frame', 900);
     const st = await frameUiRead();
-    checkRow('frame-ui', `Presets: a board saved on ${old} restores on its own preset and corner`, st.preset === old && st.pick === null && st.ownCorner === st.presetCorners[old] && st.activeChip.join() === old,
+    if (old === 'quoin_corners') checkRow('frame-ui', 'Presets: a board saved on quoin_corners restores as Soldier + the Corners pick Plain (its L wrap kept)',
+      st.preset === 'single_soldier' && !!st.quoin && st.quoin.type === 'plain' && st.quoin.wrap === 'L' && st.activeChip.join() === 'single_soldier' && st.quoinName === 'Plain' && st.frames > 0,
+      `preset ${st.preset}, Corners ${JSON.stringify(st.quoin)} ("${st.quoinName}"), active ${st.activeChip.join(',')}, ${st.frames} frame bricks`);
+    else checkRow('frame-ui', `Presets: a board saved on ${old} restores on its own preset and corner`, st.preset === old && st.pick === null && st.ownCorner === st.presetCorners[old] && st.activeChip.join() === old,
       `preset ${st.preset}, corner ${st.ownCorner} (its own ${st.presetCorners[old]}), pick ${st.pick}, active ${st.activeChip.join(',')}`);
     if (await editorOpen()) await apply();
   }
+  // the quoin_corners board left its migrated Corners pick (Plain, L wrap) on the board: cleared, so the corner rows below read
+  // the bare bands (with it every band already lays a block corner and the block chip would lay the mitre's frame)
+  await js(`(async()=>{ const BP=await import('./main/brick-panel.js'); BP.setFrameQuoin(null); await new Promise((r)=>setTimeout(r,1500)); return 1; })()`);
   await runCornerEffect();
   await runFanCentre();
   await runCardSuits();
@@ -197,9 +211,14 @@ async function fanState() {
 async function runFanCentre() {
   const R = FAN_CENTRE_ROWS;
   if (!(await exists('brickFrameFanCentreList'))) { checkRow('frame-ui', 'Fan centre row', false, '', 'T86 16e'); return; }
+  // the Bricks regroup (owner 2026-12-28, main/brick-tab-sections.js): Fan centre is in the Frame layer's More, folded at
+  // the start -- opened by its header, as a user does (a header tap toggles the section)
+  const moreOpened = await js(`(()=>{ const sh=document.getElementById('brickFrameFanCentreRow')?.closest('[data-brick-section]'); const h=sh?.querySelector(':scope > .panel-header'), b=sh?.querySelector(':scope > .panel-body');
+    if (!h || !b) return 'no section'; if (!b.classList.contains('hidden')) return 'open'; h.click(); return b.classList.contains('hidden') ? 'still folded' : 'opened'; })()`);
+  await sleep(300);
   const s0 = await fanState();
   checkRow('frame-ui', 'Fan centre: its own section (Corners retired), Needle | Eye | Stone, Needle active', s0.shown && s0.ownSection && s0.buttons === 3 && s0.active.join() === 'needle' && s0.pick === null,
-    `shown ${s0.shown}, own section ${s0.ownSection}, ${s0.buttons} buttons, active ${s0.active.join(',')}, pick ${s0.pick}`);
+    `More ${moreOpened}; shown ${s0.shown}, own section ${s0.ownSection}, ${s0.buttons} buttons, active ${s0.active.join(',')}, pick ${s0.pick}`);
   await click('brickFrameFanCentre_eye', 400); await sleep(2500);
   const s1 = await fanState();
   checkRow('frame-ui', 'Fan centre: Eye re-lays the frame at once', s1.hash !== s0.hash && s1.active.join() === 'eye' && s1.count === s0.count,

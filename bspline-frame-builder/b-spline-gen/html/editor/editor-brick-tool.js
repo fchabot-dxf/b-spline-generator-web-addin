@@ -56,12 +56,14 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf } from '../core/bricks/index.js';
-import { layArch } from '../core/bricks/arch-surround.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
+import { layArch, ARCH_SPECS } from '../core/bricks/arch-surround.js';
+import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
+import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -198,11 +200,22 @@ function drawBrick(editor, layer, brick, kind, setId, seed, reliefIn) {
   // 2026-10-11: a motif's raised look (band-motif.js): a flat-topped plateau, joined to its raised neighbours (the height mask)
   if (brick.topFlat) el.attr(BRICK_TOP_FLAT_ATTR, '1');
   if (brick.joinRaised) el.attr(BRICK_JOIN_RAISED_ATTR, '1');
+  // brick-turned-units: a piece's TOP PROFILE (core/bricks/library.js TOP_PROFILES) + its axis (the height mask)
+  if (brick.top && brick.top.profile && brick.top.axis) el.attr(BRICK_TOP_PROFILE_ATTR, brick.top.profile).attr(BRICK_TOP_AXIS_ATTR, encodeTopAxis(brick.top.axis));
+  if (brick.top && Number.isFinite(brick.top.angleDeg)) el.attr(BRICK_TOP_ANGLE_ATTR, brick.top.angleDeg); // a turned top's ridge angle
+  // the quoin system (Fred 2026-12-28): a quoin piece's declared look (core/bricks/quoin-types.js) -- the height mask's face / edge
+  if (brick.quoinLook) el.attr(BRICK_QUOIN_LOOK_ATTR, JSON.stringify(brick.quoinLook));
   return el;
 }
 /** 2026-10-11 (a motif's raisedTop 'flat' / joinRaised): the attributes the height mask reads (editor-brick-height-mask.js) */
 export const BRICK_TOP_FLAT_ATTR = 'data-brick-top-flat';
 export const BRICK_JOIN_RAISED_ATTR = 'data-brick-join-raised';
+/** brick-turned-units: a piece's top profile id and its axis (core/bricks/height-profile.js encodeTopAxis) */
+export const BRICK_TOP_PROFILE_ATTR = 'data-brick-top';
+export const BRICK_TOP_AXIS_ATTR = 'data-brick-top-axis';
+export const BRICK_TOP_ANGLE_ATTR = 'data-brick-top-angle';
+/** The quoin system: a quoin piece's look ({ edge, edgeIn, face, motif }, JSON) for the height mask (height-profile.js quoinTopHeight). */
+export const BRICK_QUOIN_LOOK_ATTR = 'data-brick-quoin-look';
 /** Per-element run accents: a band / stroke brick's place on its run's grid (the engine's band/row/piece). */
 function stampRunPlace(el, brick, fallbackPiece) {
   if (Number.isInteger(brick.bandIndex)) el.attr('data-brick-band', brick.bandIndex);
@@ -586,11 +599,14 @@ export function strokePrimitives(points) {
  *  'fine' = the path smoothed, its joint a FINE cut), `cutSide` (bricksForBrushStroke: which side of a cut a cut stroke's
  *  grout region keeps -- 'midVertex' = its middle point's, 'midPath' = the point halfway along it. MEASURED 2026-12-27: a
  *  two-point part's middle point IS its far end, past the cut, so 'midVertex' kept the joint-wide sliver beyond the cut; lay 2's
- *  wall flows round that region, so the wall ran under the cut stroke). */
-export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 2, legacy: 1 });
+ *  wall flows round that region, so the wall ran under the cut stroke). Fred 2026-12-28 ("Make it work", the Strokes'
+ *  Rustic row): `rustic` -- 'none' = the frozen Rustic value lays nothing (every stroke saved before: they lay exactly as
+ *  they did), 'uneven' = it lays the Brick frame's Uneven lengths (core/bricks/piece-plan.js unevenRunSpans; lay 3). */
+export const STROKE_LAY = Object.freeze({ key: 'strokeLay', current: 3, legacy: 1 });
 export const STROKE_LAY_RULES = Object.freeze({
-  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex' }),
-  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath' }),
+  1: Object.freeze({ bends: 'lines', wallCut: 'bricks', groutCut: 'layout', cutSide: 'midVertex', rustic: 'none' }),
+  2: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath', rustic: 'none' }),
+  3: Object.freeze({ bends: 'arcs', wallCut: 'footprint', groutCut: 'fine', cutSide: 'midPath', rustic: 'uneven' }),
 });
 export const strokeLayRules = (settings) => STROKE_LAY_RULES[Number(settings && settings[STROKE_LAY.key])] || STROKE_LAY_RULES[STROKE_LAY.legacy];
 /** What a stroke IS (its lay version, brick stroke or grout cut) -- kept through a restyle, never taken from the panel. */
@@ -641,6 +657,16 @@ function pathMiddle(points) {
   }
   return points[points.length - 1];
 }
+/** Fred 2026-12-28: the Uneven lengths a stroke lays -- its frozen Rustic, on a lay whose rule reads it (STROKE_LAY_RULES
+ *  rustic 'uneven'), seeded per stroke (`STROKE_RUSTIC_KEY`, its element and part, set by the regenerate pass); {} = none.
+ *  A Striped stroke only: a Continuous one is one unbroken band with no joints (MEASURED 2026-12-28, its segments re-cut at
+ *  Rustic 1 drew the identical band in 2D), so it has no lengths to show -- its row greys and says so (strokeLaysRustic). */
+export const STROKE_RUSTIC_KEY = 'rusticKey';
+function strokeUnevenOpts(settings, opts) {
+  const r = Number(opts.rustic);
+  if (!(r > 0) || strokeLayRules(settings).rustic !== 'uneven') return {};
+  return { unevenLengths: r, unevenStroke: true, unevenPurpose: `stroke-uneven:${(settings && settings[STROKE_RUSTIC_KEY]) || ''}` };
+}
 export function bricksForBrushStroke(points, settings, opts, out = null) {
   if (opts.profile === 'continuous') return bricksAlongPath(points, { ...opts, closed: false }).bricks;
   const bands = brushBandsOf(settings);
@@ -650,7 +676,7 @@ export function bricksForBrushStroke(points, settings, opts, out = null) {
     const st = openStackDepth(bands, opts);
     primitives = strokeArcPrimitives(points, { halfWidthIn: st.depthIn / 2, courseIn: st.courseIn, brickIn: scaledSet(opts.set, opts.scale).brickLengthIn });
   }
-  const res = bricksContourBands(primitives, bands, { ...opts, closed: false, centered: true });
+  const res = bricksContourBands(primitives, bands, { ...opts, closed: false, centered: true, ...strokeUnevenOpts(settings, opts) });
   // lay 2: a fleck where a run meets a bend (under library.js STROKE_FLECK_FRACTION of a face) drops into the joint, and a
   // brick over an earlier one of the stroke goes
   if (arcs) {
@@ -777,7 +803,17 @@ export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBotto
 /** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
  *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
 export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
+/** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Corners pick's full parameter bundle -- the board's
+ *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
+ *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
+export const frameQuoinOf = (settings) => quoinParamsOf(settings && settings.frameQuoin);
 export function frameBandsOf(settings) {
+  // the Corners pick sets the bands' corners (quoin-types.js bandsWithQuoin): the outer band's stone, or with a saved board's
+  // L wrap every band's; none = the preset's bands as declared
+  const q = frameQuoinOf(settings);
+  return q ? bandsWithQuoin(frameBandsOwn(settings), q) : frameBandsOwn(settings);
+}
+function frameBandsOwn(settings) {
   const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
   const overrides = (settings && settings.frameBandPatterns) || [];
   const tileFactors = (settings && settings.frameBandTileFactor) || [];
@@ -791,6 +827,8 @@ export function frameBandsOf(settings) {
     ...(tileFactors[i] != null ? { tileFactor: tileFactors[i] } : {}),
     ...(meanders[i] != null ? { meanderCurves: meanders[i] } : {}),
     ...(frameBandRowsOf(settings, i) ? { rows: frameBandRowsOf(settings, i) } : {}),
+    // brick-turned-units: a turned band's ridge angle (frameBandRidgeAngle[i]; absent = the declared 90)
+    ...(Array.isArray(settings && settings.frameBandRidgeAngle) && Number.isFinite(settings.frameBandRidgeAngle[i]) ? { ridgeAngle: settings.frameBandRidgeAngle[i] } : {}),
     // the corner stones' size (contour-bands.js): only on a band that lays quoins, only when sized (else the 1.1 in unit)
     ...(quoinScale && (corner || band.cornerStyle) === 'block' ? { quoinScale } : {}),
   }));
@@ -859,7 +897,7 @@ export function elementGroutProfile(settings, kind) {
 export function elementEdgeRadius(settings, kind) {
   const v = settings && settings.edgeByElement && settings.edgeByElement[JOINT_ELEMENT[kind] || kind];
   if (Number.isFinite(v)) return v;
-  const set = setForId(elementSetId(settings || {}, kind));
+  const set = shapedSet(setForId(elementSetId(settings || {}, kind)), setShapesOf(settings)); // the board's shape version
   return (set && set.heightProfile && set.heightProfile.edgeRadiusIn) ?? 0;
 }
 /** The settings an element is laid with: the shared ones, with that element's own set, size and joint. */
@@ -909,7 +947,7 @@ export const PATTERN_ICON_BOARD = Object.freeze({ widthIn: 1.8, heightIn: 1.2 })
  *  asks for (BRICK_ICON_SIZES; ids from their own lists). Each icon cache starts from that data; an icon missing from it
  *  is laid at once as before (the fallback) and recorded (brickIconFallbacks). tests/brick-icons-fresh.test.js fails
  *  on stale data, so an engine change that alters an icon forces a regen. */
-export const BRICK_ICON_SIZES = Object.freeze({ pattern: [30, 24, 22], preset: [30, 24, 72], corner: [30], fan: [30], accent: [30, 22, 16], patternTile: [72] });
+export const BRICK_ICON_SIZES = Object.freeze({ pattern: [30, 24, 22], preset: [30, 24, 72], corner: [30], fan: [30], accent: [30, 22, 16], patternTile: [72], quoin: [30, 72] });
 const _iconFallbacks = [];
 /** A declared icon's drawing at the asked size: the data holds ONE drawing per icon (its viewBox and polygons do not
  *  depend on the size, only the <svg> tag's width / height do -- the freshness test checks every declared size); undefined
@@ -942,7 +980,7 @@ function _wallPatternSvg(kind, board, patternId, heightPx) {
     + `<rect width="${w}" height="${h}" fill="#efe6da"/>`;
   let svg = null;
   try {
-    const bricks = _iconBricks(board, patternId, 0.6, 0.05);
+    const bricks = _iconBricks(board, patternId, (BRICK_PATTERNS[patternId] && BRICK_PATTERNS[patternId].iconBrickIn) || 0.6, 0.05); // a pattern may declare its icon's brick
     const polys = bricks.map(_iconPolygon).join('');
     svg = bricks.length
       ? `${open}<g fill="#b5533c" stroke="#efe6da" stroke-width="0.025">${polys}</g></svg>`
@@ -1113,6 +1151,90 @@ export function frameCornerIconSvg(cornerId, heightPx = 26) {
   _cornerIcons.set(key, svg);
   return svg;
 }
+/** The quoin system (Fred 2026-12-28): a Corners tile's icon -- one corner of QUOIN_ICON's frame (two plain bands) laid by the
+ *  real engine with that QUOIN_TYPES pick (core/bricks/quoin-types.js), cropped to the corner and the start of its chain: the
+ *  bricks red, the quoin pieces stone, a raised one over its shadow, and a stone's face drawn by its own height rule
+ *  (height-profile.js quoinTopHeight, shaded from the top left). A new QUOIN_TYPES entry gets its icon for free. */
+// the crop: the stone (`size` x the stack) + marginIn stacks of board, + a share of the chain's length (chainShare)
+export const QUOIN_ICON = Object.freeze({ preset: 'plain_soldier_2', marginIn: 1.1, chainShare: 0.75, shade: Object.freeze({ cells: 24, reliefIn: 0.125, reliefMaxIn: 0.25 }) });
+const _quoinIcons = new Map();
+export function quoinIconSvg(typeId, heightPx = 30) {
+  const key = `${typeId}:${heightPx}`;
+  if (_quoinIcons.has(key)) return _quoinIcons.get(key);
+  const declared = _declaredIcon('quoin', typeId, heightPx, heightPx);
+  if (declared !== undefined) { _quoinIcons.set(key, declared); return declared; }
+  _iconFallbacks.push(`quoin ${key}`);
+  let svg = null;
+  try {
+    const q = quoinParamsOf(typeId);
+    const own = FRAME_PRESETS[QUOIN_ICON.preset].map((b) => ({ ...b }));
+    const bands = q ? bandsWithQuoin(own, q) : own;
+    const depth = bands.reduce((a, b) => a + b.widthIn, 0), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
+    const c = depth * (size + QUOIN_ICON.marginIn + (q && q.stones > 0 ? QUOIN_ICON.chainShare * q.stones * q.course : 0)), w = 2 * c + 1.4;
+    const s = TOOL_MINI_BRICK;
+    const bricks = generateBricks({
+      boardOutline: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: w }, { x: 0, y: w }],
+      set: resolvedSetFor(s), scale: scaleFor(s), suppression: 0, clumping: 0, seed: s.seed, skipWallFill: true, bandFit: false,
+      frame: { primitives: buildRibbonPrimitives(rectToPrimitives({ x1: 0, y1: 0, x2: w, y2: w })), bands, ...(q ? { quoin: q } : {}) },
+    }).frameBricks.filter((b) => b.polygon.some((p) => p.x < c && p.y < c));
+    const stones = bricks.filter((b) => b.quoinPart), field = bricks.filter((b) => !b.quoinPart);
+    const lift = 0.05, f3 = (v) => +v.toFixed(3);
+    const pts = (P, dx = 0, dy = 0) => P.map((p) => `${f3(p.x + dx)},${f3(p.y + dy)}`).join(' ');
+    const shadow = stones.filter((b) => b.relief === 'raised').map((b) => `<polygon points="${pts(b.polygon, lift, lift)}"/>`).join('');
+    // a stone's face: its height rule sampled on a grid, each cell shaded by the slope toward the light
+    const sh = QUOIN_ICON.shade, set = { reliefIn: sh.reliefIn, reliefMaxIn: sh.reliefMaxIn };
+    const faces = stones.filter((b) => b.quoinLook).map((b) => {
+      const xs = b.polygon.map((p) => p.x), ys = b.polygon.map((p) => p.y);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), step = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) / sh.cells;
+      const flat = { ...b, heightOffset: 0 }, hAt = (x, y) => quoinTopHeight(x, y, flat, set, s.seed);
+      let cells = '';
+      for (let i = 0; i < sh.cells; i++) for (let j = 0; j < sh.cells; j++) {
+        const x = x0 + (i + 0.5) * step, y = y0 + (j + 0.5) * step;
+        if (!pointInPolygon(x, y, b.polygon)) continue;
+        const e = step / 2, slope = (hAt(x - e, y - e) - hAt(x + e, y + e)) / (2 * e * Math.SQRT2);
+        const k = Math.max(-1, Math.min(1, slope * 4));
+        if (Math.abs(k) < 0.04) continue;
+        cells += `<rect x="${f3(x - step / 2)}" y="${f3(y - step / 2)}" width="${f3(step * 1.02)}" height="${f3(step * 1.02)}" fill="${k > 0 ? '#fff' : '#000'}" fill-opacity="${f3(Math.abs(k) * 0.45)}"/>`;
+      }
+      return cells;
+    }).join('');
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${heightPx}" height="${heightPx}" viewBox="0 0 ${f3(c)} ${f3(c)}" aria-hidden="true">`
+      + `<rect width="${f3(c)}" height="${f3(c)}" fill="#efe6da"/>`
+      + `<g fill="#b5533c" stroke="#efe6da" stroke-width="0.04">${field.map((b) => _iconPolygon(b)).join('')}</g>`
+      + (shadow ? `<g fill="#6f5f48">${shadow}</g>` : '')
+      + `<g fill="#e3d3ad" stroke="#8a7a5c" stroke-width="0.03">${stones.map((b) => _iconPolygon(b)).join('')}</g>`
+      + (faces ? `<g>${faces}</g>` : '') + '</svg>';
+  } catch (_) {
+    svg = null;
+  }
+  _quoinIcons.set(key, svg);
+  return svg;
+}
+/** The quoin system: whether this frame has a corner that takes a stone -- the engine's own count (contour-bands.js
+ *  cornerCutsOnly, as frameCornerEffect counts the Corners effect) with every band's corner a block at the pick's size (none:
+ *  the frame corner slot's default). The Corners row shows only then (hidden, not greyed: round / oval / cup templates and
+ *  tangent joins have none). null with no frame contour to lay along. */
+export function frameTakesQuoinFor(editor, settings, frameGeom) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+  const arch = ARCH_SPECS[frameArchOf(settings)];
+  if (arch && arch.springerQuoin) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
+  const own = frameBandsOwn(settings);
+  if (!own.length) return false;
+  const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
+  const bands = own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
+  const { frame, seed, scale, bandFit } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
+  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) }).cornerCuts > 0;
+}
+/** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
+ *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
+export function frameQuoinRiskCtx(settings) {
+  const fs = elementSettings(settings || {}, 'frame'), set = resolvedSetFor(fs), scale = scaleFor(fs);
+  const stack = openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
+  return { stackDepth: stack, joint: scaledSet(set, scale).grout.widthIn, unitIn: brickSetById(3).brickLengthIn };
+}
+/** The quoin system: the risk notes for the board's Corners pick (DETECTION ONLY: a note under the picker, never a clamp). */
+export const frameQuoinRisksFor = (settings) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings));
+
 /** T86 item 16e: the fan centre picker's icons -- a corner fan of a declared template, laid by the real engine with each
  *  choice and cropped to its biggest fan, apex at the centre (the fan Fred picked from: T18's 12-slice base fan at 1.25 in,
  *  a slightly heavier joint so it reads at 30 px). A new FAN_CENTRES entry gets its icon free. */
@@ -1201,6 +1323,7 @@ export function accentIconSvg(presetId, heightPx = 26, { sunk = false, bond = 's
     // item 31b / 31e: a tile at 1/2 or 1/4, or with its own custom bond, is drawn on the engine's own pieces
     const bricks = _iconBricks(ACCENT_ICON_BOARD, BRICK_PATTERNS[bond] ? bond : 'stretcher', 0.36, 0.03, accentLayInput(accent, ENGINE_OPTIONS));
     const raised = accentedBrickIndices(bricks, accent, { seed: 7, zone: [0, 1] });
+    bricks.forEach((b, k) => { if (b.top) raised.add(k); }); // brick-turned-units: a panel's units are drawn raised
     const flat = bricks.filter((b, k) => !raised.has(k)).map((b) => _iconPolygon(b)).join('');
     const up = bricks.filter((b, k) => raised.has(k));
     svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`
@@ -1238,6 +1361,8 @@ function applyWallPattern(input, settings) {
     // F35 item 14: the user's pick of the pattern's declared params (the fill adds the defaults + pinned ones)
     const picked = settings.patternParams && settings.patternParams[pattern];
     if (picked && Object.keys(picked).length) input.set.layoutParams = { ...picked };
+  } else if (def.kind === 'rings') {
+    input.wallRings = def.rings; // Concentric wall (Fred 2026-12-28): the declared WALL_RINGS spec, laid by core/bricks/wall-rings.js
   } else {
     input.zones = [{ pattern }];
   }
@@ -1336,6 +1461,9 @@ export function syncAccentHighlight(editor, accent, seed) {
   const nodes = wallBrickNodes(editor);
   const raised = accentedBrickIndices(nodes.map((n) => ({ polygon: _nodePolygon(n), ...markOf(n) })), accent, { seed: seed || 1 });
   ensureAccentOutlineStyle();
+  // brick-turned-units: a wall panel's units (a profiled top) are the accent's pieces too -- 2D only (the mask raises
+  // nothing for a panel: its units stand at the relief rule's height)
+  nodes.forEach((n, k) => { if (n.hasAttribute && n.hasAttribute(BRICK_TOP_PROFILE_ATTR)) raised.add(k); });
   nodes.forEach((n, k) => _markAccent(n, raised.has(k)));
   return raised.size;
 }
@@ -1725,6 +1853,14 @@ function _layInput(editor, settings, frameGeom) {
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
   if (frameGeom && !frameGeom.noFrameElement && Array.isArray(settings.frameBlocks) && settings.frameBlocks.length) input.frame.blocks = settings.frameBlocks;
+  // Fred 2026-12-28: the Brick frame's Uneven lengths (rusticByElement.frame) -- sent only > 0 and on a preset that takes it
+  // (library.js frameTakesUnevenLengths, the row's own rule: hidden there, never laid); 0 / absent = the lay byte-identical
+  const frameUneven = Number(settings.rusticByElement && settings.rusticByElement.frame) || 0;
+  if (frameUneven > 0 && frameGeom && !frameGeom.noFrameElement && frameTakesUnevenLengths(frameGeom.bands, frameArchOf(settings))) input.frame.unevenLengths = frameUneven;
+  // the quoin system (Fred 2026-12-28): the Corners pick's bundle (core/bricks/quoin-types.js) -- the corner stones' shape, chain,
+  // look and relief; the arch head's springers stand it too. None (absent) = unsent, the lay byte-identical
+  const quoin = frameGeom && !frameGeom.noFrameElement ? frameQuoinOf(settings) : null;
+  if (quoin) { input.frame.quoin = quoin; if (input.arch) input.arch.quoin = quoin; }
   // T86 item 16e: the frame's fan centre -- sent only off the default (Needle = absent = the lay byte-identical)
   if (frameGeom && frameFanCentreOf(settings) !== FAN_CENTRE_DEFAULT) input.fanCentre = frameFanCentreOf(settings);
   applyWallPattern(input, wallSettings);
@@ -2391,6 +2527,22 @@ export function bricksForStroke(points, settings, out = null, cutEnds = null) {
   return level ? bricks.map((b) => ({ ...b, heightOffset: (b.heightOffset || 0) + level })) : bricks;
 }
 
+/** Bricks audit bug 3 (owner 2026-12-28): does a stroke of this profile lay RUSTIC lengths at all? Asked of the engine itself
+ *  (a stroke of the current lay laid at Rustic 0 and 1, compared), the frameHasFan precedent -- MEASURED 2026-12-28: neither
+ *  profile did; Fred's "Make it work": lay 3 lays them on a Striped stroke (STROKE_LAY_RULES rustic 'uneven'), so this is true
+ *  there; a Continuous stroke has no joints (no lengths to vary): false. Detection only: the Strokes layer's Rustic row greys with its reason while false (main/brick-control-requires.js
+ *  STROKE_RUSTIC_FACT). Memoized per profile (the answer is the code's, not the board's). */
+const _strokeRusticLays = new Map();
+export function strokeLaysRustic(profile = 'bricks') {
+  if (!_strokeRusticLays.has(profile)) {
+    const pts = [{ x: 0, y: 0 }, { x: 6, y: 0 }];
+    const s = { setId: 1, brickLengthIn: 0.75, seed: 1, profile, [STROKE_LAY.key]: STROKE_LAY.current };
+    const key = (rustic) => JSON.stringify(bricksForStroke(pts, { ...s, rustic }).map((b) => b.polygon));
+    _strokeRusticLays.set(profile, key(0) !== key(1));
+  }
+  return _strokeRusticLays.get(profile);
+}
+
 /** T86 item 5 (Fred's crossing rule, core/bricks/crossings.js): the strokes, in creation order, laid as drawn, then each
  *  one CUT where another stroke runs through it (an X: the earlier; a T / an end-touch: the stroke that ends stops) or
  *  where it meets the frame (the frame always runs through) -- split there and laid again part by part, each part ending
@@ -2495,7 +2647,8 @@ export function regenerateOwnedBrickElements(editor) {
     reconstructChains(segs).forEach((chain, chainIdx) => {
       if (chain.points.length < 2) return;
       const settings = chain.cycleIndex == null ? chain.settings : settingsVariantForCycle(chain.settings, chain.cycleIndex, stripeCycle);
-      allChains.push({ elementId, chainIdx, points: chain.points, settings });
+      // + its Uneven lengths' seed: this stroke's own (its element and part), never written into the saved snapshot
+      allChains.push({ elementId, chainIdx, points: chain.points, settings: { ...settings, [STROKE_RUSTIC_KEY]: `${elementId}:${chainIdx}` } });
     });
   }
   const laidChains = strokeBricksWithCrossings(allChains, framePieces);
@@ -2551,6 +2704,6 @@ if (typeof document !== 'undefined') {
 export const brickIconFallbacks = () => [..._iconFallbacks];
 /** Forget every icon (declared or laid): the next call lays it fresh -- tools/gen_brick_icons.mjs regenerates from this. */
 export function clearBrickIconCaches() {
-  for (const m of [_patternIcons, _cornerIcons, _fanCentreIcons, _presetIcons, _accentIcons, _miniFrames]) m.clear();
+  for (const m of [_patternIcons, _cornerIcons, _fanCentreIcons, _presetIcons, _accentIcons, _miniFrames, _quoinIcons]) m.clear();
   _iconFallbacks.length = 0;
 }

@@ -10,6 +10,7 @@
 // edgeMarginIn, terrainFloorIn = fillFloorIn). The Flatten band stays off (DEFAULT), so bandOutline is not built.
 import { generateHeightmap } from '../../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { NoiseModes, NoiseMetadata, NoiseList, NoiseTweaks } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+import { filterTerrainRow } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/filter-terrain.js';
 import { DEFAULT } from '../../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { fillFloorIn } from '../../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
 import { ANATOMY_TYPES, ANATOMY_CONTROLS, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, controlApplies } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
@@ -32,6 +33,7 @@ export const GLOBALS = {
   strength:   ['textureStrength', DEFAULT.textureStrength, 0, 4, 0.05],
   warp:       ['warpIntensity',   DEFAULT.warpIntensity,   0, 3, 0.05],
   macroScale: ['macroScale',      DEFAULT.macroScale,      0.1, 2, 0.05],
+  shape:      ['shapeAmount',     DEFAULT.shapeAmount,     0, 1, 0.05], // TERRAIN SHAPE > Shape Amount (the hills view)
   mapZoom:    ['mapZoom',         DEFAULT.mapZoom,         0.25, 4, 0.05],
 };
 
@@ -115,7 +117,8 @@ export function modeInfo(key) {
   }
   const meta = NoiseMetadata[key];
   return { key, id: key, label: NoiseList.find((m) => m.id === key)?.label || key, source: 'app', cMultiplier: meta.cMultiplier,
-    nominalRange: meta.nominalRange, tweaks: NoiseTweaks[key] || [], fn: NoiseModes[key] };
+    // (an app filter's rows: its tweaks, then its Filter Terrain row -- core/noise/filter-terrain.js, as the app draws it)
+    nominalRange: meta.nominalRange, tweaks: [...(NoiseTweaks[key] || []), filterTerrainRow(key)], fn: NoiseModes[key] };
 }
 
 /** A tweak object filled with the mode's schema defaults, then `over` (only the mode's own keys). */

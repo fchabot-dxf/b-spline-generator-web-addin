@@ -18,7 +18,12 @@ describe('frame-record.js: joinedMiters', () => {
   it('declares exactly the 4 joinable templates, each with 2 mirrored joints', () => {
     const joinableIds = ['template_14', 'template_15', 'template_16', 'template_17'];
     for (const t of FRAME_DEFS.templates) {
-      if (joinableIds.includes(t.id)) {
+      // T23 GOBLET carries its own split rule: all 8 of its joints are joinable, the rule picks the default
+      // (tests/frame-template-goblet.test.js) -- the only template besides these four that declares joints
+      if (t.regions.splitRule) {
+        expect(t.id).toBe('template_23');
+        expect(t.regions.joinable, t.id).toHaveLength(8);
+      } else if (joinableIds.includes(t.id)) {
         expect(t.regions.joinable, t.id).toHaveLength(2);
         const [a, b] = t.regions.joinable;
         expect(a.mirror).toBe(b.id);
@@ -67,7 +72,8 @@ describe('frame-record.js: joinedMiters', () => {
   });
 
   it('framePayload carries joinedMiters for every template, empty by default (byte-identical path when unset)', () => {
-    for (const tpl of FRAME_DEFS.templates) {
+    // (T23's split rule fills ITS default joined set from the outline: tests/frame-template-goblet.test.js)
+    for (const tpl of FRAME_DEFS.templates.filter((t) => !t.regions.splitRule)) {
       const rec = normalizeFrameRecord({ templateId: tpl.id });
       expect(framePayload(FRAME_DEFS, rec).joinedMiters).toEqual([]);
     }

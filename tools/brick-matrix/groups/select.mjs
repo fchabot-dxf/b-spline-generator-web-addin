@@ -7,7 +7,7 @@ import { FRAME_LABELS } from '../../../bspline-frame-builder/b-spline-gen/html/c
 export const SELECT_ELEMENT = {
   wallTool: 'region:wall',
   selectMode: 'brickElementSelect',
-  wallSelect: 'brickSubTool_wall_select', wallArea: 'brickSubTool_wall_area', // area is hidden until 'wallRegion'
+  wallSelect: 'brickTool_select', wallArea: 'brickTool_area', // area is hidden until 'wallRegion'
   frameTool: 'region:frame',
   frameLaid: 'brickFramePreset_single_soldier', // brick regions: a new Brick feature's Frame is None -- these bands are laid first
   frameLabel: { id: 'brickElementLabel_frame', text: `Editing: this ${FRAME_LABELS.brick}` }, // the one label table (Fred's rename)
@@ -16,7 +16,7 @@ export const SELECT_ELEMENT = {
 
 // ---- Heights (Fred 2026-10-11, Select raises / lowers bricks): Wall > Heights picks bricks, Raise writes a height record.
 export const SELECT_HEIGHTS = {
-  wallHeights: 'brickSubTool_wall_heights', pickMode: 'brickHeightPick', picked: 'brickHeightPicked', raise: 'brickHeightRaise', clearAll: 'brickHeightClearAll',
+  wallHeights: 'brickTool_heights', pickMode: 'brickHeightPick', picked: 'brickHeightPicked', raise: 'brickHeightRaise', clearAll: 'brickHeightClearAll',
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by

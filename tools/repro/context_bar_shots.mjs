@@ -94,7 +94,7 @@ async function run(tag, metrics, touch) {
   await click('#toolLattice', 800); await note('lattice'); await shot('lattice');
   // Brick
   await click('#editorTabBrick', 800);
-  await click('#brickTool_wall', 1500); await click('#brickSubTool_wall_heights', 800); await note('brick-wall-heights'); await shot('brick-wall-heights');
+  await click('#brickTool_wall', 1500); await click('#brickTool_heights', 800); await note('brick-wall-heights'); await shot('brick-wall-heights');
   await click('#brickTool_brush', 1200); await note('brick-brush'); await shot('brick-brush');
   await click('[data-tool-bar-row]:not([style*="none"]) .tool-bar-more-btn'); await shot('brick-brush-more');
   // Height (the Pixel tab)

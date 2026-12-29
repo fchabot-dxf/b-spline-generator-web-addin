@@ -7,6 +7,11 @@
  * ENTRY TYPES (one schema entry = one row):
  *   (no type)        a slider row: { key, label, default, min, max, step, desc } -- a number, read by the mode fn as
  *                    `params.tweaks?.<key> ?? <default>`.
+ *   FILTER TERRAIN   (Fred 2026-12-26 / 28, core/noise/filter-terrain.js) every filter has one more slider row, drawn from its
+ *                    terrain declaration (filterTerrainRow(filterId): the declared default, 0..1) by the same buildRow, into
+ *                    the TERRAIN TEXTURE panel's own slot under Texture Strength (bindTweaksUI's terrainEl). Its value lives
+ *                    with the filter's other tweaks (P.filterTweaks[filterId].filterTerrain), so Reset all, undo and the
+ *                    session save cover it as they cover every row.
  *   'symmetryFree'   a checkbox row: { type: 'symmetryFree', key, label, default, desc } -- a feature of the filter that
  *                    IGNORES the texture's Symmetry fold (TERRAIN TEXTURE > Texture Symmetry, core/fold.js; Fred 2026-12-26:
  *                    "allow checkbox for crack overrides and such"), e.g. { type: 'symmetryFree', key: 'cracksFree',
@@ -17,7 +22,8 @@
  *                    unfoldedUV(params, noiseRefs)
  *                    (the board's own point from noiseRefs.rawU / rawV, zoomed and panned like su / sv, never folded).
  *                    `default` must reproduce the filter's output before the row existed (a hash pin per filter).
- *                    A filter declares one only for a feature it really unmirrors; none is declared on main yet.
+ *                    A filter declares one only for a feature it really unmirrors: Mars Surface (cracksFree) and
+ *                    Mycelial Web (webFree) do.
  *
  * Values are session-only — they live in `P.filterTweaks[filterId][key]`.
  * Defaults are NOT seeded into state; the engine and each mode fn read
@@ -43,6 +49,7 @@ import { P, DEFAULT, saveLastSession, scheduleSessionSave, updateP } from '../st
 import { syncUItoParam } from '../ui-utils.js';
 import { scheduleUndoSnapshot } from '../history.js';
 import { textureFoldActive } from '../fold.js';
+import { filterTerrainRow } from './filter-terrain.js';
 
 // Top-level FILTER-panel knobs that live OUTSIDE the per-filter tweaks schema
 // (their controls are hardcoded HTML in the outer .panel-body, not in the
@@ -62,6 +69,10 @@ export const SYMMETRY_FREE = 'symmetryFree';
 let _panelEl       = null;
 let _bodyEl        = null;
 let _resetBtnEl    = null;
+let _terrainEl     = null; // the Filter Terrain row's slot (TERRAIN TEXTURE, under Texture Strength)
+// The app's ONE number stepper (main/stepper-steps.js attachNumberSteppers, handed in by the host): run on the rows after
+// every render, so a row drawn on a filter pick has the same [-] [+] as the rows drawn at start-up and as its static siblings.
+let _attachSteppers = null;
 let _getFilterId   = null;
 let _onChange      = null;
 // How a reset writes an outer-panel key: the host's applyParam (main.js: the value, its fields AND its panel's own sync --
@@ -329,6 +340,11 @@ function _allTargets() {
  */
 export function renderTweaksPanel(filterId) {
   const schema = NoiseTweaks[filterId] ?? [];
+  if (_terrainEl) { // the filter's Filter Terrain row: the same row builder, from the filter's terrain declaration
+    _terrainEl.innerHTML = '';
+    _terrainEl.appendChild(buildRow(filterId, filterTerrainRow(filterId)));
+    if (_attachSteppers) _attachSteppers(_terrainEl);
+  }
   for (const { panelEl, bodyEl } of _allTargets()) {
     bodyEl.innerHTML = '';
     if (schema.length === 0) {
@@ -338,6 +354,7 @@ export function renderTweaksPanel(filterId) {
     }
     if (panelEl) panelEl.style.display = '';
     for (const t of schema) bodyEl.appendChild(buildRow(filterId, t));
+    if (_attachSteppers) _attachSteppers(bodyEl);
   }
 }
 
@@ -350,13 +367,17 @@ export function renderTweaksPanel(filterId) {
  * @param {HTMLElement} cfg.resetBtnEl           — "Reset all" button
  * @param {() => string} cfg.getActiveFilterId   — returns the current noiseType
  * @param {() => void}   cfg.onChange            — called on any value change
+ * @param {HTMLElement} [cfg.terrainEl]          — the Filter Terrain row's slot (core/noise/filter-terrain.js)
+ * @param {(root: HTMLElement) => void} [cfg.attachSteppers] — adds the app's - / + to the number boxes under `root`
  * @param {(key, value) => void} [cfg.applyParam] — how Reset all writes an outer-panel key (main.js: applyParam, no rebuild)
  */
-export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange, applyParam }) {
+export function bindTweaksUI({ panelEl, bodyEl, resetBtnEl, getActiveFilterId, onChange, applyParam, terrainEl, attachSteppers }) {
   if (applyParam) _applyParam = applyParam;
   _panelEl     = panelEl;
   _bodyEl      = bodyEl;
   _resetBtnEl  = resetBtnEl;
+  _terrainEl   = terrainEl || null;
+  _attachSteppers = attachSteppers || null;
   _getFilterId = getActiveFilterId;
   _onChange    = onChange;
 

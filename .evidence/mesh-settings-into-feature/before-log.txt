@@ -1,0 +1,170 @@
+﻿pids server=30028 chrome=76284
+{
+ "easyTabs": {
+  "board": {
+   "tier": "easy",
+   "meshSection": false,
+   "chips": {
+    "shown": true,
+    "ids": [
+     "easyChip_panel-stock",
+     "easyChip_panel-frame"
+    ]
+   },
+   "cardBlocks": [],
+   "stlAddVisible": false,
+   "stlBrowseVisible": false,
+   "fitVisible": false,
+   "stlAddIn": "panel panel-stl section-themed",
+   "stlActiveIn": null
+  },
+  "shape": {
+   "tier": "easy",
+   "meshSection": false,
+   "chips": {
+    "shown": true,
+    "ids": [
+     "easyChip_panel-skeleton",
+     "easyChip_panel-band",
+     "easyChip_panel-sculpt-top",
+     "easyChip_panel-sculpt-bot"
+    ]
+   },
+   "cardBlocks": [],
+   "stlAddVisible": false,
+   "stlBrowseVisible": false,
+   "fitVisible": false,
+   "stlAddIn": "panel panel-stl section-themed",
+   "stlActiveIn": null
+  },
+  "surface": {
+   "tier": "easy",
+   "meshSection": false,
+   "chips": {
+    "shown": true,
+    "ids": [
+     "easyChip_panel-filter",
+     "easyChip_panel-anatomy",
+     "easyChip_panel-plant"
+    ]
+   },
+   "cardBlocks": [],
+   "stlAddVisible": false,
+   "stlBrowseVisible": false,
+   "fitVisible": false,
+   "stlAddIn": "panel panel-stl section-themed",
+   "stlActiveIn": null
+  },
+  "layers": {
+   "tier": "easy",
+   "meshSection": false,
+   "chips": {
+    "shown": true,
+    "ids": [
+     "easyChip_panel-layers",
+     "easyChip_panel-stl"
+    ]
+   },
+   "cardBlocks": [],
+   "stlAddVisible": false,
+   "stlBrowseVisible": false,
+   "fitVisible": false,
+   "stlAddIn": "panel panel-stl section-themed",
+   "stlActiveIn": null
+  },
+  "output": {
+   "tier": "easy",
+   "meshSection": false,
+   "chips": {
+    "shown": true,
+    "ids": [
+     "easyChip_panel-view",
+     "easyChip_panel-export",
+     "easyChip_panel-resolution"
+    ]
+   },
+   "cardBlocks": [],
+   "stlAddVisible": false,
+   "stlBrowseVisible": false,
+   "fitVisible": false,
+   "stlAddIn": "panel panel-stl section-themed",
+   "stlActiveIn": null
+  }
+ },
+ "easyNoMesh": {
+  "tier": "easy",
+  "meshSection": false,
+  "chips": {
+   "shown": true,
+   "ids": [
+    "easyChip_panel-layers",
+    "easyChip_panel-stl"
+   ]
+  },
+  "cardBlocks": [],
+  "stlAddVisible": false,
+  "stlBrowseVisible": false,
+  "fitVisible": false,
+  "stlAddIn": "panel panel-stl section-themed",
+  "stlActiveIn": null
+ },
+ "meshCount": 1,
+ "picked": "layerCardName_stl_stlmy72s6g00",
+ "easyMesh": {
+  "tier": "easy",
+  "meshSection": false,
+  "chips": {
+   "shown": true,
+   "ids": [
+    "easyChip_panel-layers",
+    "easyChip_panel-stl"
+   ]
+  },
+  "cardBlocks": [
+   "Feature · Mesh applies to the whole mesh"
+  ],
+  "stlAddVisible": false,
+  "stlBrowseVisible": false,
+  "fitVisible": false,
+  "stlAddIn": "panel panel-stl section-themed",
+  "stlActiveIn": "panel layer-card-section layer-card-feature stl-card stl-card-open"
+ },
+ "meshCountFull": 1,
+ "pickedFull": "layerCardName_stl_stlmy72sfi80",
+ "fullMesh": {
+  "tier": "full",
+  "meshSection": true,
+  "chips": {
+   "shown": false,
+   "ids": [
+    "easyChip_panel-stock",
+    "easyChip_panel-frame"
+   ]
+  },
+  "cardBlocks": [
+   "Feature · Mesh applies to the whole mesh"
+  ],
+  "stlAddVisible": false,
+  "stlBrowseVisible": false,
+  "fitVisible": false,
+  "stlAddIn": "panel panel-stl section-themed",
+  "stlActiveIn": "panel layer-card-section layer-card-feature stl-card stl-card-open"
+ },
+ "fullNoMesh": {
+  "tier": "full",
+  "meshSection": true,
+  "chips": {
+   "shown": false,
+   "ids": [
+    "easyChip_panel-stock",
+    "easyChip_panel-frame"
+   ]
+  },
+  "cardBlocks": [],
+  "stlAddVisible": false,
+  "stlBrowseVisible": false,
+  "fitVisible": false,
+  "stlAddIn": "panel panel-stl section-themed",
+  "stlActiveIn": null
+ }
+}

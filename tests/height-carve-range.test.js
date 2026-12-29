@@ -15,7 +15,7 @@ import { initHeightPanel, newHeightPatch, activeHeightLayer, _resetHeightPanelFo
 describe('core/stock.js: the one overshoot function', () => {
   it('the STL names are the same functions (the STL card unchanged)', () => {
     expect(stlStockOvershoot).toBe(stockOvershoot);
-    expect(stlStockMessage({ count: 2, maxOver: 0.1, maxUnder: 0, carveZ: 1.5 })).toBe('⚠ This STL rises 0.10 in above the stock top (Carve Depth 1.50 in) at 2 points.');
+    expect(stlStockMessage({ count: 2, maxOver: 0.1, maxUnder: 0, carveZ: 1.5 })).toBe('⚠ This Mesh rises 0.10 in above the stock top (Carve Depth 1.50 in) at 2 points.');
   });
   it('covered null = the whole board; the lowest and highest heights come with it', () => {
     const o = stockOvershoot(Float32Array.from([-0.04, 0.7, 1.2]), null, 1.5);

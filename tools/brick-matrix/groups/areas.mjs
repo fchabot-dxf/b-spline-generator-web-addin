@@ -8,7 +8,7 @@ import { CLEAR_MENU } from './clear.mjs';
 // ---- wall areas (F35 item 22 slice 2, seat 37 fb-app 58be3ed, on T86 18b/18c): the Area brush paints walls of whole
 // bricks, newest first. 37's measured scenario on T1 7x9 (wall + Soldier frame); points in board inches.
 export const WALL_AREAS = {
-  template: 'template_1', areaTool: 'brickSubTool_wall_area', selectTool: 'brickSubTool_wall_select', clearAreas: 'brickWallAreasClear',
+  template: 'template_1', areaTool: 'brickTool_area', selectTool: 'brickTool_select', clearAreas: 'brickWallAreasClear',
   wallLabel: { id: 'brickElementLabel_wall', text: 'Editing: this Wall' },
   strokes: [
     { pattern: 'brickPattern_stretcher', width: 'brickWallAreaWidth_2', points: [[2.2, 2.4], [4.6, 5.0]] },

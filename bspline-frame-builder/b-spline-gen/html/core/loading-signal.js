@@ -35,7 +35,7 @@ export const LOADING_STAGES = {
   // seat D 2026-10-08 (phone audit, 390 px, CPU x4, a real tap): the Frame tab's edits blocked 0.5-2.2 s with nothing
   // on screen (a template 2.2 s, Generate 0.6-1.1 s); a photo pattern 1.2 s before the rebuild's card came up
   frame: { group: 'computing', label: 'building the frame', surface: 'pill' },
-  stl: { group: 'computing', label: 'reading the STL', surface: 'card' }, // STL-RELIEF: parse + weld + store a mesh (main/stl-panel.js)
+  stl: { group: 'computing', label: (ctx) => (ctx && ctx.step ? `reading the Mesh: ${ctx.step}` : 'reading the Mesh'), surface: 'card' }, // STL-RELIEF: parse + weld + store a mesh (main/stl-panel.js); ctx.step = the import worker's step (updateLoadingStage); 'Mesh' wording: mesh-ux
   // HEIGHT-PAINTER: a height patch encoded (a stroke's commit, a new patch) or decoded (a loaded project's, before the build)
   heightPatch: { group: 'computing', label: 'storing the Pixel layer', surface: 'pill' },
   // HEIGHT-PAINTER slice 2: a heightmap file read (decode, resample, store) / written (16-bit PNG)
@@ -63,6 +63,8 @@ export const LOADING_STAGES = {
   // the add-in reports each as 'import_stage' {id}); all cards
   // Apply's first step: the editor's commit (the drawing saved, the session written) before the carve + build
   applyEdits: { group: 'computing', label: 'saving the drawing', surface: 'card' },
+  // the Send's question (main/send-ask.js): held while the palette asks the add-in whether the board is already there
+  sendAsk: { group: 'waiting', label: 'checking the Fusion design', surface: 'card' },
   stepBuild: { group: 'computing', label: 'building the STEP files', surface: 'card' },
   transfer: { group: 'waiting', label: 'sending to Fusion', surface: 'card' },
   // Pull from Fusion (seat A 2026-10-14, ported from the closed pull-fusion-safe branch): held from the request
@@ -365,6 +367,16 @@ export function currentLoadingStage() {
   const el = _el();
   if (!el || el.hidden) return null;
   return { id: el.dataset.stage || null, text: (el.querySelector('.loading-stage-text') || el).textContent, surface: el.dataset.surface };
+}
+
+/** MESH-WORKER: a RUNNING stage's ctx changes while its work goes on elsewhere (a Web Worker reports its step): the innermost
+ *  entry of `stageId` takes `ctx` and the overlay re-renders (a label that is a function of ctx shows it). false when that
+ *  stage is not running. */
+export function updateLoadingStage(stageId, ctx) {
+  for (let i = _stack.length - 1; i >= 0; i--) {
+    if (_stack[i].id === stageId) { _stack[i].ctx = ctx; _render(); return true; }
+  }
+  return false;
 }
 
 export async function withLoadingStage(stageId, fn, ctx) {

@@ -38,14 +38,12 @@ export const rows = [
   { name: 'Frame Level 0', kind: 'editor', tool: 'frame', do: set('brickLevel_frame', 0), expect: LEVEL, introducedBy: '90a1483' },
   { name: 'Frame preset: None', kind: 'editor', tool: 'frame', do: click('brickFramePreset_none'), expect: LAYOUT },
   { name: 'Frame preset: Plain (1 Soldier band)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_plain'), expect: LAYOUT },
-  // item 9: the frame crumbles by the wall's rule (its own amount, greyed while off), and the inset window's brick
-  // surround (part of the Frame element; its rows show while the inset window is on)
-  { name: 'Crumble frame too: on', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Frame crumble amount 0.6', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.6), expect: LAYOUT, introducedBy: 'item9' },
-  // Clumping shapes the frame crumble too: live (and re-lays the frame) at wall Suppression 0 (brick-control-requires anyOf)
-  { name: 'Clumping 0.9 (frame crumbles, wall Suppression 0)', kind: 'editor', tool: 'frame', do: set('brickClumping', 0.9), expect: { ...LAYOUT, canvasVs: 'previousRow' }, introducedBy: 'item9' }, // canvasVs: a re-lay that changed nothing can't read as a change (run.mjs)
-  { name: 'Crumble frame too: off', kind: 'editor', tool: 'frame', do: click('brickSuppressFrame'), expect: LAYOUT, introducedBy: 'item9' },
-  { name: 'Frame crumble amount while off (greyed)', kind: 'editor', tool: 'frame', do: set('brickFrameSuppression', 0.4), expect: LAYOUT, introducedBy: 'item9' },
+  // Fred 2026-12-28: Uneven lengths on the Brick frame (rusticByElement.frame; shown on Plain) -- the runs' middle pieces re-cut
+  { name: 'Frame Uneven lengths 1', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 1), expect: LAYOUT, introducedBy: 'frame-uneven' },
+  { name: 'Frame Uneven lengths 0', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 0), expect: LAYOUT, introducedBy: 'frame-uneven' },
+  // item 9: the inset window's brick surround (part of the Frame element; its rows show while the inset window is on). (The
+  // frame's "Crumble frame too" rows retired 2026-12-28 with Missing bricks: shown only on a saved board whose frame crumbles,
+  // which lays as before -- tests/bricks-kept-rows.test.js)
   { name: 'Inset window on (for the surround)', kind: 'editor', tool: 'frame', do: click('editorFrameInsetWindowToggle'), expect: E(false, null, null), introducedBy: 'item9' },
   // Fred 2026-10-10: a new board's surround FOLLOWS the Frame (Soldier, its mitre) the moment the window is on -- so the
   // first explicit pick is None (a change), then Soldier, Butt, "Same as frame" back (Soldier + mitre), None again

@@ -70,10 +70,10 @@ describe('Filter Lab evaluates what the app builds', () => {
     });
   }
 
-  it('a tweak reaches the filter (tendrilStrength 0 vs 1 differ) and the registry is restored after each run', () => {
+  it('a tweak reaches the filter (tubeAmount 0 vs 1 differ) and the registry is restored after each run', () => {
     const before = NoiseModes.mycelium;
-    const a = lab.evaluate({ ...STATE, tweaks: { tendrilStrength: 0 } });
-    const b = lab.evaluate({ ...STATE, tweaks: { tendrilStrength: 1 } });
+    const a = lab.evaluate({ ...STATE, tweaks: { tubeAmount: 0 } });
+    const b = lab.evaluate({ ...STATE, tweaks: { tubeAmount: 1 } });
     expect(maxAbsDiff(a.raw, b.raw)).toBeGreaterThan(1e-3);
     expect(NoiseModes.mycelium).toBe(before);
   });
@@ -90,8 +90,8 @@ describe('Filter Lab evaluates what the app builds', () => {
   });
 
   it('URL state round-trips', () => {
-    const st = { ...STATE, view: 'hills', symmetry: 'radial', scale: 5, tweaks: { nodeStrength: 0.3 } };
-    const view = { exag: 3, cell: 200, vary: { key: 'tendrilStrength', values: [0, 0.5] }, seeds: [1, 2], ref: 'photo.jpg', vary2: null };
+    const st = { ...STATE, view: 'hills', symmetry: 'radial', scale: 5, tweaks: { hubSize: 1.3 } };
+    const view = { exag: 3, cell: 200, vary: { key: 'tubeAmount', values: [0, 0.5] }, seeds: [1, 2], ref: 'photo.jpg', vary2: null };
     const back = lab.stateFromQuery(lab.queryFromState(st, view));
     expect(back.state).toEqual(st);
     expect(back.view).toEqual(view);
@@ -114,7 +114,9 @@ const heightsHash = (state) => fnv(lab.evaluate(state).heights);
 
 describe('Filter Lab relief layers (Anatomy, Plant) from the CLI', () => {
   // the lab's heights on main f181c130 (before the layers existed), mycelium / simplex, seed 7, 4x6 at 6 samples/in
-  const MAIN = { 'mycelium texture': '25a8390c', 'mycelium hills': '251f0673', 'simplex texture': 'be0ee660', 'simplex hills': '5ccc0902' };
+  // (the two mycelium values: re-pinned 2026-12-28, filters-rework -- Mycelial Web was replaced in place by its approved
+  // rework, owner override 2026-12-26; the simplex values are main f181c130's)
+  const MAIN = { 'mycelium texture': 'd43ab49f', 'mycelium hills': '6892f880', 'simplex texture': 'be0ee660', 'simplex hills': '5ccc0902' };
   for (const [k, want] of Object.entries(MAIN)) {
     const [mode, view] = k.split(' ');
     it(`--anatomy none --plant none = main's lab output (${k})`, () => {

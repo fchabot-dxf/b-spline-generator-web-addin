@@ -126,6 +126,53 @@ def build_all_mms(cam, design, classifier, logger=None):
     return out
 
 
+def refilter_in_place(cam, design, logger=None):
+    """send-keep-cam (Fred, "If there, yes keep"): after a replace-Send, the declared MMs that exist get their rule
+    applied AGAIN, in place -- the same MM objects, so every setup keeps its MM. Returns {rule: MM} of the MMs refiltered.
+
+    MEASURED live (2026-12-28, 2 geometries x legacy root / tagged board): when Manufacture activates after a Send,
+    Fusion rebuilds each MM from the design and drops every filter feature that targeted the old occurrences
+    (RemoveInstance-Frame / Clean, RemoveBody-surface, the frame's Move1-7): the B-spline and Frame MMs then hold the
+    whole board. Running the build's own filter (+ the panel filter, + the frame lay-flat) again restored them exactly
+    (Stamped panel only / frame bars only, laid flat). The Stock MM kept its placeholder (its whole-design removal
+    survives); its filter finds nothing more to remove. MUST run with the Manufacture workspace active (item 100)."""
+    app = adsk.core.Application.get()
+    original_active = None
+    try:
+        des = get_design(app, logger)
+        original_active = des.activeEditObject if des else None
+    except Exception:
+        original_active = None
+    out = {}
+    for rule in MM_RULES:
+        mm = _existing_mm(cam, rule)
+        if mm is None:
+            _log(logger, f"MM KEEP ({rule}): no '{_mm_display_name(rule)}' -- nothing to refilter", "INFO")
+            continue
+        try:
+            kept, deleted, failed = _apply_occurrence_filter(mm, rule, None, logger)
+            _log(logger, f"MM KEEP ({rule}): occurrence filter again -> kept={kept} deleted={deleted} failed={failed}")
+        except Exception as e:
+            _log(logger, f"MM KEEP ({rule}): occurrence filter raised: {e}", "WARNING")
+        if rule == 'bspline_set':
+            try:
+                _apply_bspline_panel_filter(mm, logger)
+            except Exception as e:
+                _log(logger, f"MM KEEP ({rule}): bspline panel filter raised: {e}", "WARNING")
+        if rule == 'frame':
+            try:
+                _populate_frame_geometry(mm, design, logger)   # skips by itself when the bars are still laid out
+            except Exception as e:
+                _log(logger, f"MM KEEP ({rule}): frame lay-flat raised: {e}", "WARNING")
+        out[rule] = mm
+    if original_active is not None:
+        try:
+            original_active.activate()
+        except Exception as e:
+            _log(logger, f"MM KEEP: restore activeEditObject failed: {e}", "DEBUG")
+    return out
+
+
 def _ensure_cam_builder_user_parameters(source_design, logger):
     """Ensure CAM-Builder-specific user parameters exist in the source
     design. Idempotent: only adds parameters that aren't already there,

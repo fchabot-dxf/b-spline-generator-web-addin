@@ -42,7 +42,8 @@ function capsules(strokes, grow) {
   }
   return out;
 }
-function rdp(pts, tol) {
+/** Ramer-Douglas-Peucker on an open polyline (its ends kept); a closed loop: pass it with its first point repeated at the end. */
+export function rdp(pts, tol) {
   if (pts.length < 4) return pts;
   const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
   const stack = [[0, pts.length - 1]];

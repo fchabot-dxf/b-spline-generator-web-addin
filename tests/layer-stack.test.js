@@ -317,10 +317,10 @@ describe('a new file has no layers, also once its drawing is reopened (a reload,
 });
 
 describe('the palette: the LAYERS section, the retired Thicken panel and the moved lists', () => {
-  it('LAYERS is a branch after Texture: the stack (with the Thicken settings) then Mesh settings', () => {
+  it('LAYERS is a branch after Texture: the stack (with the Thicken settings) alone -- Mesh settings retired into a Mesh card (Fred 2026-12-28)', () => {
     const ids = SIDEBAR_TABS.map((t) => t.id);
     expect(ids.indexOf('layers')).toBe(ids.indexOf('surface') + 1); // Texture ('surface') then Features
-    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers', 'panel-stl']);
+    expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))).toEqual(['panel-layers']);
     document.body.innerHTML = HTML.slice(HTML.indexOf('<aside class="cad-sidebar">'), HTML.indexOf('</aside>') + 8);
     const layersPanel = document.querySelector('.panel.panel-layers');
     for (const id of ['layerStackList', 'layerStackAddGrid', 'thickenSettings', 'thickenEnabled', 'thickenOffset']) expect(layersPanel.contains($(id)), id).toBe(true);

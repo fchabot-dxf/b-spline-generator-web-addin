@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { brickTabs, BRICK_GENERAL_TAB, BRICK_ROW_SCOPES, BRICK_SUB_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { brickTabs, BRICK_GENERAL_TAB, BRICK_ROW_SCOPES, BRICK_SUB_TOOLS, regionToolsOf } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { TOOL_BAR_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
@@ -23,7 +23,9 @@ describe('item 43: the Brick tab strip', () => {
   it('declared tools: Brick stroke, Grout cut, Scissors (Wall / Frame are regions) -- no General, no Stripe tab; each keeps its tool button id', () => {
     // brick regions (Fred 2026-12-25): Wall / Frame are regions (layer rows), not tool buttons; the Raised brush merged into Brush
     // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): the Brush is the Brick stroke, + Grout cut
-    expect(brickTabs().map((t) => t.label)).toEqual(['Brick stroke', 'Grout cut', 'Scissors']);
+    // Fred 2026-12-28 ("start editor tools"): + the regions' canvas tools (each shown while a region offering it is selected)
+    expect(brickTabs().map((t) => t.label)).toEqual(['Brick stroke', 'Grout cut', 'Scissors', 'Select', 'Area', 'Heights', 'Pick accent bricks', 'Blocks']);
+    expect(brickTabs().filter((t) => t.regionTool).map((t) => t.buttonId)).toEqual(['brickTool_select', 'brickTool_area', 'brickTool_heights', 'brickTool_pick', 'brickTool_blocks']);
     expect(brickTabs().find((t) => t.id === 'groutCut').buttonId).toBe('brickTool_groutCut');
     expect(brickTabs().some((t) => t.id === BRICK_GENERAL_TAB.id)).toBe(false);
     expect(brickTabs().find((t) => t.id === 'brush').buttonId).toBe('brickTool_brush');
@@ -32,8 +34,10 @@ describe('item 43: the Brick tab strip', () => {
     expect(BRICK_SUB_TOOLS.stripe).toBeUndefined(); // Fred 2026-12-27: "Stripe is stupid" -- no Stripe sub-tool either
   });
 
-  it('at most two rows at the default width: three icon tabs per row fit', () => {
-    expect(brickTabs().length).toBeLessThanOrEqual(6);
+  it('one line in the top bar: the stroke tools + one region\'s tools at most 7 (Vector\'s 11 fit the 390 px row); the strip CSS kept', () => {
+    // (the strip was the panel's head, two rows of three; since 2026-12-23 it is the top bar's tools row, one line)
+    const strokeTools = brickTabs().filter((t) => !t.regionTool).length;
+    for (const region of ['wall', 'frame']) expect(strokeTools + regionToolsOf(region).length, region).toBeLessThanOrEqual(7);
     const css = readFileSync('bspline-frame-builder/styles/layout-app.css', 'utf8');
     expect(css).toMatch(/\.ui-tab-strip--icons\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(56px/);
   });

@@ -1,0 +1,192 @@
+{
+ "case": "toggle",
+ "joinedMitersSent": [],
+ "appPieces": [
+  {
+   "names": [
+    "rim"
+   ],
+   "widthIn": 1.1066049119864676,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "bowl_R"
+   ],
+   "widthIn": 1.421308040730239,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "stem_R"
+   ],
+   "widthIn": 0.75,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "flare_R"
+   ],
+   "widthIn": 0.7500000000000007,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "base"
+   ],
+   "widthIn": 1.0454686754300884,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "flare_L"
+   ],
+   "widthIn": 0.7500000000000002,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "stem_L"
+   ],
+   "widthIn": 0.75,
+   "stockIn": 3
+  },
+  {
+   "names": [
+    "bowl_L"
+   ],
+   "widthIn": 1.4213080407302405,
+   "stockIn": 3
+  }
+ ],
+ "seconds": 1.8,
+ "ok": true,
+ "error": null,
+ "failed": null,
+ "bodies": [
+  {
+   "name": "frame_left_3",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 1.906,
+   "minWidthIn": 0.75
+  },
+  {
+   "name": "frame_left_2",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 1.864,
+   "minWidthIn": 0.75
+  },
+  {
+   "name": "frame_left_1",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 4.438,
+   "minWidthIn": 1.421
+  },
+  {
+   "name": "frame_top",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 5.583,
+   "minWidthIn": 1.107
+  },
+  {
+   "name": "frame_right_1",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 4.438,
+   "minWidthIn": 1.421
+  },
+  {
+   "name": "frame_bottom",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 4.035,
+   "minWidthIn": 1.045
+  },
+  {
+   "name": "frame_right_2",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 1.864,
+   "minWidthIn": 0.75
+  },
+  {
+   "name": "frame_right_3",
+   "solid": true,
+   "faces": 6,
+   "volIn3": 1.906,
+   "minWidthIn": 0.75
+  }
+ ],
+ "bodyCount": 8,
+ "enclosureSketch": "T23_3_frame_enclosure",
+ "warnings": [
+  "WARNING: TILT: 'frame_tilt_deg' not present at build time; hosting sketches on the raw XY plane.",
+  "WARNING: TILT: 'frame_tilt_deg' not present at build time; hosting sketches on the raw XY plane.",
+  "INFO:   [rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(0.000, -27.415)",
+  "INFO:   [rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(0.000, -27.415)",
+  "INFO:   [rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(0.000, -27.415)",
+  "WARNING: TILT: 'frame_tilt_deg' not present at build time; hosting sketches on the raw XY plane.",
+  "INFO:   [proj_rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(-0.000, -27.415)",
+  "INFO:   [proj_rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(-0.000, -27.415)",
+  "INFO:   [proj_rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(-0.000, -27.415)",
+  "INFO:   [inner_proj_rim] S(8.476, 11.794) | M(eval_fail) | E(-8.476, 11.794) | C(-0.000, -27.415)",
+  "INFO:   [proj_rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(-0.000, -27.415)",
+  "INFO:   [inner_proj_rim] S(8.476, 11.794) | M(eval_fail) | E(-8.476, 11.794) | C(-0.000, -27.415)",
+  "INFO:   [proj_rim] S(10.255, 13.334) | M(eval_fail) | E(-10.255, 13.334) | C(-0.000, -27.415)",
+  "INFO:   [inner_proj_rim] S(8.476, 11.794) | M(eval_fail) | E(-8.476, 11.794) | C(-0.000, -27.415)",
+  "INFO:       [INFO] Exact match for '3D Ash - Unfinished' failed. Starting library scan...",
+  "WARNING:       [WARNING] Global MISS: could not find any appearance matching '3D Ash - Unfinished'.",
+  "WARNING: APPEARANCE MISS: '3D Ash - Unfinished' not found"
+ ],
+ "corners": [
+  "INFO: INNER CORNER stemFlareR: resolved inner_proj_flare_R:S at (2.521, -7.105) [match dist=0.0000 cm]",
+  "INFO: INNER CORNER stemFlareL: resolved inner_proj_stem_L:S at (-2.521, -7.105) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER bowlStemR: resolved inner_proj_stem_R:S at (2.521, -0.061) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER flareBaseR: resolved inner_proj_flare_R:E at (5.274, -11.950) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER flareBaseL: resolved inner_proj_flare_L:S at (-5.274, -11.950) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER bowlStemL: resolved inner_proj_stem_L:E at (-2.521, -0.061) [match dist=0.0000 cm]",
+  "INFO: CIRCLE-CIRCLE CORNER rimBowlL: resolved inner_proj_bowl_L:S at (-8.476, 11.794) [match dist=0.0000 cm]",
+  "INFO: CIRCLE-CIRCLE CORNER rimBowlR: resolved inner_proj_rim:S at (8.476, 11.794) [match dist=0.0000 cm]"
+ ],
+ "miterLines": [
+  "INFO:   > START BLOCK: Enclosure Miters",
+  "INFO:   > PULSE SOLVE: Enclosure Miters",
+  "INFO: --- ARC AUDIT: BLOCK Enclosure Miters COMPLETE in Frame Enclosure ---",
+  "INFO:   > MITERS: 8 cuts in block Enclosure Miters",
+  "DEBUG: MITER TRACE: proj_bowl_L:S(-10.255, 13.334) -> inner_proj_bowl_L:S(-8.476, 11.794) Dist=2.353 cm",
+  "INFO: MITER OK: proj_bowl_L:S -> inner_proj_bowl_L:S",
+  "DEBUG: MITER TRACE: proj_rim:S(10.255, 13.334) -> inner_proj_rim:S(8.476, 11.794) Dist=2.353 cm",
+  "INFO: MITER OK: proj_rim:S -> inner_proj_rim:S",
+  "DEBUG: MITER TRACE: proj_stem_R:S(4.426, -1.022) -> inner_proj_stem_R:S(2.521, -0.061) Dist=2.134 cm",
+  "INFO: MITER OK: proj_stem_R:S -> inner_proj_stem_R:S",
+  "DEBUG: MITER TRACE: proj_flare_R:S(4.426, -6.601) -> inner_proj_flare_R:S(2.521, -7.105) Dist=1.970 cm",
+  "INFO: MITER OK: proj_flare_R:S -> inner_proj_flare_R:S",
+  "DEBUG: MITER TRACE: proj_flare_R:E(8.053, -12.984) -> inner_proj_flare_R:E(5.274, -11.950) Dist=2.965 cm",
+  "INFO: MITER OK: proj_flare_R:E -> inner_proj_flare_R:E",
+  "DEBUG: MITER TRACE: proj_flare_L:S(-8.053, -12.984) -> inner_proj_flare_L:S(-5.274, -11.950) Dist=2.965 cm",
+  "INFO: MITER OK: proj_flare_L:S -> inner_proj_flare_L:S",
+  "DEBUG: MITER TRACE: proj_stem_L:S(-4.426, -6.601) -> inner_proj_stem_L:S(-2.521, -7.105) Dist=1.970 cm",
+  "INFO: MITER OK: proj_stem_L:S -> inner_proj_stem_L:S",
+  "DEBUG: MITER TRACE: proj_stem_L:E(-4.426, -1.022) -> inner_proj_stem_L:E(-2.521, -0.061) Dist=2.134 cm",
+  "INFO: MITER OK: proj_stem_L:E -> inner_proj_stem_L:E"
+ ],
+ "innerCornerLines": [
+  "INFO: INNER CORNER stemFlareR: resolved inner_proj_flare_R:S at (2.521, -7.105) [match dist=0.0000 cm]",
+  "INFO: INNER CORNER stemFlareL: resolved inner_proj_stem_L:S at (-2.521, -7.105) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER bowlStemR: resolved inner_proj_stem_R:S at (2.521, -0.061) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER flareBaseR: resolved inner_proj_flare_R:E at (5.274, -11.950) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER flareBaseL: resolved inner_proj_flare_L:S at (-5.274, -11.950) [match dist=0.0000 cm]",
+  "INFO: LINE-CIRCLE CORNER bowlStemL: resolved inner_proj_stem_L:E at (-2.521, -0.061) [match dist=0.0000 cm]",
+  "INFO: CIRCLE-CIRCLE CORNER rimBowlL: resolved inner_proj_bowl_L:S at (-8.476, 11.794) [match dist=0.0000 cm]",
+  "INFO: CIRCLE-CIRCLE CORNER rimBowlR: resolved inner_proj_rim:S at (8.476, 11.794) [match dist=0.0000 cm]"
+ ],
+ "logCount": 533,
+ "timelineErrors": [],
+ "docsAfter": [
+  "Untitled"
+ ]
+}

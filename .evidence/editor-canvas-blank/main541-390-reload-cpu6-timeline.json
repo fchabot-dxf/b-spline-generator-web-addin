@@ -1,0 +1,105 @@
+{
+ "label": "main541-390-reload-cpu6",
+ "cpu": 6,
+ "vw": 390,
+ "vh": 844,
+ "state": {
+  "widthIn": 4,
+  "heightIn": 6,
+  "spacing": "0.03",
+  "template": "template_2",
+  "anatomy": "gaunt",
+  "anatomyAmount": 1.5,
+  "noiseType": "eroded"
+ },
+ "setup": "{\"w\":\"ok\",\"h\":\"ok\",\"sp\":\"ok\",\"noise\":\"ok\",\"anat\":\"ok\",\"P\":{\"w\":4,\"h\":6,\"spacing\":\"0.03\",\"frame\":\"template_2\",\"noise\":\"eroded\",\"anatomy\":\"gaunt\",\"amt\":1.5}}",
+ "timeline": {
+  "totalMs": 7070,
+  "rows": [
+   {
+    "t": 2,
+    "modal": false,
+    "ed": false,
+    "frame": false,
+    "frameVis": false,
+    "guide": 0,
+    "card": ""
+   },
+   {
+    "t": 527,
+    "modal": false,
+    "ed": true,
+    "frame": true,
+    "frameVis": false,
+    "guide": 4,
+    "card": "Computing - carving relief, step 1 of 2carving reliefbuilding surface"
+   },
+   {
+    "t": 896,
+    "modal": true,
+    "ed": true,
+    "frame": true,
+    "frameVis": true,
+    "guide": 4,
+    "card": "Refreshing - updating the previewcarving reliefbuilding surface"
+   },
+   {
+    "t": 1153,
+    "modal": true,
+    "ed": true,
+    "frame": true,
+    "frameVis": true,
+    "guide": 4,
+    "card": "Refreshing - building surface 0.03″, step 2 of 2carving reliefbuilding surface 0.03″"
+   },
+   {
+    "t": 5447,
+    "modal": true,
+    "ed": true,
+    "frame": true,
+    "frameVis": true,
+    "guide": 4,
+    "card": ""
+   }
+  ],
+  "longs": [
+   {
+    "at": 9,
+    "dur": 497
+   },
+   {
+    "at": 509,
+    "dur": 154
+   },
+   {
+    "at": 693,
+    "dur": 197
+   },
+   {
+    "at": 892,
+    "dur": 173
+   },
+   {
+    "at": 1191,
+    "dur": 1371
+   },
+   {
+    "at": 2609,
+    "dur": 201
+   },
+   {
+    "at": 2827,
+    "dur": 594
+   },
+   {
+    "at": 3424,
+    "dur": 73
+   },
+   {
+    "at": 3505,
+    "dur": 1740
+   }
+  ]
+ },
+ "errors": []
+}

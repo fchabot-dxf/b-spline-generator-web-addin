@@ -30,6 +30,16 @@ describe('RESOLUTIONS — Masonry / Masonry max (the measured resolution x brick
   });
 });
 
+describe('RESOLUTIONS — Masonry ultra, the finest entry', () => {
+  it('adds Masonry ultra (0.008) after Masonry max, as the finest entry of the list', () => {
+    const ultra = RESOLUTIONS.find((r) => r.name === 'Masonry ultra');
+    expect(ultra.val).toBe(0.008);
+    expect(RESOLUTIONS.findIndex((r) => r.name === 'Masonry ultra')).toBe(RESOLUTIONS.findIndex((r) => r.name === 'Masonry max') + 1);
+    expect(RESOLUTIONS[RESOLUTIONS.length - 1]).toBe(ultra);
+    expect(Math.min(...RESOLUTIONS.map((r) => r.val))).toBe(0.008);
+  });
+});
+
 describe('updateP coercion', () => {
   it('exportSpacing stays a STRING (stringParams, same convention as spacing)', () => {
     updateP('exportSpacing', 0.03);

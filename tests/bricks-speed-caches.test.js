@@ -36,7 +36,7 @@ import {
 import { smoothReusing, _forgetSmoothMemo } from '../bspline-frame-builder/b-spline-gen/html/core/engine/apply-stamp-layers.js';
 import { noteLayerFootprint, footprintRevision, _resetFootprintStoreForTests } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/footprint-store.js';
 import { rasterizeBrickHeightMask, brickHeightMaskKey, brickHeightMaskText, LIVE_BRICK_ATTRS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
-import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, buildRibbonPrimitives } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR, buildRibbonPrimitives } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { ACCENT_MARK_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { BRICK_SETS, FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
@@ -192,7 +192,7 @@ describe('a brick height mask is kept only while its key is the same (brickHeigh
 
   it('LIVE_BRICK_ATTRS names every attribute the raster reads off a piece', () => {
     const src = readFileSync(path.join(HTML, 'editor/editor-brick-height-mask.js'), 'utf8');
-    const consts = { BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, ACCENT_MARK_ATTR };
+    const consts = { BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, ACCENT_MARK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR };
     const read = new Set();
     for (const [, arg] of src.matchAll(/\.(?:getAttribute|hasAttribute)\(([^)]+)\)/g)) {
       const a = arg.trim();

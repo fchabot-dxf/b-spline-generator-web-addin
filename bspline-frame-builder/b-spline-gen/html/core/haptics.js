@@ -19,6 +19,7 @@
  *     switch trick).
  */
 import { isFusionMode } from './state.js';
+import { readDeviceSetting, writeDeviceSetting } from './device-settings.js';
 
 export const HAPTIC_PATTERNS = {
   // Entering a snap (grid or geometry) during a drag -- tiny tick.
@@ -34,36 +35,14 @@ export const HAPTIC_PATTERNS = {
   cutJoin: 8,
 };
 
-const ENABLED_KEY = 'bspline.editor.hapticEnabled';
-
-function _defaultEnabled() {
-  try {
-    return window.matchMedia('(pointer: coarse)').matches;
-  } catch (_) {
-    return false;
-  }
-}
-
-function _loadEnabled() {
-  try {
-    const raw = localStorage.getItem(ENABLED_KEY);
-    if (raw === '1') return true;
-    if (raw === '0') return false;
-  } catch (_) { /* localStorage unavailable -- fall through to the default */ }
-  return _defaultEnabled();
-}
-
-let _enabled = _loadEnabled();
-
+// The on/off switch is a DEVICE setting declared in core/device-settings.js (its key, its touch-device default and the
+// Settings row); these two keep their names for the callers.
 export function isHapticEnabled() {
-  return _enabled;
+  return readDeviceSetting('hapticEnabled');
 }
 
 export function setHapticEnabled(value) {
-  _enabled = !!value;
-  try {
-    localStorage.setItem(ENABLED_KEY, _enabled ? '1' : '0');
-  } catch (_) { /* localStorage unavailable -- the in-memory flag still works this session */ }
+  writeDeviceSetting('hapticEnabled', value);
 }
 
 let _iosSwitchEl = null;
@@ -87,7 +66,7 @@ function _fireIosSwitch() {
  *  disabled toggle both no-op silently -- there is nothing a call site
  *  needs to check before calling this. */
 export function haptic(event) {
-  if (!_enabled || isFusionMode) return;
+  if (!isHapticEnabled() || isFusionMode) return;
   const pattern = HAPTIC_PATTERNS[event];
   if (pattern == null) return;
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {

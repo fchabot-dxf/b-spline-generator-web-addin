@@ -24,6 +24,7 @@ import { touchesBrickMatrix } from './gate-paths.mjs';
 import { portBusy, dropStaleProfiles } from './ports.mjs';
 import { registerRun, makeStop, readRuns, classifyOrphans, processTable } from './run-registry.mjs';
 import { bootOrReload } from './boot.mjs';
+import { settleTarget } from './tap-settle.mjs';
 let PALETTE_URL = null; // set at first boot; bootOrReload re-navigates to it when the document itself was lost
 import { missingControlResult } from './introduced.mjs';
 import { guardHeavyRun, HEAVY_RUN_CHILD_ENV } from '../heavy-run-guard.mjs';
@@ -273,7 +274,10 @@ const setValue = (elId, v, event) => js(`(()=>{ const e=document.getElementById(
 // F35 item 43: a Brick-panel control is acted on / checked with ITS tab up (General for a global block) -- hidden by
 // the other tab is not "greyed out" (main/brick-panel.js revealBrickControl; a no-op for any other control)
 const reveal = (elId) => js(`import('./main/brick-panel.js').then((m) => (m.revealBrickControl ? m.revealBrickControl(${JSON.stringify(elId)}) : 0, 1), () => 1)`);
-const act = async (d) => { await reveal(d.click || d.set); return d.click ? click(d.click, 400) : setValue(d.set, d.value, d.event); };
+const act = async (d) => { await reveal(d.click || d.set); if (!d.click) return setValue(d.set, d.value, d.event);
+  const r = await click(d.click, 400);
+  if (r !== 'ok' || !d.then) return r;
+  return js(`(async()=>{ const e=document.querySelector(${JSON.stringify(d.then)}); if(!e) return 'MISSING ' + ${JSON.stringify(d.then)}; e.click(); await new Promise(r=>setTimeout(r,400)); return 'ok'; })()`); }; // `then`: the popover's choice
 const targetId = (d) => d.click || d.set;
 // a row's `requires`: is the other control in the state this one depends on? (`setting`: a P.brickSettings key instead of a
 // control -- satisfied { equals } / { not }, e.g. the board's height model, owner 2026-12-27)
@@ -687,11 +691,15 @@ async function openEditorTab(target) {
  *  itself is what the pointer hits there ('MISSING' / 'DISABLED' / 'HIDDEN' / 'COVERED by ...' otherwise). `tapper(x, y)`:
  *  the input to use (the mouse by default; a touch group passes its own). */
 async function realTap(elId, tapper = mouseTap) {
-  const at = await jsJSON(`JSON.stringify((()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return { miss: 'MISSING' }; if(e.disabled) return { miss: 'DISABLED' };
-    if (typeof e.scrollIntoView === 'function') e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const r=e.getBoundingClientRect(); if(!r.width || !r.height) return { miss: 'HIDDEN' };
+  // scrolled into view once, then measured a rendered frame apart until it stops moving (tap-settle.mjs: a tap sent on the
+  // measure of the same call landed on the old frame's element when the page was a frame late)
+  const measure = (first) => jsJSON(`(async()=>{ const e=document.getElementById(${JSON.stringify(elId)}); if(!e) return JSON.stringify({ miss: 'MISSING' }); if(e.disabled) return JSON.stringify({ miss: 'DISABLED' });
+    if (${first ? 'true' : 'false'} && typeof e.scrollIntoView === 'function') e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const r=e.getBoundingClientRect(); if(!r.width || !r.height) return JSON.stringify({ miss: 'HIDDEN' });
     const x=r.left+r.width/2, y=r.top+r.height/2; const h=document.elementFromPoint(x, y);
-    return h && (h===e || e.contains(h)) ? { x, y } : { miss: 'COVERED by ' + (h ? (h.id || String(h.className || h.tagName)) : 'nothing') }; })())`);
+    return JSON.stringify(h && (h===e || e.contains(h)) ? { x, y } : { miss: 'COVERED by ' + (h ? (h.id || String(h.className || h.tagName)) : 'nothing') }); })()`);
+  const at = await settleTarget(measure);
   if (at.miss) return at.miss;
   await tapper(at.x, at.y);
   return 'ok';

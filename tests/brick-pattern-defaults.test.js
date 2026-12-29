@@ -46,7 +46,7 @@ const FIXTURE = `
   <div id="brickGroutWidthRow"><label id="brickGroutWidthLabel">Joint width (in)</label><input id="brickGroutWidth"></div>
   <div id="brickGroutDepthRow"><button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <label id="brickGroutDepthLabel">Joint depth (in)</label><input id="brickGroutDepth"></div>
-  <div id="brickBoardLookRow"></div>
+  <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
 `;
@@ -155,12 +155,14 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
     expect(elementSize(P.brickSettings, 'wall')).toBe(1.25); // the Wall never moved
   });
 
-  it('the joint depth and Recessed / Flush are per element: the Wall\u2019s edit leaves the Frame on its default', () => {
+  it('the joint depth (0 = flush) is per element: the Wall\u2019s edit leaves the Frame on its default', () => {
     setup();
-    $('brickBtnGroutFlush').click();
-    $('brickGroutDepth').value = '0.08';
+    $('brickGroutDepth').value = '0';
     $('brickGroutDepth').dispatchEvent(new Event('change'));
     expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('flush');
+    $('brickGroutDepth').value = '0.08';
+    $('brickGroutDepth').dispatchEvent(new Event('change'));
+    expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('recessed');
     expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(0.08);
     expect(elementGroutProfile(P.brickSettings, 'frame')).toBe('recessed');
     expect(elementGroutDepth(P.brickSettings, 'frame')).toBe(BRICK_PATTERN_DEFAULTS.groutDepthIn);

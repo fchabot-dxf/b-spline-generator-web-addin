@@ -2312,6 +2312,35 @@
 .drawer-branch.drawer-branch-flat > .drawer-branch-body {
     padding: 0;
 }
+/* THE BRICK TREE AS FEATURE + LAYER (owner 2026-12-28, the Bricks regroup -- the main app's card, in the editor): a `scope`
+   branch's head is a real heading, "Feature Bricks" then "Layer Wall", and both PIN while the panel scrolls: the feature group
+   lets its head pin over the whole tree (display: contents), the layer head pins right under it, and every section head under
+   both (--brick-feature-head-h / --brick-layer-head-h: main/brick-tab-sections.js measureBrickHeads). Their look is the main
+   app's, V2 "Stripe" (Fred 2026-12-28, styles/layout-app.css): white, a 4 px left stripe (grey for the feature, the layer's
+   colour for the layer), a hairline between them, the layer head indented, 30 px each, the name 14 px and never cut (the grey
+   note is cut first). */
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] { display: contents; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head:not([hidden]) {
+    position: sticky; top: var(--sticky-head-top, 0px); z-index: calc(var(--z-sticky-head, 5) + 1);
+    box-sizing: border-box; height: 30px; min-height: 30px; padding: 0 12px 0 10px; margin: 0;
+    background: #fff; border: 0; border-left: 4px solid #9ca3af; border-radius: 0;
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-scope { flex: 0 0 auto; font-size: 11px; font-weight: 500; color: #6b7280; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-title { flex: 0 0 auto; white-space: nowrap;
+    font-size: 14px; text-transform: none; letter-spacing: 0; color: #1f2328; font-weight: 700; }
+#brickDrawerTree > .drawer-branch-flat > .drawer-branch-head > .drawer-branch-summary { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#brickDrawerTree > .drawer-branch-flat.drawer-branch-tinted > .drawer-branch-head {
+    top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); z-index: var(--z-sticky-head, 5);
+    border-left-color: var(--section-stripe); padding-left: 22px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px)); }
+#brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-header { top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px)); }
+/* what is brought into view inside a section (a tap's target, a focused field) parks below the pinned stack above it -- the
+   bar, the Feature head, a layer's head, the section's head -- not behind it (2026-12-28, iPad landscape: a picker chip
+   centred in the short panel sat under the Wall head and its tap folded the Wall); the tree's content only, so the phone
+   drawer's other panels keep theirs (main/brick-tab-sections.js measureBrickHeads: --brick-sec-head-h) */
+#brickDrawerTree > .drawer-branch-flat[data-branch="general"] .brick-sec > .panel-body * { scroll-margin-top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-sec-head-h, 0px)); }
+#brickDrawerTree > .drawer-branch-tinted .brick-sec > .panel-body * { scroll-margin-top: calc(var(--sticky-head-top, 0px) + var(--brick-feature-head-h, 0px) + var(--brick-layer-head-h, 0px) + var(--brick-sec-head-h, 0px)); }
 /* a one-section branch's own bold title: the branch header says it (editor/lattice-side-column.js) */
 .drawer-host-title { display: none !important; }
 /* the Layers block inside a tree: its branch folds it -- the label's own fold (UI3) would be a second control */
@@ -2735,7 +2764,11 @@
 .cad-sidebar .ed-stack.ed-stack-side { padding: 0; background: none; border: 0; }
 .ed-stack-side .ed-stack-title { cursor: default; }
 .ed-stack-side .ed-stack-head { padding: 0 2px; }
-.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; }
+/* (Fred 2026-12-28, phone: "I can't scroll the feature list by dragging on the title headers" -- measured with real touch drags at
+   390x844: a swipe that started on ANY row of the list scrolled nothing) the sidebar's list does not scroll itself (overflow
+   hidden), but the editor list's overscroll-behavior: contain still applied to it as a scroll container and ended the swipe's
+   scroll chain there, before the sidebar: here it chains on to the sidebar */
+.cad-sidebar .ed-stack-side .ed-stack-list { max-height: none; overflow: hidden; overscroll-behavior: auto; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel { margin: 0; }
 .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head, .cad-sidebar .ed-stack-side .ed-stack-card.panel > .layer-card-head:hover { filter: none; }
 /* THE CARD, ATTACHED (Fred 2026-12-25, main sidebar only; main/layer-stack.js STACK_VIEWS sidebar cardLook): the selected
@@ -2781,9 +2814,12 @@
 /* the Brick tools' pieces (main/brick-panel.js keeps re-rendering them): each row's label beside its control, one line */
 .tool-bar-row [id^="brickSubTools_"] { margin: 0 !important; flex-wrap: nowrap !important; }
 .tool-bar-row #brickBrushProfileRow, .tool-bar-row #brickBrushOrientationRow, .tool-bar-row #brickBrushPresetRow,
-.tool-bar-row #brickRaisedModeRow, .tool-bar-row #brickRaisedLevelRow { display: flex; align-items: center; gap: 6px; }
+.tool-bar-row #brickRaisedModeRow, .tool-bar-row #brickRaisedLevelRow, .tool-bar-row #brickBrushStripesRow { display: flex; align-items: center; gap: 6px; }
 .tool-bar-row #brickBrushProfileRow > .cad-label, .tool-bar-row #brickBrushOrientationRow > .cad-label, .tool-bar-row #brickBrushPresetRow > .cad-label,
-.tool-bar-row #brickRaisedModeRow > .cad-label, .tool-bar-row #brickRaisedLevelRow > .cad-label { margin: 0 !important; white-space: nowrap; }
+.tool-bar-row #brickRaisedModeRow > .cad-label, .tool-bar-row #brickRaisedLevelRow > .cad-label, .tool-bar-row #brickBrushStripesRow > .cad-label { margin: 0 !important; white-space: nowrap; }
+/* bricks audit 2 (2026-12-28): the Stripes' inert note on the bar is one line beside its chips (it stacked under them, a
+   55 px row in a 48 px bar) */
+.tool-bar-row #brickBrushStripesNote { margin: 0 !important; white-space: nowrap; }
 .tool-bar-row .relief-toggle, .tool-bar-row #brickBrushPresetList { margin-bottom: 0 !important; flex-wrap: nowrap !important; }
 /* brick polish item 7: the greyed Orientation's reason UNDER its label, the toggle beside both (shown on a phone too: no
    tooltip there). Stacked, not a third piece on the line: beside the toggle it pushed "Width / pattern" off an iPad's bar
@@ -2810,15 +2846,33 @@
     .tool-bar-row button, .tool-bar-row input, .tool-bar-row select { min-height: 32px !important; }
     .tool-bar-row .tool-bar-picto, .tool-bar-row .icon-select-button { width: 32px; min-width: 32px !important; height: 32px !important; }
 }
+/* bricks audit 2 (2026-12-28): a TEXT chip (an option with no icon: the Brick stroke's Width / pattern) is as wide as its words,
+   up to a cap with an ellipsis -- the icon chip's square 32 px clipped it to "e (Stre" from the middle */
+.tool-bar-row .icon-select-button:not(:has(svg)) { width: auto !important; max-width: 128px; display: block !important; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; padding: 0 8px !important; text-align: left; }
 /* the phone (the editor's breakpoint, editor/breakpoints.js EDITOR_MOBILE_MAX_PX): no text labels on the bar (each control's
    title / aria-label carries the word; a '⋯' sheet keeps them), the most used items first; the bar scrolls sideways */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
     #editorToolBar .tool-bar-label:not(.tool-bar-more-sheet .tool-bar-label),
-    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label),
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label):not(:has(.brick-row-icon)),
     #editorToolBar .height-bar-move-hint,
     #editorToolBar .tool-bar-row .icon-select-name,
     #editorToolBar .lattice-piece-colour label, #editorToolBar .lattice-piece-colour .lattice-piece-panel-kind { display: none !important; }
     .tool-bar-row { gap: 8px; }
+    /* a Strokes row's label wears its Bricks icon (main/brick-tab-sections.js BRICK_ROW_ICONS): on the phone the bar shows the icon
+       alone, the word is the label's tooltip */
+    #editorToolBar .tool-bar-row .cad-label:not(.tool-bar-more-sheet .cad-label) .brick-row-line > :not(.brick-row-icon) { display: none; }
+}
+/* bricks audit 2 (2026-12-28): a tool's how-to on its bar row (main/brick-panel.js BRICK_BAR_TOOL_HINT: the Grout cut) -- it
+   wraps to a second line inside the row's height on a phone rather than running off sideways */
+.tool-bar-row .tool-bar-note { display: block; white-space: normal; max-width: calc(100vw - 80px); font-size: 11px; line-height: 1.3;
+    color: var(--cad-text-muted, #666); }
+/* bricks audit 2 (2026-12-28): the Brick stroke's row (sub-tools, Profile, Width / pattern, Stripes, Lift, the '⋯') needs ~850 px
+   with its words and an 820 px touch screen's bar (its chips at the 32 px touch size) has ~580: on a touch screen its words go
+   as on the phone (each control's title / aria-label and the '⋯' sheet keep them) and it fits on one line; a narrow mouse
+   window's bar scrolls sideways as the bar declares. One of breakpoints.js's declared forms (narrow or any touch screen). */
+@media (max-width: 767px), (pointer: coarse) {
+    #editorToolBar .tool-bar-row[data-tool-bar-tab="brick"][data-tool-bar-tool="brush"] > * > .cad-label { display: none !important; }
 }
 /* the sideways scroll is obvious (owner 2026-11-27, phone: "oh scrolling may work"): the edge with more content fades */
 #editorToolBarGroup { overscroll-behavior-x: contain; scrollbar-width: none; }

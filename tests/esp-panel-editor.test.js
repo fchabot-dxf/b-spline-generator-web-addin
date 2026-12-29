@@ -19,7 +19,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, brickToolBarKey } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, brickToolBarKey, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { initEditorToolBar, syncToolBar } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
 import { setEditorTab, EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
@@ -168,9 +168,13 @@ describe('Tools: the editor tab\'s REAL tool buttons', () => {
   it('Brick: its tab strip\'s tools (tabs with role="tab"); a tap is the tool\'s own click and arms it', () => {
     setEditorTab('brick');
     const ids = editorToolControls('brick').map((c) => c.key);
-    const strip = [...$('editorToolbarBrick').querySelectorAll('button[role="tab"]')].map((b) => b.id);
-    expect(strip).toContain('brickTool_brush');
-    expect(ids).toEqual([...strip, 'hold.alt', 'hold.shift']);
+    // the SHOWN tools (Fred 2026-12-28: a region's canvas tools show only while it is selected)
+    const strip = () => [...$('editorToolbarBrick').querySelectorAll('button[role="tab"]')].filter((b) => b.style.display !== 'none').map((b) => b.id);
+    expect(strip()).toContain('brickTool_brush');
+    expect(ids).toEqual([...strip(), 'hold.alt', 'hold.shift']);
+    selectBrickRegion('wall');
+    expect(editorToolControls('brick').map((c) => c.key)).toEqual([...strip(), 'hold.alt', 'hold.shift']);
+    expect(strip()).toContain('brickTool_heights'); // the Wall's tools reach the board's Tools page
     actControl('brickTool_brush', { kind: 'tap' });
     expect(brickToolBarKey()).toBe('brush');
     expect(readControl('brickTool_brush')).toBe(true);

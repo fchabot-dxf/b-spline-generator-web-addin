@@ -1,0 +1,235 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/msif-base
+
+ ❯ tests/mesh-settings-into-feature.test.js (7 tests | 7 failed) 337ms
+     × the Features tab is the layer list alone; the page has no panel-stl; the panel body is parked in the list's park 12ms
+     × the job timeline's Mesh step opens the Features list (no section to reveal now) on its first Mesh 16ms
+     × no Mesh on the board: the block is parked (hidden park), no card shows it 59ms
+     × a Mesh selected: its FEATURE block holds the open Mesh's settings, then the board-wide block; gone with the last Mesh 79ms
+     × two Meshes: whichever is selected, its card hosts the block; the job timeline's Mesh step selects the first Mesh 134ms
+     × with onFile: a "Your file…" button in the header closes the sheet, then runs it; without: no button 21ms
+     × the app's sheet (openStlAddSheet, the + Add feature > Mesh tile) opens the panel's own file input, parked or not 14ms
+ ❯ tests/easy-mode.test.js (18 tests | 2 failed) 5738ms
+     ✓ every control of every sidebar section (palette markup + the rows the tables build, every filter's tweaks) resolves to easy or full  1707ms
+     ✓ the table-built rows carry their own tier: every Anatomy and Plant row; a filter tweak carries one or sits in the declared Edit Filter fold 6ms
+     ✓ every EASY_TIER entry names an element of a sidebar section, or of a block a Features card moves in (no stale entry), and only easy / full 295ms
+     ✓ Fred's first picks (2026-12-26): Anatomy and Plant show Style, Amount + 2 each in Easy; Terrain Shape and Texture keep their main rows 16ms
+     ✓ after stampTiers, a control sits inside a [data-tier="full"] row exactly when its tier is full -- every section 114ms
+     ✓ "N more settings" counts the panel's hidden settings once each; "N changed" counts those off their default (detection only) 105ms
+     ✓ a new device starts in the declared default; the choice is remembered on the device (localStorage) only 144ms
+     ✓ every device starts in Easy on its first load, a returning one too (its last session saved, no mode yet); then its own pick wins (Fred 2026-12-26) 230ms
+     ✓ blocked storage: the default, and the switch still works for the session 57ms
+     ✓ switching Easy <-> Full, opening every chip and "Show" change no state key and no board hash  1647ms
+     × its tabs are SIDEBAR_TABS (ids, labels, order) and each tab's chips are that branch's sections, in order; a one-panel tab shows no chip row (Fred 2026-12-28) 156ms
+     ✓ under each tab name, one row of its panels' icons: its SIDEBAR_TABS sections in order, the same icon its chip shows (Fred 2026-12-26)  319ms
+     ✓ a phone header leaves Redo and Full screen out in both modes, so the project name keeps its room (coordinator 2026-12-26, Q1 A) 15ms
+     ✓ "Show" shows the panel's hidden rows in place (that panel only) and "Fewer" hides them again; the open tab persists per device 167ms
+     ✓ Output carries Download and Save: big buttons that press the app's own header buttons 117ms
+     ✓ Generate new seed is on EVERY Easy tab (owner 2026-12-27, iPad Easy on Texture: "Generate button disappeared"), and presses the real one  309ms
+     ✓ Easy pickers work as in Full: CLOSED (one chip, the current choice) when the sheet shows; a tap opens, a pick closes 171ms
+     × Board gains a chip, a new branch gains a tab; the chip opens the new real panel 161ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/easy-mode.test.js > layout B, generated from SIDEBAR_TABS > its tabs are SIDEBAR_TABS (ids, labels, 
+order) and each tab's chips are that branch's sections, in order; a one-panel tab shows no chip row (Fred 2026-12-28)
+AssertionError: board: expected [ 'panel-stock', 'panel-frame' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "panel-stock",
++   "panel-frame",
++ ]
+
+ ❯ tests/easy-mode.test.js:252:102
+    250|       // list"): no chip row at all; its panel opens with the tab
+    251|       const chipped = branchSections(t).length >= EASY_CHIPS_MIN;
+    252|       expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c…
+       |                                                                                                      ^
+    253|       expect($('easyChips').hidden, t.id).toBe(!chipped);
+    254|       // the tab's first panel opens: the REAL panel, the only one ope…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/easy-mode.test.js > a new panel or category in SIDEBAR_TABS appears in B with no other edit (fixture) > 
+Board gains a chip, a new branch gains a tab; the chip opens the new real panel
+AssertionError: expected [ 'panel-fixture2' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "panel-fixture2",
++ ]
+
+ ❯ tests/easy-mode.test.js:428:94
+    426|     $('easyTab_extra').click();
+    427|     // a branch of ONE panel: no chip row (Fred 2026-12-28, "just show…
+    428|     expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) …
+       |                                                                                              ^
+    429|     expect($('easyChips').hidden).toBe(true);
+    430|     expect(document.querySelector('.panel.panel-fixture2').hasAttribut…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the palette and the declarations: no Mesh settings section > the 
+Features tab is the layer list alone; the page has no panel-stl; the panel body is parked in the list's park
+AssertionError: expected [ 'panel-layers', 'panel-stl' ] to deeply equal [ 'panel-layers' ]
+
+- Expected
++ Received
+
+  [
+    "panel-layers",
++   "panel-stl",
+  ]
+
+ ❯ tests/mesh-settings-into-feature.test.js:41:73
+     39| describe('the palette and the declarations: no Mesh settings section',…
+     40|   it('the Features tab is the layer list alone; the page has no panel-…
+     41|     expect(branchSections(SIDEBAR_TABS.find((t) => t.id === 'layers'))…
+       |                                                                         ^
+     42|     document.body.innerHTML = HTML.slice(HTML.indexOf('<aside class="c…
+     43|     expect(document.querySelector('.panel-stl')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the palette and the declarations: no Mesh settings section > the job 
+timeline's Mesh step opens the Features list (no section to reveal now) on its first Mesh
+AssertionError: expected { sidebar: 'panel-stl' } to deeply equal { sidebar: 'panel-layers', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "sidebar": "panel-layers",
+-   "stackType": "stl",
++   "sidebar": "panel-stl",
+  }
+
+ ❯ tests/mesh-settings-into-feature.test.js:49:38
+     47|   });
+     48|   it('the job timeline\'s Mesh step opens the Features list (no sectio…
+     49|     expect(JOB_STEP_KINDS.stl.opens).toEqual({ sidebar: 'panel-layers'…
+       |                                      ^
+     50|   });
+     51| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the board-wide block lives in a Mesh card's feature block > no Mesh 
+on the board: the block is parked (hidden park), no card shows it
+AssertionError: expected null not to be null
+ ❯ tests/mesh-settings-into-feature.test.js:69:32
+     67|
+     68|   it('no Mesh on the board: the block is parked (hidden park), no card…
+     69|     expect($('stlGlobal')).not.toBeNull();
+       |                                ^
+     70|     for (const id of GLOBAL_IDS) expect($('stlGlobal').contains($(id))…
+     71|     expect($('stlLayerBody').contains($('stlGlobal'))).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the board-wide block lives in a Mesh card's feature block > a Mesh 
+selected: its FEATURE block holds the open Mesh's settings, then the board-wide block; gone with the last Mesh
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/mesh-settings-into-feature.test.js:81:43
+     79|     expect(F.closest('[data-stack-type]').dataset.stackType).toBe('stl…
+     80|     const body = F.querySelector(':scope > .layer-card-body');
+     81|     expect(body.contains($('stlGlobal'))).toBe(true);
+       |                                           ^
+     82|     expect($('stlGlobal').hidden).toBe(false);
+     83|     expect($('stlGlobal').parentElement).toBe(body);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the board-wide block lives in a Mesh card's feature block > two 
+Meshes: whichever is selected, its card hosts the block; the job timeline's Mesh step selects the first Mesh
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/mesh-settings-into-feature.test.js:98:107
+
+ Test Files  2 failed (2)
+      Tests  9 failed | 16 passed (25)
+   Start at  04:28:19
+   Duration  9.95s (transform 5.33s, setup 488ms, import 5.94s, tests 6.08s, environment 2.17s)
+
+     96|     const a = addStlFromBuffer(pyramidStl(), 'a.stl');
+     97|     const b = addStlFromBuffer(pyramidStl(), 'b.stl');
+     98|     expect(document.querySelector(`#layerStackCard [data-stl-card="${b…
+       |                                                                                                           ^
+     99|     openLayerStackItem(`stl:${a.id}`);
+    100|     expect(document.querySelector(`#layerStackCard [data-stl-card="${a…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the Add-Mesh sheet adds an own file (the retired Add Mesh button's 
+route) > with onFile: a "Your file…" button in the header closes the sheet, then runs it; without: no button
+TypeError: Cannot read properties of null (reading 'closest')
+ ❯ tests/mesh-settings-into-feature.test.js:120:16
+    118|     openStlLibrarySheet({ source: SMITHSONIAN_SOURCE, fetchImpl, onPic…
+    119|     const btn = $('stlLibFile');
+    120|     expect(btn.closest('.stl-lib-header')).not.toBeNull();
+       |                ^
+    121|     expect(btn.textContent).toBe('Your file…');
+    122|     btn.click();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/mesh-settings-into-feature.test.js > the Add-Mesh sheet adds an own file (the retired Add Mesh button's 
+route) > the app's sheet (openStlAddSheet, the + Add feature > Mesh tile) opens the panel's own file input, parked or 
+not
+TypeError: Cannot read properties of null (reading 'click')
+ ❯ tests/mesh-settings-into-feature.test.js:134:22
+    132|     try {
+    133|       openStlAddSheet();
+    134|       $('stlLibFile').click();
+       |                      ^
+    135|       expect(click).toHaveBeenCalledTimes(1);
+    136|     } finally { globalThis.fetch = realFetch; }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+DOMException [AbortError]: The operation was aborted.
+    at Fetch.onAsyncTaskManagerAbort 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/fetch/Fetch.js:546:23)
+    at Object.<anonymous> 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/fetch/Fetch.js:416:101)
+    at AsyncTaskManager.abortAll 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/async-task-manager/AsyncTaskManager.js:292:30)
+    at AsyncTaskManager.abort 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/async-task-manager/AsyncTaskManager.js:52:21)
+    at DetachedBrowserFrame.abort (file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/browser/deta
+ched-browser/DetachedBrowserFrame.js:112:58)
+    at DetachedWindowAPI.abort 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/happy-dom/lib/window/DetachedWindowAPI.js:51:35)
+    at teardownWindow 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/vitest/dist/chunks/index.DC7d2Pf8.js:331:22)
+    at Object.teardown 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/vitest/dist/chunks/index.DC7d2Pf8.js:392:10)
+    at file:///D:/APPS/b-spline-generator-web-addin/node_modules/vitest/dist/chunks/base.B6Opl8PE.js:168:65
+    at Traces.$ 
+(file:///D:/APPS/b-spline-generator-web-addin/node_modules/vitest/dist/chunks/traces.DT5aQ62U.js:142:27)

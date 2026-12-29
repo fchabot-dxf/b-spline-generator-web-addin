@@ -1728,18 +1728,154 @@ def update_setups_in_place(cam, reuse, logger=None):
     typed = _saved_stock_dims(cam)
     for spec in setup_specs(_design_of(cam)):
         setup = reuse['setups'][spec['name']]
-        mm = reuse['mms'][spec['mm_rule']]
-        _rebind_models(setup, mm, spec['name'], logger, spec=spec)
-        card = typed is not None and spec.get('stock_box') == 'stock'      # the B-spline setups' shared box only, never the Frame's
-        if card:
-            _apply_stock_box(setup, spec['name'], logger, spec['stock_box'], dims_in=typed)
-        elif spec.get('thickness_in'):     # a Frame piece's typed thickness (FRAME-SPLIT): explicit intent, like the card
-            _apply_stock_box(setup, spec['name'], logger, spec['stock_box'], z_in=spec['thickness_in'])
-        _log(logger, f"REUSE ({spec['name']}): models re-bound; stock / origin left as they are"
-             + (" (Stock card box written)" if card else "")
-             + (f" (piece thickness {spec['thickness_in']} in written)" if not card and spec.get('thickness_in') else ""))
+        _update_one_in_place(setup, reuse['mms'][spec['mm_rule']], spec, typed, logger)
         out.append(setup)
     _propagate_part_position_pass(out, logger, cam=cam)   # same pass 2 as build_all_setups
+    return out
+
+
+def _update_one_in_place(setup, mm, spec, typed, logger):
+    """One declared setup re-bound in place (update_setups_in_place's body, shared with update_roles_in_place)."""
+    _rebind_models(setup, mm, spec['name'], logger, spec=spec)
+    card = typed is not None and spec.get('stock_box') == 'stock'      # the B-spline setups' shared box only, never the Frame's
+    if card:
+        _apply_stock_box(setup, spec['name'], logger, spec['stock_box'], dims_in=typed)
+    elif spec.get('thickness_in'):     # a Frame piece's typed thickness (FRAME-SPLIT): explicit intent, like the card
+        _apply_stock_box(setup, spec['name'], logger, spec['stock_box'], z_in=spec['thickness_in'])
+    _log(logger, f"REUSE ({spec['name']}): models re-bound; stock / origin left as they are"
+         + (" (Stock card box written)" if card else "")
+         + (f" (piece thickness {spec['thickness_in']} in written)" if not card and spec.get('thickness_in') else ""))
+
+
+def update_roles_in_place(cam, mms, logger=None):
+    """send-keep-cam: update_setups_in_place for the roles that EXIST -- each adopted declared setup (bind_roles: its
+    name, then an alias) re-bound to its declared MM in `mms` ({rule: MM}). A role with no setup, or whose MM is gone,
+    is skipped and logged; nothing is created. MEASURED (2026-12-28): a BUILD on a tagged board makes no Stock setup, so
+    find_reusable_build (whole build or nothing) returns None there; per role, Back / Top / Frame re-bound to valid MM
+    proxies of the new bodies and regenerated. Returns the setups re-bound."""
+    adopted = adopted_setups(cam, logger)
+    typed = _saved_stock_dims(cam)
+    out = []
+    for spec in setup_specs(_design_of(cam)):
+        setup, mm = adopted.get(spec['name']), mms.get(spec['mm_rule'])
+        if setup is None or mm is None:
+            _log(logger, f"KEEP ({spec['name']}): " + ("no setup for this role" if setup is None
+                                                         else f"its MM ({spec['mm_rule']}) is gone") + " -- skipped", "INFO")
+            continue
+        _update_one_in_place(setup, mm, spec, typed, logger)
+        out.append(setup)
+    _propagate_part_position_pass(out, logger, cam=cam)
+    return out
+
+
+def declared_setup_names(cam, logger=None):
+    """The names of the setups a declared role adopts (bind_roles), i.e. the ones update_roles_in_place re-binds."""
+    return {s.name for v in bind_roles(cam, logger).values() for s in v}
+
+
+def record_models(cam, skip=(), logger=None):
+    """{setup name: [(model path, body name)]} for every setup NOT in `skip` whose models are bodies -- read BEFORE a
+    replace-Send deletes the board. MEASURED (2026-12-28): after the Send such a setup's models read EMPTY (and
+    job_model 'false'), so what it machined can only be known from this record. A setup bound to a whole MM occurrence
+    is not recorded (it follows its MM); a name held by two setups is not recorded (which one is which is unknown)."""
+    names = [cam.setups.item(i).name for i in range(cam.setups.count)]
+    out = {}
+    for i in range(cam.setups.count):
+        s = cam.setups.item(i)
+        if s.name in skip or names.count(s.name) != 1:
+            continue
+        try:
+            models = [s.models.item(j) for j in range(s.models.count)]
+        except Exception as e:
+            _log(logger, f"KEEP RECORD ({s.name}): models not readable ({e}) -- not recorded", "INFO")
+            continue
+        refs = []
+        for m in models:
+            if str(getattr(m, 'objectType', '')).endswith('Occurrence'):
+                refs = []
+                break
+            p = model_path(m)
+            if p:
+                refs.append((p, getattr(m, 'name', '')))
+        if refs:
+            out[s.name] = refs
+    return out
+
+
+def _model_candidates(design, cam):
+    """[(path, body name, body)] -- every body a setup can be bound to: the design's (each occurrence's root-context
+    proxies, path = its occurrence's fullPathName) and each MM's (path = the MM occurrence's path + the occurrence's
+    path inside it; the native bodies, as _collect_bodies binds them)."""
+    out = []
+    try:
+        for occ in design.rootComponent.allOccurrences:
+            for b in occ.bRepBodies:
+                out.append((occ.fullPathName, b.name, b))
+    except Exception:
+        pass
+    try:
+        for i in range(cam.manufacturingModels.count):
+            mm = cam.manufacturingModels.item(i)
+            base = mm.occurrence.fullPathName
+            comp = mm.occurrence.component
+            for b in comp.bRepBodies:
+                out.append((base, b.name, b))
+            for occ in comp.allOccurrences:
+                for b in occ.component.bRepBodies:
+                    out.append((base + '+' + occ.fullPathName, b.name, b))
+    except Exception:
+        pass
+    return out
+
+
+def resolve_model_ref(path, name, candidates):
+    """The body now at a recorded (path, body name): the same path, else the longest candidate path the recorded one
+    ENDS with ('+' boundary) -- a setup sees a design body under its own CAM context, measured
+    'CAM Component:1+(Unsaved):1+<board>:1+B-Spline Set:1+Stamped:1' for the design's '<board>:1+B-Spline Set:1+Stamped:1'.
+    None when no body of that name sits there."""
+    best, best_len = None, -1
+    for cp, cn, body in candidates:
+        if cn != name or not cp:
+            continue
+        if (path == cp or path.endswith('+' + cp)) and len(cp) > best_len:
+            best, best_len = body, len(cp)
+    return best
+
+
+def rebind_recorded(cam, design, recorded, logger=None):
+    """Each recorded setup (record_models) whose models are now empty, re-bound to the bodies at its recorded paths.
+    MEASURED (2026-12-28, tagged board): a setup bound straight to the design's Stamped panel, re-bound this way after
+    the Send, regenerated valid. A reference with no body there any more is left out and logged (the setup keeps the
+    rest; with none found it is left as it is). Returns {setup name: bodies bound}."""
+    out = {}
+    if not recorded:
+        return out
+    candidates = _model_candidates(design, cam)
+    for i in range(cam.setups.count):
+        s = cam.setups.item(i)
+        refs = recorded.get(s.name)
+        if not refs:
+            continue
+        try:
+            if s.models.count:
+                _log(logger, f"KEEP ({s.name}): its models are still there -- left as they are", "INFO")
+                continue
+        except Exception:
+            pass
+        bodies, missing = [], []
+        for path, name in refs:
+            b = resolve_model_ref(path, name, candidates)
+            (bodies if b is not None else missing).append(b if b is not None else f'{path} / {name}')
+        if missing:
+            _log(logger, f"KEEP ({s.name}): no body at {missing} any more -- pick its model again", "WARNING")
+        if not bodies:
+            continue
+        coll = adsk.core.ObjectCollection.create()
+        for b in bodies:
+            coll.add(b)
+        s.models = coll
+        out[s.name] = len(bodies)
+        _log(logger, f"KEEP ({s.name}): re-bound {len(bodies)} body/bodies at their recorded paths", "INFO")
     return out
 
 

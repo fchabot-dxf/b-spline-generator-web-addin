@@ -46,7 +46,7 @@ afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k
 
 const SUPERSEDED = {
   'layer:0': ['stampReliefToggle', 'stampSurfaceFlat', 'stampSurfaceTexture', 'stampEdgeFilletRadius'],
-  bricks: ['brickReliefToggle'],
+  // (the Bricks: no Raised / Carved card row since the regroup, Fred 2026-12-28 -- its hosted "Bricks are" IS the control)
   'stl:s1': ['stl_raiseField', 'stl_posZField', 'stl_softnessField', 'stl_blendField'], // + Over features below (the Mesh's Blend)
 };
 
@@ -54,7 +54,7 @@ describe('an open card shows ONE control per field', () => {
   it('declared on the rows: Relief, Z offset, Soften edges and Ground name what they supersede per type', () => {
     const named = Object.fromEntries(FEATURE_CARD_ROWS.map((r) => [r.id, Object.fromEntries(Object.entries(r.supersedes || {}).map(([t, s]) => [t, s.map((x) => x.id)]))]));
     expect(named).toEqual({
-      relief: { draw: ['stampReliefToggle'], lattice: ['stampReliefToggle'], brick: ['brickReliefToggle'], stl: ['stl_raiseField'] },
+      relief: { draw: ['stampReliefToggle'], lattice: ['stampReliefToggle'], stl: ['stl_raiseField'] }, // (the Bricks' is its hosted "Bricks are", 2026-12-28)
       strength: {},
       zOffset: { stl: ['stl_posZField'] },
       soften: { draw: ['stampEdgeFilletRadius'], lattice: ['stampEdgeFilletRadius'], stl: ['stl_softnessField'] },

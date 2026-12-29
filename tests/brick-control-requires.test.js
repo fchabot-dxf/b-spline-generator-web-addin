@@ -8,10 +8,12 @@ import { BRICK_CONTROL_REQUIRES, requirementMet } from '../bspline-frame-builder
 
 describe('BRICK_CONTROL_REQUIRES', () => {
   // Fred 2026-10-11: one import -- library.js's declared FRAME_PRESETS (which presets declare which corner; DOM-free data)
+  // (+ BRICK_SETS / BRICK_PATTERNS, bricks audit 2: which sets lay a frame by their pattern)
   it('imports only DOM-free declared data (Node-importable)', () => {
     const src = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js', 'utf8');
     const imports = src.split(/\r?\n/).filter((l) => /^\s*import\s/.test(l));
-    expect(imports).toEqual(["import { FRAME_PRESETS } from '../core/bricks/library.js';"]);
+    // + the 2D look's mode reader (core/bricks/palette.js lookModeOf, DOM-free): the kept-row facts (retired rows, 2026-12-28)
+    expect(imports).toEqual(["import { FRAME_PRESETS, BRICK_SETS, BRICK_PATTERNS } from '../core/bricks/library.js';", "import { lookModeOf } from '../core/bricks/palette.js';"]);
   });
   it('every id is a real palette control, every satisfied form is supported', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -35,6 +37,7 @@ describe('BRICK_CONTROL_REQUIRES', () => {
         expect(Object.keys(m.satisfied).some((k) => ['gt', 'active', 'checked'].includes(k))).toBe(true);
       }
       expect(r.why).toBeTruthy();
+      if (r.note) expect(html.includes(`id="${r.note}"`), r.note).toBe(true); // the row's inline note (bricks audit 2026-12-28)
     }
   });
   it('requirementMet reads each form', () => {
