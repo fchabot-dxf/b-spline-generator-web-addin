@@ -10,13 +10,14 @@ import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { generateHeightmap, foldUV } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { NoiseList, NoiseMetadata } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
-import { ANATOMY_TYPES, ANATOMY_DEFAULT, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, anatomyOf } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
+import { ANATOMY_TYPES, ANATOMY_DEFAULT, ANATOMY_AMOUNT_DEFAULT, ANATOMY_AMOUNT_MAX, anatomyOf, anatomyHillScale } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { DEFAULT, P, updateP } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { buildAnatomy, seedFit, makeWarp, ANATOMY_GRID } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-gaunt.js';
 import { ANATOMY_CONTROLS, anatomyControls, controlApplies } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { PerlinNoise } from '../bspline-frame-builder/b-spline-gen/html/core/noise.js';
-import { buildBack, BACK_ANCHOR } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-back.js';
+import { buildBack, backFit } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-back.js';
+import { bareTerrainParams } from '../bspline-frame-builder/b-spline-gen/html/core/noise/texture-over.js';
 import { buildElder, ELDER_ANCHOR } from '../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy-elder.js';
 
 // the seed fit's Macro multiplier these body-only cases were MEASURED with: the removed chest filter's (core/noise/chest.js
@@ -186,14 +187,14 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
     const p = { ...DEFAULT, seed, widthIn: 7, heightIn: 10, noiseType: 'faceted', symmetry };
     const refs = { noiseFine: new PerlinNoise(seed), noiseWarp: new PerlinNoise(seed ^ 0x9e3779b9), noiseCoarse: new PerlinNoise(seed ^ 0x5f3759df) };
     const ctx = { cMultiplier: CHEST_C, fold: (u, v, o) => foldUV(u, v, p, o) };
-    return build(p, refs, 0.7, side, seedFit(p, refs, 0.7, ctx, anchor));
+    return build(p, refs, 0.7, side, anchor ? seedFit(p, refs, 0.7, ctx, anchor) : backFit(refs)); // Back: its fixed frame (no hill fit)
   };
-  it('Smooth Hills, 2 seeds: the grain of each at Amount 1 and 2 is >= 0.9 of the plain board', () => {
+  it('Smooth Hills, 2 seeds: the grain of Old female at Amount 1 and 2 is >= 0.9 of the plain board (Back A cuts its grain: below)', () => {
     const nx = 200, nz = 280;
     for (const seed of [42, 7]) {
       const base = { ...DEFAULT, noiseType: 'simplex', seed, widthIn: 7, heightIn: 10, nx, nz, symmetry: 'x' };
       const plain = grainRms(generateHeightmap(base).heights, nx, nz);
-      for (const anatomy of ['back', 'elder']) for (const anatomyAmount of [1, 2]) {
+      for (const anatomy of ['elder']) for (const anatomyAmount of [1, 2]) {
         const on = grainRms(generateHeightmap({ ...base, anatomy, anatomyAmount }).heights, nx, nz);
         expect(on / plain, `${anatomy} seed ${seed} amount ${anatomyAmount}`).toBeGreaterThanOrEqual(0.9);
       }
@@ -217,10 +218,10 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
   });
   it('Back: the spine is a chain of vertebrae (>= 12 bumps down the axis), on 3 seeds', () => {
     for (const seed of [7, 1234, 90038]) {
-      const A = built(buildBack, BACK_ANCHOR, seed);
+      const A = built(buildBack, null, seed);
       let bumps = 0;
       for (let j = 2; j < A.H - 2; j++) {
-        const at = (jj) => A.skel[jj * A.W];
+        const at = (jj) => A.skin[jj * A.W]; // the skin down the axis (Back A builds one layer)
         if (at(j) > at(j - 1) && at(j) >= at(j + 1) && at(j) > at(j - 2) && at(j) >= at(j + 2)) bumps++;
       }
       expect(bumps, `seed ${seed}`).toBeGreaterThanOrEqual(12);
@@ -250,22 +251,105 @@ describe('Back and Old female (PROTOTYPES, Fred 2026-12-25): built from Gaunt\'s
     expect(new Set(sizes.map((z) => z.toFixed(2))).size).toBeGreaterThanOrEqual(3);
     expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.15);
   });
-  it('Back\'s shoulder blade is B (Fred 2026-12-25 picked it): its medial border lifted -- just inside the border the plate stands > 0.048 over the plate further in, on 3 seeds', () => {
+  it('Back\'s shoulder blade keeps B\'s lifted medial border (Fred 2026-12-25 picked it): just inside the border the plate stands over the plate further in, on 3 seeds', () => {
     for (const seed of [7, 1234, 90038]) {
-      const A = built(buildBack, BACK_ANCHOR, seed), w = makeWarp(A.fit);
-      const at = (X, yb) => { const [gx, gy] = w.fwd(X / A.a2, yb); return A.skel[Math.round(gy * ANATOMY_GRID.ny) * A.W + Math.round(gx * ANATOMY_GRID.nx)]; };
+      const A = built(buildBack, null, seed);
+      const at = (X, yb) => A.skin[Math.round(yb * ANATOMY_GRID.ny) * A.W + Math.round((X / A.a2) * A.fit.sx * ANATOMY_GRID.nx)];
       const [[Sx, Sy], [Fx, Fy]] = A.blade.medial;
       let lift = 0, n = 0;
       for (let t = 0.3; t <= 0.9001; t += 0.1, n++) { const x = Sx + t * (Fx - Sx), y = Sy + t * (Fy - Sy); lift += at(x + 0.02, y) - at(x + 0.08, y); }
-      expect(lift / n, `seed ${seed}`).toBeGreaterThan(0.048); // MEASURED: B 0.053 / 0.081 / 0.080, the old default A 0.026 / 0.041 / 0.042
+      expect(lift / n, `seed ${seed}`).toBeGreaterThan(BLADE_LIFT_MIN);
     }
   });
   it('a board not mirrored builds two sides, and they meet on the axis without a step (both bodies, skin layer)', () => {
-    for (const [build, anchor] of [[buildBack, BACK_ANCHOR], [buildElder, ELDER_ANCHOR]]) for (const seed of [7, 1234, 90038]) {
+    for (const [build, anchor] of [[buildBack, null], [buildElder, ELDER_ANCHOR]]) for (const seed of [7, 1234, 90038]) {
       const R = built(build, anchor, seed, 0), L = built(build, anchor, seed, 1);
       let step = 0; for (let j = 0; j < R.H; j++) step = Math.max(step, Math.abs(R.skin[j * R.W] - L.skin[j * L.W]));
       expect(step, `seed ${seed}`).toBeLessThan(0.002);
     }
+  });
+});
+
+// MEASURED on the Back A template (anatomy-back-a): the blade's medial-border lift in the skin layer 0.074 / 0.091 / 0.081
+const BLADE_LIFT_MIN = 0.05;
+
+describe('Back A (Fred 2026-12-28: "Back only is good"): a fixed template that carries the board at the default Amount', () => {
+  const W7 = { ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100 };
+  const rms = (x, y) => { let q = 0; for (let i = 0; i < x.length; i++) q += (x[i] - y[i]) ** 2; return Math.sqrt(q / x.length); };
+  const spread = (x) => { let m = 0; for (const v of x) m += v; m /= x.length; let q = 0; for (const v of x) q += (v - m) ** 2; return Math.sqrt(q / x.length); };
+  const BOARDS = [{ noiseType: 'simplex', seed: 7 }, { noiseType: 'faceted', seed: 1234 }, { noiseType: 'sandstone', seed: 90038, symmetry: 'none' }];
+  // MEASURED: Back A 0.92 / 1.23 / 1.23; the old Back 0.15 on the first board
+  it('the body is the board: at the default Amount Back moves the plain board by > 0.5 of its own spread, on 3 boards', () => {
+    for (const b of BOARDS) {
+      const plain = generateHeightmap({ ...W7, ...b }).heights, back = generateHeightmap({ ...W7, ...b, anatomy: 'back' }).heights;
+      expect(rms(back, plain) / spread(plain), b.noiseType).toBeGreaterThan(0.5);
+    }
+  });
+  it('the Shape hills under the body: Back takes them to 0.1 from the default Amount on (half way at half of it); every other style and None keep 1', () => {
+    expect(anatomyHillScale({ anatomy: 'back' })).toBeCloseTo(0.1, 12);
+    expect(anatomyHillScale({ anatomy: 'back', anatomyAmount: 0.3 })).toBeCloseTo(0.55, 12);
+    expect(anatomyHillScale({ anatomy: 'back', anatomyAmount: 2 })).toBeCloseTo(0.1, 12);
+    expect(anatomyHillScale({ anatomy: 'back', anatomyAmount: 0 })).toBe(1);
+    for (const anatomy of [undefined, 'none', 'gaunt', 'elder', 'nope']) for (const anatomyAmount of [undefined, 0.6, 1, 2]) expect(anatomyHillScale({ anatomy, anatomyAmount }), `${anatomy} ${anatomyAmount}`).toBe(1);
+  });
+  it('the Skeleton view (isolateSkeleton) shows the hills whole: no body, no hill cut', () => {
+    for (const b of BOARDS) expect(sha(generateHeightmap({ ...W7, ...b, isolateSkeleton: true, anatomy: 'back' }).heights)).toBe(sha(generateHeightmap({ ...W7, ...b, isolateSkeleton: true }).heights));
+  });
+  it('the clean surface (Intersect / a layer\'s shape only) keeps the board\'s cut hills, not the full ones: its smoothed relief is < 0.7 of the plain board\'s', () => {
+    // the hills: the heights box-blurred (+-8 cells), so the grain left on the clean surface does not count
+    const smooth = (h, nx, nz, R = 8) => {
+      const t = new Float64Array(h.length), o = new Float64Array(h.length);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = 0, n = 0; for (let d = -R; d <= R; d++) { const k = i + d; if (k >= 0 && k < nx) { a += h[j * nx + k]; n++; } } t[j * nx + i] = a / n; }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = 0, n = 0; for (let d = -R; d <= R; d++) { const k = j + d; if (k >= 0 && k < nz) { a += t[k * nx + i]; n++; } } o[j * nx + i] = a / n; }
+      return o;
+    };
+    for (const b of BOARDS) {
+      const p = { ...W7, ...b, anatomy: 'back' };
+      const clean = generateHeightmap(bareTerrainParams(p, { anatomy: 'none' })).heights, full = generateHeightmap({ ...p, anatomy: 'none' }).heights;
+      // MEASURED: 0.39 / 0.53 / 0.43; with the full hills (origin/main 8e053c12) 1.00 / 0.99 / 1.11
+      expect(spread(smooth(clean, W7.nx, W7.nz)) / spread(smooth(full, W7.nx, W7.nz)), b.noiseType).toBeLessThan(0.7);
+    }
+  });
+  it('Rib Angle tilts the template\'s ribs: -20 degrees moves the rib zone, +10 the other way (a body slider is never dead)', () => {
+    const p = { ...DEFAULT, seed: 1234, widthIn: 7, heightIn: 10 };
+    const refs = { noiseFine: new PerlinNoise(1234) }, fit = backFit(refs);
+    const zone = (o) => { const A = buildBack({ ...p, ...o }, refs, 0.7, 0, fit), out = [];
+      for (let j = Math.round(0.4 * A.H); j < Math.round(0.75 * A.H); j++) for (let i = Math.round(0.45 * A.W); i < Math.round(0.85 * A.W); i++) out.push(A.skin[j * A.W + i]);
+      return out; };
+    const z0 = zone({}), zUp = zone({ anatomyRibAngle: -20 }), zDown = zone({ anatomyRibAngle: 10 });
+    expect(rms(zUp, z0)).toBeGreaterThan(0.004); // MEASURED 0.0076
+    expect(rms(zDown, z0)).toBeGreaterThan(0.004); // MEASURED 0.0100
+  });
+  it('the seed varies the proportions: 6 seeds draw widths spread > 0.12 and blade tips spread > 0.04 board heights', () => {
+    const got = [1, 2, 4, 5, 8, 9].map((seed) => { const refs = { noiseFine: new PerlinNoise(seed) }; return buildBack({ ...DEFAULT, seed }, refs, 0.7, 0, backFit(refs)); });
+    const sx = got.map((A) => A.fit.sx), tip = got.map((A) => A.blade.inferior[1]);
+    expect(Math.max(...sx) - Math.min(...sx)).toBeGreaterThan(0.12);
+    expect(Math.max(...tip) - Math.min(...tip)).toBeGreaterThan(0.04);
+  });
+  it('the grain stays under the body (a little): Smooth Hills, 2 seeds, Amount 0.6 and 2, the grain is > 0.1 of the plain board', () => {
+    const nx = 200, nz = 280;
+    for (const seed of [42, 7]) {
+      const base = { ...DEFAULT, noiseType: 'simplex', seed, widthIn: 7, heightIn: 10, nx, nz, symmetry: 'x' };
+      const plain = grainRms(generateHeightmap(base).heights, nx, nz);
+      for (const anatomyAmount of [0.6, 2]) expect(grainRms(generateHeightmap({ ...base, anatomy: 'back', anatomyAmount }).heights, nx, nz) / plain, `${seed} ${anatomyAmount}`).toBeGreaterThan(0.1);
+    }
+  });
+  it('carve range, Terrain Fit fill: 3 boards x Amount 0.6 / 1 / 2 stay inside 0..carveZ and use most of it', () => {
+    for (const b of BOARDS) for (const anatomyAmount of [0.6, 1, 2]) {
+      const p = { ...W7, ...b, terrainFit: 'fill', anatomy: 'back', anatomyAmount }, h = generateHeightmap(p).heights;
+      let lo = Infinity, hi = -Infinity; for (const v of h) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      expect(lo, `${b.noiseType} ${anatomyAmount}`).toBeGreaterThanOrEqual(-1e-6); // the fit lands on 0 (float noise -8e-8 measured)
+      expect(hi, `${b.noiseType} ${anatomyAmount}`).toBeLessThanOrEqual(p.carveZ + 1e-9);
+      expect(hi - lo, `${b.noiseType} ${anatomyAmount}`).toBeGreaterThan(0.8 * p.carveZ);
+    }
+  });
+  it("declared: MIGRATIONS 'anatomy-back-template' (a saved Back board loads the new look, owner override 2026-12-26) writes nothing", () => {
+    const m = MIGRATIONS.find((x) => x.id === 'anatomy-back-template');
+    expect(m).toBeTruthy();
+    const p = { ...DEFAULT, anatomy: 'back' }, before = JSON.stringify(p);
+    if (m.when(p)) m.apply(p);
+    expect(JSON.stringify(p)).toBe(before);
+    expect(m.when({ ...DEFAULT, anatomy: 'gaunt' })).toBe(false);
   });
 });
 
@@ -275,13 +359,15 @@ describe('the body sliders (Fred 2026-12-25: the Anatomical filter\'s sliders on
   const saved = (o) => { const p = { ...DEFAULT, widthIn: 7, heightIn: 10, nx: 70, nz: 100, terrainFit: 'legacy', ...o }; for (const k of KEYS) delete p[k]; return p; };
   const rms = (a, b) => { let q = 0; for (let i = 0; i < a.length; i++) q += (a[i] - b[i]) ** 2; return Math.sqrt(q / a.length); };
   // PINNED: a board saved before the sliders (no keys) -- Gaunt and Old female against the build before them (8f5adda3),
-  // Back against blade B; [Smooth Hills 1234 Amount 1, Faceted Stone 7 Amount 0.6 not mirrored, Faceted Stone 90038 Amount 1].
+  // Back against Back A (Fred 2026-12-28: the template replaced the old Back in place, MIGRATIONS 'anatomy-back-template'; the
+  // old Back's were 779e8c2c0e11ad82 / a0cb1bc213a728cb / 070d35e5adbfc394);
+  // [Smooth Hills 1234 Amount 1, Faceted Stone 7 Amount 0.6 not mirrored, Faceted Stone 90038 Amount 1].
   // The Faceted Stone pins (Fred 2026-12-26: the chest filter removed, its boards moved to Hand-Carved; then Hand-Carved removed, so
   // they moved on to Faceted Stone, where a chest or Hand-Carved board now loads) MEASURED on filter-retire-chest 549b118b, before
   // Hand-Carved's removal; the same after.
   const PIN = {
     gaunt: ['72cd5150755330bc', '5441c3e034116cc7', '67e476b3543de8b0'],
-    back: ['779e8c2c0e11ad82', 'a0cb1bc213a728cb', '070d35e5adbfc394'],
+    back: ['08859eab35474654', '18d3e7a7d1a6736c', 'fa23794f8c456a02'],
     elder: ['ec6e7f44e9a33284', '391b2485677766b5', 'daae4101089b0733'],
   };
   const boards = (anatomy) => [

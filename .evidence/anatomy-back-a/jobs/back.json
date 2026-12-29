@@ -1,0 +1,124 @@
+[
+{
+"name": "back_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "back_s2",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 2
+}
+},
+{
+"name": "back_s4",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 4
+}
+},
+{
+"name": "back_s5",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 5
+}
+},
+{
+"name": "back_s8",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 8
+}
+},
+{
+"name": "back_s9",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 9
+}
+},
+{
+"name": "back_a0.3_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.3,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "back_a1_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 1,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "back_a2_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 2,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "back_ribangle-20_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"anatomyRibAngle": -20,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "back_spine3_s1",
+"set": {
+"anatomy": "back",
+"anatomyAmount": 0.6,
+"anatomySpine": 3,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+},
+{
+"name": "gaunt_s1",
+"set": {
+"anatomy": "gaunt",
+"anatomyAmount": 0.6,
+"density": 1,
+"shapeFlat": false,
+"seed": 1
+}
+}
+]

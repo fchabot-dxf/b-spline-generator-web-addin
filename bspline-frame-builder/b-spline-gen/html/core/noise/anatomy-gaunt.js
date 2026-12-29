@@ -478,10 +478,11 @@ export function reliefGrids(A, ref = null) {
 /** A body's sides fn for ANATOMY_TYPES (shared by every body): build(params, noiseRefs, aspect, side, fit) -> its
  *  skin; anchor: where the found hills move its frame (seedFit). The fn returns the post-process's inputs, per side:
  *  { R, L } (L only on a board that is not mirrored: the left side its own draws), each { relief, du, dv, W, H } over
- *  (ax, yb). ctx = { cMultiplier, fold, folded }. */
-export function bodySides(build, anchor = GAUNT_ANCHOR) {
+ *  (ax, yb). ctx = { cMultiplier, fold, folded }. frameOf(params, noiseRefs, aspect, ctx) -> the frame, for a body on a
+ *  FIXED frame (anatomy-back.js backFit: no hill fit); absent = seedFit by the anchor (Gaunt, Old female). */
+export function bodySides(build, anchor = GAUNT_ANCHOR, frameOf = null) {
   return (params, noiseRefs, aspect, ctx) => {
-    const fit = seedFit(params, noiseRefs, aspect, ctx, anchor);
+    const fit = frameOf ? frameOf(params, noiseRefs, aspect, ctx) : seedFit(params, noiseRefs, aspect, ctx, anchor);
     // the body sliders act absolutely (as the chest filter's do): a body built with sliders moved is scaled by the spread
     // of the SAME seed's body at the default sliders (built once more, per side), not by its own -- so Rib Prominence
     // max raises the ribs on the board instead of only reweighting the parts. At the defaults: its own (bit for bit)
