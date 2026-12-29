@@ -640,6 +640,7 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   arch_gauged: withBestSize(1, withArch('arch_gauged', [])),
   arch_banded: withBestSize(1, withArch('arch_banded', [])),
   arch_stepped: withBestSize(1, withArch('arch_stepped', [])),
+  arch_bead: withBestSize(1, withArch('arch_bead', [])), // Bead arch (ARCH_SPECS arch_bead): C with a bullnose bead for its hood
   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
@@ -811,7 +812,7 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
  */
 /** The round-2 arch types' picker tiles: [entry id, label, FRAME_PRESETS id]. */
 const ARCH_TYPE_TILES = Object.freeze([['arch_alt', 'Alternating arch', 'arch_alt'], ['arch_gauged', 'Gauged arch', 'arch_gauged'],
-  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped']]);
+  ['arch_banded', 'Banded arch', 'arch_banded'], ['arch_stepped', 'Stepped arch', 'arch_stepped'], ['arch_bead', 'Bead arch', 'arch_bead']]);
 const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
 /** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
 const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });

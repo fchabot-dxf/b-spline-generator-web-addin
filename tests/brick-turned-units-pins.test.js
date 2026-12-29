@@ -38,6 +38,9 @@ const check = (key, value) => {
 };
 /** the ids this change adds (laid by their own tests, never pinned here) */
 const NEW_FRAME_PRESETS = ['dogtooth_band', 'bullnose_band'];
+/** the arch presets laid on branches this fixture's base never had (frame-arch-head, arch-types-2): each pinned by its own
+ *  saved-board test (frame-arch-head-saved-pin, frame-arch-types-2-saved-pin), not here */
+const LATER_ARCH_PRESETS = ['arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead'];
 const NEW_ACCENTS = ['dogtoothPanel'];
 /** the ids other branches of the same batch add (absent when these digests were taken; each laid and pinned by its own
  *  tests): frame-bands-abc's Chequer band (tests/frame-chequer-band.test.js), wall-banded-fan's Zigzag band accent
@@ -75,7 +78,7 @@ async function maskDigest(s, r) {
 }
 
 describe('every frame preset from before lays exactly as before (new board, best size)', () => {
-  const ids = Object.keys(FRAME_PRESETS).filter((id) => !NEW_FRAME_PRESETS.includes(id) && !OTHER_BRANCH_FRAME_PRESETS.includes(id));
+  const ids = Object.keys(FRAME_PRESETS).filter((id) => !NEW_FRAME_PRESETS.includes(id) && !OTHER_BRANCH_FRAME_PRESETS.includes(id) && !LATER_ARCH_PRESETS.includes(id));
   it.each([['rect', null], ['template_1', 'template_1']])('%s 9x12', (name, templateId) => {
     for (const id of ids) check(`frame ${name} ${id}`, layDigest(layBoard(newBoard({ frameBandPreset: id }), { templateId, W, H })));
   });

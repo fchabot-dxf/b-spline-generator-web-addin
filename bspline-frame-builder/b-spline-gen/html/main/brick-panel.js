@@ -4351,6 +4351,7 @@ const FRAME_PRESET_LABELS = {
   arch_gauged: 'Gauged arch',
   arch_banded: 'Banded arch',
   arch_stepped: 'Stepped arch',
+  arch_bead: 'Bead arch',
   greek_key_mosaic: 'Greek key mosaic',
   craftsman_apron: 'Craftsman apron',
   double_soldier: 'Double soldier',

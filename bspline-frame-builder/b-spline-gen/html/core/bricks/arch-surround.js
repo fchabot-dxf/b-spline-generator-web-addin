@@ -20,7 +20,7 @@ import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION } from './li
 import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
 import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
 import { quoinBlock, springerQuoinOf } from './quoin-types.js';
-import { polygonIntersection, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
+import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
  *  unit (L = length, H = height of the frame's scaled set). */
@@ -76,11 +76,12 @@ export const ARCH_SPECS = Object.freeze({
     voussoirs: Object.freeze({ style: 'alternate', setId: 6, relief: 'raised' }),
     ladder: rungs([[['stretcher', 0, 0.5, 'hood', 'raised'], ['soldier', 0.75, 0, 'ring']], [['soldier', 0.75, 0, 'ring']], [['soldier', 0.5, 0, 'ring']]]),
   }),
-  // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. fanMerge: the fan
-  // rule (FAN_MERGE) -- OFF: Fred 2026-12-28 saw its re-cut wedges ("These are ugly"); every board lays the voussoirs as cut
+  // F: one deep ring of THIN voussoirs (0.6 x the soldier pitch), the whole ring raised, a slim keystone. cornerFan: where
+  // voussoirs would run to ONE point, the whole ring is widened and the wall's inner corner rounded (CORNER_FAN_RULES; Fred
+  // 2026-12-28, "Both", after turning down the fan re-cut: "These are ugly")
   arch_gauged: headVariant({
     keystoneHalfIn: 0.22,
-    fanMerge: false,
+    cornerFan: 'widenThenRound',
     ladder: rungs([0.75, 0.6, 0.5].map((d) => [['soldier', d, 0, 'ring', 'raised', 0.6]])),
   }),
   // G: rowlock ring + a raised HEADER course + rowlock ring (bullseye), the keystone through all three; shrinks, then one ring
@@ -94,6 +95,12 @@ export const ARCH_SPECS = Object.freeze({
   arch_stepped: headVariant({
     voussoirs: Object.freeze({ style: 'longShort', stepFrac: 0.35, longRelief: 'raised' }),
     ladder: rungs([0.9, 0.75, 0.6].map((d) => [['soldier', d, 0, 'ring']])),
+  }),
+  // Bead arch (Fred 2026-12-28, "A bead?" -> "all of them actually"): C with its hood a BEAD -- one stretcher course of the
+  // bullnose motif (library.js BAND_MOTIFS.bullnose: raised, a half-round top along the course) round the extrados,
+  // the rowlock rings inside it; shrinks as C does (rings 2, 1), the bead kept on every rung
+  arch_bead: headVariant({
+    ladder: rungs([[0.6, 0.5, 2], [0.6, 0.5, 1], [0.5, 0.4, 1]].map(([b, r, n]) => [['stretcher', 0, b, 'bead', 'bullnose'], ...Array.from({ length: n }, () => ['soldier', r, 0, 'ring'])])),
   }),
 });
 
@@ -127,13 +134,24 @@ export function rungRows(spec, rung, L, H) {
   };
 }
 
-/** The FAN MERGE (a spec opts in by `fanMerge: true`; NO spec does today -- Fred 2026-12-28 turned it down for F, "These are
- *  ugly"; kept declared for the comparison sheets): voussoirs run to a POINT (their two joints meet: narrow end under pointIn) in a stretch whose points all lie within
- *  apexIn of one apex, under maxTipDeg each, are re-cut from that apex into equal wedges of at least minDeg (MEASURED: template_2
- *  4x6 at 1 in, a 65 deg fan of 5 slivers -> 4 wedges of 16 deg, half the 24 deg rule's). Voussoirs ending along a rounded inner
- *  corner (narrow end a short edge: 9x12 at 1 in, 0.017 - 0.028 in) are not a point and stay as laid. tipIn (the 1/16 in ball)
- *  bounds a tip; a parallel-sided piece (under minTipDeg) is a thin closer, the small-cuts rule's (core/bricks/small-cuts.js). */
-export const FAN_MERGE = Object.freeze({ tipIn: 0.0625, pointIn: 0.002, apexIn: 0.125, minDeg: 15, maxTipDeg: 30, minTipDeg: 1 });
+/**
+ * CORNER FAN rules (a spec names one by `cornerFan`; Fred 2026-12-28 "Both", picked on the F mock sheet). A FAN runs to ONE
+ * point: two or more ring voussoirs whose joints meet (narrow end under pointIn), each under maxTipDeg (a parallel-sided
+ * piece, under minTipDeg, is a closer, not a fan), their points within apexIn of each other. Where one is laid:
+ *   1. WIDEN -- the whole ring re-laid with its rows' pitch (tileFactor) raised widenStepTf at a time (at most widenMaxTf),
+ *      until no voussoir running to a point is under minPointDeg (MEASURED, template_2: 4x6 at 1 in 0.6 -> 0.9, 9x12 at
+ *      1.25 in 0.6 -> 0.8; 9x12 at 1 in has no fan and lays as before, byte for byte);
+ *   2. ROUND -- at each fan left, the wall's inner corner (the opening's corner there) rounded: an arc tangent to both of
+ *      its edges (on the edges as laid, curved or straight), the smallest radius (roundStepIn steps) at which every voussoir
+ *      of the fan ends on an edge of at least minEndIn (9x12 at 1 in's smallest inner end, MEASURED 0.0171 in). The joints
+ *      that met at the point (and any course joint that ran into the cut-away corner) aim at the arc's centre, bending
+ *      where they leave the joints as laid, the bend mitred; the other course joints run on straight; every joint keeps
+ *      its full width, and the ring stops a joint off the arc as it does off the rest of the opening. The wall is laid in
+ *      the rounded opening (engine.js). MEASURED, template_2: radii 0.19/0.20 (4x6 at 1 in), 0.235/0.205 (9x12 at 1.25 in).
+ */
+export const CORNER_FAN_RULES = Object.freeze({
+  widenThenRound: Object.freeze({ pointIn: 0.002, apexIn: 0.125, maxTipDeg: 30, minTipDeg: 1, minPointDeg: 15, widenStepTf: 0.05, widenMaxTf: 1.5, roundStepIn: 0.005, minEndIn: 0.017 }),
+});
 
 const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
 
@@ -275,13 +293,45 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   // an arch over the head only (spec.head) stands on the jambs: none, nothing to stand on (detection: the option says why)
   const jambs = spec.head ? jambsOf(primitives, plan([]), cx) : null;
   if (spec.head && !jambs) return { fit: 'archNoJambs', pieces: [] };
-  for (let step = 0; step < spec.ladder.length; step++) {
-    const res = spec.head
-      ? tryHeadStack(spec, spec.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(spec.springerQuoin, opts.quoin || null) })
-      : tryStack(spec, spec.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed });
-    if (res) return { ...res, step };
+  const layOnce = (sp) => {
+    for (let step = 0; step < sp.ladder.length; step++) {
+      const res = sp.head
+        ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
+        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed });
+      if (res) return { ...res, step };
+    }
+    return { fit: 'archTooNarrow', pieces: [] };
+  };
+  const laid = layOnce(spec);
+  const rule = spec.cornerFan ? CORNER_FAN_RULES[spec.cornerFan] : null;
+  return rule && !laid.fit ? cornerFan(laid, spec, rule, layOnce, s.grout.widthIn) : laid;
+}
+
+/** CORNER FAN (CORNER_FAN_RULES): widen the whole ring until no voussoir running to a point is under minPointDeg, then round
+ *  the wall's inner corner at each fan left. No fan: the lay as it was, untouched. */
+function cornerFan(laid, spec, rule, layOnce, J) {
+  const thin = (res) => pointFans(res.pieces, rule, J).some((f) => f.m.some((r) => r.e.ang < rule.minPointDeg));
+  let res = laid;
+  for (let k = 1; thin(res); k++) {
+    const sp = widenRings(spec, k * rule.widenStepTf, rule.widenMaxTf);
+    if (!sp) break;
+    const next = layOnce(sp);
+    if (next.fit) break;
+    res = next;
   }
-  return { fit: 'archTooNarrow', pieces: [] };
+  const fans = pointFans(res.pieces, rule, J);
+  return fans.length ? roundFanCorners(res, fans, rule, J) : res;
+}
+/** Pure: the spec with every ring row's pitch (tileFactor) raised by `by` (null past maxTf). */
+function widenRings(spec, by, maxTf) {
+  let over = false;
+  const ladder = spec.ladder.map((r) => (r.rows ? { ...r, rows: r.rows.map((x) => {
+    if (x.role !== 'ring') return x;
+    const tf = Math.round(((x.tileFactor || 1) + by) * 1000) / 1000;
+    if (tf > maxTf + 1e-9) over = true;
+    return { ...x, tileFactor: tf };
+  }) } : r));
+  return over ? null : { ...spec, ladder };
 }
 
 function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
@@ -664,7 +714,6 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     // each piece's part is its row's declared role, the rows in order outer -> inner (stable within a row)
     headPieces = headPieces.map((b, i) => ({ b, i })).sort((u, v) => u.b.bandIndex - v.b.bandIndex || u.i - v.i).map(({ b }) => ({ ...b, part: roles[b.bandIndex - nf] }));
     const along = (b) => { const sv = P.nearest(centroidOf(b.polygon)); return Math.min(loopSpan(sTop, sv, P.per), loopSpan(sv, sTop, P.per)); };
-    if (spec.fanMerge) headPieces = fanMerge(headPieces, along, { J, others: [...stones.map((x) => x.polygon), ...sidePieces.map((b) => b.polygon)], wall: opening });
     if (spec.voussoirs) headPieces = styleVoussoirs(spec.voussoirs, headPieces, along, { plan, fb, rowsDepth, J, seed });
   }
   // never colliding pieces: a stone in a run (a face its inner rows cannot reach square), the two runs meeting in a neck
@@ -786,62 +835,260 @@ function narrowEnd(poly, J) {
   if (d > Math.PI / 2) d = Math.PI - d;
   return { w, ang: (d * 180) / Math.PI, pt };
 }
-/** Pure: `poly` clipped to the side of the line through q along unit u: side +1 = left of u (cross > 0), -1 = right. */
-function clipHalf(poly, q, u, side, R = 50) {
-  const w = { x: -u.y * side, y: u.x * side };
-  const box = [{ x: q.x - u.x * R, y: q.y - u.y * R }, { x: q.x + u.x * R, y: q.y + u.y * R },
-    { x: q.x + u.x * R + w.x * R, y: q.y + u.y * R + w.y * R }, { x: q.x - u.x * R + w.x * R, y: q.y - u.y * R + w.y * R }];
-  return polygonIntersection(poly, box);
+
+/** Pure: the FANS run to one point (CORNER_FAN_RULES): ring voussoirs whose joints meet (narrow end under pointIn), each
+ *  minTipDeg .. maxTipDeg, grouped while within apexIn of the group's mean point; two or more make a fan. */
+function pointFans(pieces, rule, J) {
+  const fans = [];
+  for (const b of pieces) {
+    if (b.part !== 'ring') continue;
+    const e = narrowEnd(b.polygon, J);
+    if (!e.pt || e.w > rule.pointIn || e.ang < rule.minTipDeg || e.ang >= rule.maxTipDeg) continue;
+    const f = fans.find((g) => Math.hypot(g.O.x - e.pt.x, g.O.y - e.pt.y) <= rule.apexIn);
+    if (!f) { fans.push({ O: { ...e.pt }, m: [{ b, e }] }); continue; }
+    f.m.push({ b, e });
+    f.O = { x: f.m.reduce((a, r) => a + r.e.pt.x, 0) / f.m.length, y: f.m.reduce((a, r) => a + r.e.pt.y, 0) / f.m.length };
+  }
+  return fans.filter((f) => f.m.length >= 2);
 }
-/**
- * FAN MERGE (FAN_MERGE; a spec opts in by `fanMerge: true`; Fred 2026-12-28, marked on the F sheet): in each row of each
- * run, in laying order (chainFromKeystone), a stretch of consecutive TIP pieces (narrow end under tipIn at under maxTipDeg;
- * a parallel-sided piece, under minTipDeg, is a thin closer -- the small-cuts rule's, core/bricks/small-cuts.js) each run to a
- * point (narrow end under pointIn) and all within apexIn of one apex (a fan; voussoirs ending along a rounded inner corner are
- * not, and stay as laid) is re-cut from that apex into N EQUAL wedges, N = its whole angle / minDeg (whole), a joint
- * between them. Only where N is fewer than the slivers; never over another piece (`others`: stones, side course) or the wall.
- */
-function fanMerge(pieces, along, { J, others, wall }, { tipIn, pointIn, apexIn, minDeg, maxTipDeg, minTipDeg } = FAN_MERGE) {
-  const hits = (poly, q) => { const x = polygonIntersection(poly, q); return x.length >= 3 && Math.abs(signedArea(x)) > OVERLAP_SQIN; };
-  const groups = new Map();
-  for (const b of pieces) { const key = `${b.id.split('-')[1]}|${b.bandIndex}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); }
-  const drop = new Set(), add = [];
-  for (const g of groups.values()) {
-    const info = chainFromKeystone(g, along, J).map((b) => ({ b, e: narrowEnd(b.polygon, J) })); // in laying order
-    const tip = (r) => r.e.pt && r.e.w < tipIn && r.e.ang < maxTipDeg && r.e.ang >= minTipDeg;
-    for (let i = 0; i < info.length;) {
-      if (!tip(info[i])) { i++; continue; }
-      let j = i;
-      while (j + 1 < info.length && tip(info[j + 1])) j++;
-      const st = info.slice(i, j + 1);
-      i = j + 1;
-      if (st.length < 2) continue;
-      const P = st.reduce((a, r) => ({ x: a.x + r.e.pt.x / st.length, y: a.y + r.e.pt.y / st.length }), { x: 0, y: 0 });
-      const spread = Math.max(...st.map((r) => Math.hypot(r.e.pt.x - P.x, r.e.pt.y - P.y)));
-      if (spread > apexIn || st.some((r) => r.e.w > pointIn)) continue; // not run to one point (a rounded inner corner): as laid
-      const total = st.reduce((a, r) => a + r.e.ang, 0), n = Math.max(1, Math.floor(total / minDeg));
-      if (n >= st.length) continue;
-      const hull = hullOf(st.flatMap((r) => r.b.polygon)), mine = new Set(st.map((r) => r.b));
-      if (pieces.some((o) => !mine.has(o) && hits(hull, o.polygon)) || others.some((q) => hits(hull, q)) || (wall && hits(hull, wall))) continue;
-      // the fan's angular reach seen from the apex (relative to the direction to the hull's centre)
-      const hc = centroidOf(hull), r0 = Math.hypot(hc.x - P.x, hc.y - P.y) || 1, ref = { x: (hc.x - P.x) / r0, y: (hc.y - P.y) / r0 };
-      const rel = (v) => Math.atan2(ref.x * (v.y - P.y) - ref.y * (v.x - P.x), ref.x * (v.x - P.x) + ref.y * (v.y - P.y));
-      const far = hull.filter((v) => Math.hypot(v.x - P.x, v.y - P.y) > 2 * J).map(rel);
-      if (far.length < 2) continue;
-      const lo = Math.min(...far), hi = Math.max(...far), step = (hi - lo) / n;
-      const dirOf = (t) => ({ x: ref.x * Math.cos(t) - ref.y * Math.sin(t), y: ref.x * Math.sin(t) + ref.y * Math.cos(t) });
-      const wedges = [];
-      for (let k = 0; k < n; k++) {
-        let q = hull;
-        if (k > 0) { const u = dirOf(lo + k * step); q = clipHalf(q, { x: P.x - u.y * J / 2, y: P.y + u.x * J / 2 }, u, 1); }
-        if (k < n - 1 && q.length >= 3) { const u = dirOf(lo + (k + 1) * step); q = clipHalf(q, { x: P.x + u.y * J / 2, y: P.y - u.x * J / 2 }, u, -1); }
-        if (q.length < 3 || Math.abs(signedArea(q)) <= OVERLAP_SQIN) break;
-        wedges.push(q);
-      }
-      if (wedges.length !== n) continue;
-      st.forEach((r) => drop.add(r.b));
-      wedges.forEach((q, k) => add.push({ ...st[Math.min(st.length - 1, Math.floor(((k + 0.5) * st.length) / n))].b, id: `${st[0].b.id}~fan${n}.${k}`, polygon: q }));
+/** Pure: the lay with each fan's wall corner rounded (roundOneCorner); the opening (the wall's region) and the region's hole follow. */
+function roundFanCorners(res, fans, rule, J) {
+  let pieces = res.pieces, opening = res.opening;
+  for (const f of fans) {
+    const out = roundOneCorner(pieces, opening, res.region[0].outer, f, rule, J);
+    if (out) ({ pieces, opening } = out);
+  }
+  if (opening === res.opening) return res;
+  return { ...res, pieces, opening, region: res.region.map((g) => ({ ...g, holes: g.holes.map((h) => (h === res.opening ? opening : h)) })) };
+}
+const dist2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const plus = (p, v, s) => ({ x: p.x + v.x * s, y: p.y + v.y * s });
+const unit = (v) => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+/** Pure: the nearest point of a polyline (open) to p, its distance and segment index. */
+function nearestOnChain(p, c) {
+  let best = { d: Infinity, q: c[0], i: 0 };
+  for (let i = 0; i + 1 < c.length; i++) {
+    const a = c[i], b = c[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)), q = { x: a.x + dx * t, y: a.y + dy * t }, d = dist2(p, q);
+    if (d < best.d) best = { d, q, i };
+  }
+  return best;
+}
+const discOf = (O, r, n = 192) => Array.from({ length: n }, (_, k) => ({ x: O.x + r * Math.cos((2 * Math.PI * k) / n), y: O.y + r * Math.sin((2 * Math.PI * k) / n) }));
+const stripOf = (A, B, hw) => { const u = unit({ x: B.x - A.x, y: B.y - A.y }), nx = -u.y * hw, ny = u.x * hw; return [{ x: A.x + nx, y: A.y + ny }, { x: B.x + nx, y: B.y + ny }, { x: B.x - nx, y: B.y - ny }, { x: A.x - nx, y: A.y - ny }]; };
+/** Pure: the union of polygons that meet along shared edges (a piece's part outside the re-cut disc and its parts inside):
+ *  their hull less whatever of it lies in none of them; the biggest piece of it. */
+function unionOf(polys) {
+  const hull = hullOf(polys.flat());
+  let rest = [hull];
+  for (const q of polys) rest = rest.flatMap((x) => polygonDifference(x, q)).filter((x) => x.length >= 3);
+  let out = [hull];
+  for (const x of rest) if (Math.abs(signedArea(x)) > 1e-7) out = out.flatMap((y) => polygonDifference(y, x)).filter((y) => y.length >= 3);
+  return biggestOf(out);
+}
+/** Pure: q grown outward by d (its edges under half a joint merged first, so none flips past itself): mitred, except a
+ *  sharp outer corner (over 60 deg of turn), which is bevelled -- a mitre there would run out to a spike up to 5 d long and
+ *  cut into whatever lies beyond the tip. */
+function grownBy(q, d) {
+  const e = dedupePolygon(q, d * STONE_EDGE_MIN_JOINTS), n = e.length, sin = inwardSignFor(e), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = e[(i + n - 1) % n], p = e[i], c = e[(i + 1) % n];
+    const t1 = unit({ x: p.x - a.x, y: p.y - a.y }), t2 = unit({ x: c.x - p.x, y: c.y - p.y });
+    const n1 = { x: t1.y * sin, y: -t1.x * sin }, n2 = { x: t2.y * sin, y: -t2.x * sin }; // outward: against the left normal's inward sign
+    const b = unit({ x: n1.x + n2.x, y: n1.y + n2.y }), convex = (t1.x * t2.y - t1.y * t2.x) * sin > 0;
+    if (convex && n1.x * n2.x + n1.y * n2.y < 0.5) out.push(plus(p, n1, d), plus(p, b, d), plus(p, n2, d));
+    else out.push(plus(p, b, d / Math.max(0.2, b.x * n1.x + b.y * n1.y)));
+  }
+  return out;
+}
+/** Pure: q without the hairline spikes a cut leaves: a vertex closer than 0.001 in to the last, or a tip sharper than 20 deg
+ *  whose two edges are both shorter than 1.5 joints (a sliver where two joints cross, not a voussoir's end). */
+function unspiked(q, J) {
+  let p = dedupePolygon(q, 1e-3);
+  for (let again = true; again && p.length > 3;) {
+    again = false;
+    for (let i = 0; i < p.length && p.length > 3; i++) {
+      const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length], la = dist2(a, b), lc = dist2(b, c);
+      const cos = ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / ((la * lc) || 1);
+      if (cos > Math.cos((20 * Math.PI) / 180) && Math.max(la, lc) < 1.5 * J) { p = p.filter((_, k) => k !== i); again = true; break; }
     }
   }
-  return drop.size ? [...pieces.filter((b) => !drop.has(b)), ...add] : pieces;
+  return p;
+}
+/** Pure: how close two polygons come -- 0 when a vertex of one lies inside the other, else the least vertex-to-edge distance. */
+function gapOf(a, b) {
+  if (a.some((v) => pointInPolygon(v.x, v.y, b)) || b.some((v) => pointInPolygon(v.x, v.y, a))) return 0;
+  const toEdges = (v, q) => Math.min(...q.map((p, k) => nearestOnChain(v, [p, q[(k + 1) % q.length]]).d));
+  return Math.min(...a.map((v) => toEdges(v, b)), ...b.map((v) => toEdges(v, a)));
+}
+const biggestOf = (qs) => qs.filter((q) => q.length >= 3).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)))[0] || null;
+
+/**
+ * Pure: one fan's corner rounded (CORNER_FAN_RULES step 2). O = the opening's vertex at the fan; its two edges, followed as
+ * laid (chains A, B), take a circle of radius r tangent to both (centre C: as far from each chain as r, solved on the chains,
+ * so a curved edge is met where it really runs). The opening loses the corner beyond the arc; near O (the disc whose rim the
+ * joints were found on, short of the extrados and the stones) the ring is re-cut to a joint off the arc: joints that met at O
+ * aim at C from where they cross the rim, the course joints beside them run on straight, each a full joint wide. r: the smallest (roundStepIn steps) whose narrowest end is at least minEndIn. Null:
+ * no corner there, or no radius fits.
+ */
+function roundOneCorner(pieces, opening, archOuter, f, rule, J) {
+  const n = opening.length;
+  let oi = 0;
+  opening.forEach((v, i) => { if (dist2(v, f.O) < dist2(opening[oi], f.O)) oi = i; });
+  const O = opening[oi];
+  if (dist2(O, f.O) > 4 * rule.apexIn) return null;
+  const chain = (dir) => { const c = [O]; let len = 0; for (let k = 1; k < n / 2 && len < 2; k++) { const v = opening[(((oi + dir * k) % n) + n) % n]; len += dist2(v, c[c.length - 1]); c.push(v); } return c; };
+  const A = chain(1), B = chain(-1);
+  const dirAt = (c) => { let len = 0; for (let i = 1; i < c.length; i++) { len += dist2(c[i], c[i - 1]); if (len >= 0.08) return unit({ x: c[i].x - O.x, y: c[i].y - O.y }); } return unit({ x: c[c.length - 1].x - O.x, y: c[c.length - 1].y - O.y }); };
+  const u0 = dirAt(A), u1 = dirAt(B), alpha = Math.acos(Math.max(-1, Math.min(1, u0.x * u1.x + u0.y * u1.y)));
+  if (alpha > Math.PI - 0.05 || alpha < 0.05) return null;
+  const ub = unit({ x: u0.x + u1.x, y: u0.y + u1.y });
+  const probe = plus(O, ub, 0.01);
+  if (!pointInPolygon(probe.x, probe.y, opening)) return null; // a reflex corner of the wall: nothing to round
+  const members = new Set(f.m.map((r) => r.b.id));
+  const ring = pieces.filter((b) => b.part === 'ring');
+  const ext = Math.min(...ring.filter((b) => members.has(b.id)).map((b) => Math.max(...b.polygon.map((v) => dist2(v, O)))));
+  const others = pieces.filter((b) => b.part !== 'ring');
+  const stoneGap = others.filter((b) => b.polygon.some((v) => dist2(v, O) < 2 * ext)).map((b) => offsetPathInward(b.polygon, J, -inwardSignFor(b.polygon)));
+  const Rz = 0.9 * ext; // the stones near it are kept out of the re-cut (below), a joint off
+  if (!(Rz > 4 * J)) return null;
+  // the joints crossing the circle 0.97 Rz round O: each short uncovered run of it (the wall's corner is the long one)
+  const nearPieces = pieces.filter((b) => b.polygon.some((v) => dist2(v, O) < Rz + 1));
+  const pieceAt = (p) => nearPieces.find((b) => pointInPolygon(p.x, p.y, b.polygon));
+  const Rs = 0.97 * Rz, N = 1440, at = (k) => plus(O, { x: Math.cos((2 * Math.PI * k) / N), y: Math.sin((2 * Math.PI * k) / N) }, Rs);
+  const cov = Array.from({ length: N }, (_, k) => !!pieceAt(at(k)));
+  const k0 = cov.indexOf(true);
+  if (k0 < 0) return null;
+  const runs = [];
+  for (let i = 0; i < N; i++) { const k = (k0 + i) % N; if (!cov[k]) { const last = runs[runs.length - 1]; if (last && last.end === i - 1) last.end = i; else runs.push({ start: i, end: i }); } }
+  const joints = [];
+  for (const r of runs) {
+    if ((r.end - r.start + 1) / N > 1 / 8) continue;
+    // the run's two ends found exactly (halving between the last sample on a piece and the first off it), G halfway
+    const onRim = (a) => plus(O, { x: Math.cos(a), y: Math.sin(a) }, Rs), step2 = (2 * Math.PI) / N;
+    const edgeAt = (aIn, aOut) => { for (let it = 0; it < 24; it++) { const m = (aIn + aOut) / 2; if (pieceAt(onRim(m))) aIn = m; else aOut = m; } return (aIn + aOut) / 2; };
+    const a0 = edgeAt(step2 * (k0 + r.start - 1), step2 * (k0 + r.start)), a1 = edgeAt(step2 * (k0 + r.end + 1), step2 * (k0 + r.end));
+    const ang = (a0 + a1) / 2, G = onRim(ang), dA = (1.5 * J) / Rs;
+    const pa = pieceAt(plus(O, { x: Math.cos(ang - dA), y: Math.sin(ang - dA) }, Rs)), pb = pieceAt(plus(O, { x: Math.cos(ang + dA), y: Math.sin(ang + dA) }, Rs));
+    if (!pa || !pb) continue;
+    const viaO = members.has(pa.id) || members.has(pb.id); // a joint of the fan (its side pieces' too) met at the point
+    const e = pa.polygon.map((v, i) => [v, pa.polygon[(i + 1) % pa.polygon.length]]).reduce((m, s2) => { const d = nearestOnChain(G, s2).d; return d < m.d ? { d, s: s2 } : m; }, { d: Infinity, s: null }).s;
+    joints.push({ G, viaO, dir: unit({ x: e[1].x - e[0].x, y: e[1].y - e[0].y }) });
+  }
+  // the circle tangent to both chains, radius r: its centre solved on the chains (Newton)
+  const solveC = (r) => {
+    let c = plus(O, ub, r / Math.sin(alpha / 2));
+    const F = (p) => [nearestOnChain(p, A).d - r, nearestOnChain(p, B).d - r];
+    for (let it = 0; it < 40; it++) {
+      const f0 = F(c);
+      if (Math.abs(f0[0]) + Math.abs(f0[1]) < 1e-9) break;
+      const h = 1e-6, fx = F({ x: c.x + h, y: c.y }), fy = F({ x: c.x, y: c.y + h });
+      const a = (fx[0] - f0[0]) / h, b = (fy[0] - f0[0]) / h, cc = (fx[1] - f0[1]) / h, dd = (fy[1] - f0[1]) / h, det = a * dd - b * cc;
+      if (Math.abs(det) < 1e-12) return null;
+      c = { x: c.x - (dd * f0[0] - b * f0[1]) / det, y: c.y - (-cc * f0[0] + a * f0[1]) / det };
+    }
+    const tA = nearestOnChain(c, A), tB = nearestOnChain(c, B);
+    if (Math.abs(tA.d - r) > 1e-6 || Math.abs(tB.d - r) > 1e-6 || !pointInPolygon(c.x, c.y, opening)) return null;
+    // the circle must fit the opening (no other edge within r) and touch both edges inside the re-cut disc
+    const whole = nearestOnChain(c, [...opening, opening[0]]).d;
+    if (whole < r - 1e-6 || dist2(tA.q, O) > 0.95 * Rz || dist2(tB.q, O) > 0.95 * Rz) return null;
+    return { C: c, tA, tB };
+  };
+  // the corner rounded at radius r: the opening and the pieces (null: no circle of radius r fits the corner)
+  const build = (r) => {
+    const sol = solveC(r);
+    if (!sol) return null;
+    const { C, tA, tB } = sol;
+    // a course joint meeting the wall edge inside the corner cut away (O .. the tangent point) aims at C too
+    const cutSpan = (c, t) => { const segs2 = []; for (let i = 0; i < t.i; i++) segs2.push([c[i], c[i + 1]]); segs2.push([c[t.i], t.q]); return segs2; };
+    const meets = (j, seg) => { const [p, q] = seg, ex = q.x - p.x, ey = q.y - p.y, den = j.dir.x * ey - j.dir.y * ex; if (Math.abs(den) < 1e-12) return false;
+      const t = ((p.x - j.G.x) * ey - (p.y - j.G.y) * ex) / den, u = ((p.x - j.G.x) * j.dir.y - (p.y - j.G.y) * j.dir.x) / den; return u >= -1e-9 && u <= 1 + 1e-9 && Math.abs(t) < 3; };
+    const cornerSegs = [...cutSpan(A, tA), ...cutSpan(B, tB)];
+    const aimed = (j) => j.viaO || cornerSegs.some((sg) => meets(j, sg));
+    // the rounded opening: chain A from T_A on, round the polygon to chain B up to T_B, the arc back to T_A
+    const ia = tA.i, ib = tB.i, arc = [];
+    let a1 = Math.atan2(tB.q.y - C.y, tB.q.x - C.x), a2 = Math.atan2(tA.q.y - C.y, tA.q.x - C.x), dl = a2 - a1;
+    while (dl > Math.PI) dl -= 2 * Math.PI;
+    while (dl < -Math.PI) dl += 2 * Math.PI;
+    const mid = plus(C, { x: Math.cos(a1 + dl / 2), y: Math.sin(a1 + dl / 2) }, r);
+    if (dist2(mid, O) > dist2(C, O)) dl = dl > 0 ? dl - 2 * Math.PI : dl + 2 * Math.PI; // the side facing O
+    const segs = Math.max(4, Math.ceil(Math.abs(dl) / (Math.PI / 60)));
+    for (let k = 1; k < segs; k++) arc.push(plus(C, { x: Math.cos(a1 + (dl * k) / segs), y: Math.sin(a1 + (dl * k) / segs) }, r));
+    const kept = [];
+    for (let k = ia + 1; k <= n - ib - 1; k++) kept.push(opening[(oi + k) % n]);
+    const roundedOpening = [...kept, tB.q, ...arc, tA.q];
+    // the ring near O: the disc minus the rounded opening, cut by the joints (each a full joint wide)
+    const disc = discOf(O, Rs); // the joints were found on its rim: past it every joint stays exactly as laid
+    // (an aimed joint bends where it crosses the rim, at G: on from there straight to C; both legs run just past G to the
+    // bend's mitre, J/2 tan(bend/2), the outside of the bend rounded)
+    const strips = joints.map((j) => {
+      if (!aimed(j)) return [stripOf(plus(j.G, j.dir, -3), plus(j.G, j.dir, 3), J / 2)];
+      const uC = unit({ x: C.x - j.G.x, y: C.y - j.G.y }), uO = (j.dir.x * uC.x + j.dir.y * uC.y) > 0 ? plus({ x: 0, y: 0 }, j.dir, -1) : j.dir;
+      const bend = Math.acos(Math.max(-1, Math.min(1, -(uC.x * uO.x + uC.y * uO.y)))), m = (J / 2) * Math.tan(Math.min(bend, 2) / 2) + 1e-4;
+      return [stripOf(plus(j.G, uC, -m), C, J / 2), stripOf(plus(j.G, uO, -m), plus(j.G, uO, m), J / 2), discOf(j.G, J / 2, 24)];
+    });
+    const cutStrips = strips.map((st, k) => (aimed(joints[k]) ? st : st.flatMap((q) => polygonIntersectionParts(q, disc)))).flat().filter((q) => q.length >= 3);
+    const openEdge = grownBy(roundedOpening, J); // the ring stops a joint off the opening, as it does everywhere else
+    let parts = polygonDifference(disc, openEdge).flatMap((q) => polygonIntersectionParts(q, archOuter)).filter((q) => q.length >= 3);
+    for (const g of stoneGap) parts = parts.flatMap((q) => polygonDifference(q, g)).filter((q) => q.length >= 3);
+    for (const st of strips.flat()) parts = parts.flatMap((q) => polygonDifference(q, st)).filter((q) => q.length >= 3 && Math.abs(signedArea(q)) > OVERLAP_SQIN / 10);
+    // each part belongs to the piece met going out from C through it
+    const owner = new Map();
+    for (const q of parts) {
+      const c = centroidOf(q), u = unit({ x: c.x - C.x, y: c.y - C.y });
+      let hit = null;
+      for (let t = 0; t < 1.5 && !hit; t += J / 2) { const p = plus(c, u, t); hit = nearPieces.find((b) => pointInPolygon(p.x, p.y, b.polygon)); }
+      if (hit && hit.part === 'ring') { if (!owner.has(hit)) owner.set(hit, []); owner.get(hit).push(q); }
+    }
+    if (!owner.size) return null;
+    const remainder = new Map([...owner.keys()].map((b) => [b, polygonDifference(b.polygon, disc).filter((q) => q.length >= 3)]));
+    // a difference never adds area: a step that would (polygonDifference on a clip far bigger than the piece, e.g. the whole
+    // opening, can hand back the clip's own outline) is taken on the clip cut to the piece's box instead
+    const areaOf = (qs) => qs.reduce((t, q) => t + Math.abs(signedArea(q)), 0);
+    const cutAway = (poly, others2) => others2.reduce((acc, o) => {
+      const before = areaOf(acc);
+      let nx = acc.flatMap((q) => polygonDifference(q, o)).filter((q) => q.length >= 3);
+      if (areaOf(nx) > before + 1e-9) {
+        const xs = acc.flat().map((v) => v.x), ys = acc.flat().map((v) => v.y), m = 2 * J;
+        const box = [{ x: Math.min(...xs) - m, y: Math.min(...ys) - m }, { x: Math.max(...xs) + m, y: Math.min(...ys) - m }, { x: Math.max(...xs) + m, y: Math.max(...ys) + m }, { x: Math.min(...xs) - m, y: Math.max(...ys) + m }];
+        nx = acc;
+        for (const o2 of polygonIntersectionParts(o, box).filter((q) => q.length >= 3)) nx = nx.flatMap((q) => polygonDifference(q, o2)).filter((q) => q.length >= 3);
+      }
+      return nx;
+    }, [poly]);
+    const out = pieces.map((b) => {
+      if (!owner.has(b)) return b;
+      const hull = unionOf([...remainder.get(b), ...owner.get(b)]);
+      if (!hull) return b;
+      // a joint off every neighbour: half of it each from another re-cut piece (both give way), all of it from one kept as laid
+      const rivals = [...owner.keys()].filter((o) => o !== b).flatMap((o) => [...remainder.get(o), ...owner.get(o)]).map((o) => grownBy(o, J / 2));
+      const kept2 = pieces.filter((o) => !owner.has(o) && o !== b && o.polygon.some((v) => dist2(v, O) < Rz + 1)).map((o) => grownBy(o.polygon, J));
+      const q = biggestOf(cutAway(hull, [...rivals, ...cutStrips, openEdge, ...stoneGap, ...kept2]).map((p2) => unspiked(p2, J)));
+      return q ? { ...b, polygon: q } : b;
+    });
+    // and a full joint between any two that still come closer (a part the joint scan missed): the later one gives way
+    const recut = out.map((b, i) => (owner.has(pieces[i]) ? i : -1)).filter((i) => i >= 0);
+    const near = out.map((b, i) => i).filter((i) => !owner.has(pieces[i]) && out[i].polygon.some((v) => dist2(v, O) < Rz + 1));
+    for (const j of recut) {
+      for (const i of [...near, ...recut.filter((k) => k < j)]) {
+        if (gapOf(out[i].polygon, out[j].polygon) >= 0.9 * J) continue;
+        const q = biggestOf(cutAway(out[j].polygon, [grownBy(out[i].polygon, J)]).map((p2) => unspiked(p2, J)));
+        if (q) out[j] = { ...out[j], polygon: q };
+      }
+    }
+    // every re-cut voussoir that tapers ends on an edge of at least minEndIn
+    const ends = out.filter((b) => owner.has(pieces.find((o) => o.id === b.id))).map((b) => narrowEnd(b.polygon, J)).filter((e) => e.ang >= rule.minTipDeg && e.ang < rule.maxTipDeg);
+    return { pieces: out, opening: roundedOpening, narrowest: ends.length ? Math.min(...ends.map((e) => e.w)) : Infinity };
+  };
+  // the smallest radius in roundStepIn steps: found 10 steps at a time, then step by step inside the first span that fits
+  const ok = (r) => { const got = build(r); return got && got.narrowest >= rule.minEndIn ? got : null; };
+  const step = rule.roundStepIn, coarse = 10 * step, rMax = Math.min(Rz, ((0.95 * Rz) * Math.tan(alpha / 2)) + step);
+  for (let rc = coarse; rc < rMax + coarse; rc = Math.round((rc + coarse) * 1e6) / 1e6) {
+    if (!ok(Math.min(rc, rMax))) continue;
+    for (let r = Math.max(step, Math.round((rc - coarse + step) * 1e6) / 1e6); r <= rc + 1e-9; r = Math.round((r + step) * 1e6) / 1e6) {
+      const got = ok(r);
+      if (got) return { pieces: got.pieces, opening: got.opening };
+    }
+  }
+  return null;
 }
