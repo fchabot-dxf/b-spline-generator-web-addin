@@ -46,10 +46,10 @@ describe('every motif cuts DOWN from the face, never above it', () => {
 });
 
 describe('the declared style defaults', () => {
-  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip)', () => {
-    expect(Object.keys(ORNAMENT_MOTIFS).sort()).toEqual(['bead', 'bead_reel', 'bold_rosette', 'egg_dart', 'five_petal', 'fleur_cross',
+  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip), plus the Bead border (the first outline motif)', () => {
+    expect(Object.keys(ORNAMENT_MOTIFS).sort()).toEqual(['bead', 'bead_border', 'bead_reel', 'bold_rosette', 'egg_dart', 'five_petal', 'fleur_cross',
       'leaf_cross', 'lozenge', 'quatrefoil', 'rosette', 'sawtooth', 'tudor_rose']);
-    expect(ORNAMENT_TILE_IDS).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross']);
+    expect(ORNAMENT_TILE_IDS).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border']);
   });
   it('fine motifs default to Beveled; Fleur cross is Beveled only (a Rounded override lays Beveled)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) expect(ornamentProfileOf(id), id).toBe(m.group === 'fine' ? 'beveled' : 'rounded');
