@@ -132,8 +132,11 @@ function sillBlocksOf(primitives, open) {
   };
   return n ? [{ id: 'sill-start', ...along(primitives[last], true, SILL_POINT_IN) }, { id: 'sill-end', ...along(primitives[first], false, SILL_POINT_IN) }] : [];
 }
-const openWallPrimitives = (primitives, open, depth) => primitives.map((prim, k) => (open.edge.has(k)
-  ? { ...prim, p0: { x: prim.p0.x - prim.nx * depth, y: prim.p0.y - prim.ny * depth }, p1: { x: prim.p1.x - prim.nx * depth, y: prim.p1.y - prim.ny * depth } } : prim));
+// (an open run's gap -- arch-surround.js's Arch head runs -- may hold ARCS: an arc moves out the same way, its radius by `depth`
+// on its outward side (radialSign: + = the inside toward its centre), so its depth-`depth` boundary is the arc itself)
+const openWallPrimitives = (primitives, open, depth) => primitives.map((prim, k) => (!open.edge.has(k) ? prim
+  : prim.type === 'arc' ? { ...prim, r: prim.r + prim.radialSign * depth }
+  : { ...prim, p0: { x: prim.p0.x - prim.nx * depth, y: prim.p0.y - prim.ny * depth }, p1: { x: prim.p1.x - prim.nx * depth, y: prim.p1.y - prim.ny * depth } }));
 
 /** Fred (live, 2026-10-04): "White rock frame bands are ugly ... it just uses the same logic as red brick, but
  *  it's wrong for it" -- a White Rocks band was laid as a brick COURSE, soldier/stretcher pieces cut from rock

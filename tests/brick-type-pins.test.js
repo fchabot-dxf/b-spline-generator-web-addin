@@ -37,12 +37,10 @@ function wallDigest(pattern, setId) {
   const r = generateBricks(brickLayInput(editor, s, { primitives, bands: [] }));
   return `${r.bricks.length}:${sha(polys(r.bricks))}`;
 }
-// batch-1228c: a combination that THROWS on the code before (origin/main 014d9e52: the Arch head tiles x Grey stone on this
-// board, contour-bands.js openWallPrimitives reading an arc's p0) is pinned as that throw -- "as before" -- and fails here the
-// day it lays (re-pin then)
-function frameDigest(preset, setId) {
-  try { return frameDigestOf(preset, setId); } catch (e) { return `throws: ${e.message}`; }
-}
+// batch-1228c: the Arch head tiles x Grey stone on this board THREW on origin/main 014d9e52 (contour-bands.js
+// openWallPrimitives read an arc's p0); fixed in this batch, they now lay their declared archTooNarrow (nothing laid, '0/..'),
+// pinned as that lay -- a throw fails here
+const frameDigest = (preset, setId) => frameDigestOf(preset, setId);
 function frameDigestOf(preset, setId) {
   const s = base({ pattern: 'stretcher', frameBandPreset: preset, setIds: { wall: 1, frame: setId === 3 ? 1 : setId, brush: 1, raisedBrush: 1 } });
   if (setId === 3) s.frameBandPatterns = frameBandsOf(s).map(() => 'fieldstone'); // White rocks: the frame turns rock (selectSet)
