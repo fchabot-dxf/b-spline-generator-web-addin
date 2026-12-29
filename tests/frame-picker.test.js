@@ -44,6 +44,8 @@ describe('the picker table', () => {
       ['arch_head', 'Arch head', ''], // Fred 2026-12-28 ("C Arch head"; its own tile, one look: no Look row, as the Arch)
       // Fred 2026-12-28 (arch types round 2): one tile each, no option row
       ['arch_alt', 'Alternating arch', ''], ['arch_gauged', 'Gauged arch', ''], ['arch_banded', 'Banded arch', ''], ['arch_stepped', 'Stepped arch', ''], ['arch_bead', 'Bead arch', ''],
+      // Fred 2026-12-28 (ornamental tiles, "Build: frame + corners first"): the Ornamental band family, one tile per look
+      ['ornamental', 'Ornamental', ''], ['ornamental_bold', 'Ornamental bold', ''], ['ornamental_beveled', 'Ornamental beveled', ''],
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
       none: ['none'],
@@ -55,6 +57,7 @@ describe('the picker table', () => {
       arch: ['arch_keystone'],
       arch_head: ['arch_head'],
       arch_alt: ['arch_alt'], arch_gauged: ['arch_gauged'], arch_banded: ['arch_banded'], arch_stepped: ['arch_stepped'], arch_bead: ['arch_bead'],
+      ornamental: ['ornamental_band'], ornamental_bold: ['ornamental_band_bold'], ornamental_beveled: ['ornamental_band_beveled'],
     });
   });
   it('every id the picker could lay before (all 20 options) still resolves: 17 to their own tile, the 3 Quoin ones to an older preset the quoin-picker migration moves', () => {
@@ -137,11 +140,11 @@ function setup(preset, over = {}, board = {}) {
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 const BOARD_9X12 = { _mW: 9, _mH: 12 }; // a real board size: the Corners row reads the frame's own corners off it
-const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead'];
+const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead', 'ornamental', 'ornamental_bold', 'ornamental_beveled'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 18 tiles, the board’s own active, its options as segmented rows', () => {
+  it('lists the 21 tiles, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);

@@ -1,0 +1,519 @@
+{
+  "facts": {
+    "curved_arch_band": {
+      "template": "template_18",
+      "preset": "ornamental_band",
+      "quoin": null,
+      "ornamentPieces": 38,
+      "ids": {
+        "five_petal": 38
+      },
+      "note": "Lays 1 of 3 bands here: the board is too narrow for all of them at this brick size. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "",
+      "pieces": [
+        {
+          "id": "five_petal",
+          "vertices": 27,
+          "centre": {
+            "x": 5.38,
+            "y": 7.92
+          },
+          "motifBox": {
+            "u": 1.31,
+            "v": 0.504,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.676,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 27,
+          "centre": {
+            "x": 3.65,
+            "y": 7.83
+          },
+          "motifBox": {
+            "u": 1.31,
+            "v": 0.504,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.676,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 20,
+          "centre": {
+            "x": 8.23,
+            "y": 9.27
+          },
+          "motifBox": {
+            "u": 1.286,
+            "v": 0.478,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.725,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 20,
+          "centre": {
+            "x": 1.41,
+            "y": 8.77
+          },
+          "motifBox": {
+            "u": 1.286,
+            "v": 0.478,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.725,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 14,
+          "centre": {
+            "x": 5.89,
+            "y": 8.58
+          },
+          "motifBox": {
+            "u": 0.603,
+            "v": 0.414,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.788,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 14,
+          "centre": {
+            "x": 3.54,
+            "y": 7.01
+          },
+          "motifBox": {
+            "u": 0.603,
+            "v": 0.414,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.788,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 12,
+          "centre": {
+            "x": 3.65,
+            "y": 0.58
+          },
+          "motifBox": {
+            "u": 1.231,
+            "v": 0.431,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.841,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "five_petal",
+          "vertices": 12,
+          "centre": {
+            "x": 4.83,
+            "y": 0.48
+          },
+          "motifBox": {
+            "u": 1.231,
+            "v": 0.431,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.841,
+          "maskSpreadIn": 0.0625
+        }
+      ],
+      "rectangularShare": 0.53
+    },
+    "curved_hourglass_band": {
+      "template": "template_1",
+      "preset": "ornamental_band_bold",
+      "quoin": null,
+      "ornamentPieces": 60,
+      "ids": {
+        "sawtooth": 60
+      },
+      "note": "Lays 1 of 3 bands here: the board is too narrow for all of them at this brick size. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "",
+      "pieces": [
+        {
+          "id": "sawtooth",
+          "vertices": 23,
+          "centre": {
+            "x": 7.14,
+            "y": 5.99
+          },
+          "motifBox": {
+            "u": 1.195,
+            "v": 0.567,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.723,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 23,
+          "centre": {
+            "x": 1.86,
+            "y": 6.01
+          },
+          "motifBox": {
+            "u": 1.195,
+            "v": 0.567,
+            "cells": 3
+          },
+          "coverOfMotifBox": 0.723,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 13,
+          "centre": {
+            "x": 7.36,
+            "y": 6.73
+          },
+          "motifBox": {
+            "u": 0.607,
+            "v": 0.504,
+            "cells": 2
+          },
+          "coverOfMotifBox": 0.79,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 13,
+          "centre": {
+            "x": 1.64,
+            "y": 5.27
+          },
+          "motifBox": {
+            "u": 0.607,
+            "v": 0.504,
+            "cells": 2
+          },
+          "coverOfMotifBox": 0.79,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 5,
+          "centre": {
+            "x": 8.47,
+            "y": 11.12
+          },
+          "motifBox": {
+            "u": 0.4,
+            "v": 0.483,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.994,
+          "maskSpreadIn": 0.0562
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 5,
+          "centre": {
+            "x": 0.53,
+            "y": 0.88
+          },
+          "motifBox": {
+            "u": 0.402,
+            "v": 0.483,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.994,
+          "maskSpreadIn": 0.0562
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 4,
+          "centre": {
+            "x": 8.51,
+            "y": 1.83
+          },
+          "motifBox": {
+            "u": 1.016,
+            "v": 0.483,
+            "cells": 3
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0562
+        },
+        {
+          "id": "sawtooth",
+          "vertices": 4,
+          "centre": {
+            "x": 8.51,
+            "y": 2.88
+          },
+          "motifBox": {
+            "u": 1.016,
+            "v": 0.483,
+            "cells": 3
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0562
+        }
+      ],
+      "rectangularShare": 0.87
+    },
+    "angled_trapezoid_rosette": {
+      "template": "template_20",
+      "preset": "ornamental_band_bold",
+      "quoin": "rosette",
+      "ornamentPieces": 32,
+      "ids": {
+        "sawtooth": 8,
+        "bold_rosette": 4,
+        "tudor_rose": 4,
+        "egg_dart:beveled": 16
+      },
+      "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "",
+      "pieces": [
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 5.72,
+            "y": 2.21
+          },
+          "motifBox": {
+            "u": 4.371,
+            "v": 3.914,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 6.56,
+            "y": 9.79
+          },
+          "motifBox": {
+            "u": 4.371,
+            "v": 3.914,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 2.44,
+            "y": 9.79
+          },
+          "motifBox": {
+            "u": 4.371,
+            "v": 3.914,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 3.28,
+            "y": 2.21
+          },
+          "motifBox": {
+            "u": 4.371,
+            "v": 3.914,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.0625
+        }
+      ],
+      "rectangularShare": 0
+    },
+    "angled_trapezoid_fleur": {
+      "template": "template_20",
+      "preset": "ornamental_band_bold",
+      "quoin": {
+        "size": 1.25,
+        "shape": "square",
+        "longShare": 1.5,
+        "longArm": "horizontal",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "relief": "flush",
+        "edge": "square",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "fleur_cross",
+        "motifProfile": null,
+        "motifRelief": null,
+        "type": "custom"
+      },
+      "ornamentPieces": 60,
+      "ids": {
+        "sawtooth": 24,
+        "bold_rosette": 6,
+        "tudor_rose": 4,
+        "egg_dart:beveled": 26
+      },
+      "note": "Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "",
+      "pieces": [
+        {
+          "id": "fleur_cross",
+          "vertices": 4,
+          "centre": {
+            "x": 6.22,
+            "y": 1.65
+          },
+          "motifBox": {
+            "u": 3.122,
+            "v": 2.795,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.125
+        },
+        {
+          "id": "fleur_cross",
+          "vertices": 4,
+          "centre": {
+            "x": 7.19,
+            "y": 10.35
+          },
+          "motifBox": {
+            "u": 3.122,
+            "v": 2.795,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.125
+        },
+        {
+          "id": "fleur_cross",
+          "vertices": 4,
+          "centre": {
+            "x": 1.81,
+            "y": 10.35
+          },
+          "motifBox": {
+            "u": 3.122,
+            "v": 2.795,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.125
+        },
+        {
+          "id": "fleur_cross",
+          "vertices": 4,
+          "centre": {
+            "x": 2.78,
+            "y": 1.65
+          },
+          "motifBox": {
+            "u": 3.122,
+            "v": 2.795,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.901,
+          "maskSpreadIn": 0.125
+        }
+      ],
+      "rectangularShare": 0
+    },
+    "curved_arch_rosette": {
+      "template": "template_18",
+      "preset": "ornamental_band",
+      "quoin": "rosette",
+      "ornamentPieces": 36,
+      "ids": {
+        "five_petal": 36
+      },
+      "note": "Lays 1 of 3 bands here: the board is too narrow for all of them at this brick size. Ornaments: Masonry ultra resolution carves the rounded forms smoothest.",
+      "quoinNote": "",
+      "pieces": [
+        {
+          "id": "bold_rosette",
+          "vertices": 9,
+          "centre": {
+            "x": 2.3,
+            "y": 1.51
+          },
+          "motifBox": {
+            "u": 0.725,
+            "v": 0.958,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.763,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 9,
+          "centre": {
+            "x": 6.7,
+            "y": 1.51
+          },
+          "motifBox": {
+            "u": 0.725,
+            "v": 0.958,
+            "cells": 1
+          },
+          "coverOfMotifBox": 0.763,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 8.4,
+            "y": 11.4
+          },
+          "motifBox": {
+            "u": 0.7,
+            "v": 0.7,
+            "cells": 1
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0625
+        },
+        {
+          "id": "bold_rosette",
+          "vertices": 4,
+          "centre": {
+            "x": 0.6,
+            "y": 11.4
+          },
+          "motifBox": {
+            "u": 0.7,
+            "v": 0.7,
+            "cells": 1
+          },
+          "coverOfMotifBox": 1,
+          "maskSpreadIn": 0.0625
+        }
+      ],
+      "rectangularShare": 0.5
+    }
+  },
+  "errors": []
+}

@@ -26,7 +26,8 @@ const unitOf = (motif, L, H) => (motif.unit === 'H' ? H : L);
 function rowSlots(motif, row) {
   if (motif.grid) return { offset: 0, slots: [{ len: 1, relief: null }] };
   const spec = motif.rows[row % motif.rows.length];
-  return { offset: spec.offset || 0, slots: spec.seq.map(([len, relief]) => ({ len, relief })) };
+  // ornamental tiles (Fred 2026-12-28): a slot's optional third entry names its ORNAMENT (core/bricks/ornaments.js)
+  return { offset: spec.offset || 0, slots: spec.seq.map(([len, relief, ornament]) => ({ len, relief, ...(ornament ? { ornament } : {}) })) };
 }
 
 /**
@@ -193,13 +194,29 @@ function runRelief(motif, plan, row, rows, j, n, src, primitives, curves, piece)
   return plan.slots[(plan.firstSlot + j - 1) % plan.slots.length].relief || 'flush';
 }
 
+/** Ornamental tiles: the way a piece laid along contour primitive `prim` faces -- OUTWARD (away from the frame's inside),
+ *  so a strip's eggs / teeth and a tile's top read the same all round the frame. A line's inward normal is (nx, ny); an
+ *  arc's inside is toward its centre when radialSign is 1 (primitive-ribbon.js: depth shrinks r by radialSign x d). */
+export function ornamentUpOf(prim, polygon) {
+  if (!prim) return null;
+  if (prim.type === 'line') return Number.isFinite(prim.nx) ? { x: -prim.nx, y: -prim.ny } : null;
+  const cx = polygon.reduce((a, q) => a + q.x, 0) / polygon.length - prim.cx, cy = polygon.reduce((a, q) => a + q.y, 0) / polygon.length - prim.cy;
+  const L = Math.hypot(cx, cy) || 1, s = prim.radialSign || 1;
+  return { x: (s * cx) / L, y: (s * cy) / L };
+}
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
+
 /**
  * Tags one laid row: each piece gets `relief` and its heightOffset + RELIEF_LEVELS[relief]. `sources[k]` = the primitive
  * piece k was laid from (primitive-ribbon.js ribbonPieces; -1 a fan slice, -2 a quoin); a RUN = consecutive pieces of one
  * source, j its piece's place in it (0 = the start corner). `meanderCurves` is the BAND's own resolved setting
- * (editor-brick-tool.js frameBandsOf). Returns new piece objects (the input is not touched).
+ * (editor-brick-tool.js frameBandsOf). Ornamental tiles: a run's INNER piece whose slot names an ornament carries it,
+ * `ornament: { id, up, profile?, relief? }` (`style` = the band's own resolved ornamentProfile / ornamentRelief; absent = the
+ * motif's own) -- a run's corner pieces stay plain, as a fan slice and a quoin (and a piece the later cuts leave shorter
+ * than a whole cell: contour-bands.js, ornaments.js ornamentFits). Returns new piece objects (the
+ * input is not touched).
  */
-export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows, meanderCurves) {
+export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows, meanderCurves, style = null) {
   const out = pieces.slice();
   for (let k = 0; k < pieces.length;) {
     let e = k + 1;
@@ -209,10 +226,14 @@ export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows,
       const relief = runRelief(motif, plan, row, rows, j, e - k, sources[k], primitives, meanderCurves, p);
       // a raised piece of a motif declaring raisedTop 'flat' / joinRaised carries it (the height mask reads both)
       const raisedLook = relief === 'raised' ? { ...(motif.raisedTop === 'flat' ? { topFlat: true } : {}), ...(motif.joinRaised ? { joinRaised: true } : {}) } : {};
+      const slot = !motif.grid && !motif.fill && sources[k] >= 0 && j > 0 && j < e - k - 1 ? plan.slots[(plan.firstSlot + j - 1) % plan.slots.length] : null;
+      const up = slot && slot.ornament ? ornamentUpOf(primitives[sources[k]], p.polygon) : null;
+      const ornament = slot && slot.ornament ? { ornament: { id: slot.ornament, ...(up ? { up: { x: r4(up.x), y: r4(up.y) } } : {}),
+        ...(style && style.profile ? { profile: style.profile } : {}), ...(style && style.relief ? { relief: style.relief } : {}) } } : {};
       // brick-turned-units: a raised run piece of a motif declaring a TOP PROFILE carries it, its axis read off the piece
       const axis = relief === 'raised' && motif.top && sources[k] >= 0 ? motifTopAxis(p, primitives[sources[k]], motif, plan, row, j, e - k) : null;
       if (axis) raisedLook.top = { profile: motif.top, axis };
-      out[k + j] = { ...p, relief, heightOffset: (p.heightOffset || 0) + (RELIEF_LEVELS[relief] || 0), ...raisedLook };
+      out[k + j] = { ...p, relief, heightOffset: (p.heightOffset || 0) + (RELIEF_LEVELS[relief] || 0), ...raisedLook, ...ornament };
     }
     k = e;
   }
