@@ -1721,3 +1721,20 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .brick-row-line { display: inline-flex; align-items: center; gap: 6px; }
 .brick-row-head { font-size: 11px; font-weight: 600; opacity: 0.75; margin: 0 0 4px; }
 .ui-icon.brick-row-icon { font-size: 16px; margin: -2px 0; opacity: 0.8; }
+
+/* Output > Draw on relief (Fred 2026-12-30, main/plot-panel.js): phone first -- every button and the Show box a 28 px+ target */
+.plot-panel { display: flex; flex-direction: column; gap: 8px; }
+.plot-panel #plotInfo:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
+.plot-btn { min-height: 32px; font-size: 11px; }
+.plot-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.plot-row .plot-btn { flex: 1 1 auto; }
+.plot-note { font-size: 10px; opacity: 0.7; }
+.plot-name { font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+.plot-pens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.plot-pens li { display: flex; align-items: center; gap: 6px; }
+.plot-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); flex: none; }
+.plot-check { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 11px; cursor: pointer; }
+@media (pointer: coarse) { .plot-check input[type=checkbox] { width: var(--touch-target-min, 28px); height: var(--touch-target-min, 28px); } }
+.plot-warn { font-size: 10px; color: #a15c00; }
+.plot-error { font-size: 10px; color: #b00020; }
+.plot-editor-head { padding: 8px 10px; font-size: 12px; font-weight: 700; border-bottom: 1px solid rgba(0, 0, 0, 0.12); }

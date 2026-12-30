@@ -49,6 +49,7 @@ import { saveLastSession, flushSessionSave, prepareLastSession, isFusionMode, P,
 import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLocked, activeStlLayer, openStlId } from './stl-panel.js';
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
+import { initPlotPanel } from './plot-panel.js';
 import { initLayerStack } from './layer-stack.js';
 import { initSelectionOutline } from './selection-outline.js';
 import { isDirty } from '../core/dirty.js';
@@ -192,6 +193,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initHeightPanel({
         onChange: () => { if (inEditor3dAction('height') === 'rebuild') scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0); },
     });
+
+    // Output > Draw on relief (Fred 2026-12-30): the plot drawing -- drawn on the relief, never carved (no rebuild)
+    initPlotPanel();
 
     // F35 item 1: the Brick tab (set picker + declared tool list + common
     // controls). Output lands on the editor's own layers -- rebuilds happen

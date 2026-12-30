@@ -67,7 +67,7 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
       expect(h.querySelector('svg.feature-icon, svg[data-lib-icon]'), key).toBeNull();
       kept[key] = findEmoji(emojiText(h))[0] || null;
     }
-    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-anatomy': '🩻', 'panel-plant': '🌿', 'panel-band': '🔳', 'panel-view': '👁️', 'panel-export': '📩', 'panel-resolution': '⚙️' });
+    expect(kept).toEqual({ 'panel-stock': '📐', 'panel-skeleton': '⛰️', 'panel-anatomy': '🩻', 'panel-plant': '🌿', 'panel-band': '🔳', 'panel-view': '👁️', 'panel-export': '📩', 'panel-plot': '🖊️', 'panel-resolution': '⚙️' });
     // the feature ones are the only ones that changed: in the markup they carry no emoji of their own
     expect(HTML).toMatch(/id="framePanelHeader" onclick="togglePanel\(this\)"><span data-frame-label="wood"/);
     expect(HTML).not.toMatch(/MESH SETTINGS/);
@@ -76,7 +76,7 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
   it('the 2D editor: every tab declares its feature; its tab button and its panel\'s own title show that feature\'s icon', async () => {
     const painted = await boot();
     const { FEATURE_ICONS } = await FI();
-    expect(Object.fromEntries(EDITOR_TABS.map((t) => [t.id, t.feature]))).toEqual({ frame: 'frame', artwork: 'draw', lattice: 'lattice', brick: 'brick', height: 'height', stl: 'stl' });
+    expect(Object.fromEntries(EDITOR_TABS.map((t) => [t.id, t.feature]))).toEqual({ frame: 'frame', artwork: 'draw', lattice: 'lattice', brick: 'brick', height: 'height', stl: 'stl', plot: undefined }); // plot: Draw on relief's place, not a Feature
     const iconOf = (el) => [...(el?.querySelectorAll(':scope > svg[data-lib-icon]') || [])].map((s) => s.getAttribute('data-lib-icon'));
     for (const t of EDITOR_TABS) {
       if (t.buttonId) expect(iconOf(document.getElementById(t.buttonId)), t.id).toEqual([FEATURE_ICONS[t.feature] ?? 'a library icon']);

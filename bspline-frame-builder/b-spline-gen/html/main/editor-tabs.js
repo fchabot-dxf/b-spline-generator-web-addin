@@ -75,6 +75,9 @@ export const EDITOR_TABS = [
   // EDITOR LAYER STACK (Fred 2026-11-23): an STL row selected. No tab button (the stack's row is the picker); its 2D placement
   // view is planned -- for now the panel points to the sidebar card (#editorStlPanel).
   { id: 'stl', feature: 'stl', label: 'Mesh', buttonId: null, panelId: 'editorStlPanel', modes: ['select'] },
+  // Draw on relief (Fred 2026-12-30, main/plot-panel.js): the plot drawing's place -- no tab button (the sidebar's Move / turn
+  // opens it); its move / turn is the 'plotPlace' gesture mode (editor/editor-plot-tool.js), armed on entry
+  { id: 'plot', label: 'Plot drawing', buttonId: null, panelId: 'editorPlotPanel', modes: ['select', 'plotPlace'] },
 ];
 /** EDITOR LAYER STACK: what shows in full at peek on EVERY tab, before the tab's own `peekEssentials` -- the stack (on a
  *  phone folded to the selected row, main/layer-stack.js EDITOR_STACK_LAYOUTS). */
@@ -107,6 +110,7 @@ const TOOLBAR_TOP_GROUPS_BY_TAB = {
   frame: [],
   height: [], // HEIGHT-PAINTER: none of the drawing's groups; its tools' rows are the context bar's (main/editor-tool-bar.js)
   stl: [],
+  plot: [],
 };
 
 export function setEditorTab(tab) {

@@ -90,6 +90,16 @@ export const UI_LABELS = Object.freeze({
   stockTooWide: 'too wide',
   framePieces: 'pieces',
   framePiecesBoard: 'in board',
+  // Output > Draw on relief (Fred 2026-12-30, main/plot-panel.js): a pen plot drawing on the relief, never carved
+  plotTitle: 'DRAW ON RELIEF',
+  plotIntro: 'A pen plot drawing on the carved relief: shown in the 3D view at each pen\'s real width, never carved.',
+  plotImport: 'Import plot SVG',
+  plotReplace: 'Replace plot SVG',
+  plotShow: 'Show on the relief',
+  plotPlace: 'Move / turn on the board',
+  plotRemove: 'Remove',
+  plotEditorTitle: 'Plot drawing',
+  plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps). It stays at 1 mm = 1 mm.',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */
