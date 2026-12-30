@@ -81,7 +81,7 @@ describe('the tools row follows the selected region', () => {
     // (Area waits for the engine's wallRegion, its hides-rule in main/brick-control-requires.js; the real engine lists it)
     expect(regionToolsShown()).toEqual(WALL);
     expect(shown($('brickRegionToolsDivider'))).toBe(true);
-    expect($('brickRegionToolsDivider').nextElementSibling.id).toBe('brickTool_select');
+    expect($('brickRegionToolsDivider').nextElementSibling.id).toBe('brickTool_area'); // Select leads the whole bar (Fred 2026-12-29), the divider follows the stroke tools
     selectBrickRegion('frame');
     expect(regionToolsShown()).toEqual(FRAME);
     selectBrickRegion('strokes');

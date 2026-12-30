@@ -204,6 +204,12 @@ export const HEIGHT_TOOL_ALIASES = Object.freeze({ selectRect: 'marquee', select
 /** An old tool id that was one SHAPE of the Marquee: the shape it opens the Marquee on . */
 export const HEIGHT_TOOL_SHAPES = Object.freeze({ selectRect: 'rect', selectEllipse: 'ellipse' });
 export const HEIGHT_TOOLS = Object.freeze([
+  // Fred 2026-12-29 ("the Selection tool should always be at the far left of every feature toolbar"): the Select tool is the FIRST row
+  // owner 2026-11-27 ("i'd rather have a selection tool"): no separate Move tool -- a drag that starts INSIDE a selection with a
+  // selection tool moves its pixels (the slice-3 lift / float / drop gesture below)
+  // owner 2026-11-27: the Move tool is the 'Select' tool (the Draw tab's arrow); id 'move' kept (old stored sessions). Bounding-box
+  // scale / rotate handles are a later task
+  Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection; with none, the picked layer (the feature row picked: the whole patch); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
   // owner 2026-11-23 ("reuse tool icons"): `iconGlyph` = the editor's shared glyph for the action (editor/tool-icons.js
   // TOOL_GLYPHS: the Brick brushes' paintbrush); `uiIcon` (the editor icon audit 2, owner 2026-12-24) = the core/icons.js
   // UI_ICONS picture of a tool no other tab has (Lucide / Fred's library); `icon` = the text left only where neither draws
@@ -235,11 +241,6 @@ export const HEIGHT_TOOLS = Object.freeze([
   // slice 5 (Fred 2026-11-23, a classic heightmap editor): the EYEDROPPER -- `key` is its keyboard letter (the rail button's
   // data-key: the editor's own single-key shortcut mechanism)
   Object.freeze({ id: 'eyedropper', icon: '💧', uiIcon: 'height-eyedropper', key: 'i', label: 'Eyedropper', title: 'Tap a height (I): it becomes the Set target and the Brush comes back in Set mode', leads: ['eyedropper', 'palette'] }),
-  // owner 2026-11-27 ("i'd rather have a selection tool"): no separate Move tool -- a drag that starts INSIDE a selection with a
-  // selection tool moves its pixels (the slice-3 lift / float / drop gesture below)
-  // owner 2026-11-27: the Move tool is the 'Select' tool (the Draw tab's arrow); id 'move' kept (old stored sessions). Bounding-box
-  // scale / rotate handles are a later task
-  Object.freeze({ id: 'move', icon: '✥', iconFrom: 'toolSelect', label: 'Select', title: 'Drag the selection; with none, the picked layer (the feature row picked: the whole patch); Alt+drag moves the outline only; arrows nudge; Enter drops, Esc cancels', leads: ['move', 'feather'], selectionBar: true }),
   Object.freeze({ id: 'gradient', icon: '◩', uiIcon: 'height-gradient', label: 'Gradient', title: 'Drag from the start stop to the end stop (applied on release)', leads: ['gradientCurve'] }),
   Object.freeze({ id: 'fill', icon: '▣', uiIcon: 'height-fill', label: 'Fill', title: 'Tap the patch: the selection (or the whole layer) to the fill height', leads: [] }),
   // owner 2026-12-26 ("keep vector editable and bake pixel"): the TEXT tool -- tap the board, type words or emoji in a real

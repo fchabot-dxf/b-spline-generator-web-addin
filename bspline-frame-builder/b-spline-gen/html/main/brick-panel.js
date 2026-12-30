@@ -145,7 +145,7 @@ const BRICK_TOOLS = [
   // gone. `action`: the region's sub-tool it arms (BRICK_SUB_TOOLS: its label, hint, editor mode and settings row);
   // `uiIcon`: its Lucide icon (core/icons.js UI_ICONS). Arming one keeps the region (its panels stay); its behaviour,
   // its undo steps and its settings row (EDITOR_TOOL_BAR.brick 'wall.area' ...) are the sub-tool's, unchanged.
-  { id: 'select', action: 'select', regions: ['wall', 'frame'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 6 } },
+  { id: 'select', action: 'select', regions: ['wall', 'frame'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 2 } }, // order 2: FIRST in the bar (Fred 2026-12-29: Select is always at the far left)
   { id: 'area', action: 'area', regions: ['wall'], buttonId: 'brickTool_area', uiIcon: 'brick-area', tab: { order: 7 } },
   { id: 'heights', action: 'heights', regions: ['wall', 'frame'], buttonId: 'brickTool_heights', uiIcon: 'brick-heights', tab: { order: 8 } },
   { id: 'pick', action: 'pick', regions: ['wall'], buttonId: 'brickTool_pick', uiIcon: 'brick-pick', tab: { order: 9 } },
@@ -2684,7 +2684,8 @@ function renderToolList(container) {
   // longer shows for Brick, main/editor-tabs.js), General first
   _syncTabs = renderTabStrip(container, brickTabs(), pickBrickTab, { variant: 'icons' });
   // Fred 2026-12-28: the region tools after a divider (the bar's own .tool-divider), shown with them (syncToolAvailability)
-  const firstRegion = container ? container.querySelector(`#${brickRegionTools()[0].buttonId}`) : null;
+  const afterStrokes = Math.max(...BRICK_TOOLS.filter((t) => t.tab && !t.action).map((t) => t.tab.order)); // Select leads the bar: the divider sits before the first region tool AFTER the strokes
+  const firstRegion = container ? container.querySelector(`#${brickRegionTools().find((t) => t.tab.order > afterStrokes).buttonId}`) : null;
   if (firstRegion) {
     const div = document.createElement('span');
     div.id = REGION_TOOLS_DIVIDER_ID;

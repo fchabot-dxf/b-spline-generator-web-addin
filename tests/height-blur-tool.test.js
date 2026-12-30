@@ -84,7 +84,7 @@ describe('the Blur tool (owner 2026-12-24): a HEIGHT_TOOLS row right after the E
   });
   it('the rail button sits after the Eraser and wears Lucide droplet (the Sculpt Smooth picture)', () => {
     const btns = [...document.querySelectorAll('#editorToolbarHeight [data-height-tool]')].map((b) => b.dataset.heightTool);
-    expect(btns.slice(0, 3)).toEqual(['brush', 'eraser', 'blur']);
+    expect(btns.slice(0, 4)).toEqual(['move', 'brush', 'eraser', 'blur']); // Select first (Fred 2026-12-29)
     const b = document.querySelector('[data-height-tool="blur"]');
     expect(b.querySelector('svg').getAttribute('class')).toContain('lucide-droplet');
     expect(b.textContent).not.toContain('≈');
