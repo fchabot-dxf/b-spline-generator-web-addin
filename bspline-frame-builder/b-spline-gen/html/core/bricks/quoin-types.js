@@ -40,7 +40,9 @@ import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS
  *  (declared for saved boards only). Sizes are multiples of the frame's laid band STACK depth, so they follow the bands and
  *  the brick size. */
 export const QUOIN_PARAMS = Object.freeze({
-  size: Object.freeze({ kind: 'number', min: 1, max: 4, step: 0.25, label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),
+  // quoin-layout (Fred 2026-12-30, "add it as a slider"): `control: 'slider'` = the row is a slider + its value box, the value
+  // shown with `suffix`; a named type may declare its own range (QUOIN_TYPES[id].ranges.size: Long & short 1-1.5)
+  size: Object.freeze({ kind: 'number', min: 1, max: 4, step: 0.25, control: 'slider', suffix: 'x', label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),
   shape: Object.freeze({ kind: 'enum', values: Object.freeze(['square', 'oblong']), labels: Object.freeze(['Square', 'Oblong']), label: 'Corner stone' }),
   longShare: Object.freeze({ kind: 'number', min: 1.25, max: 2.5, step: 0.25, label: 'Long side (x short)', shownWhen: (q) => q.shape === 'oblong' }),
   longArm: Object.freeze({ kind: 'enum', values: Object.freeze(['horizontal', 'vertical', 'alternate']), labels: Object.freeze(['Across', 'Up', 'Alternate']), label: 'Long along', shownWhen: (q) => q.shape === 'oblong' }),
@@ -88,7 +90,11 @@ export const QUOIN_TYPES = Object.freeze({
   // plain: one square block, the band stack's full depth each way -- no sloped face; the arch head's springer is this stone
   plain: Object.freeze({ label: 'Plain', term: 'plain block quoin', params: Object.freeze({}), block: plainBlock }),
   long_short: Object.freeze({ label: 'Long & short', term: 'long-and-short work (alternating quoins)',
-    params: Object.freeze({ size: 2, stones: 3, course: 0.75, alternation: 'long_short', ratio: 2, relief: 'raised', edge: 'square' }) }),
+    // size: Fred 2026-12-30 "just a bit smaller than medium" (was 2; quoin-layout), its slider 1-1.5 ("from 1 to 1.5x")
+    // shortDepth: Fred 2026-12-30 ("short is band width"): a short stone is the band stack's depth exactly, a long one the
+    // corner size (the slider) -- at 1 the two are flush; `ratio` is then not read (Custom keeps it: no shortDepth there)
+    params: Object.freeze({ size: 1.5, stones: 3, course: 0.75, alternation: 'long_short', ratio: 2, shortDepth: Object.freeze({ ref: 'band', scale: 1 }), relief: 'raised', edge: 'square' }),
+    ranges: Object.freeze({ size: Object.freeze({ min: 1, max: 1.5, step: 0.05 }) }) }),
   raised: Object.freeze({ label: 'Raised', term: 'proud / projecting quoin', params: Object.freeze({ size: 1.75, relief: 'raised', edge: 'chamfer', edgeIn: 0.05 }) }),
   rusticated: Object.freeze({ label: 'Rusticated', term: 'V-jointed rustication (channelled quoins)',
     params: Object.freeze({ size: 1.5, stones: 2, course: 1, relief: 'raised', edge: 'vjoint', edgeIn: 0.07, face: 'tooled' }) }),
@@ -185,6 +191,14 @@ export function quoinLookOf(q) {
   return { edge: q.edge === 'set' ? 'square' : q.edge, edgeIn: q.edgeIn, face: q.face, motif: q.motif, ...style };
 }
 
+/** A long & short chain's SHORT stone depth (in): a type's declared `shortDepth` ({ ref, scale }: QUOIN_DEPTH_REFS[ref] x
+ *  scale; Long & short: the band stack, Fred 2026-12-30), else the corner stone `s` / `ratio` (Custom, Generated). */
+const QUOIN_DEPTH_REFS = Object.freeze({ band: (s, stack) => stack, corner: (s) => s });
+export function quoinShortDepthOf(q, s, stack) {
+  const d = q && q.shortDepth, ref = d && QUOIN_DEPTH_REFS[d.ref];
+  return ref ? ref(s, stack) * (d.scale > 0 ? d.scale : 1) : s / q.ratio;
+}
+
 /** What contour-bands.js reads (opts.quoin): the corner stone's sides (an oblong's; null = square, `size` x the stack), the
  *  chain stones per arm ({ alongIn, depthIn } from the corner out), the look, the relief. `unitIn` = the stone a sizeless
  *  bundle stands (a saved board's 1.1 in White rocks unit). */
@@ -195,7 +209,7 @@ export function quoinLayOf(q, stackDepth, unitIn = 0) {
   const chain = [];
   for (let k = 0; k < (q.stones | 0); k++) {
     // long & short: short first after the corner stone, then long
-    const depth = q.alternation === 'long_short' && k % 2 === 0 ? s / q.ratio : s;
+    const depth = q.alternation === 'long_short' && k % 2 === 0 ? quoinShortDepthOf(q, s, stackDepth) : s;
     chain.push({ alongIn: q.course * stackDepth, depthIn: Math.max(depth, 0) });
   }
   return { corner, chain, look: quoinLookOf(q), relief: q.relief };
@@ -216,7 +230,7 @@ export function bandsWithQuoin(bands, q) {
 const motifFaceIn = (q, c) => c.s - 2 * (q.edge === 'chamfer' || q.edge === 'bevel' || q.edge === 'round' || q.edge === 'vjoint' ? (q.edgeIn > 0 ? q.edgeIn : 0.04) : 0);
 const motifNote = (q, c) => ornamentSizeNote(q.motif, motifFaceIn(q, c), { profile: q.motifProfile, relief: q.motifRelief, what: 'corner' });
 export const QUOIN_RISKS = Object.freeze([
-  Object.freeze({ id: 'shortShallow', note: 'Short stones are shallower than the bands: the inner band is cut into an L.', test: (q, c) => q.stones > 0 && q.alternation === 'long_short' && c.s / q.ratio < c.stack - 1e-9 }),
+  Object.freeze({ id: 'shortShallow', note: 'Short stones are shallower than the bands: the inner band is cut into an L.', test: (q, c) => q.stones > 0 && q.alternation === 'long_short' && quoinShortDepthOf(q, c.s, c.stack) < c.stack - 1e-9 }),
   Object.freeze({ id: 'shortGrain', note: 'Stones under about 0.15 in long: short grain.', test: (q, c) => q.stones > 0 && c.course < 2 * c.joint + 0.12 }),
   Object.freeze({ id: 'edgeWide', note: 'The edge is wider than the stone: no flat face is left.', test: (q, c) => q.edge !== 'set' && q.edge !== 'square' && 2 * q.edgeIn > 0.6 * Math.min(c.s, q.stones > 0 ? c.course : c.s) }),
   Object.freeze({ id: 'vjointBall', note: 'V-joint near the 1/16 in ball: the V cuts round-bottomed.', test: (q, c) => q.edge === 'vjoint' && q.edgeIn < 2 * c.ballIn }),

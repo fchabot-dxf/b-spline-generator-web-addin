@@ -46,10 +46,11 @@ describe('each named type lays the stone its parameters say (9x12, Plain 2 bands
       const chain = chainStones(r);
       expect(chain.length).toBe(4 * 2 * q.stones);
       for (const c of chain) expect(Math.min(box(c.polygon).w, box(c.polygon).h)).toBeCloseTo(q.course * stack - 0.034, 1); // a course, less a joint
-      if (q.alternation === 'long_short') { // long and short alternate: the long reaches the stone's size, the short 1 / ratio of it
+      if (q.alternation === 'long_short') { // long and short alternate: the long reaches the stone's size, the short the band
+        // stack's depth (Fred 2026-12-30, "short is band width": Long & short's declared shortDepth; 1 / ratio before)
         const reach = chain.map((c) => Math.max(box(c.polygon).w, box(c.polygon).h));
         expect(reach.some((v) => Math.abs(v - q.size * stack) < 0.05)).toBe(true);
-        expect(reach.some((v) => Math.abs(v - (q.size * stack) / q.ratio) < 0.05)).toBe(true);
+        expect(reach.some((v) => Math.abs(v - (id === 'long_short' ? stack : (q.size * stack) / q.ratio)) < 0.05)).toBe(true);
       }
       for (const s of [...stones, ...chain]) {
         if (q.relief === 'raised') { expect(s.relief).toBe('raised'); expect(s.heightOffset).toBeGreaterThan(0.08); } // proud of the frame

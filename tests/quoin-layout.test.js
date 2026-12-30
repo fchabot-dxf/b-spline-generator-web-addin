@@ -1,0 +1,102 @@
+/**
+ * quoin-layout (Fred 2026-12-30, on the template_10 10 x 14 Cornice dentil + Long & short sheet: "the layout at the bottom of
+ * that frame is wrong"; his answer "Every side, capped"). A Corners pick's stones, measured on REAL lays (synthetic boards,
+ * never the owner's file):
+ *  1. every corner the same stone: the stones (corner + chain) mirror-match left / right on a frame whose corners do;
+ *  2. the SAME number of chain stones on every arm of every corner (core/bricks/contour-bands.js quoinChainBlocks: the cap);
+ *  3. no L strips: one stone across every band -- no later row wraps it ('wrap' pieces), no hooked piece;
+ *  4. no sliver: no frame piece thinner than SLIVER_IN across;
+ *  5. the bottom band laid as the band: two corners' chains never meet -- at least one of the band's bricks between them.
+ * Fails on origin/main fd082369: the right corner's chain took the shared bottom first (first come), each stone snapped to its
+ * side's own joints (lengths differ side to side), the outer band's second row wrapped the stone in a 0.25 in L.
+ */
+import { describe, it, expect, vi } from 'vitest';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { pascalLike, layBoard } from './brick-legacy-board-helpers.js';
+import { quoinParamsOf, quoinLayOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+const W = 10, H = 14;
+const SLIVER_IN = 0.1; // narrower than this across = a sliver (three joints)
+const board = (preset, quoin) => {
+  const p = { brickSettings: pascalLike({ frameBandPreset: preset, frameBandPatterns: [], pattern: 'none', reliefIn: 0.125, setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 },
+    sizeByElement: { wall: 0.75, frame: FRAME_PRESETS[preset].bestSize || 1.25, brush: 0.75 }, frameQuoin: quoin }) };
+  runMigrations(p);
+  return p.brickSettings;
+};
+const lay = (preset, quoin, templateId = 'template_10') => { const r = layBoard(board(preset, quoin), { templateId, W, H }); return [...r.frameBricks, ...(r.archBricks || [])]; };
+const bbox = (P) => [Math.min(...P.map((v) => v.x)), Math.max(...P.map((v) => v.x)), Math.min(...P.map((v) => v.y)), Math.max(...P.map((v) => v.y))];
+const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+const convex = (P) => { let s = 0; for (let i = 0; i < P.length; i++) { const c = cross(P[i], P[(i + 1) % P.length], P[(i + 2) % P.length]); if (Math.abs(c) < 1e-9) continue; if (!s) s = Math.sign(c); else if (Math.sign(c) !== s) return false; } return true; };
+/** the polygon's width: the least, over its edges, of its farthest vertex from that edge's line */
+const width = (P) => Math.min(...P.map((a, i) => { const b = P[(i + 1) % P.length], L = Math.hypot(b.x - a.x, b.y - a.y); return L < 1e-6 ? Infinity : Math.max(...P.map((v) => Math.abs(cross(a, b, v)) / L)); }));
+const mirrored = (boxes, [x0, x1, y0, y1]) => boxes.some(([a0, a1, b0, b1]) => Math.abs(a0 - (W - x1)) < 0.02 && Math.abs(a1 - (W - x0)) < 0.02 && Math.abs(b0 - y0) < 0.02 && Math.abs(b1 - y1) < 0.02);
+const stonesOf = (frame) => frame.filter((b) => b.quoinPart === 'stone' && !b.curved);
+const armCounts = (frame) => { const n = new Map(); for (const b of frame) if (b.quoinChain) { const k = `${b.quoinChain.corner}${b.quoinChain.arm}`; n.set(k, (n.get(k) || 0) + 1); } return n; };
+
+const T10 = [['Cornice dentil + Long & short', 'dentil_cornice', { type: 'long_short' }], ['Soldier + Long & short', 'single_soldier', { type: 'long_short' }],
+  ['Cornice dentil + Rusticated', 'dentil_cornice', { type: 'rusticated' }]];
+describe('template_10 10 x 14: the bottom corners', () => {
+  for (const [name, preset, quoin] of T10) {
+    it(`${name}: the stones mirror-match left / right, the same count on every arm`, () => {
+      const frame = lay(preset, quoin), boxes = stonesOf(frame).map((b) => bbox(b.polygon));
+      expect(boxes.length).toBeGreaterThan(2);
+      expect(boxes.filter((b) => !mirrored(boxes, b))).toEqual([]);
+      const counts = [...armCounts(frame).values()];
+      expect(counts.length).toBe(4); // two corners, two arms each
+      expect(new Set(counts).size).toBe(1);
+    });
+    it(`${name}: no L strip, no hooked piece, no sliver`, () => {
+      const frame = lay(preset, quoin);
+      expect(frame.filter((b) => b.quoinPart === 'wrap').map((b) => b.id)).toEqual([]);
+      expect(frame.filter((b) => b.quoinPart && !b.curved && !convex(b.polygon)).map((b) => b.id)).toEqual([]);
+      expect(frame.filter((b) => width(b.polygon) < SLIVER_IN).map((b) => b.id)).toEqual([]);
+    });
+    it(`${name}: the bottom band lays its own bricks between the two corners' stones`, () => {
+      const frame = lay(preset, quoin), y = H - 0.25; // the board's bottom side (template_10's outline: 0.25 in in)
+      const onBottom = (b) => Math.abs(bbox(b.polygon)[3] - y) < 1e-3;
+      const chain = frame.filter((b) => b.quoinChain && onBottom(b)).map((b) => bbox(b.polygon));
+      expect(chain.length).toBeGreaterThan(0);
+      const right = Math.min(...chain.filter((c) => c[0] > W / 2).map((c) => c[0])), left = Math.max(...chain.filter((c) => c[1] < W / 2).map((c) => c[1]));
+      const between = frame.filter((b) => !b.quoinPart && onBottom(b) && bbox(b.polygon)[0] >= left - 1e-6 && bbox(b.polygon)[1] <= right + 1e-6);
+      expect(between.length).toBeGreaterThan(0);
+      const brick = Math.max(...between.map((b) => bbox(b.polygon)[1] - bbox(b.polygon)[0]));
+      expect(right - left).toBeGreaterThanOrEqual(brick - 1e-6); // at least one of the band's bricks between the chains
+    });
+  }
+});
+
+describe('every template, Cornice dentil + Long & short: no L; one count; a frame whose corner stones mirror lays mirror-matched chains', () => {
+  for (let t = 1; t <= 23; t++) {
+    const templateId = `template_${t}`;
+    it(templateId, () => {
+      const frame = lay('dentil_cornice', { type: 'long_short' }, templateId);
+      expect(frame.filter((b) => b.quoinPart === 'wrap').map((b) => b.id)).toEqual([]);
+      expect(new Set(armCounts(frame).values()).size).toBeLessThanOrEqual(1);
+      const corners = frame.filter((b) => b.quoinPart === 'stone' && !b.quoinChain && !b.curved).map((b) => bbox(b.polygon));
+      if (!corners.every((c) => mirrored(corners, c))) return; // an asymmetric frame: its corners differ already
+      const boxes = stonesOf(frame).map((b) => bbox(b.polygon));
+      expect(boxes.filter((b) => !mirrored(boxes, b))).toEqual([]);
+    });
+  }
+});
+
+// Fred 2026-12-30 ("short is band width"): a Long & short short stone is the band stack's depth at every Corner size (flush
+// with the long at 1); Custom keeps its Long : short ratio. The 'shortShallow' note fires only where a short really is shallow.
+describe('Long & short: the short stone is the band width', () => {
+  const stack = 0.9, ctx = { stackDepth: stack, joint: 0.034 };
+  for (const size of [1, 1.25, 1.5]) {
+    it(`size ${size}: short = the stack, long = size x the stack, no shallow note`, () => {
+      const q = quoinParamsOf({ type: 'long_short', size }), chain = quoinLayOf(q, stack).chain;
+      expect(chain.map((c) => +c.depthIn.toFixed(4))).toEqual([stack, +(size * stack).toFixed(4), stack]);
+      expect(quoinRisks(q, ctx).some((n) => /shallower/.test(n))).toBe(false);
+    });
+  }
+  it('Custom keeps the ratio: short = size x stack / ratio, its note when shallow', () => {
+    const q = quoinParamsOf({ type: 'custom', size: 1.5, stones: 2, alternation: 'long_short', ratio: 2 });
+    expect(quoinLayOf(q, stack).chain.map((c) => +c.depthIn.toFixed(4))).toEqual([+(0.75 * stack).toFixed(4), +(1.5 * stack).toFixed(4)]);
+    expect(quoinRisks(q, ctx).some((n) => /shallower/.test(n))).toBe(true);
+  });
+});

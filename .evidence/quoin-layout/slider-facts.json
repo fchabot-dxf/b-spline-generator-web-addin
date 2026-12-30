@@ -1,0 +1,159 @@
+{
+  "facts": {
+    "card": {
+      "390 1": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1"
+        ],
+        "box": "1",
+        "unit": "x",
+        "rowRight": 363,
+        "rowBoxRight": 363,
+        "plusW": 28,
+        "sliderH": 28,
+        "sliderW": 201,
+        "boxH": 44,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      },
+      "390 1.25": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1.25
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1.25"
+        ],
+        "box": "1.25",
+        "unit": "x",
+        "rowRight": 363,
+        "rowBoxRight": 363,
+        "plusW": 28,
+        "sliderH": 28,
+        "sliderW": 201,
+        "boxH": 44,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      },
+      "390 1.5": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1.5
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1.5"
+        ],
+        "box": "1.5",
+        "unit": "x",
+        "rowRight": 363,
+        "rowBoxRight": 363,
+        "plusW": 28,
+        "sliderH": 28,
+        "sliderW": 201,
+        "boxH": 44,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      }
+    },
+    "types": {
+      "desktop 1": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1"
+        ],
+        "box": "1",
+        "unit": "x",
+        "rowRight": 949,
+        "rowBoxRight": 949,
+        "plusW": 22,
+        "sliderH": 28,
+        "sliderW": 82,
+        "boxH": 28,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      },
+      "board 1": {
+        "x": 0,
+        "y": 36,
+        "w": 730,
+        "h": 864
+      },
+      "desktop 1.25": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1.25
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1.25"
+        ],
+        "box": "1.25",
+        "unit": "x",
+        "rowRight": 949,
+        "rowBoxRight": 949,
+        "plusW": 22,
+        "sliderH": 28,
+        "sliderW": 82,
+        "boxH": 28,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      },
+      "board 1.25": {
+        "x": 0,
+        "y": 36,
+        "w": 730,
+        "h": 864
+      },
+      "desktop 1.5": {
+        "quoin": {
+          "type": "long_short",
+          "size": 1.5
+        },
+        "slider": [
+          "1",
+          "1.5",
+          "0.05",
+          "1.5"
+        ],
+        "box": "1.5",
+        "unit": "x",
+        "rowRight": 949,
+        "rowBoxRight": 949,
+        "plusW": 22,
+        "sliderH": 28,
+        "sliderW": 82,
+        "boxH": 28,
+        "sliders": 1,
+        "cornerSizeRows": 0
+      },
+      "board 1.5": {
+        "x": 0,
+        "y": 36,
+        "w": 730,
+        "h": 864
+      }
+    }
+  },
+  "errors": []
+}

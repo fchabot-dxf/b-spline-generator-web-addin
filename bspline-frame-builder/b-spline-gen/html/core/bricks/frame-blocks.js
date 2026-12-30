@@ -25,7 +25,9 @@ import { polygonIntersection, signedArea } from './geometry.js';
 // this share of it; one that would cut deeper is too near a corner and places nothing -- 'too near a corner' (MEASURED T13
 // 7x9 1.25 in mixed_bands: a block beside the neck's corner cut the top run's pieces under the floor, a 0.26 sq in hole)
 // coverShare: a piece it replaces lies at least this much inside it (else it reaches past: too near a corner)
-export const FRAME_BLOCK = Object.freeze({ arcStepIn: 0.1, maxPieces: 12, minSpanShare: 0.5, maxTrimShare: 0.1, coverShare: 0.98 });
+// remnantShare (quoin-layout, Fred 2026-12-30): beside an exact chain stone a piece cut to less than this share of itself joins
+// its row neighbour instead (no sliver, nothing dropped)
+export const FRAME_BLOCK = Object.freeze({ arcStepIn: 0.1, maxPieces: 12, minSpanShare: 0.5, maxTrimShare: 0.1, coverShare: 0.98, remnantShare: 0.5 });
 
 const dirOf = (a) => Math.sign(a.theta2 - a.theta1) || 1;
 /** a point's place along a primitive (a line: from p0; an arc: along its declared direction from theta1, at radius r) and
@@ -69,10 +71,35 @@ function blockPolygon(prim, a0, a1, depth) {
  * (its own quoin ribbon, `key` 'blocks'). `bricks` / `origins` / `quoinRibbons` as contour-bands.js keeps them (origins[k].src
  * = the primitive a run piece was laid from); returns them anew + `skipped` ([{ id, why }]).
  */
-export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primitives, sizeIn, quoinSrc, minPieceSqIn = 0 }) {
+export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primitives, sizeIn, quoinSrc, minPieceSqIn = 0, jointIn = 0 }) {
   const gone = new Set(), added = [], skipped = [], trimmed = new Map(); // trimmed: piece -> what the blocks placed cut off it
+  const reshaped = new Map(); // quoin-layout: a run piece lengthened to take a short remnant beside an exact chain stone
   const unitIn = sizeIn;
   const quoinPolys = (blocks || []).some((b) => b && b.chain) ? quoinRibbons.flat().map((q) => bricks[q.at].polygon) : []; // (the corner stones, for a chain)
+  const polyOf = (k) => reshaped.get(k) || bricks[k].polygon;
+  /** quoin-layout (Fred 2026-12-30: no slivers, nothing dropped): beside an EXACT stone over [a0, a1] (a line, `depth` in), each
+   *  piece of that side (any band and row inside the stone's depth) it cuts whose part left past the stone (and its joint) is
+   *  under FRAME_BLOCK.remnantShare of the piece goes with the stone, its remnant joining the next piece of its row -- that
+   *  piece lengthened to the stone's joint (re-cut, not dropped). Returns the pieces taken; the rest are cut by cutUnderQuoins. */
+  function shortRemnants(prim, a0, a1, depth, src) {
+    const taken = [], J = jointIn, len = Math.hypot(prim.p1.x - prim.p0.x, prim.p1.y - prim.p0.y) || 1, u = { x: (prim.p1.x - prim.p0.x) / len, y: (prim.p1.y - prim.p0.y) / len };
+    const side = bricks.map((b, k) => k).filter((k) => !gone.has(k) && origins[k] && origins[k].src === src && origins[k].src !== quoinSrc)
+      .map((k) => ({ k, span: spanOf(prim, polyOf(k)), deep: Math.max(...polyOf(k).map((q) => placeOn(prim, q).dist)), row: `${bricks[k].bandIndex}:${bricks[k].rowIndex || 0}` }));
+    for (const pc of side) {
+      const [s0, s1] = pc.span, L = s1 - s0;
+      if (pc.deep > depth + 1e-6 || s1 <= a0 - J + 1e-9 || s0 >= a1 + J - 1e-9 || (s0 >= a0 - 1e-9 && s1 <= a1 + 1e-9)) continue;
+      const low = s0 < a0 - 1e-9, rem = low ? a0 - J - s0 : s1 - (a1 + J);
+      if (!(rem < FRAME_BLOCK.remnantShare * L)) continue;
+      const row = side.filter((o) => o.row === pc.row && o.k !== pc.k && !gone.has(o.k));
+      const nb = low ? row.filter((o) => o.span[1] <= s0 + 1e-6).sort((a, b) => b.span[1] - a.span[1])[0] : row.filter((o) => o.span[0] >= s1 - 1e-6).sort((a, b) => a.span[0] - b.span[0])[0];
+      if (!nb || (low ? s0 - nb.span[1] : nb.span[0] - s1) > 2 * J + 1e-6) continue; // no row neighbour beside it: cutUnderQuoins
+      const end = low ? nb.span[1] : nb.span[0], to = low ? a0 - J : a1 + J, delta = to - end;
+      reshaped.set(nb.k, polyOf(nb.k).map((q) => (Math.abs(placeOn(prim, q).along - end) < 1e-6 ? { x: q.x + u.x * delta, y: q.y + u.y * delta } : q)));
+      nb.span = low ? [nb.span[0], to] : [to, nb.span[1]];
+      gone.add(pc.k); taken.push(pc.k);
+    }
+    return taken;
+  }
   for (const blk of blocks || []) {
     if (!blk || !Number.isFinite(blk.x) || !Number.isFinite(blk.y)) continue;
     sizeIn = blk.sizeIn > 0 ? blk.sizeIn : unitIn; // a chain stone's own length along the run; else the quoin unit
@@ -100,13 +127,31 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
     else wins.sort((a, b) => (Math.abs(a.miss - b.miss) > 1e-9 ? a.miss - b.miss : a.centre - b.centre));
     const area = (q) => Math.abs(signedArea(q) || 0);
     let placed = null, why = 'run too short';
+    // quoin-layout (Fred 2026-12-30, mirror-matched corners): an EXACT chain stone lays its declared span, [start, start +
+    // length] from its corner -- one window, not snapped to the run's joints (they differ side to side); it takes the run
+    // pieces it covers, and the ones it only overlaps are cut square at its faces by contour-bands.js cutUnderQuoins
+    if (blk.exact) {
+      const a0 = best.along - sizeIn / 2, a1 = best.along + sizeIn / 2, under = run.filter((r) => r.span[1] > a0 + 1e-9 && r.span[0] < a1 - 1e-9);
+      wins.length = 0;
+      if (under.length) wins.push({ exact: [a0, a1], under, span: sizeIn });
+    }
     for (const win of wins) {
       if (win.span < FRAME_BLOCK.minSpanShare * sizeIn) continue; // why stays 'run too short' unless a longer window got further
-      const taken = run.slice(win.s, win.e + 1);
+      const taken = win.exact ? win.under : run.slice(win.s, win.e + 1);
       // at least the pieces' own depth: a row deeper than the quoin unit (a soldier band at 1.25 in) would leave the strip
       // past the block's inner face bare -- the curved block's rule (primitive-ribbon.js: depth = max(s, the row's depth))
       const rowDepth = Math.max(...taken.flatMap((t) => bricks[t.k].polygon.map((q) => placeOn(prim, q).dist)));
       const depth = Math.max(ownDepth, rowDepth);
+      if (win.exact) {
+        if (prim.type === 'arc' && !(prim.r - prim.radialSign * depth > FRAME_BLOCK.arcStepIn)) { why = 'arc too tight'; continue; }
+        const polygon = blockPolygon(prim, win.exact[0], win.exact[1], depth);
+        if (added.some((o) => area(polygonIntersection(o.brick.polygon, polygon)) > 1e-6)) { why = 'meets another block'; continue; }
+        if (quoinPolys.some((q) => area(polygonIntersection(q, polygon)) > 1e-6)) { why = 'meets a corner stone'; continue; }
+        // the run pieces wholly under it go with it; the others it overlaps stay, to be cut at its faces
+        placed = { taken: taken.filter((t) => area(polygonIntersection(polygon, bricks[t.k].polygon)) >= FRAME_BLOCK.coverShare * area(bricks[t.k].polygon)), polygon, keep: taken[0] };
+        if (prim.type === 'line') placed.merged = shortRemnants(prim, win.exact[0], win.exact[1], depth, best.i);
+        break;
+      }
       // an arc too tight for the block: its inner face at no radius (a convex corner fillet smaller than the unit) -- the
       // curved block's own rule (primitive-ribbon.js buildCurveBlockJoint: no inner arc, the mitre)
       if (prim.type === 'arc' && !(prim.r - prim.radialSign * depth > FRAME_BLOCK.arcStepIn)) { why = 'arc too tight'; continue; }
@@ -142,11 +187,12 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
     if (!placed) { skipped.push({ id: blk.id, why }); continue; }
     const { taken, polygon } = placed;
     for (const t of taken) gone.add(t.k);
-    added.push({ brick: { ...bricks[taken[0].k], id: `block-${blk.id}`, polygon, frameBlock: blk.id, ...(blk.chain ? { quoinChain: blk.chain } : {}) }, curved: prim.type === 'arc' });
+    const from = taken.length ? taken[0] : placed.keep; // (an exact stone over no whole piece takes its look from the first under it)
+    added.push({ brick: { ...bricks[from.k], id: `block-${blk.id}`, polygon, frameBlock: blk.id, ...(blk.chain ? { quoinChain: blk.chain } : {}) }, curved: prim.type === 'arc' });
   }
   if (!added.length) return { bricks, origins, quoinRibbons, skipped };
   const map = new Map(), outBricks = [], outOrigins = [];
-  bricks.forEach((b, k) => { if (gone.has(k)) return; map.set(k, outBricks.length); outBricks.push(b); outOrigins.push(origins[k]); });
+  bricks.forEach((b, k) => { if (gone.has(k)) return; map.set(k, outBricks.length); outBricks.push(reshaped.has(k) ? { ...b, polygon: reshaped.get(k) } : b); outOrigins.push(origins[k]); });
   const ribbons = quoinRibbons.map((list) => list.filter((q) => map.has(q.at)).map((q) => ({ ...q, at: map.get(q.at) }))).filter((l) => l.length);
   const blockRibbon = added.map(({ brick, curved }) => {
     outBricks.push(brick); outOrigins.push({ src: quoinSrc });
