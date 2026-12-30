@@ -1,0 +1,105 @@
+{
+ "panels": [
+  {
+   "preset": "florentine_architrave",
+   "on": false,
+   "frameBricks": 99,
+   "curveEndStones": 0,
+   "curveEndAreas": [],
+   "chainArms": {
+    "0p": 2,
+    "0c": 2,
+    "1p": 2,
+    "1c": 2,
+    "2p": 2,
+    "2c": 2
+   },
+   "thinnest": 0.094,
+   "bandsReduced": "2/3"
+  },
+  {
+   "preset": "florentine_architrave",
+   "on": true,
+   "frameBricks": 96,
+   "curveEndStones": 4,
+   "curveEndAreas": [
+    0.498,
+    0.408,
+    0.408,
+    0.498
+   ],
+   "chainArms": {
+    "0p": 1,
+    "0c": 1,
+    "1p": 1,
+    "1c": 1,
+    "2p": 2,
+    "2c": 2
+   },
+   "thinnest": 0.094,
+   "bandsReduced": "2/3"
+  },
+  {
+   "preset": "three_band",
+   "on": false,
+   "frameBricks": 77,
+   "curveEndStones": 0,
+   "curveEndAreas": [],
+   "chainArms": {
+    "2p": 1,
+    "2c": 1
+   },
+   "thinnest": 0.204,
+   "bandsReduced": "1/3"
+  },
+  {
+   "preset": "three_band",
+   "on": true,
+   "frameBricks": 73,
+   "curveEndStones": 4,
+   "curveEndAreas": [
+    0.365,
+    0.619,
+    0.619,
+    0.365
+   ],
+   "chainArms": {
+    "2p": 1,
+    "2c": 1
+   },
+   "thinnest": 0.102,
+   "bandsReduced": "1/3"
+  },
+  {
+   "preset": "dentil_cornice",
+   "on": false,
+   "frameBricks": 121,
+   "curveEndStones": 0,
+   "curveEndAreas": [],
+   "chainArms": {
+    "2p": 3,
+    "2c": 3
+   },
+   "thinnest": 0.216,
+   "bandsReduced": "2/3"
+  },
+  {
+   "preset": "dentil_cornice",
+   "on": true,
+   "frameBricks": 108,
+   "curveEndStones": 4,
+   "curveEndAreas": [
+    0.772,
+    0.523,
+    0.523,
+    0.772
+   ],
+   "chainArms": {
+    "2p": 3,
+    "2c": 3
+   },
+   "thinnest": 0.216,
+   "bandsReduced": "2/3"
+  }
+ ]
+}
