@@ -3176,7 +3176,12 @@ let _shownSunk = null; // the raised / sunk drawing the accent icons were last d
  *  box shows the board's own value, else the step its relief rule lays today (accentLiftOf), so an untouched row reads where
  *  the accents stand and writes nothing. */
 export function syncAccentLiftRow() {
-  const row = typeof document !== 'undefined' ? document.getElementById('brickAccentLiftRow') : null;
+  if (typeof document === 'undefined') return;
+  // the accent icons follow the lift's sign (raised <-> sunk) whether or not this page has the row (an editor panel without it)
+  const sunk = _accentSunk();
+  if (_shownSunk !== null && sunk !== _shownSunk) { _shownSunk = sunk; renderAccentList(document.getElementById('brickAccentList')); renderElementAccentRows(); }
+  _shownSunk = sunk;
+  const row = document.getElementById('brickAccentLiftRow');
   if (!row) return;
   row.style.display = boardLaysAccents(P.brickSettings) ? '' : 'none';
   const box = document.getElementById('brickAccentLift'), slider = document.getElementById('brickAccentLiftSlider');
@@ -3189,9 +3194,6 @@ export function syncAccentLiftRow() {
     slider.min = String(ACCENT_LEVEL_RANGE.min); slider.max = String(ACCENT_LEVEL_RANGE.max);
     if (document.activeElement !== slider) slider.value = shown;
   }
-  const sunk = _accentSunk();
-  if (_shownSunk !== null && sunk !== _shownSunk) { _shownSunk = sunk; renderAccentList(document.getElementById('brickAccentList')); renderElementAccentRows(); } // icons: raised <-> sunk
-  _shownSunk = sunk;
 }
 
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the

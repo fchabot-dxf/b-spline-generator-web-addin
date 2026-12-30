@@ -149,11 +149,13 @@ export const EDITOR_TOOL_BAR = Object.freeze({
     'wall.remove': row(h('brickRemoveRow', 2)),
     'frame.remove': row(h('brickRemoveRow', 2)),
     'brush.remove': row(h('brickSubTools_brush'), h('brickRemoveRow', 2)),
-    // the Brick stroke's next stroke (or the selected stroke): Profile, Width / pattern (its picker chip), Stripes (Fred
-    // 2026-12-27), Lift; Orientation (Continuous only) and Rustic (one slider) in the '⋯'. Its Accent row (a grid of accent
-    // icons + its level) is too big for the bar: its panel section stays
-    brush: row(h('brickSubTools_brush'), h('brickBrushProfileRow'), h('brickBrushPresetRow'), h('brickBrushStripesRow'), h('brickRaisedLevelRow'),
-      more(h('brickBrushOrientationRow'), h('brickRusticRow_brush'))),
+    // the Brick stroke's next stroke (or the selected stroke): Width / pattern (its picker chip), Stripes (Fred 2026-12-27),
+    // Lift on the bar; Profile (Striped | Continuous) with its Orientation (Continuous only) and Rustic (one slider) in the '⋯'.
+    // (batch-1229b: Select first in every tools row made the bar 30 px narrower -- at iPad portrait 820 the row ran 25 px past
+    // it, Lift's box cut; the Profile pair went to the '⋯' beside the Orientation it governs.) Its Accent row (a grid of
+    // accent icons) is too big for the bar: its panel section stays
+    brush: row(h('brickSubTools_brush'), h('brickBrushPresetRow'), h('brickBrushStripesRow'), h('brickRaisedLevelRow'),
+      more(h('brickBrushProfileRow'), h('brickBrushOrientationRow'), h('brickRusticRow_brush'))),
     // the Grout cut tool (Fred 2026-12-27): no settings -- its joint is the strokes' own (Size & joint). Its how-to sits here
     // (bricks audit 2: in the panel it was under the phone's drawer), rendered by main/brick-panel.js (BRICK_BAR_TOOL_HINT)
     groutCut: row(Object.freeze({ widget: 'toolHint' })),

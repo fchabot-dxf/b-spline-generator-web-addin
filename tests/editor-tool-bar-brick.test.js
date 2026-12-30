@@ -80,12 +80,14 @@ describe('the Brick rows', () => {
     expect(inBar('brickHeightPickRow_frame')).toBe(true);
     expect(inPanel('brickFramePresetRow')).toBe(true);
   });
-  it('Brush: Profile / Orientation / Width-pattern on the bar, Rustic in its \'⋯\', the Accent row (too big) in its panel section; a bar button writes the same setting', () => {
+  it('Brush: Width-pattern on the bar, Profile + Orientation + Rustic in its \'⋯\', the Accent row (too big) in its panel section; a bar button writes the same setting', () => {
     $('brickTool_brush').click();
     expect(brickToolBarKey()).toBe('brush');
     for (const id of ['brickSubTools_brush', 'brickBrushProfileRow', 'brickBrushOrientationRow', 'brickBrushPresetRow']) { expect(inBar(id), id).toBe(true); expect(inPanel(id), id).toBe(false); }
     const sheet = openToolBarMore();
-    expect(sheet.contains($('brickRusticRow_brush'))).toBe(true);
+    // batch-1229b (Select first narrowed the bar): the Profile pair rides in the '⋯' with the Orientation it governs
+    for (const id of ['brickBrushProfileRow', 'brickBrushOrientationRow', 'brickRusticRow_brush']) expect(sheet.contains($(id)), id).toBe(true);
+    expect(sheet.contains($('brickBrushPresetRow'))).toBe(false);
     expect(inPanel('brickBrushAccentRow')).toBe(true);
     $('brickBtnProfileContinuous').click();
     expect(P.brickSettings.profile).toBe('continuous');
