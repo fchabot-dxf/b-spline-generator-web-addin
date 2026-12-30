@@ -101,9 +101,11 @@ describe('minimum size: the note under it (DETECTION ONLY)', () => {
     expect(ornamentSizeNote('bold_rosette', 0.75)).toMatch(/Bold rosette needs a 0\.875 in rounded.*try Beveled/);
     expect(ornamentSizeNote('bold_rosette', 0.75, { profile: 'beveled' })).toBe(null);
   });
-  it('every motif declares a measured minimum for each allowed profile, both reliefs', () => {
+  it('every motif declares a measured minimum for each allowed profile, both reliefs (the wall photo\'s tiles: none)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) for (const r of ['raised', 'incised']) for (const p of m.profiles || ['rounded', 'beveled']) {
-      expect(m.minIn[r][p], `${id} ${r} ${p}`).toBeGreaterThan(0);
+      // the wall photo's tiles declare no minimum (Fred 2026-12-30, "I have many bits, don't block this by size")
+      if (m.source === 'wall photo 2026-12-30') expect(m.minIn[r][p], `${id} ${r} ${p}`).toBe(null);
+      else expect(m.minIn[r][p], `${id} ${r} ${p}`).toBeGreaterThan(0);
     }
   });
 });

@@ -501,9 +501,12 @@ function outlineCellField(spec) {
  *   minIn                    the MEASURED minimum piece size (in, the short side) per relief + profile: the smallest size at
  *                            which under 1% of the carved area is left standing more than the 1/16 in ball's own corner
  *                            radius, at that size and every bigger one swept (ornament-mock-evidence/scripts/analyze.mjs's tool closing, swept
- *                            0.25 - 2.5 in on 2026-12-28; 0.25 = clean at the smallest size swept). null = never clean.
+ *                            0.25 - 2.5 in on 2026-12-28; 0.25 = clean at the smallest size swept). null = no size note
+ *                            (a profile the motif does not allow, or no minimum declared: the wall photo's tiles).
  *   field(x, y, c)           the heightfield, from the primitives above
  */
+/** No minimum size: every slot null, so the size note never shows (the wall photo's tiles, Fred 2026-12-30). */
+const PHOTO_NO_MIN = Object.freeze({ raised: Object.freeze({ rounded: null, beveled: null }), incised: Object.freeze({ rounded: null, beveled: null }) });
 const M = (o) => Object.freeze({ ...o, minIn: Object.freeze({ raised: Object.freeze(o.minIn.raised), incised: Object.freeze(o.minIn.incised) }) });
 export const ORNAMENT_MOTIFS = Object.freeze({
   // bold: carve clean on any corner the presets lay (rounded 0.25 - 0.875 in, beveled from 0.25 in)
@@ -538,22 +541,22 @@ export const ORNAMENT_MOTIFS = Object.freeze({
   // inside EVERY edge of the piece, whatever its outline (a slanted, curved or arched stone)
   bead_border: M({ fit: 'outline', outline: BEAD_BORDER, label: 'Bead border', kind: 'tile', group: 'bold', relief: 'raised', profile: 'rounded',
     source: 'beading (Fred 2026-12-28)', field: outlineCellField(BEAD_BORDER), minIn: { raised: { rounded: 0.625, beveled: 0.25 }, incised: { rounded: 0.375, beveled: 0.375 } } }),
-  // the wall photo of 2026-12-30 (Fred, "consider these for ornamental"): PREVIEW, kept only once Fred picks them. Each carves
-  // clean on a 1.25 in stone at the Masonry max grid (tools/repro/ornament_photo_sheet.mjs: the ball misses 0%); minIn = 1 in
-  // and group 'medium' are PLACEHOLDERS until tools/repro/ornament_min_sizes.mjs measures the picked ones (kept out of 'bold'
-  // until then, so the Corners Generate draw, QUOIN_GENERATE.motif, does not move)
+  // the wall photo of 2026-12-30 (Fred, "consider these for ornamental"; kept, all six). Each carves clean on a 1.25 in stone
+  // at the Masonry max grid with the 1/16 in ball (tools/repro/ornament_photo_sheet.mjs: the ball misses 0%). No minimum
+  // size (Fred 2026-12-30, "I have many bits, don't block this by size"): minIn null in every slot, so ornamentSizeNote gives
+  // no size note. group 'medium' keeps them out of the Corners Generate draw (QUOIN_GENERATE.motif, the 'bold' ones)
   layered_daisy: M({ fit: 'fixed', label: 'Layered daisy', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: layeredDaisy,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
   whirl_rosette: M({ fit: 'fixed', label: 'Whirl rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: whirlRosette,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
   four_scrolls: M({ fit: 'fixed', label: 'Four scrolls', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: fourScrolls,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
   palmette: M({ fit: 'fixed', label: 'Palmette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: palmette,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
   four_flowers: M({ fit: 'fixed', label: 'Four flowers', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: fourFlowers,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
   acanthus_rosette: M({ fit: 'fixed', label: 'Acanthus rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: acanthusRosette,
-    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+    minIn: PHOTO_NO_MIN }),
 });
 /** The tile motifs (a square piece: a quoin's face, a band's square tile), in table order. */
 export const ORNAMENT_TILE_IDS = Object.freeze(Object.keys(ORNAMENT_MOTIFS).filter((id) => ORNAMENT_MOTIFS[id].kind === 'tile'));

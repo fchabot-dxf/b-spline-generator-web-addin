@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentSizeNote, motifField } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
-import { QUOIN_PARAMS, QUOIN_GENERATE } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { QUOIN_PARAMS, QUOIN_GENERATE, QUOIN_CUSTOM, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 
 const S = 1.25, UP = { x: 0, y: -1 }; // a 1.25 in stone; board inches grow DOWN, the quoin's up is -y
 const STONE = [{ x: 0, y: 0 }, { x: S, y: 0 }, { x: S, y: S }, { x: 0, y: S }];
@@ -32,6 +32,23 @@ describe('the six wall-photo motifs are tiles of the one table', () => {
   });
   it('the Generate draw is untouched (a seeded Generated corner draws the same motif)', () => {
     expect(QUOIN_GENERATE.motif).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'bead_border']);
+  });
+});
+
+describe('no size note (Fred 2026-12-30, "I have many bits, don\'t block this by size")', () => {
+  it('a wall-photo motif on a small piece gives no size note, in any style, as a frame tile or a corner', () => {
+    for (const id of PHOTO) for (const relief of ['raised', 'incised']) for (const profile of ['rounded', 'beveled']) {
+      for (const sizeIn of [0.25, 0.5, 0.75]) {
+        expect(ornamentSizeNote(id, sizeIn, { relief, profile }), `${id} ${relief} ${profile} ${sizeIn}`).toBe(null);
+        expect(ornamentSizeNote(id, sizeIn, { relief, profile, what: 'corner' }), `${id} corner ${sizeIn}`).toBe(null);
+      }
+    }
+    expect(ornamentSizeNote('bold_rosette', 0.5)).toMatch(/needs a/); // a measured motif still notes a small piece
+  });
+  it('a small motif corner (a 0.375 in stone) lists no motif risk in the Corners notes; a measured motif there still does', () => {
+    const ctx = { stackDepth: 0.75, joint: 0.03 }, corner = (motif) => quoinParamsOf({ type: QUOIN_CUSTOM, face: 'motif', motif, size: 0.5, edge: 'square', stones: 0 });
+    for (const id of PHOTO) expect(quoinRisks(corner(id), ctx).filter((n) => /needs a/.test(n)), id).toEqual([]);
+    expect(quoinRisks(corner('bold_rosette'), ctx).some((n) => /Bold rosette needs a/.test(n))).toBe(true);
   });
 });
 
