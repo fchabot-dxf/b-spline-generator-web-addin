@@ -1096,9 +1096,9 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prim
     const normal = (a, n) => { const px = -a.uy, py = a.ux, sg = px * n.ux + py * n.uy >= 0 ? 1 : -1; return { ux: px * sg, uy: py * sg }; };
     // the group's reach along arm a: the farthest any of its edges comes within the strip the stones cover (each edge clipped
     // to 0 <= w <= stripIn across the run, its far end read)
-    const reach = (a, w) => {
-      let best = a.e;
-      for (const P of group) for (let i = 0; i < P.length; i++) {
+    const reach = (a, w, polys) => {
+      let best = -Infinity;
+      for (const P of polys) for (let i = 0; i < P.length; i++) {
         const p = P[i], q = P[(i + 1) % P.length];
         const up = (p.x - o.x) * a.ux + (p.y - o.y) * a.uy, uq = (q.x - o.x) * a.ux + (q.y - o.y) * a.uy;
         const wp = (p.x - o.x) * w.ux + (p.y - o.y) * w.uy, wq = (q.x - o.x) * w.ux + (q.y - o.y) * w.uy;
@@ -1114,7 +1114,22 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prim
       }
       return best;
     };
-    return { c: outer.indexOf(qr), o, arms: [[A, B, 'p'], [B, A, 'c']].map(([a, n, tag]) => { const w = normal(a, n); return { a, n: w, tag, reach: reach(a, w) }; }) };
+    // the stone's own face toward the arm (the side of the stone across from the corner: it runs along the OTHER arm) moved a
+    // joint out: the first stone starts where that face is nearest and is cut along it (frame-blocks.js `face`), so on a
+    // corner that is not square it sits against the stone's face with a joint, no gap and no wedge (MEASURED T20 9x12: square
+    // to the run from the face's far end, the side arm's first stone stood 0.23 in up the slant from the stone)
+    const faceOf = (a, n, w, at) => {
+      const px = -n.uy, py = n.ux, sg = px * a.ux + py * a.uy >= 0 ? 1 : -1, nf = { x: px * sg, y: py * sg };
+      const pt = { x: at.x + nf.x * J, y: at.y + nf.y * J }, cosA = nf.x * a.ux + nf.y * a.uy;
+      // where the moved face crosses the strip's two edges (w = 0 and w = stripIn), along the arm
+      const uAt = (wv) => { const q = { x: o.x + w.ux * wv, y: o.y + w.uy * wv }; return (((pt.x - q.x) * nf.x + (pt.y - q.y) * nf.y) / cosA) + ((q.x - o.x) * a.ux + (q.y - o.y) * a.uy); };
+      return { start: Math.min(uAt(0), uAt(stripIn)), line: { point: pt, dirX: n.ux, dirY: n.uy }, square: cosA > 1 - 1e-9 };
+    };
+    const others = group.filter((P) => P !== sq); // the stone itself is read by its face; the rest (an older board's Ls) by reach
+    return { c: outer.indexOf(qr), o, arms: [[A, B, 'p', sq[1]], [B, A, 'c', sq[3]]].map(([a, n, tag, at]) => {
+      const w = normal(a, n), face = faceOf(a, n, w, at);
+      return { a, n: w, tag, face, reach: Math.max(face.start - J, reach(a, w, others)) };
+    }) };
   });
   const isStoneAt = (pt) => corners.some((k) => Math.hypot(k.o.x - pt.x, k.o.y - pt.y) < 1e-3);
   const roomOf = (k, arm) => {
@@ -1132,12 +1147,14 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prim
   const xs = bricks.flatMap((b) => b.polygon.map((v) => v.x)), cx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0;
   const twinOf = (k) => corners.find((t) => t !== k && Math.abs(2 * cx - t.o.x - k.o.x) < 0.05 && Math.abs(t.o.y - k.o.y) < 0.05) || null;
   const counts = new Map(corners.map((k) => { const t = twinOf(k); return [k.c, Math.min(own(k), t ? own(t) : Infinity)]; }));
-  for (const k of corners) for (const { a, n: nn, tag, reach } of k.arms) {
+  for (const k of corners) for (const { a, n: nn, tag, reach, face } of k.arms) {
     let along = reach + J;
     chain.slice(0, counts.get(k.c)).forEach((st, i) => {
       const mid = along + st.alongIn / 2;
+      // the first stone is cut along the corner stone's face (a joint out) when that face is what it starts from
+      const cut = i === 0 && prims && !face.square && Math.abs(along - face.start) < 1e-9 ? { face: { line: face.line, keep: { x: k.o.x + a.ux * (mid + st.alongIn), y: k.o.y + a.uy * (mid + st.alongIn) } } } : {};
       out.push({ id: `${QUOIN_CHAIN_ID}${k.c}${tag}${i}`, x: k.o.x + a.ux * mid + nn.ux * rowD / 2, y: k.o.y + a.uy * mid + nn.uy * rowD / 2,
-        sizeIn: st.alongIn, depthIn: st.depthIn, chain: { corner: k.c, arm: tag, k: i }, ...(prims ? { exact: true } : {}) });
+        sizeIn: st.alongIn, depthIn: st.depthIn, chain: { corner: k.c, arm: tag, k: i }, ...(prims ? { exact: true } : {}), ...cut });
       along += st.alongIn + J;
     });
   }

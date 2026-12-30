@@ -119,3 +119,27 @@ describe('count per corner, 9 x 12 Cornice dentil + Long & short at 1.5: corners
     });
   }
 });
+
+// Fred 2026-12-30 (the T20 sheet: "a chain stone must sit right against the corner stone"): on a corner that is not square
+// the first stone of each arm is cut along the corner stone's face, one joint from it -- no wedge gap, no sliver.
+describe('a corner that is not square (template_20 9 x 12, a trapezoid): each arm\'s first stone sits a joint from the corner stone', () => {
+  it('each arm\'s first stone is a joint from the corner stone along its face (no wedge); no sliver', () => {
+    const r = layBoard(board('dentil_cornice', { type: 'long_short', size: 1.5 }), { templateId: 'template_20', W: 9, H: 12 });
+    const frame = [...r.frameBricks, ...(r.archBricks || [])];
+    const segDist = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)) : 0; return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+    const polyDist = (P, Q) => Math.min(...P.map((p) => Math.min(...Q.map((a, i) => segDist(p, a, Q[(i + 1) % Q.length])))), ...Q.map((p) => Math.min(...P.map((a, i) => segDist(p, a, P[(i + 1) % P.length])))));
+    const corners = frame.filter((b) => b.quoinPart === 'stone' && !b.quoinChain && !b.curved), chain = frame.filter((b) => b.quoinChain);
+    const first = chain.filter((b) => b.quoinChain.k === 0);
+    expect(first.length).toBeGreaterThan(0);
+    for (const b of first) {
+      const d = Math.min(...corners.map((c) => polyDist(b.polygon, c.polygon)));
+      expect(d, b.id).toBeGreaterThan(0.02);
+      expect(d, b.id).toBeLessThan(0.045); // the joint (0.034 in)
+      // no wedge: every vertex of the stone on the corner's side (within 0.3 in of it) is a joint from it
+      const near = b.polygon.map((v) => Math.min(...corners.map((c) => polyDist([v], c.polygon)))).filter((x) => x < 0.3);
+      expect(near.length, b.id).toBeGreaterThanOrEqual(2);
+      for (const x of near) expect(x, b.id).toBeLessThan(0.045);
+    }
+    expect(frame.filter((b) => width(b.polygon) < SLIVER_IN).map((b) => b.id)).toEqual([]);
+  });
+});
