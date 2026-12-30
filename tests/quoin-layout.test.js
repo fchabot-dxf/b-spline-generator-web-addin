@@ -68,13 +68,15 @@ describe('template_10 10 x 14: the bottom corners', () => {
   }
 });
 
-describe('every template, Cornice dentil + Long & short: no L; one count; a frame whose corner stones mirror lays mirror-matched chains', () => {
+const cornerCounts = (frame) => { const n = new Map(); for (const [k, v] of armCounts(frame)) { const c = k.slice(0, -1); n.set(c, [...(n.get(c) || []), v]); } return n; };
+describe('every template, Cornice dentil + Long & short: no L; a corner the same count on both arms; a frame whose corner stones mirror lays mirror-matched chains', () => {
   for (let t = 1; t <= 23; t++) {
     const templateId = `template_${t}`;
     it(templateId, () => {
       const frame = lay('dentil_cornice', { type: 'long_short' }, templateId);
       expect(frame.filter((b) => b.quoinPart === 'wrap').map((b) => b.id)).toEqual([]);
-      expect(new Set(armCounts(frame).values()).size).toBeLessThanOrEqual(1);
+      // option B (Fred 2026-12-30, "count per corner"): a corner's two arms carry the same count (corners may differ)
+      for (const [c, v] of cornerCounts(frame)) expect([c, ...new Set(v)], c).toHaveLength(2);
       const corners = frame.filter((b) => b.quoinPart === 'stone' && !b.quoinChain && !b.curved).map((b) => bbox(b.polygon));
       if (!corners.every((c) => mirrored(corners, c))) return; // an asymmetric frame: its corners differ already
       const boxes = stonesOf(frame).map((b) => bbox(b.polygon));
@@ -99,4 +101,21 @@ describe('Long & short: the short stone is the band width', () => {
     expect(quoinLayOf(q, stack).chain.map((c) => +c.depthIn.toFixed(4))).toEqual([+(0.75 * stack).toFixed(4), +(1.5 * stack).toFixed(4)]);
     expect(quoinRisks(q, ctx).some((n) => /shallower/.test(n))).toBe(true);
   });
+});
+
+// option B (Fred 2026-12-30, "count per corner", "no need to match vertically"): a corner lays what its own two arms have room
+// for, its left / right twin the same -- a shoulder corner whose arm runs straight onto a curve no longer empties the whole
+// frame; and a corner that is not square starts its chain past the stone's slanted face (template_20, a trapezoid).
+describe('count per corner, 9 x 12 Cornice dentil + Long & short at 1.5: corners with room keep their chain', () => {
+  const lay9 = (templateId) => { const r = layBoard(board('dentil_cornice', { type: 'long_short', size: 1.5 }), { templateId, W: 9, H: 12 }); return [...r.frameBricks, ...(r.archBricks || [])]; };
+  const twin9 = (boxes, [x0, x1, y0, y1]) => boxes.some(([a0, a1, b0, b1]) => Math.abs(a0 - (9 - x1)) < 0.02 && Math.abs(a1 - (9 - x0)) < 0.02 && Math.abs(b0 - y0) < 0.02 && Math.abs(b1 - y1) < 0.02);
+  for (const [templateId, why] of [['template_6', 'the shoulders\' arms run onto curves; the bottom corners have room'], ['template_11', 'the bottom arms run onto curves; the apex has room'],
+    ['template_13', 'the top corners\' arms run onto curves; the bottom corners have room'], ['template_20', 'a trapezoid: its corners are not square']]) {
+    it(`${templateId}: ${why}`, () => {
+      const frame = lay9(templateId), chain = frame.filter((b) => b.quoinChain);
+      expect(chain.length).toBeGreaterThan(0);
+      const boxes = chain.map((b) => bbox(b.polygon));
+      expect(boxes.filter((b) => !twin9(boxes, b))).toEqual([]); // left / right twins match
+    });
+  }
 });
