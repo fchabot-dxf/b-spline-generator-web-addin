@@ -1,0 +1,154 @@
+{
+ "feature": {
+  "id": "hpmya9zwv50",
+  "name": "Pixel 1"
+ },
+ "tapButton": {
+  "x": 370,
+  "y": 74.5,
+  "w": 32,
+  "h": 32
+ },
+ "all": {
+  "status": "52 of 52 icons",
+  "notes": "",
+  "kindsShown": true,
+  "kinds": [
+   [
+    "All",
+    30,
+    true
+   ],
+   [
+    "Drawings",
+    30,
+    false
+   ],
+   [
+    "Photos",
+    30,
+    false
+   ]
+  ],
+  "tiles": {
+   "noto": 22,
+   "fluent": 20,
+   "photo": 6,
+   "drawing": 4
+  },
+  "noPicture": 0
+ },
+ "tapPhotos": {
+  "x": 322.53125,
+  "y": 165,
+  "w": 96.9375,
+  "h": 30
+ },
+ "photos": {
+  "status": "8 of 8 icons",
+  "notes": "",
+  "kindsShown": true,
+  "kinds": [
+   [
+    "All",
+    30,
+    false
+   ],
+   [
+    "Drawings",
+    30,
+    false
+   ],
+   [
+    "Photos",
+    30,
+    true
+   ]
+  ],
+  "tiles": {
+   "photo": 8
+  },
+  "noPicture": 0
+ },
+ "drawings": {
+  "status": "20 of 20 icons",
+  "notes": "",
+  "kindsShown": true,
+  "kinds": [
+   [
+    "All",
+    30,
+    false
+   ],
+   [
+    "Drawings",
+    30,
+    true
+   ],
+   [
+    "Photos",
+    30,
+    false
+   ]
+  ],
+  "tiles": {
+   "drawing": 20
+  },
+  "noPicture": 0
+ },
+ "photoPicked": "BEN Bengalian kitten (4492540155) (Openverse)",
+ "tapPhoto": {
+  "x": 56.25,
+  "y": 270,
+  "w": 86.5,
+  "h": 132
+ },
+ "place": {
+  "before": {
+   "features": 1,
+   "layers": 1,
+   "active": "hpmya9zwv50",
+   "undo": 2
+  },
+  "after": {
+   "features": 1,
+   "layers": 2,
+   "active": "hpmya9zwv50",
+   "undo": 3,
+   "top": "BEN Bengalian kitten (4492540155) (Openverse)",
+   "iconSource": {
+    "library": "openverse",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/BEN_Bengalian_kitten_%284492540155%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "licence": "by-sa",
+    "creator": "Nickolas Titkov from Moscow, Russian Federation"
+   },
+   "vectorSource": false,
+   "sheet": false
+  }
+ },
+ "grey": {
+  "grid": [
+   700,
+   900
+  ],
+  "sizeIn": {
+   "w": 7,
+   "h": 9
+  },
+  "ppi": 100,
+  "photo": [
+   3970,
+   2800
+  ]
+ },
+ "requests": {
+  "search": [
+   "all",
+   "photograph",
+   "illustration"
+  ],
+  "thumbs": 8,
+  "thumbMissing": 0
+ },
+ "exceptions": []
+}

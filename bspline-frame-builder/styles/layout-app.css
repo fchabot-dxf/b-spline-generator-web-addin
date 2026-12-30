@@ -1469,6 +1469,14 @@ label.has-control-help > div { flex-basis: 100%; }
 .icon-lib-tile[data-source="fluent"] .stl-lib-badge { background: #e6f4ea; color: #1e5631; }
 .icon-lib-tile:disabled { opacity: 0.6; cursor: default; }
 .icon-lib-tile[data-source="openverse"] .stl-lib-badge { background: #f3e8fd; color: #4a1a7a; }
+/* Openverse's own kinds (All | Drawings | Photos, core/icon-library.js OPENVERSE_KINDS): a small strip under the search box */
+.icon-lib-kind-row { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.icon-lib-kind-row[hidden] { display: none; }
+.icon-lib-kind-label { font-size: 12px; color: #555; white-space: nowrap; }
+.icon-lib-kinds { flex: 1; }
+.icon-lib-kinds .ui-tab { min-height: 28px; font-size: 12px; }
+/* a photo fills its thumb (a drawing stays contained on white) */
+.icon-lib-tile[data-kind="photo"] .icon-lib-thumb { object-fit: cover; padding: 0; }
 .icon-lib-licence { padding: 0 4px; border-radius: 3px; background: #eee; color: #333; font-weight: 600; }
 .icon-lib-creator { font-size: 10px; line-height: 1.2; color: #555; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (pointer: coarse) { .icon-lib-tabs .ui-tab { min-height: 36px; } }

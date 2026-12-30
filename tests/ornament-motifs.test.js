@@ -46,10 +46,11 @@ describe('every motif cuts DOWN from the face, never above it', () => {
 });
 
 describe('the declared style defaults', () => {
-  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip), plus the Bead border (the first outline motif)', () => {
-    expect(Object.keys(ORNAMENT_MOTIFS).sort()).toEqual(['bead', 'bead_border', 'bead_reel', 'bold_rosette', 'egg_dart', 'five_petal', 'fleur_cross',
-      'leaf_cross', 'lozenge', 'quatrefoil', 'rosette', 'sawtooth', 'tudor_rose']);
-    expect(ORNAMENT_TILE_IDS).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border']);
+  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip), plus the Bead border (the first outline motif), plus the wall photo\'s six tiles (2026-12-30)', () => {
+    expect(Object.keys(ORNAMENT_MOTIFS).sort()).toEqual(['acanthus_rosette', 'bead', 'bead_border', 'bead_reel', 'bold_rosette', 'egg_dart', 'five_petal', 'fleur_cross',
+      'four_flowers', 'four_scrolls', 'layered_daisy', 'leaf_cross', 'lozenge', 'palmette', 'quatrefoil', 'rosette', 'sawtooth', 'tudor_rose', 'whirl_rosette']);
+    expect(ORNAMENT_TILE_IDS).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border',
+      'layered_daisy', 'whirl_rosette', 'four_scrolls', 'palmette', 'four_flowers', 'acanthus_rosette']);
   });
   it('fine motifs default to Beveled; Fleur cross is Beveled only (a Rounded override lays Beveled)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) expect(ornamentProfileOf(id), id).toBe(m.group === 'fine' ? 'beveled' : 'rounded');
@@ -100,9 +101,11 @@ describe('minimum size: the note under it (DETECTION ONLY)', () => {
     expect(ornamentSizeNote('bold_rosette', 0.75)).toMatch(/Bold rosette needs a 0\.875 in rounded.*try Beveled/);
     expect(ornamentSizeNote('bold_rosette', 0.75, { profile: 'beveled' })).toBe(null);
   });
-  it('every motif declares a measured minimum for each allowed profile, both reliefs', () => {
+  it('every motif declares a measured minimum for each allowed profile, both reliefs (the wall photo\'s tiles: none)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) for (const r of ['raised', 'incised']) for (const p of m.profiles || ['rounded', 'beveled']) {
-      expect(m.minIn[r][p], `${id} ${r} ${p}`).toBeGreaterThan(0);
+      // the wall photo's tiles declare no minimum (Fred 2026-12-30, "I have many bits, don't block this by size")
+      if (m.source === 'wall photo 2026-12-30') expect(m.minIn[r][p], `${id} ${r} ${p}`).toBe(null);
+      else expect(m.minIn[r][p], `${id} ${r} ${p}`).toBeGreaterThan(0);
     }
   });
 });

@@ -16,6 +16,8 @@ import { logReport } from '../core/action-log.js';
 import { diagnosticsData } from './copy-diagnostics.js';
 import { FUSION_MESSAGE_MAX_CHARS, setFusionStatus, setFusionStatusCopyLog } from '../core/fusion-bridge.js';
 import { showToast } from '../core/toast.js';
+import { choiceDialog } from '../core/confirm-dialog.js';
+import { currentProjectInfo, quickSave } from './cloud-project-manager.js';
 
 function _fileName() {
   const d = new Date();
@@ -95,6 +97,39 @@ export async function copyLogToClipboard(e) {
     _tell(btn, `✓ ${saved ? 'Saved ' + name : ''}${saved && copied ? ' + ' : ''}${copied ? 'copied' : ''} (${kb} KB)`);
   }
   if (!copied) _showLogBox(text);
+}
+
+/** Settings > "Copy project link": the open cloud project's record URL (currentProjectInfo), for handing to Claude.
+ *  Disabled with no cloud project open. With unsaved changes it asks first (never saves without that tap). */
+export function syncProjectLinkButton(doc = document) {
+  const b = doc.getElementById('btnCopyProjectLink');
+  if (!b) return;
+  const has = !!currentProjectInfo().url;
+  b.disabled = !has;
+  b.title = has ? 'Copy the link to this cloud project' : 'Save to cloud Projects first';
+}
+async function _copyUrl(url, okText) {
+  try { await navigator.clipboard.writeText(url); } catch (_) { showToast('Could not copy: ' + url, 'warn'); return false; }
+  showToast(okText, 'ok');
+  return true;
+}
+export async function copyProjectLink() {
+  const info = currentProjectInfo();
+  if (!info.url) { showToast('Save to cloud Projects first', 'warn'); return false; }
+  if (!info.dirty) return _copyUrl(info.url, 'Copied');
+  const pick = await choiceDialog(`"${info.name}" has unsaved changes. The link opens the last saved version.`, {
+    choices: [
+      { id: 'cancel', label: 'Cancel', className: 'pm-prompt-cancel' },
+      { id: 'last', label: 'Copy last saved', className: 'pm-prompt-btn' },
+      { id: 'save', label: 'Save & copy', className: 'pm-prompt-ok' },
+    ],
+    cancelId: 'cancel', focusId: 'save',
+  });
+  if (pick === 'last') return _copyUrl(info.url, 'Link shows the last saved version');
+  if (pick !== 'save') return false;
+  await quickSave(); // the app's normal Save to this project
+  if (currentProjectInfo().dirty) { showToast('Not saved, nothing copied', 'warn'); return false; }
+  return _copyUrl(info.url, 'Saved and copied');
 }
 
 // the status line's "Copy log" link runs this same action

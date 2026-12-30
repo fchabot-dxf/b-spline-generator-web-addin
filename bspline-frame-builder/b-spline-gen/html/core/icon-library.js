@@ -21,7 +21,10 @@
  * window.BSPLINE_PRESETS_API_URL is the worker): ONE declared constant, OPENVERSE_API. The anonymous quota is a few searches a day
  * (measured 2026-12-29: throttled after ~15, "Expected available in 85389 seconds"), so the sheet asks it only for typed words,
  * debounced, each query once per session, and after a 429 / a throttled answer not again until the time it names ("Openverse limit
- * reached, try later"); the local sources keep working. Licences that allow adapting + sharing only (no ND); illustrations, SVG.
+ * reached, try later"); the local sources keep working. Licences that allow adapting + sharing only (no ND), mature=false. Drawings
+ * AND photos (Fred 2026-12-30: "the Wikipedia pictures are great too"; Openverse indexes Wikimedia Commons): OPENVERSE_KINDS, the
+ * Openverse results' own filter All | Drawings | Photos (default All); a photo is a raster (JPG / PNG), its card shows Openverse's
+ * thumbnail (the picture itself when that fails) and it is placed with the same grey mapping as any picture.
  * Each card keeps its credit (title, creator, licence, source page), stored on the placed layer (layer.iconSource.credit).
  * OpenClipart is NOT a source: its JSON search (openclipart.org/search/json/) answers a 302 to the home page and /api/search a 401
  * (checked 2026-12-29): no anonymous API to call from the browser.
@@ -48,10 +51,19 @@ export function fluentEmojiBase(storage = globalThis.localStorage) {
 export const OPENVERSE_API = Object.freeze({
   route: 'openverse/images',
   licences: Object.freeze(['cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa']), // adapt + share (Fred doesn't sell carvings: NC is fine); never ND
-  category: 'illustration',
-  extension: 'svg',
   pageSize: 20,
 });
+/** The Openverse results' filter (the sheet's second strip, shown while Openverse is searched): each kind's extra params. All asks
+ *  with no category (drawings, photos, scanned artworks); Drawings = the illustration SVGs the library started with; Photos = photographs. */
+export const OPENVERSE_KINDS = Object.freeze([
+  Object.freeze({ id: 'all', label: 'All', params: Object.freeze({}) }),
+  Object.freeze({ id: 'drawings', label: 'Drawings', params: Object.freeze({ category: 'illustration', extension: 'svg' }) }),
+  Object.freeze({ id: 'photos', label: 'Photos', params: Object.freeze({ category: 'photograph' }) }),
+]);
+export const OPENVERSE_KIND_DEFAULT = 'all';
+const openverseKind = (id) => OPENVERSE_KINDS.find((k) => k.id === id) || OPENVERSE_KINDS.find((k) => k.id === OPENVERSE_KIND_DEFAULT);
+/** Whether an online result's picture is an SVG (drawn sharp at any size) rather than a raster (a photo, a PNG). */
+export const isSvgPicture = (filetype, url) => String(filetype || '').toLowerCase() === 'svg' || /\.svg(?:[?#]|$)/i.test(String(url || ''));
 /** The worker's Openverse search URL, or '' when the page names no worker (then Openverse is "unavailable"). */
 export function openverseSearchUrl(api = OPENVERSE_API, cloud = globalThis.BSPLINE_PRESETS_API_URL) {
   const base = String(cloud || '').trim().replace(/\/+$/, '');
@@ -66,16 +78,17 @@ export function _resetOnlineForTests() { _online.cache.clear(); _online.until.cl
 /** A throttled source's error (the sheet shows `limitLine`, never a crash). */
 export class SourceLimitError extends Error {}
 
-/** One Openverse search: the cards for `query` ({ row: { name, id }, source, url, credit }), or throws (SourceLimitError when
- *  throttled). An empty query asks nothing. */
-async function searchOpenverse(query, fetchImpl, api = OPENVERSE_API, now = Date.now()) {
+/** One Openverse search of `kind` (OPENVERSE_KINDS id): the cards for `query` ({ row: { name, id }, source, url, thumb, raster, kind,
+ *  credit }), or throws (SourceLimitError when throttled). An empty query asks nothing. */
+async function searchOpenverse(query, fetchImpl, { kind = OPENVERSE_KIND_DEFAULT } = {}, api = OPENVERSE_API, now = Date.now()) {
   const q = String(query || '').trim();
   if (!q) return [];
-  const key = `openverse|${q.toLowerCase()}`;
+  const k = openverseKind(kind);
+  const key = `openverse|${k.id}|${q.toLowerCase()}`;
   if (_online.cache.has(key)) return _online.cache.get(key);
   const until = _online.until.get('openverse') || 0;
   if (now < until) throw new SourceLimitError('limit');
-  const params = new URLSearchParams({ q, license: api.licences.join(','), category: api.category, extension: api.extension, page_size: String(api.pageSize), mature: 'false' });
+  const params = new URLSearchParams({ q, license: api.licences.join(','), ...k.params, page_size: String(api.pageSize), mature: 'false' });
   const base = openverseSearchUrl(api);
   if (!base) throw new Error('no worker');
   let res;
@@ -90,21 +103,28 @@ async function searchOpenverse(query, fetchImpl, api = OPENVERSE_API, now = Date
   }
   if (!res.ok || !body || !Array.isArray(body.results)) throw new Error(`answered ${res.status}`);
   const allowed = new Set(api.licences);
-  const cards = body.results.filter((r) => r && r.url && allowed.has(r.license) && !r.mature).map((r) => ({
-    row: { name: r.title || 'Untitled', id: r.id, emoji: '' },
-    source: OPENVERSE_SOURCE,
-    url: r.url,
-    filetype: r.filetype || '',
-    credit: { title: r.title || '', creator: r.creator || '', creatorUrl: r.creator_url || '', licence: r.license, licenceVersion: r.license_version || '',
-      licenceUrl: r.license_url || '', sourceUrl: r.foreign_landing_url || '', attribution: r.attribution || '' },
-  }));
+  const cards = body.results.filter((r) => r && r.url && allowed.has(r.license) && !r.mature).map((r) => {
+    const raster = !isSvgPicture(r.filetype, r.url);
+    return {
+      row: { name: r.title || 'Untitled', id: r.id, emoji: '' },
+      source: OPENVERSE_SOURCE,
+      url: r.url,
+      thumb: raster && r.thumbnail ? r.thumbnail : '', // a photo's grid picture: Openverse's small copy, not the full-size file
+      raster,
+      kind: r.category === 'photograph' ? 'photo' : 'drawing',
+      filetype: r.filetype || '',
+      credit: { title: r.title || '', creator: r.creator || '', creatorUrl: r.creator_url || '', licence: r.license, licenceVersion: r.license_version || '',
+        licenceUrl: r.license_url || '', sourceUrl: r.foreign_landing_url || '', attribution: r.attribution || '' },
+    };
+  });
   _online.cache.set(key, cards);
   return cards;
 }
 const OPENVERSE_SOURCE = Object.freeze({ id: 'openverse', label: 'Openverse', online: true, licence: 'per image',
-  credit: 'Drawings found with Openverse (openverse.org); not endorsed or certified by Openverse. Each keeps its own licence and creator credit (on its card, and on the layer it makes).',
+  credit: 'Drawings and photos found with Openverse (openverse.org); not endorsed or certified by Openverse. Each keeps its own licence and creator credit (on its card, and on the layer it makes).',
   limitLine: 'Openverse limit reached, try later.', failLine: 'Openverse unavailable.',
-  search: (query, fetchImpl) => searchOpenverse(query, fetchImpl) });
+  kinds: OPENVERSE_KINDS, kindDefault: OPENVERSE_KIND_DEFAULT,
+  search: (query, fetchImpl, opts) => searchOpenverse(query, fetchImpl, opts) });
 
 export const ICON_SOURCES = Object.freeze([
   Object.freeze({ id: 'noto', label: 'Noto', bit: 1, licence: 'Apache 2.0',

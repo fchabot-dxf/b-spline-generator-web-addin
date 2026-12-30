@@ -26,7 +26,7 @@ import {
   parseEmojiIndex, searchIcons, iconSrc, ICON_FILTERS, FLUENT_EMOJI_BASE, FLUENT_EMOJI_BASE_KEY, _resetEmojiIndexForTests,
   OPENVERSE_API, _resetOnlineForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/core/icon-library.js';
-import { openIconLibrarySheet, iconSourceOf } from '../bspline-frame-builder/b-spline-gen/html/main/icon-library-sheet.js';
+import { openIconLibrarySheet, iconSourceOf, iconPlacement } from '../bspline-frame-builder/b-spline-gen/html/main/icon-library-sheet.js';
 import { EMOJI_BURN_DEPS, LIBRARY_ICON_IN } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-emoji-burn.js';
 import {
   initHeightPanel, _resetHeightPanelForTests, newHeightPatch, placeHeightIcon, whenHeightIdle, activeHeightLayer, addImagePatch,
@@ -38,6 +38,11 @@ const CAT_SVG = readFileSync(path.join(HERE, 'fixtures/fluent/cat_face.svg'), 'u
 const CAT = '\u{1F431}'; // 🐱 cat face
 const OPENVERSE_CAT = readFileSync(path.join(HERE, 'fixtures/openverse/images-q-cat-illustration.json'), 'utf8');
 const OPENVERSE_THROTTLED = readFileSync(path.join(HERE, 'fixtures/openverse/throttled-429.json'), 'utf8');
+// Fred 2026-12-30, photos too: Openverse's answer with no category (photos + drawings) and with category=photograph. Built in
+// Openverse's own shape from Wikimedia Commons metadata (their _note says how); Openverse itself is never called from this PC.
+const OPENVERSE_ALL = readFileSync(path.join(HERE, 'fixtures/openverse/images-q-cat-all.json'), 'utf8');
+const OPENVERSE_PHOTOS = readFileSync(path.join(HERE, 'fixtures/openverse/images-q-cat-photograph.json'), 'utf8');
+const PHOTO = JSON.parse(OPENVERSE_PHOTOS).results[0]; // "BEN Bengalian kitten (4492540155)", CC BY-SA 2.0, a JPG on Commons
 const rows = parseEmojiIndex(INDEX);
 /** The page's worker (window.BSPLINE_PRESETS_API_URL) and its Openverse route: the app never calls api.openverse.org itself. */
 const WORKER = 'https://worker.test';
@@ -65,7 +70,9 @@ function appFetch({ openverse = 'ok' } = {}) {
   const fn = async (url) => {
     urls.push(String(url));
     if (String(url).startsWith(OV)) {
-      return openverse === 'throttled' ? { ok: false, status: 429, json: async () => JSON.parse(OPENVERSE_THROTTLED), text: async () => OPENVERSE_THROTTLED } : okText(OPENVERSE_CAT);
+      if (openverse === 'throttled') return { ok: false, status: 429, json: async () => JSON.parse(OPENVERSE_THROTTLED), text: async () => OPENVERSE_THROTTLED };
+      const category = new URL(String(url)).searchParams.get('category'); // what Openverse answers for each kind
+      return okText(category === 'illustration' ? OPENVERSE_CAT : category === 'photograph' ? OPENVERSE_PHOTOS : OPENVERSE_ALL);
     }
     if (String(url).endsWith('/data/emoji-index.json')) return okText(JSON.stringify(INDEX));
     if (String(url).endsWith('/cat_face.svg')) return okText(CAT_SVG);
@@ -174,7 +181,7 @@ describe('Openverse, searched together with the local sources', () => {
     await sheet.ready;
     sheet.search('cat', { now: true });
     await online(sheet);
-    expect(f.urls.filter((u) => /openverse/.test(u))).toEqual([expect.stringMatching(/^https:\/\/worker\.test\/openverse\/images\?/)]);
+    expect(f.urls.filter((u) => /^https?:.*openverse/.test(u))).toEqual([expect.stringMatching(/^https:\/\/worker\.test\/openverse\/images\?/)]);
     sheet.close();
     _resetOnlineForTests();
     delete window.BSPLINE_PRESETS_API_URL;
@@ -183,12 +190,12 @@ describe('Openverse, searched together with the local sources', () => {
     await sheet.ready;
     sheet.search('cat', { now: true });
     await online(sheet);
-    expect(g.urls.filter((u) => /openverse/.test(u))).toEqual([]);
+    expect(g.urls.filter((u) => /^https?:.*openverse/.test(u))).toEqual([]);
     expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse unavailable.');
     expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-source="noto"]').length).toBeGreaterThan(0);
     sheet.close();
   });
-  it('"cat" in All: Noto and Fluent at once, then Openverse\'s cards AFTER them (licence + creator), one debounced request with the declared filters', async () => {
+  it('"cat" in All: Noto and Fluent at once, then Openverse\'s cards AFTER them, drawings AND photos (licence + creator), one debounced request with the declared filters', async () => {
     const f = appFetch();
     const sheet = openIconLibrarySheet({ fetchImpl: f.fn });
     await sheet.ready;
@@ -203,17 +210,26 @@ describe('Openverse, searched together with the local sources', () => {
     const q = new URL(asked[0]).searchParams;
     expect(q.get('q')).toBe('cat');
     expect(q.get('license').split(',')).toEqual(['cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa']); // no ND
-    expect(q.get('category')).toBe('illustration');
-    expect(q.get('extension')).toBe('svg');
+    expect(q.get('mature')).toBe('false');
+    expect(q.has('category')).toBe(false); // Fred 2026-12-30: photos too, so the default (All) asks with no category / extension
+    expect(q.has('extension')).toBe(false);
     const sources = tiles().map((t) => t.dataset.source);
     expect(new Set(sources)).toEqual(new Set(['noto', 'fluent', 'openverse']));
     expect(sources.slice(0, localCount).every((x) => x !== 'openverse')).toBe(true); // stable: the local cards stayed first
     expect(sources.slice(localCount).every((x) => x === 'openverse')).toBe(true);
-    const first = document.querySelector('#iconLibGrid .icon-lib-tile[data-source="openverse"]');
-    expect(first.dataset.id).toBe('5f0ae458-0cb9-496b-afa5-6291283251be'); // "Black Cat Vector" by Nicereddy, CC0
-    expect(first.querySelector('.icon-lib-licence').textContent).toBe('CC0');
-    expect(first.querySelector('.icon-lib-creator').textContent).toBe('by Nicereddy');
-    expect(first.querySelector('img').getAttribute('src')).toBe('https://upload.wikimedia.org/wikipedia/commons/2/2b/Black_Cat_Vector.svg');
+    const ov = (id) => document.querySelector(`#iconLibGrid .icon-lib-tile[data-source="openverse"][data-id="${id}"]`);
+    const drawing = ov('5f0ae458-0cb9-496b-afa5-6291283251be'); // "Black Cat Vector" by Nicereddy, CC0
+    expect(drawing.dataset.kind).toBe('drawing');
+    expect(drawing.querySelector('.icon-lib-licence').textContent).toBe('CC0');
+    expect(drawing.querySelector('.icon-lib-creator').textContent).toBe('by Nicereddy');
+    expect(drawing.querySelector('img').getAttribute('src')).toBe('https://upload.wikimedia.org/wikipedia/commons/2/2b/Black_Cat_Vector.svg');
+    const photo = ov(PHOTO.id); // a Commons photograph: its badge, licence, creator; its grid picture = Openverse's thumbnail
+    expect(photo.dataset.kind).toBe('photo');
+    expect(photo.querySelector('.icon-lib-badge').textContent).toBe('Openverse');
+    expect(photo.querySelector('.icon-lib-licence').textContent).toBe('CC BY-SA 2.0');
+    expect(photo.querySelector('.icon-lib-creator').textContent).toBe(`by ${PHOTO.creator}`);
+    expect(photo.querySelector('img').getAttribute('src')).toBe(PHOTO.thumbnail);
+    expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-kind="photo"]').length).toBe(6);
     expect(document.getElementById('iconLibCredit').textContent).toMatch(/not endorsed or certified by Openverse/);
     sheet.close();
   });
@@ -231,6 +247,107 @@ describe('Openverse, searched together with the local sources', () => {
     expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse limit reached, try later.');
     sheet.close();
   });
+  it('Openverse\'s own filter All | Drawings | Photos (default All): shown while Openverse is searched, each kind asks with its category, the local cards stay', async () => {
+    const f = appFetch();
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn });
+    await sheet.ready;
+    const row = () => document.querySelector('.icon-lib-kind-row');
+    const kinds = [...document.querySelectorAll('#iconLibKinds .ui-tab')];
+    expect(kinds.map((b) => b.textContent)).toEqual(['All', 'Drawings', 'Photos']);
+    expect(document.getElementById('iconLibKind_all').classList.contains('active')).toBe(true);
+    expect(row().hidden).toBe(false); // the All tab searches Openverse too
+    sheet.setFilter('noto');
+    expect(row().hidden).toBe(true);
+    sheet.setFilter('openverse');
+    expect(row().hidden).toBe(false);
+    sheet.setFilter('all');
+    sheet.search('cat', { now: true });
+    await online(sheet);
+    const localCount = document.querySelectorAll('#iconLibGrid .icon-lib-tile:not([data-source="openverse"])').length;
+    expect(localCount).toBeGreaterThan(0);
+    const last = () => new URL(f.urls.filter((u) => u.startsWith(OV)).at(-1)).searchParams;
+    const shownKinds = () => new Set([...document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-source="openverse"]')].map((t) => t.dataset.kind));
+    expect(shownKinds()).toEqual(new Set(['photo', 'drawing']));
+    document.getElementById('iconLibKind_photos').click();
+    await online(sheet);
+    expect(last().get('category')).toBe('photograph');
+    expect(last().has('extension')).toBe(false);
+    expect(last().get('license').split(',')).toEqual(['cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa']); // still no ND
+    expect(last().get('mature')).toBe('false');
+    expect(document.getElementById('iconLibKind_photos').classList.contains('active')).toBe(true);
+    expect(shownKinds()).toEqual(new Set(['photo']));
+    expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-kind="photo"]').length).toBe(8);
+    expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile:not([data-source="openverse"])').length).toBe(localCount); // the emoji stay
+    document.getElementById('iconLibKind_drawings').click();
+    await online(sheet);
+    expect(last().get('category')).toBe('illustration');
+    expect(last().get('extension')).toBe('svg');
+    expect(shownKinds()).toEqual(new Set(['drawing']));
+    sheet.close();
+  });
+  it('a photo whose thumbnail can\'t load shows the picture itself; when that fails too, "no picture"', async () => {
+    const f = appFetch();
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn, filter: 'openverse' });
+    await sheet.ready;
+    document.getElementById('iconLibQuery').value = 'cat';
+    document.getElementById('iconLibKind_photos').click();
+    await online(sheet);
+    const tile = document.querySelector(`#iconLibGrid .icon-lib-tile[data-id="${PHOTO.id}"]`);
+    const img = tile.querySelector('img');
+    expect(img.getAttribute('src')).toBe(PHOTO.thumbnail);
+    img.dispatchEvent(new Event('error'));
+    expect(img.getAttribute('src')).toBe(PHOTO.url);
+    expect(tile.disabled).toBe(false);
+    img.dispatchEvent(new Event('error'));
+    expect(tile.querySelector('img.icon-lib-thumb')).toBeNull();
+    expect(tile.textContent).toMatch(/no picture/);
+    expect(tile.disabled).toBe(true);
+    sheet.close();
+  });
+  it('a placed PHOTO: drawn as a raster at its own aspect, the same grey (mean of R, G, B), its credit on the layer, no vectorSource', async () => {
+    await newHeightPatch();
+    await settle();
+    const f = appFetch();
+    const asked = [];
+    // the browser's raster of the photo (paintRasterUrl's shape, fit 'picture'): 400 x 300, an opaque (200, 100, 30) middle
+    const fakePaintRasterUrl = async (url, px, opts) => {
+      asked.push({ url, px, opts });
+      const w = px, h = Math.round(px * 0.75), rgba = new Uint8ClampedArray(w * h * 4);
+      for (let y = Math.round(h / 4); y < Math.round((3 * h) / 4); y++) for (let x = Math.round(w / 4); x < Math.round((3 * w) / 4); x++) rgba.set([200, 100, 30, 255], (y * w + x) * 4);
+      return { width: w, height: h, rgba };
+    };
+    let placing = null;
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn, filter: 'openverse',
+      onPick: (card) => (placing = placeHeightIcon(iconPlacement(card), {}, { ...EMOJI_BURN_DEPS, fetch: async () => { throw new Error('a photo is not fetched as SVG'); },
+        paintRasterUrl: fakePaintRasterUrl, heightPanel: async () => ({ addImagePatch }) })) });
+    await sheet.ready;
+    document.getElementById('iconLibQuery').value = 'cat';
+    document.getElementById('iconLibKind_photos').click();
+    await online(sheet);
+    document.querySelector(`#iconLibGrid .icon-lib-tile[data-id="${PHOTO.id}"]`).click();
+    const r = await placing;
+    await settle();
+    expect(r.reason).toBeUndefined();
+    expect(r.ok).toBe(true);
+    expect(asked).toEqual([{ url: PHOTO.url, px: 400, opts: { fit: 'picture' } }]); // the full picture, not the thumbnail
+    const layer = P.heightLayers[0].layers[1];
+    expect(layer.name).toBe(`${PHOTO.title} (Openverse)`);
+    expect(layer.iconSource).toMatchObject({ library: 'openverse', id: PHOTO.id, url: PHOTO.url, name: PHOTO.title,
+      credit: { title: PHOTO.title, creator: PHOTO.creator, licence: 'by-sa', licenceVersion: '2.0', sourceUrl: PHOTO.foreign_landing_url, attribution: PHOTO.attribution } });
+    expect(layer.vectorSource).toBeUndefined(); // a raster: resampled when resized, never re-drawn from an SVG
+    await ensureRasterDecoded(layer.raster);
+    const { cols, rows: R } = layer.raster;
+    const v = decodedRaster(layer.raster);
+    const full = [];
+    for (let y = 0; y < R; y++) for (let x = 0; x < cols; x++) if (v[y * cols + x] > 0.01) full.push([x, y]);
+    const xs = full.map((q) => q[0]), ys = full.map((q) => q[1]);
+    // the photo's own aspect, its longest side 1 in (100 px): the coloured middle half is 50 x 37.5 px (a square box would squash it)
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeGreaterThanOrEqual(49);
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(52);
+    expect(Math.max(...ys) - Math.min(...ys) + 1).toBeGreaterThanOrEqual(36);
+    expect(Math.max(...ys) - Math.min(...ys) + 1).toBeLessThanOrEqual(40);
+    expect(v[Math.round((Math.max(...ys) + Math.min(...ys)) / 2) * cols + Math.round((Math.max(...xs) + Math.min(...xs)) / 2)]).toBeCloseTo((200 + 100 + 30) / 3 / 255, 2); // Convert to Pixel's grey
+  }, 30000);
   it('a placed Openverse drawing keeps its credit on the layer (title, creator, licence, source page)', async () => {
     await newHeightPatch();
     await settle();
@@ -240,7 +357,8 @@ describe('Openverse, searched together with the local sources', () => {
       onPick: (card) => (placing = placeHeightIcon({ url: card.url, name: card.row.name, source: iconSourceOf(card) }, {}, { ...EMOJI_BURN_DEPS, fetch: async () => okText('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'), paintSvgCells: fakePaintSvgCells, heightPanel: async () => ({ addImagePatch }) })) });
     await sheet.ready;
     sheet.setFilter('openverse');
-    sheet.search('cat', { now: true });
+    document.getElementById('iconLibQuery').value = 'cat';
+    document.getElementById('iconLibKind_drawings').click(); // Openverse's Drawings
     await online(sheet);
     document.querySelector('#iconLibGrid .icon-lib-tile[data-source="openverse"]').click();
     const r = await placing;
