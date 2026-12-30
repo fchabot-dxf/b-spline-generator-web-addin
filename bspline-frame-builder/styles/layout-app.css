@@ -1734,6 +1734,7 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .plot-pens li { display: flex; align-items: center; gap: 6px; }
 .plot-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.25); flex: none; }
 .plot-check { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 11px; cursor: pointer; }
+.plot-check input[type=checkbox] { width: auto; margin: 0; flex: 0 0 auto; }
 @media (pointer: coarse) { .plot-check input[type=checkbox] { width: var(--touch-target-min, 28px); height: var(--touch-target-min, 28px); } }
 .plot-warn { font-size: 10px; color: #a15c00; }
 .plot-error { font-size: 10px; color: #b00020; }

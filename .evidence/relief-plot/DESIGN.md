@@ -118,3 +118,26 @@ about 1 MB.
    Which one?
 4. Curves: A) fitted splines, split at corners (44 entities in the sample). B) Plain lines, one per piece (2,441).
    Which one?
+
+## Phase 2: built (branch relief-plot, 2026-12-30)
+
+Fred's answers: import the plot SVG and place it on the board (Q3 = B); the advisor held the resize, so it is **move + turn
+only, at 100 % (1 mm = 1 mm)**. A fresh import is centred on the board (the drawing's own box, not the sheet) and never fitted.
+
+- **Board data.** `P.plot = { svg, name, at: [X, Y], turn, scale, show }` (core/plot/plot-place.js). `DEFAULT.plot = null`,
+  so a board saved before this loads with no drawing. The heights never read it: tests/plot-saved-board-pin.test.js pins
+  'claude 14' byte-identical, with and without a drawing. The file text is kept inline (the phase 1 note said blob-store;
+  the blob store is list-based, so inline for now. A big plot file makes the saved board and each undo snapshot bigger).
+- **Sidebar.** Output > DRAW ON RELIEF (`panel-plot`, declared in SIDEBAR_TABS / SECTION_THEMES / SECTION_ICONS, words in
+  UI_LABELS): Import plot SVG (card 'plotImport'), the pens with colour and real width, Show on the relief, the placement
+  readout `X · Y · turned · 100 %`, the fills note when the scale is not 100 % (detection only), Move / turn on the board,
+  Remove. Import / Show / Remove = one global undo step each.
+- **Editor.** EDITOR_TABS 'plot' (no tab button), gesture mode 'plotPlace' (editor/editor-plot-tool.js). The box is the
+  Vector Select's (transformHandleLayout / hitTestHandle) over the place in layer-place terms: drag inside = move, the knob
+  = turn (Shift 15 deg). The corner squares stay coded but off (`PLOT_PLACE.scaleHandle = false`). The drawing shows on
+  every tab at real pen widths; faded when Show is off, on the plot tab only.
+- **3D.** TerrainPreview.setPlotDrawing(pens): draped again at each update / frame change against the 3D view's heights,
+  cut at the panel trim, ribbons at pen width, steep runs red, hops dashed (core/preview/plot-overlay.js). Over
+  PLOT_DRAPE.syncMaxPathMm (4 m of line) it drapes behind the 'plotDrape' card.
+- **Scale to fit.** BOARD_SCALE_TYPES 'plot': the centre follows the board (position only, for now).
+- **Not yet.** The Fusion send (phase 3). A move / turn inside the editor has no undo step of its own.
