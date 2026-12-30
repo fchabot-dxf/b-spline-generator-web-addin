@@ -19,7 +19,7 @@ import { writeFileSync, mkdirSync, mkdtempSync, rmSync, readFileSync } from 'nod
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { GROUPS, SEQUENTIAL_GROUPS, SPAWN_ORDER, GROUP_OF, RUNNER_ORDER, bindGroups, runGroup, CLEAR_MENU, EDIT_PASSWORD_TEST, BRICK_CONTROLS, REQUIRES_SOURCE, GROUP_SETUP } from './groups/index.mjs';
+import { GROUPS, SEQUENTIAL_GROUPS, SPAWN_ORDER, GROUP_OF, RUNNER_ORDER, matrixLockEtaMin, bindGroups, runGroup, CLEAR_MENU, EDIT_PASSWORD_TEST, BRICK_CONTROLS, REQUIRES_SOURCE, GROUP_SETUP } from './groups/index.mjs';
 import { touchesBrickMatrix } from './gate-paths.mjs';
 import { portBusy, dropStaleProfiles } from './ports.mjs';
 import { registerRun, makeStop, readRuns, classifyOrphans, processTable } from './run-registry.mjs';
@@ -84,9 +84,10 @@ if (arg('only-if-changed')) {
 }
 
 // the machine-wide shared CPU lock (tools/cpu-lock.mjs): take turns with the DDCS / Sketch-Studio projects. A single
-// --group run is ~5 min (the one-place side lane); a full or --parallel run is ~15 min. Released on exit / signals;
+// --group run declares its group's measured eta (groups/index.mjs MATRIX_GROUP_ETA_MIN; over 5 = the main lane); a full
+// or --parallel run ~60 min. Released on exit / signals;
 // the gate (CPU_LOCK_HELD) and --parallel's group children skip. Taken BEFORE the guard so a wait does not go stale.
-await takeCpuLock(`matrix ${arg('group', flag('parallel') ? 'parallel' : 'all')}`, arg('group') && !flag('parallel') ? 5 : 15);
+await takeCpuLock(`matrix ${arg('group', flag('parallel') ? 'parallel' : 'all')}`, matrixLockEtaMin(arg('group'), flag('parallel')));
 
 // a heavy run from here on (--only-if-changed above may skip it for free): refused while the gate holds its lock
 // (its own runs pass) or free RAM is under the floor -- tools/heavy-run-guard.mjs
