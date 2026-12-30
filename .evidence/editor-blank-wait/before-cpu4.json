@@ -1,6 +1,6 @@
 {
  "label": "before-cpu4",
- "root": "C:\\Users\\danse\\AppData\\Local\\Temp\\claude\\c8f6792caf15d658\\51298c67-f3e7-4ff5-b505-6cf536a8ac4f\\scratchpad\\main-fd08",
+ "root": "scratch worktree at origin/main 0e102f18",
  "cpu": 4,
  "size": "426x828@3",
  "fredSetup": "{\"w\":\"7\",\"h\":\"9\",\"carveZ\":\"1.3\",\"spacing\":\"0.03\",\"P\":{\"w\":7,\"h\":9,\"carveZ\":1.3,\"spacing\":\"0.03\",\"seed\":85662,\"frame\":\"template_3\",\"appearance\":\"3D Ash - Unfinished\"}}",
