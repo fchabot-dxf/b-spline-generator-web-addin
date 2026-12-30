@@ -362,6 +362,34 @@ describe('Move to layer (the canvas context menu): it lists the inner layers', (
   });
 });
 
+describe('Move to layer \u203a "New layer\u2026": a new INNER layer of the selection\'s Vector feature (owner 2026-12-29)', () => {
+  it('a shape on Vector 2, Vector 1 active: the new layer is Vector 2\'s inner layer (its feature fields copied), the shape in it, ONE undo step', () => {
+    const ed = mount();
+    Object.assign(ed._layers[1], { strength: 0.4, zOffset: 0.1, placement: 'afterBack' });
+    const node = ed._sketchLayer.node.querySelector('[data-layer="1"]');
+    const shape = { node, attr: (k) => node.getAttribute(k) };
+    const before = ed._layers.length;
+    ed.pushState.mockClear();
+    const sub = CONTEXT_MENU_ITEMS.find((m) => m.id === 'move-to-layer').submenu(ed, { selection: [shape] });
+    sub.find((r) => r.label === 'New layer\u2026').run();
+    expect(ed._layers).toHaveLength(before + 1);
+    const made = ed._layers.find((l) => String(l.id) === node.getAttribute('data-layer'));
+    expect(made.featureId).toBe('1'); // in Vector 2, not a new feature
+    expect(made.name).toBe('Vector 2 \u00b7 Layer 2'); // the record's name; the stack shows 'Layer 2'
+    expect([made.strength, made.zOffset, made.placement]).toEqual([0.4, 0.1, 'afterBack']);
+    expect(innerNames('layer:1')).toEqual(['Layer 2', 'Layer 1']); // top first
+    expect(ed.pushState).toHaveBeenCalledTimes(1); // the new layer and the move: one step
+  });
+  it('nothing selected on a Vector: the active layer\'s feature takes it', () => {
+    const ed = mount();
+    const sub = CONTEXT_MENU_ITEMS.find((m) => m.id === 'move-to-layer').submenu(ed, { selection: [] });
+    ed.pushState.mockClear();
+    sub.find((r) => r.label === 'New layer\u2026').run();
+    expect(ed._layers.find((l) => l.featureId === '0')).toBeTruthy();
+    expect(ed.pushState).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Send (Fusion) payload: a two-layer Vector ships exactly as the same two layers did', () => {
   const mockEditor = (layers, content) => ({ _draw: {}, _mW: 7, _mH: 9, _layers: layers,
     _sketchLayer: { node: { innerHTML: content }, children: () => { const a = []; a.toArray = () => a; return a; } } });
