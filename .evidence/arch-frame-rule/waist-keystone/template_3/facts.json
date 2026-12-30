@@ -1,0 +1,16 @@
+{
+  "facts": {
+    "9x12_arch_banded_all_edge-on": {
+      "preset": "arch_banded_all",
+      "quoin": "rusticated",
+      "bottomEdge": true,
+      "frameBricks": 324,
+      "parts": {
+        "?": 324
+      },
+      "cornersRow": true,
+      "note": ""
+    }
+  },
+  "errors": []
+}
