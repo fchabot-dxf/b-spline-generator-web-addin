@@ -91,12 +91,15 @@ async function runStamp() {
 }
 
 const COUNTS = `(async()=>{ const H = await import('./main/height-panel.js'); const { P } = await import('./core/state.js'); await H.whenHeightIdle();
-  return JSON.stringify({ patches: (P.heightLayers || []).length, texts: window.svgEditor?._sketchLayer?.node.querySelectorAll('text').length ?? -1, undo: window.svgEditor?._undoStack?.length ?? -1 }); })()`;
+  const a = H.activeHeightLayer();
+  return JSON.stringify({ patches: (P.heightLayers || []).length, active: a ? a.id : null, activeLayers: a ? (Array.isArray(a.layers) ? a.layers.length : 1) : 0, texts: window.svgEditor?._sketchLayer?.node.querySelectorAll('text').length ?? -1, undo: window.svgEditor?._undoStack?.length ?? -1 }); })()`;
 async function key(type, k, code, vk, text) { await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...(text ? { text } : {}) }); }
 
 async function runText() {
   const T = PIXEL_TEXT_ROW;
-  const name = 'Pixel Text tool (real pointer + keyboard): tap the board, type words + an emoji, Enter -> ONE Pixel patch, no text element, one undo step';
+  // owner 2026-12-29 ("I create a feature and select it to add the text into it"): with a Pixel feature selected the words are a NEW
+  // LAYER of it (no new feature); a new feature only when there is none
+  const name = 'Pixel Text tool (real pointer + keyboard): tap the board, type words + an emoji, Enter -> ONE new layer of the selected Pixel feature (no new feature), no text element, one undo step';
   await openEditorTab('row:height');
   await js(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); if (!document.querySelector('.height-patch-outline')) { document.getElementById('heightNew')?.click(); await W(1500); } return 1; })()`);
   if (!(await js(`!!document.querySelector(${JSON.stringify(T.rail)})`))) { checkRow('pixel', name, false, '', T.introducedBy); return; }
@@ -110,6 +113,7 @@ async function runText() {
   const after = await jsJSON(COUNTS);
   const gone = await js(`!document.querySelector(${JSON.stringify(T.input)})`);
   await shot('pixel_text_baked');
-  const ok = arm === 'ok' && !pt.miss && !!focused && gone && !!before && !!after && after.patches === before.patches + 1 && after.texts === before.texts && after.undo === before.undo + 1;
-  checkRow('pixel', name, ok, `arm ${arm}; canvas ${pt.miss || 'ok'}; input focused ${focused}, gone after Enter ${gone}; ${after ? `patches ${before && before.patches} -> ${after.patches}, text elements ${before && before.texts} -> ${after.texts}, undo ${before && before.undo} -> ${after.undo}` : 'no read'}`);
+  const ok = arm === 'ok' && !pt.miss && !!focused && gone && !!before && !!after && !!before.active && after.patches === before.patches && after.active === before.active
+    && after.activeLayers === before.activeLayers + 1 && after.texts === before.texts && after.undo === before.undo + 1;
+  checkRow('pixel', name, ok, `arm ${arm}; canvas ${pt.miss || 'ok'}; input focused ${focused}, gone after Enter ${gone}; ${after ? `patches ${before && before.patches} -> ${after.patches}, selected ${before && before.active} -> ${after.active} layers ${before && before.activeLayers} -> ${after.activeLayers}, text elements ${before && before.texts} -> ${after.texts}, undo ${before && before.undo} -> ${after.undo}` : 'no read'}`);
 }
