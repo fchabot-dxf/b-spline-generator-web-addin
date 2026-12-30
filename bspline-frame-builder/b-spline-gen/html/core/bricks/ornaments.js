@@ -52,6 +52,27 @@ function segDist(x, y, ax, ay, bx, by) {
 }
 const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
 const ringSd = (x, y, cx, cy, r, half) => Math.abs(Math.hypot(x - cx, y - cy) - r) - half;
+const TAU = 2 * Math.PI;
+/** a strap `half` wide along an ARC of the circle (cx, cy, r), from angle a0 counter-clockwise over `span` (round ends) */
+function arcSd(x, y, cx, cy, r, a0, span, half) {
+  const dx = x - cx, dy = y - cy;
+  let t = Math.atan2(dy, dx) - a0; t -= TAU * Math.floor(t / TAU);
+  if (t <= span) return Math.abs(Math.hypot(dx, dy) - r) - half;
+  const e0 = Math.hypot(dx - r * Math.cos(a0), dy - r * Math.sin(a0)), e1 = Math.hypot(dx - r * Math.cos(a0 + span), dy - r * Math.sin(a0 + span));
+  return Math.min(e0, e1) - half;
+}
+/** a quadratic curve a -> b bent through control k: the distance to it and the share s (0 at a, 1 at b) of its nearest point */
+function curveNear(x, y, ax, ay, kx, ky, bx, by, n = 10) {
+  let d = Infinity, s = 0, px = ax, py = ay;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, u = 1 - t, qx = u * u * ax + 2 * u * t * kx + t * t * bx, qy = u * u * ay + 2 * u * t * ky + t * t * by;
+    const dx = qx - px, dy = qy - py, L2 = dx * dx + dy * dy, w = L2 > 0 ? clamp01(((x - px) * dx + (y - py) * dy) / L2) : 0;
+    const dd = Math.hypot(x - px - w * dx, y - py - w * dy);
+    if (dd < d) { d = dd; s = (i - 1 + w) / n; }
+    px = qx; py = qy;
+  }
+  return [d, s];
+}
 
 /**
  * The style context every motif draws through. `form(sd, level, w, hw)`: a shape with signed distance sd (< 0 inside),
@@ -196,6 +217,111 @@ function tudorRose(x, y, c) {
     f = Math.max(f, c.form(circleSd(x, y, ix, iy, 0.105), 0.82, 0.05, 0.105));
   }
   return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.065), 1, 0.05, 0.065));
+}
+// The wall photo of 2026-12-30 (Fred, "consider these for ornamental": square carved blocks set in a wall; drawn from it,
+// never traced -- the photo is never committed)
+/** a DISHED petal (the wall photo's daisies): a raised rim `rim` wide round a shallow scoop, the scoop's floor at `floor`
+ *  of the rim's level (never down to the ground: the ball carves it at any size) */
+const dished = (c, sd, level, rim, floor) => c.form(sd, level, rim, rim) * (1 - (1 - floor) * clamp01((-sd - rim) / rim));
+/** Layered daisy (wall photo 1): two rings of 8 broad round petals, each dished (a rim round a scoop), the inner ring
+ *  between the outer one's, a domed centre */
+function layeredDaisy(x, y, c) {
+  let f = 0;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4, b = a + Math.PI / 8, [ux, uy] = polar(1, a), [vx, vy] = polar(1, b);
+    f = Math.max(f, dished(c, ellipseSd(x, y, 0.31 * ux, 0.31 * uy, 0.135, 0.12, a), 0.62, 0.034, 0.55));
+    f = Math.max(f, dished(c, ellipseSd(x, y, 0.19 * vx, 0.19 * vy, 0.11, 0.09, b), 0.85, 0.032, 0.6));
+  }
+  return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.1), 1, 0.1, 0.1));
+}
+/** Whirl rosette (wall photo 2): a round roll ring, 7 scooped blades whirling out from a centre ball (each a ramp rising to
+ *  a crest along its leading edge, then a drop to the next), a small leaf in each corner outside the ring */
+const WHIRL = Object.freeze({ blades: 7, r0: 0.07, r1: 0.39, twist: 2.1, ringR: 0.415, ringHalf: 0.04 });
+function whirlRosette(x, y, c) {
+  const r = Math.hypot(x, y);
+  let f = c.form(ringSd(x, y, 0, 0, WHIRL.ringR, WHIRL.ringHalf), 0.9, WHIRL.ringHalf, WHIRL.ringHalf);
+  if (r > WHIRL.r0 && r < WHIRL.r1) {
+    const t = (r - WHIRL.r0) / (WHIRL.r1 - WHIRL.r0), sector = TAU / WHIRL.blades;
+    let s = (Math.atan2(y, x) - WHIRL.twist * Math.sqrt(t)) / sector; s -= Math.floor(s); // 0 behind a blade, 1 at its crest
+    const edge = (1 - s) * sector * r * 0.75; // the distance back from the leading edge (the spiral's slant)
+    f = Math.max(f, (0.2 + 0.6 * s) * c.form(-edge, 1, 0.03, 0.03));
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2, [ux, uy] = polar(1, a);
+    f = Math.max(f, c.form(teardropSd(x, y, 0.57 * ux, 0.57 * uy, 0.085, 0.045, a, 0.85), 0.6, 0.035, 0.045) * c.vee(x, y, 0.5 * ux, 0.5 * uy, 0.64 * ux, 0.64 * uy, 0.014, 0.35));
+  }
+  return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.085), 1, 0.085, 0.085));
+}
+/** Four scrolls (wall photo 3): four strap rings in the quadrants, joined at the axes and open toward the corners (their ends
+ *  a knob), a leaf curling inside each ring toward the centre, a small leaf in each corner, a centre ball */
+function fourScrolls(x, y, c) {
+  let f = 0;
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2, [ux, uy] = polar(1, a), cx = 0.265 * ux, cy = 0.265 * uy, gap = 0.55;
+    f = Math.max(f, c.form(arcSd(x, y, cx, cy, 0.17, a + gap, TAU - 2 * gap, 0.03), 0.85, 0.03, 0.03));
+    for (const s of [-1, 1]) { const [kx, ky] = polar(0.17, a + s * gap); f = Math.max(f, c.form(circleSd(x, y, cx + kx, cy + ky, 0.04), 0.9, 0.04, 0.04)); }
+    f = Math.max(f, c.form(teardropSd(x, y, cx + 0.01 * ux, cy + 0.01 * uy, 0.095, 0.05, a + Math.PI, 0.85), 0.7, 0.04, 0.05) * c.vee(x, y, cx + 0.06 * ux, cy + 0.06 * uy, cx - 0.08 * ux, cy - 0.08 * uy, 0.014, 0.35));
+    f = Math.max(f, c.form(teardropSd(x, y, 0.57 * ux, 0.57 * uy, 0.075, 0.04, a, 0.85), 0.6, 0.03, 0.04));
+  }
+  return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.065), 1, 0.05, 0.065)); // the centre ball, where the four rings meet
+}
+/** Palmette (wall photo 4; NOT 4-fold: it stands up the piece): a fan of 5 pointed leaves rising from a collar, the outer
+ *  stems curling out and down into a volute at each bottom corner */
+const PALM_BASE = Object.freeze([0, -0.36]);
+function palmette(x, y, c) {
+  const [bx, by] = PALM_BASE;
+  let f = 0;
+  for (let j = -2; j <= 2; j++) { // the fan: each leaf a broad pointed blade bending outward, a soft midrib
+    const th = j * 0.4, L = [0.8, 0.74, 0.6][Math.abs(j)], tx = bx + L * Math.sin(th), ty = by + L * Math.cos(th);
+    const kx = bx + 0.55 * L * Math.sin(th * 0.45), ky = by + 0.55 * L * Math.cos(th * 0.45);
+    const [d, s] = curveNear(x, y, bx, by, kx, ky, tx, ty);
+    const hw = (j ? 0.068 : 0.08) * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * s ** 0.8)) ** 0.6;
+    f = Math.max(f, c.form(d - hw, 0.85 - 0.06 * Math.abs(j), 0.04, Math.max(0.01, hw)) * (1 - 0.35 * clamp01(1 - d / 0.014) * clamp01(s * 4)));
+  }
+  for (const sx of [-1, 1]) { // the volutes: a stem from the collar up and out, around the eye and in
+    const vx = sx * 0.32, vy = -0.25;
+    f = Math.max(f, c.form(arcSd(x, y, vx, vy, 0.105, sx > 0 ? Math.PI : Math.PI / 2, 1.5 * Math.PI, 0.03), 0.8, 0.03, 0.03));
+    const [d] = curveNear(x, y, bx, by - 0.02, sx * 0.12, -0.2, vx, vy + 0.105);
+    f = Math.max(f, c.form(d - 0.028, 0.8, 0.028, 0.028));
+    f = Math.max(f, c.form(circleSd(x, y, vx, vy, 0.04), 0.9, 0.04, 0.04));
+  }
+  return Math.max(f, c.flat(ellipseSd(x, y, bx, by - 0.04, 0.12, 0.06, 0), 0.95));
+}
+/** Four flowers (wall photo 5, a quincunx): a six-petal flower with a boss in each quadrant, a ball at the centre */
+function fourFlowers(x, y, c) {
+  let f = 0;
+  for (let k = 0; k < 4; k++) {
+    const q = Math.PI / 4 + (k * Math.PI) / 2, [fx, fy] = polar(0.335, q);
+    for (let p = 0; p < 6; p++) { // a petal pointing at the centre ball, so a quarter turn lays the same block
+      const a = q + (p * Math.PI) / 3, [ux, uy] = polar(1, a);
+      f = Math.max(f, c.form(circleSd(x, y, fx + 0.12 * ux, fy + 0.12 * uy, 0.088), 0.75, 0.045, 0.088) * c.vee(x, y, fx + 0.15 * ux, fy + 0.15 * uy, fx + 0.22 * ux, fy + 0.22 * uy, 0.013, 0.4));
+    }
+    f = Math.max(f, c.form(circleSd(x, y, fx, fy, 0.052), 1, 0.052, 0.052));
+  }
+  return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.07), 1, 0.07, 0.07));
+}
+/** Acanthus rosette (wall photo 6): an 8-petal flower with a boss, framed by four curved acanthus leaves sweeping round it
+ *  (lobed outer edge, a midrib), a bud in each corner */
+function acanthusRosette(x, y, c) {
+  let f = 0;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4, [ux, uy] = polar(1, a);
+    f = Math.max(f, dished(c, ellipseSd(x, y, 0.2 * ux, 0.2 * uy, 0.12, 0.085, a), 0.85, 0.03, 0.6));
+  }
+  const r = Math.hypot(x, y), phi = Math.atan2(y, x);
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI / 4;
+    let dp = phi - a; dp -= TAU * Math.round(dp / TAU);
+    const u = dp / 0.62; // -1 .. 1 along the leaf
+    if (Math.abs(u) < 1) {
+      const hw = 0.065 * (1 - u * u) * (1 + 0.15 * Math.cos(5 * Math.PI * u));
+      const sd = Math.abs(r - 0.4) - hw;
+      f = Math.max(f, c.form(sd, 0.7, 0.035, Math.max(0.01, hw)) * (1 - 0.3 * clamp01(1 - Math.abs(r - 0.4) / 0.012) * (1 - u * u))); // the midrib
+    }
+    const [ux, uy] = polar(1, a);
+    f = Math.max(f, c.form(circleSd(x, y, 0.6 * ux, 0.6 * uy, 0.045), 0.65, 0.04, 0.045));
+  }
+  return Math.max(f, c.form(circleSd(x, y, 0, 0, 0.08), 1, 0.08, 0.08));
 }
 /** Sawtooth over a roll (the corbel photo's fringe; a STRIP cell, y up): a projecting dogtooth pyramid under a round roll */
 function sawtooth(x, y, c) {
@@ -412,6 +538,22 @@ export const ORNAMENT_MOTIFS = Object.freeze({
   // inside EVERY edge of the piece, whatever its outline (a slanted, curved or arched stone)
   bead_border: M({ fit: 'outline', outline: BEAD_BORDER, label: 'Bead border', kind: 'tile', group: 'bold', relief: 'raised', profile: 'rounded',
     source: 'beading (Fred 2026-12-28)', field: outlineCellField(BEAD_BORDER), minIn: { raised: { rounded: 0.625, beveled: 0.25 }, incised: { rounded: 0.375, beveled: 0.375 } } }),
+  // the wall photo of 2026-12-30 (Fred, "consider these for ornamental"): PREVIEW, kept only once Fred picks them. Each carves
+  // clean on a 1.25 in stone at the Masonry max grid (tools/repro/ornament_photo_sheet.mjs: the ball misses 0%); minIn = 1 in
+  // and group 'medium' are PLACEHOLDERS until tools/repro/ornament_min_sizes.mjs measures the picked ones (kept out of 'bold'
+  // until then, so the Corners Generate draw, QUOIN_GENERATE.motif, does not move)
+  layered_daisy: M({ fit: 'fixed', label: 'Layered daisy', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: layeredDaisy,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+  whirl_rosette: M({ fit: 'fixed', label: 'Whirl rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: whirlRosette,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+  four_scrolls: M({ fit: 'fixed', label: 'Four scrolls', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: fourScrolls,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+  palmette: M({ fit: 'fixed', label: 'Palmette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: palmette,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+  four_flowers: M({ fit: 'fixed', label: 'Four flowers', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: fourFlowers,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
+  acanthus_rosette: M({ fit: 'fixed', label: 'Acanthus rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: acanthusRosette,
+    minIn: { raised: { rounded: 1, beveled: 1 }, incised: { rounded: 1, beveled: 1 } } }),
 });
 /** The tile motifs (a square piece: a quoin's face, a band's square tile), in table order. */
 export const ORNAMENT_TILE_IDS = Object.freeze(Object.keys(ORNAMENT_MOTIFS).filter((id) => ORNAMENT_MOTIFS[id].kind === 'tile'));
