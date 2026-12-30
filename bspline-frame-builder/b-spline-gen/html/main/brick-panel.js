@@ -145,7 +145,7 @@ const BRICK_TOOLS = [
   // gone. `action`: the region's sub-tool it arms (BRICK_SUB_TOOLS: its label, hint, editor mode and settings row);
   // `uiIcon`: its Lucide icon (core/icons.js UI_ICONS). Arming one keeps the region (its panels stay); its behaviour,
   // its undo steps and its settings row (EDITOR_TOOL_BAR.brick 'wall.area' ...) are the sub-tool's, unchanged.
-  { id: 'select', action: 'select', regions: ['wall', 'frame'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 2 } }, // order 2: FIRST in the bar (Fred 2026-12-29: Select is always at the far left)
+  { id: 'select', action: 'select', always: true, regions: ['wall', 'frame', 'brush'], buttonId: 'brickTool_select', uiIcon: 'brick-select', tab: { order: 2 } }, // order 2: FIRST in the bar; `always`: shown in EVERY state (Fred 2026-12-29: "toujours") -- on a Wall / Frame it is the region's Select, on a Strokes region, a Brick stroke, Grout cut, Scissors or no tool it arms the Brick stroke's own Select sub-tool (the Draw / Select row)
   { id: 'area', action: 'area', regions: ['wall'], buttonId: 'brickTool_area', uiIcon: 'brick-area', tab: { order: 7 } },
   { id: 'heights', action: 'heights', regions: ['wall', 'frame'], buttonId: 'brickTool_heights', uiIcon: 'brick-heights', tab: { order: 8 } },
   { id: 'pick', action: 'pick', regions: ['wall'], buttonId: 'brickTool_pick', uiIcon: 'brick-pick', tab: { order: 9 } },
@@ -270,8 +270,8 @@ function pickBrickTab(id) {
  *  engine lists 'wallRegion'). True when armed. */
 export function pickRegionTool(id) {
   const tool = BRICK_TOOLS.find((t) => t.id === id && t.action);
-  if (!tool || !tool.regions.includes(_activeTool) || _toolHidden(tool)) return false;
-  _pickSubTool(_activeTool, tool.action);
+  if (!tool || !(tool.always || tool.regions.includes(_activeTool)) || _toolHidden(tool)) return false;
+  _pickSubTool(tool.regions.includes(_activeTool) ? _activeTool : 'brush', tool.action); // an `always` tool off its regions: the Brick stroke's row
   return true;
 }
 /** The panel's PAGE-level event listeners (document), each wired ONCE per page however often initBrickPanel runs (the
@@ -2708,9 +2708,9 @@ function syncToolAvailability() {
   for (const t of BRICK_TOOLS) {
     const btn = t.tab ? document.getElementById(t.buttonId) : null;
     // a region tool shows only while a region offering it is selected (Fred 2026-12-28)
-    const on = !_toolHidden(t) && (!t.action || t.regions.includes(_activeTool));
+    const on = !_toolHidden(t) && (!t.action || t.always || t.regions.includes(_activeTool));
     if (btn) btn.style.display = on ? '' : 'none';
-    if (t.action && on) regionShown = true;
+    if (t.action && on && !t.always) regionShown = true; // the always-on Select leads the bar, before the divider
   }
   const div = document.getElementById(REGION_TOOLS_DIVIDER_ID);
   if (div) div.style.display = regionShown ? '' : 'none';

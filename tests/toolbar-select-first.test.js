@@ -16,7 +16,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion, pickRegionTool } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { initHeightPanel } from '../bspline-frame-builder/b-spline-gen/html/main/height-panel.js';
 import { initArtTabs } from '../bspline-frame-builder/b-spline-gen/html/main/art-tabs.js';
 import { initEditorToolBar, syncToolBarTools, TOOL_BAR_TOOLS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tool-bar.js';
@@ -62,5 +62,26 @@ describe('Select is the first tool of every feature bar', () => {
     expect(b?.id).toBe('brickTool_select');
     const kids = [...$('editorToolbarBrick').children];
     expect(kids.indexOf($('brickRegionToolsDivider'))).toBeGreaterThan(kids.indexOf($('brickTool_brush')));
+  });
+  // Fred 2026-12-29 ("toujours"): Select in EVERY Brick state; off a Wall / Frame it arms the Brick stroke's own Select sub-tool
+  it('Bricks: Select leads in every state; off a region it drives the Brick stroke\'s existing Select sub-tool', () => {
+    setEditorTab('brick');
+    for (const r of ['wall', 'frame', 'strokes', null]) {
+      selectBrickRegion(r);
+      expect(firstTool('brick')?.id, String(r)).toBe('brickTool_select');
+    }
+    selectBrickRegion('strokes');
+    $('brickTool_brush').click();
+    $('brickSubTool_brush_draw').click();
+    expect(window.svgEditor._currentMode).toBe('brickBrush');
+    expect(firstTool('brick')?.id).toBe('brickTool_select');
+    $('brickTool_select').click();
+    expect(window.svgEditor._currentMode).toBe('brickElementSelect');
+    expect($('brickSubTool_brush_select').classList.contains('active')).toBe(true);
+    expect($('brickTool_select').classList.contains('active')).toBe(true);
+    $('brickTool_scissors').click();
+    expect(firstTool('brick')?.id).toBe('brickTool_select');
+    expect(pickRegionTool('select')).toBe(true);
+    expect($('brickSubTool_brush_select').classList.contains('active')).toBe(true);
   });
 });

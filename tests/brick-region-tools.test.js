@@ -49,7 +49,7 @@ describe('declared: one BRICK_TOOLS entry per region tool, a Lucide icon each', 
   it('the region tools, their sub-tool and their regions', () => {
     expect(typeof panel.brickRegionTools).toBe('function');
     expect(panel.brickRegionTools().map((t) => [t.buttonId, t.action, t.regions])).toEqual([
-      ['brickTool_select', 'select', ['wall', 'frame']],
+      ['brickTool_select', 'select', ['wall', 'frame', 'brush']], // + the Strokes: its Select is the Brick stroke's own (always shown, Fred 2026-12-29)
       ['brickTool_area', 'area', ['wall']],
       ['brickTool_heights', 'heights', ['wall', 'frame']],
       ['brickTool_pick', 'pick', ['wall']],
@@ -85,10 +85,10 @@ describe('the tools row follows the selected region', () => {
     selectBrickRegion('frame');
     expect(regionToolsShown()).toEqual(FRAME);
     selectBrickRegion('strokes');
-    expect(regionToolsShown()).toEqual(['brickTool_remove']);
+    expect(regionToolsShown()).toEqual(['brickTool_select', 'brickTool_remove']); // Select is in every state (Fred 2026-12-29)
     expect(shown($('brickRegionToolsDivider'))).toBe(true);
     selectBrickRegion(null);
-    expect(regionToolsShown()).toEqual([]);
+    expect(regionToolsShown()).toEqual(['brickTool_select']);
     expect(shown($('brickRegionToolsDivider'))).toBe(false);
   });
   it('a region opens on Select, lit; a tool tap arms its sub-tool (mode + settings row), lights it alone and keeps the region', () => {

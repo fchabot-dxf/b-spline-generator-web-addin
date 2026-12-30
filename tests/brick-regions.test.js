@@ -125,7 +125,7 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
     selectBrickRegion('frame');
     expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks', 'Remove']);
     selectBrickRegion('strokes');
-    expect(shownRegionTools()).toEqual(['Remove']); // the Remove tool (2026-12-28) takes out Wall, Frame and Stroke bricks
+    expect(shownRegionTools()).toEqual(['Select', 'Remove']); // the Remove tool (2026-12-28) takes out Wall, Frame and Stroke bricks
     expect(document.querySelectorAll('#brickSubTools_wall, #brickSubTools_frame, [id^="brickSubTool_wall_"], [id^="brickSubTool_frame_"]')).toHaveLength(0);
   });
   it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {
