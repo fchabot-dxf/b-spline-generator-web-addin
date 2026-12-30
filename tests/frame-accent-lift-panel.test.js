@@ -8,6 +8,7 @@
  * per-element level boxes (the Wall's brickAccentLevelRow, a band's / the strokes' brickAccentLevel_<key>) are gone.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
@@ -73,7 +74,7 @@ const FIXTURE = `
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
   <div id="brickAccentList"></div><div id="brickBrushAccentRow"></div>
-  <div id="brickAccentLiftRow" style="display:none;"><input type="number" id="brickAccentLift" value="0.025"></div>
+  <div id="brickAccentLiftRow" style="display:none;"><input type="range" id="brickAccentLiftSlider" min="-0.125" max="0.125" step="0.001"><input type="number" id="brickAccentLift" value="0.025"></div>
 `;
 const $ = (id) => document.getElementById(id);
 let root;
@@ -161,6 +162,29 @@ describe('the ONE Accent lift row (General)', () => {
     $('brickAccentLift').value = '0.04';
     $('brickAccentLift').dispatchEvent(new Event('change'));
     expect(P.brickSettings.accentLiftIn).toBe(0.04);
+  });
+  it('a slider + number pair as the Height (the page itself), through the same binder: a drag writes accentLiftIn and re-lays', () => {
+    // the real palette: the Accent lift row is built as the Height row -- a cad-slider-row with a range and a stepper's number box
+    const page = new DOMParser().parseFromString(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8'), 'text/html');
+    const shape = (rowId) => { const r = page.getElementById(rowId).querySelector('.cad-slider-row');
+      return r && [...r.querySelectorAll('input')].map((i) => `${i.type}:${i.className || i.parentElement.className}`); };
+    expect(shape('brickAccentLiftRow')).toEqual(shape('brickReliefHeightRow'));
+    expect(page.querySelector('#brickAccentLiftRow input[type=range]').id).toBe('brickAccentLiftSlider');
+    setup('arch_banded');
+    // untouched: the slider shows the rule's step (0.2 x Height) over ACCENT_LEVEL_RANGE, the board holds no field
+    expect(Number($('brickAccentLiftSlider').value)).toBeCloseTo(0.025, 9);
+    expect([Number($('brickAccentLiftSlider').min), Number($('brickAccentLiftSlider').max)]).toEqual([ACCENT_LEVEL_RANGE.min, ACCENT_LEVEL_RANGE.max]);
+    expect('accentLiftIn' in P.brickSettings).toBe(false);
+    $('brickAccentLiftSlider').value = '0.05';
+    $('brickAccentLiftSlider').dispatchEvent(new Event('input'));
+    expect(P.brickSettings.accentLiftIn).toBe(0.05);
+    expect(Number($('brickAccentLift').value)).toBe(0.05); // the pair moves together
+    $('brickAccentLiftSlider').dispatchEvent(new Event('change'));
+    expect(runBricks).toHaveBeenCalled();
+    // the Height moves the untouched step only: a set value stays
+    delete P.brickSettings.accentLiftIn; P.brickSettings.reliefIn = 0.065;
+    $('brickReliefHeight').value = '0.065'; $('brickReliefHeight').dispatchEvent(new Event('change'));
+    expect(Number($('brickAccentLiftSlider').value)).toBeCloseTo(0.013, 9);
   });
   it('declared: the accentLift label, the lift icon, General\'s Bricks section under the Height (Easy too); no layer declares it', () => {
     expect(UI_LABELS.accentLift).toBe('Accent lift (in)');

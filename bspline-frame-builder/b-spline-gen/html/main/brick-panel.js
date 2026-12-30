@@ -3165,12 +3165,11 @@ function syncFrameBottomEdge() {
 export function setAccentLift(liftIn, commit = 'generate') {
   const v = Number(liftIn);
   if (liftIn === '' || liftIn == null || !Number.isFinite(v)) return;
-  const sunk = _accentSunk();
   P.brickSettings.accentLiftIn = v;
   syncAccentLiftRow();
-  if (_accentSunk() !== sunk) { renderAccentList(document.getElementById('brickAccentList')); renderElementAccentRows(); } // icons: raised <-> sunk
   commitBrickSetting(commit);
 }
+let _shownSunk = null; // the raised / sunk drawing the accent icons were last drawn with (syncAccentLiftRow redraws them on a sign change)
 /** The Accent lift row: shown only while the board lays an accent (editor-brick-tool.js boardLaysAccents: the frame's relief
  *  pieces, the Wall's Raised pattern, a band's or the strokes' accent -- hidden, never greyed: a board keeps its value); the
  *  box shows the board's own value, else the step its relief rule lays today (accentLiftOf), so an untouched row reads where
@@ -3179,11 +3178,19 @@ export function syncAccentLiftRow() {
   const row = typeof document !== 'undefined' ? document.getElementById('brickAccentLiftRow') : null;
   if (!row) return;
   row.style.display = boardLaysAccents(P.brickSettings) ? '' : 'none';
-  const box = document.getElementById('brickAccentLift');
+  const box = document.getElementById('brickAccentLift'), slider = document.getElementById('brickAccentLiftSlider');
+  const shown = String(+accentLiftOf(P.brickSettings).liftIn.toFixed(6)); // the board's own value, else the rule's step (0.2 x Height)
   if (box) {
     box.min = String(ACCENT_LEVEL_RANGE.min); box.max = String(ACCENT_LEVEL_RANGE.max); box.step = String(ACCENT_LEVEL_RANGE.step);
-    if (document.activeElement !== box) box.value = String(+accentLiftOf(P.brickSettings).liftIn.toFixed(6));
+    if (document.activeElement !== box) box.value = shown;
   }
+  if (slider) {
+    slider.min = String(ACCENT_LEVEL_RANGE.min); slider.max = String(ACCENT_LEVEL_RANGE.max);
+    if (document.activeElement !== slider) slider.value = shown;
+  }
+  const sunk = _accentSunk();
+  if (_shownSunk !== null && sunk !== _shownSunk) { _shownSunk = sunk; renderAccentList(document.getElementById('brickAccentList')); renderElementAccentRows(); } // icons: raised <-> sunk
+  _shownSunk = sunk;
 }
 
 /** F35 item 23: the frame's rock state -- every band of the current preset fieldstone (rock), or back to the
@@ -5044,7 +5051,9 @@ export function initBrickPanel() {
   for (const kind of BRICK_KINDS) {
     document.getElementById(`brickLevel_${kind}`)?.addEventListener('change', (e) => setElementLevel(kind, e.target.value));
   }
-  document.getElementById('brickAccentLift')?.addEventListener('change', (e) => setAccentLift(e.target.value)); // settings-overlap: the one Accent lift
+  // settings-overlap: the one Accent lift -- a slider + number pair through the same binder as the Height (drag re-lays live,
+  // release is one step); the raised <-> sunk icons follow in syncAccentLiftRow, which every commit runs
+  bindSlider('brickAccentLiftSlider', 'brickAccentLift', 'accentLiftIn', parseFloat, 'generate');
   syncAccentLiftRow();
   // F35 item 29 (a): Rustic per element -- applies on release / Enter (the Wall re-lays; Brush = next strokes)
   for (const kind of RUSTIC_ELEMENTS) {
