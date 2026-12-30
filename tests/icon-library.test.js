@@ -39,6 +39,9 @@ const CAT = '\u{1F431}'; // 🐱 cat face
 const OPENVERSE_CAT = readFileSync(path.join(HERE, 'fixtures/openverse/images-q-cat-illustration.json'), 'utf8');
 const OPENVERSE_THROTTLED = readFileSync(path.join(HERE, 'fixtures/openverse/throttled-429.json'), 'utf8');
 const rows = parseEmojiIndex(INDEX);
+/** The page's worker (window.BSPLINE_PRESETS_API_URL) and its Openverse route: the app never calls api.openverse.org itself. */
+const WORKER = 'https://worker.test';
+const OV = `${WORKER}/openverse/images`;
 
 const NS = 'http://www.w3.org/2000/svg';
 function makeEditor() {
@@ -61,7 +64,7 @@ function appFetch({ openverse = 'ok' } = {}) {
   const urls = [];
   const fn = async (url) => {
     urls.push(String(url));
-    if (String(url).startsWith(OPENVERSE_API.base)) {
+    if (String(url).startsWith(OV)) {
       return openverse === 'throttled' ? { ok: false, status: 429, json: async () => JSON.parse(OPENVERSE_THROTTLED), text: async () => OPENVERSE_THROTTLED } : okText(OPENVERSE_CAT);
     }
     if (String(url).endsWith('/data/emoji-index.json')) return okText(JSON.stringify(INDEX));
@@ -89,13 +92,14 @@ beforeEach(() => {
   _resetHeightPanelForTests();
   ed = makeEditor();
   window.svgEditor = ed;
+  window.BSPLINE_PRESETS_API_URL = WORKER;
   initHeightPanel({});
   ed.pushState();
 });
 afterEach(() => {
   P.heightLayers = saved.hl; P.widthIn = saved.w; P.heightIn = saved.h; P.layerOrder = saved.lo;
   localStorage.removeItem(FLUENT_EMOJI_BASE_KEY);
-  delete window.svgEditor; vi.useRealTimers();
+  delete window.svgEditor; delete window.BSPLINE_PRESETS_API_URL; vi.useRealTimers();
 });
 const settle = async () => { for (let i = 0; i < 40; i++) { await vi.advanceTimersByTimeAsync(0); await whenHeightIdle(); } };
 
@@ -162,6 +166,28 @@ describe('the sheet', () => {
 const online = async (sheet) => { for (let i = 0; i < 40; i++) await vi.advanceTimersByTimeAsync(50); await sheet.onlineSettled(); };
 
 describe('Openverse, searched together with the local sources', () => {
+  it('asks the worker\'s route (the page\'s BSPLINE_PRESETS_API_URL), never api.openverse.org; no worker named = one "unavailable" line', async () => {
+    expect(OPENVERSE_API.route).toBe('openverse/images');
+    expect(OPENVERSE_API.token).toBeUndefined(); // no key in the app
+    const f = appFetch();
+    let sheet = openIconLibrarySheet({ fetchImpl: f.fn });
+    await sheet.ready;
+    sheet.search('cat', { now: true });
+    await online(sheet);
+    expect(f.urls.filter((u) => /openverse/.test(u))).toEqual([expect.stringMatching(/^https:\/\/worker\.test\/openverse\/images\?/)]);
+    sheet.close();
+    _resetOnlineForTests();
+    delete window.BSPLINE_PRESETS_API_URL;
+    const g = appFetch();
+    sheet = openIconLibrarySheet({ fetchImpl: g.fn });
+    await sheet.ready;
+    sheet.search('cat', { now: true });
+    await online(sheet);
+    expect(g.urls.filter((u) => /openverse/.test(u))).toEqual([]);
+    expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse unavailable.');
+    expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-source="noto"]').length).toBeGreaterThan(0);
+    sheet.close();
+  });
   it('"cat" in All: Noto and Fluent at once, then Openverse\'s cards AFTER them (licence + creator), one debounced request with the declared filters', async () => {
     const f = appFetch();
     const sheet = openIconLibrarySheet({ fetchImpl: f.fn });
@@ -172,7 +198,7 @@ describe('Openverse, searched together with the local sources', () => {
     expect(new Set(tiles().map((t) => t.dataset.source))).toEqual(new Set(['noto', 'fluent'])); // the local ones answer at once
     const localCount = tiles().length;
     await online(sheet);
-    const asked = f.urls.filter((u) => u.startsWith(OPENVERSE_API.base));
+    const asked = f.urls.filter((u) => u.startsWith(OV));
     expect(asked).toHaveLength(1); // debounced: one request for "cat", none for "c" / "ca"
     const q = new URL(asked[0]).searchParams;
     expect(q.get('q')).toBe('cat');
@@ -201,7 +227,7 @@ describe('Openverse, searched together with the local sources', () => {
     expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-source="noto"]').length).toBeGreaterThan(0);
     sheet.search('dog', { now: true });
     await online(sheet);
-    expect(f.urls.filter((u) => u.startsWith(OPENVERSE_API.base))).toHaveLength(1); // the limit respected: no second request
+    expect(f.urls.filter((u) => u.startsWith(OV))).toHaveLength(1); // the limit respected: no second request
     expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse limit reached, try later.');
     sheet.close();
   });

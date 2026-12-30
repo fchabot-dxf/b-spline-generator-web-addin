@@ -17,7 +17,8 @@
  * finds it too: a keyword). Order is stable: the exact name first, then name matches, then keyword matches, each in the index's
  * own order (Unicode's); in All an emoji's Noto card comes right before its Fluent card.
  * ONLINE sources (`online: true`, Fred 2026-12-29: "drawings / clipart" too): Openverse (api.openverse.org, the WordPress Foundation's
- * search over openly licensed images), its address + auth ONE declared constant (OPENVERSE_API). Anonymous use is a few searches a day
+ * search over openly licensed images), asked THROUGH Fred's worker (its route /openverse/images holds the registered key; the page's
+ * window.BSPLINE_PRESETS_API_URL is the worker): ONE declared constant, OPENVERSE_API. The anonymous quota is a few searches a day
  * (measured 2026-12-29: throttled after ~15, "Expected available in 85389 seconds"), so the sheet asks it only for typed words,
  * debounced, each query once per session, and after a 429 / a throttled answer not again until the time it names ("Openverse limit
  * reached, try later"); the local sources keep working. Licences that allow adapting + sharing only (no ND); illustrations, SVG.
@@ -41,17 +42,21 @@ export function fluentEmojiBase(storage = globalThis.localStorage) {
   return FLUENT_EMOJI_BASE;
 }
 
-/** THE Openverse address + auth: `base` its image search; `token` a bearer token (null = anonymous: a few searches a day; the advisor
- *  is asking Fred about a registered key behind his Cloudflare worker -- then `base` points at the worker and the token stays there);
- *  the filters every search sends. */
+/** THE Openverse search: `route` on Fred's worker (cloud/preset-worker/src/openverse-route.js: the registered key lives there as worker
+ *  secrets, never in the app; whitelisted params only), the worker being the page's window.BSPLINE_PRESETS_API_URL (the one the
+ *  cloud projects use; a loopback page gets a dead address, so local runs never reach the real API); the filters every search sends. */
 export const OPENVERSE_API = Object.freeze({
-  base: 'https://api.openverse.org/v1/images/',
-  token: null,
+  route: 'openverse/images',
   licences: Object.freeze(['cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa']), // adapt + share (Fred doesn't sell carvings: NC is fine); never ND
   category: 'illustration',
   extension: 'svg',
   pageSize: 20,
 });
+/** The worker's Openverse search URL, or '' when the page names no worker (then Openverse is "unavailable"). */
+export function openverseSearchUrl(api = OPENVERSE_API, cloud = globalThis.BSPLINE_PRESETS_API_URL) {
+  const base = String(cloud || '').trim().replace(/\/+$/, '');
+  return base ? `${base}/${api.route}` : '';
+}
 /** Openverse's licence codes as the card shows them. */
 const LICENCE_LABEL = Object.freeze({ cc0: 'CC0', pdm: 'Public domain', by: 'CC BY', 'by-sa': 'CC BY-SA', 'by-nc': 'CC BY-NC', 'by-nc-sa': 'CC BY-NC-SA' });
 export const licenceText = (code, version) => `${LICENCE_LABEL[code] || String(code || '').toUpperCase()}${version && code !== 'pdm' && code !== 'cc0' ? ` ${version}` : ''}`;
@@ -71,8 +76,10 @@ async function searchOpenverse(query, fetchImpl, api = OPENVERSE_API, now = Date
   const until = _online.until.get('openverse') || 0;
   if (now < until) throw new SourceLimitError('limit');
   const params = new URLSearchParams({ q, license: api.licences.join(','), category: api.category, extension: api.extension, page_size: String(api.pageSize), mature: 'false' });
+  const base = openverseSearchUrl(api);
+  if (!base) throw new Error('no worker');
   let res;
-  try { res = await fetchImpl(`${api.base}?${params}`, api.token ? { headers: { Authorization: `Bearer ${api.token}` } } : undefined); } catch (_) { throw new Error('offline'); }
+  try { res = await fetchImpl(`${base}?${params}`); } catch (_) { throw new Error('offline'); }
   let body = null;
   try { body = await res.json(); } catch (_) { body = null; }
   const detail = body && typeof body.detail === 'string' ? body.detail : '';

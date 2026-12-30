@@ -35,6 +35,7 @@
 
 import { handlePageViews } from './pageviews-route.js';
 import { handleBus } from './bus-route.js';
+import { handleOpenverse } from './openverse-route.js';
 import { handlePanel, PanelHub } from './panel-route.js';
 
 // The ESP Panel cloud link's Durable Object (panel-route.js): exported for the PANEL_HUB binding.
@@ -67,6 +68,11 @@ export default {
     // every other URL, so all existing routes fall through unchanged.
     const bus = await handleBus(request, env, new URL(request.url));
     if (bus) return bus;
+
+    // Openverse image search for the B-Spline Icon library (/openverse/images), with the registered key.
+    // Whitelisted params only; null for every other URL.
+    const openverse = await handleOpenverse(request, env, new URL(request.url));
+    if (openverse) return openverse;
 
     // Appreciation Arts Plastiques: commits straight to GitHub (separate auth).
     const url = new URL(request.url);
@@ -191,6 +197,10 @@ async function handleBspline(request, env, method) {
           update: 'PUT /{projects|palettes}/:id',
           remove: 'DELETE /{projects|palettes}/:id',
           note:   'Requires X-API-Key header.',
+        },
+        openverse: {
+          search: 'GET /openverse/images?q=&page=&page_size=&license=&license_type=&category=&extension=',
+          note:   'Proxy to api.openverse.org/v1/images/: those params only, page_size <= 40, mature=false. Registered key from secrets OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET; anonymous without them.',
         },
         loader: {
           load: 'GET /loader/apps',

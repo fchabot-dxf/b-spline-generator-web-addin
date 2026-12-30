@@ -4,9 +4,10 @@
 //  3. a real tap on the Fluent cat -> placed into the selected feature (counts before / after, undo steps);
 //  4. the grey it became next to its colour picture (the mapping), then the 3D view of the board.
 // The Fluent pictures are not on the asset site yet: their requests (FLUENT_EMOJI_BASE) are answered from the build's out folder
-// through CDP (Fetch.fulfillRequest), so the app reads its real declared base. Noto comes from the live asset site. Openverse's API is
-// NEVER called (anonymous quota: a few searches a day): its requests get the response captured once (tests/fixtures/openverse/
-// images-q-cat-illustration.json) through the same CDP route; the drawings themselves load from Wikimedia.
+// through CDP (Fetch.fulfillRequest), so the app reads its real declared base. Noto comes from the live asset site. Openverse is
+// NEVER called: the app asks the worker's /openverse/images route, which on a loopback page is the dead cloud-off address; those
+// requests get the response captured once (tests/fixtures/openverse/images-q-cat-illustration.json) through the same CDP route;
+// the drawings themselves load from Wikimedia.
 //   node tools/repro/icon_library_shots.mjs [outDir=shots/icon-library] [httpPort=9825] [cdpPort=9826]
 // Starts its own tools/brick-matrix/serve.py and Chrome; stops only those two PIDs.
 import { spawn } from 'node:child_process';
@@ -33,7 +34,7 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pendi
 const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) { const d = JSON.stringify(r.result.exceptionDetails).slice(0, 600); console.log('EVAL', d); return `EVAL ERROR ${d}`; } return r.result?.result?.value; };
 const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(OUT, name), Buffer.from(r.result.data, 'base64')); console.log('shot', path.join(OUT, name)); };
 const FLUENT_PREFIX = 'https://fchabot-assets.pages.dev/fluent-emoji/flat/';
-const OPENVERSE_PREFIX = 'https://api.openverse.org/';
+const OPENVERSE_PREFIX = 'http://127.0.0.1:9/cloud-off/openverse/'; // the page's BSPLINE_PRESETS_API_URL on loopback + the route
 const OPENVERSE_FIXTURE = readFileSync(path.resolve(HERE, '../../tests/fixtures/openverse/images-q-cat-illustration.json'));
 let openverseAsked = [];
 for (let k = 0; k < 60 && !ws; k++) { try { const p = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find((t) => t.type === 'page'); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r)); } } catch (_) { /* booting */ } await sleep(500); }
