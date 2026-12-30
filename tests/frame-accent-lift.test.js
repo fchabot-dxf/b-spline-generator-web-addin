@@ -1,6 +1,6 @@
 /**
  * frame-accent-lift (Fred 2026-12-29: the raised pieces of a brick frame "should be considered accents, and adjustable"):
- * brickSettings.frameAccentLiftIn ABSENT (every saved board, and a new board until the user changes the row) lays exactly
+ * brickSettings.accentLiftIn (settings-overlap: the ONE Accent lift; was frameAccentLiftIn) ABSENT (every saved board, and a new board until the user changes the row) lays exactly
  * as before -- the raised / recessed pieces one relief-rule step from the plain ones, as each rule always put them. Pinned
  * here on the code BEFORE the field existed (tests/fixtures/frame-accent-lift-pins.json; PIN=1 re-pins): the Banded arch,
  * the Bead arch, the Arch (Keystone), the Dogtooth band, an ornament corner (Rosette) and a raised corner (Long & short on
@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { frameReliefLevels, frameLaysAccents, frameAccentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { frameReliefLevels, frameLaysAccents, accentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
@@ -47,7 +47,7 @@ describe('Accent lift absent: every pinned board lays as before', () => {
     for (const rule of ['ratio', 'absolute']) {
       it(`${name} on ${rule}`, () => {
         const s = pinBoard(presetOf(name, over), rule, over);
-        expect(s.frameAccentLiftIn).toBeUndefined();
+        expect(s.accentLiftIn).toBeUndefined();
         check(`${name} ${rule}`, layDigest(layBoard(s, PIN_BOARD)));
       });
     }
@@ -73,13 +73,13 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
     for (const rule of RULES) {
       it(`${name} on ${rule}`, () => {
         const base = pinBoard(presetOf(name, over), rule, over);
-        const today = frameAccentLiftOf(base);
+        const today = accentLiftOf(base);
         expect(today.own).toBe(false);
         const r0 = layBoard(base, PIN_BOARD);
         const raised0 = frameOf(r0).filter((b) => b.relief === 'raised');
         if (!raised0.length) { // the Rosette corner is FLUSH (its ornament is a top shape, not a relief level): no accent, no row
           expect(frameLaysAccents(base)).toBe(false);
-          expect(layDigest(layBoard({ ...base, frameAccentLiftIn: -0.0625 }, PIN_BOARD))).toBe(layDigest(r0));
+          expect(layDigest(layBoard({ ...base, accentLiftIn: -0.0625 }, PIN_BOARD))).toBe(layDigest(r0));
           return;
         }
         // the row's value on an untouched board = the step the rule lays today, measured on the laid pieces (a raised corner
@@ -87,10 +87,10 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
         const raisedToday = levelSteps(r0).raised;
         expect(Math.min(...raisedToday)).toBeCloseTo(today.liftIn, 9);
         // set to today's value: byte-identical (a user who types the shown value changes nothing)
-        expect(layDigest(layBoard({ ...base, frameAccentLiftIn: today.liftIn }, PIN_BOARD))).toBe(layDigest(r0));
+        expect(layDigest(layBoard({ ...base, accentLiftIn: today.liftIn }, PIN_BOARD))).toBe(layDigest(r0));
         const before = byId(frameOf(r0)), recessedToday = levelSteps(r0).recessed;
         for (const L of [0, -0.0625, 0.0625]) {
-          const r = layBoard({ ...base, frameAccentLiftIn: L }, PIN_BOARD);
+          const r = layBoard({ ...base, accentLiftIn: L }, PIN_BOARD);
           expect(r.frameBricks.length + (r.archBricks || []).length).toBe(before.size);
           expect(layDigest({ frameBricks: [], bricks: r.bricks })).toBe(layDigest({ frameBricks: [], bricks: r0.bricks })); // the wall never moves
           let moved = 0;
@@ -142,11 +142,11 @@ describe('the row shows exactly for the frames that lay an accent (declared data
   });
   it("today's step per rule: ratio 0.2 x Max Height, share 0.5 x, absolute 1/8 in -- the row's value while the field is absent", () => {
     for (const M of [0.01, 0.065, 0.125, 0.25]) {
-      expect(frameAccentLiftOf({ ...pinBoard('arch_banded', 'ratio'), reliefIn: M }).liftIn).toBeCloseTo(0.2 * M, 12);
-      expect(frameAccentLiftOf({ ...pinBoard('arch_banded', 'share'), reliefIn: M }).liftIn).toBeCloseTo(0.5 * M, 12);
-      expect(frameAccentLiftOf({ ...pinBoard('arch_banded', 'absolute'), reliefIn: M }).liftIn).toBeCloseTo(0.125, 12);
+      expect(accentLiftOf({ ...pinBoard('arch_banded', 'ratio'), reliefIn: M }).liftIn).toBeCloseTo(0.2 * M, 12);
+      expect(accentLiftOf({ ...pinBoard('arch_banded', 'share'), reliefIn: M }).liftIn).toBeCloseTo(0.5 * M, 12);
+      expect(accentLiftOf({ ...pinBoard('arch_banded', 'absolute'), reliefIn: M }).liftIn).toBeCloseTo(0.125, 12);
     }
-    const own = frameAccentLiftOf({ ...pinBoard('arch_banded', 'ratio'), frameAccentLiftIn: -0.03 });
+    const own = accentLiftOf({ ...pinBoard('arch_banded', 'ratio'), accentLiftIn: -0.03 });
     expect(own.liftIn).toBe(-0.03);
     expect(own.own).toBe(true);
     expect(own.todayIn).toBeCloseTo(0.2 * 0.125, 12);
@@ -177,8 +177,9 @@ describe('an older board opens on the new brick heights (MIGRATIONS new-brick-he
     const fresh = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
     const s = migrated(JSON.parse(JSON.stringify(fresh)));
     expect(s).toEqual(fresh);
-    const own = migrated({ ...JSON.parse(JSON.stringify(fresh)), frameAccentLiftIn: -0.03 });
-    expect(own.frameAccentLiftIn).toBe(-0.03);
+    const own = migrated({ ...JSON.parse(JSON.stringify(fresh)), frameAccentLiftIn: -0.03 }); // (a board saved on frame-accent-lift's field)
+    expect(own.accentLiftIn).toBe(-0.03); // settings-overlap: folded into the ONE Accent lift (MIGRATIONS 'one-accent-lift')
+    expect('frameAccentLiftIn' in own).toBe(false);
     check('new board arch_banded', layDigest(layBoard({ ...JSON.parse(JSON.stringify(fresh)), frameBandPreset: 'arch_banded' }, PIN_BOARD)));
   });
 });

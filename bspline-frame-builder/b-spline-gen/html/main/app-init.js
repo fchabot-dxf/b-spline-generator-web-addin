@@ -39,7 +39,8 @@ import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY, NEW_BRICK_HEIGHTS } from '../core/bricks/library.js';
 import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
-import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId } from '../editor/editor-brick-tool.js';
+import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
+import { accentPanelFor, clampAccentLevel } from '../editor/brick-accents.js';
 
 /** The frame a fresh start opens on (data/frame-defs: "Template 1 - Hourglass"). */
 const FRESH_START_FRAME_TEMPLATE = 'template_1';
@@ -1015,6 +1016,60 @@ export const MIGRATIONS = [
     // saved White rocks / Grey stone boards, legacy and stand).
     when: (p) => p.brickSettings && p.brickSettings.setShapes == null,
     apply: (p) => { p.brickSettings.setShapes = 1; },
+  },
+  {
+    id: 'one-accent-lift',
+    // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout": the owner's override of AGENTS.md rule 3, as
+    // 'new-brick-heights'): ONE Accent lift (brickSettings.accentLiftIn) replaces the frame's frameAccentLiftIn and each accent's
+    // own levelIn (the Wall's Raised pattern, every band's accent row, the strokes' accent). The value that wins keeps a
+    // typical board closest to how it looked: (1) the frame's own Accent lift when the user set one; else (2) a board whose
+    // laid frame lays relief accents (motifs, arch, raised corners -- the Easy look, on most frame presets), or whose Wall raises
+    // a panel, keeps it ABSENT: those pieces stay exactly as laid (the rule's step, which follows the Height) and its other
+    // accents take that step too;
+    // else (3) the first accent that is on -- the Wall's Raised pattern (a panel's level was never read: skipped), then each
+    // band's, then the strokes' -- keeps the level it carved (the mask clamped it to ACCENT_LEVEL_RANGE); else absent. The
+    // old fields go (nothing reads them). Heights only: no piece outline or count changes.
+    when: (p) => !!p.brickSettings && ('frameAccentLiftIn' in p.brickSettings || [p.brickSettings.accent, p.brickSettings.brushAccent,
+      ...(Array.isArray(p.brickSettings.frameBandAccents) ? p.brickSettings.frameBandAccents : [])].some((a) => a && typeof a === 'object' && 'levelIn' in a)),
+    apply: (p) => {
+      const b = p.brickSettings, fin = (v) => typeof v === 'number' && Number.isFinite(v), on = (a) => !!(a && a.preset && a.preset !== 'none');
+      const bands = Array.isArray(b.frameBandAccents) ? b.frameBandAccents : [];
+      // the frame counts when it is laid on the board (its pieces are in the drawing), or -- no drawing to read -- when it would be
+      const frameLaid = typeof p.editorSvg !== 'string' || p.editorSvg.includes('data-brick="frame"');
+      let lift;
+      // a Wall raising a panel (its turned units stand at the rule's step, as the frame's raised pieces) keeps it absent too
+      const wallPanel = on(b.accent) && !!accentPanelFor(b.accent);
+      if (fin(b.frameAccentLiftIn)) lift = b.frameAccentLiftIn;
+      else if (!(frameLaysAccents(b) && frameLaid) && !wallPanel) {
+        const first = [on(b.accent) && !accentPanelFor(b.accent) ? b.accent : null, ...bands.filter(on), on(b.brushAccent) ? b.brushAccent : null]
+          .find((a) => a && Number.isFinite(Number(a.levelIn)));
+        if (first) lift = clampAccentLevel(first.levelIn);
+      }
+      if (lift !== undefined) b.accentLiftIn = lift;
+      delete b.frameAccentLiftIn;
+      for (const a of [b.accent, b.brushAccent, ...bands]) if (a && typeof a === 'object') delete a.levelIn;
+    },
+  },
+  {
+    id: 'grout-style-memory-retired',
+    // settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): Weathered no longer switches the joints to Recessed,
+    // so the profiles it remembered to put back (groutProfileBeforeStyle) are never read again: dropped. Each layer's joint
+    // keeps the profile it holds now -- the board carves as before.
+    when: (p) => !!p.brickSettings && 'groutProfileBeforeStyle' in p.brickSettings,
+    apply: (p) => { delete p.brickSettings.groutProfileBeforeStyle; },
+  },
+  {
+    id: 'carve-follows-height',
+    // settings-overlap (Fred 2026-12-29, the owner's override of AGENTS.md rule 3, as 'new-brick-heights'; items B and C, the
+    // advisor applying "everything follows Height" / "grout depth is grout depth"): every board carves with
+    //  - Uneven lengths changing LENGTHS only (core/bricks/library.js RUSTIC: no +-0.02 in x amount per brick);
+    //  - a quoin's face / edge cut depths and an ornament's ground depth x Height / 0.125 in (library.js FACE_CUT_REF_HEIGHT_IN);
+    //  - Weathered's joints at the Joint depth row (its hidden x1.6 gone) and its top jitter following the Wear
+    //    (editor/brick-surface-styles.js: 0 at Wear 0, the 0.012 in it had at 0.5).
+    // No stored field changes (the same outlines and counts), so this entry writes nothing -- DECLARED so the change is on the
+    // record (tests/brick-top-z-terms.test.js measures it; tests/settings-overlap-pins.test.js pins that no lay moves).
+    when: () => false,
+    apply: () => {},
   },
   {
     id: 'job-timeline',

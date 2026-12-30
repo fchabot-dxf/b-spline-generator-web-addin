@@ -29,10 +29,10 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, openPatternBuilder, closePatternBuilder, builderToggleCell, builderResize, builderSetBase, builderStartFrom,
-  builderSave, applyUserPattern, setWallPattern, setAccentPreset, setAccentLevel, patternBuilderState, builderSetUnit, builderSplit, builderShift,
+  builderSave, applyUserPattern, setWallPattern, setAccentPreset, setAccentLift, patternBuilderState, builderSetUnit, builderSplit, builderShift,
   builderJoin as builderJoinAt,
   BRICK_SEED_RANGE, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { runBricks, accentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { ACCENT_LEVEL_RANGE, tileOf, ACCENT_PRESETS, accentedBrickIndices } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { readFileSync } from 'node:fs';
 import { currentLoadingStage, setPaintScheduler } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
@@ -102,7 +102,7 @@ const shown = (id) => $(id).style.display !== 'none';
 
 const acc = () => P.brickSettings.accent;
 const cellsOf = (t) => t.cells.map((r) => r.map((x) => (x ? 1 : 0)).join('')).join('/');
-const resetAccent = () => { P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] }; };
+const resetAccent = () => { P.brickSettings.accent = { preset: 'none', clicks: [] }; delete P.brickSettings.accentLiftIn; };
 
 describe('item 31d: the Accent row lives in the Wall pattern section', () => {
   it('in the palette: Wall pattern grid, THEN the Accent row (+ Custom... + Click bricks), the builder sub-panel closed', () => {
@@ -166,7 +166,7 @@ describe('item 31 step 2: the builder', () => {
     builderToggleCell(0, 0);
     builderSetBase('header');
     const u = builderSave('My Diamond');
-    expect(u).toMatchObject({ id: 'user:my-diamond', label: 'My Diamond', bond: { builtin: 'header' }, unit: 1, level: 0.0625 });
+    expect(u).toMatchObject({ id: 'user:my-diamond', label: 'My Diamond', bond: { builtin: 'header' }, unit: 1, level: accentLiftOf(P.brickSettings).liftIn }); // (its level: a record of the board's one Accent lift)
     expect(P.brickSettings.userPatterns.map((x) => x.id)).toEqual(['user:my-diamond']);
     expect(JSON.parse(localStorage.getItem('bspline.brick.userPatterns')).map((x) => x.id)).toEqual(['user:my-diamond']);
     expect($('brickUserPattern_my-diamond')).toBeTruthy();
@@ -200,14 +200,16 @@ describe('item 31: pattern and accent never conflict (Fred)', () => {
   });
 });
 
-describe('item 32: the signed accent level', () => {
-  beforeEach(() => { P.brickSettings.accent = { preset: 'checker', levelIn: 0.0625, clicks: [] }; setup('wall'); });
-  it('clamped to the declared range; a negative level redraws the preset icons SUNK', () => {
+describe('item 32: the signed accent lift (settings-overlap: the board\'s ONE Accent lift)', () => {
+  beforeEach(() => { P.brickSettings.accent = { preset: 'checker', clicks: [] }; delete P.brickSettings.accentLiftIn; setup('wall'); });
+  afterEach(() => { delete P.brickSettings.accentLiftIn; });
+  it('a negative Accent lift redraws the preset icons SUNK (the stepper\'s range is the declared one; typing is never clamped)', () => {
     expect([ACCENT_LEVEL_RANGE.min, ACCENT_LEVEL_RANGE.max]).toEqual([-0.125, 0.125]);
-    setAccentLevel(-0.5);
-    expect(acc().levelIn).toBe(-0.125);
+    setAccentLift(-0.5);
+    expect(P.brickSettings.accentLiftIn).toBe(-0.5);
+    expect(acc()).not.toHaveProperty('levelIn');
     expect($('brickAccent_checker').innerHTML).toMatch(/#5a2416/);
-    setAccentLevel(0.0625);
+    setAccentLift(0.0625);
     expect($('brickAccent_checker').innerHTML).not.toMatch(/#5a2416/);
   });
   it('the tile accent marks the same bricks raised or sunk (the level carries the sign, the marks do not)', () => {
@@ -236,9 +238,10 @@ describe('item 31b: the tile at 1/2 and 1/4 brick', () => {
     runBricks.mockClear();
     builderToggleCell(0, 1);
     expect(runBricks).toHaveBeenCalledTimes(1); // the cut moves
-    runBricks.mockClear();
-    setAccentLevel(-0.0625);
-    expect(runBricks).not.toHaveBeenCalled(); // a level never cuts
+    const cut = JSON.stringify(acc().tile);
+    setAccentLift(-0.0625);
+    expect(JSON.stringify(acc().tile)).toBe(cut); // a lift never cuts (it re-lays the frame's accents: one value for all)
+    delete P.brickSettings.accentLiftIn;
   });
 
   it('leaving a cut tile for a preset re-lays (whole bricks again)', () => {
@@ -334,7 +337,7 @@ describe('item 31e: the builder edits the bond (base Custom)', () => {
     builderSetUnit(0.5);
     drag(0, 0, 1); drag(0, 0, 0);
     const u = builderSave('Half bond');
-    expect(u).toMatchObject({ bond: { custom: { courses: expect.any(Array) } }, unit: 0.5, level: 0.0625 });
+    expect(u).toMatchObject({ bond: { custom: { courses: expect.any(Array) } }, unit: 0.5, level: accentLiftOf(P.brickSettings).liftIn });
     expect(u.bond.custom.courses[0].pieces).toEqual([2, 1, 1, 1, 1]);
     setWallPattern('stretcher'); // the plain bond: the custom tile goes (it belongs to its own bond)
     expect(acc().preset).toBe('none');
@@ -404,16 +407,15 @@ describe('item 38: editor Undo / Redo restore the brick SETTINGS that laid the c
     expect($('brickBuilderJoint_0_1')).toBeNull(); // no joined brick drawn any more
   });
 
-  it('a 3D-only change (the accent level) is an undo step of its own; Undo puts the level back, nothing re-lays', () => {
+  it('the Accent lift is an undo step of its own; Undo puts it back (absent again), the accent kept', () => {
     setAccentPreset('checker');
     const depth = ed._undoStack.length;
-    setAccentLevel(-0.0625);
+    setAccentLift(-0.0625);
+    expect(P.brickSettings.accentLiftIn).toBe(-0.0625);
     expect(ed._undoStack).toHaveLength(depth + 1);
-    runBricks.mockClear();
     ed.undo();
-    expect(acc().levelIn).toBe(0.0625);
+    expect('accentLiftIn' in P.brickSettings).toBe(false);
     expect(acc().preset).toBe('checker');
-    expect(runBricks).not.toHaveBeenCalled();
   });
 
   it('Undo never takes back a SAVED pattern (BRICK_UNDO_KEEPS: the library is kept)', () => {

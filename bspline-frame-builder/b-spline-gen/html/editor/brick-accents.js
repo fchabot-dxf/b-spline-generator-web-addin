@@ -167,11 +167,14 @@ export function accentPanelFor(accent) {
   return { profile: preset.panel, ...(preset.shape ? { shape: preset.shape } : {}), ...preset.params, ...own, ...accentOptionValues(accent, preset) };
 }
 export const ACCENT_CUSTOM = Object.freeze({ id: 'custom', label: 'Custom (pick bricks)' });
-export const DEFAULT_ACCENT = Object.freeze({ preset: 'none', levelIn: 0.0625, clicks: [] });
+// settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): an accent no longer carries its own levelIn -- every
+// accent stands the board's ONE Accent lift above its plain bricks (brickSettings.accentLiftIn, editor-brick-tool.js
+// accentLiftOf; MIGRATIONS 'one-accent-lift' folded the old levels in)
+export const DEFAULT_ACCENT = Object.freeze({ preset: 'none', clicks: [] });
 
-/** F35 item 32 (Fred: "raised brick should allow sunk bricks"): the accent LEVEL is SIGNED -- + raises the marked
- *  bricks, - sinks them -- within this declared range. The height mask clamps the brick top at the ground (core
- *  sampleHeight never returns below 0), so a sunk brick never goes below the grout floor. */
+/** F35 item 32 (Fred: "raised brick should allow sunk bricks"): the accent LIFT is SIGNED -- + raises the marked
+ *  bricks, - sinks them -- the Accent lift box's stepper range (typing is never clamped). The height mask clamps the brick
+ *  top at the ground (core sampleHeight never returns below 0), so a sunk brick never goes below the grout floor. */
 export const ACCENT_LEVEL_RANGE = Object.freeze({ min: -0.125, max: 0.125, step: 0.015625, default: 0.0625 });
 export const clampAccentLevel = (v) => Math.max(ACCENT_LEVEL_RANGE.min, Math.min(ACCENT_LEVEL_RANGE.max, Number(v) || 0));
 
@@ -344,7 +347,8 @@ export function makeTile(rows = ACCENT_TILE_LIMITS.rows, cols = ACCENT_TILE_LIMI
 }
 
 /** A SAVED custom pattern (item 31 data shape, approved): ONE object -- its bond, its accent tile ON that bond, the
- *  tile unit and the signed level. Stored with the project (P.brickSettings.userPatterns) + in the browser. */
+ *  tile unit and the signed level (a record only since settings-overlap: applying the pattern never writes the board's one
+ *  Accent lift). Stored with the project (P.brickSettings.userPatterns) + in the browser. */
 export function userPatternFrom(label, tile, levelIn) {
   const slug = String(label || 'pattern').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pattern';
   // item 31e: the bond is the built-in one the tile was drawn on, or the tile's own CUSTOM bond (its courses, in cells)
@@ -353,7 +357,7 @@ export function userPatternFrom(label, tile, levelIn) {
     accent: { tile: { rows: tile.rows, cols: tile.cols, cells: tile.cells.map((r) => r.slice()) } }, unit: tile.unit || 1, level: clampAccentLevel(levelIn) };
 }
 /** The accent a saved pattern applies (its tile ON its own bond -- marks never move to another bond). */
-export const accentOfUserPattern = (u) => ({ preset: ACCENT_TILE.id, levelIn: u.level, tile: { ...u.accent.tile, unit: u.unit, userId: u.id,
+export const accentOfUserPattern = (u) => ({ preset: ACCENT_TILE.id, tile: { ...u.accent.tile, unit: u.unit, userId: u.id,
   ...(u.bond.custom ? { base: BOND_CUSTOM, bond: { courses: u.bond.custom.courses.map((c) => ({ ...c, pieces: c.pieces.slice() })) } } : { base: u.bond.builtin }) } });
 /** item 31e: the Wall PATTERN (BRICK_PATTERNS id) a tile's base lays on -- a custom bond on the stretcher course grid
  *  (stretcher-high courses, the bond layout), a built-in bond as itself. */

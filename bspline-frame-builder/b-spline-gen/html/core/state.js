@@ -189,9 +189,9 @@ export const DEFAULT = {
       rusticByElement: { wall: 0, brush: 0, frame: 0 }, // + frame (Fred 2026-12-28, Uneven lengths on the Brick frame; absent = 0)
       // F35 item 15: RAISED ACCENTS on the Wall -- `preset` = an editor/brick-accents.js ACCENT_PRESETS id,
       // 'custom' (the bricks under `clicks`, wall-local board points, re-mapped after every re-lay) or
-      // 'none'; `levelIn` = how far they sit proud (+) or recessed (-). 3D-only (never re-lays). A saved
-      // session without it has no accents.
-      accent: { preset: 'none', levelIn: 0.0625, clicks: [] },
+      // 'none'. 3D-only (never re-lays). A saved session without it has no accents. How far they stand: the board's ONE
+      // Accent lift, accentLiftIn below (settings-overlap: an accent's own levelIn retired, MIGRATIONS 'one-accent-lift')
+      accent: { preset: 'none', clicks: [] },
       // F35 item 31: the board's SAVED custom patterns ({ id, label, bond, accent, unit, level }); the browser keeps
       // its own list too (main/brick-panel.js USER_PATTERNS_KEY) -- a board's own copy wins on load
       userPatterns: [],
@@ -205,7 +205,11 @@ export const DEFAULT = {
       // per-element accents (advisor): one per Frame band (index = the band) and the Brush element's (every stroke,
       // each on its own grid); same shape as `accent`, periodic presets + Click bricks (no custom tile)
       frameBandAccents: [],
-      brushAccent: { preset: 'none', levelIn: 0.0625, clicks: [] },
+      brushAccent: { preset: 'none', clicks: [] },
+      // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"; was the frame's frameAccentLiftIn and each accent's
+      // levelIn): the ONE ACCENT LIFT, inches, signed -- how far every accent stands above its plain bricks (the frame's raised
+      // pieces, a raised panel's units, the Wall's / a band's / the strokes' accent bricks). ABSENT here on purpose: absent =
+      // the relief rule's own step, which follows the Height (editor-brick-tool.js accentLiftOf); the General row writes it.
       suppression: 0,
       clumping: 0.3,
       seed: 1,

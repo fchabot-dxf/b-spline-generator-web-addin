@@ -6,7 +6,7 @@
  *
  * Clean declares nothing: it is exactly the set's own look (core/bricks/library.js heightProfile),
  * byte-identical to before this existed. Weathered (Fred: worn noisy edges, per-brick top jitter,
- * pitted contrast, deep dark joints) is overrides on top of the set's own declaration:
+ * pitted contrast) is overrides on top of the set's own declaration:
  *  - profileScale: multipliers on the set's own heightProfile fields (so a set with a bigger or
  *    smaller declared profile keeps its own proportions) -- wider worn shoulders, a flatter crown,
  *    many more and bigger chips, a bigger share of the photo surface;
@@ -14,17 +14,15 @@
  *    distance-to-edge perturbed by noise = ragged worn edges; read by core/bricks/height-profile.js,
  *    inert where the engine does not read them);
  *  - pitGain: the photo detail's NEGATIVE half (pits, cracks) amplified, the positive half kept;
- *  - topJitterIn: an extra seeded per-brick top offset (+/-), on top of the layout's own jitter;
- *  - jointDepthScale: multiplies the grout's own recess depth (P.brickSettings.grout.depthIn) when the
- *    grout profile is Recessed -- deeper joints read dark in the shading. Flush = no recess in every
- *    style (advisor, turn 181: ONE joint-recess implementation, driven by the grout profile);
  *  - wear (Fred, turn 189: "they should have different levels", then "a slider"): ONE 0..1 WEAR amount
- *    interpolating its declared ranges -- edge wear `edgeNoiseIn` and pit contrast `pitGain`, both linear
- *    from the range's first value (wear 0) to its last (wear 1); `default` is where a new board starts.
+ *    interpolating its declared ranges -- edge wear `edgeNoiseIn`, pit contrast `pitGain` and the extra seeded
+ *    per-brick top offset `topJitterIn` (+/-, on top of the layout's own jitter), each linear from the range's
+ *    first value (wear 0) to its last (wear 1); `default` is where a new board starts.
  *    The grid Fred marked (shots/seat37/f35item18_weathered_grid.png) is this range's diagonal.
- *  - groutProfile: picking the style switches the grout profile to this (Weathered -> Recessed, so its
- *    deep joints show); going back to a style without one restores the profile it replaced, unless the
- *    user picked a grout profile in between (main/brick-panel.js setSurfaceStyle, advisor turn 183).
+ * settings-overlap (Fred 2026-12-29, the advisor applying "grout depth is grout depth" / "Finish writes only what it shows"):
+ * the style no longer deepens the joints (its hidden jointDepthScale 1.6: the carved joint IS the Joint depth row) and no
+ * longer switches the grout profile (its groutProfile 'recessed' swap and the remembered profile, groutProfileBeforeStyle);
+ * its top jitter follows the Wear (0 at Wear 0, the 0.012 in it always had at the default 0.5).
  * Values are inches like every other brick field, declared, not measured; tuned on 3D close-ups.
  */
 import { mulberry32, seedFor } from '../core/bricks/index.js';
@@ -34,30 +32,31 @@ export const BRICK_SURFACE_STYLES = Object.freeze({
   weathered: Object.freeze({
     id: 'weathered',
     label: 'Weathered',
-    title: 'Worn ragged edges, uneven tops, pitted faces, deep joints',
+    title: 'Worn ragged edges, uneven tops, pitted faces',
     profileScale: Object.freeze({ edgeRadiusIn: 1.8, crown: 0.5, chipRate: 5, chipSizeIn: 1.8, surfaceShare: 2.5 }),
     profileSet: Object.freeze({ edgeNoiseScaleIn: 0.06 }),
-    wear: Object.freeze({ default: 0.5, edgeNoiseIn: Object.freeze([0, 0.04]), pitGain: Object.freeze([1, 4]) }),
-    topJitterIn: 0.012,
-    jointDepthScale: 1.6,
-    groutProfile: 'recessed',
+    // topJitterIn [0, 0.024]: 0.012 in at the default Wear 0.5, as the fixed value it was (settings-overlap: 0 at Wear 0)
+    wear: Object.freeze({ default: 0.5, edgeNoiseIn: Object.freeze([0, 0.04]), pitGain: Object.freeze([1, 4]), topJitterIn: Object.freeze([0, 0.024]) }),
   }),
 });
 
 export const DEFAULT_SURFACE_STYLE = 'clean';
 
 /** FINISH (the Bricks regroup, owner 2026-12-28: Easy's "Finish: New / Weathered / Ruin"): one tap sets the EXISTING brick
- *  fields a look is made of -- the Surface style above, its Wear (surfaceWear), the 'stand' board's Wear depth (wearIn,
- *  inches, read on a new board only) and the Crumble (suppression, the share of bricks missing). Nothing new is stored: a
+ *  fields a look is made of -- the Surface style above, its Wear (surfaceWear) and the 'stand' board's Wear depth (wearIn,
+ *  inches, the Wear's own pair: WEAR_DEPTH_PER_WEAR below). settings-overlap (Fred 2026-12-29, "Finish writes only what it
+ *  shows"): no longer the Crumble (suppression, Missing bricks retired 2026-12-28) and no longer the joints (the style's
+ *  grout profile swap is gone) -- only the surface / wear pair. (Ruin, retired, keeps its crumble so a saved Ruin board still
+ *  reads Ruin; it is never written: its chip is the board's own, tapping it changes nothing.) Nothing new is stored: a
  *  finish is current exactly while every field it `sets` holds its value (main/brick-panel.js finishOf), else the row
  *  reads "Custom". Honest names (audit 2: Surface Clean with Wear 0.05 still wore 79 % of the brick tops): New sets the
  *  wear to 0 as well, so a New brick is really unworn. A new board IS New (core/state.js DEFAULT: clean, wear 0, crumble 0),
  *  so no saved or new board changes until the user taps one. `note` says what the finish does, under the row. */
 export const BRICK_FINISHES = Object.freeze([
-  Object.freeze({ id: 'new', label: 'New', note: 'Crisp edges, no wear, every brick there.',
-    sets: Object.freeze({ surfaceStyle: 'clean', wearIn: 0, suppression: 0 }) }),
-  Object.freeze({ id: 'weathered', label: 'Weathered', note: 'Worn ragged edges, pitted tops, deep joints; every brick there.',
-    sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02, suppression: 0 }) }),
+  Object.freeze({ id: 'new', label: 'New', note: 'Crisp edges, no wear.',
+    sets: Object.freeze({ surfaceStyle: 'clean', wearIn: 0 }) }),
+  Object.freeze({ id: 'weathered', label: 'Weathered', note: 'Worn ragged edges, uneven pitted tops.',
+    sets: Object.freeze({ surfaceStyle: 'weathered', surfaceWear: 0.5, wearIn: 0.02 }) }),
   // `retired` (owner 2026-12-28, with Missing bricks: "Remove Ruin too"): not offered -- its chip shows only on a saved board
   // whose settings are Ruin's (main/brick-panel.js syncFinishRow), which keeps them and lays as before
   Object.freeze({ id: 'ruin', label: 'Ruin', note: 'Heavily worn, about 30 % of the bricks missing (mostly from the top).', retired: true,
@@ -67,8 +66,8 @@ export const BRICK_FINISHES = Object.freeze([
 const lerp = ([a, b], t) => a + (b - a) * t;
 
 /** The style with its WEAR resolved (a copy): `wear` 0..1 (clamped; absent/non-finite = the style's own
- *  default) sets edgeNoiseIn and pitGain along their declared ranges. A style without `wear` is returned
- *  as-is. */
+ *  default) sets edgeNoiseIn, pitGain and topJitterIn along their declared ranges. A style without `wear` is
+ *  returned as-is. */
 export function styleAtWear(style, wear) {
   if (!style || !style.wear) return style;
   const w = Number.isFinite(Number(wear)) && wear !== null && wear !== '' ? Math.max(0, Math.min(1, Number(wear))) : style.wear.default;
@@ -76,6 +75,7 @@ export function styleAtWear(style, wear) {
     ...style,
     profileSet: { ...(style.profileSet || {}), edgeNoiseIn: lerp(style.wear.edgeNoiseIn, w) },
     pitGain: lerp(style.wear.pitGain, w),
+    ...(style.wear.topJitterIn ? { topJitterIn: lerp(style.wear.topJitterIn, w) } : {}),
     wearResolved: w,
   };
 }

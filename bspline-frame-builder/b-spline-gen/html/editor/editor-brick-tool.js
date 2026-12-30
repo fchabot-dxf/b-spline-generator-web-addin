@@ -862,15 +862,29 @@ export function frameReliefLevels(settings) {
 }
 /** Whether the Brick frame lays any accent: a raised or recessed piece (the Accent lift row shows only then). */
 export const frameLaysAccents = (settings) => { const lv = frameReliefLevels(settings); return lv.has('raised') || lv.has('recessed'); };
-/** frame-accent-lift: the Brick frame's ACCENT LIFT -- brickSettings.frameAccentLiftIn (inches, signed: how far its raised
- *  pieces stand above its plain ones), or, absent (every saved board; a new one until the user sets it), the step the
- *  board's relief rule lays today (band-motif.js accentLiftToday: ratio 0.2 x Max Height, share 0.5 x, absolute 1/8 in;
- *  negative on a frame that only recesses). { liftIn, todayIn, own }. */
-export function frameAccentLiftOf(settings) {
+/** settings-overlap: whether an accent (brick-accents.js shape) picks any brick -- a preset other than none. */
+const accentOn = (a) => !!(a && a.preset && a.preset !== 'none');
+/** settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the accents the board lays, by element -- the frame's
+ *  relief pieces (frameLaysAccents), the Wall's Raised pattern (a raised panel's units too), a band's accent row, the strokes'
+ *  accent. The ONE Accent lift row shows while any is true. */
+export function boardAccents(settings) {
+  const s = settings || {};
+  return { frame: frameLaysAccents(s), wall: accentOn(s.accent), bands: (s.frameBandAccents || []).some(accentOn), brush: accentOn(s.brushAccent) };
+}
+export const boardLaysAccents = (settings) => Object.values(boardAccents(settings)).some(Boolean);
+/** frame-accent-lift -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT --
+ *  brickSettings.accentLiftIn (inches, signed): how far every accent stands above its plain bricks -- the frame's raised
+ *  pieces (motifs, arch rows / keystone / springers, raised corners: engine.js liftAccents, the recessed ones mirrored), a
+ *  wall panel's raised units, and the accent bricks of the Wall's Raised pattern, a band's accent row and the strokes'
+ *  accent (the height mask adds it). Absent (a board that never set it) = the step the board's relief rule lays today
+ *  (band-motif.js accentLiftToday: ratio 0.2 x Height, share 0.5 x, absolute 1/8 in) -- the frame's own (negative on a frame
+ *  that only recesses) when the frame lays accents, else a raised accent's -- so it follows the Height. { liftIn, todayIn, own }. */
+export function accentLiftOf(settings) {
   const lv = frameReliefLevels(settings), rule = reliefRuleOf(settings), M = Number(settings && settings.reliefIn) || 0;
-  const todayIn = accentLiftToday(rule, rule === 'absolute' ? 0 : M, lv.has('raised'), lv.has('recessed'));
-  const own = !!settings && typeof settings.frameAccentLiftIn === 'number' && Number.isFinite(settings.frameAccentLiftIn);
-  return { liftIn: own ? settings.frameAccentLiftIn : todayIn, todayIn, own };
+  const frameLays = lv.has('raised') || lv.has('recessed');
+  const todayIn = accentLiftToday(rule, rule === 'absolute' ? 0 : M, frameLays ? lv.has('raised') : true, frameLays && lv.has('recessed'));
+  const own = !!settings && typeof settings.accentLiftIn === 'number' && Number.isFinite(settings.accentLiftIn);
+  return { liftIn: own ? settings.accentLiftIn : todayIn, todayIn, own };
 }
 /** Ornamental tiles (Fred 2026-12-28): the Frame's ornament style override -- brickSettings.frameOrnamentProfile (Rounded /
  *  Beveled) and frameOrnamentRelief (Raised / Incised); absent / unknown = none (the preset band's own, else each motif's). */
@@ -2039,8 +2053,8 @@ function _layInput(editor, settings, frameGeom) {
   // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
   if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
   if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
-  // frame-accent-lift: the frame's own Accent lift -- sent only once the user set it (absent = the rule's step, byte-identical)
-  if (frameAccentLiftOf(settings).own) input.frameAccentLiftIn = settings.frameAccentLiftIn;
+  // settings-overlap: the board's ONE Accent lift -- sent only once the user set it (absent = the rule's step, byte-identical)
+  if (accentLiftOf(settings).own) input.accentLiftIn = settings.accentLiftIn;
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);

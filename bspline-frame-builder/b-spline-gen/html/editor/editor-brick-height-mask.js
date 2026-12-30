@@ -19,10 +19,11 @@
  * current regardless of which tool drew what.
  */
 import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis } from '../core/bricks/index.js';
-import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf } from '../core/bricks/library.js';
+import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf, FACE_CUT_REF_HEIGHT_IN } from '../core/bricks/library.js';
+import { faceTopIn } from '../core/bricks/height-profile.js';
 import { preloadSetDetail, sampleDetailAtFor, setDetailSettled } from './editor-brick-surface.js';
 import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, BRICK_QUOIN_LOOK_ATTR, BRICK_ORNAMENT_ATTR } from './editor-brick-tool.js';
-import { accentedBrickIndices, accentedRunIndices, clampAccentLevel, ACCENT_MARK_ATTR } from './brick-accents.js';
+import { accentedBrickIndices, accentedRunIndices, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
 import { heightLevelsFor } from '../core/bricks/height-records.js';
 
@@ -190,10 +191,11 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
  *
  *  F35 item 18 (2): `opts.surfaceStyle` (brick-surface-styles.js; absent/unknown = Clean = exactly
  *  the set's own look) restyles every brick: heightProfile overrides on the set, pit contrast on the
- *  photo detail, an extra seeded per-brick top offset, and a deeper joint recess (jointDepthScale).
+ *  photo detail and an extra seeded per-brick top offset (its Wear's: brick-surface-styles.js styleAtWear). It never
+ *  deepens a joint (settings-overlap, Fred 2026-12-29: "grout depth is grout depth" -- its jointDepthScale 1.6 is gone).
  *
  *  JOINTS, the ONE implementation (turn 181): `opts.groutProfile === 'recessed'` recesses joints
- *  `opts.groutDepthIn` (x the style's jointDepthScale) below the ground. F35 item 57's sibling, item 62
+ *  `opts.groutDepthIn` below the ground. F35 item 57's sibling, item 62
  *  (Fred: Flush still showed every brick as a separate ridge, measured joints at the ground 0.11 in below the
  *  median brick top): 'flush' (or absent) FILLS each joint up to the bricks' FACE (brickFaceHeight), the
  *  LOWEST face among the bricks it touches, so a raised accent brick still stands proud of the mortar.
@@ -218,6 +220,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // the Height the compositor multiplies body by (the pass's |depth|): every stand body value is over it
   const standH = stand ? Math.abs(Number(layer.depth) || 0) : 0;
   const hn = standH > 1e-9 ? standH : 1;
+  const cutScale = standH / FACE_CUT_REF_HEIGHT_IN; // a face cut's depth over the Height it was drawn at (stand only, below)
   const smoothCells = opts.smoothIn > 0 && widthIn > 0 ? opts.smoothIn * Math.max(1, nx - 1) / widthIn : 0;
   const modelFields = { ...(stand ? { stand: true } : {}), ...(smoothCells > 0 ? { smoothCells } : {}) };
   const groups = collectLiveBrickGroups(editor, layer, opts.levels, opts.edges);
@@ -225,21 +228,22 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // so a piece changed while the raster waits (a paint frame, a set's photo detail) never files this mask under its new
   // text. Its sets' detail is settled once preloadSetDetail below resolves (decoded or failed, both recorded first).
   const key = readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts).text;
-  // F35 item 15: the raised ACCENT lifts its Wall bricks by its Level (brick-accents.js, the same rule the
-  // 2D highlight shows), over the WHOLE wall (its zone is measured on the wall's own extent)
+  // F35 item 15: the raised ACCENT lifts its Wall bricks (brick-accents.js, the same rule the 2D highlight shows), over the
+  // WHOLE wall (its zone is measured on the wall's own extent). settings-overlap (Fred 2026-12-29, "un seul accent lift pour
+  // tout"): by the board's ONE Accent lift, opts.accentLiftIn (inches, signed: editor-brick-tool.js accentLiftOf -- the same
+  // value the frame's raised pieces stand above its plain ones); the accent's own levelIn is retired (MIGRATIONS
+  // 'one-accent-lift' folded it in). sampleHeight floors the top at the ground.
+  const lift = Number(opts.accentLiftIn) || 0;
   const accent = opts.accent;
-  if (accent && accent.preset && accent.preset !== 'none' && Number(accent.levelIn)) {
+  if (accent && accent.preset && accent.preset !== 'none' && lift) {
     const wall = groups.flatMap((g) => g.bricks.filter((b) => b.kind === 'wall'));
-    // item 32: the SIGNED level (raised or sunk), within its declared range; sampleHeight floors the top at the ground
-    const level = clampAccentLevel(accent.levelIn);
-    for (const k of accentedBrickIndices(wall, accent, { seed: opts.accentSeed || 1 })) wall[k].heightOffset += level;
+    for (const k of accentedBrickIndices(wall, accent, { seed: opts.accentSeed || 1 })) wall[k].heightOffset += lift;
   }
   // per-element accents on runs (advisor): each Frame BAND its own accent, the Brush accent on every stroke, each on
-  // its own (row, piece) grid -- signed levels, clamped like the Wall's
+  // its own (row, piece) grid -- all by the one Accent lift
   const runAccent = (bricks, acc) => {
-    if (!acc || !acc.preset || acc.preset === 'none' || !Number(acc.levelIn)) return;
-    const level = clampAccentLevel(acc.levelIn);
-    for (const k of accentedRunIndices(bricks, acc, { seed: opts.accentSeed || 1 })) bricks[k].heightOffset += level;
+    if (!acc || !acc.preset || acc.preset === 'none' || !lift) return;
+    for (const k of accentedRunIndices(bricks, acc, { seed: opts.accentSeed || 1 })) bricks[k].heightOffset += lift;
   };
   const all = groups.flatMap((g) => g.bricks);
   (opts.frameBandAccents || []).forEach((acc, i) => runAccent(all.filter((b) => b.kind === 'frame' && b.band === i), acc));
@@ -261,7 +265,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const topFloorDepth = (kind) => {
     const look = opts.groutByKind ? opts.groutByKind[LOOK_KIND[kind] || kind] || opts.groutByKind.wall : null;
     const d = look && Number.isFinite(look.depthIn) ? look.depthIn : Number.isFinite(opts.groutDepthIn) ? opts.groutDepthIn : brickSetById(1).grout.depthIn;
-    return Math.max(0, d) * (style.jointDepthScale || 1);
+    return Math.max(0, d);
   };
   let brickCount = 0;
   const faces = {};
@@ -309,10 +313,10 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // it touches, and is flush only when every one of them is flush -- with one value for every element (any board saved
   // before) that is exactly the one-profile rule below. Without groutByKind (a caller from before): one profile, as ever.
   const byKind = opts.groutByKind || null;
-  const recessOf = (look) => (look && look.profile === 'recessed' && look.depthIn > 0 ? look.depthIn * (style.jointDepthScale || 1) : 0);
+  const recessOf = (look) => (look && look.profile === 'recessed' && look.depthIn > 0 ? look.depthIn : 0);
   const lookOf = (kind) => (byKind ? byKind[LOOK_KIND[kind] || kind] || byKind.wall : null);
   const jointDepthIn = byKind ? Math.max(0, ...Object.values(byKind).map(recessOf))
-    : (opts.groutProfile === 'recessed' && opts.groutDepthIn > 0 ? opts.groutDepthIn * (style.jointDepthScale || 1) : 0);
+    : (opts.groutProfile === 'recessed' && opts.groutDepthIn > 0 ? opts.groutDepthIn : 0);
   const flush = byKind ? Object.values(byKind).some((l) => l && l.profile !== 'recessed') : opts.groutProfile !== 'recessed';
   const reach = opts.groutWidthIn > 0 ? opts.groutWidthIn : ((built[0].set.grout && built[0].set.grout.widthIn) || 0.034);
   const inAnyBrick = (px, py) => built.some((g) => g.index.query(px, py).some((c) => pointInPolygon(px, py, c.polygon)));
@@ -387,7 +391,12 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
           const b = g.index.query(x, y).find((c) => pointInPolygon(x, y, c.polygon));
           if (!b) continue;
           if (flat) brickOf[k] = g.brickNo.get(b);
-          const top = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt) - (b.topFlat || b.top || b.quoinLook || b.ornament ? g.set.reliefIn : roundIn);
+          const raw = brickTopHeight(x, y, b, g.set, g.result.seed, g.sampleDetailAt);
+          // settings-overlap (the advisor, applying Fred's "everything follows Height"): a quoin's face / edge cuts and an
+          // ornament's ground are DEPTHS below the piece's flat face that follow the Height -- x Height / FACE_CUT_REF_HEIGHT_IN,
+          // today's inches at the 0.125 in Height they were drawn at (their widths stay inches)
+          const top = b.quoinLook || b.ornament ? faceTopIn(b, g.set) - g.set.reliefIn + cutScale * (raw - faceTopIn(b, g.set))
+            : raw - (b.topFlat || b.top ? g.set.reliefIn : roundIn);
           body[k] = (standH + top) / hn;
           isStamped[k] = 1;
           inBrick = true;

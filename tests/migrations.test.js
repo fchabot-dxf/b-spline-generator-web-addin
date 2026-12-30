@@ -637,10 +637,11 @@ describe("runMigrations: brick-size-per-element (Fred 2026-10-11, per-pattern de
     expect(P.brickSettings.sizeByElement).toEqual({ wall: 0.75, frame: 1.1, brush: 0.75 });
     expect(P.brickSettings.groutDepthByElement).toEqual({ wall: null, frame: null, brush: null }); // none saved: the defaults
   });
-  it("a surface style's remembered profile becomes one per element; a second run changes nothing", () => {
+  it("a surface style's remembered profile is retired (settings-overlap 'grout-style-memory-retired': Weathered no longer flips the joints); a second run changes nothing", () => {
     const P = { brickSettings: { brickLengthIn: 1, grout: { depthIn: 0.05, profile: 'recessed' }, groutProfileBeforeStyle: 'flush', groutByElement: { wall: null, frame: null, brush: null } } };
     runMigrations(P);
-    expect(P.brickSettings.groutProfileBeforeStyle).toEqual({ wall: 'flush', frame: 'flush', brush: 'flush' });
+    expect('groutProfileBeforeStyle' in P.brickSettings).toBe(false);
+    expect(P.brickSettings.groutProfileByElement).toEqual({ wall: 'recessed', frame: 'recessed', brush: 'recessed' }); // each joint keeps the profile it holds
     const once = JSON.stringify(P);
     runMigrations(P);
     expect(JSON.stringify(P)).toBe(once);

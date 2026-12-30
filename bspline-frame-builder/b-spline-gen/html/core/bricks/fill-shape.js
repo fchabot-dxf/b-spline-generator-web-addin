@@ -27,11 +27,10 @@ import { assignPieces } from './pieces.js';
 import { computeSuppressedCells } from './suppression.js';
 import { assignSamples } from './samples.js';
 import { pointInPolygon, polygonIntersection, polygonDifference, polygonCentroid, signedArea, offsetPathInward, inwardSignFor, clipToHalfPlane, sameParam } from './geometry.js';
-import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RUSTIC, RELIEF_LEVELS } from './library.js';
+import { PIECE_CATALOGUE, enabledPieces, scaledSet, BRICK_PATTERNS, RELIEF_LEVELS } from './library.js';
 import { WALL_REGION_PICK } from './region.js';
 import { minPieceAreaOf, fineCutAreaOf } from './piece-floor.js';
 import { appendPartCells, takeCellParts, isPartCellId } from './cell-parts.js';
-import { hashedRandom } from './rng.js';
 
 // F35 item 7: herringbone/basketweave are 'tile2d' BRICK_PATTERNS (library.js) promoted to full
 // `set.layout` choices, same tier as 'bond'/'fieldstone' -- not zone-mixable with course-kind
@@ -315,8 +314,7 @@ export function bricksFillShape(polygon, holes, opts) {
       pieceId: info ? info.pieceId : 'single',
       sampleId: sample ? sample.sampleId : null,
       flip: sample ? sample.flip : false,
-      heightOffset: (sample ? sample.heightOffset : 0)
-        + (opts.rustic > 0 ? RUSTIC.levelIn * opts.rustic * (2 * hashedRandom(seed, 'rustic-level', cell.id) - 1) : 0), // T86 item 22
+      heightOffset: sample ? sample.heightOffset : 0, // (Uneven lengths: lengths only since settings-overlap, library.js RUSTIC)
       ...(cell.accentMarked !== undefined ? { accentMarked: cell.accentMarked } : {}), // T86 item 26
       // brick-turned-units: a panel unit (layouts/bond.js applyAccentPanel) keeps its top profile and its raised relief
       ...(cell.top ? { top: cell.top, relief: cell.relief } : {}),

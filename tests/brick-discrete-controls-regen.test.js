@@ -84,7 +84,7 @@ const FIXTURE = `
   <input type="number" id="brickFrameOffsetDistance" value="0">
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
-  <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
+  <div id="brickAccentLiftRow" style="display:none;"><input type="number" id="brickAccentLift" value="0.025"></div>
   <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
@@ -336,7 +336,7 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
   });
 });
 
-describe('turn 183: Weathered switches the grout to Recessed; Clean restores what it replaced', () => {
+describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): Weathered no longer touches the joints', () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -346,31 +346,15 @@ describe('turn 183: Weathered switches the grout to Recessed; Clean restores wha
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('Weathered -> Recessed (button shows it); Clean -> back to Flush; one re-mask each, never pending', () => {
+  it('Weathered keeps a Flush joint Flush (the switch to Recessed of turn 183 retired); New keeps it; one re-mask each, never pending', () => {
     setFinish('weathered', 'surface');
-    expect(prof()).toBe('recessed');
-    expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // the depth field shows the recess (the Recessed / Flush pair retired 2026-12-28)
-    expect(depthOf()).toBeGreaterThan(0);
-    setFinish('new', 'surface');
     expect(prof()).toBe('flush');
     expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
+    setFinish('new', 'surface');
+    expect(prof()).toBe('flush');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     expect(notify).toHaveBeenCalledTimes(2);
     expect(pending()).toBe(false);
-  });
-  it("the user's own grout pick after Weathered wins: Clean does not undo it", () => {
-    setFinish('weathered', 'surface');
-    fire('brickGroutDepth', 0, 'change'); // the user's own pick: flush, then a recess again
-    fire('brickGroutDepth', 0.05, 'change');
-    setFinish('new', 'surface');
-    expect(prof()).toBe('recessed');
-  });
-  it('already Recessed: Weathered changes nothing to restore, Clean leaves Recessed', () => {
-    setProf('recessed');
-    setFinish('weathered', 'surface');
-    expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
-    setFinish('new', 'surface');
-    expect(prof()).toBe('recessed');
   });
 });
 
@@ -937,7 +921,7 @@ describe('F35 item 13: the Wall pattern picker is an engine-drawn icon grid (fla
 
 describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-only (never pending)', () => {
   beforeEach(() => { P.brickSettings.accent = { preset: 'none', levelIn: 0.0625, clicks: [] }; setup('wall'); });
-  it('None + the tailored presets, icon only with the name as tooltip; the level row hidden for None', async () => {
+  it('None + the tailored presets, icon only with the name as tooltip; the Accent lift row hidden for None', async () => {
     const { accentPresetsForPattern } = await import('../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js');
     const btns = [...$('brickAccentList').querySelectorAll('button')];
     const presets = accentPresetsForPattern(P.brickSettings.pattern);
@@ -946,20 +930,24 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
     expect($('brickAccent_zigzag').querySelector('svg')).not.toBeNull();
     expect($('brickAccent_zigzag').textContent.trim()).toBe('');
     expect($('brickAccent_none').classList.contains('active')).toBe(true);
-    expect($('brickAccentLevelRow').style.display).toBe('none');
+    expect($('brickAccentLiftRow').style.display).toBe('none');
   });
-  it('a preset pick and the level are 3D-only: saved, re-masked, never re-laid or pending', () => {
+  it('a preset pick is 3D-only (saved, re-masked, never re-laid or pending); it shows the ONE Accent lift, which writes accentLiftIn', () => {
     const notify = vi.fn();
     window.svgEditor._notifyChange = notify;
     $('brickAccent_zigzag').click();
     expect(P.brickSettings.accent.preset).toBe('zigzag');
     expect($('brickAccent_zigzag').classList.contains('active')).toBe(true);
-    expect($('brickAccentLevelRow').style.display).toBe('');
-    fire('brickAccentLevel', -0.03125, 'change');
-    expect(P.brickSettings.accent.levelIn).toBe(-0.03125);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(notify).toHaveBeenCalledTimes(1);
     expect(runBricks).not.toHaveBeenCalled();
     expect(pending()).toBe(false);
+    // (settings-overlap: no Wall level box -- General's one Accent lift shows while an accent is on; the frame's raised pieces
+    // read it too, so it re-lays: a 'generate' commit, as the frame's Accent lift was)
+    expect($('brickAccentLiftRow').style.display).toBe('');
+    fire('brickAccentLift', -0.03125, 'change');
+    expect(P.brickSettings.accentLiftIn).toBe(-0.03125);
+    expect('levelIn' in P.brickSettings.accent).toBe(false);
+    expect(runBricks).toHaveBeenCalled(); // (a 'generate' commit: it re-lays at once)
   });
   it('Pick bricks (a Wall sub-tool, brick regions 2026-12-25) arms the canvas mode as Custom; another region or a preset disarms it', () => {
     const modes = [];

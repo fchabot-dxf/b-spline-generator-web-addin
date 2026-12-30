@@ -59,7 +59,6 @@ const FIXTURE = `
   <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><div id="brickAccentOptionsRow" style="display:none;"></div><button id="brickAccentClick">Click bricks</button>
-  <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
   <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
@@ -172,7 +171,7 @@ describe('diamond-band (owner 2026-12-28): the Diamond band\'s declared chips an
     expect(centre.map((c) => c.classList.contains('active'))).toEqual([true, false]);
     expect($('brickAccentRidgeRow').style.display).toBe('');
     expect($('brickAccentRidge').value).toBe('90');
-    expect($('brickAccentLevelRow').style.display).toBe('none');
+    expect($('brickAccentLevel')).toBeNull(); // (settings-overlap: no Wall level box -- General's one Accent lift)
   });
   it('a chip stores the pick under accent.params.diamondBand and re-lays the wall (the lay reads it)', () => {
     setup('wall');

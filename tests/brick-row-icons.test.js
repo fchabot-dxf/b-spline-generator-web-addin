@@ -57,7 +57,7 @@ describe('the row -> icon table', () => {
   });
 
   it('the same meaning wears the same icon on every layer', () => {
-    const lifts = ['brickAccentLevelRow', 'brickLevelRow_wall', 'brickLevelRow_frame', 'brickRaisedLevelRow'].map(nameOf);
+    const lifts = ['brickAccentLiftRow', 'brickLevelRow_wall', 'brickLevelRow_frame', 'brickRaisedLevelRow'].map(nameOf);
     expect(new Set(lifts)).toEqual(new Set(['lift']));
     expect(UI_ICONS.lift.lucide).toBe('move-vertical');
     expect(nameOf('brickSuppressionRow')).toBe('brick-missing');

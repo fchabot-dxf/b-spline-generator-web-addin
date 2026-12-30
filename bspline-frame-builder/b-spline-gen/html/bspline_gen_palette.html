@@ -896,6 +896,15 @@
           <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
         </div>
         </div>
+        <!-- settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE ACCENT LIFT -- how far every accent stands
+             above its plain bricks: the frame's raised pieces (motif bands, the arch's raised rows and keystone, raised corners /
+             springers), the Wall's Raised pattern, a band's accent row, the strokes' accent; + raises, - sinks
+             (brickSettings.accentLiftIn; main/brick-panel.js syncAccentLiftRow). Board-wide: General's Bricks, under the Height.
+             Shown only while the board lays an accent; absent = the relief rule's own step (it follows the Height), the value shown -->
+        <div id="brickAccentLiftRow" style="display:none;">
+          <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
+          <input type="number" id="brickAccentLift" value="0.025" min="-0.125" max="0.125" step="0.015625" style="width:100%; margin-bottom:12px;" title="How far every accent (the frame's raised pieces, the Raised pattern's bricks, band and stroke accents) stands above its plain bricks: + raises, - sinks (3D only)">
+        </div>
 
         <!-- F35 item 18 (1) / owner 2026-12-27: 'Wall sits' Flat tiles | Smooth | Follow terrain (core/bricks/library.js
              WALL_SITS, brickTopMode; a 3D-only setting: applies at once, no Generate) -->
@@ -3005,10 +3014,6 @@
               </div>
               <!-- F35 item 31: the PATTERN BUILDER sub-panel (main/brick-panel.js renderPatternBuilder), closed at rest -->
               <div id="brickPatternBuilder" style="display:none; border:1px solid var(--cad-border-standard); border-radius:4px; padding:8px; margin-bottom:8px; background:#fff; box-sizing:border-box; max-width:100%; overflow:hidden;"></div>
-              <div id="brickAccentLevelRow" style="display:none;">
-                <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
-                <input type="number" id="brickAccentLevel" value="0.0625" step="0.015625" style="width:100%; margin-bottom:12px;" title="+ raises the accent bricks, - sinks them (3D only)">
-              </div>
               <!-- F35 item 21 (Fred: "slider for more or less large ones"): fieldstone walls only -->
               <div id="brickLargeStonesRow" style="display:none;">
                 <label class="cad-label">Large stones</label>
@@ -3077,14 +3082,6 @@
               <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Corners</label>
               <div id="brickFrameQuoinList" style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;"></div>
               <div id="brickFrameQuoinParams"></div>
-              </div>
-              <!-- frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): the ACCENT LIFT -- how far the
-                   frame's raised pieces (motif bands, the arch's raised rows and keystone, raised corners / springers) stand above its
-                   plain ones, + raises, - sinks (brickSettings.frameAccentLiftIn; main/brick-panel.js syncFrameAccentLiftRow). Shown only
-                   while the frame lays a raised or recessed piece; absent = the relief rule's own step, the value shown -->
-              <div id="brickFrameAccentLiftRow" style="display:none;">
-                <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
-                <input type="number" id="brickFrameAccentLift" value="0.025" min="-0.125" max="0.125" step="0.015625" style="width:100%; margin-bottom:12px;" title="How far the frame's raised pieces stand above its plain ones: + raises, - sinks (3D only)">
               </div>
               <!-- Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the bands' bottom run on / off (main/brick-panel.js
                    setFrameBottomEdge; brickSettings.frameBottomEdge). Off = the side bands run down to the board's bottom edge -->

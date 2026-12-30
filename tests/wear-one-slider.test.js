@@ -239,7 +239,9 @@ describe('Finish is the ONE row (the Surface row retired 2026-12-29: Finish New 
       const before = JSON.stringify(b);
       load(b);
       expect(JSON.stringify(P.brickSettings)).toBe(before);
-      expect(hash(P.brickSettings), want).toBe({ WEATHERED: '1a27549c9123', CLEAN: '4f123f9e2f68' }[want]);
+      // re-pinned (settings-overlap): the mask options carry the ONE Accent lift (accentLiftIn: the rule's step, 0.025 at Height
+      // 0.125) and DEFAULT's accents no longer carry a levelIn -- neither board lays an accent, so their carve is the same
+      expect(hash(P.brickSettings), want).toBe({ WEATHERED: 'e2f7ae7d9618', CLEAN: '82f0532d4590' }[want]);
     }
   });
 });

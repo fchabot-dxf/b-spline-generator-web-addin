@@ -41,7 +41,7 @@ import {
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
-  frameLaysAccents, frameAccentLiftOf,
+  boardLaysAccents, accentLiftOf,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE } from '../core/bricks/ornaments.js';
 import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
@@ -49,7 +49,7 @@ import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/la
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount, toggleRemoval, staleRemovals } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
 import {
-  ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, clampAccentLevel, ACCENT_TILE,
+  ACCENT_PRESETS, ACCENT_CUSTOM, DEFAULT_ACCENT, toggleAccentClick, ACCENT_LEVEL_RANGE, ACCENT_TILE,
   ACCENT_TILE_LIMITS, ACCENT_TILE_UNITS, PATTERN_BUILDER_SCOPE, makeTile, tileOf, userPatternFrom, accentOfUserPattern,
   accentLayInput, BOND_CUSTOM, isCustomBondTile, blankBond, resizeBond, pieceOfCells, bondTogglePiece, bondJoin, bondSplit,
   bondShift, wallPatternOfBase, accentPresetsForPattern, accentPresetById, accentOptionValues, accentPanelFor,
@@ -563,10 +563,7 @@ export function shownJointDepth(settings, kind) {
 function _writeJointDepth(v, kind = _jointKind()) {
   const s = P.brickSettings, profile = v > 0 ? 'recessed' : 'flush';
   if (v > 0) _setElementLook('groutDepth', v, kind);
-  if (elementGroutProfile(s, kind) !== profile) {
-    _setElementLook('groutProfile', profile, kind);
-    delete s.groutProfileBeforeStyle; // the user's own pick wins over a style's restore (as the retired buttons did)
-  }
+  if (elementGroutProfile(s, kind) !== profile) _setElementLook('groutProfile', profile, kind);
 }
 export function setJointDepth(v, commit = 'surface', kind = _jointKind()) {
   _writeJointDepth(Math.max(0, Number(v) || 0), kind);
@@ -578,7 +575,6 @@ export function setJointDepth(v, commit = 'surface', kind = _jointKind()) {
 const GROUT_LOOK_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 export function setGroutProfile(profile, commit = 'surface') { // F35 item 18: height-only (the joint recess); the active element's
   _writeGroutProfile(profile);
-  delete P.brickSettings.groutProfileBeforeStyle; // the user's own pick wins over a style's restore
   commitBrickSetting(commit);
 }
 
@@ -663,7 +659,7 @@ export function renderAccentList(container) {
     btn.title = choice.label;
     btn.setAttribute('aria-label', choice.label);
     btn.style.cssText = 'padding:2px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = accentIconSvg(choice.id, 30, { sunk: _accent().levelIn < 0, bond: pattern }) || choice.label; // item 32: sunk drawn lower
+    btn.innerHTML = accentIconSvg(choice.id, 30, { sunk: _accentSunk(), bond: pattern }) || choice.label; // item 32: sunk drawn lower (the one Accent lift's sign)
     if (btn.firstElementChild) btn.firstElementChild.style.cssText = 'width:100%; height:auto; display:block;'; // scales to its grid cell
     btn.addEventListener('click', () => setAccentPreset(choice.id));
     container.appendChild(btn);
@@ -677,9 +673,9 @@ export function syncAccentControls() {
   const pattern = (P && P.brickSettings && P.brickSettings.pattern) || 'stretcher';
   const choices = wallAccentChoices(pattern, a.preset);
   for (const choice of choices) document.getElementById(`brickAccent_${choice.id}`)?.classList.toggle('active', a.preset === choice.id);
-  const row = document.getElementById('brickAccentLevelRow');
-  if (row) row.style.display = a.preset === 'none' || accentPanelFor(a) ? 'none' : ''; // a panel's units stand at the relief rule's height
-  // brick-turned-units: a turned panel's Ridge angle (accent.params[presetId].ridgeAngle), after the Level row, shown for a panel only
+  // brick-turned-units: a turned panel's Ridge angle (accent.params[presetId].ridgeAngle), after the builder, shown for a panel
+  // only (settings-overlap: the Wall's own Accent lift row is gone -- the one Accent lift is General's, syncAccentLiftRow)
+  const row = document.getElementById('brickPatternBuilder') || document.getElementById('brickAccentOptionsRow');
   const panel = accentPanelFor(a);
   let ridge = document.getElementById('brickAccentRidgeRow');
   if (!ridge && row && panel && panel.profile === 'turned') {
@@ -693,11 +689,6 @@ export function syncAccentControls() {
     if (panel) syncRidgeAngleRow('brickAccentRidge', panel.ridgeAngle);
   }
   renderAccentOptions(); // the active preset's declared options (Wall presets 2026-12-28)
-  const level = document.getElementById('brickAccentLevel');
-  if (level) {
-    level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); // item 32: the declared range
-    if (document.activeElement !== level) level.value = a.levelIn;
-  }
   // the builder: open while editing; its tile's saved pattern (if any) active in the Wall grid
   document.getElementById('brickAccentCustomOpen')?.classList.toggle('active', _builder.open || a.preset === ACCENT_TILE.id);
   for (const u of _userPatterns()) document.getElementById(_userPatternButtonId(u))?.classList.toggle('active', a.preset === ACCENT_TILE.id && a.tile && a.tile.userId === u.id);
@@ -712,6 +703,7 @@ function _accentChanged(commit, before = null) {
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
   if (editor) { syncAccentHighlight(editor, P.brickSettings.accent, P.brickSettings.seed); syncRunAccentHighlight(editor, P.brickSettings); }
   syncAccentControls();
+  syncAccentLiftRow(); // settings-overlap: the one Accent lift shows while any accent is on
   commitBrickSetting(commit);
 }
 
@@ -768,14 +760,8 @@ function syncRidgeAngleRow(id, value) {
   for (const el of [document.getElementById(id), document.getElementById(`${id}Slider`)]) if (el && document.activeElement !== el) el.value = v;
 }
 
-export function setAccentLevel(levelIn, commit = 'surface') {
-  const v = Number(levelIn);
-  if (!Number.isFinite(v)) return;
-  const was = _accent().levelIn < 0;
-  P.brickSettings.accent = { ..._accent(), levelIn: clampAccentLevel(v) }; // item 32: signed, within its range
-  if ((P.brickSettings.accent.levelIn < 0) !== was) renderAccentList(document.getElementById('brickAccentList')); // icons: raised <-> sunk
-  _accentChanged(commit);
-}
+/** item 32: the accent icons draw sunk while the board's ONE Accent lift sinks (settings-overlap: an accent's own level retired). */
+const _accentSunk = () => accentLiftOf(P.brickSettings).liftIn < 0;
 
 /* ------------------------------------------------------------------------------------------------------------
  * F35 item 31 step 2, the PATTERN BUILDER (Fred: "love it"; scope ['wall']): a sub-panel under the Accent row,
@@ -895,7 +881,7 @@ export function builderStartFrom(presetId) {
 export function builderSave(name) {
   if (!_builder.open) return null;
   const before = _cutsKey();
-  const u = userPatternFrom(name || _builder.name || 'My pattern', _builder.tile, _accent().levelIn);
+  const u = userPatternFrom(name || _builder.name || 'My pattern', _builder.tile, accentLiftOf(P.brickSettings).liftIn); // (its level: a record)
   const keep = (list) => [...list.filter((x) => x && x.id !== u.id), u];
   P.brickSettings.userPatterns = keep(Array.isArray(P.brickSettings.userPatterns) ? P.brickSettings.userPatterns : []);
   try { localStorage.setItem(USER_PATTERNS_KEY, JSON.stringify(keep(_browserPatterns()))); } catch { /* private mode: the project still has it */ }
@@ -1104,20 +1090,22 @@ const ELEMENT_ACCENTS = {
 let _accentClickTarget = { kind: 'wall' };
 const _targetKey = (t) => (t.kind === 'frameBand' ? `band${t.band}` : t.kind);
 
-/** An element's accent preset / level (Frame band i, the Brush): the same rules as the Wall's. */
+/** An element's accent preset (Frame band i, the Brush): the same rules as the Wall's. (Its height: the board's ONE Accent
+ *  lift, settings-overlap -- an accent's own levelIn is retired, never written.) */
 export function setElementAccent(target, patch, commit = 'surface') {
   const acc = ELEMENT_ACCENTS[target.kind];
   if (!acc) return;
-  const next = { ...acc.get(target), ...patch };
-  if ('levelIn' in patch) next.levelIn = clampAccentLevel(patch.levelIn);
+  const { levelIn: _retired, ...own } = patch;
+  const next = { ...acc.get(target), ...own };
   if (patch.preset && patch.preset !== ACCENT_CUSTOM.id && _accentClickArmed && _targetKey(_accentClickTarget) === _targetKey(target)) _disarmAccentClick();
   acc.set(target, next);
   renderElementAccentRows();
   _accentChanged(commit);
 }
 
-/** One Accent row (None + the presets as engine icons, the name as tooltip; Click bricks; the signed level) for a
- *  non-Wall element, ids prefixed per element: brickAccent_<key>_<preset>, brickAccentClick_<key>, brickAccentLevel_<key>. */
+/** One Accent row (None + the presets as engine icons, the name as tooltip; Click bricks) for a non-Wall element, ids
+ *  prefixed per element: brickAccent_<key>_<preset>, brickAccentClick_<key>. (Its level box, brickAccentLevel_<key>, is gone:
+ *  settings-overlap, Fred 2026-12-29 "un seul accent lift pour tout" -- General's Accent lift lifts every accent.) */
 /** Brick polish item 10 (the Brush's row read "Accent [None] None Click"): `labelled: false` = the row under its own
  *  'Accent relief' section title (the Brush) -- no "Accent" word, the None tile drawn like the Wall's (the plain wall
  *  icon), the chip + its name on one line like the Pattern row; a band's row keeps its "Accent" word (beside its pattern). */
@@ -1146,7 +1134,7 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
     btn.title = c.label;
     btn.setAttribute('aria-label', c.label);
     btn.style.cssText = 'padding:1px; min-width:0; height:auto; line-height:0;';
-    btn.innerHTML = c.id === 'none' && labelled ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: a.levelIn < 0 }) || c.label);
+    btn.innerHTML = c.id === 'none' && labelled ? '<span style="font-size:11px; line-height:16px; padding:0 3px;">None</span>' : (accentIconSvg(c.id, iconPx, { sunk: _accentSunk() }) || c.label);
     btn.addEventListener('click', () => setElementAccent(target, { preset: c.id }));
     popover.appendChild(btn);
   }
@@ -1163,16 +1151,6 @@ function renderAccentRowFor(container, target, iconPx, { labelled = true } = {})
   click.style.cssText = 'font-size:11px; padding:0 6px; min-width:0;';
   click.addEventListener('click', () => toggleAccentClickMode(target));
   row.appendChild(click);
-  if (a.preset !== 'none') {
-    const level = document.createElement('input');
-    level.type = 'number'; level.id = `brickAccentLevel_${key}`; level.value = String(a.levelIn);
-    level.min = String(ACCENT_LEVEL_RANGE.min); level.max = String(ACCENT_LEVEL_RANGE.max); level.step = String(ACCENT_LEVEL_RANGE.step);
-    level.title = `${UI_LABELS.accentLift}: + raises, - sinks`;
-    level.style.cssText = 'width:64px; font-size:11px;';
-    level.addEventListener('change', () => setElementAccent(target, { levelIn: level.value }));
-    level.setAttribute(BRICK_SETTING_ATTR, accentSettingPath(target, 'levelIn'));
-    row.appendChild(level);
-  }
   container.appendChild(row);
 }
 /** A non-Wall element's accent field as a BRICK_SETTING_ATTR path (ELEMENT_ACCENTS' stores): an absent band entry reads
@@ -1331,28 +1309,11 @@ function syncSurfaceStyleToggle() {
   }
 }
 
-/** The Surface style written (+ its declared grout profile swap, below), nothing committed: setFinish's. */
-function _applySurfaceStyle(styleId) {
-  const style = surfaceStyleById(styleId);
-  P.brickSettings.surfaceStyle = style.id;
-  // the style's declared grout profile (Weathered -> Recessed); a style without one restores what it replaced
-  const s = P.brickSettings;
-  // per element since 2026-10-11: each element's own value (its override, null = its pattern's default) is remembered
-  if (style.groutProfile) {
-    if (GROUT_LOOK_KINDS.some((k) => elementGroutProfile(s, k) !== style.groutProfile)) {
-      if (s.groutProfileBeforeStyle == null) s.groutProfileBeforeStyle = Object.fromEntries(GROUT_LOOK_KINDS.map((k) => [k, elementOverride(s, ELEMENT_LOOK_MAPS.groutProfile, k)]));
-      for (const k of GROUT_LOOK_KINDS) _writeGroutProfile(style.groutProfile, k);
-    }
-  } else if (s.groutProfileBeforeStyle != null) {
-    for (const k of GROUT_LOOK_KINDS) _writeGroutProfile(s.groutProfileBeforeStyle[k] ?? null, k);
-    delete s.groutProfileBeforeStyle;
-  }
-}
 
 /** FINISH (the Bricks regroup, owner 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES): the finish whose every declared
  *  field the board holds now (an absent field reads its declared default: core/state.js DEFAULT's surfaceWear 0.5, wearIn 0,
  *  suppression 0), else null ("Custom"). Pure. */
-const FINISH_FIELD_DEFAULTS = Object.freeze({ surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0, suppression: 0 });
+const FINISH_FIELD_DEFAULTS = Object.freeze({ surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0, suppression: 0 }); // (suppression: Ruin's, read only)
 const finishValue = (s, k) => (k === 'surfaceStyle' ? surfaceStyleById(s && s[k]).id : (s && Number.isFinite(Number(s[k])) && s[k] !== null && s[k] !== '' ? Number(s[k]) : FINISH_FIELD_DEFAULTS[k]));
 export function finishOf(settings) {
   return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
@@ -1388,14 +1349,14 @@ function syncFinishRow() {
   const note = document.getElementById('brickFinishNote');
   if (note) note.textContent = cur ? cur.note : FINISH_CUSTOM_NOTE;
 }
-/** A finish tapped: its declared fields written (the Surface through its own rule: Weathered's recessed joints), ONE commit
- *  (a re-lay: the crumble is a layout setting). The current finish tapped again changes nothing. */
+/** A finish tapped: its declared fields written -- the surface / wear pair only (settings-overlap, Fred 2026-12-29: "Finish
+ *  writes only what it shows": no joint profile, no crumble), ONE commit. The current finish tapped again changes nothing. */
 export function setFinish(id, commit = 'generate') {
   const f = BRICK_FINISHES.find((x) => x.id === id);
   if (!f || (finishOf(P.brickSettings) || {}).id === id) return;
   _wearDepthKept = false; // (a finish's pair is on the line: the retired Wear depth row goes)
   for (const [k, v] of Object.entries(f.sets)) {
-    if (k === 'surfaceStyle') _applySurfaceStyle(v); else P.brickSettings[k] = v;
+    P.brickSettings[k] = k === 'surfaceStyle' ? surfaceStyleById(v).id : v;
   }
   syncControlsFromState();
   commitBrickSetting(commit);
@@ -1622,7 +1583,7 @@ function setPair(sliderId, numberId, v) {
 function syncControlsFromState() {
   const s = P.brickSettings;
   // item 68 (audit: after Undo the brush accent row / Stripe styles kept showing the undone pick, the settings were back)
-  renderElementAccentRows(); syncStripeBrickStyles(); syncBrushPresetButtons(); syncRusticRows(); syncFrameAccentLiftRow();
+  renderElementAccentRows(); syncStripeBrickStyles(); syncBrushPresetButtons(); syncRusticRows(); syncAccentLiftRow();
   syncSetPicker();
   syncFramePresetButtons();
   syncWallPatternButtons();
@@ -2001,7 +1962,7 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   if (phase !== 'onDrag' && _stackStaleTimer) { clearTimeout(_stackStaleTimer); _stackStaleTimer = null; }
   _resetJointsOnSetChange();
   applyBrickPalette(P.brickSettings); // the Colour look's rules (paint only; '' in the Height look)
-  syncFrameAccentLiftRow(); // frame-accent-lift: the untouched row shows the rule's step, which follows the Height and the Corners pick
+  syncAccentLiftRow(); // settings-overlap: the untouched row shows the rule's step, which follows the Height and the Corners pick
   // A6: the drawn strokes follow the global settings (STROKE_FOLLOWS_GLOBAL, the brick size) -- plus, from the one control
   // that applies to ALL elements (the quick Set), `strokeValues`; they regenerate with the re-lay's own commit -- or,
   // with no Wall / Frame on the board to re-lay, their own one
@@ -2178,7 +2139,7 @@ const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile'
  *  changing them never makes the Wall/Frame layout pending either. Committed with 'surface'. */
 // (Level, elementLevelIn, left this list for audit v2 N6: an editor Level change re-lays like a layout setting)
 const SURFACE_ONLY_SETTING_KEYS = ['brickTopMode', 'placement', 'surfaceStyle', // 'placement': Fred 2026-11-23, Before / After thicken (core/stamp/placement.js)
-   'surfaceWear', 'groutProfileBeforeStyle', 'accent', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
+   'surfaceWear', 'accent', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
    'strength', 'zOffset', 'softness', // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
    'heightModel', 'topRoundIn', 'wearIn']; // owner 2026-12-27: the bricks' height model, its top rounding + wear (library.js HEIGHT_MODELS)
 /** The same, inside the grout group: only the joint recess reads them (turn 181); grout WIDTH stays layout. */
@@ -3195,28 +3156,33 @@ function syncFrameBottomEdge() {
   }
 }
 
-/** frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): the Brick frame's ACCENT LIFT --
- *  how far its raised pieces stand above its plain ones (brickSettings.frameAccentLiftIn, inches, + raises, - sinks; the
- *  recessed pieces mirror it, core/bricks/band-motif.js liftAccents). In the laid key: a change re-lays the frame. Typing is
- *  never clamped (the stepper's buttons stop at ACCENT_LEVEL_RANGE, the Wall's accent range). */
-export function setFrameAccentLift(liftIn, commit = 'generate') {
+/** frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable") -> settings-overlap (Fred
+ *  2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT -- how far every accent stands above its plain
+ *  bricks (brickSettings.accentLiftIn, inches, + raises, - sinks): the frame's raised pieces (the recessed ones mirror it,
+ *  core/bricks/band-motif.js liftAccents), a raised panel's units, the Wall's / a band's / the strokes' accent bricks. A
+ *  board-wide value, so its row is General's (Feature · Bricks, under the Height). In the laid key: a change re-lays the frame
+ *  and re-masks. Typing is never clamped (the stepper's buttons stop at ACCENT_LEVEL_RANGE). */
+export function setAccentLift(liftIn, commit = 'generate') {
   const v = Number(liftIn);
   if (liftIn === '' || liftIn == null || !Number.isFinite(v)) return;
-  P.brickSettings.frameAccentLiftIn = v;
-  syncFrameAccentLiftRow();
+  const sunk = _accentSunk();
+  P.brickSettings.accentLiftIn = v;
+  syncAccentLiftRow();
+  if (_accentSunk() !== sunk) { renderAccentList(document.getElementById('brickAccentList')); renderElementAccentRows(); } // icons: raised <-> sunk
   commitBrickSetting(commit);
 }
-/** The Accent lift row: shown only while the frame lays a raised or recessed piece (editor-brick-tool.js frameLaysAccents --
- *  hidden, never greyed: a board keeps its value); the box shows the board's own value, else the step its relief rule lays
- *  today (frameAccentLiftOf), so an untouched row reads where the accents stand and writes nothing. */
-export function syncFrameAccentLiftRow() {
-  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameAccentLiftRow') : null;
+/** The Accent lift row: shown only while the board lays an accent (editor-brick-tool.js boardLaysAccents: the frame's relief
+ *  pieces, the Wall's Raised pattern, a band's or the strokes' accent -- hidden, never greyed: a board keeps its value); the
+ *  box shows the board's own value, else the step its relief rule lays today (accentLiftOf), so an untouched row reads where
+ *  the accents stand and writes nothing. */
+export function syncAccentLiftRow() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickAccentLiftRow') : null;
   if (!row) return;
-  row.style.display = frameLaysAccents(P.brickSettings) ? '' : 'none';
-  const box = document.getElementById('brickFrameAccentLift');
+  row.style.display = boardLaysAccents(P.brickSettings) ? '' : 'none';
+  const box = document.getElementById('brickAccentLift');
   if (box) {
     box.min = String(ACCENT_LEVEL_RANGE.min); box.max = String(ACCENT_LEVEL_RANGE.max); box.step = String(ACCENT_LEVEL_RANGE.step);
-    if (document.activeElement !== box) box.value = String(+frameAccentLiftOf(P.brickSettings).liftIn.toFixed(6));
+    if (document.activeElement !== box) box.value = String(+accentLiftOf(P.brickSettings).liftIn.toFixed(6));
   }
 }
 
@@ -3297,7 +3263,7 @@ export function syncFramePresetButtons() {
   }
   syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
-  syncFrameAccentLiftRow(); // frame-accent-lift: shown only on a frame that lays an accent
+  syncAccentLiftRow(); // settings-overlap: shown only while the board lays an accent (the frame's among them)
   syncFrameFanCentreRow();
   syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
@@ -4936,10 +4902,10 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickReliefRow: 'invert', brickTopModeRow: 'brickTopMode|="organic"', brickCoverRow: 'cover',
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
-  brickWallAccentRow: 'accent.preset', brickAccentLevelRow: 'accent.levelIn', brickAccentOptionsRow: 'accent.params',
+  brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
-  brickFrameAccentLiftRow: 'frameAccentLiftIn', // frame-accent-lift: absent on a new board too (its value = the rule's step), so only a set value counts as changed
+  brickAccentLiftRow: 'accentLiftIn', // settings-overlap: the ONE Accent lift -- absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
   brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
@@ -5009,7 +4975,6 @@ export function initBrickPanel() {
   // item 41: opening the builder renders its grid + previews (279 ms blocked at 900 px / CPU x4): its pill paints first
   document.getElementById('brickAccentCustomOpen')?.addEventListener('click', () => (_builder.open ? closePatternBuilder()
     : withLoadingStageShownFirst('openBuilder', openPatternBuilder)));
-  document.getElementById('brickAccentLevel')?.addEventListener('change', (e) => setAccentLevel(e.target.value));
   syncAccentControls();
   syncBrickSizePresetButtons();
   renderQuickSettings(document); // brick regions: General's board-wide rows (each in its declared host)
@@ -5079,8 +5044,8 @@ export function initBrickPanel() {
   for (const kind of BRICK_KINDS) {
     document.getElementById(`brickLevel_${kind}`)?.addEventListener('change', (e) => setElementLevel(kind, e.target.value));
   }
-  document.getElementById('brickFrameAccentLift')?.addEventListener('change', (e) => setFrameAccentLift(e.target.value)); // frame-accent-lift
-  syncFrameAccentLiftRow();
+  document.getElementById('brickAccentLift')?.addEventListener('change', (e) => setAccentLift(e.target.value)); // settings-overlap: the one Accent lift
+  syncAccentLiftRow();
   // F35 item 29 (a): Rustic per element -- applies on release / Enter (the Wall re-lays; Brush = next strokes)
   for (const kind of RUSTIC_ELEMENTS) {
     document.getElementById(`brickRusticSlider_${kind}`)?.addEventListener('change', (e) => setRustic(kind, e.target.value));

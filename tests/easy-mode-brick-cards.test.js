@@ -36,10 +36,10 @@ const $ = (id) => document.getElementById(id);
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
 // bands, size, colour, Grout depth and grout colour
 const EASY_ROWS = Object.freeze({
-  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickReliefRow'], // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
+  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickAccentLiftRow', 'brickReliefRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was) // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
-    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Accent lift (frame-accent-lift), Bottom edge (portal)
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
+    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
   brush: ['brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
 });
 

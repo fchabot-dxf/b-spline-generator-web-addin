@@ -2,7 +2,7 @@
  * T86 item 22 (Fred: a rustic running bond): `rustic` 0..1 varies brick lengths within a course (library.js RUSTIC:
  * 0.6-1.4 x the brick at 1), keeps every joint RUSTIC.minLap of a brick off the joints of the course below (the bond
  * stays staggered), fills each course end to end (closers from the clip, nothing left open) and lifts / sinks bricks by
- * up to RUSTIC.levelIn x rustic. Wall (running bond only, as the app sends it) and Brush. 0 / absent = today's lay.
+ * (no level of its own since settings-overlap: lengths only). Wall (running bond only, as the app sends it) and Brush. 0 / absent = today's lay.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
@@ -62,11 +62,11 @@ describe('rustic running bond (T86 item 22)', () => {
       expect(Math.abs(coverage(bricks) - coverage(lay({})))).toBeLessThan(0.01); // the same wall area, just other lengths
     });
   }
-  it('levels: lifted / sunk within the declared jitter', () => {
+  it('levels: none of its own -- Uneven lengths changes LENGTHS only (settings-overlap, Fred 2026-12-29 "Longueurs seulement")', () => {
     const plain = lay({}), rough = lay({ rustic: 1 });
     const spread = (bs) => Math.max(...bs.map((b) => b.heightOffset)) - Math.min(...bs.map((b) => b.heightOffset));
-    expect(spread(rough)).toBeGreaterThan(spread(plain));
-    expect(spread(rough)).toBeLessThanOrEqual(spread(plain) + 2 * RUSTIC.levelIn + 1e-9);
+    expect(spread(rough)).toBeLessThanOrEqual(spread(plain) + 1e-12); // (the set's own jitter only, as a plain wall's)
+    expect('levelIn' in RUSTIC).toBe(false);
   });
   it('a stack bond is not a running bond: lengths untouched (the app sends rustic for running bond only)', () => {
     expect(lay({ rustic: 1 }, 'stack').map((b) => b.polygon)).toEqual(lay({}, 'stack').map((b) => b.polygon));

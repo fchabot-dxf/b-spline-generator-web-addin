@@ -54,7 +54,7 @@ const PALETTE_INVENTORY = Object.freeze({
   brickGroutDepth: 'Joint depth (in)', // owner 2026-12-28: the one joint setting, 0 = flush (was the regroup's 'Grout depth (in)')
   brickLevel_wall: 'Wall lift (in)', // retired 2026-12-28: a saved board's only
   brickLevel_frame: 'Frame lift (in)', // owner 2026-12-28 (naming)
-  brickAccentLevel: 'Accent lift (in)',
+  brickAccentLift: 'Accent lift (in)', // settings-overlap: the ONE Accent lift (General), replacing the Wall's level box
   brickRaisedLevel: 'Stroke lift (in)', // brick regions: Raised is a Brush setting (its Lift since 2026-12-26; 'Stroke lift', owner 2026-12-28)
   brickFrameOffsetDistance: 'Offset from frame (in)',
   stampHeight: 'Height (in)',

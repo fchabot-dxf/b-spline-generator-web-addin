@@ -168,7 +168,7 @@ describe('the Bricks vocabulary, read from ONE table (labels only)', () => {
     expect(document.querySelector('#brickReliefHeightSlider').closest('.cad-slider-row').previousElementSibling.textContent).toBe(UI_LABELS.brickHeight);
     expect(textOf('brickLevel_wall')).toBe(UI_LABELS.wallLift); // (a saved board's only since 2026-12-28)
     expect(textOf('brickLevel_frame')).toBe(UI_LABELS.liftIn);
-    expect(textOf('brickAccentLevel')).toBe(UI_LABELS.accentLift);
+    expect(textOf('brickAccentLift')).toBe(UI_LABELS.accentLift); // (settings-overlap: the ONE Accent lift, General's)
     expect($('brickBtnTopOrganic').textContent).toBe(UI_LABELS.brickTopFollow);
     expect($('brickEdgeTaperRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.softenEdge);
     expect($('brickSuppressionRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.crumble);

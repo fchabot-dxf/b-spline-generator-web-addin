@@ -3,7 +3,7 @@
  * value as UNEVEN LENGTHS, the Brick frame's rule (core/bricks/piece-plan.js unevenRunSpans): each straight run's whole
  * middle pieces re-cut in the RUSTIC range ([1 - 0.4 r, 1 + 0.4 r] x the brick), their total kept -- both end pieces and every
  * piece a mitre / bend touches stay as planned -- a lap of RUSTIC.minLap off the course beside it (Stripes 2+), the Wall's
- * small level jitter on the re-cut pieces, seeded per stroke and course. A Striped stroke (the contour bands): a Continuous one
+ * lengths seeded per stroke and course (no level jitter since settings-overlap: lengths only). A Striped stroke (the contour bands): a Continuous one
  * is one unbroken band with no joints (no lengths to show), so it lays as before and its row greys and says so.
  * A stroke freezes its lay: the rule is lay 3 (editor-brick-tool.js STROKE_LAY_RULES rustic 'uneven'). A stroke saved before
  * (no strokeLay = lay 1, or lay 2) keeps the old rule -- Rustic laid nothing -- so it lays byte-identical even with a frozen
@@ -240,7 +240,7 @@ describe('a stroke drawn from now on (lay 3) lays its Rustic as uneven lengths',
     }
     expect(T.strokeLaysRustic('continuous')).toBe(false);
   });
-  it('the level jitter: at most RUSTIC.levelIn x Rustic on a re-cut brick, every other brick\'s offset as before', () => {
+  it('no level jitter (settings-overlap, Fred 2026-12-29: lengths only): a re-cut brick keeps its offset, as every other brick', () => {
     for (const profile of ['bricks']) {
       const s = snap({ ...NEW, profile, brushStripes: 2 });
       const base = lay(STRAIGHT, { ...s, rustic: 0 }), uneven = lay(STRAIGHT, { ...s, rustic: 0.5 });
@@ -249,8 +249,8 @@ describe('a stroke drawn from now on (lay 3) lays its Rustic as uneven lengths',
       for (const b of uneven) {
         const d = (b.heightOffset || 0) - baseOff.get(b.id);
         if (keys.has(key(b))) { expect(d, profile).toBe(0); continue; }
-        expect(Math.abs(d), profile).toBeLessThanOrEqual(L.RUSTIC.levelIn * 0.5 + 1e-9);
-        if (Math.abs(d) > 1e-5) moved++;
+        expect(d, profile).toBe(0);
+        moved++;
       }
       expect(moved, profile).toBeGreaterThan(3);
     }
