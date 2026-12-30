@@ -400,7 +400,7 @@ export class TerrainPreview {
   }
 
   /** DRAW ON RELIEF (Fred 2026-12-30, core/preview/plot-overlay.js): the plot drawing's pens in board inches ([{ name,
-   *  colour, widthMm, lines }], main/plot-panel.js), or null = none. Draped on the relief at each geometry change (a
+   *  colour, widthMm, lines }], main/plot-controller.js), or null = none. Draped on the relief at each geometry change (a
    *  long drawing behind the 'plotDrape' card); never carved, never exported. Returns a promise of the drawn draped pens. */
   setPlotDrawing(pens) {
     this._plotPens = pens && pens.length ? pens : null;

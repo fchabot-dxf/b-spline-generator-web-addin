@@ -27,7 +27,7 @@ export const PLOT_DRAPE = Object.freeze({
   hopClearMm: 2.0,     // pen-up: this far above the highest relief under the travel
   hopSampleMm: 1.0,    // how often the travel is sampled for that highest relief
   penWidthMm: 0.5,     // a pen whose <g> has no stroke-width draws this wide (Sketch-Studio's own default)
-  syncMaxPathMm: 4000, // a drawing with more line than this drapes behind the loading card (main/plot-panel.js; ~10 ms per 2.5 m measured)
+  syncMaxPathMm: 4000, // a drawing with more line than this drapes behind the loading card (main/plot-controller.js; ~10 ms per 2.5 m measured)
 });
 
 // ── the plot file ─────────────────────────────────────────────────────────────────────────────────────────────────────

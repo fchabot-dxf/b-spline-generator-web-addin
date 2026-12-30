@@ -59,7 +59,7 @@ export const LOADING_STAGES = {
   cloudLoad: { group: 'waiting', label: 'loading from the cloud', surface: 'card' },
   cloudSave: { group: 'waiting', label: 'saving to the cloud', surface: 'card' },
   stepExport: { group: 'computing', label: 'writing the files', surface: 'card' },
-  // Draw on relief (Fred 2026-12-30): a plot file read (main/plot-panel.js) / a long drawing draped on the relief for the 3D
+  // Draw on relief (Fred 2026-12-30): a plot file read (main/plot-controls.js) / a long drawing draped on the relief for the 3D
   // view (core/preview/index.js setPlotDrawing; a short one, under PLOT_DRAPE.syncMaxPathMm, draws at once)
   plotImport: { group: 'computing', label: 'reading the plot drawing', surface: 'card' },
   plotDrape: { group: 'computing', label: 'drawing the plot on the relief', surface: 'card' },

@@ -128,10 +128,11 @@ only, at 100 % (1 mm = 1 mm)**. A fresh import is centred on the board (the draw
   so a board saved before this loads with no drawing. The heights never read it: tests/plot-saved-board-pin.test.js pins
   'claude 14' byte-identical, with and without a drawing. The file text is kept inline (the phase 1 note said blob-store;
   the blob store is list-based, so inline for now. A big plot file makes the saved board and each undo snapshot bigger).
-- **Sidebar.** Output > DRAW ON RELIEF (`panel-plot`, declared in SIDEBAR_TABS / SECTION_THEMES / SECTION_ICONS, words in
-  UI_LABELS): Import plot SVG (card 'plotImport'), the pens with colour and real width, Show on the relief, the placement
-  readout `X · Y · turned · 100 %`, the fills note when the scale is not 100 % (detection only), Move / turn on the board,
-  Remove. Import / Show / Remove = one global undo step each.
+- **Entry point: NOT decided (WIP, advisor 2026-12-30).** The Output section was unwired after the advisor's note; Fred is
+  still choosing (Output section / Vector layer / a Plot feature type in the stack). The work is in main/plot-controller.js
+  (import, Show, Remove, the editor's place, the 3D, `onPlotChange` for any UI); the controls are main/plot-controls.js
+  `mountPlotControls(container)`, mounted nowhere yet. The phase2/ shots were taken with the first Output-section mount
+  (commit beab4936).
 - **Editor.** EDITOR_TABS 'plot' (no tab button), gesture mode 'plotPlace' (editor/editor-plot-tool.js). The box is the
   Vector Select's (transformHandleLayout / hitTestHandle) over the place in layer-place terms: drag inside = move, the knob
   = turn (Shift 15 deg). The corner squares stay coded but off (`PLOT_PLACE.scaleHandle = false`). The drawing shows on

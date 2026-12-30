@@ -1663,32 +1663,6 @@
         </div>
       </div>
 
-      <!-- Draw on relief (Fred 2026-12-30, main/plot-panel.js): a Sketch-Studio plot SVG laid on the board and drawn ON the relief
-           in the 3D view and the editor -- never carved. P.plot (core/plot/plot-place.js); the words: core/frame-labels.js UI_LABELS -->
-      <div class="panel panel-plot">
-        <div class="panel-header collapsed" onclick="togglePanel(this)">🖊️ <span data-ui-label="plotTitle">DRAW ON RELIEF</span></div>
-        <div class="panel-body hidden plot-panel">
-          <div class="plot-note" data-ui-label="plotIntro">A pen plot drawing on the carved relief: shown in the 3D view at each pen's real width, never carved.</div>
-          <button id="plotImportBtn" class="cad-btn cad-btn-secondary plot-btn" type="button" data-ui-label="plotImport">Import plot SVG</button>
-          <input type="file" id="plotFile" accept=".svg,image/svg+xml" style="display:none;">
-          <div id="plotError" class="plot-error" hidden></div>
-          <div id="plotInfo" hidden>
-            <div id="plotName" class="plot-name"></div>
-            <ul id="plotPens" class="plot-pens"></ul>
-            <label class="cad-label plot-check" style="display:flex; flex-direction:row; align-items:center; gap:8px; margin:0;">
-              <input type="checkbox" id="plotShow">
-              <span data-ui-label="plotShow">Show on the relief</span>
-            </label>
-            <div id="plotPlaceText" class="plot-note"></div>
-            <div id="plotScaleNote" class="plot-warn" hidden></div>
-            <div class="plot-row">
-              <button id="plotPlaceBtn" class="cad-btn cad-btn-secondary plot-btn" type="button" data-ui-label="plotPlace">Move / turn on the board</button>
-              <button id="plotRemoveBtn" class="cad-btn cad-btn-secondary plot-btn" type="button" data-ui-label="plotRemove">Remove</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 11. Resolution -->
       <div class="panel panel-resolution" style="border-bottom:none;">
         <div class="panel-header collapsed" onclick="togglePanel(this)">⚙️ RESOLUTION</div>
@@ -2913,8 +2887,8 @@
           </div>
         </aside>
 
-        <!-- Draw on relief (main/plot-panel.js): the plot drawing's place -- EDITOR_TABS 'plot' (no tab button: the sidebar's
-             Move / turn opens it). Drag the drawing to move it, its knob turns it; it stays at 1 mm = 1 mm. -->
+        <!-- Draw on relief (main/plot-controller.js): the plot drawing's place -- EDITOR_TABS 'plot' (no tab button: the
+             controls' Move / turn opens it, main/plot-controls.js). Drag the drawing to move it, its knob turns it; it stays at 1 mm = 1 mm. -->
         <aside class="editor-layers-panel" id="editorPlotPanel" style="display:none;">
           <!-- not a Feature (no feature icon, tests/feature-icons.test.js): a plain title -->
           <div class="plot-editor-head" data-ui-label="plotEditorTitle">Plot drawing</div>

@@ -3267,7 +3267,7 @@ const modeHandlers = {
     brickBlocks: brickBlocksHandler, // Fred 2026-10-18: tap the frame's run to place / remove a mid-course block
     brickRemove: brickRemoveHandler, // Fred 2026-12-28: tap a brick to remove it, a removed spot to bring it back
     heightBrush: heightBrushHandler, // HEIGHT-PAINTER: the Height tab's brush (editor-height-tool.js)
-    plotPlace: plotPlaceHandler, // Draw on relief: the plot drawing's move / turn (editor-plot-tool.js, main/plot-panel.js)
+    plotPlace: plotPlaceHandler, // Draw on relief: the plot drawing's move / turn (editor-plot-tool.js, main/plot-controller.js)
 };
 
 export function getModeHandler(mode) { return modeHandlers[mode] || selectHandler; }

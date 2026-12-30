@@ -1,6 +1,8 @@
 // "Draw on relief" PHASE 2 shots (Fred 2026-12-30) -- evidence only: the BUILT feature in the real app (headless). The sample
 // plot file imported through the real file input (CDP DOM.setFileInputFiles), the sidebar, the editor's plot tab moved and
 // turned with REAL pointer input, the 3D view.
+// NOTE: written against the first Output-section mount (#plotFile, #plotPlaceBtn in .panel-plot, commit beab4936), since
+// unwired; mount main/plot-controls.js somewhere before running it again.
 // Usage: node .evidence/relief-plot/phase2/shots.mjs <outdir> <http port> <cdp port> [phone|desktop] <plot svg path>
 //   serve bspline-frame-builder/ first: python tools/brick-matrix/serve.py <http port>. Headless Chrome (windowsHide), Math.random seeded.
 import { spawn } from 'node:child_process';

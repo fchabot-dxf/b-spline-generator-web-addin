@@ -3,7 +3,7 @@
  * ('plotPlace', declared in main/editor-tabs.js EDITOR_TABS plot.modes; main/global-events.js drops it on a switch to another
  * tab). `pt` is the editor's own point (board inches, y down) after its pan / zoom.
  *
- * The editor never knows what the plot drawing is (editor/ never imports main/): main/plot-panel.js sets `editor._plotTool` =
+ * The editor never knows what the plot drawing is (editor/ never imports main/): main/plot-controller.js sets `editor._plotTool` =
  * { start(pt, e) -> true when a move / turn began, move(pt, e), end(), hover(pt), cancel() } -- the same hand-off as
  * editor._heightTool (editor/editor-height-tool.js).
  */

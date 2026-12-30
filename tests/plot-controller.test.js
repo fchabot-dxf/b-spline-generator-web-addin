@@ -1,7 +1,8 @@
 /**
- * "Draw on relief" phase 2 (Fred 2026-12-30): Output > DRAW ON RELIEF (main/plot-panel.js) on the palette's own markup.
- * Import = the drawing at 100 % centred (never fitted), ONE undo step; the sidebar lists each pen at its real width and the
- * scale as %; the 3D view gets the pens on the board; Show / Remove; the editor's plot tab draws the drawing at real pen widths
+ * "Draw on relief" phase 2 (Fred 2026-12-30): the plot drawing's controller (main/plot-controller.js) and its controls
+ * (main/plot-controls.js mountPlotControls, mounted here into a bare container: no entry point is declared yet -- Fred is
+ * choosing between an Output section and a Vector layer's Relief). Import = the drawing at 100 % centred (never fitted), ONE
+ * undo step; the controls list each pen at its real width and the scale as %; the 3D view gets the pens on the board; Show / Remove; the editor's plot tab draws the drawing at real pen widths
  * with the Vector Select's box -- drag inside moves, the knob turns -- and NO scale handle (held off, advisor 2026-12-30).
  * applySnapshot's heavy siblings are mocked as tests/clip-stock-top-undo.test.js does; history / state stay real.
  */
@@ -30,14 +31,14 @@ import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-st
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { SIDEBAR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
-import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { getModeHandler } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-interaction.js';
 import { SNAP_POLICY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-grid.js';
 import { MM_PER_IN, parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { plotOnBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import {
-  initPlotPanel, importPlotText, setPlotShown, removePlot, syncPlotPanel, plotBox,
-} from '../bspline-frame-builder/b-spline-gen/html/main/plot-panel.js';
+  initPlotController, importPlotText, setPlotShown, removePlot, syncPlot, plotBox,
+} from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { mountPlotControls } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controls.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -47,7 +48,8 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm
 <g id="pen-0" data-pen-name="Blue" stroke="#1f4fd8" stroke-width="0.5" fill="none"><polyline points="100,150 200,150 200,250"/></g>
 <g id="pen-1" data-pen-name="Green" stroke="#1a9a3a" stroke-width="0.8" fill="none"><polyline points="100,250 150,200"/><polyline points="110,240 120,230"/></g>
 </svg>`;
-const $ = (id) => document.getElementById(id);
+let ui;
+const $ = (part) => ui.root.querySelector(`[data-plot="${part}"]`);
 
 const saved = { ...P };
 let pv;
@@ -57,10 +59,14 @@ beforeEach(() => {
   pv = { setPlotDrawing: vi.fn() };
   AppState.preview = pv;
   window.svgEditor = null;
-  initPlotPanel();
-  syncPlotPanel();
+  initPlotController();
+  const box = document.createElement('div');
+  document.body.appendChild(box);
+  ui = mountPlotControls(box);
+  syncPlot();
 });
 afterEach(() => {
+  ui.unmount();
   for (const k of Object.keys(P)) delete P[k];
   Object.assign(P, saved);
   AppState.preview = null;
@@ -69,31 +75,30 @@ afterEach(() => {
 });
 
 describe('declared', () => {
-  it('its sidebar section sits in Output, themed, with its icon; its editor tab and gesture mode are declared', () => {
-    expect(SIDEBAR_TABS.find((t) => t.id === 'output').sections).toContain('panel-plot');
-    expect(SECTION_THEMES.plot.hue).toBeTypeOf('number');
-    expect(SECTION_ICONS.plot).toBe('🖊️');
+  it('no entry point yet (advisor 2026-12-30: Output section or Vector layer, Fred to pick); its editor tab and gesture mode are declared', () => {
+    expect(SIDEBAR_TABS.flatMap((t) => t.sections)).not.toContain('panel-plot');
+    expect(document.querySelector('.panel-plot')).toBe(null);
     expect(EDITOR_TABS.find((t) => t.id === 'plot')).toMatchObject({ buttonId: null, panelId: 'editorPlotPanel', modes: ['select', 'plotPlace'] });
     expect(getModeHandler('plotPlace')).not.toBe(getModeHandler('select'));
     expect(SNAP_POLICY.plotPlace).toBe('none');
   });
 });
 
-describe('the sidebar', () => {
+describe('the controls', () => {
   it('no drawing: only the Import button', () => {
-    expect($('plotInfo').hidden).toBe(true);
-    expect($('plotImportBtn').textContent).toBe('Import plot SVG');
+    expect($('info').hidden).toBe(true);
+    expect($('import').textContent).toBe('Import plot SVG');
   });
 
   it('an import: 100 %, centred, each pen at its real width; the 3D view gets the pens on the board', () => {
     importPlotText(SVG, 'rose.svg');
     expect(P.plot).toMatchObject({ name: 'rose.svg', at: [0, 0], turn: 0, scale: 1, show: true });
-    expect($('plotInfo').hidden).toBe(false);
-    expect($('plotName').textContent).toBe('rose.svg · 100 x 100 mm');
-    expect([...$('plotPens').children].map((li) => li.textContent)).toEqual(['Blue · 0.5 mm · 1 line', 'Green · 0.8 mm · 2 lines']);
-    expect($('plotPlaceText').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 100 %');
-    expect($('plotScaleNote').hidden).toBe(true);
-    expect($('plotImportBtn').textContent).toBe('Replace plot SVG');
+    expect($('info').hidden).toBe(false);
+    expect($('name').textContent).toBe('rose.svg · 100 x 100 mm');
+    expect([...$('pens').children].map((li) => li.textContent)).toEqual(['Blue · 0.5 mm · 1 line', 'Green · 0.8 mm · 2 lines']);
+    expect($('place').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 100 %');
+    expect($('scale-note').hidden).toBe(true);
+    expect($('import').textContent).toBe('Replace plot SVG');
     const pens = pv.setPlotDrawing.mock.calls.at(-1)[0];
     expect(pens).toEqual(plotOnBoard(P.plot, parsePlotSvg(SVG)));
     expect(pens.map((p) => p.widthMm)).toEqual([0.5, 0.8]);
@@ -107,10 +112,10 @@ describe('the sidebar', () => {
   it('a drawing at another scale shows its % and the fills note (detection only: nothing changes)', () => {
     importPlotText(SVG, 'rose.svg');
     P.plot = { ...P.plot, scale: 1.5 };
-    syncPlotPanel();
-    expect($('plotPlaceText').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 150 %');
-    expect($('plotScaleNote').hidden).toBe(false);
-    expect($('plotScaleNote').textContent).toBe('Fills were spaced for 100%: at 150% the hatch lines are further apart.');
+    syncPlot();
+    expect($('place').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 150 %');
+    expect($('scale-note').hidden).toBe(false);
+    expect($('scale-note').textContent).toBe('Fills were spaced for 100%: at 150% the hatch lines are further apart.');
     expect(P.plot.scale).toBe(1.5);
   });
 
@@ -121,7 +126,22 @@ describe('the sidebar', () => {
     expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toBe(null);
     removePlot();
     expect(P.plot).toBe(null);
-    expect($('plotInfo').hidden).toBe(true);
+    expect($('info').hidden).toBe(true);
+  });
+
+  it("the controls' own Show box and Remove button drive it; a second mount (another entry point) stays in step", () => {
+    const other = mountPlotControls(document.body.appendChild(document.createElement('div')));
+    importPlotText(SVG, 'rose.svg');
+    expect(other.root.querySelector('[data-plot="info"]').hidden).toBe(false);
+    const show = $('show');
+    show.checked = false;
+    show.dispatchEvent(new Event('change'));
+    expect(P.plot.show).toBe(false);
+    expect(other.root.querySelector('[data-plot="show"]').checked).toBe(false);
+    $('remove').click();
+    expect(P.plot).toBe(null);
+    expect(other.root.querySelector('[data-plot="info"]').hidden).toBe(true);
+    other.unmount();
   });
 
   it('the import is ONE undo step: Undo takes the drawing away (P, the sidebar, the 3D view)', async () => {
@@ -133,7 +153,7 @@ describe('the sidebar', () => {
     unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
     await pending;
     expect(P.plot).toBe(null);
-    expect($('plotInfo').hidden).toBe(true);
+    expect($('info').hidden).toBe(true);
     expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toBe(null);
   });
 });
@@ -189,7 +209,7 @@ describe("the editor's plot tab", () => {
     expect(P.plot.at[0]).toBeCloseTo(1, 9);
     expect(P.plot.at[1]).toBeCloseTo(-0.5, 9);
     expect(P.plot.scale).toBe(1);
-    expect($('plotPlaceText').textContent).toBe('X 1.00 in · Y -0.50 in · turned 0° · 100 %');
+    expect($('place').textContent).toBe('X 1.00 in · Y -0.50 in · turned 0° · 100 %');
     expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toEqual(plotOnBoard(P.plot, parsePlotSvg(SVG)));
   });
 

@@ -3,7 +3,7 @@
  * view. Each pen is a ribbon at its REAL line width (the plot file's <g stroke-width>, core/plot/relief-drape.js parsePlotSvg),
  * in its own colour; where the relief is steeper than PLOT_DRAPE.steepDeg the ribbon turns red (never dropped: Fred's Q2);
  * the pen-up travel between two lines is a faint dashed arc up to its local hop height. Never carved, never exported, never
- * in a snapshot (main/plot-panel.js hands the pens in; the record is P.plot).
+ * in a snapshot (main/plot-controller.js hands the pens in; the record is P.plot).
  *
  * The height is the carved one (the STEP's top B-spline, reliefSampler); the 3D view's own triangles run through the
  * control points and can sit a little above it (up to ~0.8 mm at a brick arris), so the ink is drawn at the higher of the
@@ -26,7 +26,7 @@ export function plotSamplers(grid) {
   return { sample, showZ: (x, y) => Math.max(sample(x, y).z, meshZ(x, y)) + lift };
 }
 
-/** `pens` (board inches, main/plot-panel.js plotOnBoard) draped on grid `grid`, cut at the trim loop `trimPoly` ([{x, y}];
+/** `pens` (board inches, main/plot-controller.js plotOnBoard) draped on grid `grid`, cut at the trim loop `trimPoly` ([{x, y}];
  *  null = the board). -> drapePens' result. */
 export function drapeForView(pens, grid, trimPoly, opt = {}) {
   const { sample } = plotSamplers(grid);

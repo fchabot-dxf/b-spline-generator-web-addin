@@ -1,23 +1,24 @@
 /**
- * main/plot-panel.js -- "Draw on relief" phase 2 (Fred 2026-12-30): Output > DRAW ON RELIEF. A Sketch-Studio plot SVG is
- * imported (the file picker), stands on the board at 1 mm = 1 mm centred (core/plot/plot-place.js newPlotRecord; never fitted),
- * and is drawn ON the relief in the 3D view at each pen's real width (core/preview/plot-overlay.js, through
+ * main/plot-controller.js -- "Draw on relief" phase 2 (Fred 2026-12-30): the imported plot drawing (P.plot), INDEPENDENT of
+ * where its controls live (advisor 2026-12-30: Fred is weighing its own Output section vs. a Vector layer whose Relief gains
+ * "Pen (ink)"; main/plot-controls.js mountPlotControls is the controls, mounted wherever that answer puts them -- nowhere yet).
+ *
+ * A Sketch-Studio plot SVG is imported, stands on the board at 1 mm = 1 mm centred (core/plot/plot-place.js newPlotRecord;
+ * never fitted), and is drawn ON the relief in the 3D view at each pen's real width (core/preview/plot-overlay.js, through
  * TerrainPreview.setPlotDrawing) and on the 2D editor's board. It is NEVER carved: no height reads P.plot.
  *
- * Its place: the editor's 'plot' tab (main/editor-tabs.js EDITOR_TABS, no tab button: the sidebar's Move / turn opens it),
- * whose gesture mode 'plotPlace' (editor/editor-plot-tool.js) hands the pointer to `editor._plotTool` here. The box is the
- * Vector Select's own (editor/editor-transform-handles.js transformHandleLayout / hitTestHandle / transformHandleSize) over the
+ * Its place: the editor's 'plot' tab (main/editor-tabs.js EDITOR_TABS, no tab button: openPlotPlacement opens it), whose
+ * gesture mode 'plotPlace' (editor/editor-plot-tool.js) hands the pointer to `editor._plotTool` here. The box is the Vector
+ * Select's own (editor/editor-transform-handles.js transformHandleLayout / hitTestHandle / transformHandleSize) over the
  * drawing's place in core/height/layer-place.js terms (placeCorners, insidePlace, turnedPlace): a drag inside MOVES it, the
  * knob TURNS it about its centre (Shift: 15 degree steps). The corner squares (scale) are held off (PLOT_PLACE.scaleHandle,
  * advisor 2026-12-30): the code that draws and hit-tests them stays, the switch puts them back.
  *
- * Undo: the sidebar's Import / Show / Remove are ONE global step each (core/history.js recordStep); a move / turn inside the
- * editor has no step of its own yet (the editor's undo owns its own stacks; follow-up).
+ * Undo: Import / Show / Remove are ONE global step each (core/history.js recordStep); a move / turn inside the editor has no
+ * step of its own yet (the editor's undo owns its own stacks; follow-up).
  */
 import { P, scheduleSessionSave } from '../core/state.js';
 import { recordStep } from '../core/history.js';
-import { withLoadingStage } from '../core/loading-signal.js';
-import { UI_LABELS } from '../core/frame-labels.js';
 import { parsePlotSvg, MM_PER_IN } from '../core/plot/relief-drape.js';
 import {
   PLOT_PLACE, drawingBox, newPlotRecord, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotScaleText, plotScaleNote,
@@ -64,7 +65,7 @@ export function importPlotText(text, name = '') {
   const rec = newPlotRecord(text, name);
   recordStep('Import plot drawing', [], () => { P.plot = rec; });
   scheduleSessionSave();
-  syncPlotPanel();
+  syncPlot();
   return rec;
 }
 /** Show / hide the drawing (one undo step). */
@@ -73,53 +74,22 @@ export function setPlotShown(on) {
   if (!r || r.show === !!on) return;
   recordStep(on ? 'Show plot drawing' : 'Hide plot drawing', [], () => { P.plot = { ...P.plot, show: !!on }; });
   scheduleSessionSave();
-  syncPlotPanel();
+  syncPlot();
 }
 /** Remove the drawing (one undo step). */
 export function removePlot() {
   if (P.plot == null) return;
   recordStep('Remove plot drawing', [], () => { P.plot = null; });
   scheduleSessionSave();
-  syncPlotPanel();
+  syncPlot();
 }
 
-// ── the sidebar ───────────────────────────────────────────────────────────────────────────────────────────────────────
-function showError(msg) {
-  const el = byId('plotError');
-  if (!el) return;
-  el.textContent = msg || '';
-  el.hidden = !msg;
-}
-function syncSidebar() {
-  const cur = current(), info = byId('plotInfo'), imp = byId('plotImportBtn');
-  if (imp) imp.textContent = cur ? UI_LABELS.plotReplace : UI_LABELS.plotImport;
-  if (!info) return;
-  info.hidden = !cur;
-  if (!cur) return;
-  const { rec, drawing } = cur, b = drawingBox(drawing);
-  byId('plotName').textContent = `${rec.name || 'Plot drawing'} · ${((b.x1 - b.x0) * rec.scale).toFixed(0)} x ${((b.y1 - b.y0) * rec.scale).toFixed(0)} mm`;
-  const ul = byId('plotPens');
-  ul.textContent = '';
-  for (const pen of drawing.pens) {
-    const li = document.createElement('li');
-    const sw = document.createElement('span');
-    sw.className = 'plot-swatch';
-    sw.style.background = pen.colour || '#202020';
-    li.append(sw, document.createTextNode(`${pen.name} · ${pen.widthMm} mm · ${pen.lines.length} line${pen.lines.length === 1 ? '' : 's'}`));
-    ul.appendChild(li);
-  }
-  byId('plotShow').checked = rec.show;
-  byId('plotPlaceText').textContent = plotPlaceText(rec);
-  const note = byId('plotScaleNote'), t = plotScaleNote(rec.scale);
-  note.textContent = t;
-  note.hidden = !t;
-}
 function syncEditorPanel() {
   const cur = current();
   const name = byId('editorPlotName'), place = byId('editorPlotPlace'), note = byId('editorPlotScaleNote');
   if (!name) return;
   const rec = cur ? (_xf ? recordAtPlace(cur.rec, _xf.place) : cur.rec) : null;
-  name.textContent = rec ? rec.name || 'Plot drawing' : 'No plot drawing: import one in Output > Draw on relief.';
+  name.textContent = rec ? rec.name || 'Plot drawing' : 'No plot drawing.';
   place.textContent = rec ? plotPlaceText(rec) : '';
   const t = rec ? plotScaleNote(rec.scale) : '';
   note.textContent = t;
@@ -134,14 +104,25 @@ function syncPreview() {
   pv.setPlotDrawing(cur && cur.rec.show ? plotOnBoard(cur.rec, cur.drawing) : null);
 }
 
-/** Everything that shows the drawing, from P.plot: the sidebar, the editor's panel and board, the 3D view. */
-export function syncPlotPanel() {
+const _listeners = new Set();
+/** fn() after every change of the drawing (an import, a move / turn, Show, Remove, a load / undo): the controls re-render,
+ *  wherever they are mounted. Returns an unsubscribe. */
+export function onPlotChange(fn) { _listeners.add(fn); return () => _listeners.delete(fn); }
+
+/** Everything that shows the drawing, from P.plot: the editor's panel and board, the 3D view, and every onPlotChange listener. */
+export function syncPlot() {
   if (typeof document === 'undefined') return;
-  syncSidebar();
   syncEditorPanel();
   syncPlotOverlay();
   syncPreview();
+  for (const fn of [..._listeners]) { try { fn(); } catch (e) { console.warn('[plot] a listener failed:', e); } }
 }
+
+/** The plot drawing's record and parsed drawing now (the controls read it), or null. */
+export const currentPlot = () => current();
+
+/** Opens the editor on the drawing's place (move / turn). */
+export const openPlotPlacement = () => openEditorOn('plot');
 
 // ── the editor's board ────────────────────────────────────────────────────────────────────────────────────────────────
 let _g = null, _ink = null, _inkSvg = null, _xf = null;
@@ -256,9 +237,9 @@ function end() {
     P.plot = recordAtPlace(plotRecordOf(P.plot), x.place);
     scheduleSessionSave();
   }
-  syncPlotPanel();
+  syncPlot();
 }
-function cancel() { if (_xf) { _xf = null; syncPlotPanel(); } }
+function cancel() { if (_xf) { _xf = null; syncPlot(); } }
 const TOOL = { start, move, end, hover() {}, cancel };
 function ensureTool() { const ed = editor(); if (ed && ed._plotTool !== TOOL) ed._plotTool = TOOL; }
 
@@ -274,28 +255,13 @@ function onTabChanged(e) {
 }
 
 let _bound = false;
-/** Wire the sidebar section and the editor tab (once). */
-export function initPlotPanel() {
+/** Wire the editor tab and the board events (once). No controls: main/plot-controls.js mountPlotControls is mounted by
+ *  whichever entry point Fred picks. */
+export function initPlotController() {
   if (_bound || typeof document === 'undefined') return;
   _bound = true;
-  const file = byId('plotFile');
-  byId('plotImportBtn')?.addEventListener('click', () => { showError(''); if (file) { file.value = ''; file.click(); } });
-  file?.addEventListener('change', async () => {
-    const f = file.files && file.files[0];
-    if (!f) return;
-    try {
-      const text = await withLoadingStage('plotImport', () => f.text());
-      importPlotText(text, f.name);
-      showError('');
-    } catch (err) {
-      showError(`Could not read ${f.name}: ${err && err.message ? err.message : err}`);
-    }
-  });
-  byId('plotShow')?.addEventListener('change', (e) => setPlotShown(e.target.checked));
-  byId('plotRemoveBtn')?.addEventListener('click', () => removePlot());
-  byId('plotPlaceBtn')?.addEventListener('click', () => openEditorOn('plot'));
   document.addEventListener('editorTabChanged', onTabChanged);
   for (const ev of ['editorBoardResized', 'editorViewChanged', 'editorTopViewUpdated']) document.addEventListener(ev, () => syncPlotOverlay());
-  document.addEventListener('stockSizeChanged', () => syncPlotPanel()); // Scale to fit moved the drawing (core/board-scale.js 'plot')
-  syncPlotPanel();
+  document.addEventListener('stockSizeChanged', () => syncPlot()); // Scale to fit moved the drawing (core/board-scale.js 'plot')
+  syncPlot();
 }

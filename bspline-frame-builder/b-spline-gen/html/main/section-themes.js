@@ -30,7 +30,6 @@ export const SECTION_THEMES = Object.freeze({
   view: { hue: 195 },
   export: { hue: 90 },
   resolution: { hue: 235 },
-  plot: { hue: 250 }, // Output > Draw on relief (Fred 2026-12-30): an ink blue-violet, between Resolution 235 and Shape 265
   // the LAYER STACK's card kinds with no sidebar section of their own (Fred 2026-11-23, main/layer-stack.js FEATURE_TYPES):
   // a Lattice layer and a Height patch (clear of Shape 265 / Bottom 295). Lattice (Fred 2026-11-24: "clearly different"
   // from Draw's 135 green; was 155): TEAL, in the widest gap between the layer stack's own kinds (Draw 135 .. Height 280),
@@ -49,7 +48,7 @@ const lib = (name, emoji) => Object.freeze({ lib: name, emoji });
 export const SECTION_ICONS = Object.freeze({
   // skeleton = TERRAIN SHAPE's ⛰ since TERRAIN-FLAT (2026-11-22); filter = TERRAIN TEXTURE
   stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', plant: '🌿', brick: '🧱', stamp: '📐',
-  band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', plot: '🖊️', resolution: '⚙️',
+  band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
 });
 

@@ -90,8 +90,7 @@ export const UI_LABELS = Object.freeze({
   stockTooWide: 'too wide',
   framePieces: 'pieces',
   framePiecesBoard: 'in board',
-  // Output > Draw on relief (Fred 2026-12-30, main/plot-panel.js): a pen plot drawing on the relief, never carved
-  plotTitle: 'DRAW ON RELIEF',
+  // Draw on relief (Fred 2026-12-30, main/plot-controls.js): a pen plot drawing on the relief, never carved
   plotIntro: 'A pen plot drawing on the carved relief: shown in the 3D view at each pen\'s real width, never carved.',
   plotImport: 'Import plot SVG',
   plotReplace: 'Replace plot SVG',

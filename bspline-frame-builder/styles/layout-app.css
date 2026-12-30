@@ -1722,9 +1722,9 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .brick-row-head { font-size: 11px; font-weight: 600; opacity: 0.75; margin: 0 0 4px; }
 .ui-icon.brick-row-icon { font-size: 16px; margin: -2px 0; opacity: 0.8; }
 
-/* Output > Draw on relief (Fred 2026-12-30, main/plot-panel.js): phone first -- every button and the Show box a 28 px+ target */
+/* Draw on relief (Fred 2026-12-30, main/plot-controls.js, mounted where Fred picks): phone first -- every button and the Show box a 28 px+ target */
 .plot-panel { display: flex; flex-direction: column; gap: 8px; }
-.plot-panel #plotInfo:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
+.plot-panel .plot-info:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
 .plot-btn { min-height: 32px; font-size: 11px; }
 .plot-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .plot-row .plot-btn { flex: 1 1 auto; }

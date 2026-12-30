@@ -41,7 +41,7 @@ import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
 import { accentPanelFor, clampAccentLevel } from '../editor/brick-accents.js';
-import { syncPlotPanel } from './plot-panel.js';
+import { syncPlot } from './plot-controller.js';
 
 /** The frame a fresh start opens on (data/frame-defs: "Template 1 - Hourglass"). */
 const FRESH_START_FRAME_TEMPLATE = 'template_1';
@@ -1199,7 +1199,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   syncPlantUI(); // the Plant panel: its rows while a plant is picked
-  syncPlotPanel(); // Output > Draw on relief: the restored session's plot drawing (P.plot)
+  syncPlot(); // Draw on relief: the restored session's plot drawing (P.plot)
   syncTextureSymmetryUI({ boardLoaded: true }); // Texture Symmetry: the symmetry-free rows; the retiring Detail Respects Symmetry row
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
