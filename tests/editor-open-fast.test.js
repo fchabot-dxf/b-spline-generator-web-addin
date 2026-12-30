@@ -18,6 +18,7 @@ import { openEditorSession } from '../bspline-frame-builder/b-spline-gen/html/ma
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { diagErrors } from '../bspline-frame-builder/b-spline-gen/html/main/copy-diagnostics.js';
 import { actionLog } from '../bspline-frame-builder/b-spline-gen/html/core/action-log.js';
+import { createEditorCanvas } from '../bspline-frame-builder/b-spline-gen/html/editor/init.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const settle = () => new Promise((r) => setTimeout(r, 0)); // the paint step is immediate in tests (tests/setup-paint.js)
@@ -156,5 +157,44 @@ describe('editor open: the backdrop is synced once, after the drawing', () => {
     await settle();
     expect(encodes).toBe(1);
     expect(terrain().length).toBe(1);
+  });
+});
+
+/**
+ * 2026-12-30 (Fred's Pixel, his board -- 7 x 9, spacing 0.03, template_3, Bricks with a Stepped arch frame: "a very long
+ * wait in the 2D editor for anything to appear, and it disappears if I resize the drag bar"). MEASURED headless at 426 x 828
+ * DPR 3 (tools/repro/editor_blank_wait_probe.mjs EXPERIMENTS=1/2): with the terrain <image> inside the editor svg's own
+ * compositing layer, every re-record of that layer (each drawer-drag frame, the open's first frames) cost ~85 ms at CPU 1x
+ * (~400 ms at 4x) in cc's display-list finish, in proportion to the image's pixels; with the image on its own layer
+ * (will-change: transform) the same drags cost ~1 ms per frame. The REAL open()/sync3DBackground place the image.
+ */
+describe('the terrain image is its own compositing layer (a resize / a re-record never re-finishes its pixels)', () => {
+  it('the open-the-editor tap: the terrain landing a frame later carries will-change: transform', async () => {
+    const { TERRAIN_IMAGE_WILL_CHANGE } = await import('../bspline-frame-builder/b-spline-gen/html/editor/editor-io.js');
+    openEditorSession();
+    await settle();
+    expect(terrain().length).toBe(1);
+    expect(terrain()[0].style.willChange).toBe('transform');
+    expect(TERRAIN_IMAGE_WILL_CHANGE).toBe('transform');
+  });
+
+  it('every other open, and a later backdrop sync (a rebuild while the editor is up): the new image is its own layer too', () => {
+    open(editor, SAVED, 7, 9);
+    expect(terrain()[0].style.willChange).toBe('transform');
+    editor.sync3DBackground();
+    expect(terrain().length).toBe(1);
+    expect(terrain()[0].style.willChange).toBe('transform');
+  });
+
+  it('the drawing (#sketch-layer, the bricks with their height-grey pattern fills) is its own layer; the other groups are not', () => {
+    document.body.innerHTML = '<div id="editorSVGContainer"></div>';
+    window.SVG = () => ({ addTo(sel) { const s = document.createElementNS(NS, 'svg'); document.querySelector(sel).appendChild(s); const d = wrap(s); d.size = () => d; return d; } });
+    try {
+      const c = createEditorCanvas('editorSVGContainer');
+      expect(c.sketchLayer.node.id).toBe('sketch-layer');
+      expect(c.sketchLayer.node.style.willChange).toBe('transform');
+      for (const g of [c.bgLayer, c.gridLayer, c.handleLayer, c.highlightLayer]) expect(g.node.style.willChange).toBe('');
+      expect(c.draw.node.style.willChange).toBe('');
+    } finally { delete window.SVG; }
   });
 });
