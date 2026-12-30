@@ -27,7 +27,9 @@ const _isOriginalRef = (m) => !!(m && typeof m === 'object' && typeof m.h === 's
 export const BLOB_STORES = Object.freeze([
     Object.freeze({ list: 'stlLayers', field: 'mesh', isStored: _isStoredMesh,
         same: (a, b) => a.pos === b.pos && a.idx === b.idx && a.nv === b.nv && a.nt === b.nt }),
-    Object.freeze({ list: 'heightLayers', field: 'raster', inner: 'layers', isStored: _isStoredRaster,
+    // `fields`: a Pixel layer's SOURCE raster (main/height-panel.js layer transform, core/height/layer-place.js) -- the same kind
+    // of blob, kept once in the same map
+    Object.freeze({ list: 'heightLayers', field: 'raster', fields: Object.freeze(['sourceRaster']), inner: 'layers', isStored: _isStoredRaster,
         same: (a, b) => a.data === b.data && a.enc === b.enc && a.cols === b.cols && a.rows === b.rows }),
     Object.freeze({ list: 'stlLayers', field: 'original', keep: 'device', idbStore: 'originals', isStored: _isOriginalRef,
         same: (a, b) => a.h === b.h, cap: 24 }),
@@ -39,19 +41,27 @@ export const ORIGINAL_STORE = BLOB_STORES.find((s) => s.keep === 'device' && s.f
 
 /** A `{ ref: h }` stand-in of store `s` (never a stored blob itself). */
 export const isBlobRef = (s, m) => !!(m && typeof m === 'object' && typeof m.ref === 'string' && !s.isStored(m) && !('pos' in m) && !('data' in m));
-/** `rec` with each blob slot of store `s` (rec[field], and rec[inner][i][field]) through `fn`; the SAME object when none changed. */
+/** The record fields store `s` keeps blobs in: its `field`, then its `fields` (more slots of the same kind of blob, the same map). */
+const _fieldsOf = (s) => (s.fields ? [s.field, ...s.fields] : [s.field]);
+/** `rec` with each blob slot of store `s` (rec[field], and rec[inner][i][field], for each of its fields) through `fn`; the SAME
+ *  object when none changed. */
 export function mapBlobs(s, rec, fn) {
     if (!rec || typeof rec !== 'object') return rec;
     let out = rec;
-    if (rec[s.field] !== undefined) { const n = fn(rec[s.field]); if (n !== rec[s.field]) out = { ...out, [s.field]: n }; }
+    const fields = _fieldsOf(s);
+    for (const f of fields) if (rec[f] !== undefined) { const n = fn(rec[f]); if (n !== rec[f]) out = { ...out, [f]: n }; }
     if (s.inner && Array.isArray(rec[s.inner])) {
         let changed = false;
         const items = rec[s.inner].map((it) => {
-            if (!it || typeof it !== 'object' || it[s.field] === undefined) return it;
-            const n = fn(it[s.field]);
-            if (n === it[s.field]) return it;
-            changed = true;
-            return { ...it, [s.field]: n };
+            if (!it || typeof it !== 'object') return it;
+            let next = it;
+            for (const f of fields) {
+                if (it[f] === undefined) continue;
+                const n = fn(it[f]);
+                if (n !== it[f]) next = { ...next, [f]: n };
+            }
+            if (next !== it) changed = true;
+            return next;
         });
         if (changed) out = { ...out, [s.inner]: items };
     }

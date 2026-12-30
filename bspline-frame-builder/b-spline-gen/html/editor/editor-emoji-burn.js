@@ -59,9 +59,18 @@ export const DEFAULT_EMOJI_LOOK = 'noto';
 export const EMOJI_FIT = Object.freeze({ advanceEm: 1.2, sizeEm: 1, ascentEm: 0.86 });
 /** The device glyph's canvas: its font size in px (the picture's detail; Apple's emoji bitmaps stop at 160 px). */
 export const DEVICE_GLYPH_PX = 512;
-/** The Noto picture's raster for a Pixel: px per patch pixel (100 px/in) -- the resample's area mean smooths it back. */
-const PIXEL_OVERSAMPLE = 4;
-const RASTER_MAX_PX = 2048;
+/** A vector picture's raster for a Pixel (the Noto burn, and a vectorSource layer's re-raster at its new size, main/height-panel.js):
+ *  `oversample` px per patch pixel -- the resample's area mean smooths it back; at most `maxPx` along its longest side, at least
+ *  `minPx`. */
+export const PIXEL_VECTOR_RASTER = Object.freeze({ oversample: 4, maxPx: 2048, minPx: 16 });
+const PIXEL_OVERSAMPLE = PIXEL_VECTOR_RASTER.oversample;
+const RASTER_MAX_PX = PIXEL_VECTOR_RASTER.maxPx;
+/** The canvas size { w, h } (px) a vector picture of board size `sizeIn` = { w, h } is drawn at for a grid of `pxPerIn` px per inch
+ *  (PIXEL_VECTOR_RASTER): the burn's rule (artPicture) and the re-raster's. */
+export function vectorRasterSize(sizeIn, pxPerIn) {
+  const big = Math.max(sizeIn.w, sizeIn.h), k = Math.min(RASTER_MAX_PX / big, pxPerIn * PIXEL_OVERSAMPLE);
+  return { w: Math.max(PIXEL_VECTOR_RASTER.minPx, Math.round(sizeIn.w * k)), h: Math.max(PIXEL_VECTOR_RASTER.minPx, Math.round(sizeIn.h * k)) };
+}
 
 // ── the remembered look ─────────────────────────────────────────────────────────────────────────────────────────────
 export function lastEmojiLook() {
@@ -218,7 +227,8 @@ export async function paintSvgCells(cells, box, width, height) {
   if (!ctx) throw new Error('no canvas to draw the emoji on');
   const kx = width / box.w, ky = height / box.h;
   for (const cell of cells) {
-    const w = Math.max(1, Math.round(cell.size * kx)), h = Math.max(1, Math.round(cell.size * ky));
+    // a cell is square (`size`, a Noto emoji) or `w` x `h` (a vectorSource picture of any aspect)
+    const w = Math.max(1, Math.round((Number.isFinite(cell.w) ? cell.w : cell.size) * kx)), h = Math.max(1, Math.round((Number.isFinite(cell.h) ? cell.h : cell.size) * ky));
     const doc = new DOMParser().parseFromString(cell.svg, 'image/svg+xml');
     const root = doc.documentElement;
     root.setAttribute('width', String(w)); root.setAttribute('height', String(h));
@@ -432,19 +442,58 @@ export function notoArtPaths(art) {
 async function artPicture(art, deps) {
   if (art.raster) return overBlack(art.raster);
   const place = boxPlacement(art.box, art.m);
-  const k = Math.min(RASTER_MAX_PX / Math.max(art.box.w, art.box.h), (Math.max(place.sizeIn.w, place.sizeIn.h) / Math.max(art.box.w, art.box.h)) * 100 * PIXEL_OVERSAMPLE);
+  const k = Math.min(RASTER_MAX_PX / Math.max(art.box.w, art.box.h), (Math.max(place.sizeIn.w, place.sizeIn.h) / Math.max(art.box.w, art.box.h)) * 100 * PIXEL_OVERSAMPLE); // (vectorRasterSize, in the art's own units)
   const w = Math.max(16, Math.round(art.box.w * k)), h = Math.max(16, Math.round(art.box.h * k));
   return overBlack(await deps.paintSvgCells(art.cells, art.box, w, h));
 }
 
 const lookName = (art) => (art.look === 'device' ? 'this device' : 'Noto');
 
+/** A Noto art's pictures as a layer's vectorSource (core/height/layer.js PIXEL_LAYER_PLACE_DEFAULTS): each by its asset URL (a
+ *  stable public file: the project keeps only the reference), its cell as fractions of the art's box. The device look has none
+ *  (a device glyph can't be fetched again: its baked raster is its source). */
+export function notoVectorSource(art) {
+  if (!art || !art.cells || !art.cells.length || !art.cells.every((c) => c.url)) return null;
+  const b = art.box;
+  return { kind: 'svg-url', cells: art.cells.map((c) => ({ url: c.url, x: (c.x - b.x) / b.w, y: (c.y - b.y) / b.h, w: c.size / b.w, h: c.size / b.h })) };
+}
+
+/** A layer's vectorSource as cells (fractions of its picture box), each with its markup (fetched once per URL this session). */
+const _svgTexts = new Map();
+async function vectorCells(vs, deps) {
+  const list = Array.isArray(vs.cells) && vs.cells.length ? vs.cells : [{ url: vs.url, svg: vs.svg, x: 0, y: 0, w: 1, h: 1 }];
+  const out = [];
+  for (const c of list) {
+    let svg = typeof c.svg === 'string' ? c.svg : null;
+    if (!svg && c.url) {
+      if (!_svgTexts.has(c.url)) {
+        let res;
+        try { res = await deps.fetch(c.url); } catch (_) { throw new Error('no network to fetch the picture again'); }
+        if (!res || !res.ok) throw new Error(`the picture is missing (${res ? res.status : 'no answer'})`);
+        _svgTexts.set(c.url, await res.text());
+      }
+      svg = _svgTexts.get(c.url);
+    }
+    if (!svg) throw new Error('the layer\'s picture has no source');
+    out.push({ svg, x: c.x || 0, y: c.y || 0, w: Number.isFinite(c.w) ? c.w : 1, h: Number.isFinite(c.h) ? c.h : 1 });
+  }
+  return out;
+}
+/** A layer's vectorSource drawn `width` x `height` px, as the grey picture a Pixel layer takes (row 0 = the top; the burn's own
+ *  steps: paintSvgCells, overBlack, greyImage). The re-raster of a scaled / turned layer (main/height-panel.js). */
+export async function paintVectorSource(vs, width, height, deps = EMOJI_BURN_DEPS) {
+  const cells = await vectorCells(vs, deps);
+  return greyImage(overBlack(await deps.paintSvgCells(cells, { x: 0, y: 0, w: 1, h: 1 }, width, height)));
+}
+
 /** Pixel: the picture -> grey (the import's own rule) -> a new patch at the text's box; the text removed in the same step. */
 async function burnToPixel(editor, el, art, deps) {
   const img = greyImage(await artPicture(art, deps));
   const hp = await deps.heightPanel();
   const place = boxPlacement(art.box, art.m);
+  const vectorSource = notoVectorSource(art); // Noto: re-rasterised sharp at a new size (the layer box, height-panel.js)
   const rec = await hp.addImagePatch(`${art.emoji.join('')} (${lookName(art)})`, img, place, {
+    ...(vectorSource ? { vectorSource } : {}),
     beforeCommit: () => {
       try { el.remove(); } catch (_) { /* gone already */ }
       try { if (typeof editor._deselect === 'function') editor._deselect(); } catch (_) { /* nothing selected */ }
