@@ -79,6 +79,22 @@ export const GROUP_MEASURED_S = Object.freeze({
   'frame-ui': 392, undo: 336, areas: 328, brush: 316, grout: 284, 'sidebar-3d': 252, 'sidebar-quick': 216, handedit: 210,
   password: 205, select: 164, blind: 165,
 });
+/** The CPU-lock eta (minutes) a single `--group` run declares, from the machine-wide lock's own overrun log
+ *  (~/.shared-cpu/short-overrun.log, 2026-12-07..30, "bspline overran: matrix <g> took N min, declared 5"): wall 10-13 min
+ *  (32 samples), layout 10-14 (20), layers 11 (1), esp-connect 12 (1). eta = 1.5 x the longest measured, rounded up
+ *  (wall 13 -> 20, layout 14 -> 21, layers 11 -> 17, esp-connect 12 -> 18). A group not listed never overran 5 min there:
+ *  it keeps the default 5. An eta over 5 takes the lock's MAIN lane (alone); 5 or less shares the side lane. */
+export const MATRIX_GROUP_ETA_MIN = Object.freeze({ wall: 20, layout: 21, layers: 17, 'esp-connect': 18 });
+export const MATRIX_DEFAULT_GROUP_ETA_MIN = 5;
+/** a full / --parallel run: MEASURED 1357-2380 s (22-40 min) over the 15 gate runs in the advisor's gate logs
+ *  (e.g. "644 rows ... 2380s (parallel)"); 1.5 x 2380 s = 60 min. The old 15 was far too low. */
+export const MATRIX_FULL_ETA_MIN = 60;
+/** the eta the matrix declares to the shared CPU lock: one --group (not --parallel) -> its table entry (default 5);
+ *  everything else (all groups, --parallel) -> MATRIX_FULL_ETA_MIN */
+export function matrixLockEtaMin(group, parallel) {
+  if (!group || parallel) return MATRIX_FULL_ETA_MIN;
+  return MATRIX_GROUP_ETA_MIN[group] ?? MATRIX_DEFAULT_GROUP_ETA_MIN;
+}
 /** --parallel's spawn order: the parallel groups longest first, so a long group never waits out a late stagger slot (that
  *  gate: strokes, 484 s, started last at 180 s and finished third) */
 export const SPAWN_ORDER = GROUPS.filter((g) => !SEQUENTIAL_GROUPS.includes(g))
