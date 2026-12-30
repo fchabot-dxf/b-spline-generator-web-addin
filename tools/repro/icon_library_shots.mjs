@@ -77,8 +77,8 @@ try {
     const h=m.lastResult?.heights; const k=h ? m.lastResultGeneration + ':' + h[Math.floor(h.length/2)] + ':' + h[Math.floor(h.length/3)] : 'none'; if (k===last){ if(++same>=4) return k; } else { same=0; last=k; } } return last; })()`);
   await settled();
   const out = {};
-  // a Pixel feature, selected (the '+ Pixel' path), then the editor's Pixel tab
-  out.feature = JSON.parse(await ev(`(async()=>{ const HP = await import('./main/height-panel.js'); const f = await HP.newHeightPatch(); await HP.whenHeightIdle(); return JSON.stringify({ id: f.id, name: f.name }); })()`));
+  // a Pixel feature, selected (the '+ Pixel' path; Flat emboss so the icon reads on this textured board), then the editor's Pixel tab
+  out.feature = JSON.parse(await ev(`(async()=>{ const HP = await import('./main/height-panel.js'); const f = await HP.newHeightPatch(); HP.setHeightStampFields(f.id, { surfaceFlat: 1, surfaceTexture: 0 }); await HP.whenHeightIdle(); return JSON.stringify({ id: f.id, name: f.name }); })()`));
   await settled();
   await tap('#viewMode_2d'); await sleep(2500);
   for (let i = 0; i < 30 && !(await ev('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
@@ -123,7 +123,7 @@ try {
   // the 3D view
   await tap('#viewMode_3d_editor'); await sleep(2500); await settled();
   await ev(`(async()=>{ const p = window.__preview, o = p._orbit, T = p._THREE;
-    o._targetOrb.q.setFromEuler(new T.Euler(0.55, 0, 0, 'ZXY')); o._targetOrb.r = 2.0; o._targetOrb.target.set(0, 0, 0.4);
+    o._targetOrb.q.setFromEuler(new T.Euler(0.45, 0, 0, 'ZXY')); o._targetOrb.r = 2.4; o._targetOrb.target.set(0, 0, 0.4);
     o._orb.q.copy(o._targetOrb.q); o._orb.r = o._targetOrb.r; o._orb.target.copy(o._targetOrb.target);
     p._camera.position.addVectors(o._orb.target, new T.Vector3(0, 0, o._orb.r).applyQuaternion(o._orb.q)); p._camera.quaternion.copy(o._orb.q);
     if (typeof p.updateFrustum === 'function') p.updateFrustum(); else if (typeof o.updateFrustum === 'function') o.updateFrustum();
