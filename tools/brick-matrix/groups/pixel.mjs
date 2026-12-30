@@ -15,11 +15,16 @@ export const PIXEL_STAMP_ROW = {
 //      the focused input opens; type words + an emoji (CDP insertText), Enter -> exactly ONE new Pixel patch, no <text> element, ONE
 //      editor undo step.
 export const PIXEL_TEXT_ROW = { rail: '[data-height-tool="text"]', input: '#heightTextInput', typed: 'Hi \u{1F54A}', introducedBy: 'pixel-text-tool' };
+//   3. the ICON LIBRARY (Fred 2026-12-29, main/height-panel.js HEIGHT_TOOLS 'iconLibrary'): tap its rail button (real mouse) -> the
+//      sheet opens; type "cat" (CDP insertText) -> cards; tap the Noto cat face (real mouse) -> the sheet closes and ONE new layer of the
+//      selected Pixel feature holds it (no new feature), ONE editor undo step. (Noto from the live asset site.)
+export const PIXEL_ICON_ROW = { rail: '[data-height-tool="iconLibrary"]', sheet: '#iconLibOverlay', input: '#iconLibQuery', typed: 'cat',
+  tile: '#iconLibGrid .icon-lib-tile[data-source="noto"][data-emoji="\u{1F431}"]', introducedBy: 'icon-library' };
 export const rows = [];
 
 let js, jsJSON, send, sleep, shot, checkRow, openEditorTab;
 export function bind(ctx) { ({ js, jsJSON, send, sleep, shot, checkRow, openEditorTab } = ctx); }
-export async function run() { await runStamp(); await runText(); }
+export async function run() { await runStamp(); await runText(); await runIcon(); }
 
 /** A real mouse press + release at the centre of the element matching `sel` (only when it is what the pointer hits). */
 async function tapSelector(sel) {
@@ -116,4 +121,25 @@ async function runText() {
   const ok = arm === 'ok' && !pt.miss && !!focused && gone && !!before && !!after && !!before.active && after.patches === before.patches && after.active === before.active
     && after.activeLayers === before.activeLayers + 1 && after.texts === before.texts && after.undo === before.undo + 1;
   checkRow('pixel', name, ok, `arm ${arm}; canvas ${pt.miss || 'ok'}; input focused ${focused}, gone after Enter ${gone}; ${after ? `patches ${before && before.patches} -> ${after.patches}, selected ${before && before.active} -> ${after.active} layers ${before && before.activeLayers} -> ${after.activeLayers}, text elements ${before && before.texts} -> ${after.texts}, undo ${before && before.undo} -> ${after.undo}` : 'no read'}`);
+}
+
+async function runIcon() {
+  const T = PIXEL_ICON_ROW;
+  const name = 'Pixel Icon library (real pointer + keyboard): tap the rail button, type "cat", tap the Noto cat face -> the sheet closes, ONE new layer of the selected Pixel feature (no new feature), one undo step';
+  await openEditorTab('row:height');
+  await js(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); if (!document.querySelector('.height-patch-outline')) { document.getElementById('heightNew')?.click(); await W(1500); } return 1; })()`);
+  if (!(await js(`!!document.querySelector(${JSON.stringify(T.rail)})`))) { checkRow('pixel', name, false, '', T.introducedBy); return; }
+  const before = await jsJSON(COUNTS);
+  const open = await tapSelector(T.rail); await sleep(1500);
+  const shown = await js(`!!document.querySelector(${JSON.stringify(T.sheet)})`);
+  if (shown) { await js(`(()=>{ const i=document.querySelector(${JSON.stringify(T.input)}); if (i) i.focus(); return 1; })()`); await send('Input.insertText', { text: T.typed }); await sleep(1500); }
+  await shot('pixel_icon_library_cat');
+  const pick = shown ? await tapSelector(T.tile) : 'no sheet';
+  let after = null;
+  for (let i = 0; i < 20; i++) { await sleep(500); after = await jsJSON(COUNTS); if (after && before && after.undo > before.undo) break; }
+  const closed = await js(`!document.querySelector(${JSON.stringify(T.sheet)})`);
+  await shot('pixel_icon_placed');
+  const ok = open === 'ok' && shown && pick === 'ok' && closed && !!before && !!after && !!before.active && after.patches === before.patches && after.active === before.active
+    && after.activeLayers === before.activeLayers + 1 && after.undo === before.undo + 1;
+  checkRow('pixel', name, ok, `rail ${open}; sheet ${shown}; tile ${pick}; closed ${closed}; ${after ? `patches ${before && before.patches} -> ${after.patches}, selected ${before && before.active} -> ${after.active} layers ${before && before.activeLayers} -> ${after.activeLayers}, undo ${before && before.undo} -> ${after.undo}` : 'no read'}`);
 }

@@ -43,6 +43,8 @@ export const LOADING_STAGES = {
   heightExport: { group: 'computing', label: 'writing the heightmap', surface: 'card' },
   // the emoji burn (editor/editor-emoji-burn.js): the Noto picture fetched / the device's glyph drawn, then shapes or a patch
   emojiBurn: { group: 'computing', label: 'burning in the emoji', surface: 'card' },
+  // the Pixel icon library (main/icon-library-sheet.js): the picked icon fetched, rasterised and laid into the Pixel feature
+  iconLibrary: { group: 'computing', label: 'adding the icon', surface: 'card' },
   // seat A's re-time 2026-10-09 (phone, CPU x4): the Art tab's Undo / Redo and a lattice Generate froze 0.56-0.9 s with
   // nothing on screen
   undo: { group: 'refreshing', label: 'undoing', surface: 'pill' },

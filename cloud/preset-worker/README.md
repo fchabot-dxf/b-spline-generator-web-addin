@@ -15,6 +15,17 @@ npx wrangler secret put EDIT_PASSWORD
 
 Until it is set, project writes answer 503 ("edit password not configured").
 
+Openverse search for the Icon library (`GET /openverse/images`, `src/openverse-route.js`): forwards only
+`q, page, page_size (<= 40), license, license_type, category, extension` plus `mature=false`, with the
+registered Openverse app's token. Set its two secrets from this folder:
+
+```
+npx wrangler secret put OPENVERSE_CLIENT_ID
+npx wrangler secret put OPENVERSE_CLIENT_SECRET
+```
+
+Until they are set, the route calls Openverse anonymously (a few searches a day).
+
 The folder is still named `preset-worker/` for git history continuity, but
 the active terminology in the palette UI is "project". The Worker accepts
 both `/projects/*` (primary) and `/presets/*` (legacy alias) on the same

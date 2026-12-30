@@ -45,7 +45,8 @@ describe('the declared table', () => {
       for (const it of items) if (it.control) expect(row(tool).querySelector(`[data-height-control-bar="${it.control}"]`), `${tool}.${it.control}`).toBeTruthy();
       expect(toolBarItemCount(toolBarItems('height', tool)), tool).toBeLessThanOrEqual(TOOL_BAR_MAX_ITEMS);
     }
-    for (const t of HEIGHT_TOOLS) expect(row(t.id), t.id).toBeTruthy(); // every tool has its row (the stock line at least)
+    for (const t of HEIGHT_TOOLS.filter((x) => !x.opens)) expect(row(t.id), t.id).toBeTruthy(); // every canvas tool has its row (the stock line at least)
+    for (const t of HEIGHT_TOOLS.filter((x) => x.opens)) expect(row(t.id), t.id).toBeNull(); // an `opens` row (the Icon library) opens a sheet, never armed: no bar
   });
 });
 
@@ -264,7 +265,7 @@ describe('the stock line: the panel\'s function, shortened', () => {
     expect(heightStockLines().warn).toBe(true);
   });
   it('every tool row ends with the stock line, and it is empty before any build', () => {
-    for (const t of HEIGHT_TOOLS) { shown(t.id); expect(row(t.id).lastElementChild.classList.contains('height-bar-stock'), t.id).toBe(true); }
+    for (const t of HEIGHT_TOOLS.filter((x) => !x.opens)) { shown(t.id); expect(row(t.id).lastElementChild.classList.contains('height-bar-stock'), t.id).toBe(true); }
     shown('brush');
     expect(line().textContent).toBe('');
   });

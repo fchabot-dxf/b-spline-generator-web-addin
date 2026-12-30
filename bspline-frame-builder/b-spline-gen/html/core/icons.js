@@ -112,6 +112,7 @@ export const UI_ICONS = Object.freeze({
   'height-gradient': LIB('gradient-tool'), // Pixel: Gradient (a square ramping solid to empty)
   'height-fill': L('paint-bucket'), // Pixel: Fill
   'height-text': L('type'), // Pixel: Text (bakes typed text / emoji into a patch: editor/editor-pixel-text.js)
+  'height-icon-library': L('smile-plus'), // Pixel: Icon library (Fred 2026-12-29: Noto + Fluent emoji into the Pixel feature, main/icon-library-sheet.js)
   'lattice-rail': LIB('lattice-rails'), // the Lattice tools' add row + its options popover: the layer list's Rails chip (LAYER_CHIPS)
   'lattice-tie': LIB('lattice-ties'), // ... the Ties chip
   'lattice-node': LIB('lattice-nodes'), // ... the Nodes chip

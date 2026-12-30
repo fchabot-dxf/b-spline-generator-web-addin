@@ -148,6 +148,7 @@ export function boxPlacement(box, m, board = { widthIn: P.widthIn, heightIn: P.h
 export const EMOJI_BURN_DEPS = Object.freeze({
   fetch: (...a) => globalThis.fetch(...a),
   paintSvgCells,
+  paintRasterUrl,
   paintDeviceGlyphs,
   heightPanel: () => import('../main/height-panel.js'),
   base: NOTO_EMOJI_BASE,
@@ -241,6 +242,22 @@ export async function paintSvgCells(cells, box, width, height) {
     } finally { URL.revokeObjectURL(url); }
   }
   return { width, height, rgba: ctx.getImageData(0, 0, width, height).data };
+}
+
+/** A raster picture (PNG / JPG at `url`, served with CORS) drawn whole, its aspect kept, centred on a transparent `px` x `px` canvas. */
+export async function paintRasterUrl(url, px) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = px; c.height = px;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('no canvas to draw the picture on');
+  const k = Math.min(px / (img.naturalWidth || px), px / (img.naturalHeight || px));
+  const w = Math.max(1, Math.round((img.naturalWidth || px) * k)), h = Math.max(1, Math.round((img.naturalHeight || px) * k));
+  ctx.drawImage(img, Math.round((px - w) / 2), Math.round((px - h) / 2), w, h);
+  return { width: px, height: px, rgba: ctx.getImageData(0, 0, px, px).data };
 }
 
 /** An RGBA picture over black (each colour x its alpha): transparent reads as black, so as no height. */
@@ -519,6 +536,50 @@ async function burnToVector(editor, el, art) {
 }
 
 const TARGET_RUN = Object.freeze({ pixel: burnToPixel, vector: burnToVector });
+
+// ── the icon library (Fred 2026-12-29, main/icon-library-sheet.js): a picked icon -> Pixel, as 'Convert to Pixel' does ─────────
+/** A picked icon's placed size (the advisor 2026-12-29: "centred, about 1 in"): the square picture's side, in board inches. */
+export const LIBRARY_ICON_IN = 1;
+/**
+ * A library icon (`url`: its SVG on the asset site, or an online drawing's SVG / PNG / JPG -- `raster` true for a PNG / JPG; `name`:
+ * the layer's name) onto the board through the SAME steps as an emoji's
+ * 'Convert to Pixel' (Noto look): the SVG rasterised on a canvas (paintSvgCells: no device font, so it looks the same on every
+ * device), over black (transparent = no height), the import's grey (core/height/import.js greyImage: the mean of R, G and B), then
+ * main/height-panel.js addImagePatch -- INTO the selected Pixel feature as a new layer, or a new feature left selected. Square,
+ * `sizeIn` a side, centred on board point `at` (inches from the centre, +Y up). ONE undo step. Resolves { ok: true, patch } or
+ * { ok: false, reason } (a notice says why; nothing is added). `source` ({ library, id, url, name }): stored on the new layer as
+ * `iconSource`; an SVG icon also keeps `vectorSource` { kind: 'svg-url', url } so the layer box re-bakes it sharp (batch-1229c merge).
+ */
+export async function burnLibraryIcon({ url, name, source = null, raster = false }, { at = { x: 0, y: 0 }, sizeIn = LIBRARY_ICON_IN, deps = EMOJI_BURN_DEPS } = {}) {
+  try {
+    return await withLoadingStage('iconLibrary', async () => {
+      if (!url) throw new Error('this icon has no picture');
+      const px = Math.max(16, Math.min(RASTER_MAX_PX, Math.round(sizeIn * 100 * PIXEL_OVERSAMPLE)));
+      let pic;
+      if (raster) { // a PNG / JPG (an online drawing): drawn whole, then resampled onto the Pixel grid like any picture
+        try { pic = await deps.paintRasterUrl(url, px); } catch (_) { throw new Error('the picture could not load'); }
+      } else {
+        let res;
+        try { res = await deps.fetch(url); } catch (_) { throw new Error('no connection to fetch the picture'); }
+        if (!res || !res.ok) throw new Error(`the picture is missing (${res ? res.status : 'no answer'})`);
+        const svg = await res.text();
+        pic = await deps.paintSvgCells([{ svg, x: 0, y: 0, size: 1 }], { x: 0, y: 0, w: 1, h: 1 }, px, px);
+      }
+      const img = greyImage(overBlack(pic));
+      const hp = await deps.heightPanel();
+      const place = { position: { x: at.x, y: at.y }, rotation: 0, sizeIn: { w: sizeIn, h: sizeIn } };
+      // iconSource = where it came from + its credit; vectorSource = how to redraw it sharp (an SVG only; a PNG resamples)
+      const patch = await hp.addImagePatch(name || 'Icon', img, place, { what: 'icon', ...(source ? { iconSource: source } : {}),
+        ...(raster ? {} : { vectorSource: { kind: 'svg-url', url } }) });
+      if (!patch) throw new Error('the Pixel feature changed meanwhile');
+      return { ok: true, patch };
+    });
+  } catch (e) {
+    const reason = (e && e.message) || String(e);
+    showToast(`Could not add the icon: ${reason}`, 'warn');
+    return { ok: false, reason };
+  }
+}
 
 /**
  * Burn the emoji text `el`: `target` 'pixel' | 'vector', `look` 'noto' | 'device' (the remembered pick when absent; a given
