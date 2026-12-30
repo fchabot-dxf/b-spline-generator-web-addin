@@ -7,6 +7,16 @@ not in this app:
 3. Fred puts a CAM **Trace** on those curves, in the carving's own setup and WCS, and posts with his LinuxCNC post.
 On the website, a `.glb` shows the relief with the coloured lines. Direct G-code is optional and later.
 
+**Input format.** The input is Sketch-Studio's plot SVG (packages/core/plot/svg/index.js `renderPlotSvg`):
+`<svg width="Wmm" height="Hmm" viewBox="0 0 W H">`, so 1 unit = 1 mm, with Y pointing down.
+- Each pen is one `<g data-pen-name="…" stroke="#rrggbb" stroke-width="w" fill="none">`, holding `<polyline points>`.
+- `parsePlotSvg` reads the name, the colour and **`stroke-width` as the pen's real line width in mm**. If the
+  attribute is missing it uses `PLOT_DRAPE.penWidthMm` = 0.5.
+- Today Sketch-Studio writes 0.5 on every pen. Its advisor is changing it to each pen's own width; nothing here
+  needs to change for that.
+- The 3D ribbons and the 2D overlay draw each pen at that width. In the sample, Blue is 0.5 mm and Green 0.8 mm.
+- The sheet maps onto the board in `sheetToBoard`: the top-left corner on the back-left corner, 1:1.
+
 **Height source: the exact B-spline, not the grid.** The STEP uses the heights grid as the *control points* of a
 bicubic B-spline (stepWriter.js; step-frame-cut.js `topSurfaceAsWritten`). Fusion carves that surface. The 3D view
 draws flat triangles through those control points. `core/plot/relief-drape.js reliefSampler` solves (u, v) at (x, y)
@@ -95,7 +105,7 @@ Saved boards are unchanged and need no migration.
 **The .glb (website).** It is binary glTF 2.0. Load three r128's `GLTFExporter` on first use, through the CDN
 table in `core/stl/gltf.js`. The axes follow `GLTF_TO_BOARD` (+Z is the relief height), in metres. Nodes:
 - `Relief`: the panel's triangles as the STL cuts them, wood colour, or the colour drape as a texture;
-- one node per pen, `Pen · Blue` and so on: ribbons 0.5 mm wide, unlit, in the pen colour;
+- one node per pen, `Pen · Blue` and so on: ribbons at the pen's own width (its stroke-width), unlit, in the pen colour;
 - `Steep`: the red pieces, a node of their own, so a viewer can hide them.
 Lines are sent as ribbons (triangles), not glTF LINES, because most viewers draw LINES 1 px wide. The sample is
 about 1 MB.

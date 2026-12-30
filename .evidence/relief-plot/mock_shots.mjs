@@ -84,7 +84,7 @@ const poly = (l) => `    <polyline points="${l.map(([x, y]) => `${f3(x)},${f3(y)
 const PLOT_SVG = ['<?xml version="1.0" encoding="UTF-8"?>', '<!-- units: mm, Y down, document coordinates -->',
   `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(SW)}mm" height="${f3(SH)}mm" viewBox="0 0 ${f3(SW)} ${f3(SH)}">`,
   '  <g id="blue" data-pen-name="Blue" stroke="#2040e0" stroke-width="0.5" fill="none">', ...blue.map(poly), '  </g>',
-  '  <g id="green" data-pen-name="Green" stroke="#20a040" stroke-width="0.5" fill="none">', ...green.map(poly), '  </g>', '</svg>'].join('\n');
+  '  <g id="green" data-pen-name="Green" stroke="#20a040" stroke-width="0.8" fill="none">', ...green.map(poly), '  </g>', '</svg>'].join('\n');
 writeFileSync(`${OUT}/../sample_plot.svg`, PLOT_SVG);
 
 // ── in the page: measure the height sources, drape, draw in 3D ──────────────────────────────────────────────────────────
@@ -136,7 +136,7 @@ const facts = JSON.parse(await ev(`(async()=>{
     }
     const draped = lines.map((l) => D.drapeLine(l, sample));
     for (const d of draped) { nPts += d.length; nSteepPts += d.filter((p) => p.steep).length; }
-    pens.push({ name: pen.name, colour: pen.colour, draped });
+    pens.push({ name: pen.name, colour: pen.colour, widthMm: pen.widthMm, draped });
   }
   const drapeMs = performance.now() - t1;
   // 2b. the Fusion path (coordinator 2026-12-30): fitted splines vs lines. Each draped line is split at plan kinks (a turn
@@ -182,11 +182,11 @@ const facts = JSON.parse(await ev(`(async()=>{
   const p = AppState.preview, T = p._THREE;
   const old = p._scene.getObjectByName('plotMock'); if (old) p._scene.remove(old);
   const group = new T.Group(); group.name = 'plotMock';
-  const LIFT = 0.1 / 25.4, WIDTH = ${MODE === 'desktop' ? 0.8 : 1.0} / 25.4;
+  const LIFT = 0.1 / 25.4; // each pen's ribbon is drawn at its REAL width: the plot file's <g stroke-width> (parsePlotSvg widthMm)
   // the 3D view's mesh is the control net, not the B-spline: draw at the higher of the two so the ink is never hidden
   const showZ = (x, y) => Math.max(sample(x, y).z, meshZ(x, y)) + LIFT;
   const STEEP = 0xe02020;
-  const ribbon = (pts, colour) => {
+  const ribbon = (pts, colour, WIDTH) => {
     const pos = [], idx = [];
     for (let k = 0; k < pts.length; k++) {
       const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
@@ -207,7 +207,7 @@ const facts = JSON.parse(await ev(`(async()=>{
       let run = [d[0]];
       for (let k = 1; k < d.length; k++) {
         run.push(d[k]);
-        if (k === d.length - 1 || d[k + 1].steep !== d[k].steep) { if (run.length >= 2) group.add(ribbon(run, d[k].steep ? STEEP : col)); run = [d[k]]; }
+        if (k === d.length - 1 || d[k + 1].steep !== d[k].steep) { if (run.length >= 2) group.add(ribbon(run, d[k].steep ? STEEP : col, pen.widthMm / 25.4)); run = [d[k]]; }
       }
       const nxt = pen.draped[li + 1];
       if (nxt) {
@@ -228,9 +228,9 @@ const facts = JSON.parse(await ev(`(async()=>{
   const bins = new Map(); for (const pen of pens) for (const d of pen.draped) for (const q of d) if (q.steep) { const k = Math.floor(q.x) + ',' + Math.floor(q.y); bins.set(k, (bins.get(k) || 0) + 1); }
   const best = [...bins.entries()].sort((a, b) => b[1] - a[1])[0];
   const target = best ? best[0].split(',').map((v) => Number(v) + 0.5) : [0, 0];
-  window.__plotMock = { pens: pens.map((q) => ({ name: q.name, colour: q.colour, lines: q.draped.map((d) => d.map((v) => [v.x, v.y, v.steep ? 1 : 0])) })) };
+  window.__plotMock = { pens: pens.map((q) => ({ name: q.name, colour: q.colour, widthMm: q.widthMm, lines: q.draped.map((d) => d.map((v) => [v.x, v.y, v.steep ? 1 : 0])) })) };
   return JSON.stringify({ board: { W, H, nx: r.nx, nz: r.nz, spacing: S.P.spacing, exportSpacing: S.effectiveExportSpacing(), carveZ: S.P.carveZ, zMin: Math.min(...r.heights), zMax: Math.max(...r.heights), frameBricks: document.querySelectorAll('[data-brick="frame"]').length, panelLoop: !!panel },
-    heightErr, fusionCurves, drape: { pens: pens.map((q) => [q.name, q.draped.length]), points: nPts, steepPoints: nSteepPts, offPanelInputPoints: offPanel, ms: Math.round(drapeMs), hops, hopTopMax_in: Number(hopTopMax.toFixed(3)) }, steepTarget: target, steepBin: best });
+    heightErr, fusionCurves, drape: { pens: pens.map((q) => [q.name, q.draped.length, q.widthMm]), points: nPts, steepPoints: nSteepPts, offPanelInputPoints: offPanel, ms: Math.round(drapeMs), hops, hopTopMax_in: Number(hopTopMax.toFixed(3)) }, steepTarget: target, steepBin: best });
 })()`) || '{}');
 console.log(JSON.stringify(facts, null, 1));
 
@@ -253,7 +253,7 @@ const ed = JSON.parse(await ev(`(async()=>{
   const kx = 1, ux = (x) => x + P.widthIn / 2, uy = (y) => P.heightIn / 2 - y;
   for (const pen of window.__plotMock.pens) for (const l of pen.lines) {
     let run = [l[0]];
-    const out = (pts, c) => { const e = document.createElementNS(NS, 'polyline'); e.setAttribute('points', pts.map((q) => ux(q[0]) + ',' + uy(q[1])).join(' ')); e.setAttribute('fill', 'none'); e.setAttribute('stroke', c); e.setAttribute('stroke-width', String(0.6 * kx / 25.4)); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round'); g.appendChild(e); };
+    const out = (pts, c) => { const e = document.createElementNS(NS, 'polyline'); e.setAttribute('points', pts.map((q) => ux(q[0]) + ',' + uy(q[1])).join(' ')); e.setAttribute('fill', 'none'); e.setAttribute('stroke', c); e.setAttribute('stroke-width', String(pen.widthMm * kx / 25.4)); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round'); g.appendChild(e); };
     for (let k = 1; k < l.length; k++) { run.push(l[k]); if (k === l.length - 1 || l[k + 1][2] !== l[k][2]) { out(run, l[k][2] ? '#e02020' : pen.colour); run = [l[k]]; } }
   }
   root.appendChild(g);

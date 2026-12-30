@@ -29,7 +29,7 @@
       "maxOnSteep_mm": 0.4683,
       "bilinearMax_mm": 0.7571,
       "stepRounding6dpMax_mm": 0,
-      "exactEvalUsPerPoint": 2.85
+      "exactEvalUsPerPoint": 2.82
     },
     "fusionCurves": {
       "asLines": 2441,
@@ -52,11 +52,13 @@
       "pens": [
         [
           "Blue",
-          14
+          14,
+          0.5
         ],
         [
           "Green",
-          19
+          19,
+          0.8
         ]
       ],
       "points": 2474,

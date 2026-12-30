@@ -29,23 +29,42 @@
       "maxOnSteep_mm": 0.4683,
       "bilinearMax_mm": 0.7571,
       "stepRounding6dpMax_mm": 0,
-      "exactEvalUsPerPoint": 1.96
+      "exactEvalUsPerPoint": 2.79
+    },
+    "fusionCurves": {
+      "asLines": 2441,
+      "splines": 44,
+      "fitPoints": 2485,
+      "extraLinesInShortRuns": 0,
+      "kinks": 11,
+      "splineVsRelief_mm": {
+        "p50": 0.0002,
+        "p99": 0.0034,
+        "max": 0.0314
+      },
+      "splineOffPlan_mm": {
+        "p50": 0,
+        "p99": 0.0049,
+        "max": 0.0111
+      }
     },
     "drape": {
       "pens": [
         [
           "Blue",
-          14
+          14,
+          0.5
         ],
         [
           "Green",
-          19
+          19,
+          0.8
         ]
       ],
       "points": 2474,
       "steepPoints": 235,
       "offPanelInputPoints": 46,
-      "ms": 12,
+      "ms": 9,
       "hops": 31,
       "hopTopMax_in": 1.42
     },
