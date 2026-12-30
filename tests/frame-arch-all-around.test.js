@@ -285,3 +285,26 @@ describe('all-around frames on template_1 9x12: each head tile lays its arch (Re
     expect(arch.filter((b) => b.part === 'cornerStone').length).toBe(4);
   });
 });
+
+// Fred 2026-12-29 (owner decision, "every curve"): the Hourglass all-around frame's WAIST curves -- in the side course, below
+// the head -- take a springer at both ends too, as the arch's curves do (SURROUND_MODES springers 'curveEnds'). On
+// template_1 and template_3 (a waist curve each side) at 9x12, Banded: every curve end of the contour is a springer's.
+describe('all-around frames: a waist curve (in the side course) has a springer at both ends', () => {
+  it.each(['template_1', 'template_3'])('%s 9x12 arch_banded_all', (tpl) => {
+    const prims = buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
+    const saved = { brickSettings: { seed: 1, suppression: 0, clumping: 0, pattern: 'running_bond', brickLengthIn: 1, frameBandPreset: 'arch_banded_all', setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 } } };
+    runMigrations(saved);
+    const s = saved.brickSettings;
+    const r = generateBricks(brickLayInput(editor, s, { primitives: prims, bands: frameBandsOf(s, tpl), templateId: tpl }));
+    expect(r.archFit).toBeUndefined();
+    const spr = (r.archBricks || []).filter((b) => b.part === 'springer');
+    const aEnds = prims.filter((p) => p.type === 'arc').flatMap((p) => [{ x: p.cx + p.r * Math.cos(p.theta1), y: p.cy + p.r * Math.sin(p.theta1) }, { x: p.cx + p.r * Math.cos(p.theta2), y: p.cy + p.r * Math.sin(p.theta2) }]);
+    const lEnds = prims.filter((p) => p.type === 'line').flatMap((p) => [p.p0, p.p1]);
+    const ends = aEnds.filter((e) => lEnds.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < 1e-6));
+    expect(ends.length, `${tpl}: its curve ends`).toBe(4);
+    for (const e of ends) {
+      const pt = { x: e.x + (e.x < W / 2 ? 0.1 : -0.1), y: e.y };
+      expect(spr.filter((b) => inside(b.polygon, pt)).length, `${tpl}: a springer on the curve end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(1);
+    }
+  });
+});

@@ -797,7 +797,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // springer on each jamb's end, a stone on every corner (the depth along each leg) and a springer on every other curve end
   // (not over the keystone); fitted along each side of the keystone (fitStones: room for a whole brick between two, the
   // corner stones shrinking to make it, or one stone)
-  let aStones = null, aCut = null, aParam = null;
+  let aStones = null, aCut = null, aParam = null, sStones = [];
   if (allAround) {
     const pA = Po.nearest({ x: sides[0].jb.x, y: sides[0].jb.yTop }), pZ = Po.nearest({ x: sides[1].jb.x, y: sides[1].jb.yTop }), pT = Po.nearest(tb.topPoint);
     const dir = loopSpan(pA, pT, Po.per) <= loopSpan(pA, pZ, Po.per) ? 1 : -1;
@@ -837,6 +837,20 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       const yLow = Math.max(...st.polygon.map((p) => p.y)), yCut = yLow + J / 2, yFoot = yLow + J;
       if (yFoot + 2 * MIN_CLOSER_FRACTION * L + J > sd.jb.yBot) return null; // the jamb too short for a course below it
       Object.assign(sd, { springer: st.polygon, yCut, yFoot, low: st });
+    }
+    // (springers 'curveEnds' is every curve's: Fred 2026-12-29, the Hourglass waist -- a curve end in the side course takes
+    // its springer too, springerAlongL long, the side course cleared off it below as the head's runs are off theirs)
+    if (mode.springers === 'curveEnds') {
+      const sideEdge = offsetPathInward(sideOpen, J, -inwardSignFor(sideOpen));
+      for (const jt of joints) {
+        if (jt.kind !== 'curveEnd') continue;
+        const so = Po.nearest(jt.p), r = rel(so);
+        if (r > 0 && r < total) continue; // the head's (above)
+        const sl = fanSlabOf(Po, archOuter, sideEdge, depth, so, springerLen);
+        if (!sl) return null; // a curve end its band cannot hold a springer at: not this rung
+        if (anyOverlap([sl.polygon, ...aStones.map((x) => x.polygon), ...sStones])) continue; // a stone already there
+        sStones.push(sl.polygon);
+      }
     }
   }
   // which face is the left jamb's: the nearer one along the contour's own reach (Euclidean, from the jamb's cut)
@@ -936,13 +950,14 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // (all around: every stone round the head -- the springers on the jambs' ends, a corner's stone, a curve end's springer,
   // the merged ones over a short straight -- a cornerStone when it holds a corner)
   const stones = [{ polygon: keystone, part: 'keystone' }, ...(allAround
-    ? aStones.map((st) => ({ polygon: st.polygon, part: st.corner ? 'cornerStone' : 'springer', look: aLook, relief: aRelief }))
+    ? [...aStones.map((st) => ({ polygon: st.polygon, part: st.corner ? 'cornerStone' : 'springer', look: aLook, relief: aRelief })),
+      ...sStones.map((polygon) => ({ polygon, part: 'springer', look: aLook, relief: aRelief }))]
     : sides.map((sd) => ({ polygon: sd.springer, part: 'springer', look: sd.springerLook, relief: sd.springerRelief })))];
   // (a safety net: a run's inner rows can reach past its cut where the curve's inner edge folds -- a convex curve tighter
   // than the band: MEASURED T2 9x12 1 in, a ring 0.002 sq in into the springer -- so the runs are cleared off every stone)
   // (grownBy: a tight curve's springer is a wedge -- its normals meet -- and a mitred grow throws its tip out: MEASURED T2
   // 9x12 1 in, a band brick cut 0.26 in off the stone)
-  const holes = allAround ? aStones.map((st) => grownBy(st.polygon, J)) : [];
+  const holes = allAround ? [...aStones.map((st) => st.polygon), ...sStones].map((q) => grownBy(q, J)) : [];
   // every piece the clearing cut is kept, however small (the full arch's rule: the floor rule dropping one left a hole
   // beside the stone -- MEASURED T2 9x12 1 in, up to 0.2 sq in bare next to a corner stone or springer)
   const cutIds = new Set();
