@@ -7,6 +7,7 @@
 import { P } from '../core/state.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { logAction } from '../core/action-log.js';
+import { currentProjectInfo } from './cloud-project-manager.js';
 
 // -- the error ring buffer (installed once from app start) --
 export const ERROR_RING_SIZE = 20;
@@ -92,6 +93,7 @@ export const DIAG_PROBES = [
   } },
   { label: 'layout mode', get: ({ w }) => (mq(w, MOBILE_QUERY) ? 'phone (drawer)' : mq(w, LANDSCAPE_PHONE_QUERY) ? 'landscape phone' : 'column (desktop)') },
   { label: 'board', get: ({ P: p }) => `${p.widthIn} x ${p.heightIn} in, carveZ ${p.carveZ}, frame template ${(p.frame && p.frame.templateId) || 'none'}` },
+  { label: 'project', get: () => { const j = currentProjectInfo(); return `${j.name ? `"${j.name}"` : 'no name'} (${j.location}), ${j.dirty ? 'unsaved changes' : 'no unsaved changes'}${j.url ? `, record ${j.url}` : ''}`; } },
   { label: 'last errors', get: () => { const e = diagErrors(); return e.length ? '\n  ' + e.join('\n  ') : 'none'; } },
   { label: 'sidebar panel headers', get: ({ d }) => {
     const hs = [...d.querySelectorAll('.cad-sidebar .panel-header')].slice(0, PANEL_HEADER_LIMIT);
@@ -117,5 +119,6 @@ export function diagnosticsData(ctx = {}) {
   for (const pr of DIAG_PROBES) {
     try { fields[pr.label] = pr.get(c); } catch (e) { fields[pr.label] = `n/a (${e && e.message})`; }
   }
-  return { fields, errors: diagErrors(), text: diagnosticsReport(ctx) };
+  let project; try { project = currentProjectInfo(); } catch (_) { project = undefined; }
+  return { fields, errors: diagErrors(), text: diagnosticsReport(ctx), project };
 }

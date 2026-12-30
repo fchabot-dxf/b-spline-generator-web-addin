@@ -19,7 +19,7 @@ import { applyParam } from './param-manager.js';
 import { renderDeviceSettings } from '../core/device-settings.js';
 import { renderJobStrips } from './job-timeline-strip.js';
 import { onClearFusionDesign } from './export-flow.js';
-import { copyLogToClipboard } from './copy-log.js';
+import { copyLogToClipboard, copyProjectLink, syncProjectLinkButton } from './copy-log.js';
 import { pullSketchFromFusion } from '../core/fusion-bridge.js';
 import { offeredSendTargets } from './send-targets.js';
 import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-menu.js';
@@ -45,8 +45,10 @@ export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWi
 
     document.getElementById('btnClearFusionDesign')?.addEventListener('click', onClearFusionDesign);
     document.getElementById('btnCopyLog')?.addEventListener('click', copyLogToClipboard);
+    document.getElementById('btnCopyProjectLink')?.addEventListener('click', copyProjectLink);
     // the Clear section is Fusion-only; the settings panel is opened from the header (⚙)
     document.getElementById('settings-btn')?.addEventListener('click', () => {
+        syncProjectLinkButton();
         const sec = document.getElementById('clearFusionSection');
         if (sec) sec.style.display = isFusionMode ? '' : 'none';
         // the website's installers; inside Fusion the add-in's own "Update to latest" command does this
