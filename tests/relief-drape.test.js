@@ -124,3 +124,28 @@ describe('parsePlotSvg + sheetToBoard', () => {
     expect(x).toBeCloseTo(3.5, 12); expect(y).toBeCloseTo(-4.5, 12);
   });
 });
+
+describe('drapePens: every pen on the relief, cut to the carved panel', () => {
+  it('drapes each pen at its own width, cuts a line where it leaves the panel, and hops between the kept runs', async () => {
+    const { drapePens, pathLengthMm } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js');
+    const b = board(4, 6, 41, 61, () => 1.0);
+    const s = reliefSampler(b);
+    const pens = [
+      { name: 'Blue', colour: '#00f', widthMm: 0.5, lines: [[[-1.5, 0], [1.5, 0]]] }, // crosses the hole |x| < 0.5
+      { name: 'Green', colour: '#0f0', widthMm: 0.8, lines: [[[-1, 1], [-1, 2]], [[1, 1], [1, 2]]] },
+    ];
+    expect(pathLengthMm(pens)).toBeCloseTo(5 * MM_PER_IN, 9);
+    const out = drapePens(pens, s, { inside: (x) => Math.abs(x) >= 0.5 });
+    expect(out.map((p) => [p.name, p.widthMm])).toEqual([['Blue', 0.5], ['Green', 0.8]]);
+    const [blue, green] = out;
+    expect(blue.draped.length).toBe(2); // the hole cut the line in two
+    for (const r of blue.draped) for (const q of r) expect(Math.abs(q.x)).toBeGreaterThanOrEqual(0.5 - 1e-9);
+    for (const r of blue.draped) for (const q of r) expect(q.z).toBeCloseTo(1.0 - PLOT_DRAPE.pressMm / MM_PER_IN, 6);
+    // the cut falls within one drape step of the trim
+    expect(Math.abs(blue.draped[0].at(-1).x)).toBeLessThan(0.5 + PLOT_DRAPE.maxStepMm / MM_PER_IN + 1e-9);
+    expect(blue.hops.length).toBe(1);
+    expect(green.draped.length).toBe(2);
+    expect(green.hops.length).toBe(1);
+    expect(green.hops[0].top).toBeGreaterThan(1.0);
+  });
+});

@@ -27,6 +27,7 @@ export const PLOT_DRAPE = Object.freeze({
   hopClearMm: 2.0,     // pen-up: this far above the highest relief under the travel
   hopSampleMm: 1.0,    // how often the travel is sampled for that highest relief
   penWidthMm: 0.5,     // a pen whose <g> has no stroke-width draws this wide (Sketch-Studio's own default)
+  syncMaxPathMm: 4000, // a drawing with more line than this drapes behind the loading card (main/plot-panel.js; ~10 ms per 2.5 m measured)
 });
 
 // ── the plot file ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -171,4 +172,36 @@ export function hopHeight(a, b, sample, opt = {}) {
   let top = Math.max(a.surfaceZ, b.surfaceZ);
   for (let k = 1; k < n; k++) top = Math.max(top, sample(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n).z);
   return top + o.hopClearMm / MM_PER_IN;
+}
+
+/** The total length (mm) of the pens' lines: how much draping a drawing asks (PLOT_DRAPE.syncMaxPathMm). `pens` in board inches. */
+export function pathLengthMm(pens) {
+  let L = 0;
+  for (const pen of pens || []) for (const l of pen.lines || []) for (let k = 1; k < l.length; k++) L += Math.hypot(l[k][0] - l[k - 1][0], l[k][1] - l[k - 1][1]);
+  return L * MM_PER_IN;
+}
+
+/**
+ * Every pen's lines (board inches) draped on the relief, then cut where they leave the carved panel (`inside(x, y)`, the
+ * frame's trim; absent = the whole board): the cut falls between two draped points, so within maxStepMm of the trim.
+ * Returns [{ name, colour, widthMm, draped: [[points]], hops: [{ a, b, top }] }] -- `hops` between a pen's consecutive runs,
+ * at the local hop height (hopHeight). A pen's widthMm is passed through as it is (the real line width).
+ */
+export function drapePens(pens, sample, { inside = null, ...opt } = {}) {
+  return (pens || []).map((pen) => {
+    const draped = [];
+    for (const l of pen.lines || []) {
+      if (!l || l.length < 2) continue;
+      let run = [];
+      const flush = () => { if (run.length >= 2) draped.push(run); run = []; };
+      for (const q of drapeLine(l, sample, opt)) { if (!inside || inside(q.x, q.y)) run.push(q); else flush(); }
+      flush();
+    }
+    const hops = [];
+    for (let k = 1; k < draped.length; k++) {
+      const a = draped[k - 1][draped[k - 1].length - 1], b = draped[k][0];
+      hops.push({ a, b, top: hopHeight(a, b, sample, opt) });
+    }
+    return { name: pen.name, colour: pen.colour, widthMm: pen.widthMm, draped, hops };
+  });
 }
