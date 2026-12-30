@@ -1082,6 +1082,18 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'quoin-one-level',
+    // the quoin double-raise (Fred 2026-12-29 "one Accent lift for everything", confirmed 2026-12-30: the owner's override of
+    // AGENTS.md rule 3, as 'carve-follows-height'): a raised / recessed Corners pick laid on a band piece that already carries a
+    // relief level (a motif's -- Cornice dentil's raised pieces) takes the pick's level INSTEAD of adding it on top
+    // (core/bricks/contour-bands.js tagQuoinPieces): Cornice dentil + Long & short now stands its corner stones at the band's
+    // raised level (it stood 1/8 in above it on every rule). A corner on an untagged / flush piece, and every board without a
+    // Corners relief, lays exactly as before. No stored field changes (heights only: the same outlines, samples and counts), so
+    // this entry writes nothing -- DECLARED so the change is on the record (tests/quoin-one-level-pins.test.js pins it).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'quoin-layout',
     // the Corners pick's layout fix (Fred 2026-12-30, on the template_10 Cornice dentil + Long & short sheet; "Every side,
     // capped"; the owner's override of AGENTS.md rule 3 for every chain type, as 'carve-follows-height'): every board lays

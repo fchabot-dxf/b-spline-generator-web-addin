@@ -83,7 +83,7 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
           return;
         }
         // the row's value on an untouched board = the step the rule lays today, measured on the laid pieces (a raised corner
-        // stone on a raised motif band stands a further 1/8 in up -- tagQuoinPieces adds its lift to the motif's: as laid before)
+        // stone on a raised motif band stands at the band's raised level: MIGRATIONS 'quoin-one-level', one level per piece)
         const raisedToday = levelSteps(r0).raised;
         expect(Math.min(...raisedToday)).toBeCloseTo(today.liftIn, 9);
         // set to today's value: byte-identical (a user who types the shown value changes nothing)
@@ -211,12 +211,13 @@ describe('a saved board shaped like papa Hourglass opens on the new heights', ()
   });
 });
 
-/* The quoin double-raise (found here 2026-12-29, NOT fixed on this branch -- the coordinator asks Fred first): a raised Corners
- * pick on a raised motif band stands a FURTHER 1/8 in above the band's other raised pieces on every rule (contour-bands.js
- * tagQuoinPieces adds its RELIEF_LEVELS lift to the motif's own; the rules take only one off). Measured: Cornice dentil + Long &
- * short, ratio 0.025 / 0.150 above plain. Fails on today's code; skipped until Fred decides. */
+/* The quoin double-raise (found here 2026-12-29; fixed on quoin-one-level -- Fred 2026-12-29 "one Accent lift for everything",
+ * confirmed 2026-12-30, MIGRATIONS 'quoin-one-level'): a raised Corners pick on a raised motif band stood a FURTHER 1/8 in above
+ * the band's other raised pieces on every rule (contour-bands.js tagQuoinPieces added its RELIEF_LEVELS lift to the motif's own;
+ * the rules take only one off). Measured on origin/main 3a546dbf: Cornice dentil + Long & short, ratio 0.025 / 0.150 above
+ * plain. The pick's level now REPLACES the piece's own (the pins above re-pinned for that one case). */
 describe('a raised corner on a raised band stands at the raised level', () => {
-  it.skip('Cornice dentil + Long & short: every raised piece one top (ratio, absolute)', () => {
+  it('Cornice dentil + Long & short: every raised piece one top (ratio, absolute)', () => {
     for (const rule of ['ratio', 'absolute']) {
       const r = layBoard(pinBoard('dentil_cornice', rule, { frameQuoin: { type: 'long_short' } }), PIN_BOARD);
       expect(levelSteps(r).raised.length, rule).toBe(1);

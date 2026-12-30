@@ -2,7 +2,7 @@
  * MIGRATIONS 'quoin-layout' (Fred 2026-12-30: the owner accepts the corner layout fix and Long & short's new size on saved
  * boards -- an override of AGENTS.md rule 3, as 'carve-follows-height'; it covers every chain type). SAVED boards (pascalLike,
  * opened through runMigrations), never the owner's file; digests in tests/fixtures/quoin-layout-pins.json, every
- * '... before' and every unchanged board captured on origin/main fd082369 (PIN=1 re-pins the current values only):
+ * '... before' and every unchanged board captured on origin/main 0e102f18 (after quoin-one-level) (PIN=1 re-pins the current values only):
  *  - CHANGED, by the declared fix: a Corners pick with a chain (Long & short -- its new declared size -- and Rusticated:
  *    mirror-matched stones, one count capped per side) and a stone on a band of 2+ rows (no L strip). Each differs from its
  *    origin/main lay and is re-pinned;
