@@ -179,6 +179,62 @@ export function resampleToGrid(values, w, h, cols, rows) {
   return out;
 }
 
+/**
+ * A PLACED grey picture laid into a patch's pixel grid -- THE one rule a picture joins a patch at its spot (owner 2026-12-29,
+ * "I create a feature and select it to add the text into it"): main/height-panel.js addImagePatch (a Pixel Text / an emoji's
+ * Convert to Pixel into the selected feature) and editor/editor-pixel-text.js rebakePixelText (a text layer in a patch holding
+ * other layers). `img` = { width, height, values grey 0..1, row 0 = the top }; `pic` = { local: { x, y } its centre from the
+ * patch centre in the patch's own unturned frame (board inches, +Y up), w, h its board size, turn: degrees ccw it stands turned
+ * in the patch (absent / 0 = along it) }; `grid` = { cols, rows, sizeIn: the patch's board size }. Area-resampled to the
+ * grid's density first (resampleToGrid), then placed (bilinear); outside the picture = 0 (transparent). Raster rows bottom
+ * first. Along the patch the arithmetic is the re-bake's own since 2026-12-27 (bit for bit).
+ */
+export function layImageIntoGrid(img, pic, grid) {
+  const { cols, rows, sizeIn: size } = grid;
+  const dx = cols / size.w, dy = rows / size.h;
+  const turn = Number.isFinite(pic.turn) ? pic.turn : 0;
+  const straight = Math.abs(turn) < 1e-9;
+  const d = Math.max(dx, dy); // a turned picture: one density both ways (its axes cross the grid's)
+  const W = Math.max(1, Math.round(pic.w * (straight ? dx : d))), H = Math.max(1, Math.round(pic.h * (straight ? dy : d)));
+  const small = resampleToGrid(img.values, img.width, img.height, W, H); // raster order: row 0 = the picture's bottom
+  const out = new Float32Array(cols * rows);
+  const at = (q, r) => (q >= 0 && r >= 0 && q < W && r < H ? small[r * W + q] : 0);
+  const bilinear = (sx, sy) => {
+    const q0 = Math.floor(sx), r0 = Math.floor(sy), fx = sx - q0, fy = sy - r0;
+    return (at(q0, r0) * (1 - fx) + at(q0 + 1, r0) * fx) * (1 - fy) + (at(q0, r0 + 1) * (1 - fx) + at(q0 + 1, r0 + 1) * fx) * fy;
+  };
+  if (straight) {
+    // the box's bottom-left corner in patch pixels (column, raster row): its centre on `local`
+    const left = (pic.local.x - pic.w / 2 + size.w / 2) * dx, bottom = (pic.local.y - pic.h / 2 + size.h / 2) * dy;
+    const kx = W / (pic.w * dx), ky = H / (pic.h * dy);
+    for (let r = 0; r < rows; r++) {
+      const sy = (r + 0.5 - bottom) * ky - 0.5, r0 = Math.floor(sy);
+      if (r0 + 1 < 0 || r0 >= H) continue;
+      for (let c = 0; c < cols; c++) {
+        const sx = (c + 0.5 - left) * kx - 0.5, q0 = Math.floor(sx);
+        if (q0 + 1 < 0 || q0 >= W) continue;
+        out[r * cols + c] = bilinear(sx, sy);
+      }
+    }
+    return out;
+  }
+  const a = (turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+  const hw = pic.w / 2, hh = pic.h / 2, ext = hw * Math.abs(cs) + hh * Math.abs(sn), eyt = hw * Math.abs(sn) + hh * Math.abs(cs);
+  const c0 = Math.max(0, Math.floor((pic.local.x - ext + size.w / 2) * dx) - 1), c1 = Math.min(cols - 1, Math.ceil((pic.local.x + ext + size.w / 2) * dx) + 1);
+  const r0 = Math.max(0, Math.floor((pic.local.y - eyt + size.h / 2) * dy) - 1), r1 = Math.min(rows - 1, Math.ceil((pic.local.y + eyt + size.h / 2) * dy) + 1);
+  for (let r = r0; r <= r1; r++) {
+    const v = (r + 0.5) / dy - size.h / 2 - pic.local.y;
+    for (let c = c0; c <= c1; c++) {
+      const u = (c + 0.5) / dx - size.w / 2 - pic.local.x;
+      const p = cs * u + sn * v, q = -sn * u + cs * v; // into the picture's own frame (turned back)
+      const sx = ((p + hw) * W) / pic.w - 0.5, sy = ((q + hh) * H) / pic.h - 0.5;
+      if (sx <= -1 || sy <= -1 || sx >= W || sy >= H) continue;
+      out[r * cols + c] = bilinear(sx, sy);
+    }
+  }
+  return out;
+}
+
 // ── the mapping range a file name carries (export writes it: name_<lo>-<hi>in.png) ──────────────────────────────────
 const RANGE_RE = /_(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)in\.[a-z0-9]+$/i;
 /** The mapping an exported file's name declares, or null: lo 0 = black is 0 (white = hi); else mid-grey is 0 (white = hi,
