@@ -2,8 +2,11 @@
  * Fred 2026-12-29 (all-around brick frames; AGENTS.md rule 3: saved boards must not change): the all-around frames are NEW
  * presets beside the arches -- every existing arch type stays exactly as it was. Pinned here: each existing arch preset x
  * Bottom edge On / Off, with no Corners pick and with one, on two template_2 boards. Digests taken on the base before the
- * change (origin/main 014d9e52 + arch-types-2 1a22e005 + ornament-tiles 03d1a215, PIN_ALL_AROUND=1) through the app's own
- * path (runMigrations -> frameBandsOf -> brickLayInput -> generateBricks), as the saved-board pins do.
+ * change through the app's own path (runMigrations -> frameBandsOf -> brickLayInput -> generateBricks), as the saved-board
+ * pins do. Re-captured 2026-12-30 on origin/batch-1229b-fix ae8fea5c (the base with the new-brick-heights migration, WITHOUT
+ * the all-around change; PIN_ALL_AROUND=1 in a scratch worktree): only heightOffset moved vs the first capture (014d9e52 +
+ * arch-types-2 1a22e005 + ornament-tiles 03d1a215), every polygon identical. The new presets' pins were re-taken on the
+ * merged batch-1229c code for the same reason (heightOffset only).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';

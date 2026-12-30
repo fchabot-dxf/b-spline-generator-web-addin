@@ -114,7 +114,8 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
 });
 
 describe('the row shows exactly for the frames that lay an accent (declared data held to the laid tags)', () => {
-  const quoins = [null, { type: 'long_short' }, { type: 'rosette' }, { type: 'plain' }];
+  // (a recessed pick too: the all-around arches' corner stones take the Corners pick's relief -- archReliefLevels' surround slot)
+  const quoins = [null, { type: 'long_short' }, { type: 'rosette' }, { type: 'plain' }, { type: 'raised', relief: 'recessed' }];
   it('every FRAME_PRESETS entry, with and without a Corners pick: frameReliefLevels = the levels the engine laid', () => {
     const wrong = [];
     let shown = 0, hidden = 0;

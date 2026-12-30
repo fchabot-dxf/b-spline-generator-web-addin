@@ -113,8 +113,10 @@ export const ARCH_SPECS = Object.freeze({
 
 /** frame-accent-lift: the relief levels an arch `spec` lays, from its declared data (layArch's own reads): every rung's
  *  rows (a row's fill motif; a rung without rows: its hood, spec.hoodRelief), the keystone (spec.keystoneRelief), the
- *  voussoirs (spec.voussoirs relief / longRelief) and the springers (the board's Corners pick `frameQuoin`, else the spec's
- *  springerQuoin type). tests/frame-accent-lift.test.js holds it to the engine's laid tags. */
+ *  voussoirs (spec.voussoirs relief / longRelief), the springers (the board's Corners pick `frameQuoin`, else the spec's
+ *  springerQuoin type) and, on a surround with a corner slot (SURROUND_MODES corners: all around), the corner stones the
+ *  Corners pick dresses (that slot's bundle: its relief, as layArch's tryStack / tryHeadStack read it). tests/frame-accent-lift.test.js
+ *  holds it to the engine's laid tags. */
 export function archReliefLevels(spec, frameQuoin = null) {
   const out = new Set();
   if (!spec) return out;
@@ -126,6 +128,11 @@ export function archReliefLevels(spec, frameQuoin = null) {
   if (spec.voussoirs) for (const lv of [spec.voussoirs.relief, spec.voussoirs.longRelief]) if (lv) out.add(lv);
   if (spec.springerQuoin) {
     const q = quoinParamsOf(springerQuoinOf(spec.springerQuoin, frameQuoin));
+    if (q && q.relief) out.add(q.relief);
+  }
+  const slot = SURROUND_MODES[spec.surround || 'head'].corners;
+  if (slot && frameQuoin) {
+    const q = slotQuoinOf(slot, frameQuoin);
     if (q && q.relief) out.add(q.relief);
   }
   return out;

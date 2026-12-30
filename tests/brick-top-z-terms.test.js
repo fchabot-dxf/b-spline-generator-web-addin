@@ -52,7 +52,8 @@ const TOP_Z_TERMS = Object.freeze([
     sites: [['core/bricks/band-motif.js', /heightOffset: \(p\.heightOffset \|\| 0\) \+ \(RELIEF_LEVELS\[relief\] \|\| 0\), \.\.\.raisedLook/],
       ['core/bricks/band-motif.js', /heightOffset: \(p\.heightOffset \|\| 0\) - was \+ \(RELIEF_LEVELS\[relief\]/],
       ['core/bricks/band-motif.js', /heightOffset: \(b\.heightOffset \|\| 0\) \+ level \}/],
-      ['core/bricks/arch-surround.js', /heightOffset: jitter\(id\) \+ \(st\.part === 'keystone' \? RELIEF_LEVELS\[spec\.keystoneRelief\] \|\| 0 : 0\)/],
+      // (the full Arch: its keystone's tag; all around, its corner stones' -- the Corners pick's relief, a tag as the rest)
+      ['core/bricks/arch-surround.js', /heightOffset: jitter\(id\) \+ \(st\.part === 'keystone' \? RELIEF_LEVELS\[spec\.keystoneRelief\] \|\| 0 : isCorner\(st\.part\) && cornerRelief \? RELIEF_LEVELS\[cornerRelief\] \|\| 0 : 0\)/],
       ['core/bricks/arch-surround.js', /heightOffset: jitter\(id\) \+ \(st\.part === 'keystone' \? RELIEF_LEVELS\[spec\.keystoneRelief\] \|\| 0 : st\.relief/],
       ['core/bricks/arch-surround.js', /const relieved = /],
       ['core/bricks/fill-shape.js', /\.heightOffset \+= RELIEF_LEVELS\[cell\.relief\]/]] },
