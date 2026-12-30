@@ -7,6 +7,13 @@
  * each at the type's own brick size, half and 1.5x): every offered type lays arch pieces on the pin boards, every hidden one
  * none. The one measured gap kept offered: Grey ashlar on the Alternating / Banded / Bead heads lays none on the 7x9 board at
  * its own size (it does on 7x10 and 9x12, and at half size on 7x9) -- pinned below, so a change either way shows.
+ * batch-1228d: the seven all-around tiles (arch-frame-rule, `<preset>_all`) on the same boards and sizes: every type lays each
+ * one's arch (BRICK_TYPE_FITS ANY_TYPE). On template_1 (7x9 and 9x12) the six head ones laid nothing with any type (their
+ * jambs' top ends are its top corners: the half-brick springer there left the corner square to both the head and the side
+ * course -- fixed, a square corner stone there, and the full-depth side band trimmed where the waist folds it); they lay
+ * now with every type but Grey stone, whose fieldstone runs reach past the keystone's face there (the Arch head tiles' own
+ * reason for not offering it) -- pinned below as gaps, so a change either way shows. "Arch pieces": pieces ON the curve
+ * (ring, hood, keystone, springer, voussoirShort, step), not the all-around band's sides / corner stones.
  */
 import { describe, it, expect } from 'vitest';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
@@ -22,8 +29,17 @@ const ROCKS = 3, ALL_TYPES = [1, 3, 4, 5, 6];
 const BOARDS = [['template_10', 7, 10], ['template_1', 7, 9], ['template_1', 9, 12]];
 // MEASURED (see the header): the types each arch tile lays an arch with
 const OFFERED = { arch_keystone: ALL_TYPES, arch_head: [1, 3, 4], arch_gauged: [1, 3, 4], arch_stepped: [1, 3, 4],
-  arch_alt: [1, 3, 4, 6], arch_banded: [1, 3, 4, 6], arch_bead: [1, 3, 4, 6] };
-const ARCH_GAP = { 'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6'] }; // offered, no arch on that board (see the header)
+  arch_alt: [1, 3, 4, 6], arch_banded: [1, 3, 4, 6], arch_bead: [1, 3, 4, 6],
+  // batch-1228d (MEASURED, see the header): the all-around tiles
+  arch_keystone_all: ALL_TYPES, arch_head_all: ALL_TYPES, arch_alt_all: ALL_TYPES, arch_gauged_all: ALL_TYPES,
+  arch_banded_all: ALL_TYPES, arch_stepped_all: ALL_TYPES, arch_bead_all: ALL_TYPES };
+const HEADS_ALL = ['arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all'];
+const T1_STONE_GAP = HEADS_ALL.map((id) => `${id} 5`); // Grey stone: the six head all-around tiles on template_1 (see the header)
+const ARCH_GAP = { // offered, no arch on that board (see the header)
+  'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6', ...T1_STONE_GAP],
+  'template_1 9x12': T1_STONE_GAP,
+};
+const CURVE_PARTS = new Set(['keystone', 'ring', 'hood', 'springer', 'voussoirShort', 'step']);
 const ARCH_PRESETS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((id) => FRAME_PRESETS[id] && FRAME_PRESETS[id].arch);
 
 function lay(templateId, W, H, preset, setId) {
@@ -33,12 +49,14 @@ function lay(templateId, W, H, preset, setId) {
     setIds: { wall: 1, frame: setId === ROCKS ? 1 : setId, brush: 1, raisedBrush: 1 } };
   if (setId === ROCKS) s.frameBandPatterns = frameBandsOf(s).map(() => 'fieldstone'); // White rocks: the frame turns rock (selectSet)
   const r = generateBricks(brickLayInput(editor, s, { primitives, bands: frameBandsOf(s) }));
-  return { pieces: [...r.frameBricks, ...(r.archBricks || [])], arch: (r.archBricks || []).length, fit: r.archFit || null };
+  return { pieces: [...r.frameBricks, ...(r.archBricks || [])], arch: (r.archBricks || []).length,
+    curve: (r.archBricks || []).filter((b) => CURVE_PARTS.has(b.part)).length, fit: r.archFit || null };
 }
 
 describe('every arch tile lays with every Brick type it offers', () => {
   it('each arch tile offers the types MEASURED to lay its arch (BRICK_TYPE_FITS), hidden otherwise', () => {
-    expect(ARCH_PRESETS.length).toBeGreaterThanOrEqual(7);
+    expect(ARCH_PRESETS.length).toBeGreaterThanOrEqual(14);
+    expect(ARCH_PRESETS).toEqual(expect.arrayContaining(['arch_keystone_all', ...HEADS_ALL]));
     for (const preset of ARCH_PRESETS) expect(brickTypesFor('frame', { frameBandPreset: preset }), preset).toEqual(OFFERED[preset]);
   });
   for (const [templateId, W, H] of BOARDS) {
@@ -50,7 +68,7 @@ describe('every arch tile lays with every Brick type it offers', () => {
         for (const b of res.pieces) for (const p of b.polygon) expect(Number.isFinite(p.x) && Number.isFinite(p.y), `${preset} x ${setId}`).toBe(true);
         if (!res.pieces.length) expect(['archTooNarrow', 'archNoJambs'], `${preset} x ${setId}: nothing laid, no reason`).toContain(res.fit);
         if (!OFFERED[preset].includes(setId)) { expect(res.arch, `${preset} x ${setId}: hidden, lays no arch`).toBe(0); continue; }
-        if (!res.arch) gap.push(`${preset} ${setId}`);
+        if (!res.arch || !res.curve) gap.push(`${preset} ${setId}`);
       }
       expect(gap).toEqual(ARCH_GAP[`${templateId} ${W}x${H}`] || []);
     }, HEAVY_TEST_MS);

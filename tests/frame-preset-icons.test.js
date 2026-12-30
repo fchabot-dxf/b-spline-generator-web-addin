@@ -11,7 +11,8 @@ import {
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 
 const PRESETS = Object.keys(FRAME_PRESETS).filter((id) => FRAME_PRESETS[id].length);
-const ARCHES = Object.keys(FRAME_PRESETS).filter((id) => !FRAME_PRESETS[id].length && FRAME_PRESETS[id].arch);
+const ARCH_ALL = Object.keys(FRAME_PRESETS).filter((id) => !FRAME_PRESETS[id].length && FRAME_PRESETS[id].arch && FRAME_PRESETS[id].arch.endsWith('_all'));
+const ARCHES = Object.keys(FRAME_PRESETS).filter((id) => !FRAME_PRESETS[id].length && FRAME_PRESETS[id].arch && !ARCH_ALL.includes(id));
 const viewBox = (svg) => svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
 const polygons = (svg) => [...svg.matchAll(/<polygon points="([^"]+)"/g)].map((m) => m[1].split(' ').map((q) => q.split(',').map(Number)));
 const centroid = (pts) => pts.reduce(([x, y], [a, b]) => [x + a / pts.length, y + b / pts.length], [0, 0]);
@@ -45,8 +46,23 @@ describe('every FRAME_PRESET gets its L from the declared renderer', () => {
     expect(w).toBe(PRESET_ICON_STYLES.arch.windowIn);
     expect(polygons(svg).length).toBeGreaterThan(3);
   });
+  // all-around frames (Fred 2026-12-29): the whole board -- the arch, the band all round, a stone at every corner -- laid with a
+  // Raised Corners pick (PRESET_ICON_STYLES.arch_all_around), the stones in the raised colour
+  it.each(ARCH_ALL)('%s (an all-around arch): the whole board, its corner stones raised', (id) => {
+    const svg = framePresetIconSvg(id, 30), st = PRESET_ICON_STYLES.arch_all_around;
+    expect(viewBox(svg)).toEqual([0, 0, st.board.widthIn, st.board.heightIn]);
+    const raised = svg.match(/<g fill="#e08a62">(.*?)<\/g>/);
+    expect(raised, `${id}: raised stones`).toBeTruthy();
+    expect(polygons(raised[1]).length).toBeGreaterThanOrEqual(4); // the springers / sill blocks and the bottom corner stones
+    expect(polygons(svg).length).toBeGreaterThan(20);
+  });
+  it('the seven all-around icons all differ, and each differs from its arch', () => {
+    expect(ARCH_ALL.length).toBe(7);
+    expect(new Set(ARCH_ALL.map((id) => framePresetIconSvg(id, 30))).size).toBe(7);
+    for (const id of ARCH_ALL) expect(framePresetIconSvg(id, 30)).not.toBe(framePresetIconSvg(id.replace(/_all$/, ''), 30));
+  });
   it('the tile IS the icon, drawn bigger (one drawing at every size)', () => {
-    for (const id of [...PRESETS, ...ARCHES]) {
+    for (const id of [...PRESETS, ...ARCHES, ...ARCH_ALL]) {
       expect(framePresetTileSvg(id, 72)).toBe(framePresetIconSvg(id, 72));
       expect(viewBox(framePresetIconSvg(id, 72))).toEqual(viewBox(framePresetIconSvg(id, 30)));
     }

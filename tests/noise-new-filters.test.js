@@ -18,15 +18,17 @@ import { NoiseModes, NoiseList, NoiseTweaks, NoiseShared, NoiseMetadata, FILTER_
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { sha, defaultBoardParams, casesOf } from './noise-new-filters-cases.js';
 
-// measured on the PROTOTYPE files (see the header); a missing entry fails, never passes
+// measured on the PROTOTYPE files (see the header); a missing entry fails, never passes. (batch-1228d: two boards re-pinned
+// for the Terrain Fit fill fix, Fred 2026-12-29 "saved boards open with the fix" -- MEASURED on main cd8e88d1 they dipped
+// under the fill floor 0.125, to 0.119754 / 0.123877; with the fix they land on it, 0.125000; every other board bit for bit)
 const PROTO_HASH = {
   'wornRock default': '941ede075aa69ad8',
-  'wornRock tweaks A': 'b4270f4117a99b0f',
+  'wornRock tweaks A': '7f960c048e2eac06', // the fill fix (above); the prototype's: b4270f4117a99b0f
   'wornRock tweaks B': '489c46006b6decea',
   'wornRock flat, no mirror, its shared values': 'd95471aac324c9ed',
   'crackedRock default': 'cbdf86b003f68f31',
   'crackedRock tweaks A': 'a3ad6c50bf2bcaa3',
-  'crackedRock tweaks B': 'd269bd22e5de5d52',
+  'crackedRock tweaks B': '7e05c1eb0230db25', // the fill fix (above); the prototype's: d269bd22e5de5d52
   'crackedRock flat, no mirror, its shared values': 'c820ca91ced3b41f',
   'honeycombRock default': '9a34b6c5a5b1284c',
   'honeycombRock tweaks A': 'cbe88920c0dfceec',
@@ -45,7 +47,7 @@ const EXISTING_HASH = {
   'artifact': 'ac474684d0ca53b9',
   'dunes': 'f411e295a30df292', // v2 (filters rework, on main before this merged)
   'eroded': '16e4e3c3b501dbdc',
-  'faceted': '7b4467da04c10de4', // v3 (filters rework)
+  'faceted': 'e1ed66579474348b', // v3 (filters rework); batch-1228d, the Terrain Fit fill fix (Fred 2026-12-29: saved boards open with it): on main cd8e88d1 7b4467da04c10de4, its highest 1.504894 over carveZ 1.5 -- now 1.500000
   'glacier': '0d568dae0f630071',
   'magma': 'ae11a00a7e95a770',
   'mars': '88a2a605e989dccf', // v2 (filters rework)

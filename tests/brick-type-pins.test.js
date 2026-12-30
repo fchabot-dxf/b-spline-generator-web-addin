@@ -17,7 +17,7 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { BRICK_PATTERNS, FRAME_PICKER, FRAME_PRESETS, BRUSH_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { BRICK_PATTERNS, FRAME_PICKER, FRAME_PRESETS, BRUSH_PRESETS, ALL_AROUND_ARCHES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput, elementSettings, resolvedSetFor, scaleFor, bricksForBrushStroke }
   from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -72,7 +72,10 @@ describe('brick type everywhere: every combination a board could hold before lay
   });
   // (batch-1228c: one test per type and arch / other -- the Arch head x Grey stone lays now run their full head search instead of throwing at
   // once, and the four types in one test passed the 30 s heavy timeout under the full suite's load: 31.5 s, 13 s alone)
-  const OPTIONS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((p) => p !== 'none');
+  // (batch-1228d: arch-frame-rule's all-around tiles are new -- no board held one before; they are pinned by
+  // tests/frame-arch-all-around-pins.test.js, and every type x board by tests/arch-tiles-every-type.test.js)
+  const ALL_AROUND = ALL_AROUND_ARCHES.map(([, , preset]) => `${preset}_all`);
+  const OPTIONS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((p) => p !== 'none' && !ALL_AROUND.includes(p));
   it('the Brick frame: every picker option x 4 types is pinned (> 70 combinations)', () => expect(OPTIONS.length * 4).toBeGreaterThan(70));
   for (const [id, name] of [[1, 'Red brick'], [3, 'White rocks'], [4, 'Grey brick'], [5, 'Grey stone']]) for (const arch of [false, true]) {
     it(`the Brick frame: every ${arch ? 'arch' : 'other'} picker option x ${name}`, () => {

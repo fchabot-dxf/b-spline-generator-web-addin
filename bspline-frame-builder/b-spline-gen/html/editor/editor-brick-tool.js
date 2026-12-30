@@ -57,7 +57,7 @@ import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
-import { layArch, ARCH_SPECS, archReliefLevels } from '../core/bricks/arch-surround.js';
+import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
@@ -1167,6 +1167,10 @@ export const PRESET_ICON_STYLES = Object.freeze({
   // then -- Fred 2026-10-11, the L -- cropped to a `windowIn` square on its LEFT SPRINGER: the springer at the corner,
   // the rings / hood rising along one arm and the side bands running down the other (no keystone)
   arch: Object.freeze({ templateId: 'template_10', board: Object.freeze({ widthIn: 7, heightIn: 10 }), windowIn: 3 }),
+  // an arch of surround S (arch-surround.js SURROUND_MODES) draws with the style `arch_<S>` when one is declared. All-around
+  // frames (Fred 2026-12-29): the WHOLE board -- the arch over the head, the band down the sides and along the bottom, a
+  // stone at every corner -- laid with `quoin` as its Corners pick, so the corner stones read (raised: lighter)
+  arch_all_around: Object.freeze({ templateId: 'template_10', board: Object.freeze({ widthIn: 7, heightIn: 10 }), whole: true, quoin: 'raised' }),
 });
 /** Fred 2026-10-11: EVERY frame preset's icon -- the chip, the sidebar grid, the editor grid -- is the L: one corner + a
  *  short run of the band stack on both arms, nothing else (cornerRun; an arch preset: its springer, PRESET_ICON_STYLES.arch). */
@@ -1197,7 +1201,9 @@ function _miniFrame(key, bands, style = PRESET_ICON_STYLES.corner) {
 function _miniArch(presetId) {
   const key = `arch:${presetId}`;
   if (_miniFrames.has(key)) return _miniFrames.get(key);
-  const { templateId, board } = PRESET_ICON_STYLES.arch, { widthIn: w, heightIn: h } = board;
+  const spec = ARCH_SPECS[FRAME_PRESETS[presetId].arch];
+  const style = (spec && spec.surround && PRESET_ICON_STYLES[`arch_${spec.surround}`]) || PRESET_ICON_STYLES.arch;
+  const { templateId, board } = style, { widthIn: w, heightIn: h } = board;
   let bricks = [];
   try {
     const s = TOOL_MINI_BRICK;
@@ -1206,12 +1212,13 @@ function _miniArch(presetId) {
       boardOutline: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }],
       set: resolvedSetFor(s), scale: scaleFor(s), suppression: 0, clumping: 0, seed: s.seed, skipWallFill: true, bandFit: false,
       frame: { primitives: buildRibbonPrimitives(sil.primitives), bands: FRAME_PRESETS[presetId] },
-      arch: { spec: FRAME_PRESETS[presetId].arch },
+      arch: { spec: FRAME_PRESETS[presetId].arch, ...(style.quoin ? { quoin: quoinParamsOf(style.quoin) } : {}) },
     });
     bricks = [...r.frameBricks, ...(r.archBricks || [])];
   } catch (_) {
     bricks = [];
   }
+  if (style.whole) { const out = { bricks, crop: w, cropH: h }; _miniFrames.set(key, out); return out; }
   // the L: a square window on the left springer (its pieces' centre); the whole board if the arch laid none
   const win = PRESET_ICON_STYLES.arch.windowIn;
   const spr = bricks.filter((b) => b.part === 'springer');
@@ -1338,7 +1345,7 @@ export function quoinIconSvg(typeId, heightPx = 30) {
 export function frameTakesQuoinFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const arch = ARCH_SPECS[frameArchOf(settings)];
-  if (arch && arch.springerQuoin) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
+  if (arch && (arch.springerQuoin || (SURROUND_MODES[arch.surround] || {}).corners)) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
   const own = frameBandsOwn(settings);
   if (!own.length) return false;
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;

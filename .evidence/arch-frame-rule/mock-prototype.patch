@@ -1,0 +1,218 @@
+diff --git a/bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js b/bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js
+index d8079afe..523a12d6 100644
+--- a/bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js
++++ b/bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js
+@@ -19,7 +19,7 @@ import { mulberry32, seedFor } from './rng.js';
+ import { scaledSet, brickSetById, RELIEF_LEVELS, MIN_PIECE_FRACTION } from './library.js';
+ import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
+ import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
+-import { quoinBlock, springerQuoinOf } from './quoin-types.js';
++import { quoinBlock, springerQuoinOf, quoinParamsOf, quoinLookOf } from './quoin-types.js';
+ import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
+ 
+ /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
+@@ -50,7 +50,7 @@ const ARCH_HEAD_BASE = Object.freeze({
+   head: Object.freeze({ sideRowH: 1, jambRunL: 0.5 }),
+   ladder: Object.freeze([Object.freeze({ hood: true, rings: 2 }), Object.freeze({ hood: false, rings: 2 }), Object.freeze({ hood: false, rings: 1 })]),
+ });
+-export const ARCH_SPECS = Object.freeze({
++const ARCH_SPECS_OWN = {
+   rowlock_keystone: Object.freeze({
+     hoodDepthH: 0.5, // the hood: one row this x H deep, all round, directly inside the frame's bands
+     rings: 2, // rowlock rings: soldier rows (pitch H along the contour), each ringDepthL x L deep
+@@ -102,8 +102,33 @@ export const ARCH_SPECS = Object.freeze({
+   arch_bead: headVariant({
+     ladder: rungs([[0.6, 0.5, 2], [0.6, 0.5, 1], [0.5, 0.4, 1]].map(([b, r, n]) => [['stretcher', 0, b, 'bead', 'bullnose'], ...Array.from({ length: n }, () => ['soldier', r, 0, 'ring'])])),
+   }),
++};
++/** Fred 2026-12-29 (all-around frames -- MOCK): each arch's all-around version, `<id>_all` -- the same spec with surround
++ *  'all_around' (SURROUND_MODES), never a copy of its rows. */
++export const ALL_AROUND_OF = Object.freeze(['rowlock_keystone', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead']);
++export const ARCH_SPECS = Object.freeze({
++  ...ARCH_SPECS_OWN,
++  ...Object.fromEntries(ALL_AROUND_OF.map((id) => [`${id}_all`, Object.freeze({ ...ARCH_SPECS_OWN[id], surround: 'all_around' })])),
+ });
+ 
++/**
++ * SURROUND MODES (Fred 2026-12-29, all-around frames -- MOCK): how an arch over the head (spec.head) treats the frame below
++ * its springers. A spec names one by `surround` (absent = 'head', every arch before: one stretcher course sideRowH x H).
++ *   all_around -- the side band as deep as the head's rows (full width), plain stretcher courses about a brick high each;
++ *                 a corner stone at every corner of it (the bottom corners), the board's Corners pick's look and relief on
++ *                 it as on the springers (None = the plain block); with the Bottom edge off the sides run to the edge.
++ */
++export const SURROUND_MODES = Object.freeze({
++  head: Object.freeze({ sideFull: false, corners: false }),
++  all_around: Object.freeze({ sideFull: true, corners: true }),
++});
++/** Pure: the side band's rows for a mode -- full: the head's depth `d` in stretcher courses about H each (at least one). */
++function sideRowsOf(mode, spec, d, H) {
++  if (!mode.sideFull) return [row('stretcher', spec.head.sideRowH * H)];
++  const n = Math.max(1, Math.round(d / H));
++  return Array.from({ length: n }, () => row('stretcher', d / n));
++}
++
+ /** Pure: a declared C variant -- arch_head's fields (springer quoin, keystone, side course, stone set) and the overrides. */
+ function headVariant(over) {
+   const { ladder: _l, ...base } = ARCH_HEAD_BASE;
+@@ -297,7 +322,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
+     for (let step = 0; step < sp.ladder.length; step++) {
+       const res = sp.head
+         ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
+-        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed });
++        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, seed: opts.seed, quoin: opts.quoin || null });
+       if (res) return { ...res, step };
+     }
+     return { fit: 'archTooNarrow', pieces: [] };
+@@ -334,7 +359,7 @@ function widenRings(spec, by, maxTf) {
+   return over ? null : { ...spec, ladder };
+ }
+ 
+-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
++function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed, quoin = null }) {
+   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
+   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
+   const head = [...fb, ...(rung.hood ? [hood] : [])];
+@@ -409,6 +434,11 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
+   hoodPieces = clear(hoodPieces);
+   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
+   const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
++  // all around (SURROUND_MODES corners): the corner stones -- the springers and sill blocks -- carry the Corners pick's look
++  // and relief (none: as they were)
++  const cq = (SURROUND_MODES[spec.surround || 'head'] || {}).corners && quoin ? quoinParamsOf(quoin) : null;
++  const cornerLook = cq ? quoinLookOf(cq) : null, cornerRelief = cq && cq.relief !== 'flush' ? cq.relief : null;
++  const isCorner = (part) => part === 'springer' || part === 'sillBlock';
+   const pieces = [
+     ...hoodPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'hood' })), // tagged by its motif (relief + level)
+     ...ringPieces.map((b) => ({ ...b, id: `arch-${b.id}`, part: 'ring' })),
+@@ -416,7 +446,8 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, seed }) {
+       const { sampleId, flip } = pickSample(stone, seed, 'arch-stone', id);
+       return { id: `arch-stone-${id}`, polygon: st.polygon, pieceId: 'arch', sampleId, flip, part: st.part, setId: spec.stoneSetId,
+         ...(st.part === 'keystone' ? { relief: spec.keystoneRelief } : {}),
+-        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : 0) };
++        ...(isCorner(st.part) && cornerLook ? { quoinLook: cornerLook } : {}), ...(isCorner(st.part) && cornerRelief ? { relief: cornerRelief } : {}),
++        heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : isCorner(st.part) && cornerRelief ? RELIEF_LEVELS[cornerRelief] || 0 : 0) };
+     }),
+   ];
+   return {
+@@ -552,7 +583,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+   // the head's rows, outer -> inner (rungRows: a rung's declared rows, or the hood + rings it always laid)
+   const { bands: rows, roles } = rungRows(spec, rung, L, H);
+   const stack = [...fb, ...rows];
+-  const sideStack = [...fb, row('stretcher', spec.head.sideRowH * H)];
++  const mode = SURROUND_MODES[spec.surround || 'head'];
++  const sideRows = sideRowsOf(mode, spec, rows.reduce((a, r) => a + r.widthIn, 0), H);
++  const sideStack = [...fb, ...sideRows];
+   const archOuter = plan(fb), full = plan(stack), sideOpen = plan(sideStack);
+   if (!archOuter || !full || !sideOpen || full.length < 3 || sideOpen.length < 3 || lobesOf(full, 1e-4).length !== 1) return null;
+   const nf = fb.length;
+@@ -563,7 +596,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+     const xo = levelCrossing(archOuter, yMid, jb.x, jb.n), xFull = levelCrossing(full, yMid, jb.x, jb.n), xSide = levelCrossing(sideOpen, yMid, jb.x, jb.n);
+     if (xo == null || xFull == null || xSide == null) return null;
+     const Dw = Math.abs(xFull - xo), Sw = Math.abs(xSide - xo); // wall depths: a joint past the rows' inner edges
+-    if (!(Dw > Sw + J)) return null;
++    if (mode.sideFull ? Math.abs(Dw - Sw) > J : !(Dw > Sw + J)) return null;
+     const turn = jambRunTop(full, xFull, yMid); // where the head's deepest row turns onto the jamb
+     if (turn == null) return null;
+     const yCut = Math.max(jb.yTop, turn) + spec.head.jambRunL * L + J; // the head's rows end here, level
+@@ -644,17 +677,22 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+   const lineOf = Object.fromEntries(cuts.map((c) => [c.name, c.line]));
+   // the run from cut a to cut b, the way that passes no other cut (contour order: its start at a)
+   const run = (a, b) => { const [p, q] = forward ? [a, b] : [b, a]; const out = []; for (let k = pos[p]; k !== pos[q]; k = (k + 1) % N) out.push(k); return { idx: out, start: p, end: q }; };
+-  const layRun = (bands, r, tag) => {
++  const layRun = (bands, r, tag, extra = {}) => {
+     if (!r.idx.length) return null;
+     const keep = new Set(r.idx), gap = prims.map((_, k) => k).filter((k) => !keep.has(k));
+     const res = bricksContourBands(prims, bands, { set: layOpts.set, scale: layOpts.scale, bandFit: false, seed: seedFor(seed, 'arch-head', tag),
+-      openRun: { gap, cutEnds: { start: lineOf[r.start], end: lineOf[r.end] } } });
++      openRun: { gap, cutEnds: { start: lineOf[r.start], end: lineOf[r.end] } }, ...extra });
+     return res.bricks.filter((b) => b.bandIndex >= nf).map((b) => ({ ...b, id: `arch-${tag}-${b.id}` }));
+   };
+   const headA = layRun(stack, run('headA', 'keyA'), 1), headZ = layRun(stack, run('keyZ', 'headZ'), 2);
+   if (!headA || !headZ) return null;
+   // the side course: from one springer's foot round the sill to the other's (open at the bottom edge: two runs, cut on it)
+   const sideRun = run('footZ', 'footA'), sidePieces = [];
++  // all around (SURROUND_MODES corners): the side band's corners are stones -- the outer row's corner a block the band's full
++  // depth (size 1, as the springer), the inner rows cut square on it; the springer's pick (the Corners look, or the plain block)
++  const cornerPick = mode.corners ? quoinParamsOf(springerPick) : null;
++  const sideBands = cornerPick ? sideStack.map((b, i) => (i === nf ? { ...b, cornerStyle: 'block', quoinScale: 1 } : b)) : sideStack;
++  const sideExtra = cornerPick ? { quoin: { ...cornerPick, size: 1, stones: 0, shape: 'square', wrap: 'none' } } : {};
+   if (layOpts.openBottom) {
+     const edge = new Set(bottomEdgeOf(prims));
+     const parts = []; let cur = [];
+@@ -667,9 +705,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+       const first = idx[0], last = idx[idx.length - 1];
+       lineOf[`edge${j}s`] = j === 0 ? lineOf[sideRun.start] : edgeCut(before(first), true);
+       lineOf[`edge${j}e`] = j === 1 ? lineOf[sideRun.end] : edgeCut(after(last), false);
+-      sidePieces.push(...(layRun(sideStack, { idx, start: `edge${j}s`, end: `edge${j}e` }, 3 + j) || []));
++      sidePieces.push(...(layRun(sideBands, { idx, start: `edge${j}s`, end: `edge${j}e` }, 3 + j, sideExtra) || []));
+     });
+-  } else sidePieces.push(...(layRun(sideStack, sideRun, 3) || []));
++  } else sidePieces.push(...(layRun(sideBands, sideRun, 3, sideExtra) || []));
+   if (!sidePieces.length) return null;
+   // the wall: the side course's opening less the head's band, the springers (and the keystone in it), a joint off each
+   const sAt = (Q, p) => Q.nearest(p);
+@@ -699,7 +737,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+   // The row's piece: its pitch x its LAID depth (the row less a joint), so a planned closer (piece-plan.js: at least
+   // MIN_CLOSER_FRACTION of the pitch) always stays -- MEASURED: on the nominal depth a 0.254-pitch closer under the
+   // springer (T12 7x9 1.25 in) fell under it and left a hole (the gap sweep, 0.25 of a face)
+-  const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (spec.head.sideRowH * H - J) };
++  const faceOfPart = { hood: L * (spec.hoodDepthH * H - J), ring: H * (spec.ringDepthL * L - J), side: L * (sideRows[sideRows.length - 1].widthIn - J) };
+   const nearStone = (q) => stones0.some((st) => polygonIntersection(q, grow(grow(st))).length >= 3);
+   const stones0 = [keystone, ...sides.map((sd) => sd.springer)];
+   const floorKeep = (part) => (b) => Math.abs(signedArea(b.polygon)) >= MIN_PIECE_FRACTION * faceOfPart[part] || !nearStone(b.polygon);
+@@ -724,7 +762,8 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
+     ...(rung.rows ? headPieces : [
+       ...headPieces.filter((b) => rung.hood && b.bandIndex === nf).map((b) => ({ ...b, part: 'hood' })),
+       ...headPieces.filter((b) => !(rung.hood && b.bandIndex === nf)).map((b) => ({ ...b, part: 'ring' }))]),
+-    ...sidePieces.map((b) => ({ ...b, part: 'side' })),
++    // all around: a side corner stone (contour-bands.js quoinPart) is stone, as the springers are (spec.stoneSetId)
++    ...sidePieces.map((b, k) => (b.quoinPart ? { ...b, ...pickSample(stone, seed, 'arch-corner', k), pieceId: 'arch', setId: spec.stoneSetId, part: 'sillBlock' } : { ...b, part: 'side' })),
+     ...stones.map((st, id) => {
+       const { sampleId, flip } = pickSample(stone, seed, 'arch-stone', id);
+       return { id: `arch-stone-${id}`, polygon: st.polygon, pieceId: 'arch', sampleId, flip, part: st.part, setId: spec.stoneSetId,
+diff --git a/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js b/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
+index d03be657..47f9fcda 100644
+--- a/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
++++ b/bspline-frame-builder/b-spline-gen/html/core/bricks/library.js
+@@ -641,6 +641,9 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
+   arch_banded: withBestSize(1, withArch('arch_banded', [])),
+   arch_stepped: withBestSize(1, withArch('arch_stepped', [])),
+   arch_bead: withBestSize(1, withArch('arch_bead', [])), // Bead arch (ARCH_SPECS arch_bead): C with a bullnose bead for its hood
++  // Fred 2026-12-29 (all-around frames -- MOCK): each arch's all-around version (ARCH_SPECS <id>_all, SURROUND_MODES)
++  ...Object.fromEntries(['rowlock_keystone', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead']
++    .map((id) => [`${id === 'rowlock_keystone' ? 'arch_keystone' : id}_all`, withBestSize(1, withArch(`${id}_all`, []))])),
+   // 2026-10-11 (Fred, ref5): a mosaic -- ONE band of 12 square-tile rows (BAND_MOTIFS.greek_key), every tile the same size
+   // (one brick height); widthIn = 12 rows at Set 1's own size. Best at the 0.75 in chip (Fred 2026-10-11 picked it): a 0.2
+   // in tile pitch (0.166 in tiles), the band 2.4 in deep (at 0.375 in the 0.066 in tiles were a third grout)
+@@ -862,6 +865,9 @@ export const FRAME_PICKER = Object.freeze([
+   lookEntry('arch_head', 'Arch head', 'arch_head'),
+   // Fred 2026-12-28 (arch types round 2): C's variants, each its own tile (one look, no option row); they lay where C lays
+   ...ARCH_TYPE_TILES.map(([id, label, preset]) => lookEntry(id, label, preset)),
++  // Fred 2026-12-29 (all-around frames -- MOCK tiles)
++  ...[['arch', 'Arch'], ['arch_head', 'Arch head'], ...ARCH_TYPE_TILES.map(([id, label]) => [id, label])].map(([id, label]) =>
++    lookEntry(`${id}_all`, `${label} all around`, `${id === 'arch' ? 'arch_keystone' : id}_all`)),
+   // ornamental tiles (Fred 2026-12-28): the Ornamental band family, one tile per look
+   ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold'],
+     ['ornamental_beveled', 'Ornamental beveled', 'ornamental_band_beveled']].map(([id, label, preset]) => lookEntry(id, label, preset)),
+diff --git a/bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js b/bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js
+index 1308a333..f779f547 100644
+--- a/bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js
++++ b/bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js
+@@ -56,7 +56,7 @@ import { ramerDouglasPeucker } from './editor-curves.js';
+ import { pieceEnds } from './editor-cut-tool.js';
+ import { STRIPE_ATTR } from './editor-stripe-tool.js';
+ import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
+-import { layArch, ARCH_SPECS } from '../core/bricks/arch-surround.js';
++import { layArch, ARCH_SPECS, SURROUND_MODES } from '../core/bricks/arch-surround.js';
+ import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
+ import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
+ import { quoinTopHeight } from '../core/bricks/height-profile.js';
+@@ -1258,7 +1258,7 @@ export function quoinIconSvg(typeId, heightPx = 30) {
+ export function frameTakesQuoinFor(editor, settings, frameGeom) {
+   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+   const arch = ARCH_SPECS[frameArchOf(settings)];
+-  if (arch && arch.springerQuoin) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
++  if (arch && (arch.springerQuoin || (SURROUND_MODES[arch.surround] || {}).corners)) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
+   const own = frameBandsOwn(settings);
+   if (!own.length) return false;
+   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;

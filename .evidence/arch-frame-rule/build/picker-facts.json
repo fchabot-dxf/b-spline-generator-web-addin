@@ -1,0 +1,69 @@
+{
+  "facts": {
+    "tiles": [
+      {
+        "id": "arch_all",
+        "name": "Arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_head_all",
+        "name": "Arch head all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_alt_all",
+        "name": "Alternating arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_gauged_all",
+        "name": "Gauged arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_banded_all",
+        "name": "Banded arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_stepped_all",
+        "name": "Stepped arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      },
+      {
+        "id": "arch_bead_all",
+        "name": "Bead arch all around",
+        "w": 80,
+        "h": 80,
+        "shown": true,
+        "icon": true
+      }
+    ],
+    "keystoneAll": {
+      "preset": "arch_keystone_all",
+      "name": "Arch all around",
+      "cornersRow": true,
+      "cornersH": 40
+    }
+  },
+  "errors": []
+}

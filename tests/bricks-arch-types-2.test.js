@@ -111,7 +111,9 @@ describe('the declaration', () => {
   it('F declares the corner fan rule (Fred 2026-12-28, "Both": widen the whole ring, then round the wall\'s inner corner); no other arch does', () => {
     expect(ARCH_SPECS.arch_gauged.cornerFan).toBe('widenThenRound');
     expect(CORNER_FAN_RULES.widenThenRound).toEqual({ pointIn: 0.002, apexIn: 0.125, maxTipDeg: 30, minTipDeg: 1, minPointDeg: 15, widenStepTf: 0.05, widenMaxTf: 1.5, roundStepIn: 0.005, minEndIn: 0.017 });
-    for (const id of Object.keys(ARCH_SPECS)) if (id !== 'arch_gauged') expect(ARCH_SPECS[id].cornerFan, id).toBeUndefined();
+    // (F's all-around version is F: the same spec, surround 'all_around' -- arch-surround.js SURROUND_MODES)
+    for (const id of Object.keys(ARCH_SPECS)) if (id !== 'arch_gauged' && id !== 'arch_gauged_all') expect(ARCH_SPECS[id].cornerFan, id).toBeUndefined();
+    expect(ARCH_SPECS.arch_gauged_all.cornerFan).toBe('widenThenRound');
   });
 });
 

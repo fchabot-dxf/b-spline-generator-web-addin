@@ -447,6 +447,16 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'terrain-fit-fill-sampler',
+    // Fred 2026-12-29 ("Fix the sampler"; saved boards OPEN WITH THE FIX -- an owner override of AGENTS.md rule 3 for this
+    // fix only): a 'fill' board's fit range takes in the carve grid's own lowest / highest value (core/terrain.js
+    // gridFitRange), so no grid point lands under the floor or over carveZ any more. A saved 'fill' board whose grid stayed
+    // inside the reference range is bit for bit as before; one that dipped under (or rose over) refits to floor..carveZ
+    // exactly. Writes nothing -- DECLARED so the change is on the record (tests/terrain-fit-fill-sampler.test.js).
+    when: (p) => p.terrainFit === 'fill',
+    apply: () => {},
+  },
+  {
     id: 'terrain-fit-legacy',
     // Fred 2026-11-23 ("carve depth Z ... just lifts the model in the air"; "Relief fills it", new boards only): a NEW board's
     // terrain spans 0..carveZ (P.terrainFit 'fill', core/terrain.js TERRAIN_FIT_REF). A board saved before has no terrainFit
