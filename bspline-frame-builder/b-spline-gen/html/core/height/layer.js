@@ -45,6 +45,25 @@ export const HEIGHT_LAYER_DEFAULTS = Object.freeze({
   placement: 'withSurface',
 });
 
+/**
+ * The per-LAYER half of the defaults (Fred 2026-12-29, "transform the text layers with the cursor ... and all the Pixel layers"):
+ * the fields a layer of a patch (rec.layers[i], core/height/compose.js) may hold so a Select-box move / scale / turn renders it
+ * from its SOURCE, never from an already-resampled raster (main/height-panel.js, core/height/layer-place.js). Kept beside
+ * HEIGHT_LAYER_DEFAULTS, not inside it: that table is spread into every normalised patch record. ABSENT = these = "no
+ * transform": the layer reads, composites and carves exactly as before (AGENTS.md rule 3; no MIGRATIONS entry, nothing written
+ * on load).
+ *   xform         { at: {x, y} the source picture's centre (board inches, +Y up), sizeIn: {w, h} its size at scale 1, scale:
+ *                 {x, y}, turn: degrees ccw IN the patch, frame: { position, rotation, sizeIn } the patch when it was rendered,
+ *                 rasterH: the hash of the raster it rendered } -- read only while rasterH is the layer's raster's h (a brush
+ *                 stroke, a fill, a selection move since then make it stale: the raster is the truth again)
+ *   sourceRaster  a raster-only layer's ORIGINAL pixels (a stored raster, cropped to its content, the layer's own encoding)
+ *   vectorSource  a layer baked from a vector picture, re-rasterised at its new size: { kind: 'svg-url', url } (a stable public
+ *                 asset: the project keeps only the reference) | { kind: 'svg', svg } (the markup) | either with `cells`: [{ url
+ *                 | svg, x, y, w, h }] (fractions of the picture box: several pictures in one, an emoji burn's line)
+ * A Pixel TEXT keeps its words instead (layer.textSource, core/height/compose.js PIXEL_TEXT_SOURCE_FIELDS): it re-bakes.
+ */
+export const PIXEL_LAYER_PLACE_DEFAULTS = Object.freeze({ xform: null, sourceRaster: null, vectorSource: null });
+
 /** What a NEW patch is made with over the absent-field defaults (Fred 2026-12-27: a new Pixel feature covers what is below;
  *  declared in main/app-init.js MIGRATIONS 'pixel-new-cover' -- a saved patch keeps its stored blend, absent = 'add'). Read by
  *  every maker of a new patch: newHeightLayer and the image import (main/height-panel.js imagePatchRecord). */

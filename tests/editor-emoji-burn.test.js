@@ -120,6 +120,7 @@ function fakeDeviceGlyphs() {
 const deps = (over = {}) => ({ ...EMOJI_BURN_DEPS, paintSvgCells: fakePaintSvgCells, heightPanel: async () => import('../bspline-frame-builder/b-spline-gen/html/main/height-panel.js'), ...over });
 const paths = (ed) => [...ed._sketchLayer.node.querySelectorAll('path')];
 const texts = (ed) => [...ed._sketchLayer.node.querySelectorAll('text')];
+const patchLayersOf = (rec) => (Array.isArray(rec.layers) ? rec.layers : [rec]);
 /** Every coordinate pair of a baked path (only absolute M / L / C / Z come out of bakePathD). */
 const pairs = (d) => { const n = (d.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) || []).map(Number); const out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([n[i], n[i + 1]]); return out; };
 
@@ -227,6 +228,29 @@ describe('Convert to Pixel (Noto)', () => {
     ed.undo();
     expect(P.heightLayers).toBe(before);
     expect(texts(ed)).toHaveLength(1);
+  });
+  it('the layer keeps its vector source as the Noto URL (Fred 2026-12-29: re-rasterised sharp when the layer box scales it); the device look keeps none', async () => {
+    const t = addText(ed, DOVE);
+    const nf = notoFetch();
+    expect((await burnEmojiText(ed, t, { target: 'pixel', look: 'noto', deps: deps({ fetch: nf.fn }) })).ok).toBe(true);
+    const layer = P.heightLayers[P.heightLayers.length - 1].layers[0];
+    expect(layer.vectorSource).toEqual({ kind: 'svg-url', cells: [{ url: `${NOTO_EMOJI_BASE}emoji_u1f54a.svg`, x: 0, y: 0, w: 1, h: 1 }] });
+    expect(layer.xform).toMatchObject({ sizeIn: { w: 1, h: 1 }, scale: { x: 1, y: 1 }, turn: 0, rasterH: layer.raster.h });
+    expect(JSON.stringify(layer.vectorSource)).not.toMatch(/<svg/); // the project keeps the reference, not the markup
+    // the re-raster: the URL fetched once (then remembered), the picture drawn through the burn's own painter at the asked size
+    const { paintVectorSource } = await import('../bspline-frame-builder/b-spline-gen/html/editor/editor-emoji-burn.js');
+    const painted = vi.fn(fakePaintSvgCells);
+    const before = nf.urls.length;
+    const img = await paintVectorSource(layer.vectorSource, 300, 300, deps({ fetch: nf.fn, paintSvgCells: painted }));
+    await paintVectorSource(layer.vectorSource, 120, 120, deps({ fetch: nf.fn, paintSvgCells: painted }));
+    expect(nf.urls.length - before).toBeLessThanOrEqual(1);
+    expect(painted.mock.calls[0][0][0]).toMatchObject({ svg: DOVE_SVG, x: 0, y: 0, w: 1, h: 1 });
+    expect([img.width, img.height]).toEqual([300, 300]);
+    const t2 = addText(ed, DOVE);
+    expect((await burnEmojiText(ed, t2, { target: 'pixel', look: 'device', deps: deps({ fetch: vi.fn(), paintDeviceGlyphs: fakeDeviceGlyphs().fn }) })).ok).toBe(true);
+    const dl = patchLayersOf(P.heightLayers[P.heightLayers.length - 1]); // (laid into the selected feature: its newest layer)
+    expect(dl).toHaveLength(2);
+    expect(dl[1].vectorSource).toBeUndefined(); expect(dl[1].xform).toBeUndefined();
   });
   it('a turned text: the patch turns with it (the editor\'s clockwise 90 = the patch\'s -90)', async () => {
     const t = addText(ed, DOVE, { transform: 'matrix(0,1,-1,0,5,0)' });

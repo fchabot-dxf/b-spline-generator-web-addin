@@ -6,7 +6,8 @@
  *    floating after the release; Enter / a tool switch / another action DROPS it (normal blend over what is there, the hole
  *    = 0, transparent); Esc cancels; the selection moves with the piece; arrows nudge 1 px (Shift: 10 px);
  *  - with no selection the drag moves the whole active layer, any kind (pixels pushed off the patch are lost on the drop; a note
- *    says so) -- or, the FEATURE row picked in the list, the whole PATCH (its position; one step on the release; owner 2026-12-27);
+ *    says so) -- since Fred 2026-12-29 through the layer BOX (tests/pixel-layer-transform.test.js): stored on the release, ONE
+ *    step -- or, the FEATURE row picked in the list, the whole PATCH (its position; one step on the release; owner 2026-12-27);
  *  - Alt+drag moves the marquee only;
  *  - each drop = ONE undo step.
  * Raster frame (core/height/layer.js): pixel (c, r), row 0 = the patch's BOTTOM edge; editor y is down.
@@ -221,8 +222,7 @@ describe('the Move tool in the panel', () => {
     const c0 = centroid(decodedRaster(l0.raster), 100);
     setHeightTool('move');
     await drag({ x: 1, y: 1 }, { x: 1.1, y: 0.95 }); // +10 px right, +5 px up (the disc, c / r 15..85, stays on the patch)
-    expect(heightMoveState()).toMatchObject({ floating: true, dc: 10, dr: 5 });
-    key('Enter');
+    expect(heightMoveState().floating).toBe(false); // the layer box (Fred 2026-12-29): stored on the release, nothing floats
     await vi.waitFor(() => expect(patchLayers(activeHeightLayer())[0].raster.h).not.toBe(l0.raster.h));
     const l1 = patchLayers(activeHeightLayer())[0];
     expect(l1.raster.enc).toBe(l0.raster.enc); expect(l1.raster.enc).toBe('u16-deflate-b64');

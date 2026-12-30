@@ -59,7 +59,9 @@ import {
 export const MIN_SHAPE_IN = 0.05;
 
 /** Smallest |scale factor| for an axis whose size at drag start is `size`: stops at MIN_SHAPE_IN; a shape already under it
- *  never shrinks further (1; growing stays free); a zero size keeps the old 1 % floor. */
+ *  never shrinks further (1; growing stays free); a zero size keeps the old 1 % floor. Exported: the Pixel layer box's scale
+ *  handles (main/height-panel.js) are these handles and keep their rule. */
+export function minScaleFactor(size) { return _minFactor(size); }
 function _minFactor(size) {
     if (!(size > 1e-9)) return 0.01;
     return size >= MIN_SHAPE_IN ? MIN_SHAPE_IN / size : 1;
@@ -109,32 +111,65 @@ export function renderTransformHandles(editor) {
         worldOf = (fx, fy) => ({ x: bb.x + bb.w * fx, y: bb.y + bb.h * fy });
     }
 
-    // SA-MOBILE-3: handle size derived from SCREEN px (via viewScale, the
-    // same uniform-scale conversion getDynamicTolerance/_panBy already
-    // use), not a viewBox-fraction — the old `viewMin * 0.012` shrank in
-    // lockstep with the CONTAINER on a narrow/phone layout (smaller
-    // clientWidth -> the SAME model viewBox maps to fewer px -> a
-    // touch-target that was already marginal on desktop nearly halved on
-    // a phone). Scaling from actual container px means the handle stays
-    // the same PHYSICAL size regardless of container width, and
-    // INPUT_PROFILE's handlePx (mouse 8, touch 14, pen 8) sizes it larger
-    // for a fingertip specifically, not just "not smaller than before."
-    const view = (editor._draw && editor._draw.viewbox) ? editor._draw.viewbox() : null;
-    const svgEl = document.getElementById('editorSVGContainer');
+    const sz = transformHandleSize(editor);
+    const strokeW = sz * (0.0025 / 0.012); // matches the old sz:strokeW ratio exactly
+    const lay = transformHandleLayout(worldOf, sz);
+    // Scale handles — white square with blue border.
+    for (const q of lay.squares) {
+        editor._handleLayer.rect(sz * 2, sz * 2)
+            .move(q.x - sz, q.y - sz)
+            .fill('#ffffff')
+            .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
+            .attr('pointer-events', 'none');
+    }
+    const r = lay.rotate;
+    editor._handleLayer.line(r.x1, r.y1, r.x2, r.y2)
+        .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
+        .attr('pointer-events', 'none');
+    editor._handleLayer.circle(sz * 2)
+        .center(r.x2, r.y2)
+        .fill('#ffffff')
+        .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
+        .attr('pointer-events', 'none');
+    return lay.records;
+}
+
+/**
+ * The handle half-size in MODEL units for `editor`'s view and pointer (Vector Select's handles and the Pixel layer box,
+ * main/height-panel.js, read the ONE rule).
+ *
+ * SA-MOBILE-3: handle size derived from SCREEN px (via viewScale, the
+ * same uniform-scale conversion getDynamicTolerance/_panBy already
+ * use), not a viewBox-fraction — the old `viewMin * 0.012` shrank in
+ * lockstep with the CONTAINER on a narrow/phone layout (smaller
+ * clientWidth -> the SAME model viewBox maps to fewer px -> a
+ * touch-target that was already marginal on desktop nearly halved on
+ * a phone). Scaling from actual container px means the handle stays
+ * the same PHYSICAL size regardless of container width, and
+ * INPUT_PROFILE's handlePx (mouse 8, touch 14, pen 8) sizes it larger
+ * for a fingertip specifically, not just "not smaller than before."
+ * Floor matches the old one (0.05 model units) so a pathologically small board still gets a usably-sized handle.
+ */
+export function transformHandleSize(editor) {
+    const view = (editor && editor._draw && editor._draw.viewbox) ? editor._draw.viewbox() : null;
+    const svgEl = typeof document !== 'undefined' ? document.getElementById('editorSVGContainer') : null;
     const clientWidth = (svgEl && svgEl.clientWidth) || 800;
     const clientHeight = (svgEl && svgEl.clientHeight) || 800;
     const pxPerModelUnit = view ? viewScale(view, clientWidth, clientHeight) : 100;
-    const handlePx = inputProfileFor(editor._pointerType).handlePx;
-    // Handle half-size in MODEL units, derived from the screen-px target —
-    // same shape as the pre-SE7m sz, just anchored to a real physical
-    // size instead of a viewBox fraction. Floor matches the old one
-    // (0.05 model units) so a pathologically small board still gets a
-    // usably-sized handle.
-    const sz = Math.max(handlePx / pxPerModelUnit, 0.05);
-    const strokeW = sz * (0.0025 / 0.012); // matches the old sz:strokeW ratio exactly
-    const rotateOffset = sz * 5;
+    const handlePx = inputProfileFor(editor && editor._pointerType).handlePx;
+    return Math.max(handlePx / pxPerModelUnit, 0.05);
+}
 
-    const records = [];
+/**
+ * THE handle layout of a box (Vector Select's, and the Pixel layer box, main/height-panel.js): `worldOf(fx, fy)` = the box's
+ * point at fractions fx (left 0 -> right 1), fy (top 0 -> bottom 1) in model space; `sz` = the handle half-size
+ * (transformHandleSize). `cornersOnly`: the four corner scale handles only (no side ones). -> { squares: [{ x, y }] the scale
+ * handles' centres, rotate: { x1, y1, x2, y2 } the tick from the top middle to the rotate knob (at x2, y2), records: the
+ * hit-test records (hitTestHandle) }.
+ */
+export function transformHandleLayout(worldOf, sz, { cornersOnly = false } = {}) {
+    const rotateOffset = sz * 5;
+    const records = [], squares = [];
 
     // Audit (batch 1): a FLAT or thin selection (a horizontal/vertical line, a hairline box) gets no handle that
     // scales along its missing axis. Those sit ON the shape itself (the top/bottom-middle squares of a horizontal
@@ -149,16 +184,11 @@ export function renderTransformHandles(editor) {
     // not flat, just small: keep the four CORNERS (they scale both ways); the side handles stay dropped.
     const usable = (h) => (flatH && flatW ? (h.sx && h.sy) : !((flatH && h.sy) || (flatW && h.sx)));
 
-    // Scale handles — white square with blue border.
     for (const h of SCALE_HANDLES) {
-        if (!usable(h)) continue;
+        if (cornersOnly ? !(h.sx && h.sy) : !usable(h)) continue;
         const { x: hx, y: hy } = worldOf(h.hx, h.hy);
         const { x: ax, y: ay } = worldOf(h.ax, h.ay);
-        editor._handleLayer.rect(sz * 2, sz * 2)
-            .move(hx - sz, hy - sz)
-            .fill('#ffffff')
-            .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
-            .attr('pointer-events', 'none');
+        squares.push({ x: hx, y: hy });
         records.push({
             kind: 'scale',
             id: h.id,
@@ -185,14 +215,6 @@ export function renderTransformHandles(editor) {
     dx /= dlen; dy /= dlen;
     const rx = topMid.x + dx * rotateOffset;
     const ry = topMid.y + dy * rotateOffset;
-    editor._handleLayer.line(topMid.x, topMid.y, rx, ry)
-        .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
-        .attr('pointer-events', 'none');
-    editor._handleLayer.circle(sz * 2)
-        .center(rx, ry)
-        .fill('#ffffff')
-        .stroke({ color: APP_HANDLE_STROKE, width: strokeW })
-        .attr('pointer-events', 'none');
     records.push({
         kind: 'rotate',
         id: 'rotate',
@@ -201,7 +223,7 @@ export function renderTransformHandles(editor) {
         hitR: sz * 2,
     });
 
-    return records;
+    return { squares, rotate: { x1: topMid.x, y1: topMid.y, x2: rx, y2: ry }, records };
 }
 
 /** Hit-test a model-space point against the handle records. Returns
