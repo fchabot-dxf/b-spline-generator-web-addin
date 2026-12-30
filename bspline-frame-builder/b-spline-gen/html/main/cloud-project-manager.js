@@ -81,7 +81,9 @@ export function currentProjectName() {
   return _currentFile ? _currentFile.split('/').pop() : null;
 }
 
-function buildSnapshot() {
+/** The project JSON every Save writes (Save / Save As / quick save PUT exactly this). Exported for tools/weekly-boards, which
+ *  saves its generated boards through the same serializer (no second one). */
+export function buildSnapshot() {
   const cleanP = persistableP();
   if (cleanP.points && Array.isArray(cleanP.points)) {
     cleanP.points = cleanP.points.map((pt) => {
@@ -98,7 +100,8 @@ function buildSnapshot() {
   };
 }
 
-function unpackPoints(snap) {
+/** A loaded project's points back to UI coordinates (the Load path's own step; tools/weekly-boards' round trip uses it). */
+export function unpackPoints(snap) {
   if (snap?.P && Array.isArray(snap.P.points)) {
     snap.P.points = snap.P.points.map((pt) => {
       const ui = COORD_SYSTEM.toUI(pt[0], pt[1]);

@@ -15,6 +15,15 @@ npx wrangler secret put EDIT_PASSWORD
 
 Until it is set, project writes answer 503 ("edit password not configured").
 
+The weekly boards task (tools/weekly-boards) saves with its own key, never the edit password: header
+`X-Weekly-Key` checked against the secret `WEEKLY_KEY` (scope in `src/weekly-gate.js`: PUT
+`/projects/weekly ...` with a project JSON only, overwriting a weekly board is allowed; no other name, no
+DELETE, no other route). Until it is set, those writes answer 503.
+
+```
+npx wrangler secret put WEEKLY_KEY
+```
+
 The folder is still named `preset-worker/` for git history continuity, but
 the active terminology in the palette UI is "project". The Worker accepts
 both `/projects/*` (primary) and `/presets/*` (legacy alias) on the same

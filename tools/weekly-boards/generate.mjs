@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// Weekly boards: build boards from recipes in the REAL app, headless (tools/weekly-boards/harness.mjs), one browser per run.
+//
+//   node tools/weekly-boards/generate.mjs --recipe <file.json> --out <dir> [--quality preview|full] [--no-verify] [--sheet]
+//   node tools/weekly-boards/generate.mjs --random 12 --week-seed 20261230 --date 2026-12-31 --out <dir> --quality preview --sheet
+//
+//   --recipe   a recipe JSON, or an array of recipes (batch: one browser), or { "recipes": [...] }
+//   --random N N recipes from the variety table (recipes.js VARIETY), reproducible from --week-seed; --date names them
+//              "weekly <date> 01".."NN" and the recipes are written to <out>/recipes.json (edit it, re-run with --recipe)
+//   --quality  preview = the idea build (coarser grid, small PNGs, no project file); full (default) = the board as saved
+//   --no-verify  skip the round trip (full quality loads the saved project back in a fresh page and compares the build)
+//   --sheet    also write <out>/review.html: the previews numbered 1..N, the idea as the caption, the recipe collapsed
+//   --contact  also write <out>/contact.png: the 3D previews in one image (tools/grid_composite.py)
+// Writes per board: <name>.preview3d.png, <name>.preview2d.png, <name>.facts.json (+ <name>.project.json at full quality),
+// and <out>/batch.json (every board's facts, in order). Exit 1 when a board failed or a round trip differed.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomRecipes } from './recipes.js';
+import { openHarness } from './harness.mjs';
+import { writeReviewSheet, contactManifest } from './sheet.mjs';
+import { spawnSync } from 'node:child_process';
+
+export function parseArgs(argv) {
+  const opt = { quality: 'full', verify: null, sheet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--no-verify') opt.verify = false;
+    else if (a === '--verify') opt.verify = true;
+    else if (a === '--sheet') opt.sheet = true;
+    else if (a === '--contact') opt.contact = true;
+    else if (a.startsWith('--')) { const v = argv[++i]; if (v === undefined) throw new Error(`${a} needs a value`); opt[a.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = v; }
+    else throw new Error(`unexpected argument ${a}`);
+  }
+  if (!opt.out) throw new Error('--out <dir> is required');
+  if (!opt.recipe && !opt.random) throw new Error('--recipe <file> or --random N is required');
+  return opt;
+}
+
+/** A recipe file's recipes: one recipe, an array, or { recipes: [...] }. */
+export function recipesOf(json) {
+  if (Array.isArray(json)) return json;
+  if (json && Array.isArray(json.recipes)) return json.recipes;
+  return [json];
+}
+
+/** Build `recipes` into `out`; returns the per-board results ({ ok, facts } | { ok: false, error }). */
+export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, log = console.log } = {}) {
+  mkdirSync(out, { recursive: true });
+  const h = await openHarness({ log });
+  const results = [];
+  try {
+    for (const [i, r] of recipes.entries()) {
+      log(`[${i + 1}/${recipes.length}] ${r.name}`);
+      try {
+        const facts = await h.buildBoard(r, { out, quality, verify: verify ?? quality === 'full', file: `${String(i + 1).padStart(2, '0')}_${r.name.replace(/[^A-Za-z0-9._-]+/g, '_')}` });
+        log(`  done in ${(facts.timings.totalMs / 1000).toFixed(1)} s (build ${(facts.timings.buildMs / 1000).toFixed(1)} s)${facts.roundTrip ? `, round trip ${facts.roundTrip.ok ? `same build${facts.roundTrip.sameProject ? ', same project' : ' (re-saved drawing: ' + facts.roundTrip.projectDiff.join(', ') + ')'}` : 'DIFFERS'}` : ''}`);
+        results.push({ ok: true, facts });
+      } catch (e) {
+        log(`  FAILED: ${e.message}`);
+        results.push({ ok: false, name: r.name, recipe: r, error: e.message });
+      }
+    }
+  } finally { h.close(); }
+  writeFileSync(path.join(out, 'batch.json'), JSON.stringify(results.map((x) => (x.ok ? x.facts : x)), null, 1));
+  if (sheet) log(`review sheet: ${writeReviewSheet(out, results, { quality })}`);
+  if (contact && results.some((r) => r.ok)) {
+    // one PNG of the 3D previews through the repo's compositor (tools/grid_composite.py)
+    writeFileSync(path.join(out, 'contact.json'), JSON.stringify(contactManifest(results), null, 1));
+    const py = spawnSync('python', [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../grid_composite.py'), path.join(out, 'contact.json'), out, path.join(out, 'contact.png'),
+      '--row-label', ' ', '--col-label', ' ', '--cell-label', 'label={}', '--cell-label', 'build={}'], { encoding: 'utf8', windowsHide: true });
+    log(py.status === 0 ? `contact sheet: ${path.join(out, 'contact.png')}` : `contact sheet failed: ${py.stderr}`);
+  }
+  return results;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+if (isMain) {
+  let opt;
+  try { opt = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`generate.mjs: ${e.message}`); process.exit(2); }
+  let recipes;
+  if (opt.random) {
+    recipes = randomRecipes(Number(opt.random), Number(opt.weekSeed || Date.now() % 2147483646), { date: opt.date || null });
+    mkdirSync(opt.out, { recursive: true });
+    writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1));
+  } else {
+    recipes = recipesOf(JSON.parse(readFileSync(opt.recipe, 'utf8')));
+  }
+  const results = await generateBoards(recipes, { out: opt.out, quality: opt.quality, verify: opt.verify, sheet: opt.sheet, contact: !!opt.contact });
+  const bad = results.filter((r) => !r.ok || (r.facts.roundTrip && !r.facts.roundTrip.ok));
+  console.log(`${results.length - bad.length}/${results.length} boards ok`);
+  process.exit(bad.length ? 1 : 0);
+}
