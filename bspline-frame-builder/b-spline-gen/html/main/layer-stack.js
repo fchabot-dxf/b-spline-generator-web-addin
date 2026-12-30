@@ -2316,7 +2316,7 @@ export const EDITOR_TREE = Object.freeze({
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
   props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
-  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'toFeature', 'download', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'toFeature', 'download', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
@@ -2738,6 +2738,10 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // reopens prefilled; Enter re-bakes the same layer (height-panel.js editHeightText)
   Object.freeze({ id: 'editText', applies: (s) => !!textLayerOfRow(s), label: () => 'Edit text', icon: () => 'T', uiIcon: () => 'height-text',
     async run(s, row) { const l = textLayerOfRow(s); if (l) await (await heightMod()).editHeightText(s.patch || s.id, l.id, row); } }),
+  // the Pixel ICON LIBRARY (Fred 2026-12-29) from a Pixel row, in both lists (the main app has no Pixel tool row): that feature
+  // picked, then the sheet -- the pick goes into it (main/icon-library-sheet.js openPixelIconLibrary; the Pixel tools' button too)
+  Object.freeze({ id: 'iconLibrary', applies: (s) => s.kind === 'patch' || s.kind === 'paint', label: () => 'Add an icon…', icon: () => '☺', uiIcon: () => 'height-icon-library',
+    async run(s) { (await heightMod()).pickHeightPatch(s.patch || s.id); (await import('./icon-library-sheet.js')).openPixelIconLibrary(); } }),
   Object.freeze({ id: 'stamp', applies: (s) => ['layer', 'inner', 'vector', 'lattice', 'bricks', 'patch', 'stl'].includes(s.kind), label: () => 'Stamp into the surface (3D)',
     icon: (s) => check(stampOn(s)), row: Object.freeze({ on: stampOn, svg: stampIconSVG }),
     async run(s) {

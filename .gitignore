@@ -59,6 +59,8 @@ bspline-frame-builder/bspline-frame-builder.zip
 !bspline-frame-builder/b-spline-gen/html/assets/lucide/*.svg
 # the emoji burn's test fixture: a real Noto picture (tests/editor-emoji-burn.test.js)
 !tests/fixtures/noto/*.svg
+# the icon library's test fixture: a real Fluent Emoji Flat picture (MIT; tests/icon-library.test.js)
+!tests/fixtures/fluent/*.svg
 *.pdf
 *.docx
 tmp_*
@@ -118,3 +120,5 @@ shots/
 smoke-out/
 tools/status_site/out/
 release-out/
+# the icon library build output (tools/fluent-emoji-build/build.mjs): published to the asset site, never committed here
+tools/fluent-emoji-build/out/

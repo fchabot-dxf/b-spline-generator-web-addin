@@ -1459,6 +1459,16 @@ label.has-control-help > div { flex-basis: 100%; }
   .stl-lib-close { min-width: 36px; }
   .stl-crop-row input, #stlCropApply, #stlCropReset, #stlLibCropReset { min-height: 32px; }
 }
+/* The Pixel ICON LIBRARY (main/icon-library-sheet.js, Fred 2026-12-29): the Mesh library's sheet (the stl-lib classes above) with
+   icon tiles -- the picture whole (contain, on white), its name on one line, the source badge in All; the tabs over the search box. */
+.icon-lib-tabs { margin-bottom: 8px; }
+.icon-lib-grid { display: grid; gap: 6px; }
+.icon-lib-thumb { object-fit: contain; background: #fff; padding: 6px; box-sizing: border-box; }
+.icon-lib-name { -webkit-line-clamp: 1; font-size: 10px; text-align: center; }
+.icon-lib-tile .stl-lib-meta { justify-content: center; }
+.icon-lib-tile[data-source="fluent"] .stl-lib-badge { background: #e6f4ea; color: #1e5631; }
+.icon-lib-tile:disabled { opacity: 0.6; cursor: default; }
+@media (pointer: coarse) { .icon-lib-tabs .ui-tab { min-height: 36px; } }
 /* STL-CROP (STL-RELIEF-DESIGN.md section 14): the six crop sliders (sheet pane + panel Crop group), the pressed Crop button,
    the falloff profile's six choices wrapping in the narrow panel (two rows of three) */
 .stl-crop-label { margin-bottom: 0; }

@@ -247,7 +247,17 @@ export const HEIGHT_TOOLS = Object.freeze([
   // input, Enter / tap away: they are drawn in this device's own font straight into a NEW Pixel patch (editor/editor-pixel-text.js,
   // the emoji burn's 'As shown on this device' path). Baked: pixels, not editable text; one undo step per placed text
   Object.freeze({ id: 'text', icon: 'T', uiIcon: 'height-text', label: 'Text', title: 'Tap the board, type text or an emoji, press Enter: it is drawn in this device\'s font into a new Pixel patch (double-tap it, or its row\'s Edit text, to change the words; Undo removes it)', leads: [] }),
+  // Fred 2026-12-29 ("an icon library we can add directly, with a search, like the STL one"): the ICON LIBRARY, beside Text (both
+  // put a picture into the Pixel feature). `opens`: the button OPENS its sheet (HEIGHT_TOOL_OPENS) instead of arming a canvas
+  // gesture -- the armed tool stays; a pick goes into the selected Pixel feature (main/icon-library-sheet.js, placeHeightIcon)
+  Object.freeze({ id: 'iconLibrary', icon: '☺', uiIcon: 'height-icon-library', label: 'Icon library', title: 'Search Noto and Fluent emoji: a tap adds the icon, about 1 in, centred in the selected Pixel feature (or a new one). Undo removes it', leads: [], opens: true }),
 ]);
+/** What an `opens` row of HEIGHT_TOOLS opens (its button runs this; nothing is armed). */
+export const HEIGHT_TOOL_OPENS = Object.freeze({
+  iconLibrary: async () => (await import('./icon-library-sheet.js')).openPixelIconLibrary(),
+});
+/** The rows that are canvas tools (armed, a gesture each): every HEIGHT_TOOLS row but an `opens` one. */
+const CANVAS_TOOLS = HEIGHT_TOOLS.filter((t) => !t.opens);
 /** Each precision tool's settings at the start of a session (UI state; HEIGHT_TOOL_CONTROLS targets them by key). */
 export const TOOL_DEFAULTS = Object.freeze({
   // slice 4: combine = how a new selection meets the current one (Shift / Alt on a keyboard); featherProfile 'smooth' = the
@@ -452,7 +462,7 @@ export const HEIGHT_TREE_FREE_BRANCHES = Object.freeze([
   Object.freeze({ id: 'file', title: 'Heightmap file', hosts: Object.freeze([groupDom('file'), 'heightStored']), summary: 'import · export' }),
 ]);
 export const HEIGHT_DRAWER_TREE = Object.freeze([
-  ...HEIGHT_TOOLS.map((t) => Object.freeze({ id: t.id, title: t.label, armsTool: t.id, hosts: Object.freeze(t.leads.map(groupDom)), summary: () => toolSummary(t.id) })),
+  ...CANVAS_TOOLS.map((t) => Object.freeze({ id: t.id, title: t.label, armsTool: t.id, hosts: Object.freeze(t.leads.map(groupDom)), summary: () => toolSummary(t.id) })),
   ...HEIGHT_TREE_FREE_BRANCHES,
 ]);
 export const HEIGHT_TREE_DEFAULT_OPEN = Object.freeze(['patch']);
@@ -685,6 +695,16 @@ export async function placeHeightText(text, at, over = {}, deps = undefined) {
   dropHeightMove();
   const { bakePixelText, PIXEL_TEXT_DEPS } = await import('../editor/editor-pixel-text.js');
   return bakePixelText(text, at, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ addImagePatch }) });
+}
+/** An icon from the icon library (`icon` = { url, name, source }: main/icon-library-sheet.js; `source` kept as layer.iconSource) onto the board -- the emoji burn's path
+ *  (editor/editor-emoji-burn.js burnLibraryIcon -> addImagePatch): INTO the selected Pixel feature, centred on it, or a new feature
+ *  centred on the board; `over` = { sizeIn } (default LIBRARY_ICON_IN). ONE undo step. Resolves { ok, patch } or { ok: false, reason }. */
+export async function placeHeightIcon(icon, over = {}, deps = undefined) {
+  dropHeightMove();
+  const { burnLibraryIcon, EMOJI_BURN_DEPS } = await import('../editor/editor-emoji-burn.js');
+  const into = activeHeightLayer();
+  const at = into && patchGrid(into) ? { ...placed(into).position } : { x: 0, y: 0 };
+  return burnLibraryIcon(icon, { at, ...over, deps: deps || { ...EMOJI_BURN_DEPS, heightPanel: async () => ({ addImagePatch }) } });
 }
 /** Layer `layerId` of patch `patchId` (a Pixel Text's, holding its words) re-baked with `text` at the Text tool's size / turn
  *  (`over` = for this one only): INTO THE SAME LAYER, the patch's move / turn / resize kept, ONE undo step -- what the input's
@@ -945,6 +965,7 @@ const gesture = () => GESTURES[_tool] || GESTURES.brush;
 export function setHeightTool(id) {
   if (HEIGHT_TOOL_SHAPES[id]) _tools.select.shape = HEIGHT_TOOL_SHAPES[id];
   id = HEIGHT_TOOL_ALIASES[id] || id;
+  if (HEIGHT_TOOL_OPENS[id]) { HEIGHT_TOOL_OPENS[id]().catch((e) => status(`Could not open it: ${e && e.message ? e.message : e}`, true)); return false; } // an `opens` row: nothing armed
   if (!HEIGHT_TOOLS.some((t) => t.id === id)) return false;
   if (id !== _tool) { dropHeightMove(); TOOL.cancel(); closeTextBox(true); const st = byId('heightStatus'); if (st && st.textContent === IMAGE_LAYER_PAINT_NOTE) status(''); }
   _tool = id;
@@ -1746,25 +1767,27 @@ function addImagePatchRecord(rec, layer, what) {
  *    GROWS by whole pixels (grownPatchToFit: its layers padded, never moved or resampled; never past the board, the move's own
  *    rule). A Pixel Text keeps its words and its turn in the feature (textSource.frame / turn), so it re-edits;
  *  - none (the board has no Pixel feature): a NEW patch of that one layer at `place`, made the selected one -- the next text
- *    goes into it. `pxPerIn`: its grid's density (absent = 100 px/in); `textSource`: the Pixel Text's words.
+ *    goes into it. `pxPerIn`: its grid's density (absent = 100 px/in); `textSource`: the Pixel Text's words; `iconSource`: an icon
+ *    library pick's source ({ library, id, url, name }, kept on the layer so its picture can be fetched again).
  * `beforeCommit()` runs just before the ONE step is pushed (the burn removes its text there, so one undo puts the text back and
  * takes the picture out). Resolves to the record that holds it (null: the feature changed meanwhile, nothing added).
  */
-export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji', pxPerIn = HEIGHT_PX_PER_IN, textSource = null } = {}) {
+export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji', pxPerIn = HEIGHT_PX_PER_IN, textSource = null, iconSource = null } = {}) {
   dropHeightMove();
   const into = activeHeightLayer();
-  if (into && patchGrid(into)) return addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource });
+  if (into && patchGrid(into)) return addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource, iconSource });
   const sizeIn = { w: place.sizeIn.w, h: place.sizeIn.h };
   const { cols, rows } = gridOfSize(sizeIn, pxPerIn);
   const layer = await imageLayerFrom(name, img, cols, rows);
   if (textSource) layer.textSource = textSource;
+  if (iconSource) layer.iconSource = { ...iconSource }; // an icon library pick: where its picture came from (main/icon-library-sheet.js)
   const rec = { ...imagePatchRecord(name, layer, sizeIn, place), pxPerIn }; // the density it was made at (layer.js HEIGHT_LAYER_DEFAULTS)
   if (beforeCommit) beforeCommit();
   addImagePatchRecord(rec, layer, what);
   return rec;
 }
 /** addImagePatch INTO the selected feature `into` (see there): grown to hold the picture, the picture laid into its grid, ONE step. */
-async function addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource }) {
+async function addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource, iconSource }) {
   let fit = null, layer = null, frame = null, turn = 0;
   await withLoadingStage('heightImport', async () => {
     fit = await grownPatchToFit(into, pictureCorners(place.position, place.rotation, place.sizeIn.w, place.sizeIn.h));
@@ -1777,6 +1800,7 @@ async function addImageIntoPatch(into, name, img, place, { beforeCommit, what, t
   if (find(into.id) !== into || activeHeightLayer() !== into) return null; // changed meanwhile: nothing added
   // the words said against the feature: the anchor where it is, scale 1, the feature's frame, their turn in it
   if (textSource) layer.textSource = { ...textSource, scale: { x: 1, y: 1 }, frame, ...(Math.abs(turn) > 1e-9 ? { turn } : {}) };
+  if (iconSource) layer.iconSource = { ...iconSource };
   insertLayer(layer, what, { base: fit.grown ? fit.rec : null, beforeCommit });
   return find(into.id);
 }
