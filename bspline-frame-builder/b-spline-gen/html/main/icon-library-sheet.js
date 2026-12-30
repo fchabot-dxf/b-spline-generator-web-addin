@@ -6,16 +6,20 @@
  * (core/icon-library.js ICON_FILTERS: All · Noto · Fluent, editor/tab-strip.js) only filter it. In All each card wears its source's
  * badge. A tap on a card closes the sheet and hands it to `onPick` (openPixelIconLibrary: main/height-panel.js placeHeightIcon,
  * into the selected Pixel feature). The search index loads when the sheet first opens (core/icon-library.js loadEmojiIndex) and
- * answers instantly after that; a picture that can't load (offline, a source not reachable) shows "no picture" on its card and
- * one line names the source -- it never blocks the others. Nothing here touches the board.
+ * answers instantly after that; the ONLINE sources (core/icon-library.js ONLINE_SOURCES: Openverse) fill in after the local cards as
+ * they answer (debounced, each with its own line: searching / limit reached / unavailable), so the cards never jump while typing. A
+ * picture that can't load shows "no picture" on its card and one line names the source -- it never blocks the others. An online card
+ * shows its licence and creator. Nothing here touches the board.
  */
-import { ICON_FILTERS, ICON_ALL, ICON_SOURCES, ICON_NAMES_CREDIT, loadEmojiIndex, searchIcons, iconSrc } from '../core/icon-library.js';
+import { ICON_FILTERS, ICON_ALL, ICON_SOURCES, ONLINE_SOURCES, ICON_NAMES_CREDIT, loadEmojiIndex, searchIcons, iconSrc, licenceText, SourceLimitError } from '../core/icon-library.js';
 import { PICKER_TILE } from './icon-select.js';
 import { renderTabStrip } from '../editor/tab-strip.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 
 /** Cards shown per page (more on "More results" / scrolling to the end). */
 export const ICON_PAGE = 60;
+/** The online sources are asked this long after the last keystroke (Enter asks at once): typing "cat" sends one search, not three. */
+export const ONLINE_DEBOUNCE_MS = 600;
 /** The sheet's title. */
 export const ICON_LIBRARY_TITLE = 'Icon library';
 
@@ -58,12 +62,22 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   overlay.appendChild(win);
   document.body.appendChild(overlay);
 
-  const st = { filter: ICON_FILTERS.some((f) => f.id === filter) ? filter : ICON_ALL.id, rows: null, cards: [], shown: 0, failed: new Set() };
+  const st = { filter: ICON_FILTERS.some((f) => f.id === filter) ? filter : ICON_ALL.id, rows: null, local: [], online: new Map(), onlineState: new Map(),
+    cards: [], shown: 0, limit: ICON_PAGE, failed: new Set(), seq: 0, timer: 0 };
+  const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   const syncTabs = renderTabStrip(tabs, ICON_FILTERS, (id) => setFilter(id), { idPrefix: 'iconLibTab_' });
   const sources = () => (st.filter === ICON_ALL.id ? ICON_SOURCES : ICON_SOURCES.filter((s) => s.id === st.filter));
   const setStatus = (text, isError = false) => { statusEl.textContent = text; statusEl.classList.toggle('stl-error', !!isError); };
   const setNotes = () => {
-    const lines = [...st.failed].filter((id) => sources().some((s) => s.id === id)).map((id) => `${ICON_SOURCES.find((s) => s.id === id).label} pictures unavailable (offline, or not reachable).`);
+    const shownSources = sources();
+    const lines = [];
+    for (const src of shownSources.filter((x) => x.online)) {
+      const state = st.onlineState.get(src.id);
+      if (state === 'loading') lines.push(`${src.label}: searching…`);
+      else if (state === 'limit') lines.push(src.limitLine);
+      else if (state === 'fail') lines.push(src.failLine);
+    }
+    for (const id of st.failed) if (shownSources.some((x) => x.id === id)) lines.push(`${ICON_SOURCES.find((x) => x.id === id).label} pictures unavailable (offline, or not reachable).`);
     notesEl.textContent = '';
     for (const l of lines) notesEl.appendChild(el('div', { text: l }));
     notesEl.hidden = !lines.length;
@@ -73,7 +87,9 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   function cardEl(card) {
     const url = iconSrc(card);
     const label = `${card.row.name} (${card.source.label})`;
-    const b = el('button', { type: 'button', class: 'stl-lib-tile icon-lib-tile', role: 'listitem', 'data-source': card.source.id, 'data-emoji': card.row.emoji, title: label, 'aria-label': label });
+    const c = card.credit;
+    const b = el('button', { type: 'button', class: 'stl-lib-tile icon-lib-tile', role: 'listitem', 'data-source': card.source.id, 'data-emoji': card.row.emoji || '',
+      ...(card.row.id ? { 'data-id': String(card.row.id) } : {}), title: c ? `${label}: ${c.attribution || licenceText(c.licence, c.licenceVersion)}` : label, 'aria-label': label });
     const img = el('img', { class: 'stl-lib-thumb icon-lib-thumb', loading: 'lazy', src: url, alt: '', draggable: 'false' });
     img.addEventListener('error', () => {
       img.replaceWith(noPicture());
@@ -82,7 +98,11 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     }, { once: true });
     b.appendChild(img);
     b.appendChild(el('span', { class: 'stl-lib-title icon-lib-name', text: card.row.name }));
-    if (st.filter === ICON_ALL.id) b.appendChild(el('span', { class: 'stl-lib-meta' }, [el('span', { class: 'stl-lib-badge icon-lib-badge', text: card.source.label })]));
+    // the source's badge in All; an online card its licence (always) and its creator
+    const badge = st.filter === ICON_ALL.id ? el('span', { class: 'stl-lib-badge icon-lib-badge', text: card.source.label }) : null;
+    const lic = c ? el('span', { class: 'icon-lib-licence', text: licenceText(c.licence, c.licenceVersion) }) : null;
+    if (badge || lic) b.appendChild(el('span', { class: 'stl-lib-meta' }, [badge, lic]));
+    if (c && c.creator) b.appendChild(el('span', { class: 'icon-lib-creator', text: `by ${c.creator}` }));
     b.addEventListener('click', () => { close(); if (typeof onPick === 'function') onPick({ ...card, url }); });
     return b;
   }
@@ -91,20 +111,51 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     setStatus(n ? `${fmt(st.shown)} of ${fmt(n)} icon${n === 1 ? '' : 's'}` : (input.value.trim() ? `No icons for "${input.value.trim()}"` : 'No icons'));
     more.hidden = st.shown >= n;
   };
-  function showMore() {
-    const next = st.cards.slice(st.shown, st.shown + ICON_PAGE);
-    for (const c of next) grid.appendChild(cardEl(c));
-    st.shown += next.length;
+  /** The grid filled up to the page limit (cards appended only: a late online answer lands after what is shown). */
+  function fill() {
+    st.cards = [...st.local, ...ONLINE_SOURCES.flatMap((src) => st.online.get(src.id) || [])];
+    while (st.shown < Math.min(st.cards.length, st.limit)) grid.appendChild(cardEl(st.cards[st.shown++]));
     showCount();
   }
-  /** The cards for the box's words under the tab: the grid restarts (the order is stable, core/icon-library.js searchIcons). */
-  function search(q = input.value) {
+  function showMore() { st.limit = st.shown + ICON_PAGE; fill(); }
+  /** Ask the online sources under the tab for `q` (each answer appended when it is still the current search). */
+  function askOnline(q, my) {
+    for (const src of sources().filter((x) => x.online)) {
+      st.onlineState.set(src.id, 'loading');
+      setNotes();
+      src.search(q, doFetch).then((cards) => {
+        if (closed || my !== st.seq) return;
+        st.online.set(src.id, cards);
+        st.onlineState.delete(src.id);
+        setNotes();
+        fill();
+      }, (e) => {
+        if (closed || my !== st.seq) return;
+        st.onlineState.set(src.id, e instanceof SourceLimitError ? 'limit' : 'fail');
+        setNotes();
+      });
+    }
+  }
+  /** The cards for the box's words under the tab: the grid restarts with the local cards at once (stable order, core/icon-library.js
+   *  searchIcons); the online sources are asked `ONLINE_DEBOUNCE_MS` later (`now`: at once) and land after them. Returns the local cards. */
+  function search(q = input.value, { now = false } = {}) {
     if (!st.rows) return [];
-    st.cards = searchIcons(st.rows, q, st.filter);
+    const my = ++st.seq;
+    clearTimeout(st.timer);
+    st.local = searchIcons(st.rows, q, st.filter);
+    st.online.clear();
+    st.onlineState.clear();
     st.shown = 0;
+    st.limit = ICON_PAGE;
     grid.textContent = '';
-    showMore();
-    return st.cards;
+    setNotes();
+    fill();
+    const words = String(q || '').trim();
+    if (words && sources().some((x) => x.online)) {
+      if (now) askOnline(words, my);
+      else st.timer = setTimeout(() => askOnline(words, my), ONLINE_DEBOUNCE_MS);
+    }
+    return st.local;
   }
   function setFilter(id) {
     if (!ICON_FILTERS.some((f) => f.id === id)) return;
@@ -121,12 +172,13 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   }
   more.addEventListener('click', showMore);
   input.addEventListener('input', () => search());
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(input.value, { now: true }); } });
 
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   function close() {
     if (closed) return;
     closed = true;
+    clearTimeout(st.timer);
     if (observer) observer.disconnect();
     document.removeEventListener('keydown', onKey, true);
     overlay.remove();
@@ -146,12 +198,16 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     setStatus(`${e && e.message ? e.message : e} Check the connection, then open the library again.`, true);
   });
   try { input.focus({ preventScroll: true }); } catch (_) { /* no focus */ }
-  return { overlay, close, ready, search, setFilter };
+  /** Resolves once every online search of the current words has answered (tests, probes). */
+  const onlineSettled = () => new Promise((resolve) => { const tick = () => (closed || ![...st.onlineState.values()].includes('loading') ? resolve() : setTimeout(tick, 20)); tick(); });
+  return { overlay, close, ready, search, setFilter, onlineSettled };
 }
 
 /** What a placed icon's layer keeps of where it came from (`layer.iconSource`): the library, the emoji's code points (lowercase
- *  hex joined by '_', FE0F dropped: the Noto file rule), its picture's URL and its CLDR name. */
+ *  hex joined by '_', FE0F dropped: the Noto file rule), its picture's URL and its CLDR name. An online card: its id, its picture's
+ *  URL, its title and its credit (title, creator, licence, source page), so the project keeps the attribution. */
 export function iconSourceOf(card) {
+  if (card.source.online) return { library: card.source.id, id: String(card.row.id || ''), url: card.url, name: card.row.name, ...(card.credit ? { credit: { ...card.credit } } : {}) };
   const id = [...card.row.emoji].map((c) => c.codePointAt(0)).filter((cp) => cp !== 0xfe0f).map((cp) => cp.toString(16).padStart(4, '0')).join('_');
   return { library: card.source.id, id, url: card.url, name: card.row.name };
 }
@@ -163,7 +219,8 @@ export function openPixelIconLibrary(opts = {}) {
     ...opts,
     onPick: async (card) => {
       const { placeHeightIcon } = await import('./height-panel.js');
-      return placeHeightIcon({ url: card.url, name: `${card.row.emoji} ${card.row.name} (${card.source.label})`, source: iconSourceOf(card) });
+      const name = card.source.online ? `${card.row.name} (${card.source.label})` : `${card.row.emoji} ${card.row.name} (${card.source.label})`;
+      return placeHeightIcon({ url: card.url, name, source: iconSourceOf(card), raster: !!card.filetype && card.filetype !== 'svg' });
     },
   });
 }

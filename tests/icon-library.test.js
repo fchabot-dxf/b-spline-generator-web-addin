@@ -5,7 +5,12 @@
  *  - ONE search over every source: "cat" in All gives cards from both local sources (each with its badge), the tabs filter it;
  *  - the Fluent cards read the declared base (FLUENT_EMOJI_BASE, or a developer's local copy);
  *  - a tap places the icon INTO the selected Pixel feature, about 1 in, centred on it, ONE undo step -- the emoji burn's path;
- *  - offline: one clear line, nothing thrown.
+ *  - offline: one clear line, nothing thrown;
+ *  - Openverse (online drawings, advisor 2026-12-29): asked after the local cards (debounced), its cards AFTER them with licence +
+ *    creator, only adapt + share licences, illustration SVGs; a 429 / throttled answer = one "limit reached" line, the local cards
+ *    stay and it is not asked again until the time it named; a placed drawing keeps its credit on the layer.
+ *    The Openverse answer is a REAL response captured once (2026-12-29, q=cat, category=illustration: tests/fixtures/openverse/
+ *    images-q-cat-illustration.json); the throttled body is DRF's { detail } shape with the message measured that day.
  * Real shapes: the real index file, the real sheet, the real height panel on the real P; the fetch serves the real index and a real
  * Fluent picture (tests/fixtures/fluent/cat_face.svg); the canvas raster is a stand-in with the browser's { width, height, rgba }.
  */
@@ -19,6 +24,7 @@ import { decodedRaster, ensureRasterDecoded, _resetRasterCacheForTests } from '.
 import { _resetHeightCachesForTests } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import {
   parseEmojiIndex, searchIcons, iconSrc, ICON_FILTERS, FLUENT_EMOJI_BASE, FLUENT_EMOJI_BASE_KEY, _resetEmojiIndexForTests,
+  OPENVERSE_API, _resetOnlineForTests,
 } from '../bspline-frame-builder/b-spline-gen/html/core/icon-library.js';
 import { openIconLibrarySheet, iconSourceOf } from '../bspline-frame-builder/b-spline-gen/html/main/icon-library-sheet.js';
 import { EMOJI_BURN_DEPS, LIBRARY_ICON_IN } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-emoji-burn.js';
@@ -30,6 +36,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const INDEX = JSON.parse(readFileSync(path.join(HERE, '../bspline-frame-builder/b-spline-gen/html/data/emoji-index.json'), 'utf8'));
 const CAT_SVG = readFileSync(path.join(HERE, 'fixtures/fluent/cat_face.svg'), 'utf8');
 const CAT = '\u{1F431}'; // 🐱 cat face
+const OPENVERSE_CAT = readFileSync(path.join(HERE, 'fixtures/openverse/images-q-cat-illustration.json'), 'utf8');
+const OPENVERSE_THROTTLED = readFileSync(path.join(HERE, 'fixtures/openverse/throttled-429.json'), 'utf8');
 const rows = parseEmojiIndex(INDEX);
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -47,11 +55,15 @@ function makeEditor() {
   };
 }
 const okText = (body) => ({ ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) });
-/** The page's fetch, mocked: the shipped index and the real Fluent cat; anything else 404. */
-function appFetch() {
+/** The page's fetch, mocked: the shipped index, the real Fluent cat, Openverse's captured answer (`openverse`: 'ok' | 'throttled');
+ *  anything else 404. */
+function appFetch({ openverse = 'ok' } = {}) {
   const urls = [];
   const fn = async (url) => {
     urls.push(String(url));
+    if (String(url).startsWith(OPENVERSE_API.base)) {
+      return openverse === 'throttled' ? { ok: false, status: 429, json: async () => JSON.parse(OPENVERSE_THROTTLED), text: async () => OPENVERSE_THROTTLED } : okText(OPENVERSE_CAT);
+    }
     if (String(url).endsWith('/data/emoji-index.json')) return okText(JSON.stringify(INDEX));
     if (String(url).endsWith('/cat_face.svg')) return okText(CAT_SVG);
     return { ok: false, status: 404, text: async () => '', json: async () => ({}) };
@@ -69,7 +81,7 @@ let ed;
 const saved = {};
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  _resetRasterCacheForTests(); _resetHeightCachesForTests(); _resetEmojiIndexForTests();
+  _resetRasterCacheForTests(); _resetHeightCachesForTests(); _resetEmojiIndexForTests(); _resetOnlineForTests();
   Object.assign(saved, { hl: P.heightLayers, w: P.widthIn, h: P.heightIn, lo: P.layerOrder });
   Object.assign(P, { widthIn: 8, heightIn: 10, heightLayers: [], layerOrder: null });
   document.body.innerHTML = '<div id="heightPanelBody"></div><div id="editorToolbarHeight"></div>';
@@ -104,7 +116,7 @@ describe('the search (the shipped index)', () => {
     const i = all.findIndex((c) => c.row.emoji === CAT && c.source.id === 'noto');
     expect(all[i + 1]).toMatchObject({ source: { id: 'fluent' } });
     expect(all[i + 1].row.emoji).toBe(CAT);
-    expect(ICON_FILTERS.map((f) => f.id)).toEqual(['all', 'noto', 'fluent']);
+    expect(ICON_FILTERS.map((f) => f.id)).toEqual(['all', 'noto', 'fluent', 'openverse']);
   });
   it('the Fluent cards read the declared base (and a developer\'s local copy when one is set)', () => {
     const card = searchIcons(rows, 'cat face', 'fluent').find((c) => c.row.emoji === CAT);
@@ -130,7 +142,7 @@ describe('the sheet', () => {
     const sources = new Set(tiles().map((t) => t.dataset.source));
     expect(sources).toEqual(new Set(['noto', 'fluent']));
     expect(tiles().every((t) => t.querySelector('.icon-lib-badge'))).toBe(true);
-    expect([...document.querySelectorAll('#iconLibTabs .ui-tab')].map((b) => b.textContent)).toEqual(['All', 'Noto', 'Fluent']);
+    expect([...document.querySelectorAll('#iconLibTabs .ui-tab')].map((b) => b.textContent)).toEqual(['All', 'Noto', 'Fluent', 'Openverse']);
     document.getElementById('iconLibTab_fluent').click();
     expect(tiles().length).toBeGreaterThan(0);
     expect(tiles().every((t) => t.dataset.source === 'fluent' && t.querySelector('img').src.startsWith(FLUENT_EMOJI_BASE))).toBe(true);
@@ -145,6 +157,74 @@ describe('the sheet', () => {
     expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile')).toHaveLength(0);
     sheet.close();
   });
+});
+
+const online = async (sheet) => { for (let i = 0; i < 40; i++) await vi.advanceTimersByTimeAsync(50); await sheet.onlineSettled(); };
+
+describe('Openverse, searched together with the local sources', () => {
+  it('"cat" in All: Noto and Fluent at once, then Openverse\'s cards AFTER them (licence + creator), one debounced request with the declared filters', async () => {
+    const f = appFetch();
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn });
+    await sheet.ready;
+    const input = document.getElementById('iconLibQuery');
+    for (const t of ['c', 'ca', 'cat']) { input.value = t; input.dispatchEvent(new Event('input')); await vi.advanceTimersByTimeAsync(100); }
+    const tiles = () => [...document.querySelectorAll('#iconLibGrid .icon-lib-tile')];
+    expect(new Set(tiles().map((t) => t.dataset.source))).toEqual(new Set(['noto', 'fluent'])); // the local ones answer at once
+    const localCount = tiles().length;
+    await online(sheet);
+    const asked = f.urls.filter((u) => u.startsWith(OPENVERSE_API.base));
+    expect(asked).toHaveLength(1); // debounced: one request for "cat", none for "c" / "ca"
+    const q = new URL(asked[0]).searchParams;
+    expect(q.get('q')).toBe('cat');
+    expect(q.get('license').split(',')).toEqual(['cc0', 'pdm', 'by', 'by-sa', 'by-nc', 'by-nc-sa']); // no ND
+    expect(q.get('category')).toBe('illustration');
+    expect(q.get('extension')).toBe('svg');
+    const sources = tiles().map((t) => t.dataset.source);
+    expect(new Set(sources)).toEqual(new Set(['noto', 'fluent', 'openverse']));
+    expect(sources.slice(0, localCount).every((x) => x !== 'openverse')).toBe(true); // stable: the local cards stayed first
+    expect(sources.slice(localCount).every((x) => x === 'openverse')).toBe(true);
+    const first = document.querySelector('#iconLibGrid .icon-lib-tile[data-source="openverse"]');
+    expect(first.dataset.id).toBe('5f0ae458-0cb9-496b-afa5-6291283251be'); // "Black Cat Vector" by Nicereddy, CC0
+    expect(first.querySelector('.icon-lib-licence').textContent).toBe('CC0');
+    expect(first.querySelector('.icon-lib-creator').textContent).toBe('by Nicereddy');
+    expect(first.querySelector('img').getAttribute('src')).toBe('https://upload.wikimedia.org/wikipedia/commons/2/2b/Black_Cat_Vector.svg');
+    expect(document.getElementById('iconLibCredit').textContent).toMatch(/not endorsed or certified by Openverse/);
+    sheet.close();
+  });
+  it('throttled (429): one "Openverse limit reached, try later." line, the local cards stay, and it is not asked again until the time it named', async () => {
+    const f = appFetch({ openverse: 'throttled' });
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn });
+    await sheet.ready;
+    sheet.search('cat', { now: true });
+    await online(sheet);
+    expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse limit reached, try later.');
+    expect(document.querySelectorAll('#iconLibGrid .icon-lib-tile[data-source="noto"]').length).toBeGreaterThan(0);
+    sheet.search('dog', { now: true });
+    await online(sheet);
+    expect(f.urls.filter((u) => u.startsWith(OPENVERSE_API.base))).toHaveLength(1); // the limit respected: no second request
+    expect(document.getElementById('iconLibNotes').textContent).toBe('Openverse limit reached, try later.');
+    sheet.close();
+  });
+  it('a placed Openverse drawing keeps its credit on the layer (title, creator, licence, source page)', async () => {
+    await newHeightPatch();
+    await settle();
+    const f = appFetch();
+    let placing = null;
+    const sheet = openIconLibrarySheet({ fetchImpl: f.fn,
+      onPick: (card) => (placing = placeHeightIcon({ url: card.url, name: card.row.name, source: iconSourceOf(card) }, {}, { ...EMOJI_BURN_DEPS, fetch: async () => okText('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'), paintSvgCells: fakePaintSvgCells, heightPanel: async () => ({ addImagePatch }) })) });
+    await sheet.ready;
+    sheet.setFilter('openverse');
+    sheet.search('cat', { now: true });
+    await online(sheet);
+    document.querySelector('#iconLibGrid .icon-lib-tile[data-source="openverse"]').click();
+    const r = await placing;
+    await settle();
+    expect(r.ok).toBe(true);
+    const layer = P.heightLayers[0].layers[1];
+    expect(layer.iconSource).toMatchObject({ library: 'openverse', id: '5f0ae458-0cb9-496b-afa5-6291283251be', url: 'https://upload.wikimedia.org/wikipedia/commons/2/2b/Black_Cat_Vector.svg',
+      name: 'Black Cat Vector', credit: { title: 'Black Cat Vector', creator: 'Nicereddy', licence: 'cc0', licenceVersion: '1.0', sourceUrl: 'https://commons.wikimedia.org/w/index.php?curid=32160883' } });
+    expect(layer.iconSource.credit.attribution).toMatch(/by Nicereddy is marked with CC0 1.0/);
+  }, 30000);
 });
 
 describe('a tap places the icon into the selected Pixel feature', () => {

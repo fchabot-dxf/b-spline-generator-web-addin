@@ -1468,6 +1468,9 @@ label.has-control-help > div { flex-basis: 100%; }
 .icon-lib-tile .stl-lib-meta { justify-content: center; }
 .icon-lib-tile[data-source="fluent"] .stl-lib-badge { background: #e6f4ea; color: #1e5631; }
 .icon-lib-tile:disabled { opacity: 0.6; cursor: default; }
+.icon-lib-tile[data-source="openverse"] .stl-lib-badge { background: #f3e8fd; color: #4a1a7a; }
+.icon-lib-licence { padding: 0 4px; border-radius: 3px; background: #eee; color: #333; font-weight: 600; }
+.icon-lib-creator { font-size: 10px; line-height: 1.2; color: #555; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (pointer: coarse) { .icon-lib-tabs .ui-tab { min-height: 36px; } }
 /* STL-CROP (STL-RELIEF-DESIGN.md section 14): the six crop sliders (sheet pane + panel Crop group), the pressed Crop button,
    the falloff profile's six choices wrapping in the narrow panel (two rows of three) */

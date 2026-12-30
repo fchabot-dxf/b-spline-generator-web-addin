@@ -4,7 +4,9 @@
 //  3. a real tap on the Fluent cat -> placed into the selected feature (counts before / after, undo steps);
 //  4. the grey it became next to its colour picture (the mapping), then the 3D view of the board.
 // The Fluent pictures are not on the asset site yet: their requests (FLUENT_EMOJI_BASE) are answered from the build's out folder
-// through CDP (Fetch.fulfillRequest), so the app reads its real declared base. Noto comes from the live asset site.
+// through CDP (Fetch.fulfillRequest), so the app reads its real declared base. Noto comes from the live asset site. Openverse's API is
+// NEVER called (anonymous quota: a few searches a day): its requests get the response captured once (tests/fixtures/openverse/
+// images-q-cat-illustration.json) through the same CDP route; the drawings themselves load from Wikimedia.
 //   node tools/repro/icon_library_shots.mjs [outDir=shots/icon-library] [httpPort=9825] [cdpPort=9826]
 // Starts its own tools/brick-matrix/serve.py and Chrome; stops only those two PIDs.
 import { spawn } from 'node:child_process';
@@ -31,6 +33,9 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pendi
 const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) { const d = JSON.stringify(r.result.exceptionDetails).slice(0, 600); console.log('EVAL', d); return `EVAL ERROR ${d}`; } return r.result?.result?.value; };
 const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(OUT, name), Buffer.from(r.result.data, 'base64')); console.log('shot', path.join(OUT, name)); };
 const FLUENT_PREFIX = 'https://fchabot-assets.pages.dev/fluent-emoji/flat/';
+const OPENVERSE_PREFIX = 'https://api.openverse.org/';
+const OPENVERSE_FIXTURE = readFileSync(path.resolve(HERE, '../../tests/fixtures/openverse/images-q-cat-illustration.json'));
+let openverseAsked = [];
 for (let k = 0; k < 60 && !ws; k++) { try { const p = (await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json()).find((t) => t.type === 'page'); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r)); } } catch (_) { /* booting */ } await sleep(500); }
 let fluentServed = 0, fluentMissing = 0;
 ws.addEventListener('message', (m) => {
@@ -40,6 +45,11 @@ ws.addEventListener('message', (m) => {
   else if (msg.method === 'Page.javascriptDialogOpening') ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } }));
   else if (msg.method === 'Fetch.requestPaused') {
     const { requestId, request } = msg.params;
+    if (request.url.startsWith(OPENVERSE_PREFIX)) {
+      openverseAsked.push(request.url);
+      ws.send(JSON.stringify({ id: ++id, method: 'Fetch.fulfillRequest', params: { requestId, responseCode: 200, responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Content-Type', value: 'application/json' }], body: OPENVERSE_FIXTURE.toString('base64') } }));
+      return;
+    }
     const name = decodeURIComponent(request.url.slice(FLUENT_PREFIX.length).split('?')[0]);
     const file = path.join(FLUENT_OUT, path.basename(name));
     const headers = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Content-Type', value: 'image/svg+xml' }];
@@ -64,7 +74,7 @@ async function tap(sel) {
 try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Network.setBlockedURLs', { urls: ['*workers.dev*'] });
-  await send('Fetch.enable', { patterns: [{ urlPattern: `${FLUENT_PREFIX}*`, requestStage: 'Request' }] });
+  await send('Fetch.enable', { patterns: [{ urlPattern: `${FLUENT_PREFIX}*`, requestStage: 'Request' }, { urlPattern: `${OPENVERSE_PREFIX}*`, requestStage: 'Request' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: '(()=>{ let s=12345; Math.random=()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; })();' });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -95,7 +105,11 @@ try {
   const count = () => ev(`JSON.stringify({ status: document.getElementById('iconLibStatus')?.textContent, notes: document.getElementById('iconLibNotes')?.textContent || '', tiles: [...document.querySelectorAll('#iconLibGrid .icon-lib-tile')].map((t) => t.dataset.source).reduce((a, s) => (a[s] = (a[s] || 0) + 1, a), {}),
     tile: (() => { const t=document.querySelector('#iconLibGrid .icon-lib-tile'); if(!t) return null; const r=t.getBoundingClientRect(); return [r.width, r.height]; })(), tabs: [...document.querySelectorAll('#iconLibTabs .ui-tab')].map((b) => [b.textContent, b.getBoundingClientRect().height]) })`);
   out.all = JSON.parse(await count()); console.log('all', JSON.stringify(out.all)); await shot('02-search-cat-all.png');
+  await ev(`(()=>{ const t=document.querySelector('#iconLibGrid .icon-lib-tile[data-source="openverse"]'); if (t) t.scrollIntoView({ block: 'start' }); return 1; })()`); await sleep(2500);
+  await shot('02b-search-cat-all-openverse-after-local.png');
+  await ev(`(()=>{ document.querySelector('.icon-lib-results')?.scrollTo(0, 0); return 1; })()`);
   await tap('#iconLibTab_noto'); await sleep(2000); out.noto = JSON.parse(await count()); console.log('noto', JSON.stringify(out.noto)); await shot('03-search-cat-noto-tab.png');
+  await tap('#iconLibTab_openverse'); await sleep(3500); out.openverse = JSON.parse(await count()); console.log('openverse', JSON.stringify(out.openverse)); await shot('04b-search-cat-openverse-tab.png');
   await tap('#iconLibTab_fluent'); await sleep(2000); out.fluent = JSON.parse(await count()); console.log('fluent', JSON.stringify(out.fluent)); await shot('04-search-cat-fluent-tab.png');
   // a real tap on the Fluent cat face
   const before = JSON.parse(await ev(`(async()=>{ const { P } = await import('./core/state.js'); const HP = await import('./main/height-panel.js'); const a = HP.activeHeightLayer();
@@ -130,6 +144,7 @@ try {
     p._needsRender = true; await new Promise((r) => setTimeout(r, 900)); return 1; })()`);
   await shot('07-placed-icon-3d.png');
   out.fluentRequests = { served: fluentServed, missing: fluentMissing };
+  out.openverseRequests = openverseAsked.length; // answered from the fixture, never the real API
   out.exceptions = errors.slice(0, 8);
   writeFileSync(path.join(OUT, 'icon-library-shots.json'), JSON.stringify(out, null, 1));
   console.log('fluent', JSON.stringify(out.fluentRequests), 'exceptions', JSON.stringify(out.exceptions));

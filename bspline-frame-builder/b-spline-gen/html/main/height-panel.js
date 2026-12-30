@@ -250,7 +250,7 @@ export const HEIGHT_TOOLS = Object.freeze([
   // Fred 2026-12-29 ("an icon library we can add directly, with a search, like the STL one"): the ICON LIBRARY, beside Text (both
   // put a picture into the Pixel feature). `opens`: the button OPENS its sheet (HEIGHT_TOOL_OPENS) instead of arming a canvas
   // gesture -- the armed tool stays; a pick goes into the selected Pixel feature (main/icon-library-sheet.js, placeHeightIcon)
-  Object.freeze({ id: 'iconLibrary', icon: '☺', uiIcon: 'height-icon-library', label: 'Icon library', title: 'Search Noto and Fluent emoji: a tap adds the icon, about 1 in, centred in the selected Pixel feature (or a new one). Undo removes it', leads: [], opens: true }),
+  Object.freeze({ id: 'iconLibrary', icon: '☺', uiIcon: 'height-icon-library', label: 'Icon library', title: 'Search emoji (Noto, Fluent) and drawings (Openverse) together: a tap adds the picture, about 1 in, centred in the selected Pixel feature (or a new one). Undo removes it', leads: [], opens: true }),
 ]);
 /** What an `opens` row of HEIGHT_TOOLS opens (its button runs this; nothing is armed). */
 export const HEIGHT_TOOL_OPENS = Object.freeze({
