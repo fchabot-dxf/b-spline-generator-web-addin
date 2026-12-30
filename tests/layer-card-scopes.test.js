@@ -77,7 +77,7 @@ describe('a feature row: its feature-wide block only', () => {
     $(S.STACK_VIEWS.sidebar.rowId('layer:0')).click();
     await settle();
     expect(sections()).toEqual(['feature']);
-    expect(headText(card().querySelector('.layer-card-feature'))).toBe('Feature Vector applies to all its layers');
+    expect(headText(card().querySelector('.layer-card-feature'))).toBe('Feature Bloom applies to all its layers'); // the feature's name (owner 2026-12-29), not its type
     expect(rowsIn(card())).toEqual(['strength', 'zOffset', 'over']); // + Over features below: feature-wide like Strength
     expect(card().contains($('stampLayerSettings'))).toBe(false);
   });

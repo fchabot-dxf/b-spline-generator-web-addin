@@ -1551,7 +1551,9 @@ function buildSidebarCard(V, spec) {
   const stl = spec.type === 'stl', C = CARD_SCOPES[spec.type] || { feature: FEATURE_TYPES[spec.type].label, all: '' };
   const card = el('div', { class: `panel layer-card layer-card-detail layer-card-split${(V.cardLook || []).map((c) => ` ${c}`).join('')}`, 'data-card-key': spec.key,
     'data-stack-type': spec.type });
-  const F = cardSection({ cls: 'layer-card-feature', headId: 'layerStackCardHead', kind: UI_LABELS.featureScope, name: C.feature, nameCls: 'layer-card-feature-name', sub: C.all,
+  // the feature block names THE feature (owner 2026-12-29: two Pixel features both read "Feature · Pixel", and Flat emboss went on
+  // the wrong one): "Feature · <its name>", the name its row shows (FEATURE_TYPES name); the type stays in the icon and the summary
+  const F = cardSection({ cls: 'layer-card-feature', headId: 'layerStackCardHead', kind: UI_LABELS.featureScope, name: FEATURE_TYPES[spec.type].name(spec.item), nameCls: 'layer-card-feature-name', sub: C.all,
     stamp: spec.stamp && spec.stamp.kind === 'feature' ? spec.stamp : null, folded: _cardFolded, spec, icon: sectionIcon(spec) });
   // a Mesh: main/stl-panel.js's hooks on its feature block (data-stl-card, .stl-card-body: it moves #stlActive in; its fold)
   if (stl) { F.sec.classList.add('stl-card'); F.sec.setAttribute('data-stl-card', spec.item.ref.id); F.sec.setAttribute('data-job-lock', 'stl'); F.body.classList.add('stl-card-body'); }

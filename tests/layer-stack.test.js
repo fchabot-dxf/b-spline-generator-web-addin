@@ -27,6 +27,7 @@ import { SIDEBAR_TABS, branchSections } from '../bspline-frame-builder/b-spline-
 import { SECTION_THEMES, SECTION_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { JOB_STEP_KINDS } from '../bspline-frame-builder/b-spline-gen/html/core/job-timeline.js';
 import { _reconcileLayersFromSvg } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-io.js';
+import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const $ = (id) => document.getElementById(id);
@@ -199,7 +200,7 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(window.svgEditor._activeLayer).toBe('2');
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
     // (the layer-card redesign 2026-12-26: the plain "Feature · Lattice" block on top, the tinted "Layer · Ties" section below)
-    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice');
+    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice 1'); // its name (2026-12-29)
     expect(below().querySelector('.layer-card-layer .layer-card-detail-name').textContent).toBe('Ties');
     // a Lattice's card holds its region's panels itself (Fred 2026-12-25, FEATURE_PANEL_REGIONS edit2d false): no door
     expect(below().querySelector('.layer-card-door')).toBeNull();
@@ -208,6 +209,25 @@ describe('the stack: every layer a card in stamp order, split by the Thicken lin
     expect(below().dataset.cardKey).toBe('layer:0');
     expect(below().querySelector('.layer-card-summary').textContent).toBe('Raised 0.25 in · V-bit 90°');
     expect(below().querySelector('.layer-card-door').textContent).toBe(SIDEBAR_CARD.edit2d);
+  });
+  // owner 2026-12-29 (papa hourglass: two Pixel features both headed "Feature · Pixel"; Flat emboss went on the wrong one): the
+  // feature block names THE feature, the name its row shows -- every type
+  it('the card\'s feature block names the feature: "Feature · 🖥️" for a Pixel named so, a Vector\'s own name, a Mesh\'s', () => {
+    mount();
+    P.heightLayers = [{ id: 'h1', name: '\u{1F5A5}\uFE0F' }, { id: 'h2', name: 'Pixel 1' }];
+    refreshLayerStack();
+    const below = () => $('layerStackCard').querySelector('[data-card-key]');
+    const head = () => below().querySelector('.layer-card-feature .layer-card-feature-name').textContent;
+    card('height:h1').querySelector('.layer-card-name').click();
+    // the emoji drawn as its Noto picture (core emoji assets), its alt the name
+    expect(below().querySelector('.layer-card-feature .layer-card-feature-name img.noto-emoji').alt).toBe('\u{1F5A5}\uFE0F');
+    expect(below().querySelector('.layer-card-feature').textContent).toContain(UI_LABELS.featureScope);
+    card('height:h2').querySelector('.layer-card-name').click();
+    expect(head()).toBe('Pixel 1');
+    card('layer:0').querySelector('.layer-card-name').click();
+    expect(head()).toBe('Lines');
+    card('stl:s1').querySelector('.layer-card-name').click();
+    expect(head()).toBe('Lion');
   });
   it('the Thicken line opens the retired Thicken panel\'s settings (moved, never copied); the job timeline\'s Back opens it', () => {
     mount();
