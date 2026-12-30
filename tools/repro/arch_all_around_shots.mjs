@@ -65,7 +65,7 @@ await enter2d();
 await clickEl('editorLayerStackAddBtn', 600); await clickEl('editorLayerStackAdd_brick', 2500);
 await frameRegion();
 await setValue('widthIn', BW, 'change', 1500); await setValue('heightIn', BH, 'change', 1500);
-await setValue('editorFrameTemplate', 'template_2', 'change', 2500);
+await setValue('editorFrameTemplate', process.env.TEMPLATE || 'template_2', 'change', 2500); // TEMPLATE=template_1: another frame
 await frameRegion();
 const facts = {};
 for (const base of PAIRS) {
