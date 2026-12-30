@@ -308,3 +308,45 @@ describe('all-around frames: a waist curve (in the side course) has a springer a
     }
   });
 });
+
+// Fred 2026-12-30 (owner decision, corrected: "as wide as the grey stone in the middle of the top band"): a WAIST curve end's
+// stone is as long along the band as the arch's keystone is wide (SURROUND_MODES waistAlong 'keystone'); the head's springers
+// stay half a brick. MEASURED along the frame's contour: the stone's sides are the contour's normals, so its line-side
+// vertices measure along the line from the joint and its arc-side ones R x their angle from it (exact for such a slab). On
+// template_1 and template_3 at 9x12, Banded (the head arch's side course) and the full Arch (its loop of stones).
+describe('all-around frames: a waist curve end\'s stone is as long along the band as the keystone is wide', () => {
+  const cases = ['template_1', 'template_3'].flatMap((tpl) => ['arch_banded_all', 'arch_keystone_all'].map((preset) => [tpl, preset]));
+  it.each(cases)('%s 9x12 %s', (tpl, preset) => {
+    const prims = buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
+    const saved = { brickSettings: { seed: 1, suppression: 0, clumping: 0, pattern: 'running_bond', brickLengthIn: 1, frameBandPreset: preset, setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 } } };
+    runMigrations(saved);
+    const s = saved.brickSettings;
+    const r = generateBricks(brickLayInput(editor, s, { primitives: prims, bands: frameBandsOf(s, tpl), templateId: tpl }));
+    expect(r.archFit).toBeUndefined();
+    const arch = r.archBricks || [];
+    const ks = arch.filter((b) => b.part === 'keystone');
+    expect(ks.length).toBe(1);
+    const kb = bbox(ks[0].polygon), keyW = kb.x1 - kb.x0; // the keystone on the flat top: its width along the band
+    const spr = arch.filter((b) => b.part === 'springer');
+    const arcs = prims.filter((p) => p.type === 'arc'), lines = prims.filter((p) => p.type === 'line');
+    const ptOf = (a, t) => ({ x: a.cx + a.r * Math.cos(t), y: a.cy + a.r * Math.sin(t) });
+    let n = 0;
+    for (const a of arcs) for (const t of [a.theta1, a.theta2]) {
+      const e = ptOf(a, t), ln = lines.find((l) => Math.hypot(l.p0.x - e.x, l.p0.y - e.y) < 1e-6 || Math.hypot(l.p1.x - e.x, l.p1.y - e.y) < 1e-6);
+      if (!ln) continue;
+      const far = Math.hypot(ln.p0.x - e.x, ln.p0.y - e.y) < 1e-6 ? ln.p1 : ln.p0, ll = Math.hypot(far.x - e.x, far.y - e.y);
+      const u = { x: (far.x - e.x) / ll, y: (far.y - e.y) / ll };
+      const st = spr.filter((b) => inside(b.polygon, { x: e.x + (e.x < W / 2 ? 0.1 : -0.1), y: e.y }));
+      expect(st.length, `${tpl} ${preset}: a stone on the curve end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(1);
+      let alongLine = 0, alongArc = 0;
+      for (const v of st[0].polygon) {
+        const d = (v.x - e.x) * u.x + (v.y - e.y) * u.y;
+        if (d >= 0) alongLine = Math.max(alongLine, d);
+        else { let da = Math.abs(Math.atan2(v.y - a.cy, v.x - a.cx) - t); if (da > Math.PI) da = 2 * Math.PI - da; alongArc = Math.max(alongArc, a.r * da); }
+      }
+      expect(alongLine + alongArc, `${tpl} ${preset}: the stone at (${e.x.toFixed(2)}, ${e.y.toFixed(2)}) along the band vs the keystone's ${keyW.toFixed(3)}`).toBeCloseTo(keyW, 2);
+      n++;
+    }
+    expect(n, `${tpl}: its waist curve ends`).toBe(4);
+  });
+});
