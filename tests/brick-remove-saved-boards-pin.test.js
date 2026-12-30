@@ -10,6 +10,8 @@
  * Then brick-type-everywhere's new setting (wallStoneSetId, null on these boards) joins each element's data-brick-settings
  * record: the drawn SVG with that key taken out is byte-identical to the digests before (measured 46defd83 vs 743e2ebf).
  * And ornament-tiles' frameOrnamentProfile / frameOrnamentRelief (null) the same way (measured 2f0b1b65 vs 465671fb).
+ * settings-overlap (one Accent lift): DEFAULT accent / brushAccent no longer carry levelIn, so the record loses
+ * "levelIn":0.0625 twice; the base SVG with those keys taken out is byte-identical to the branch's (measured, all 4 boards).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -946,7 +946,7 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
     expect($('brickAccentLiftRow').style.display).toBe('');
     fire('brickAccentLift', -0.03125, 'change');
     expect(P.brickSettings.accentLiftIn).toBe(-0.03125);
-    expect('levelIn' in P.brickSettings.accent).toBe(false);
+    expect($('brickAccentLevel')).toBeNull(); // (no Wall level box)
     expect(runBricks).toHaveBeenCalled(); // (a 'generate' commit: it re-lays at once)
   });
   it('Pick bricks (a Wall sub-tool, brick regions 2026-12-25) arms the canvas mode as Custom; another region or a preset disarms it', () => {

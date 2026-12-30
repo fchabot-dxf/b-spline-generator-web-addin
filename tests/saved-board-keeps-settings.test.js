@@ -67,7 +67,7 @@ describe('a field the save predates reads its OLD behaviour', () => {
     const ed = { _sketchLayer: { node: root } };
     const absent = await rasterizeBrickHeightMask(ed, { id: 'L', depth: 0.125 }, 81, 41, 8, 4, {});
     const none = await rasterizeBrickHeightMask(ed, { id: 'L', depth: 0.125 }, 81, 41, 8, 4, { accent: { ...DEFAULT_ACCENT } });
-    const checker = await rasterizeBrickHeightMask(ed, { id: 'L', depth: 0.125 }, 81, 41, 8, 4, { accent: { preset: 'custom', levelIn: 0.0625, clicks: [{ x: 1.4, y: 1.5 }] } });
+    const checker = await rasterizeBrickHeightMask(ed, { id: 'L', depth: 0.125 }, 81, 41, 8, 4, { accent: { preset: 'custom', clicks: [{ x: 1.4, y: 1.5 }] }, accentLiftIn: 0.0625 }); // (the ONE Accent lift)
     expect([...absent.body]).toEqual([...none.body]);
     expect([...checker.body]).not.toEqual([...none.body]); // control: an accent (a clicked brick) does lift
     root.remove();

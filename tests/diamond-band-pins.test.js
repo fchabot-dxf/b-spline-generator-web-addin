@@ -20,6 +20,7 @@ import { encodeTopAxis } from '../bspline-frame-builder/b-spline-gen/html/core/b
 import { accentPresetsForPattern, ACCENT_MARK_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import * as tool from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
+import { MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { layBoard, layDigest } from './brick-legacy-board-helpers.js';
 
@@ -35,6 +36,9 @@ const check = (key, value) => {
 const NEW_ACCENTS = ['diamondBand']; // laid by its own tests (tests/diamond-band.test.js)
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });
+// settings-overlap: a saved board opens through MIGRATIONS 'one-accent-lift' -- its accent's own levelIn (0.0625 here) becomes
+// the ONE Accent lift (accentLiftIn), which the mask reads; the old field is gone. Same carve as before (the pins hold).
+const opened = (s) => { MIGRATIONS.find((m) => m.id === 'one-accent-lift').apply({ brickSettings: s }); return s; };
 const W = 9, H = 12;
 let roots = [];
 afterEach(() => { roots.forEach((r) => r.remove()); roots = []; });
@@ -67,7 +71,7 @@ describe('every stretcher-family Wall accent from before lays and carves exactly
     expect(ids).toContain('zigzagBand');
     expect(ids).toContain('dogtoothPanel');
     for (const id of ids) {
-      const s = newBoard({ frameBandPreset: 'none', pattern, accent: { preset: id, levelIn: 0.0625, clicks: [] } });
+      const s = opened(newBoard({ frameBandPreset: 'none', pattern, accent: { preset: id, levelIn: 0.0625, clicks: [] } }));
       const r = layBoard(s, { templateId: null, W, H });
       check(`${pattern} ${id} lay`, layDigest(r));
       check(`${pattern} ${id} mask`, await maskDigest(s, r));

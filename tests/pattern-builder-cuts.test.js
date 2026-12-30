@@ -104,7 +104,7 @@ describe('31b: the marks win over the grid rule wherever the accent is cut', () 
         ['data-brick-set', '1'], ['data-brick-seed', '1'], ['data-brick-relief', '0.125'], ['data-brick', 'wall'], ['data-brick-id', `w${i}`], [ACCENT_MARK_ATTR, mark]]) p.setAttribute(k, v);
       root.appendChild(p);
     }
-    const mask = (accent) => rasterizeBrickHeightMask({ _sketchLayer: { node: root } }, { id: 'L', depth: 0.125 }, NX, NZ, MW, MH, { accent });
+    const mask = (accent) => rasterizeBrickHeightMask({ _sketchLayer: { node: root } }, { id: 'L', depth: 0.125 }, NX, NZ, MW, MH, { accent, accentLiftIn: 0.0625 }); // (settings-overlap: the ONE Accent lift)
     const flat = await mask(undefined), m = await mask(tileAccent(0.5));
     expect(m.body[K(1.1, 1)]).toBeGreaterThan(flat.body[K(1.1, 1)]);
     expect(m.body[K(2.7, 1)]).toBeCloseTo(flat.body[K(2.7, 1)], 6);
