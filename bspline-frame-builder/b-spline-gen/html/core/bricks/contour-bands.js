@@ -1102,14 +1102,19 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J) {
 /** The quoin system: every quoin piece of a Corners pick says so (`quoinPart`: 'stone' | 'wrap' -- an in-memory tag, never
  *  drawn or carved), carries its relief (the RELIEF_LEVELS tag every motif piece carries: the board's relief rule reads it)
  *  and its look (height-profile.js quoinTopHeight: a stone its face and edge, an inner L its edge only, the motif on a stone
- *  alone). A piece with no part (a user's block, a sill): untouched. A plain flush pick: the same polygons, heights, samples. */
+ *  alone). A piece with no part (a user's block, a sill): untouched. A plain flush pick: the same polygons, heights, samples.
+ *  ONE level per piece (Fred 2026-12-29 "one Accent lift for everything", confirmed 2026-12-30; MIGRATIONS 'quoin-one-level'):
+ *  the pick's relief REPLACES the level the piece already carries (a motif's raised / recessed tag, as band-motif.js tagQuoins
+ *  does for a corner type) -- a raised stone on a raised Cornice dentil piece stands at the band's raised level, not 1/8 in
+ *  above it; a recessed stone there at the recessed level. On an untagged / flush piece: as before (nothing to take off). */
 function tagQuoinPieces(pieces, partOf, qLay) {
   const lift = RELIEF_LEVELS[qLay.relief] || 0, tagRelief = qLay.relief && qLay.relief !== 'flush';
   return pieces.map((b) => {
     const part = partOf.get(b.id);
     if (!part) return b;
     const look = qLay.look ? (part === 'stone' ? qLay.look : { ...qLay.look, face: 'plain' }) : null;
-    return { ...b, quoinPart: part, ...(look ? { quoinLook: look } : {}), ...(tagRelief ? { relief: qLay.relief, heightOffset: (b.heightOffset || 0) + lift } : {}) };
+    const was = (b.relief && RELIEF_LEVELS[b.relief]) || 0; // the piece's own level (a motif's tag), taken off: one level, never two
+    return { ...b, quoinPart: part, ...(look ? { quoinLook: look } : {}), ...(tagRelief ? { relief: qLay.relief, heightOffset: (b.heightOffset || 0) - was + lift } : {}) };
   });
 }
 
