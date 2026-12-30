@@ -18,6 +18,7 @@ import { P, DEFAULT, NEW_BOARD_ONLY_KEYS, preDelta, postDelta, extraThickenThinM
 import { COORD_SYSTEM } from '../core/coords.js';
 import { applySnapshot } from './snapshot-manager.js';
 import { isDirty, markClean, onDirtyChange } from '../core/dirty.js';
+import { setProjectInfoSource } from './copy-diagnostics.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
 import { showToast } from '../core/toast.js';
 import { FRAME_DEFS, findFrameTemplate } from '../core/frame-record.js';
@@ -95,6 +96,8 @@ export function currentProjectInfo() {
     urlNote: 'record on the worker; reading needs no access code (saving needs the edit password, never included here)',
   };
 }
+
+setProjectInfoSource(currentProjectInfo); // Settings > Save log names the open project (main/copy-diagnostics.js)
 
 /** The project JSON every Save writes (Save / Save As / quick save PUT exactly this). Exported for tools/weekly-boards, which
  *  saves its generated boards through the same serializer (no second one). */

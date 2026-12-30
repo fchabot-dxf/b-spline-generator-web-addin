@@ -7,7 +7,12 @@
 import { P } from '../core/state.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { logAction } from '../core/action-log.js';
-import { currentProjectInfo } from './cloud-project-manager.js';
+
+// The open project's identity comes from main/cloud-project-manager.js (it registers currentProjectInfo here). Injected, not
+// imported: this module is pulled in by the editor, and the project manager's own import chain must not ride along.
+let _projectInfo = () => ({ name: null, location: 'unsaved', dirty: false, url: null });
+export function setProjectInfoSource(fn) { _projectInfo = fn; }
+const currentProjectInfo = () => _projectInfo();
 
 // -- the error ring buffer (installed once from app start) --
 export const ERROR_RING_SIZE = 20;

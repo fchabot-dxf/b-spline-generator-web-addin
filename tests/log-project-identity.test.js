@@ -28,6 +28,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ sho
 
 describe('Save log: which project is open', () => {
   it('the log JSON carries the project name, location, dirty flag and record URL, in fields and top-level', async () => {
+    const pm = await import(H + '/main/cloud-project-manager.js');
+    (await import(H + '/main/copy-diagnostics.js')).setProjectInfoSource(pm.currentProjectInfo); // the mocked one
     document.body.innerHTML = '<span id="build-badge">v1</span>';
     const { diagnosticsData } = await import(H + '/main/copy-diagnostics.js');
     const { logReport } = await import(H + '/core/action-log.js');
