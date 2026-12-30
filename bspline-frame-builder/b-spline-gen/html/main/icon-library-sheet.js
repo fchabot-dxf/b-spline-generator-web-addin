@@ -9,7 +9,9 @@
  * answers instantly after that; the ONLINE sources (core/icon-library.js ONLINE_SOURCES: Openverse) fill in after the local cards as
  * they answer (debounced, each with its own line: searching / limit reached / unavailable), so the cards never jump while typing. A
  * picture that can't load shows "no picture" on its card and one line names the source -- it never blocks the others. An online card
- * shows its licence and creator. Nothing here touches the board.
+ * shows its licence and creator. An online source that declares `kinds` (Openverse: All | Drawings | Photos, core/icon-library.js
+ * OPENVERSE_KINDS) gets its own small strip under the tabs while it is searched; a tap asks it again for that kind (the local cards
+ * stay). A photo's card shows the source's thumbnail, the full picture when that can't load. Nothing here touches the board.
  */
 import { ICON_FILTERS, ICON_ALL, ICON_SOURCES, ONLINE_SOURCES, ICON_NAMES_CREDIT, loadEmojiIndex, searchIcons, iconSrc, licenceText, SourceLimitError } from '../core/icon-library.js';
 import { PICKER_TILE } from './icon-select.js';
@@ -44,6 +46,11 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   const closeBtn = el('button', { type: 'button', id: 'iconLibClose', class: 'cad-btn cad-btn-secondary stl-lib-close', 'aria-label': 'Close', title: 'Close', text: '✕' });
   const header = el('div', { class: 'cad-modal-header stl-lib-header' }, [el('span', { text: ICON_LIBRARY_TITLE }), closeBtn]);
   const tabs = el('div', { id: 'iconLibTabs', class: 'icon-lib-tabs' });
+  // the online source's own kinds (Openverse: All | Drawings | Photos), shown while that source is searched
+  const kindSource = ONLINE_SOURCES.find((x) => Array.isArray(x.kinds) && x.kinds.length) || null;
+  const kindTabs = el('div', { id: 'iconLibKinds', class: 'icon-lib-kinds' });
+  const kindRow = el('div', { class: 'icon-lib-kind-row' }, kindSource ? [el('span', { class: 'icon-lib-kind-label', text: `${kindSource.label}:` }), kindTabs] : []);
+  kindRow.hidden = true;
   const input = el('input', { type: 'search', id: 'iconLibQuery', class: 'stl-lib-query', placeholder: 'Search: cat, heart, star…', 'aria-label': 'Search the icons', autocomplete: 'off' });
   input.value = query;
   const statusEl = el('div', { id: 'iconLibStatus', class: 'photo-layer-note stl-lib-status', role: 'status' });
@@ -54,7 +61,7 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   const more = el('button', { type: 'button', id: 'iconLibMore', class: 'cad-btn cad-btn-secondary stl-lib-more', text: 'More results' });
   more.hidden = true;
   const body = el('div', { class: 'cad-modal-body stl-lib-body icon-lib-body' }, [
-    tabs, el('div', { class: 'stl-lib-search' }, [input]), statusEl, notesEl,
+    tabs, el('div', { class: 'stl-lib-search' }, [input]), kindRow, statusEl, notesEl,
     el('div', { class: 'stl-lib-results icon-lib-results' }, [grid, sentinel, more]),
   ]);
   const footer = el('div', { id: 'iconLibCredit', class: 'cad-modal-footer stl-lib-credit icon-lib-credit' });
@@ -63,10 +70,12 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   document.body.appendChild(overlay);
 
   const st = { filter: ICON_FILTERS.some((f) => f.id === filter) ? filter : ICON_ALL.id, rows: null, local: [], online: new Map(), onlineState: new Map(),
-    cards: [], shown: 0, limit: ICON_PAGE, failed: new Set(), seq: 0, timer: 0 };
+    cards: [], shown: 0, limit: ICON_PAGE, failed: new Set(), seq: 0, timer: 0, kind: kindSource ? kindSource.kindDefault : null };
   const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   const syncTabs = renderTabStrip(tabs, ICON_FILTERS, (id) => setFilter(id), { idPrefix: 'iconLibTab_' });
   const sources = () => (st.filter === ICON_ALL.id ? ICON_SOURCES : ICON_SOURCES.filter((s) => s.id === st.filter));
+  const syncKinds = kindSource ? renderTabStrip(kindTabs, kindSource.kinds, (id) => setKind(id), { idPrefix: 'iconLibKind_' }) : () => {};
+  const showKinds = () => { kindRow.hidden = !kindSource || !sources().includes(kindSource); };
   const setStatus = (text, isError = false) => { statusEl.textContent = text; statusEl.classList.toggle('stl-error', !!isError); };
   const setNotes = () => {
     const shownSources = sources();
@@ -89,13 +98,18 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     const label = `${card.row.name} (${card.source.label})`;
     const c = card.credit;
     const b = el('button', { type: 'button', class: 'stl-lib-tile icon-lib-tile', role: 'listitem', 'data-source': card.source.id, 'data-emoji': card.row.emoji || '',
-      ...(card.row.id ? { 'data-id': String(card.row.id) } : {}), title: c ? `${label}: ${c.attribution || licenceText(c.licence, c.licenceVersion)}` : label, 'aria-label': label });
-    const img = el('img', { class: 'stl-lib-thumb icon-lib-thumb', loading: 'lazy', src: url, alt: '', draggable: 'false' });
-    img.addEventListener('error', () => {
+      ...(card.row.id ? { 'data-id': String(card.row.id) } : {}), ...(card.kind ? { 'data-kind': card.kind } : {}),
+      title: c ? `${label}: ${c.attribution || licenceText(c.licence, c.licenceVersion)}` : label, 'aria-label': label });
+    // a photo shows its source's thumbnail; if that can't load, the picture itself; then "no picture"
+    const img = el('img', { class: 'stl-lib-thumb icon-lib-thumb', loading: 'lazy', src: card.thumb || url, alt: '', draggable: 'false' });
+    const onError = () => {
+      if (card.thumb && img.getAttribute('src') === card.thumb && url) { img.setAttribute('src', url); return; }
+      img.removeEventListener('error', onError);
       img.replaceWith(noPicture());
       b.disabled = true;
       if (!st.failed.has(card.source.id)) { st.failed.add(card.source.id); setNotes(); }
-    }, { once: true });
+    };
+    img.addEventListener('error', onError);
     b.appendChild(img);
     b.appendChild(el('span', { class: 'stl-lib-title icon-lib-name', text: card.row.name }));
     // the source's badge in All; an online card its licence (always) and its creator
@@ -123,7 +137,7 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     for (const src of sources().filter((x) => x.online)) {
       st.onlineState.set(src.id, 'loading');
       setNotes();
-      src.search(q, doFetch).then((cards) => {
+      src.search(q, doFetch, src === kindSource ? { kind: st.kind } : undefined).then((cards) => {
         if (closed || my !== st.seq) return;
         st.online.set(src.id, cards);
         st.onlineState.delete(src.id);
@@ -140,6 +154,7 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
    *  searchIcons); the online sources are asked `ONLINE_DEBOUNCE_MS` later (`now`: at once) and land after them. Returns the local cards. */
   function search(q = input.value, { now = false } = {}) {
     if (!st.rows) return [];
+    if (String(q ?? '') !== input.value) input.value = String(q ?? ''); // the box shows the words searched (a call from code too)
     const my = ++st.seq;
     clearTimeout(st.timer);
     st.local = searchIcons(st.rows, q, st.filter);
@@ -161,9 +176,17 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
     if (!ICON_FILTERS.some((f) => f.id === id)) return;
     st.filter = id;
     syncTabs(id);
+    showKinds();
     paintFooter();
     setNotes();
     search();
+  }
+  /** The online source's kind (Openverse: all | drawings | photos): the search runs again at once for it. */
+  function setKind(id) {
+    if (!kindSource || !kindSource.kinds.some((k) => k.id === id)) return;
+    st.kind = id;
+    syncKinds(id);
+    search(input.value, { now: true });
   }
   let observer = null;
   if (typeof IntersectionObserver === 'function') {
@@ -187,6 +210,8 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   document.addEventListener('keydown', onKey, true);
 
   syncTabs(st.filter);
+  syncKinds(st.kind);
+  showKinds();
   paintFooter();
   setStatus('Loading the icon list…');
   const ready = loadEmojiIndex(fetchImpl).then((rows) => {
@@ -200,7 +225,7 @@ export function openIconLibrarySheet({ fetchImpl, onPick, filter = ICON_ALL.id, 
   try { input.focus({ preventScroll: true }); } catch (_) { /* no focus */ }
   /** Resolves once every online search of the current words has answered (tests, probes). */
   const onlineSettled = () => new Promise((resolve) => { const tick = () => (closed || ![...st.onlineState.values()].includes('loading') ? resolve() : setTimeout(tick, 20)); tick(); });
-  return { overlay, close, ready, search, setFilter, onlineSettled };
+  return { overlay, close, ready, search, setFilter, setKind, onlineSettled };
 }
 
 /** What a placed icon's layer keeps of where it came from (`layer.iconSource`): the library, the emoji's code points (lowercase
@@ -212,6 +237,14 @@ export function iconSourceOf(card) {
   return { library: card.source.id, id, url: card.url, name: card.row.name };
 }
 
+/** What placing `card` hands main/height-panel.js placeHeightIcon: its picture's URL (a photo: the full picture, never the
+ *  thumbnail), the layer's name, its source (iconSourceOf) and whether it is a raster (an online photo / PNG: drawn as a picture;
+ *  an SVG: re-drawn sharp). */
+export function iconPlacement(card) {
+  const name = card.source.online ? `${card.row.name} (${card.source.label})` : `${card.row.emoji} ${card.row.name} (${card.source.label})`;
+  return { url: card.url, name, source: iconSourceOf(card), raster: card.source.online ? !!card.raster : false };
+}
+
 /** The Pixel tools' Icon library (main/height-panel.js HEIGHT_TOOL_OPENS, the layer rows' 'Add an icon' entry): the sheet, then the
  *  picked icon placed into the selected Pixel feature (placeHeightIcon: about 1 in, centred, ONE undo step). */
 export function openPixelIconLibrary(opts = {}) {
@@ -219,8 +252,7 @@ export function openPixelIconLibrary(opts = {}) {
     ...opts,
     onPick: async (card) => {
       const { placeHeightIcon } = await import('./height-panel.js');
-      const name = card.source.online ? `${card.row.name} (${card.source.label})` : `${card.row.emoji} ${card.row.name} (${card.source.label})`;
-      return placeHeightIcon({ url: card.url, name, source: iconSourceOf(card), raster: !!card.filetype && card.filetype !== 'svg' });
+      return placeHeightIcon(iconPlacement(card));
     },
   });
 }
