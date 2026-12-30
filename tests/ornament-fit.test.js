@@ -71,6 +71,8 @@ describe('every motif declares its fit, from one vocabulary', () => {
     expect(fitOf).toEqual({
       leaf_cross: 'fixed', tudor_rose: 'fixed', quatrefoil: 'fixed', bold_rosette: 'fixed', rosette: 'fixed', lozenge: 'warp', fleur_cross: 'fixed',
       five_petal: 'follow', bead: 'follow', bead_reel: 'follow', sawtooth: 'follow', egg_dart: 'follow', bead_border: 'outline',
+      // the wall photo's tiles (2026-12-30): keep their proportions (the palmette too: it stands up, never stretched)
+      layered_daisy: 'fixed', whirl_rosette: 'fixed', four_scrolls: 'fixed', palmette: 'fixed', four_flowers: 'fixed', acanthus_rosette: 'fixed',
     });
     expect(QUOIN_PARAMS.motif.values).toContain('bead_border');
     expect(QUOIN_PARAMS.motif.icon('bead_border', 30)).toMatch(/^<svg [^>]*><rect /);
