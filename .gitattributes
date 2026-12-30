@@ -5,6 +5,9 @@
 *.css text eol=lf
 *.py text eol=lf
 *.sh text eol=lf
+# node scripts: a CRLF "#!/usr/bin/env node" line breaks vitest's import of them (tests/weekly-boards-eol.test.js)
+*.mjs text eol=lf
+tools/weekly-boards/*.json text eol=lf
 
 # the website's one-click installers: cmd.exe wants CRLF, bash wants LF
 installer/*.cmd text eol=crlf
