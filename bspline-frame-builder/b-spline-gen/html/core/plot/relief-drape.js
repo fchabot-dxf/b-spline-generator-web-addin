@@ -26,6 +26,7 @@ export const PLOT_DRAPE = Object.freeze({
   steepDeg: 35,        // a surface slope above this marks the spot: a vertical spring pen may skid there
   hopClearMm: 2.0,     // pen-up: this far above the highest relief under the travel
   hopSampleMm: 1.0,    // how often the travel is sampled for that highest relief
+  penWidthMm: 0.5,     // a pen whose <g> has no stroke-width draws this wide (Sketch-Studio's own default)
 });
 
 // ── the plot file ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -36,8 +37,10 @@ const mmOf = (text) => { const m = /^\s*([-+\d.eE]+)\s*(mm|in|)\s*$/.exec(text |
 
 /**
  * A Sketch-Studio plot file: `<svg width="Wmm" height="Hmm" viewBox="0 0 W H">`, one `<g data-pen-name stroke>` per pen,
- * `<polyline points>` inside (1 user unit = 1 mm, Y down). Returns { widthMm, heightMm, pens: [{ name, colour, lines }] },
- * lines = [[[x, y], ...], ...] in mm as written (Y down). A polyline outside any pen group goes to a pen of its own stroke.
+ * `<polyline points>` inside (1 user unit = 1 mm, Y down). Returns { widthMm, heightMm, pens: [{ name, colour, widthMm, lines }] },
+ * lines = [[[x, y], ...], ...] in mm as written (Y down); a pen's widthMm = its <g>'s stroke-width (the pen's real line width,
+ * which the preview draws), PLOT_DRAPE.penWidthMm when the <g> has none. A polyline outside any pen group goes to a pen of its
+ * own stroke.
  */
 export function parsePlotSvg(text) {
   const svg = /<svg\b[^>]*>/.exec(text || '');
@@ -46,9 +49,9 @@ export function parsePlotSvg(text) {
   const widthMm = mmOf(attr(svg[0], 'width')) ?? box[2] ?? 0;
   const heightMm = mmOf(attr(svg[0], 'height')) ?? box[3] ?? 0;
   const pens = [];
-  const penOf = (name, colour) => {
+  const penOf = (name, colour, width) => {
     let p = pens.find((q) => q.name === name);
-    if (!p) { p = { name, colour, lines: [] }; pens.push(p); }
+    if (!p) { p = { name, colour, widthMm: width, lines: [] }; pens.push(p); }
     return p;
   };
   const stack = [];
@@ -59,7 +62,8 @@ export function parsePlotSvg(text) {
     if (t.startsWith('<g')) {
       const up = stack[stack.length - 1] || null;
       const name = attr(t, 'data-pen-name');
-      stack.push(name != null ? { name, colour: (attr(t, 'stroke') || '#000000').toLowerCase() } : up);
+      const sw = Number(attr(t, 'stroke-width'));
+      stack.push(name != null ? { name, colour: (attr(t, 'stroke') || '#000000').toLowerCase(), width: sw > 0 ? sw : PLOT_DRAPE.penWidthMm } : up);
       continue;
     }
     const g = stack[stack.length - 1];
@@ -71,7 +75,8 @@ export function parsePlotSvg(text) {
     } else {
       pts = [['x1', 'y1'], ['x2', 'y2']].map(([a, b]) => [Number(attr(t, a) || 0), Number(attr(t, b) || 0)]);
     }
-    if (pts.length >= 2) penOf(g?.name ?? colour, g?.colour ?? colour).lines.push(pts);
+    const sw = Number(attr(t, 'stroke-width'));
+    if (pts.length >= 2) penOf(g?.name ?? colour, g?.colour ?? colour, g?.width ?? (sw > 0 ? sw : PLOT_DRAPE.penWidthMm)).lines.push(pts);
   }
   return { widthMm, heightMm, pens };
 }

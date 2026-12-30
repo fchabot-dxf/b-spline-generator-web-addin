@@ -104,14 +104,19 @@ describe('parsePlotSvg + sheetToBoard', () => {
   const SVG = ['<?xml version="1.0" encoding="UTF-8"?>', '<!-- units: mm, Y down, document coordinates -->',
     '<svg xmlns="http://www.w3.org/2000/svg" width="177.8mm" height="228.6mm" viewBox="0 0 177.8 228.6">',
     '  <g id="red" data-pen-name="Red" stroke="#e02020" stroke-width="0.5" fill="none">', '    <polyline points="0,0 10,10 20,0"/>', '  </g>',
-    '  <g id="blue-pen" data-pen-name="Blue Pen" stroke="#2040E0" stroke-width="0.5" fill="none">', '    <polyline points="5.5,1 5.5,2.25"/>', '    <polyline points="1,1 2,2"/>', '  </g>',
+    '  <g id="blue-pen" data-pen-name="Blue Pen" stroke="#2040E0" stroke-width="0.8" fill="none">', '    <polyline points="5.5,1 5.5,2.25"/>', '    <polyline points="1,1 2,2"/>', '  </g>',
+    '  <g id="no-width" data-pen-name="Pencil" stroke="#808080" fill="none">', '    <polyline points="3,3 4,4"/>', '  </g>',
     '</svg>'].join('\n');
   it('reads the pens in order, their colours and polylines (mm, as written)', () => {
     const d = parsePlotSvg(SVG);
     expect(d.widthMm).toBeCloseTo(177.8, 9); expect(d.heightMm).toBeCloseTo(228.6, 9);
-    expect(d.pens.map((p) => [p.name, p.colour, p.lines.length])).toEqual([['Red', '#e02020', 1], ['Blue Pen', '#2040e0', 2]]);
+    expect(d.pens.map((p) => [p.name, p.colour, p.lines.length])).toEqual([['Red', '#e02020', 1], ['Blue Pen', '#2040e0', 2], ['Pencil', '#808080', 1]]);
     expect(d.pens[0].lines[0]).toEqual([[0, 0], [10, 10], [20, 0]]);
     expect(d.pens[1].lines[0]).toEqual([[5.5, 1], [5.5, 2.25]]);
+  });
+  it('each pen\'s line width is its <g>\'s stroke-width (mm), 0.5 mm when the <g> has none', () => {
+    expect(parsePlotSvg(SVG).pens.map((p) => [p.name, p.widthMm])).toEqual([['Red', 0.5], ['Blue Pen', 0.8], ['Pencil', PLOT_DRAPE.penWidthMm]]);
+    expect(PLOT_DRAPE.penWidthMm).toBe(0.5);
   });
   it('the sheet\'s top-left corner lands on the board\'s back-left corner (y = 0 is the back edge, as in the editor)', () => {
     expect(sheetToBoard([0, 0], 7, 9)).toEqual([-3.5, 4.5]);
