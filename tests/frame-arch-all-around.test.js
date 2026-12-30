@@ -309,12 +309,12 @@ describe('all-around frames: a waist curve (in the side course) has a springer a
   });
 });
 
-// Fred 2026-12-30 (owner decision: "as wide as the grey stone in the middle of the top band", then "a bit more" -> the
-// corner stones): a WAIST curve end's stone is as long along the band as the frame's corner stones are wide (SURROUND_MODES
-// waistAlong 'corner': the band's depth); the head's springers stay half a brick. MEASURED along the frame's contour: the stone's sides are the contour's normals, so its line-side
+// Fred 2026-12-30 (owner decision: "as wide as the grey stone in the middle of the top band", then "a bit more", "not as big
+// as" the corner stones): a WAIST curve end's stone is 1.2 x the keystone's width along the band (SURROUND_MODES waistAlong
+// { ref: 'keystone', scale: 1.2 }) -- still under the corner stones; the head's springers stay half a brick. MEASURED along the frame's contour: the stone's sides are the contour's normals, so its line-side
 // vertices measure along the line from the joint and its arc-side ones R x their angle from it (exact for such a slab). On
 // template_1 and template_3 at 9x12, Banded (the head arch's side course) and the full Arch (its loop of stones).
-describe('all-around frames: a waist curve end\'s stone is as long along the band as a corner stone is wide', () => {
+describe('all-around frames: a waist curve end\'s stone is 1.2 x the keystone\'s width along the band', () => {
   const cases = ['template_1', 'template_3'].flatMap((tpl) => ['arch_banded_all', 'arch_keystone_all'].map((preset) => [tpl, preset]));
   it.each(cases)('%s 9x12 %s', (tpl, preset) => {
     const prims = buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, 0, 0).primitives);
@@ -324,10 +324,13 @@ describe('all-around frames: a waist curve end\'s stone is as long along the ban
     const r = generateBricks(brickLayInput(editor, s, { primitives: prims, bands: frameBandsOf(s, tpl), templateId: tpl }));
     expect(r.archFit).toBeUndefined();
     const arch = r.archBricks || [];
-    const cs = arch.filter((b) => b.part === 'cornerStone');
-    expect(cs.length, `${tpl} ${preset}: its corner stones`).toBeGreaterThan(0);
-    const cb = bbox(cs[0].polygon), keyW = cb.x1 - cb.x0; // a corner stone (square, on the flat top): its width along the band
-    for (const c of cs) { const q = bbox(c.polygon); expect(q.x1 - q.x0).toBeCloseTo(keyW, 3); expect(q.y1 - q.y0).toBeCloseTo(keyW, 3); }
+    const ks = arch.filter((b) => b.part === 'keystone');
+    expect(ks.length).toBe(1);
+    const kb = bbox(ks[0].polygon), keyW = kb.x1 - kb.x0; // the keystone on the flat top: its width along the band
+    const want = 1.2 * keyW;
+    const cs = arch.filter((b) => b.part === 'cornerStone').map((b) => bbox(b.polygon));
+    expect(cs.length).toBeGreaterThan(0);
+    for (const c of cs) expect(c.x1 - c.x0, `${tpl} ${preset}: the corner stones stay larger`).toBeGreaterThan(want);
     const spr = arch.filter((b) => b.part === 'springer');
     const arcs = prims.filter((p) => p.type === 'arc'), lines = prims.filter((p) => p.type === 'line');
     const ptOf = (a, t) => ({ x: a.cx + a.r * Math.cos(t), y: a.cy + a.r * Math.sin(t) });
@@ -345,7 +348,7 @@ describe('all-around frames: a waist curve end\'s stone is as long along the ban
         if (d >= 0) alongLine = Math.max(alongLine, d);
         else { let da = Math.abs(Math.atan2(v.y - a.cy, v.x - a.cx) - t); if (da > Math.PI) da = 2 * Math.PI - da; alongArc = Math.max(alongArc, a.r * da); }
       }
-      expect(alongLine + alongArc, `${tpl} ${preset}: the stone at (${e.x.toFixed(2)}, ${e.y.toFixed(2)}) along the band vs a corner stone's ${keyW.toFixed(3)}`).toBeCloseTo(keyW, 2);
+      expect(alongLine + alongArc, `${tpl} ${preset}: the stone at (${e.x.toFixed(2)}, ${e.y.toFixed(2)}) along the band vs 1.2 x the keystone's ${keyW.toFixed(3)}`).toBeCloseTo(want, 2);
       n++;
     }
     expect(n, `${tpl}: its waist curve ends`).toBe(4);

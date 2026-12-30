@@ -158,9 +158,9 @@ export function archReliefLevels(spec, frameQuoin = null) {
  *   springerAlongL -- a curve-end springer's length along the band, in brick lengths (Fred round 3, "too much stone": about
  *               half a brick); absent = the band's depth;
  *   waistAlong -- a WAIST curve's end stone (a curve end outside the head, past the jambs' tops: the Hourglass's side curves,
- *               waistEndOf) along the band: 'corner' = as wide as the frame's corner stones (Fred 2026-12-30: "as wide as the
- *               grey stone in the middle of the top band", then "a bit more" -> the corner stones: a leg of the band's
- *               depth, the corner stones' own length); absent = springerAlongL;
+ *               waistEndOf) along the band: { ref: 'keystone', scale } = `scale` x the arch's keystone width (2 x the spec's
+ *               keystoneHalfIn; Fred 2026-12-30: "as wide as the grey stone in the middle of the top band", then "a bit
+ *               more", "not as big as" the corner stones); absent = springerAlongL;
  *   fitL -- Fred round 4 ("make corner stone smaller so at least 1 brick fits"): the straight between two stones holds at
  *               least this many whole bricks at full length and their two joints: the corner stones beside it shrink along
  *               it (never across the band) to make room, and only when even at cornerMinL there is none are the two ONE
@@ -172,7 +172,8 @@ export function archReliefLevels(spec, frameQuoin = null) {
  */
 export const SURROUND_MODES = Object.freeze({
   head: Object.freeze({ sideFull: false, corners: null, everyCorner: false, springers: 'jamb' }),
-  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, waistAlong: 'corner', fitL: 1, cornerMinL: 0.5, absorbUnder: MIN_PIECE_FRACTION }),
+  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, fitL: 1, cornerMinL: 0.5, absorbUnder: MIN_PIECE_FRACTION,
+    waistAlong: Object.freeze({ ref: 'keystone', scale: 1.2 }) }), // Fred 2026-12-30: a bit more than the keystone, less than the corner stones
 });
 /** Pure: the stones round an all-around band fitted along its outer edge (SURROUND_MODES fitL / cornerMinL): each
  *  { r0, r1 } a stretch of the edge, `at` a corner's own place (null: not a corner), `side` a run of neighbours (two on
@@ -552,7 +553,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     const oK0 = Po.nearest(P.at(sTop - spec.keystoneHalfIn).p), oK1 = Po.nearest(P.at(sTop + spec.keystoneHalfIn).p);
     const [oS, oE] = loopSpan(oK0, oK1, Po.per) < Po.per / 2 ? [oK1, oK0] : [oK0, oK1]; // the keystone: oE -> oS forward
     const rel = (o) => loopSpan(oS, Po.wrap(o), Po.per), total = rel(oE), hs = ((aMode.springerAlongL || 1) * L) / 2;
-    const isWaist = waistEndOf(Po, jambs, tb.topPoint, J), hw = waistAlongOf(aMode, 2 * hs, depth) / 2; // (a corner's leg: depth)
+    const isWaist = waistEndOf(Po, jambs, tb.topPoint, J), hw = waistAlongOf(aMode, spec, 2 * hs) / 2;
     const kept = stones.filter((x) => x.part === 'sillBlock').map((x) => {
       const ra = rel(Po.nearest(P.at(x.s0).p)), rb = rel(Po.nearest(P.at(x.s1).p));
       return { r0: Math.min(ra, rb), r1: Math.max(ra, rb), at: null, side: 0, part: 'sillBlock', polygon: x.polygon };
@@ -659,9 +660,12 @@ export function waistEndOf(Po, jambs, topPoint, J) {
   const rel = (sv) => (dir > 0 ? loopSpan(pA, sv, Po.per) : loopSpan(sv, pA, Po.per)), total = rel(pZ);
   return (p) => { const r = rel(Po.nearest(p)); return r > total + J && r < Po.per - J; };
 }
-/** SURROUND_MODES waistAlong: a waist curve end's stone length along the band -- 'corner': a corner stone's leg, `cornerLeg`
- *  (the band's depth, which each path's corner stones stand along each leg); absent: `springerLen`, as every curve end's. */
-export const waistAlongOf = (mode, springerLen, cornerLeg) => (mode.waistAlong === 'corner' ? cornerLeg : springerLen);
+/** SURROUND_MODES waistAlong: a waist curve end's stone length along the band -- { ref: 'keystone', scale }: `scale` x the
+ *  keystone's width (2 x spec.keystoneHalfIn, the head's own stone); absent: `springerLen`, as every curve end's. */
+export const waistAlongOf = (mode, spec, springerLen) => {
+  const w = mode.waistAlong;
+  return w && w.ref === 'keystone' ? (w.scale || 1) * 2 * spec.keystoneHalfIn : springerLen;
+};
 
 /** Pure: where the level line at `y` crosses polygon `poly` nearest to x = `nearX` on the inside of a jamb facing `n`
  *  (the first crossing at or past nearX going inward), or null. */
@@ -840,7 +844,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // them (their faces the runs' cuts), so every brick is a planned one -- whole, or a closer of at least MIN_CLOSER_FRACTION
   const allAround = mode.springers === 'curveEnds';
   const springerLen = mode.springerAlongL ? mode.springerAlongL * L : rowsDepth; // a springer's length along the band
-  const waistLen = waistAlongOf(mode, springerLen, rowsDepth); // a waist curve end's (below the head; a corner's leg: rowsDepth)
+  const waistLen = waistAlongOf(mode, spec, springerLen); // a waist curve end's (below the head)
   const fanSlab = (so, len) => fanSlabOf(Po, archOuter, openingEdge, depth, so, len); // (a stone's sides: the contour's normals)
   // every stone round the head as a stretch of the outer edge, measured from the left jamb's top end over the top (r): the
   // springer on each jamb's end, a stone on every corner (the depth along each leg) and a springer on every other curve end
