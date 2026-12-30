@@ -1054,7 +1054,7 @@ async function _saveTo(fullName) {
   if (_btnSave) _btnSave.disabled = true;
   setMsg(`Saving "${fullName}"…`);
   try {
-    const r = await withLoadingStage('cloudSave', () => editFetch(`${_API_URL}/projects/${encodeURIComponent(fullName)}`, {
+    const r = await withLoadingStage('cloudSave', async () => editFetch(`${_API_URL}/projects/${encodeURIComponent(fullName)}`, {
       method:  'PUT',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify(await buildSnapshot()),
