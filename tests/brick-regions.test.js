@@ -113,19 +113,19 @@ describe('point 2 (Editor): the tool bar holds actions only', () => {
     // Fred 2026-12-27: Grout cut is its own tool next to the Brick stroke (it was a mode inside the brush)
     // (Fred 2026-12-28: + the selected region's canvas tools, after them -- the next test)
     const tools = [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')].map((b) => b.id);
-    expect(tools.slice(0, 3)).toEqual(['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']);
+    expect(tools.slice(0, 4)).toEqual(['brickTool_select', 'brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors']); // Select first (Fred 2026-12-29)
     for (const gone of ['brickTool_wall', 'brickTool_frame', 'brickTool_raisedBrush']) expect($(gone), gone).toBeNull();
   });
   it('the Wall region\'s canvas tools: Select, Area, Heights, Pick bricks, Remove; the Frame\'s: Select, Heights, Blocks, Remove; the Strokes\' Remove -- TOP-BAR tools (Fred 2026-12-28)', () => {
     // each a tool button in the tools row, named by its title; shown while its region is selected; no sub-mode row in a panel
     const shownRegionTools = () => [...document.querySelectorAll('#editorToolbarBrick [id^="brickTool_"]')]
-      .filter((b) => b.style.display !== 'none').slice(3).map((b) => b.title.split(' -- ')[0]);
+      .filter((b) => b.style.display !== 'none' && !['brickTool_brush', 'brickTool_groutCut', 'brickTool_scissors'].includes(b.id)).map((b) => b.title.split(' -- ')[0]);
     selectBrickRegion('wall');
     expect(shownRegionTools()).toEqual(['Select', 'Area', 'Heights', 'Pick accent bricks', 'Remove']); // owner 2026-12-28 (naming)
     selectBrickRegion('frame');
     expect(shownRegionTools()).toEqual(['Select', 'Heights', 'Blocks', 'Remove']);
     selectBrickRegion('strokes');
-    expect(shownRegionTools()).toEqual(['Remove']); // the Remove tool (2026-12-28) takes out Wall, Frame and Stroke bricks
+    expect(shownRegionTools()).toEqual(['Select', 'Remove']); // the Remove tool (2026-12-28) takes out Wall, Frame and Stroke bricks
     expect(document.querySelectorAll('#brickSubTools_wall, #brickSubTools_frame, [id^="brickSubTool_wall_"], [id^="brickSubTool_frame_"]')).toHaveLength(0);
   });
   it('Pick bricks needs the canvas, so it is a Wall tool -- no longer a button in the Accent panel', () => {

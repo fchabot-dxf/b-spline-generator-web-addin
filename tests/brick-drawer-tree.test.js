@@ -140,7 +140,7 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
   it('the tool row and the card never disagree (Select, Brush\'s sub-tool, keeps the Brush card)', () => {
     for (const t of brickTabs().filter((x) => !x.regionTool)) { // (the region tools: below)
       $(t.buttonId).click();
-      const r = rowTool();
+      const r = brickTabs().find((x) => !x.regionTool && $(x.buttonId).classList.contains('active'))?.id ?? null; // (the always-on Select also lights with the Brick stroke's Select sub-tool: Fred 2026-12-29)
       expect(r, t.id).toBe(t.id);
       expect(elementCards().map((b) => b.armsTool), t.id).toEqual(BRICK_DRAWER_TREE.some((b) => b.armsTool === r) ? [r] : []);
     }
@@ -157,7 +157,7 @@ describe('one element card: the armed tool\'s, below the tool row', () => {
     $('brickTool_brush').click();
     $('brickSubTool_brush_select').click(); // (Fred 2026-12-27: the Stripe sub-tool is gone)
     expect(activeBrickTab()).toBe('brush');
-    expect(rowTool()).toBe('brush');
+    expect(brickTabs().find((x) => !x.regionTool && $(x.buttonId).classList.contains('active'))?.id).toBe('brush'); // (Select also lights: Fred 2026-12-29)
     expect(elementCards().map((b) => b.id)).toEqual(['brush']);
   });
 });
