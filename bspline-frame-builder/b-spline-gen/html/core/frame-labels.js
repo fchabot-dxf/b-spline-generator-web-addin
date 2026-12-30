@@ -48,11 +48,11 @@ export const UI_LABELS = Object.freeze({
   wallLift: 'Wall lift (in)', // retired 2026-12-28: shown only on a saved board whose Wall lift is not 0
   crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
   liftIn: 'Frame lift (in)', // owner 2026-12-28 (naming): was 'Lift (in)' -- the Brick frame's own (the Wall's retired)
-  accentLift: 'Accent lift (in)',
+  accentLift: 'Accent lift (in)', // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE row, General
   strokeLift: 'Stroke lift (in)', // owner 2026-12-28 (naming): was 'Lift (in, proud of the other bricks · 0 = a plain stroke)'
   strokeLiftHint: '0 = a plain stroke', // under Stroke lift
   // owner 2026-12-28 (naming; was 'Rustic'): the Wall's and the stroke's brick LENGTHS varied within a course (0.6-1.4x at 1,
-  // the bond kept staggered) + a small up / down jitter (core/bricks/library.js RUSTIC) -- one action, one name
+  // the bond kept staggered; core/bricks/library.js RUSTIC) -- lengths only since settings-overlap (Fred 2026-12-29: no height jitter)
   unevenLengths: 'Uneven lengths',
   pickAccentBricks: 'Pick accent bricks', // owner 2026-12-28 (naming; was 'Pick bricks'): the Wall tool and an Accent row's button
   strokeStripes: 'Stripes',

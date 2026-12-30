@@ -7,7 +7,7 @@
 // (the accent level) is its own step and comes back too. `marker` = this build's own module (absent = skipped).
 export const UNDO_SETTINGS = {
   from: 'brickPattern_stretcher', to: 'brickPattern_stack', undo: 'editorUndo', redo: 'editorRedo',
-  accent: 'brickAccent_checker', level: { id: 'brickAccentLevel', value: -0.0625 },
+  accent: 'brickAccent_checker', level: { id: 'brickAccentLift', value: -0.0625 }, // settings-overlap: the ONE Accent lift (General)
   marker: './editor/undo-parts.js',
   // item 68 (seat D's editor audit, measured: a stepper click = 'input' + 'change' re-laid twice and pushed TWO entries,
   // so one Undo kept the new value): one stepper click = ONE undo step, and Undo puts the value back
@@ -87,13 +87,13 @@ async function runUndoSettings() {
   await click(U.redo, 1500);
   const c3 = await canvasSettled(c2), k3 = await chips();
   checkRow('undo', 'Redo brings the pick back, chip too', c3 === c1 && k3.to && !k3.from, `redo -> ${c3 === c1 ? 'the pick' : c3}; chips from ${k3.from} to ${k3.to}`);
-  // a 3D-only change is its own step: Undo puts the level back (the canvas is not re-laid)
+  // the Accent lift is its own step: Undo puts it back (settings-overlap: the one Accent lift, General)
   await click(U.accent, 1200);
   const lv0 = Number(await js(`document.getElementById(${JSON.stringify(U.level.id)})?.value`));
   await setValue(U.level.id, U.level.value, 'change'); await sleep(1200);
   await click(U.undo, 1500);
   const lv1 = Number(await js(`document.getElementById(${JSON.stringify(U.level.id)})?.value`));
-  checkRow('undo', 'Undo puts a 3D-only setting back (accent level)', lv1 === lv0 && lv0 !== U.level.value, `level ${lv0} -> ${U.level.value} -> undo -> ${lv1}`);
+  checkRow('undo', 'Undo puts the Accent lift back', lv1 === lv0 && lv0 !== U.level.value, `level ${lv0} -> ${U.level.value} -> undo -> ${lv1}`);
   // item 68: a real stepper click on a number box is one undo step (the typing settle no longer commits a second time)
   const step = await jsJSON(`(async()=>{ const W=(ms)=>new Promise((r)=>setTimeout(r,ms)); const ed=window.svgEditor; const box=document.getElementById(${JSON.stringify(U.stepperBox)});
     const v0=box.value, n0=ed._undoStack.length; [...box.closest('.cad-stepper').querySelectorAll('button')][1].click(); await W(1500);

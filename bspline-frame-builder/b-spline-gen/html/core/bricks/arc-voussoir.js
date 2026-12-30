@@ -270,8 +270,8 @@ export function voussoirPieces(
     // a phantom piece.
     if (polygon.length >= 3) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
-      let heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
-      if (varied && varied.has(i)) heightOffset += RUSTIC.levelIn * uneven.rustic * (2 * hashedRandom(seed, `${uneven.purpose}-level`, nextId) - 1);
+      // (Uneven lengths: lengths only since settings-overlap, library.js RUSTIC)
+      const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;

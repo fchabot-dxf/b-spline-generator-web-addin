@@ -1,4 +1,5 @@
 // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): shots of the built app, headless.
+// (settings-overlap 2026-12-29: the row is General's brickAccentLiftRow now -- the ONE Accent lift, brickSettings.accentLiftIn)
 //   - Main app: the Brick frame card at 390 px (phone, touch, Easy) with the Accent lift row (a new board);
 //   - Editor: the Brick frame panel at 390 px with the row;
 //   - 3D at 820 px: Banded arch at Accent lift = the rule's step today, 0 and -0.0625, and the Bead arch at today's step.
@@ -67,9 +68,9 @@ const card = async (name) => {
   const r = await ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('/b-spline-gen/html/main/layer-stack.js')).then(async (s) => {
     const l=(window.svgEditor?._layers || []).find((x) => x && x.brickKind === 'frame'); if (!l) return 'no frame layer';
     await s.selectSidebarRow('bricks', l.id); await new Promise((r)=>setTimeout(r,900));
-    const e=document.getElementById('brickFrameAccentLiftRow'); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,600));
-    return JSON.stringify({ inSidebar: !!e?.closest('.cad-sidebar'), shown: !!e && e.getClientRects().length > 0, value: document.getElementById('brickFrameAccentLift')?.value }); })`);
-  console.log(name, r); facts[name] = { card: JSON.parse(r), targets: JSON.parse(await targets('#brickFrameAccentLiftRow input, #brickFrameAccentLiftRow button')) };
+    const e=document.getElementById('brickAccentLiftRow'); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,600));
+    return JSON.stringify({ inSidebar: !!e?.closest('.cad-sidebar'), shown: !!e && e.getClientRects().length > 0, value: document.getElementById('brickAccentLift')?.value }); })`);
+  console.log(name, r); facts[name] = { card: JSON.parse(r), targets: JSON.parse(await targets('#brickAccentLiftRow input, #brickAccentLiftRow button')) };
   console.log(name, 'targets', JSON.stringify(facts[name].targets));
   await shot(name);
 };
@@ -77,9 +78,9 @@ const card = async (name) => {
 await start(390, 844, true);
 await preset('arch_banded');
 await clickEl('brickGenerate', 3000);
-await ev(`(async()=>{ const e=document.getElementById('brickFrameAccentLiftRow'); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,600)); return 1; })()`);
-facts.editor_390 = { targets: JSON.parse(await targets('#brickFrameAccentLiftRow input, #brickFrameAccentLiftRow button')),
-  shown: await ev(`document.getElementById('brickFrameAccentLiftRow')?.getClientRects().length > 0`), inEditor: await ev(`!!document.getElementById('brickFrameAccentLiftRow')?.closest('#brickFrameSection')`) };
+await ev(`(async()=>{ const e=document.getElementById('brickAccentLiftRow'); e?.scrollIntoView({ block:'center' }); await new Promise((r)=>setTimeout(r,600)); return 1; })()`);
+facts.editor_390 = { targets: JSON.parse(await targets('#brickAccentLiftRow input, #brickAccentLiftRow button')),
+  shown: await ev(`document.getElementById('brickAccentLiftRow')?.getClientRects().length > 0`), inEditor: await ev(`!!document.getElementById('brickAccentLiftRow')?.closest('#brickFrameSection')`) };
 console.log('editor_390', JSON.stringify(facts.editor_390));
 await shot('editor_390_accent_lift');
 await card('card_390_easy_accent_lift');
@@ -87,12 +88,12 @@ await card('card_390_easy_accent_lift');
 await start(820, 1000, false);
 const tops = () => ev(`(async()=>{ const { P }=${ST}; const M=P.brickSettings.reliefIn, g={};
   for (const el of document.querySelectorAll('[data-brick-gen="1"][data-brick="frame"]')) { const k=el.getAttribute('data-brick-arch')||'band'; const t=+(M+(Number(el.getAttribute('data-brick-height-offset'))||0)).toFixed(4); (g[k]||(g[k]=new Set())).add(t); }
-  return JSON.stringify({ M, lift: P.brickSettings.frameAccentLiftIn ?? null, tops: Object.fromEntries(Object.entries(g).map(([k,s])=>[k,[...s].sort()])) }); })()`);
+  return JSON.stringify({ M, lift: P.brickSettings.accentLiftIn ?? null, tops: Object.fromEntries(Object.entries(g).map(([k,s])=>[k,[...s].sort()])) }); })()`);
 for (const [tag, p, lift] of [['banded_today', 'arch_banded', null], ['banded_0', 'arch_banded', 0], ['banded_-0.0625', 'arch_banded', -0.0625], ['bead_today', 'arch_bead', null]]) {
   if (!(await ev('!!document.getElementById("brickGenerate")?.offsetParent'))) { await clickEl('viewMode_2d', 2500); await frameRegion(); }
   await preset(p);
-  if (lift !== null) await ev(`(async()=>{ (${BP}).setFrameAccentLift(${lift}); return 1; })()`);
-  else await ev(`(async()=>{ const { P }=${ST}; if ('frameAccentLiftIn' in P.brickSettings) { delete P.brickSettings.frameAccentLiftIn; (${BP}).commitBrickSetting('generate'); } return 1; })()`);
+  if (lift !== null) await ev(`(async()=>{ (${BP}).setAccentLift(${lift}); return 1; })()`);
+  else await ev(`(async()=>{ const { P }=${ST}; if ('accentLiftIn' in P.brickSettings) { delete P.brickSettings.accentLiftIn; (${BP}).commitBrickSetting('generate'); } return 1; })()`);
   await sleep(2500);
   facts[tag] = JSON.parse(await tops());
   console.log(tag, JSON.stringify(facts[tag]));

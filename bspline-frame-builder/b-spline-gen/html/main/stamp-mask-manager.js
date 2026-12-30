@@ -11,7 +11,7 @@ import { frameLoopsWorld } from '../core/preview/frame-mesh.js';
 import { maskEdgeSource } from '../core/bricks/mask-edge.js';
 import { frameWindowGeometry } from '../editor/contour-from-frame.js';
 import { rectContains } from '../core/inset-window.js';
-import { layerHasBrickPieces, brickDepth, elementGroutWidth, elementGroutDepth, elementGroutProfile, BRICK_KINDS } from '../editor/editor-brick-tool.js';
+import { layerHasBrickPieces, brickDepth, elementGroutWidth, elementGroutDepth, elementGroutProfile, BRICK_KINDS, accentLiftOf } from '../editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask, brickHeightMaskText } from '../editor/editor-brick-height-mask.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { perfStage } from '../core/perf-stage.js';
@@ -61,6 +61,8 @@ export function brickMaskOptions(bs) {
     heights: bs && bs.heights, // Fred 2026-10-11: selected bricks' own heights (records)
     frameBandAccents: bs && bs.frameBandAccents, // per band (advisor)
     brushAccent: bs && bs.brushAccent, // the Brush element's, per stroke
+    // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE Accent lift every accent above takes
+    accentLiftIn: bs ? accentLiftOf(bs).liftIn : 0,
     accentSeed: bs && bs.seed,
     // owner 2026-12-27 (core/bricks/library.js HEIGHT_MODELS / WALL_SITS): the height model + its top rounding and wear (a
     // saved board: 'legacy', neither read), and the surface the bricks sit on (Smooth: its sigma; else nothing added)

@@ -1,11 +1,14 @@
 /**
  * frame-accent-lift (Fred 2026-12-29, the Banded arch's raised band and keystone: "these should be considered accents, and
- * adjustable"): the Brick frame layer's Accent lift row (brickFrameAccentLiftRow, brickSettings.frameAccentLiftIn) shows only
- * while the frame lays a raised or recessed piece -- every arch, a motif band, a raised Corners pick -- and is hidden on plain
- * bands; an untouched row shows the step the board's relief rule lays today and writes nothing; a value re-lays the frame.
- * Declared in the frame's Bricks section (out of More, Easy too) with the accentLift label and the lift icon.
+ * adjustable") -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE Accent lift row
+ * (brickAccentLiftRow, brickSettings.accentLiftIn) shows while the board lays any accent -- the frame's (every arch, a motif
+ * band, a raised Corners pick), the Wall's Raised pattern, a band's accent row, the strokes' accent -- and is hidden
+ * otherwise; an untouched row shows the step the board's relief rule lays today and writes nothing; a value re-lays the
+ * frame. Declared in General's Bricks section, under the Height (Easy too), with the accentLift label and the lift icon. The
+ * per-element level boxes (the Wall's brickAccentLevelRow, a band's / the strokes' brickAccentLevel_<key>) are gone.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
@@ -27,7 +30,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setFrameBandPreset, setFrameQuoin, setFrameAccentLift, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setFrameBandPreset, setFrameQuoin, setAccentLift, setAccentPreset, setElementAccent, selectBrickRegion, renderElementAccentRows } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_ROW_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { ACCENT_LEVEL_RANGE } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -64,14 +67,14 @@ const FIXTURE = `
   <div id="stripeColorPresets"></div><div id="stripeColorSwatches"></div><div id="stripeBrickStyles" style="display:none;"></div>
   <div id="stripeTargetHint">Tap a rail, a contour segment or a line.</div>
   <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
-  <div id="brickFrameAccentLiftRow" style="display:none;"><input type="number" id="brickFrameAccentLift" value="0.025"></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
-  <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
   <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
+  <div id="brickAccentList"></div><div id="brickBrushAccentRow"></div>
+  <div id="brickAccentLiftRow" style="display:none;"><input type="range" id="brickAccentLiftSlider" min="-0.125" max="0.125" step="0.001"><input type="number" id="brickAccentLift" value="0.025"></div>
 `;
 const $ = (id) => document.getElementById(id);
 let root;
@@ -89,7 +92,8 @@ function setup(preset, over = {}) {
   P.brickSettings.reliefRule = 'ratio';
   P.brickSettings.reliefIn = 0.125;
   P.brickSettings.frameQuoin = null;
-  delete P.brickSettings.frameAccentLiftIn;
+  delete P.brickSettings.accentLiftIn;
+  P.brickSettings.accent = { preset: 'none', clicks: [] }; P.brickSettings.brushAccent = { preset: 'none', clicks: [] }; P.brickSettings.frameBandAccents = [];
   Object.assign(P.brickSettings, over);
   initBrickPanel();
   selectBrickRegion('frame');
@@ -99,49 +103,102 @@ afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals()
 const shown = (id) => $(id).style.display !== 'none';
 
 
-describe('Brick frame: Accent lift row', () => {
+describe('the ONE Accent lift row (General)', () => {
   it('shown on the arch / motif presets, hidden on plain bands and None -- following the preset pick', () => {
     setup('arch_banded');
-    expect(shown('brickFrameAccentLiftRow')).toBe(true);
+    expect(shown('brickAccentLiftRow')).toBe(true);
     for (const [preset, show] of [['single_soldier', false], ['arch_bead', true], ['plain_stretcher_2', false], ['arch_keystone', true],
       ['dogtooth_band', true], ['none', false], ['crenellated_battlement', true], ['ornamental_band', false]]) {
       setFrameBandPreset(preset);
-      expect(shown('brickFrameAccentLiftRow'), preset).toBe(show);
+      expect(shown('brickAccentLiftRow'), preset).toBe(show);
     }
   });
   it('a raised Corners pick shows it on plain bands; back to None hides it', () => {
     setup('single_soldier');
-    expect(shown('brickFrameAccentLiftRow')).toBe(false);
+    expect(shown('brickAccentLiftRow')).toBe(false);
     setFrameQuoin({ type: 'long_short' });
-    expect(shown('brickFrameAccentLiftRow')).toBe(true);
+    expect(shown('brickAccentLiftRow')).toBe(true);
     setFrameQuoin(null);
-    expect(shown('brickFrameAccentLiftRow')).toBe(false);
+    expect(shown('brickAccentLiftRow')).toBe(false);
+  });
+  it('the Wall\'s Raised pattern, a band\'s accent and the strokes\' accent each show it on a plain frame -- and None hides it again', () => {
+    setup('three_band');
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    setAccentPreset('checker');
+    expect(shown('brickAccentLiftRow')).toBe(true);
+    setAccentPreset('none');
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    setElementAccent({ kind: 'frameBand', band: 1 }, { preset: 'checker' });
+    expect(shown('brickAccentLiftRow')).toBe(true);
+    setElementAccent({ kind: 'frameBand', band: 1 }, { preset: 'none' });
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    setElementAccent({ kind: 'brush' }, { preset: 'checker' });
+    expect(shown('brickAccentLiftRow')).toBe(true);
+  });
+  it('no level box of their own: a band\'s accent row and the strokes\' have none, and a patch\'s levelIn is never written', () => {
+    setup('three_band');
+    setElementAccent({ kind: 'frameBand', band: 0 }, { preset: 'checker', levelIn: 0.03 });
+    setElementAccent({ kind: 'brush' }, { preset: 'checker', levelIn: 0.03 });
+    renderElementAccentRows();
+    expect(document.querySelector('[id^="brickAccentLevel_"]')).toBeNull();
+    expect(P.brickSettings.frameBandAccents[0]).toEqual({ preset: 'checker', clicks: [] });
+    expect('levelIn' in P.brickSettings.brushAccent).toBe(false);
+    expect('accentLiftIn' in P.brickSettings).toBe(false);
   });
   it("untouched: the box shows the rule's step today (ratio: 0.2 x Max Height) and the board holds no field", () => {
     setup('arch_banded');
-    expect(Number($('brickFrameAccentLift').value)).toBeCloseTo(0.025, 9);
-    expect(Number($('brickFrameAccentLift').min)).toBe(ACCENT_LEVEL_RANGE.min);
-    expect(Number($('brickFrameAccentLift').max)).toBe(ACCENT_LEVEL_RANGE.max);
-    expect(Number($('brickFrameAccentLift').step)).toBe(ACCENT_LEVEL_RANGE.step);
-    expect('frameAccentLiftIn' in P.brickSettings).toBe(false);
+    expect(Number($('brickAccentLift').value)).toBeCloseTo(0.025, 9);
+    expect(Number($('brickAccentLift').min)).toBe(ACCENT_LEVEL_RANGE.min);
+    expect(Number($('brickAccentLift').max)).toBe(ACCENT_LEVEL_RANGE.max);
+    expect(Number($('brickAccentLift').step)).toBe(ACCENT_LEVEL_RANGE.step);
+    expect('accentLiftIn' in P.brickSettings).toBe(false);
   });
-  it('a typed value is the frame\'s own, signed, and re-lays the frame', () => {
+  it('a typed value is the board\'s own, signed, and re-lays the frame', () => {
     setup('arch_banded');
-    setFrameAccentLift('-0.0625');
-    expect(P.brickSettings.frameAccentLiftIn).toBe(-0.0625);
+    setAccentLift('-0.0625');
+    expect(P.brickSettings.accentLiftIn).toBe(-0.0625);
     expect(runBricks).toHaveBeenCalledTimes(1);
-    expect(Number($('brickFrameAccentLift').value)).toBe(-0.0625);
-    $('brickFrameAccentLift').value = '0.04';
-    $('brickFrameAccentLift').dispatchEvent(new Event('change'));
-    expect(P.brickSettings.frameAccentLiftIn).toBe(0.04);
+    expect(Number($('brickAccentLift').value)).toBe(-0.0625);
+    $('brickAccentLift').value = '0.04';
+    $('brickAccentLift').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.accentLiftIn).toBe(0.04);
   });
-  it('declared: the accentLift label, the lift icon, the frame\'s Bricks section (not More), shown in Easy', () => {
+  it('a slider + number pair as the Height (the page itself), through the same binder: a drag writes accentLiftIn and re-lays', () => {
+    // the real palette: the Accent lift row is built as the Height row -- a cad-slider-row with a range and a stepper's number box
+    const page = new DOMParser().parseFromString(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8'), 'text/html');
+    const shape = (rowId) => { const r = page.getElementById(rowId).querySelector('.cad-slider-row');
+      return r && [...r.querySelectorAll('input')].map((i) => `${i.type}:${i.className || i.parentElement.className}`); };
+    expect(shape('brickAccentLiftRow')).toEqual(shape('brickReliefHeightRow'));
+    expect(page.querySelector('#brickAccentLiftRow input[type=range]').id).toBe('brickAccentLiftSlider');
+    setup('arch_banded');
+    // untouched: the slider shows the rule's step (0.2 x Height) over ACCENT_LEVEL_RANGE, the board holds no field
+    expect(Number($('brickAccentLiftSlider').value)).toBeCloseTo(0.025, 9);
+    expect([Number($('brickAccentLiftSlider').min), Number($('brickAccentLiftSlider').max)]).toEqual([ACCENT_LEVEL_RANGE.min, ACCENT_LEVEL_RANGE.max]);
+    expect('accentLiftIn' in P.brickSettings).toBe(false);
+    $('brickAccentLiftSlider').value = '0.05';
+    $('brickAccentLiftSlider').dispatchEvent(new Event('input'));
+    expect(P.brickSettings.accentLiftIn).toBe(0.05);
+    expect(Number($('brickAccentLift').value)).toBe(0.05); // the pair moves together
+    $('brickAccentLiftSlider').dispatchEvent(new Event('change'));
+    expect(runBricks).toHaveBeenCalled();
+    // the Height moves the untouched step only: a set value stays
+    delete P.brickSettings.accentLiftIn; P.brickSettings.reliefIn = 0.065;
+    $('brickReliefHeight').value = '0.065'; $('brickReliefHeight').dispatchEvent(new Event('change'));
+    expect(Number($('brickAccentLiftSlider').value)).toBeCloseTo(0.013, 9);
+  });
+  it('declared: the accentLift label, the lift icon, General\'s Bricks section under the Height (Easy too); no layer declares it', () => {
     expect(UI_LABELS.accentLift).toBe('Accent lift (in)');
-    expect(BRICK_ROW_ICONS.brickFrameAccentLiftRow).toBe('lift');
-    const secs = BRICK_TAB_SECTIONS.frame.sections;
-    const bricks = secs.find((s) => s.id === 'bricks'), more = secs.find((s) => s.id === 'more');
-    expect(bricks.rows).toContain('brickFrameAccentLiftRow');
-    expect(bricks.easyRows).toContain('brickFrameAccentLiftRow');
-    expect(more.rows).not.toContain('brickFrameAccentLiftRow');
+    expect(BRICK_ROW_ICONS.brickAccentLiftRow).toBe('lift');
+    expect(BRICK_ROW_ICONS).not.toHaveProperty('brickFrameAccentLiftRow');
+    expect(BRICK_ROW_ICONS).not.toHaveProperty('brickAccentLevelRow');
+    const bricks = BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'bricks');
+    expect(bricks.rows.slice(0, 2)).toEqual(['brickReliefHeightRow', 'brickAccentLiftRow']);
+    expect(bricks.easyRows).toContain('brickAccentLiftRow');
+    for (const layer of ['wall', 'frame', 'brush']) {
+      const rows = BRICK_TAB_SECTIONS[layer].sections.flatMap((x) => x.rows);
+      expect(rows, layer).not.toContain('brickAccentLiftRow');
+      expect(rows, layer).not.toContain('brickFrameAccentLiftRow');
+      expect(rows, layer).not.toContain('brickAccentLevelRow');
+    }
   });
 });

@@ -93,13 +93,15 @@ describe('Finish: New / Weathered / Ruin -- declared presets over the existing f
     expect(BP.finishOf(P.brickSettings).id).toBe('new');
     expect($('brickFinish_new').classList.contains('active')).toBe(true);
   });
-  it('Ruin writes the weathered surface, full wear, a wear depth and a 30 % crumble; New puts every one back', () => {
+  it('Ruin writes the weathered surface, full wear, a wear depth and a 30 % crumble; New puts back what it shows (settings-overlap C4)', () => {
     BP.setFinish('ruin', 'settings');
     expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
     expect(BP.finishOf(P.brickSettings).id).toBe('ruin');
     expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
     BP.setFinish('new', 'settings');
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'clean', wearIn: 0, suppression: 0 });
+    // settings-overlap C4 (Fred 2026-12-29, "Finish writes only the fields it shows"): New writes its surface + wear; the crumble
+    // is the Feature's own row (brickSuppressionRow) and keeps its value
+    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'clean', wearIn: 0, suppression: 0.3 });
     expect(BP.finishOf(P.brickSettings).id).toBe('new');
   });
   it('honest names: Clean + a wear depth is not New -- it reads Custom (no finish lit)', () => {

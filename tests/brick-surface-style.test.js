@@ -53,11 +53,19 @@ describe('the declared styles', () => {
   });
 
   it('top jitter: seeded per brick, within +/- topJitterIn, and actually varies', () => {
-    const vals = Array.from({ length: 40 }, (_, i) => styleTopJitter(WEATHERED, 7, `b${i}`));
-    expect(vals.every((v) => Math.abs(v) <= WEATHERED.topJitterIn)).toBe(true);
+    const W5 = styleAtWear(WEATHERED, 0.5); // settings-overlap: the jitter is the Wear's (0.012 in at the default 0.5)
+    expect(W5.topJitterIn).toBeCloseTo(0.012, 12);
+    const vals = Array.from({ length: 40 }, (_, i) => styleTopJitter(W5, 7, `b${i}`));
+    expect(vals.every((v) => Math.abs(v) <= W5.topJitterIn)).toBe(true);
     expect(new Set(vals.map((v) => v.toFixed(6))).size).toBeGreaterThan(30);
-    expect(styleTopJitter(WEATHERED, 7, 'b3')).toBe(vals[3]);
-    expect(styleTopJitter(WEATHERED, 8, 'b3')).not.toBe(vals[3]);
+    expect(styleTopJitter(W5, 7, 'b3')).toBe(vals[3]);
+    expect(styleTopJitter(W5, 8, 'b3')).not.toBe(vals[3]);
+  });
+  it('settings-overlap: the top jitter follows the Wear -- 0 at Wear 0, linear, x2 at Wear 1', () => {
+    for (const w of [0, 0.25, 0.5, 1]) expect(styleAtWear(WEATHERED, w).topJitterIn).toBeCloseTo(0.024 * w, 12);
+    expect(Array.from({ length: 20 }, (_, i) => styleTopJitter(styleAtWear(WEATHERED, 0), 7, `b${i}`)).every((v) => v === 0)).toBe(true);
+    const a = styleTopJitter(styleAtWear(WEATHERED, 0.25), 7, 'b3'), b = styleTopJitter(styleAtWear(WEATHERED, 0.5), 7, 'b3');
+    expect(b).toBeCloseTo(2 * a, 12); // the same draw, scaled
   });
 });
 
@@ -162,9 +170,11 @@ describe('rasterizeBrickHeightMask with a surface style', () => {
     expect(raised.body[inBrick]).toBeGreaterThan(raised.body[joint]);
   });
 
-  it('Weathered + Recessed: grout depth x jointDepthScale', async () => {
+  it('Weathered + Recessed: the joint is the grout depth itself (settings-overlap: no hidden x1.6)', async () => {
     const w = await run({ surfaceStyle: 'weathered', ...RECESSED });
-    expect(w.body[joint] * 0.125).toBeCloseTo(-0.05 * WEATHERED.jointDepthScale, 6);
+    expect(w.body[joint] * 0.125).toBeCloseTo(-0.05, 6);
+    expect(WEATHERED).not.toHaveProperty('jointDepthScale');
+    expect(WEATHERED).not.toHaveProperty('groutProfile'); // nor a joint profile swap (Finish writes only what it shows)
   });
 
   it('Carved (negative depth): the joint still goes DOWN', async () => {
@@ -204,8 +214,8 @@ describe('F35 item 16: per-element Level in the height mask', () => {
 });
 
 describe("turn 189 (Fred): Weathered's WEAR slider, 0..1 along declared ranges", () => {
-  it('the ranges and default are declared on the style: edge 0..0.04 in, pit gain 1..4, default 0.5', () => {
-    expect(WEATHERED.wear).toEqual({ default: 0.5, edgeNoiseIn: [0, 0.04], pitGain: [1, 4] });
+  it('the ranges and default are declared on the style: edge 0..0.04 in, pit gain 1..4, top jitter 0..0.024 in, default 0.5', () => {
+    expect(WEATHERED.wear).toEqual({ default: 0.5, edgeNoiseIn: [0, 0.04], pitGain: [1, 4], topJitterIn: [0, 0.024] });
   });
   it.each([[0, 0, 1], [0.5, 0.02, 2.5], [1, 0.04, 4]])('wear %s -> edge %s in, pit gain %s', (w, edge, pit) => {
     const s = styleAtWear(WEATHERED, w);

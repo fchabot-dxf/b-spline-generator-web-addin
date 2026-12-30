@@ -1181,9 +1181,8 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
     // skip it, don't fabricate one.
     if (polygon.length >= 3) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
-      let heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
-      // Uneven lengths: a re-cut piece takes the Wall's level jitter too (fill-shape.js); every other piece's offset untouched
-      if (varied && varied.has(i)) heightOffset += RUSTIC.levelIn * uneven.rustic * (2 * hashedRandom(seed, `${uneven.purpose}-level`, nextId) - 1);
+      // (Uneven lengths: lengths only since settings-overlap, library.js RUSTIC -- a re-cut piece's height is every piece's)
+      const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;

@@ -77,7 +77,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
   'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
-  'frameAccentLiftIn', // frame-accent-lift (Fred 2026-12-29): the frame's Accent lift, inches -- its raised pieces this far above its plain ones (band-motif.js liftAccents); absent = the relief rule's own step
+  'accentLiftIn', // frame-accent-lift, settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE Accent lift, inches -- the frame's (and a wall panel's) raised pieces this far above their plain ones (band-motif.js liftAccents); absent = the relief rule's own step
   'wallRings', // Concentric wall (Fred 2026-12-28): a library.js WALL_RINGS spec -- the wall laid as rings + a centre panel (wall-rings.js); absent = the fill
 ]);
 
@@ -277,18 +277,22 @@ export function generateBricks(input) {
     if (surroundBricks) surroundBricks = ratioRelief(surroundBricks, M, raisesAny(surroundBricks));
     wallBricks = ratioRelief(wallBricks, M, wallRaises);
   }
-  // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): input.frameAccentLiftIn = the
-  // frame's Accent lift -- after the relief rule, its raised pieces (band motifs, the arch's hood / band / ring / bead /
-  // voussoirs / keystone, a raised corner or springer) stand that far above its plain pieces, its recessed ones mirrored
-  // (band-motif.js liftAccents); the plain pieces and the wall never move. The bands + arch are one element (as the rules
-  // read them), the window surround its own. Absent (every saved board, a new one until the user sets it) = no call.
-  if (Number.isFinite(input.frameAccentLiftIn)) {
+  // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"), settings-overlap (Fred
+  // 2026-12-29, "un seul accent lift pour tout"): input.accentLiftIn = the board's ONE Accent lift -- after the relief rule,
+  // the frame's raised pieces (band motifs, the arch's hood / band / ring / bead / voussoirs / keystone, a raised corner or
+  // springer) stand that far above its plain pieces, its recessed ones mirrored (band-motif.js liftAccents); its plain pieces
+  // never move. The bands + arch are one element (as the rules read them), the window surround its own, and a wall that
+  // raises (a raised panel's units: the Raised pattern) its own -- a wall that raises nothing never moves (its inside relief
+  // stays the rule's, as under a frame's insideRelief). The Wall's, a band's and the strokes' accent bricks take the same lift in the height mask. Absent (a
+  // board that never set it) = no call.
+  if (Number.isFinite(input.accentLiftIn)) {
     const rule = input.reliefShareOfIn > 0 ? 'share' : input.reliefRatioOfIn > 0 ? 'ratio' : 'absolute';
-    const M = rule === 'share' ? input.reliefShareOfIn : rule === 'ratio' ? input.reliefRatioOfIn : 0, L = input.frameAccentLiftIn;
+    const M = rule === 'share' ? input.reliefShareOfIn : rule === 'ratio' ? input.reliefRatioOfIn : 0, L = input.accentLiftIn;
     const frameAll = [...frameBricks, ...(archBricks || [])], lead = { raises: raisesAny(frameAll), recesses: recessesAny(frameAll) };
     frameBricks = liftAccents(frameBricks, rule, M, L, lead);
     if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
     if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
+    if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

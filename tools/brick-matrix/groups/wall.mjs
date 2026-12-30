@@ -57,7 +57,9 @@ export const rows = [
   // 0b04ee2: a pattern offers its OWN presets (Stretcher has no Course bands -- the row was skipped as "not in this build"
   // and the two rows after it saw no accent): Checkerboard is Stretcher's, the same legacy preset a saved board keeps
   { name: 'Raised accents: Checkerboard', kind: 'editor3d', tool: 'wall', do: click('brickAccent_checker'), expect: SURFACE, introducedBy: '82f3755' },
-  { name: 'Accent level -1/16', kind: 'editor3d', tool: 'wall', do: set('brickAccentLevel', -0.0625), expect: SURFACE, introducedBy: '82f3755' },
+  // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the Wall's own level row is gone -- General's ONE Accent lift
+  // lifts its accent bricks (a frame's raised pieces too: it re-lays at once, like a Lift)
+  { name: 'Accent lift -1/16 (General)', kind: 'editor3d', tool: 'wall', do: set('brickAccentLift', -0.0625), expect: LEVEL },
   // Wall presets (accent E, 2026-12-28): the Zigzag band, then its declared height option (a re-mask: 3D only)
   { name: 'Raised accents: Zigzag band', kind: 'editor3d', tool: 'wall', do: click('brickAccent_zigzagBand'), expect: SURFACE },
   { name: 'Zigzag band height: Low', kind: 'editor3d', tool: 'wall', do: click('brickAccentOption_zoneFrom_0'), expect: SURFACE },

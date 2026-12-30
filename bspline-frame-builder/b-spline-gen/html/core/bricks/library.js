@@ -87,9 +87,10 @@ export const COURSE_ROW_ORIGIN = 'bottom';
 
 /** T86 item 22 (Fred: rustic running bond): `rustic` 0..1 (0 = today's uniform bricks) varies brick lengths within a
  *  course -- lengths in [1 - lengthSpread x rustic, 1 + lengthSpread x rustic] x the brick (0.6-1.4 at 1) -- keeping a
- *  joint at least minLap x the brick away from every joint of the course below (the bond stays staggered), and lifts or
- *  sinks each brick by up to levelIn x rustic. Wall (layouts/bond.js, running bond) and Brush (along-path.js). */
-export const RUSTIC = Object.freeze({ lengthSpread: 0.4, minLap: 0.25, levelIn: 0.02 });
+ *  joint at least minLap x the brick away from every joint of the course below (the bond stays staggered). Wall
+ *  (layouts/bond.js, running bond) and Brush (along-path.js). LENGTHS ONLY (settings-overlap, Fred 2026-12-29: "Longueurs
+ *  seulement"): it no longer lifts or sinks a brick (the +-0.02 in x rustic per brick it did is gone, every board). */
+export const RUSTIC = Object.freeze({ lengthSpread: 0.4, minLap: 0.25 });
 
 /**
  * H23 item 76 (advisor's own FINAL piece set): the 4 declared CORNER-specific pieces, used only
@@ -1075,6 +1076,13 @@ export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 
  *  recess below the terrain -- today's maths exactly. */
 export const HEIGHT_MODELS = Object.freeze(['legacy', 'stand']);
 export const heightModelOf = (settings) => (settings && settings.heightModel === 'stand' ? 'stand' : 'legacy');
+/** settings-overlap (the advisor, applying Fred's "everything follows Height", 2026-12-29): the Height (reliefIn) at which a
+ *  quoin's declared face / edge cut depths (height-profile.js QUOIN_FACE, the chamfer / bevel / round edges) and an ornament's
+ *  ground depth (ornaments.js ORNAMENT_DEPTH_IN, a motif's own depthIn) are the inches they declare -- the new-board Height
+ *  (core/state.js DEFAULT reliefIn) they were drawn and tuned at. On a 'stand' board every such depth is x Height / this
+ *  (editor/editor-brick-height-mask.js), so a low board's corner stones and ornaments no longer cut below its surface; on a
+ *  'legacy' board the whole top shape already scaled with the Height. */
+export const FACE_CUT_REF_HEIGHT_IN = 0.125;
 /** The sets' SHAPES, by version (owner 2026-12-28: "Grey and white yes diff", picked C off
  *  .evidence/brick-set-shapes/sheet_pairs_wear0.png): heightProfile values over a set's own declared ones, per set id
  *  (core/bricks/height-profile.js reads them). brickSettings.setShapes names the version a board carves with: a NEW board 2

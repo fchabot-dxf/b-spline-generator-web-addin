@@ -23,6 +23,7 @@ import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/b
 import { ACCENT_PRESETS, PATTERN_ACCENT_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
 import { BRICK_GEN_ATTR, brickDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
+import { MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { layBoard, layDigest, pascalLike } from './brick-legacy-board-helpers.js';
@@ -52,6 +53,9 @@ const OTHER_BRANCH_FRAME_PRESETS = ['chequer_band', 'arch_head', 'arch_alt', 'ar
 const OTHER_BRANCH_ACCENTS = ['zigzagBand', 'diamondBand'];
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const newBoard = (over = {}) => ({ ...clone(DEFAULT.brickSettings), setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, ...over });
+// settings-overlap: a saved board opens through MIGRATIONS 'one-accent-lift' -- its accent's own levelIn (0.0625 here) becomes
+// the ONE Accent lift (accentLiftIn), which the mask reads; the old field is gone. Same carve as before (the pins hold).
+const opened = (s) => { MIGRATIONS.find((m) => m.id === 'one-accent-lift').apply({ brickSettings: s }); return s; };
 const savedBoard = (over = {}) => { const p = { brickSettings: pascalLike({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: null, frame: null, brush: null }, edgeByElement: { wall: null, frame: null, brush: null }, ...over }) }; runMigrations(p); return p.brickSettings; };
 const W = 9, H = 12;
 
@@ -90,7 +94,7 @@ describe('every Wall accent from before lays and carves exactly as before', () =
   const ids = [...new Set([...ACCENT_PRESETS, ...Object.values(PATTERN_ACCENT_PRESETS).flat()].map((p) => p.id))].filter((id) => !NEW_ACCENTS.includes(id) && !OTHER_BRANCH_ACCENTS.includes(id));
   it('the stretcher wall with each accent: lay + mask', async () => {
     for (const id of ids) {
-      const s = newBoard({ frameBandPreset: 'none', accent: { preset: id, levelIn: 0.0625, clicks: [] } });
+      const s = opened(newBoard({ frameBandPreset: 'none', accent: { preset: id, levelIn: 0.0625, clicks: [] } }));
       const r = layBoard(s, { templateId: null, W, H });
       check(`accent ${id} lay`, layDigest(r));
       check(`accent ${id} mask`, await maskDigest(s, r));

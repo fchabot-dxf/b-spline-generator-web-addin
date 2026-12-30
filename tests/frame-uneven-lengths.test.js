@@ -3,7 +3,7 @@
  * FRAME -- brickSettings.rusticByElement.frame, 0..1. Each band's straight run between two corners lays its whole middle
  * pieces at uneven lengths in the RUSTIC range (seeded per band, row and side), the corner pieces and mitres exactly as
  * today (every piece the mitre zone touches is kept), a lap of RUSTIC.minLap off the course beside it in a band of several
- * rows, and the same small level jitter. Absent / 0 = today's frame, byte-identical (pins taken on the base,
+ * rows (no level jitter since settings-overlap: lengths only). Absent / 0 = today's frame, byte-identical (pins taken on the base,
  * origin/bricks-regroup f4380e22, before the change). Motif bands (fixed geometry), alternating bonds, area bands and quoin
  * presets keep their lay; the row is hidden on a preset where no band takes it (library.js frameTakesUnevenLengths).
  */
@@ -103,7 +103,7 @@ describe('Uneven lengths on the Brick frame: the lay', () => {
     expect([...changedBands].sort()).toEqual([0, 1, 2]);
     expect(layDigest(lay('three_band', 1, BOARD_RECT, { ...SIZE_075, seed: 8 }))).not.toBe(layDigest(a));
   });
-  it('a level jitter of at most RUSTIC.levelIn x the amount, on the re-cut pieces only', () => {
+  it('no level jitter: a re-cut piece keeps the offset its id has at 0 (settings-overlap, Fred 2026-12-29: lengths only)', () => {
     const base = lay('plain_soldier_1', 0), uneven = lay('plain_soldier_1', 1);
     // the same ids (same piece count); a kept piece keeps its offset, a re-cut one moves by at most levelIn on top of its own
     const keys = new Set(base.frameBricks.map(key)), baseOff = new Map(base.frameBricks.map((b) => [b.id, b.heightOffset]));
@@ -111,10 +111,10 @@ describe('Uneven lengths on the Brick frame: the lay', () => {
     for (const b of uneven.frameBricks) {
       const d = b.heightOffset - baseOff.get(b.id);
       if (keys.has(key(b))) { expect(d).toBe(0); continue; }
-      expect(Math.abs(d)).toBeLessThanOrEqual(RUSTIC.levelIn + 1e-9);
-      if (Math.abs(d) > 1e-4) moved++;
+      expect(d).toBe(0);
+      moved++;
     }
-    expect(moved).toBeGreaterThan(10);
+    expect(moved).toBeGreaterThan(10); // (re-cut pieces there are: their lengths moved, never their heights)
   });
   it('a preset that cannot take it (dentil + corbel motifs) lays as today even with a value saved from another preset', () => {
     expect(layDigest(lay('dentil_corbel', 1))).toBe(PINS['dentil_corbel rect']);

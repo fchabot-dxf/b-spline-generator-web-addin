@@ -104,9 +104,11 @@ async function runFrameUi() {
   await apply(); const Z1 = await heightsSettled(Z);
   checkRow('frame-ui', 'Accents: band 1 checker marks band 1 only, 3D moves', acc.b1 > 0 && acc.b0 === 0 && Z1 !== Z, `band 1 outlined ${acc.b1}/${acc.b1n}, band 0 outlined ${acc.b0}, 3D ${Z1 !== Z ? 'changed' : 'UNCHANGED'}`);
   await openEditorTab('row:brick'); await click('region:frame', 900);
-  await setValue('brickAccentLevel_band1', -0.0625, 'change'); await sleep(1500);
+  // settings-overlap: the band's own level box is gone -- the ONE Accent lift (General) moves its accent bricks
+  const noBox = !(await exists('brickAccentLevel_band1'));
+  await setValue('brickAccentLift', -0.0625, 'change'); await sleep(1500);
   await apply(); const Z2 = await heightsSettled(Z1);
-  checkRow('frame-ui', 'Accents: band 1 level -1/16 moves the relief', Z2 !== Z1, `3D ${Z2 !== Z1 ? 'changed' : 'UNCHANGED'}`);
+  checkRow('frame-ui', 'Accents: the one Accent lift -1/16 moves band 1\'s relief (no level box of its own)', noBox && Z2 !== Z1, `level box ${noBox ? 'gone' : 'STILL THERE'}, 3D ${Z2 !== Z1 ? 'changed' : 'UNCHANGED'}`);
   // F35 item 58 follow-up: a new preset drops the band accents (stored by band number; item 33's corner precedent)
   await openEditorTab('row:brick'); await click('region:frame', 900);
   await click('brickFramePreset_soldier_stretcher', 2000);

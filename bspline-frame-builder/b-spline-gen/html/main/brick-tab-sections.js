@@ -66,7 +66,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // layer's: a saved board's board-wide grout colour still shows through every layer that has none of its own)
   general: Object.freeze({ host: 'brickSharedLayout', after: null, sections: Object.freeze([
     TOP(),
-    sec('bricks', 'Bricks', 'brick-bricks', [HEIGHT_ROW, 'brickSuppressionRow'], FULL([HEIGHT_ROW])),
+    // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE Accent lift, board-wide (every layer's accents),
+    // so General's, under the Height it follows; Easy too, as the frame's Accent lift was
+    sec('bricks', 'Bricks', 'brick-bricks', [HEIGHT_ROW, 'brickAccentLiftRow', 'brickSuppressionRow'], FULL([HEIGHT_ROW, 'brickAccentLiftRow'])),
     SURFACE(),
     MORE(['brickTopRoundRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickSeedRow', 'brickLookModeRow'], { cardRows: MORE_CARD_ROWS }),
   ]) }),
@@ -75,7 +77,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     LAYER_TOP(),
     // brick type everywhere (2026-12-28): the Brick type right after the pattern (its types follow the pattern), as the frame's
     sec('bricks', 'Bricks', 'brick-bricks', ['brickWallPatternRow', 'brickSharedSet', 'brickWallRotationRow', 'brickLargeStonesRow',
-      'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickAccentLevelRow', ...SIZE, 'brickColourRow'],
+      'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
     MORE(['brickRusticRow_wall', 'brickLevelRow_wall']), // (the Wall's Lift retired 2026-12-28: a saved board's only; the Brick frame keeps its own)
@@ -85,11 +87,10 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
-    // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"): the Accent lift under the
-    // Corners (corner stones are accents too), out of More; Easy too, as the frame's other look rows (preset, options, Corners)
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow',
+    // (its Accent lift moved to General, settings-overlap: one Accent lift for every layer's accents)
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow',
       'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
-    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameAccentLiftRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
+    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
     MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame']),
@@ -119,7 +120,7 @@ const none = (why) => Object.freeze({ none: why });
 export const BRICK_ROW_ICONS = Object.freeze({
   // Feature . Bricks (board-wide)
   brickFinishRow: 'brick-finish', brickSurfaceWearRow: 'brick-wear', brickWearInRow: 'brick-wear-depth',
-  brickReliefHeightRow: 'brick-height', brickSuppressionRow: 'brick-missing',
+  brickReliefHeightRow: 'brick-height', brickAccentLiftRow: 'lift', brickSuppressionRow: 'brick-missing',
   brickReliefRow: 'relief', brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
   brickTopRoundRow: 'brick-round', brickClumpingRow: 'clumping', brickTopBiasRow: 'crumble-top-bias', brickSeedRow: 'seed', brickLookModeRow: 'look-2d',
   // every layer
@@ -131,17 +132,17 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickWallPatternRow: none('its picker tile already shows the pattern'), brickWallRotationRow: 'rotation', brickLargeStonesRow: 'stones-large',
   brickWallAccentRow: none('its picker tile already shows the accent'),
   brickAccentOptionsRow: none('a holder: the active accent preset\'s own options (Wall presets, renderAccentOptions)'), brickAccentActionsRow: none('buttons that say what they do'),
-  brickPatternBuilder: none('an editor box, not a row'), brickAccentLevelRow: 'lift', brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
+  brickPatternBuilder: none('an editor box, not a row'), brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
   // Brick frame
   brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),
   brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
-  brickFrameCornerSizeRow: 'quoin-corner', brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'), brickFrameAccentLiftRow: 'lift',
+  brickFrameCornerSizeRow: 'quoin-corner', brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
   brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
   brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
   brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',
   // Strokes
-  brickBrushAccentRow: none('its picker tile already shows the accent; its level row is a Lift'), brickBrushProfileRow: 'stroke-profile',
+  brickBrushAccentRow: none('its picker tile already shows the accent (its height: General\'s one Accent lift)'), brickBrushProfileRow: 'stroke-profile',
   brickBrushOrientationRow: 'brick-orientation', brickBrushPresetRow: none('its picker tile already shows it'), brickBrushStripesRow: 'stripes',
   brickRusticRow_brush: 'uneven-lengths', brickRaisedLevelRow: 'lift',
 });

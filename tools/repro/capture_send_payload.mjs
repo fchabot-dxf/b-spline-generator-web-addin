@@ -164,7 +164,7 @@ const steps = {
        if (a.pattern === 'builder') { B.openPatternBuilder(); B.builderSetBase(E.builder.base); B.builderSetUnit(E.builder.unit);
          for (const [r, x, y] of E.builder.joins) B.builderJoin(r, x, y);
          for (const [r, c] of E.builder.raised) B.builderToggleCell(r, c);
-         B.setAccentLevel(E.builder.levelIn); await W(3000); B.selectBrickElement(null); }
+         B.setAccentLift(E.builder.levelIn); /* settings-overlap: the ONE Accent lift */ await W(3000); B.selectBrickElement(null); }
        else { B.setWallPattern(a.pattern); await W(800); }
        B.paintWallArea(a.points.map(([x, y]) => ({ x, y }))); await W(3500); }
      B.closePatternBuilder && B.closePatternBuilder();

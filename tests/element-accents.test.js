@@ -103,7 +103,7 @@ describe('per-element accents: the rule on a RUN (a Frame band, a Brush stroke)'
   });
 });
 
-describe('per-element accents: the height mask applies each band\u2019s / the Brush\u2019s own accent + signed level', () => {
+describe('per-element accents: the height mask applies each band\u2019s / the Brush\u2019s own accent at the ONE Accent lift', () => {
   const MW = 8, MH = 4, NX = 81, NZ = 41;
   const K = (x, y) => Math.round((1 - y / MH) * (NZ - 1)) * NX + Math.round((x / MW) * (NX - 1));
   async function mask(opts) {
@@ -117,19 +117,25 @@ describe('per-element accents: the height mask applies each band\u2019s / the Br
     document.body.appendChild(root);
     return rasterizeBrickHeightMask({ _sketchLayer: { node: root } }, { id: 'L', depth: 0.125 }, NX, NZ, MW, MH, opts);
   }
-  it('band 0 checker +1/16 lifts ONLY band 0\u2019s piece 0; the Brush sunk -1/16 lowers ONLY its piece 0', async () => {
+  it('band 0 checker lifts ONLY band 0\u2019s piece 0 and the Brush checker ONLY its piece 0, both by the one Accent lift (+ raises, - sinks)', async () => {
     const flat = await mask({});
-    const m = await mask({ frameBandAccents: [{ preset: 'checker', levelIn: 0.0625 }], brushAccent: { preset: 'checker', levelIn: -0.0625 } });
-    expect(m.body[K(1.4, 0.5)]).toBeGreaterThan(flat.body[K(1.4, 0.5)]); // band 0, piece 0: raised
-    expect(m.body[K(3.4, 0.5)]).toBeCloseTo(flat.body[K(3.4, 0.5)], 6); // band 0, piece 1: unchanged
-    expect(m.body[K(1.4, 1.5)]).toBeCloseTo(flat.body[K(1.4, 1.5)], 6); // band 1: no accent
-    expect(m.body[K(1.4, 3.0)]).toBeLessThan(flat.body[K(1.4, 3.0)]); // brush piece 0: sunk
-    expect(m.body[K(3.4, 3.0)]).toBeCloseTo(flat.body[K(3.4, 3.0)], 6);
+    const accents = { frameBandAccents: [{ preset: 'checker' }], brushAccent: { preset: 'checker' } };
+    const up = await mask({ ...accents, accentLiftIn: 0.0625 }), down = await mask({ ...accents, accentLiftIn: -0.0625 });
+    for (const [m, sign] of [[up, 1], [down, -1]]) {
+      expect((m.body[K(1.4, 0.5)] - flat.body[K(1.4, 0.5)]) * sign).toBeGreaterThan(0); // band 0, piece 0: moved
+      expect(m.body[K(3.4, 0.5)]).toBeCloseTo(flat.body[K(3.4, 0.5)], 6); // band 0, piece 1: unchanged
+      expect(m.body[K(1.4, 1.5)]).toBeCloseTo(flat.body[K(1.4, 1.5)], 6); // band 1: no accent
+      expect((m.body[K(1.4, 3.0)] - flat.body[K(1.4, 3.0)]) * sign).toBeGreaterThan(0); // brush piece 0: moved the same way
+      expect(m.body[K(3.4, 3.0)]).toBeCloseTo(flat.body[K(3.4, 3.0)], 6);
+    }
+    // an accent's own (retired) levelIn is never read: no Accent lift, no move
+    const old = await mask({ frameBandAccents: [{ preset: 'checker', levelIn: 0.0625 }], brushAccent: { preset: 'checker', levelIn: -0.0625 } });
+    expect(Array.from(old.body)).toEqual(Array.from(flat.body));
   });
 });
 
 describe('per-element accents: the rows in the panel', () => {
-  beforeEach(() => { P.brickSettings.frameBandAccents = []; P.brickSettings.brushAccent = { preset: 'none', levelIn: 0.0625, clicks: [] }; });
+  beforeEach(() => { P.brickSettings.frameBandAccents = []; P.brickSettings.brushAccent = { preset: 'none', clicks: [] }; });
   it('every Frame band gets its own Accent row (presets + Click, no Custom); picking one sets THAT band only', () => {
     setup('frame');
     $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
@@ -139,7 +145,8 @@ describe('per-element accents: the rows in the panel', () => {
     expect(P.brickSettings.frameBandAccents[1]).toMatchObject({ preset: 'staircase' });
     expect(P.brickSettings.frameBandAccents[0]).toBeUndefined();
     setElementAccent({ kind: 'frameBand', band: 1 }, { levelIn: -0.5 });
-    expect(P.brickSettings.frameBandAccents[1].levelIn).toBe(-0.125); // the declared signed range
+    expect(P.brickSettings.frameBandAccents[1]).not.toHaveProperty('levelIn'); // settings-overlap: no level of its own (the one Accent lift)
+    expect(document.querySelector('[id^="brickAccentLevel_"]')).toBeNull(); // no level box on a band's row
   });
   it('the Brush section has its Accent row; Click arms the click mode for brush bricks', () => {
     setup('brush');
