@@ -8,6 +8,7 @@ import { updateStampMasks, refreshAllStampMasks } from './stamp-mask-manager.js'
 import { deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
 import { resolveGrid } from '../core/terrain.js';
+import { decodeGrid } from '../core/grid-codec.js';
 import { AppState } from './app-state.js';
 import { runMigrations, editorRestoreSvg, refreshDrape, announceBrickSettingsRestored } from './app-init.js';
 import { syncFramePanel } from './frame-panel.js';
@@ -49,6 +50,9 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   if (source !== 'undo' && source !== 'load') {
     throw new Error(`applySnapshot: source must be 'undo' or 'load' (got ${JSON.stringify(source)})`);
   }
+  // the stored grids (core/grid-codec.js: a compact record, or a legacy array / typed array) are read BEFORE anything of the live
+  // board changes: one this build cannot read fails the load whole, never half-applied
+  const gridPre = decodeGrid(snap.preDelta), gridPost = decodeGrid(snap.postDelta), gridMask = decodeGrid(snap.extraThickenThinMask);
   AppState.isInitializing = true;
   // UX-UNDO: syncUItoParam deliberately dispatches a real 'change' on
   // checkboxes (see its own comment) so dependent panels re-sync — but
@@ -162,13 +166,9 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   // heights — the "broken model on first load" symptom. The user "fixed"
   // it by loading again (often masking the issue once the second load
   // got the previous-load-induced state into a consistent shape).
-  setPreDelta(snap.preDelta ? new Float32Array(snap.preDelta) : null);
-  setPostDelta(snap.postDelta ? new Float32Array(snap.postDelta) : null);
-  if (snap.extraThickenThinMask) {
-    setExtraThickenThinMask(new Float32Array(snap.extraThickenThinMask));
-  } else {
-    setExtraThickenThinMask(null);
-  }
+  setPreDelta(gridPre);
+  setPostDelta(gridPost);
+  setExtraThickenThinMask(gridMask);
 
   // strokeCache is the in-progress sculpt-stroke fast-path cache. If a
   // stroke ended in a non-clean way before the load, rebuild will short

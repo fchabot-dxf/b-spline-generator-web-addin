@@ -27,6 +27,7 @@ import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
 import { uiIconHtml } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { newSharedForBoard } from '../core/noise/tweaks-ui.js';
+import { encodeGrid } from '../core/grid-codec.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -91,9 +92,9 @@ function buildSnapshot() {
   }
   return {
     P: cleanP,
-    preDelta:             preDelta             ? Array.from(preDelta)             : null,
-    postDelta:            postDelta            ? Array.from(postDelta)            : null,
-    extraThickenThinMask: extraThickenThinMask ? Array.from(extraThickenThinMask) : null,
+    preDelta:             encodeGrid(preDelta), // core/grid-codec.js: the one stored form of a big Float32 grid
+    postDelta:            encodeGrid(postDelta),
+    extraThickenThinMask: encodeGrid(extraThickenThinMask),
     thumbnail:            captureThumbnail(_preview),
   };
 }
