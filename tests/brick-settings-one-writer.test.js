@@ -17,7 +17,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 
-vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+vi.setConfig({ testTimeout: HEAVY_TEST_MS * 4 }); // the one measurement: ~13 s quiet, MEASURED > 30 s under the fleet's load
 // the lay stubbed (a control's WRITES are under test, not the lay)
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (orig) => ({ ...(await orig()),
   runBricks: vi.fn(() => ({ wallCount: 3, frameCount: 0 })), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn(), buildRibbonPrimitives: vi.fn(() => []) }));
@@ -185,8 +185,9 @@ function actuators(row) {
 }
 
 const writes = []; // { region, row, control, paths, declared }
-async function measureAll() {
-  if (writes.length) return writes;
+let measuring = null; // one measurement shared by every test (a promise: a later test never reads a half-filled table)
+function measureAll() { return (measuring ||= measureOnce()); }
+async function measureOnce() {
   for (const { region, rows } of REGION_ROWS) {
     // one load per region (a restore re-renders every picker: MEASURED ~200 MB a time in jsdom); each control then starts
     // from a fresh copy of the board, set as a load sets it (P.brickSettings replaced whole)
