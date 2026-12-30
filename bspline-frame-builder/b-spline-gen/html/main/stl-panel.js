@@ -13,10 +13,11 @@
  */
 import { P, scheduleSessionSave, lastResult } from '../core/state.js';
 import { scheduleUndoSnapshot } from '../core/history.js';
+import { showToast } from '../core/toast.js';
 import { setSectionReadOnly } from '../core/ui-utils.js';
 import { withLoadingStage, updateLoadingStage } from '../core/loading-signal.js';
 import { parseStl } from '../core/stl/parse.js';
-import { decodeMesh, indexMesh, meshHash } from '../core/stl/mesh.js';
+import { decodeMesh, indexMesh, meshHash, decimate, encodeMesh } from '../core/stl/mesh.js';
 import { putOriginal, getOriginal, canKeepOriginals } from '../core/blob-store.js'; // MESH-SANDBOX: the device store of originals
 import { soupFromGlbBuffer } from '../core/stl/gltf.js';
 import { prepareStlMesh, meshImportStepLabel } from '../core/stl/import-pipeline.js';
@@ -456,6 +457,67 @@ async function fullOriginalOf(rec) {
   _originals.set(rec.id, m);
   if (key) putOriginal(key, m);
   return m;
+}
+
+// ── STL-REF (Fred 2026-12-29): a LIBRARY model is saved as a reference, not as its mesh ─────────────────────────────────
+// A saved project embedded each library mesh (3.0 MB of a 3.6 MB project). A Mesh layer whose `source` is a library model is
+// saved without `mesh`: `meshRef: { h, nv, nt }` stands in (its content hash), and the record's source / crop / storedDetail /
+// original key / transform stay. The stored mesh is a pure function of the full original + crop + storedDetail
+// (prepareStlMesh: decimate -> encodeMesh), so a load re-derives it from the original (memory, this device's store, else a
+// download). A record is only saved by reference when that derivation was just checked to give the SAME mesh hash on this
+// device (else it stays inline, as before): the saved board lays and carves exactly as before. Own-file meshes stay inline.
+const _refChecked = new Map(); // check key -> boolean (a decimate is the costly step; the verdict only depends on the key)
+const isLibraryRecord = (rec) => !!(rec && rec.source && rec.source.uri);
+const derivedStoredOf = (rec, full) => encodeMesh(decimate(keptOf(rec, full), normaliseStlLayer(rec).storedDetail));
+
+/** `layers` as a project save writes them: each library record whose mesh re-derives exactly, by reference. The live list is
+ *  never touched. A record already by reference (its model never came back this session) is written as it is. */
+export async function stlLayersForSave(layers) {
+  if (!Array.isArray(layers) || !layers.some(isLibraryRecord)) return layers;
+  const out = [];
+  for (const rec of layers) {
+    if (!isLibraryRecord(rec) || !rec.mesh || !rec.mesh.h) { out.push(rec); continue; }
+    const key = originalKeyOf(rec);
+    const full = _originals.get(rec.id) || (key ? await getOriginal(key) : null);
+    if (!full) { out.push(rec); continue; }
+    const ck = JSON.stringify([rec.mesh.h, meshHash(full), normaliseStlLayer(rec).storedDetail, rec.crop || null]);
+    let ok = _refChecked.get(ck);
+    if (ok === undefined) { try { ok = derivedStoredOf(rec, full).h === rec.mesh.h; } catch (_) { ok = false; } _refChecked.set(ck, ok); }
+    if (!ok) { out.push(rec); continue; }
+    const { mesh, ...rest } = rec;
+    out.push({ ...rest, meshRef: { h: mesh.h, nv: mesh.nv, nt: mesh.nt } });
+  }
+  return out;
+}
+
+/** A loaded project's `layers` with each by-reference record's mesh brought back (original: memory, device store, else a
+ *  download, under the loading card). Never throws: a model that cannot be had leaves its layer in the list, without a mesh (it
+ *  builds nothing, still saves as the reference) and is named in `failed`; `changed` names models whose re-derived mesh is not
+ *  the saved one (the library's file changed). */
+export async function rehydrateLibraryMeshes(layers) {
+  const wanted = (r) => !!(r && r.meshRef && !r.mesh);
+  if (!Array.isArray(layers) || !layers.some(wanted)) return { layers, failed: [], changed: [] };
+  const failed = [], changed = [], out = [];
+  for (const rec of layers) {
+    if (!wanted(rec)) { out.push(rec); continue; }
+    const name = rec.name || 'a Mesh';
+    try {
+      let full = null;
+      await withLoadingStage('stl', async () => { updateLoadingStage('stl', { step: `getting ${name} from its library` }); full = await fullOriginalOf(rec); });
+      if (!full) throw new Error('the model is not available');
+      const mesh = derivedStoredOf(rec, full);
+      const { meshRef, ...rest } = rec;
+      if (mesh.h !== meshRef.h) changed.push(name);
+      out.push({ ...rest, mesh });
+    } catch (e) { failed.push({ name, message: e && e.message ? e.message : String(e) }); out.push(rec); }
+  }
+  return { layers: out, failed, changed };
+}
+
+/** Say what a library re-fetch could not do (detection only: nothing is blocked, the layers stay). */
+export function reportLibraryRehydrate({ failed, changed }) {
+  if (failed && failed.length) showToast(`Could not download ${failed.map((f) => f.name).join(', ')} from the library (${failed[0].message}). The layer${failed.length > 1 ? 's are' : ' is'} kept but shows nothing: load the project again to retry.`, 'warn');
+  if (changed && changed.length) showToast(`${changed.join(', ')}: the library's model is not the one saved, so the shape may differ.`, 'warn');
 }
 
 async function redownloadAndRestore(id, want) {

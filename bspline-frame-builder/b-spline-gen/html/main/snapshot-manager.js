@@ -9,6 +9,7 @@ import { deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
 import { resolveGrid } from '../core/terrain.js';
 import { decodeGrid } from '../core/grid-codec.js';
+import { rehydrateLibraryMeshes, reportLibraryRehydrate } from './stl-panel.js';
 import { AppState } from './app-state.js';
 import { runMigrations, editorRestoreSvg, refreshDrape, announceBrickSettingsRestored } from './app-init.js';
 import { syncFramePanel } from './frame-panel.js';
@@ -53,6 +54,12 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   // the stored grids (core/grid-codec.js: a compact record, or a legacy array / typed array) are read BEFORE anything of the live
   // board changes: one this build cannot read fails the load whole, never half-applied
   const gridPre = decodeGrid(snap.preDelta), gridPost = decodeGrid(snap.postDelta), gridMask = decodeGrid(snap.extraThickenThinMask);
+  // STL-REF: a library Mesh saved as a reference gets its mesh back (memory, this device, else a download under the loading card)
+  // before anything of the live board changes; a failure only leaves that layer empty and says so
+  if (source === 'load' && snap.P && Array.isArray(snap.P.stlLayers)) {
+    const r = await rehydrateLibraryMeshes(snap.P.stlLayers);
+    if (r.layers !== snap.P.stlLayers) { snap = { ...snap, P: { ...snap.P, stlLayers: r.layers } }; reportLibraryRehydrate(r); }
+  }
   AppState.isInitializing = true;
   // UX-UNDO: syncUItoParam deliberately dispatches a real 'change' on
   // checkboxes (see its own comment) so dependent panels re-sync — but
