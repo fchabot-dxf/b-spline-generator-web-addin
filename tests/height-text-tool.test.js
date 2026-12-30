@@ -134,6 +134,15 @@ describe('placing text bakes ONE Pixel patch (no text element), ONE undo step', 
     expect(flat.position.x).toBeCloseTo(1, 6);
     expect(flat.position.y).toBeCloseTo(2, 6);
     expect(flat.rotation).toBe(0);
+    // a second text goes INTO the selected Pixel feature (owner 2026-12-29), turned in it: its own turn, its centre on the tap
+    await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 90 });
+    expect(P.heightLayers[P.heightLayers.length - 1].id).toBe(flat.id);
+    const into = P.heightLayers[P.heightLayers.length - 1].layers.at(-1).textSource;
+    expect(into.turn).toBe(90);
+    expect(into.at.x).toBeCloseTo(1, 6);
+    expect(into.at.y).toBeCloseTo(2, 6);
+    // on a board with no Pixel feature, the turned text makes its own patch, turned about its centre
+    P.heightLayers = [];
     await placeHeightText('A', [1, 2], { sizeIn: 1, rotation: 90 });
     const turned = P.heightLayers[P.heightLayers.length - 1];
     expect(turned.rotation).toBe(90);

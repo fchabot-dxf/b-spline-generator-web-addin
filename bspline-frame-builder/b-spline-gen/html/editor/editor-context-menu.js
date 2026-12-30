@@ -62,7 +62,7 @@ import { CONTOUR_SEG_INDEX_ATTR } from './editor-lattice-pattern.js';
 import { openColorMosaic } from './editor-color.js';
 import { cutAt, join, cutIntent } from './editor-cut-tool.js';
 import { copySelection, pasteClipboard, selectAllVisible, selectAllInActiveLayer } from './editor-interaction.js';
-import { applyLayerState, addLayer, brickElementNodes, isUserLocked, isOnUserLockedLayer, layerMenuLabel } from './layers.js';
+import { applyLayerState, addLayer, addInnerLayer, getActiveLayer, brickElementNodes, isUserLocked, isOnUserLockedLayer, layerMenuLabel } from './layers.js';
 import { haptic } from '../core/haptics.js';
 import { selectAllLabelFor } from './editor-tab-selectable.js';
 import { commitEdit } from './editor-commit.js';
@@ -189,8 +189,14 @@ export const CONTEXT_MENU_ITEMS = [
       }));
       items.push({
         label: 'New layer…',
+        // a new INNER layer of the Vector feature the selection is in, else of the active layer's (owner 2026-12-29: "add into
+        // the selected feature"; layers.js addInnerLayer: the feature's own fields copied) -- a new Vector feature only when
+        // neither is a Vector's. Folded into the move's own single step below (no commit of its own).
         run: () => {
-          const layer = addLayer(editor, { skipUndo: true }); // folded into the move's own single pushState below
+          const candidates = [...(target.selection || []).map((el) => (el && el.node && typeof el.node.getAttribute === 'function' ? el.node.getAttribute('data-layer') : null)), getActiveLayer(editor)];
+          let layer = null;
+          for (const id of candidates) if (!layer && id != null) layer = addInnerLayer(editor, String(id), { commit: false });
+          if (!layer) layer = addLayer(editor, { skipUndo: true });
           _moveSelectionToLayer(editor, target.selection, layer.id);
         },
       });

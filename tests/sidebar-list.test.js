@@ -125,7 +125,7 @@ describe('a tap selects; the selected row\'s card sits UNDER the list frame', ()
     expect(below().dataset.cardKey).toBe('layer:1');
     expect(below().querySelector('.layer-card-detail-name').textContent).toBe('Ties');
     // (the layer-card redesign 2026-12-26: "Feature · Lattice" on top, "Layer · Ties" below)
-    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice');
+    expect(below().querySelector('.layer-card-feature .layer-card-feature-name').textContent).toBe('Lattice 1'); // its name (2026-12-29)
     expect(below().querySelector('.layer-card-layer .layer-card-detail-name').textContent).toBe('Ties');
     expect(below().querySelectorAll('[data-card-row-wrap]').length).toBeGreaterThan(0); // its setting rows
     // Fred 2026-12-25 (lattice = regions): no "Edit in 2D" door on a Lattice card -- everything is in the card

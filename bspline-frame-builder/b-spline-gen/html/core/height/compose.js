@@ -93,8 +93,11 @@ export function layeredRecord(rec) {
  *   scale     { x, y } the glyphs' scale on the board (1 when baked; a re-bake keeps the user's resize here)
  *   frame     { position, rotation, sizeIn } the patch's placement when it was (re)baked: the patch moved / turned / resized
  *             since then is the user's own edit, carried into the next re-bake
+ *   turn      degrees ccw the words stand turned IN the patch (owner 2026-12-29, "I create a feature and select it to add the
+ *             text into it": a text laid into a feature keeps the Text tool's turn whatever the feature's). ABSENT = 0: the words
+ *             run along the patch (every text baked before: its own patch, made at its turn)
  */
-export const PIXEL_TEXT_SOURCE_FIELDS = Object.freeze(['words', 'family', 'weight', 'sizeIn', 'rotation', 'at', 'box', 'scale', 'frame']);
+export const PIXEL_TEXT_SOURCE_FIELDS = Object.freeze(['words', 'family', 'weight', 'sizeIn', 'rotation', 'at', 'box', 'scale', 'frame', 'turn']);
 const finite = (...v) => v.every(Number.isFinite);
 /** The layer's text source (a fresh object, every field present), or null: no words, or a field missing / not a number. */
 export function textSourceOf(layer) {
@@ -108,6 +111,24 @@ export function textSourceOf(layer) {
     words: t.words, family: String(t.family || ''), weight: String(t.weight || 'normal'), sizeIn: t.sizeIn, rotation: Number.isFinite(t.rotation) ? t.rotation : 0,
     at: { x: at.x, y: at.y }, box: { x: box.x, y: box.y, w: box.w, h: box.h }, scale: { x: sc.x, y: sc.y },
     frame: { position: { x: frame.position.x, y: frame.position.y }, rotation: Number.isFinite(frame.rotation) ? frame.rotation : 0, sizeIn: { w: frame.sizeIn.w, h: frame.sizeIn.h } },
+    turn: Number.isFinite(t.turn) ? t.turn : 0,
+  };
+}
+const turnOf = (deg) => { const a = (deg * Math.PI) / 180; return [Math.cos(a), Math.sin(a)]; };
+/** Where the text of source `src` (textSourceOf) stands NOW in patch `rec` (the user may have moved / turned / resized the
+ *  patch since the bake): { at: [X, Y] its anchor, scale: { x, y }, rotation: the patch's, sizeIn, position, local: the anchor
+ *  from the patch centre, unturned (board inches, +Y up) }. Pure. */
+export function textPlacementNow(rec, src) {
+  const pos = (rec && rec.position) || { x: 0, y: 0 }, rot = rec && Number.isFinite(rec.rotation) ? rec.rotation : 0;
+  const size = (rec && rec.sizeIn) || src.frame.sizeIn, f = src.frame;
+  const [fc, fs] = turnOf(f.rotation);
+  const dx = src.at.x - f.position.x, dy = src.at.y - f.position.y;
+  const k = { x: size.w / f.sizeIn.w, y: size.h / f.sizeIn.h };
+  const local = { x: k.x * (dx * fc + dy * fs), y: k.y * (-dx * fs + dy * fc) };
+  const [cs, sn] = turnOf(rot);
+  return {
+    at: [pos.x + local.x * cs - local.y * sn, pos.y + local.x * sn + local.y * cs], local,
+    scale: { x: src.scale.x * k.x, y: src.scale.y * k.y }, rotation: rot, sizeIn: { w: size.w, h: size.h }, position: { x: pos.x, y: pos.y },
   };
 }
 /** The top layer of patch `rec` that holds a text source (its id), or null. */

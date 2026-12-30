@@ -97,6 +97,13 @@ export function patchMapper(rawRec, board = null) {
   };
 }
 
+/** The four board corners [X, Y] of a picture centred on `centre` = { x, y } (board inches, +Y up), `w` x `h`, turned
+ *  `rotation` degrees counter-clockwise: what a patch must hold to take it (main/height-panel.js grownPatchToFit). */
+export function pictureCorners(centre, rotation, w, h) {
+  const a = ((rotation || 0) * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * w) / 2, v = (j * h) / 2; return [centre.x + u * cs - v * sn, centre.y + u * sn + v * cs]; });
+}
+
 /** Bilinear sample of `data` (cols x rows) at fractional pixel (c, r), clamped to the edge pixels. */
 export function sampleRaster(data, cols, rows, c, r) {
   const cc = Math.min(Math.max(c, 0), cols - 1), rr = Math.min(Math.max(r, 0), rows - 1);

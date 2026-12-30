@@ -116,7 +116,7 @@ describe('the bake keeps the words and is sharp', () => {
     const r = await placeHeightText('AB', [1, 2], { sizeIn: 0.8, rotation: 30 });
     expect(r.ok).toBe(true);
     const rec = last(), src = textLayer(rec).textSource;
-    expect(Object.keys(src).sort()).toEqual([...PIXEL_TEXT_SOURCE_FIELDS].sort());
+    expect(Object.keys(src).sort()).toEqual(PIXEL_TEXT_SOURCE_FIELDS.filter((f) => f !== 'turn').sort()); // turn: ABSENT = 0 (its own patch)
     expect(src).toMatchObject({ words: 'AB', weight: 'normal', sizeIn: 0.8, rotation: 30, at: { x: 1, y: 2 }, scale: { x: 1, y: 1 } });
     expect(src.family).toMatch(/Arial/);
     expect(src.box.w).toBeGreaterThan(0);

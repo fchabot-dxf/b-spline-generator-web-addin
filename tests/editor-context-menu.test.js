@@ -38,7 +38,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-interaction.js
 }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-color.js', () => ({ openColorMosaic }));
 // brickElementNodes (item 22 slice 3): a node of no brick element is just itself -- these fakes are plain lines
-vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (orig) => ({ applyLayerState, addLayer, syncLayerZOrder: () => {}, brickElementNodes: (editor, node) => (node ? [node] : []),
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (orig) => ({ applyLayerState, addLayer, addInnerLayer: () => null, getActiveLayer: () => null, syncLayerZOrder: () => {}, brickElementNodes: (editor, node) => (node ? [node] : []),
   isUserLocked: (l) => !!(l && l.userLocked), isOnUserLockedLayer: (editor, el) => !!(editor._layers || []).find((l) => String(l.id) === String(el.layer) && l.userLocked),
   layerMenuLabel: (await orig()).layerMenuLabel })); // the real label (a pure read: a Vector's inner layer reads '<feature> › <layer>')
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-piece-override.js', () => ({
@@ -304,6 +304,7 @@ describe('each action runs the EXISTING command, not a reimplementation', () => 
     expect(editor._notifyChange).toHaveBeenCalledWith('commit');
   });
 
+  // (no Vector feature to take it -- addInnerLayer null: a new feature, as before 2026-12-29; the inner-layer case: tests/vector-inner-layers.test.js)
   it('Move to layer\'s "New layer…" creates the layer AND moves the selection in ONE undo step', () => {
     const el1 = fakeEl(); const editor = makeEditor();
     const t = target({ editor, kind: 'line', selection: [el1] });

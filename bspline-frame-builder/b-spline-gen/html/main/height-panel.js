@@ -20,17 +20,17 @@ import { BRUSH_DEFAULTS, BRUSH_MODES, BRUSH_FALLOFFS, BRUSH_TIPS, BRUSH_TIP_KEYS
 import { liftPiece, placePiece, shiftMask, offGridCount, pieceExtent, padGrid, padLift } from '../core/height/move.js';
 import { getHeightStockReport, stockMessage, stockRoomMessage, stockRoomShort } from '../core/stock.js';
 import { _isTypingTarget } from '../editor/dom.js';
-import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, sampleRaster, HEIGHT_PX_PER_IN, HEIGHT_NEW_FIELDS } from '../core/height/layer.js';
+import { newHeightLayer, newHeightId, normaliseHeightLayer, boardToPatchPixel, patchMapper, pictureCorners, sampleRaster, HEIGHT_PX_PER_IN, HEIGHT_NEW_FIELDS } from '../core/height/layer.js';
 import {
   PATCH_LAYER_BLENDS, BASE_LAYER_ID, IMAGE_MAPPING_DEFAULTS, layerHeights, mapImageValue, heightToGrey, isLayered, patchLayers, patchGrid, layeredRecord, patchComposite, compositeKey, ensurePatchDecoded, patchRasters, normaliseMapping,
-  textSourceOf, textLayerOfPatch,
+  textSourceOf, textLayerOfPatch, textPlacementNow,
 } from '../core/height/compose.js';
 import { shadeRaster, shadeSize, HEIGHT_LOOKS } from '../core/height/shade.js';
 import { rectMask, ellipseMask, lassoMask, featherMask, invertMask, maskOutline, maskFromSvg, maskAny, SELECTION_COMBINE, combineMasks, wandMask, boardHeightsOnPatch, profileFeatherMask } from '../core/height/selection.js';
 import { getLayerSvg } from '../editor/editor-io.js';
 import { GRADIENT_DEFAULTS, applyGradient } from '../core/height/gradient.js';
 import { FILL_DEFAULTS, applyFill } from '../core/height/fill.js';
-import { HEIGHTMAP_LOADERS, decodeHeightmap, resampleToGrid, mappingFromName } from '../core/height/import.js';
+import { HEIGHTMAP_LOADERS, decodeHeightmap, resampleToGrid, mappingFromName, layImageIntoGrid } from '../core/height/import.js';
 import { exportHeightmapPng } from '../core/height/export.js';
 import { applyLayerTransform } from '../core/stamp/transform.js';
 import { orderAfterSplit, heightKey } from '../core/stamp/order.js';
@@ -667,8 +667,8 @@ export function stampHeight([X, Y], over = {}, brush = {}) {
   finally { _tools.shapeStamp = was.st; _brush = was.b; }
 }
 // ── the Text tool (owner 2026-12-26: "keep vector editable and bake pixel"): tap the board, type in a REAL focused input (the
-// soft keyboard opens on a phone / iPad), Enter or tap away: the text is drawn in this device's font into a new Pixel patch
-// (editor/editor-pixel-text.js) -- ONE undo step. Escape drops it. Never touches a Vector text.
+// soft keyboard opens on a phone / iPad), Enter or tap away: the text is drawn in this device's font as a new layer of the
+// selected Pixel feature, or a new feature when there is none (owner 2026-12-29; editor/editor-pixel-text.js) -- ONE undo step. Escape drops it. Never touches a Vector text.
 let _textTap = null;  // { pt, cx, cy } between the press and the release
 const TEXT_FOCUS_GRACE_MS = 400; // see openTextBox
 let _textBox = null;  // { input, at: [X, Y] board inches, +Y up, edit } the open input (`edit`: Edit text's { patchId, layerId, words, sizeIn, rotation })
@@ -676,7 +676,8 @@ let _lastTextTap = null; // { ms, cx, cy, pt } the Text tool's last tap (a secon
 /** A double-tap with the Text tool (owner 2026-12-27, "Keep words, re-editable"): the second tap within `ms`, `px` CSS px of the first. */
 const TEXT_DOUBLE_TAP = Object.freeze({ ms: 450, px: 24 });
 const TEXT_BOX_H = 34; // the input's height (CSS px, >= 28 for a finger)
-/** Words and / or emoji at board point `at` = [X, Y] (inches from the centre, +Y up) as a NEW Pixel patch, at the Text tool's
+/** Words and / or emoji at board point `at` = [X, Y] (inches from the centre, +Y up) into the selected Pixel feature (else a new
+ *  one; addImagePatch), at the Text tool's
  *  size and rotation (`over` = size / rotation for this one only): the same bake the input's commit runs. Resolves { ok, patch }
  *  once it is stored. (Tests, probes.) */
 export async function placeHeightText(text, at, over = {}, deps = undefined) {
@@ -690,7 +691,7 @@ export async function placeHeightText(text, at, over = {}, deps = undefined) {
 export async function rebakeHeightText(patchId, layerId, text, over = {}, deps = undefined) {
   dropHeightMove();
   const { rebakePixelText, PIXEL_TEXT_DEPS } = await import('../editor/editor-pixel-text.js');
-  return rebakePixelText(find(patchId), layerId, text, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ replaceTextLayer }) });
+  return rebakePixelText(find(patchId), layerId, text, { ..._tools.text, ...over }, deps || { ...PIXEL_TEXT_DEPS, heightPanel: async () => ({ replaceTextLayer, grownPatchToFit }) });
 }
 /** Close the open text input; `bake`: place what was typed first (Enter / blur), else drop it (Escape / a reset). An Edit text
  *  input re-bakes its layer only when the words, size or turn changed (Escape or an emptied input: the layer is unchanged). */
@@ -710,14 +711,27 @@ function closeTextBox(bake) {
   }
   return bake && text.trim() ? placeHeightText(text, box.at) : _chain;
 }
-/** The patch with a Pixel Text layer under editor point `pt` (the top one shown): { patchId, layerId }, or null. */
+/** The patch with a Pixel Text layer under editor point `pt` (the top one shown): { patchId, layerId }, or null. A patch holding
+ *  several texts (owner 2026-12-29: texts added into a selected feature) gives the one whose words' box holds the point (the
+ *  top one), else the one whose anchor is nearest; one text: that text (as before). */
 function textLayerAt(pt) {
   const [X, Y] = toBoard(pt), all = list();
   for (let i = all.length - 1; i >= 0; i--) {
     const rec = all[i];
     if (!rec || rec.visible === false || !patchGrid(rec)) continue;
-    const l = textLayerOfPatch(rec);
-    if (l && boardToPatchPixel(rec, X, Y, board()).inside) return { patchId: rec.id, layerId: l.id };
+    if (!boardToPatchPixel(rec, X, Y, board()).inside) continue;
+    const texts = patchLayers(rec).filter((l) => textSourceOf(l)).reverse(); // top first
+    if (!texts.length) continue;
+    if (texts.length === 1) return { patchId: rec.id, layerId: texts[0].id };
+    let best = null, bestD = Infinity;
+    for (const l of texts) {
+      const src = textSourceOf(l), now = textPlacementNow(rec, src), a = ((now.rotation + src.turn) * Math.PI) / 180;
+      const dx = X - now.at[0], dy = Y - now.at[1], u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(u) <= (src.box.w * now.scale.x) / 2 && Math.abs(v) <= (src.box.h * now.scale.y) / 2) return { patchId: rec.id, layerId: l.id };
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; best = l; }
+    }
+    return { patchId: rec.id, layerId: best.id };
   }
   return null;
 }
@@ -1483,12 +1497,17 @@ export function dropHeightMove() {
 // ONE step (Undo restores the exact record). The live preview during the drag stays clipped to the old frame.
 const lostNote = (lost) => (lost ? `${lost} px went past the board edge and were cut off. Undo brings them back.` : '');
 /** The whole pixels { L, R, B, T } patch `rec` must grow so floating piece `f`'s content stays on it, each side capped where
- *  that side's edge would leave the board (its two corners, moved along the side's outward normal); null = no growth. */
+ *  that side's edge would leave the board (capGrowth); null = no growth. */
 function growthOf(rec, f) {
   const e = rec && pieceExtent(f.lift);
   if (!e) return null;
   const { cols, rows } = f.lift;
   const want = { L: Math.max(0, -(e.c0 + f.dc)), R: Math.max(0, e.c1 + f.dc - (cols - 1)), B: Math.max(0, -(e.r0 + f.dr)), T: Math.max(0, e.r1 + f.dr - (rows - 1)) };
+  return capGrowth(rec, cols, rows, want);
+}
+/** THE patch growth's cap (owner 2026-12-27, "grow only to the board's extent"): `want` = { L, R, B, T } whole pixels, each side
+ *  capped where that side's edge would leave the board (its two corners, moved along the side's outward normal); null = none. */
+function capGrowth(rec, cols, rows, want) {
   if (!want.L && !want.R && !want.B && !want.T) return null;
   const p = placed(rec), pitch = { u: p.sizeIn.w / cols, v: p.sizeIn.h / rows };
   const a = (p.rotation * Math.PI) / 180, U = [Math.cos(a), Math.sin(a)], V = [-Math.sin(a), Math.cos(a)];
@@ -1508,6 +1527,58 @@ function growthOf(rec, f) {
   for (const [k, [t, px]] of Object.entries(sides)) pad[k] = Math.min(want[k], Math.floor(t / px + 1e-6));
   return pad.L || pad.R || pad.B || pad.T ? pad : null;
 }
+/** Patch `rec` grown by whole pixels `pad` (capGrowth's): a NEW record, not stored -- every layer padded with its own "no
+ *  change" grey (zeroGreyOf) and re-encoded in its own encoding (`replace` = { layerId, data }: that layer's values given on
+ *  the grown grid instead), the size grown by the same pixel pitch, the centre moved along the patch's own axes so every old
+ *  pixel stays at the same board point, and each Pixel Text layer's source re-said against the new frame (the words stay where
+ *  they are: core/height/compose.js textPlacementNow reads the same anchor and scale). -> { rec, cols, rows }. */
+async function grownRecord(rec, pad, replace = null) {
+  await ensurePatchDecoded(rec);
+  const g = patchGrid(rec), p = placed(rec), C = g.cols + pad.L + pad.R, R = g.rows + pad.B + pad.T;
+  const raw = isLayered(rec) ? rec.layers : [{ id: BASE_LAYER_ID, raster: rec.raster }];
+  const rasters = await Promise.all(raw.map(async (l) => {
+    const vals = replace && l.id === replace.layerId ? replace.data : padGrid(decodedRaster(l.raster) || await ensureRasterDecoded(l.raster), g.cols, g.rows, pad, zeroGreyOf(l));
+    return encodeRaster(vals, C, R, l.raster.enc || RASTER_ENC); // each layer in its own encoding (an image stays u16)
+  }));
+  const pu = p.sizeIn.w / g.cols, pv = p.sizeIn.h / g.rows, a = (p.rotation * Math.PI) / 180;
+  const du = ((pad.R - pad.L) / 2) * pu, dv = ((pad.T - pad.B) / 2) * pv; // the centre's move, in the patch's own axes
+  const position = { x: p.position.x + du * Math.cos(a) - dv * Math.sin(a), y: p.position.y + du * Math.sin(a) + dv * Math.cos(a) };
+  const sizeIn = { w: pu * C, h: pv * R };
+  const frame = { position: { ...position }, rotation: p.rotation, sizeIn: { ...sizeIn } };
+  const resaid = (l) => { // a Pixel Text layer: the same anchor and scale, said against the grown frame
+    const src = textSourceOf(l);
+    if (!src) return l;
+    const now = textPlacementNow(rec, src);
+    return { ...l, textSource: { ...l.textSource, at: { x: now.at[0], y: now.at[1] }, scale: { ...now.scale }, frame } };
+  };
+  const next = isLayered(rec) ? { ...rec, sizeIn, position, layers: rec.layers.map((l, i) => resaid({ ...l, raster: rasters[i] })) } : { ...rec, sizeIn, position, raster: rasters[0] };
+  return { rec: next, cols: C, rows: R };
+}
+/**
+ * Patch `rec` grown (whole pixels, capGrowth: never past the board) so it holds the board points `corners` ([X, Y]: core/height/
+ * layer.js pictureCorners): { rec, cols, rows, grown } -- `rec` itself when it holds them already (grown false), else a NEW
+ * grown record, not stored (grownRecord: no old pixel moves or is resampled). The picture added into a feature (addImagePatch)
+ * and a Pixel Text's re-bake in a patch of several layers (editor/editor-pixel-text.js rebakePixelText) read it.
+ */
+export async function grownPatchToFit(rec, corners) {
+  const g = patchGrid(rec);
+  if (!g) return null;
+  const map = patchMapper(rec, board()), p = placed(rec);
+  let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity;
+  for (const [X, Y] of corners) {
+    const q = map(X, Y), c = ((q.u + p.sizeIn.w / 2) * g.cols) / p.sizeIn.w, r = ((q.v + p.sizeIn.h / 2) * g.rows) / p.sizeIn.h;
+    c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+  }
+  const E = 1e-6, need = (x) => (x > E ? Math.ceil(x - E) : 0);
+  const pad = capGrowth(rec, g.cols, g.rows, { L: need(-c0), R: need(c1 - g.cols), B: need(-r0), T: need(r1 - g.rows) });
+  if (!pad) return { rec, cols: g.cols, rows: g.rows, grown: false };
+  return { ...(await grownRecord(rec, pad)), grown: true };
+}
+/** The tools' per-patch grid state of patch `id` forgotten (its grid changed: a growth): its selection, the working copy. */
+function forgetPatchGrid(id) {
+  _selections.delete(id);
+  if (_work && _work.id === id) _work = null;
+}
 /** Drop floating piece `f` onto its patch grown by `pad`: ONE commit (every layer padded, the size and centre moved). */
 function dropGrown(f, pad) {
   const big = padLift(f.lift, pad), C = big.cols, R = big.rows;
@@ -1521,18 +1592,8 @@ function dropGrown(f, pad) {
   _chain = _chain.then(() => withLoadingStage('heightPatch', async () => {
     const rec = find(f.id);
     if (!rec || !patchLayers(rec).some((l) => l.id === f.layerId)) return; // deleted meanwhile
-    await ensurePatchDecoded(rec);
-    const g = patchGrid(rec), p = placed(rec);
-    const raw = isLayered(rec) ? rec.layers : [{ id: BASE_LAYER_ID, raster: rec.raster }];
-    const rasters = await Promise.all(raw.map((l) => {
-      const vals = l.id === f.layerId ? data : padGrid(decodedRaster(l.raster), g.cols, g.rows, pad, zeroGreyOf(l));
-      return encodeRaster(vals, C, R, l.raster.enc || RASTER_ENC); // each layer in its own encoding (an image stays u16)
-    }));
-    const pu = p.sizeIn.w / g.cols, pv = p.sizeIn.h / g.rows, a = (p.rotation * Math.PI) / 180;
-    const du = ((pad.R - pad.L) / 2) * pu, dv = ((pad.T - pad.B) / 2) * pv; // the centre's move, in the patch's own axes
-    const position = { x: p.position.x + du * Math.cos(a) - dv * Math.sin(a), y: p.position.y + du * Math.sin(a) + dv * Math.cos(a) };
-    const sizeIn = { w: pu * C, h: pv * R };
-    updateRecord(rec.id, (r) => (isLayered(r) ? { ...r, sizeIn, position, layers: r.layers.map((l, i) => ({ ...l, raster: rasters[i] })) } : { ...r, sizeIn, position, raster: rasters[0] }));
+    const grown = await grownRecord(rec, pad, { layerId: f.layerId, data });
+    updateRecord(rec.id, () => grown.rec);
     if (_work && _work.id === rec.id) _work = null; // the grid changed: the next tool reads the stored layers again
     commitStep('move');
   })).catch((e) => status(`Could not store the move: ${e && e.message ? e.message : e}`, true))
@@ -1651,8 +1712,8 @@ const gridOfSize = (sizeIn, pxPerIn = HEIGHT_PX_PER_IN) => ({ cols: Math.max(1, 
 /** THE image -> Pixel step: a decoded picture (core/height/import.js's shape: { width, height, values grey 0..1, row 0 = the
  *  top, bits }) as an IMAGE layer on a cols x rows grid. Its mapping: an exported file's name's (name_0-0.5in.png), else the
  *  declared default (IMAGE_MAPPING_DEFAULTS: black = 0, white = 0.25 in). */
-async function imageLayerFrom(name, img, cols, rows) {
-  const raster = await encodeRaster(resampleToGrid(img.values, img.width, img.height, cols, rows), cols, rows, RASTER_ENC_U16);
+async function imageLayerFrom(name, img, cols, rows, onGrid = null) {
+  const raster = await encodeRaster(onGrid || resampleToGrid(img.values, img.width, img.height, cols, rows), cols, rows, RASTER_ENC_U16); // onGrid: already laid on the grid (addImagePatch into a feature)
   const mapping = mappingFromName(name) || { ...IMAGE_MAPPING_DEFAULTS };
   return { id: newLayerId(), name, kind: 'image', visible: true, opacity: 1, blend: 'normal', raster, mapping, source: { name, width: img.width, height: img.height, bits: img.bits } };
 }
@@ -1673,15 +1734,25 @@ function addImagePatchRecord(rec, layer, what) {
   syncHeightOverlay();
 }
 /**
- * A picture already in memory (`img`: the decoded shape above) as a NEW Pixel patch placed at `place` = { position: {x, y}
- * board inches from the centre, +Y up; rotation: degrees counter-clockwise; sizeIn: { w, h } } -- the emoji burn's 'Convert
- * to Pixel' (editor/editor-emoji-burn.js), through the same image layer an imported file makes. `beforeCommit()` runs just
- * before the ONE step is pushed: the burn removes its text there, so one undo puts the text back and drops the patch.
- * `pxPerIn`: the grid's density (absent = 100 px/in, as before); `textSource`: the Pixel Text's words, kept on the layer
- * (core/height/compose.js PIXEL_TEXT_SOURCE_FIELDS; absent = none, as before). Resolves to the new record.
+ * A picture already in memory (`img`: the decoded shape above) placed at `place` = { position: {x, y} board inches from the
+ * centre, +Y up; rotation: degrees counter-clockwise; sizeIn: { w, h } } -- the emoji burn's 'Convert to Pixel'
+ * (editor/editor-emoji-burn.js) and the Pixel Text (editor/editor-pixel-text.js), through the same image layer an imported file
+ * makes. WHERE it goes (owner 2026-12-29, "In my head, I create a feature and select it to add the text into it"):
+ *  - a Pixel feature is selected (activeHeightLayer: the one the Pixel tools edit, the rule a heightmap import goes "into" by):
+ *    INTO it, as a new image layer above its active layer, so the feature's settings (Flat emboss, Strength, Z offset, Cover /
+ *    Add, Thicken side) carve it. The picture keeps its spot, turn and size on the board: laid into the feature's grid there
+ *    (core/height/import.js layImageIntoGrid), transparent everywhere else. Where it reaches past the feature, the feature
+ *    GROWS by whole pixels (grownPatchToFit: its layers padded, never moved or resampled; never past the board, the move's own
+ *    rule). A Pixel Text keeps its words and its turn in the feature (textSource.frame / turn), so it re-edits;
+ *  - none (the board has no Pixel feature): a NEW patch of that one layer at `place`, made the selected one -- the next text
+ *    goes into it. `pxPerIn`: its grid's density (absent = 100 px/in); `textSource`: the Pixel Text's words.
+ * `beforeCommit()` runs just before the ONE step is pushed (the burn removes its text there, so one undo puts the text back and
+ * takes the picture out). Resolves to the record that holds it (null: the feature changed meanwhile, nothing added).
  */
 export async function addImagePatch(name, img, place, { beforeCommit = null, what = 'emoji', pxPerIn = HEIGHT_PX_PER_IN, textSource = null } = {}) {
   dropHeightMove();
+  const into = activeHeightLayer();
+  if (into && patchGrid(into)) return addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource });
   const sizeIn = { w: place.sizeIn.w, h: place.sizeIn.h };
   const { cols, rows } = gridOfSize(sizeIn, pxPerIn);
   const layer = await imageLayerFrom(name, img, cols, rows);
@@ -1691,6 +1762,23 @@ export async function addImagePatch(name, img, place, { beforeCommit = null, wha
   addImagePatchRecord(rec, layer, what);
   return rec;
 }
+/** addImagePatch INTO the selected feature `into` (see there): grown to hold the picture, the picture laid into its grid, ONE step. */
+async function addImageIntoPatch(into, name, img, place, { beforeCommit, what, textSource }) {
+  let fit = null, layer = null, frame = null, turn = 0;
+  await withLoadingStage('heightImport', async () => {
+    fit = await grownPatchToFit(into, pictureCorners(place.position, place.rotation, place.sizeIn.w, place.sizeIn.h));
+    const p = placed(fit.rec), q = patchMapper(fit.rec, board())(place.position.x, place.position.y);
+    turn = (place.rotation || 0) - p.rotation;
+    const values = layImageIntoGrid(img, { local: { x: q.u, y: q.v }, w: place.sizeIn.w, h: place.sizeIn.h, turn }, { cols: fit.cols, rows: fit.rows, sizeIn: p.sizeIn });
+    layer = await imageLayerFrom(name, img, fit.cols, fit.rows, values);
+    frame = { position: { ...p.position }, rotation: p.rotation, sizeIn: { ...p.sizeIn } };
+  });
+  if (find(into.id) !== into || activeHeightLayer() !== into) return null; // changed meanwhile: nothing added
+  // the words said against the feature: the anchor where it is, scale 1, the feature's frame, their turn in it
+  if (textSource) layer.textSource = { ...textSource, scale: { x: 1, y: 1 }, frame, ...(Math.abs(turn) > 1e-9 ? { turn } : {}) };
+  insertLayer(layer, what, { base: fit.grown ? fit.rec : null, beforeCommit });
+  return find(into.id);
+}
 /**
  * The Pixel Text's re-bake (editor/editor-pixel-text.js rebakePixelText): layer `layerId` of patch `patchId` gets the grey
  * `values` (cols x rows, raster rows bottom first) as its new raster and `textSource` as its words -- the SAME layer (id,
@@ -1698,16 +1786,17 @@ export async function addImagePatch(name, img, place, { beforeCommit = null, wha
  * that one layer), null = the patch's grid and placement kept. `names` = { patch, layer }: a new name each, null = kept.
  * ONE step. Resolves to the new record, or null (the patch / layer is gone, or the grid would not fit its other layers).
  */
-export async function replaceTextLayer(patchId, layerId, { values, cols, rows, place = null, textSource, names = {} }) {
+export async function replaceTextLayer(patchId, layerId, { values, cols, rows, place = null, textSource, names = {}, base = null }) {
   dropHeightMove();
   const raster = await encodeRaster(values, cols, rows, RASTER_ENC_U16);
   const rec = find(patchId);
   if (!rec || !patchLayers(rec).some((l) => l.id === layerId)) return null;
-  const g = patchGrid(rec);
+  const g = patchGrid(base || rec); // `base`: the patch grown for the new words (grownPatchToFit), stored in this same step
   if (!place && g && (g.cols !== cols || g.rows !== rows)) return null; // every layer of a patch has its grid
   if (place && patchLayers(rec).length > 1) return null;
+  if (base) forgetPatchGrid(patchId);
   updateRecord(patchId, (r) => {
-    const next = withLayer(r, layerId, (l) => ({ ...l, raster, textSource, ...(names.layer ? { name: names.layer } : {}) }));
+    const next = withLayer(base || r, layerId, (l) => ({ ...l, raster, textSource, ...(names.layer ? { name: names.layer } : {}) }));
     return {
       ...next, ...(names.patch ? { name: names.patch } : {}),
       ...(place ? { position: { x: place.position.x, y: place.position.y }, rotation: place.rotation, sizeIn: { w: place.sizeIn.w, h: place.sizeIn.h }, pxPerIn: cols / place.sizeIn.w } : {}),
@@ -1821,20 +1910,24 @@ export function setHeightEnabled(id, on) {
 }
 
 // ── the layers of the active patch (slice 2): each change ONE step ─────────────────────────────────────────────────
-/** Insert `layer` (a full layer object) into the active patch just above its active layer, make it active. One step. */
-function insertLayer(layer, what) {
+/** Insert `layer` (a full layer object) into the active patch just above its active layer, make it active. One step.
+ *  `base`: the patch grown to take it (grownPatchToFit's record, its layers padded) stored with it in that step;
+ *  `beforeCommit()`: run just before the step is pushed (the emoji burn removes its text there). */
+function insertLayer(layer, what, { base = null, beforeCommit = null } = {}) {
   dropHeightMove();
   const rec = activeHeightLayer();
   if (!rec) return null;
   const at = layerOf(rec);
+  if (base) forgetPatchGrid(rec.id);
   updateRecord(rec.id, (r) => {
-    const L = layeredRecord(r);
+    const L = layeredRecord(base || r);
     const i = at ? L.layers.findIndex((l) => l.id === at.id) : L.layers.length - 1;
     const layers = [...L.layers];
     layers.splice(i + 1, 0, layer);
     return { ...L, layers };
   });
   _activeLayer.set(rec.id, layer.id);
+  if (beforeCommit) beforeCommit();
   commitStep(what);
   syncHeightPanel();
   syncHeightOverlay();
