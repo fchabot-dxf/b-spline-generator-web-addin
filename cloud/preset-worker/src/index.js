@@ -42,6 +42,7 @@ import { handlePanel, PanelHub } from './panel-route.js';
 export { PanelHub };
 import { readBoundedBody } from './body.js';
 import { checkEditGate, isGateKey } from './edit-gate.js';
+import { checkWeeklyGate } from './weekly-gate.js';
 import { INDEX_KEY, defineIndex, listItems, indexUpsert, indexRemove, rememberIfMissing } from './presets-index.js';
 
 // The KV listings served from one index key instead of list() (presets-index.js).
@@ -176,6 +177,10 @@ async function handleBspline(request, env, method) {
   const url  = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
+  // Weekly boards: a request with the X-Weekly-Key header may only PUT a "weekly ..." project (weekly-gate.js)
+  const weekly = await checkWeeklyGate(request, env, method, path, json);
+  if (weekly.response) return weekly.response;
+
   // Health check
   if (path === '/' && method === 'GET') {
     return json({
@@ -188,7 +193,7 @@ async function handleBspline(request, env, method) {
           save:        'PUT /projects/:name',
           remove:      'DELETE /projects/:name',
           camProfiles: 'GET|PUT|DELETE /cam-profiles/:name',
-          note:        'Reads open; PUT/DELETE /projects needs the edit password (Authorization: Bearer).',
+          note:        'Reads open; PUT/DELETE /projects needs the edit password (Authorization: Bearer); X-Weekly-Key may PUT "weekly ..." names only.',
         },
         penplotter: {
           list:   'GET /{projects|palettes}',
@@ -235,7 +240,7 @@ async function handleBspline(request, env, method) {
   }
 
   // F35 item 34: the edit password on project writes (EDIT_GATE: PUT/DELETE /projects|/presets, Connery's exempt)
-  const gated = await checkEditGate(request, env, method, path, json);
+  const gated = weekly.allowed ? null : await checkEditGate(request, env, method, path, json);
   if (gated) return gated;
 
   // List: GET /projects or /presets
@@ -338,7 +343,7 @@ function corsHeaders() {
   return {
     'Access-Control-Allow-Origin':  '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-API-Key, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, X-API-Key, Authorization, X-Weekly-Key',
     'Access-Control-Max-Age':       '86400',
   };
 }
