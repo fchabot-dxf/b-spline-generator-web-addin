@@ -164,3 +164,26 @@ describe('the declared table', () => {
     expect(out.stlLayers).toEqual([]);
   });
 });
+
+describe('the plot drawing (Output > Draw on relief): position only, for now', () => {
+  it('its centre follows the board centre; every pen line moves rigidly (size, turn and pen widths kept, 1 mm = 1 mm)', async () => {
+    const { parsePlotSvg } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js');
+    const { newPlotRecord, plotOnBoard } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js');
+    const svg = '<svg width="200mm" height="200mm"><g data-pen-name="Blue" stroke="#00f" stroke-width="0.6" fill="none"><polyline points="20,30 80,30 80,90"/></g></svg>';
+    const rec = { ...newPlotRecord(svg, 'p.svg'), at: [1.2, -2.1], turn: 30 };
+    const out = scaleBoardContent({ plot: rec }, ctx).plot;
+    const d = parsePlotSvg(svg), before = plotOnBoard(rec, d)[0], after = plotOnBoard(out, d)[0];
+    expect(out.at[0]).toBeCloseTo(1.2 * S, 12);
+    expect(out.at[1]).toBeCloseTo(-2.1 * S, 12);
+    expect(out.turn).toBe(30);
+    expect(out.scale).toBe(1);
+    expect(out.svg).toBe(svg);
+    expect(after.widthMm).toBe(0.6);
+    before.lines[0].forEach((p, k) => {
+      expect(after.lines[0][k][0] - p[0]).toBeCloseTo(1.2 * (S - 1), 12);
+      expect(after.lines[0][k][1] - p[1]).toBeCloseTo(-2.1 * (S - 1), 12);
+    });
+    expect(rec.at).toEqual([1.2, -2.1]); // a fresh value
+    expect(scaleBoardContent({ plot: null }, ctx)).toEqual({});
+  });
+});
