@@ -244,20 +244,22 @@ export async function paintSvgCells(cells, box, width, height) {
   return { width, height, rgba: ctx.getImageData(0, 0, width, height).data };
 }
 
-/** A raster picture (PNG / JPG at `url`, served with CORS) drawn whole, its aspect kept, centred on a transparent `px` x `px` canvas. */
-export async function paintRasterUrl(url, px) {
+/** A raster picture (PNG / JPG at `url`, served with CORS) drawn whole, its aspect kept, centred on a transparent `px` x `px` canvas;
+ *  `fit: 'picture'`: on a canvas of the picture's own aspect instead (its longest side `px`: a photo's layer has no bars). */
+export async function paintRasterUrl(url, px, { fit = 'square' } = {}) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.src = url;
   await img.decode();
-  const c = document.createElement('canvas');
-  c.width = px; c.height = px;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('no canvas to draw the picture on');
   const k = Math.min(px / (img.naturalWidth || px), px / (img.naturalHeight || px));
   const w = Math.max(1, Math.round((img.naturalWidth || px) * k)), h = Math.max(1, Math.round((img.naturalHeight || px) * k));
-  ctx.drawImage(img, Math.round((px - w) / 2), Math.round((px - h) / 2), w, h);
-  return { width: px, height: px, rgba: ctx.getImageData(0, 0, px, px).data };
+  const cw = fit === 'picture' ? w : px, ch = fit === 'picture' ? h : px;
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('no canvas to draw the picture on');
+  ctx.drawImage(img, Math.round((cw - w) / 2), Math.round((ch - h) / 2), w, h);
+  return { width: cw, height: ch, rgba: ctx.getImageData(0, 0, cw, ch).data };
 }
 
 /** An RGBA picture over black (each colour x its alpha): transparent reads as black, so as no height. */
@@ -541,12 +543,12 @@ const TARGET_RUN = Object.freeze({ pixel: burnToPixel, vector: burnToVector });
 /** A picked icon's placed size (the advisor 2026-12-29: "centred, about 1 in"): the square picture's side, in board inches. */
 export const LIBRARY_ICON_IN = 1;
 /**
- * A library icon (`url`: its SVG on the asset site, or an online drawing's SVG / PNG / JPG -- `raster` true for a PNG / JPG; `name`:
+ * A library icon (`url`: its SVG on the asset site, or an online drawing's / photo's SVG / PNG / JPG -- `raster` true for a PNG / JPG; `name`:
  * the layer's name) onto the board through the SAME steps as an emoji's
  * 'Convert to Pixel' (Noto look): the SVG rasterised on a canvas (paintSvgCells: no device font, so it looks the same on every
  * device), over black (transparent = no height), the import's grey (core/height/import.js greyImage: the mean of R, G and B), then
  * main/height-panel.js addImagePatch -- INTO the selected Pixel feature as a new layer, or a new feature left selected. Square,
- * `sizeIn` a side, centred on board point `at` (inches from the centre, +Y up). ONE undo step. Resolves { ok: true, patch } or
+ * `sizeIn` a side (a raster: its own aspect, the longest side `sizeIn`), centred on board point `at` (inches from the centre, +Y up). ONE undo step. Resolves { ok: true, patch } or
  * { ok: false, reason } (a notice says why; nothing is added). `source` ({ library, id, url, name }): stored on the new layer as
  * `iconSource`; an SVG icon also keeps `vectorSource` { kind: 'svg-url', url } so the layer box re-bakes it sharp (batch-1229c merge).
  */
@@ -556,8 +558,8 @@ export async function burnLibraryIcon({ url, name, source = null, raster = false
       if (!url) throw new Error('this icon has no picture');
       const px = Math.max(16, Math.min(RASTER_MAX_PX, Math.round(sizeIn * 100 * PIXEL_OVERSAMPLE)));
       let pic;
-      if (raster) { // a PNG / JPG (an online drawing): drawn whole, then resampled onto the Pixel grid like any picture
-        try { pic = await deps.paintRasterUrl(url, px); } catch (_) { throw new Error('the picture could not load'); }
+      if (raster) { // a photo / PNG / JPG (online): drawn whole at its own aspect, then resampled onto the Pixel grid like any picture
+        try { pic = await deps.paintRasterUrl(url, px, { fit: 'picture' }); } catch (_) { throw new Error('the picture could not load'); }
       } else {
         let res;
         try { res = await deps.fetch(url); } catch (_) { throw new Error('no connection to fetch the picture'); }
@@ -567,7 +569,10 @@ export async function burnLibraryIcon({ url, name, source = null, raster = false
       }
       const img = greyImage(overBlack(pic));
       const hp = await deps.heightPanel();
-      const place = { position: { x: at.x, y: at.y }, rotation: 0, sizeIn: { w: sizeIn, h: sizeIn } };
+      // the layer box: square for an SVG icon; a raster's own aspect, its longest side `sizeIn` (a photo has no bars)
+      const long = Math.max(pic.width, pic.height) || 1;
+      const box = raster ? { w: sizeIn * (pic.width / long), h: sizeIn * (pic.height / long) } : { w: sizeIn, h: sizeIn };
+      const place = { position: { x: at.x, y: at.y }, rotation: 0, sizeIn: box };
       // iconSource = where it came from + its credit; vectorSource = how to redraw it sharp (an SVG only; a PNG resamples)
       const patch = await hp.addImagePatch(name || 'Icon', img, place, { what: 'icon', ...(source ? { iconSource: source } : {}),
         ...(raster ? {} : { vectorSource: { kind: 'svg-url', url } }) });
