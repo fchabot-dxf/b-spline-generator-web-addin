@@ -27,6 +27,8 @@ import { renderPmToolbar, syncPmToolbar, PM_PLACES } from './pm-toolbar.js';
 import { uiIconHtml } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { newSharedForBoard } from '../core/noise/tweaks-ui.js';
+import { encodeGrid } from '../core/grid-codec.js';
+import { stlLayersForSave } from './stl-panel.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 function getApiUrl() {
@@ -81,8 +83,9 @@ export function currentProjectName() {
   return _currentFile ? _currentFile.split('/').pop() : null;
 }
 
-function buildSnapshot() {
+async function buildSnapshot() {
   const cleanP = persistableP();
+  cleanP.stlLayers = await stlLayersForSave(cleanP.stlLayers); // STL-REF: a library Mesh is saved as a reference (main/stl-panel.js)
   if (cleanP.points && Array.isArray(cleanP.points)) {
     cleanP.points = cleanP.points.map((pt) => {
       const phys = COORD_SYSTEM.toPhysical(pt[0], pt[1]);
@@ -91,9 +94,9 @@ function buildSnapshot() {
   }
   return {
     P: cleanP,
-    preDelta:             preDelta             ? Array.from(preDelta)             : null,
-    postDelta:            postDelta            ? Array.from(postDelta)            : null,
-    extraThickenThinMask: extraThickenThinMask ? Array.from(extraThickenThinMask) : null,
+    preDelta:             encodeGrid(preDelta), // core/grid-codec.js: the one stored form of a big Float32 grid
+    postDelta:            encodeGrid(postDelta),
+    extraThickenThinMask: encodeGrid(extraThickenThinMask),
     thumbnail:            captureThumbnail(_preview),
   };
 }
@@ -1051,10 +1054,10 @@ async function _saveTo(fullName) {
   if (_btnSave) _btnSave.disabled = true;
   setMsg(`Saving "${fullName}"…`);
   try {
-    const r = await withLoadingStage('cloudSave', () => editFetch(`${_API_URL}/projects/${encodeURIComponent(fullName)}`, {
+    const r = await withLoadingStage('cloudSave', async () => editFetch(`${_API_URL}/projects/${encodeURIComponent(fullName)}`, {
       method:  'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(buildSnapshot()),
+      body:    JSON.stringify(await buildSnapshot()),
     }));
     if (!r.ok) throw new Error((await safeJson(r)).error || `HTTP ${r.status}`);
     _rememberSavedAt(fullName, (await safeJson(r)).savedAt || Date.now());

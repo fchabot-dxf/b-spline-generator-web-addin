@@ -5,6 +5,7 @@ import { fusDebug } from './fusion-log.js';
 import { showToast } from './toast.js';
 import { sessionBlobsOut, prepareSessionBlobs, sessionBlobsIn, releaseLoadedSessionBlobs, scheduleSessionBlobGc } from './blob-store.js';
 import { stampTarget } from './stamp/target.js'; // a cycle by design: both only call each other at run time
+import { encodeGrid, decodeGrid } from './grid-codec.js';
 
 // Audit C4: the brick defaults' ONE source is Set 1's own declaration (library.js) -- the state
 // default used to repeat it with a different grout (0.06 vs the set's 0.034, its 17% joint rule), so
@@ -755,9 +756,9 @@ export function saveLastSession() {
         waiting = out.waiting;
         const session = {
             P: out.p,
-            preDelta: preDelta ? Array.from(preDelta) : null,
-            postDelta: postDelta ? Array.from(postDelta) : null,
-            extraThickenThinMask: extraThickenThinMask ? Array.from(extraThickenThinMask) : null,
+            preDelta: encodeGrid(preDelta), // core/grid-codec.js: the one stored form of a big Float32 grid
+            postDelta: encodeGrid(postDelta),
+            extraThickenThinMask: encodeGrid(extraThickenThinMask),
         };
         // Save audit #4: whether the session had unsaved changes survives a reload with it
         session.dirty = isDirty();
@@ -837,10 +838,12 @@ export function loadLastSession() {
         if (isNaN(P.spacing) || P.spacing <= 0) P.spacing = DEFAULT.spacing;
         if (isNaN(P.exportSpacing) || P.exportSpacing <= 0) P.exportSpacing = DEFAULT.exportSpacing;
 
-        if (sess.preDelta) preDelta = new Float32Array(sess.preDelta);
-        if (sess.postDelta) postDelta = new Float32Array(sess.postDelta);
-        if (sess.extraThickenThinMask) {
-            extraThickenThinMask = new Float32Array(sess.extraThickenThinMask);
+        // decoded first: a stored grid this build cannot read leaves the live board untouched (the catch below)
+        const dPre = decodeGrid(sess.preDelta), dPost = decodeGrid(sess.postDelta), dMask = decodeGrid(sess.extraThickenThinMask);
+        if (dPre) preDelta = dPre;
+        if (dPost) postDelta = dPost;
+        if (dMask) {
+            extraThickenThinMask = dMask;
             window.extraThickenThinMask = extraThickenThinMask;
         }
         if (sess.dirty) markDirty();
