@@ -114,8 +114,7 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
 });
 
 describe('the row shows exactly for the frames that lay an accent (declared data held to the laid tags)', () => {
-  // (a recessed pick too: the all-around arches' corner stones take the Corners pick's relief -- archReliefLevels' surround slot)
-  const quoins = [null, { type: 'long_short' }, { type: 'rosette' }, { type: 'plain' }, { type: 'raised', relief: 'recessed' }];
+  const quoins = [null, { type: 'long_short' }, { type: 'rosette' }, { type: 'plain' }];
   it('every FRAME_PRESETS entry, with and without a Corners pick: frameReliefLevels = the levels the engine laid', () => {
     const wrong = [];
     let shown = 0, hidden = 0;
@@ -134,6 +133,19 @@ describe('the row shows exactly for the frames that lay an accent (declared data
     expect(wrong).toEqual([]);
     expect(shown).toBeGreaterThan(50);
     expect(hidden).toBeGreaterThan(20);
+  });
+  it('a RECESSED Corners pick, every FRAME_PRESETS entry: frameReliefLevels = the levels the engine laid (all around: the corner stones take it)', () => {
+    // (its own test, not a fifth pick of the loop above: each stays inside the heavy timeout under the full suite's load)
+    const q = { type: 'raised', relief: 'recessed' }, wrong = [];
+    for (const id of Object.keys(FRAME_PRESETS)) {
+      const s = pinBoard(id, 'ratio', { frameQuoin: q });
+      const r = layBoard(s, PIN_BOARD);
+      const laid = new Set(frameOf(r).map((b) => b.relief).filter((lv) => lv === 'raised' || lv === 'recessed'));
+      const declared = new Set([...frameReliefLevels(s)].filter((lv) => lv === 'raised' || lv === 'recessed'));
+      const ok = [...laid].sort().join() === [...declared].sort().join() || (r.bandsReduced && [...laid].every((lv) => declared.has(lv)));
+      if (!ok) wrong.push(`${id}: laid ${[...laid]} declared ${[...declared]}`);
+    }
+    expect(wrong).toEqual([]);
   });
   it('the arch frames, the motif bands and a raised corner show it; plain bands, None and the Rosette corner do not', () => {
     for (const id of ['arch_banded', 'arch_bead', 'arch_keystone', 'arch_head', 'dogtooth_band', 'bullnose_band', 'dentil_cornice']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(true);
