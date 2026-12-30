@@ -13,7 +13,8 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { FRAME_PICKER, FRAME_PRESETS, BRICK_PATTERNS, QUOIN_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { BRICK_FINISHES } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 import { NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
-import { VARIETY, randomRecipe, randomRecipes, recipeProblems, describeRecipe, WEEKLY_COUNT } from '../tools/weekly-boards/recipes.js';
+import { VARIETY, randomRecipe, randomRecipes, recipeProblems, describeRecipe, WEEKLY_COUNT, DEFAULT_RULES, loadRules, normalizeRules, rulesProblems, allowedFrames, builtRuleViolations } from '../tools/weekly-boards/recipes.js';
+import { withFrame } from '../tools/weekly-boards/generate.mjs';
 import { reviewSheetHtml } from '../tools/weekly-boards/sheet.mjs';
 import { uploadBoards } from '../tools/weekly-boards/save.mjs';
 import { projectDiff } from '../tools/weekly-boards/harness.mjs';
@@ -25,8 +26,8 @@ const templates = new Set(FRAME_DEFS.templates.map((t) => t.id));
 describe('weekly boards: the variety table', () => {
   const recipes = SEEDS.map((s) => randomRecipe(s));
 
-  it('every recipe it yields is a portrait board inside the declared sizes', () => {
-    const { widthIn: [w0, w1], heightIn: [h0, h1] } = VARIETY.board;
+  it('every recipe it yields is a portrait board inside the rules\' sizes', () => {
+    const { widthIn: { min: w0, max: w1 }, heightIn: { min: h0, max: h1 } } = DEFAULT_RULES.board;
     for (const r of recipes) {
       const { widthIn: w, heightIn: h } = r.board;
       expect(h > w, `${w}x${h}`).toBe(true);
@@ -45,8 +46,7 @@ describe('weekly boards: the variety table', () => {
       expect(BRICK_PATTERNS[b.wall], b.wall).toBeTruthy();
       expect(BRICK_FINISHES.find((f) => f.id === b.finish && !f.retired), b.finish).toBeTruthy();
       expect(b.corners === null || !!QUOIN_TYPES[b.corners]).toBe(true);
-      // a brick frame only on a wood frame outline (FRAME_NEEDS_A_FRAME); bricks on = something laid
-      if (r.frame === null) expect(b.framePreset).toBe('none');
+      // bricks on = something laid
       expect(b.wall !== 'none' || b.framePreset !== 'none').toBe(true);
     }
   });
@@ -74,10 +74,72 @@ describe('weekly boards: the variety table', () => {
   });
 
   it('the description is the general idea, a short phrase, not a settings list', () => {
-    const r = { name: 'weekly x', board: { widthIn: 6, heightIn: 9 }, frame: 'template_1', params: { noiseType: 'stone', scale: 3.3, seed: 42 },
+    const r = { name: 'weekly x', board: { widthIn: 6, heightIn: 9 }, frame: 'template_1', params: { noiseType: 'stone', scale: 3.3, seed: 42, carveZ: 1.25 },
       bricks: { wall: 'none', framePreset: 'plain_soldier_1', finish: 'weathered' } };
     expect(describeRecipe(r)).toBe('Hourglass with stone hills and a weathered plain brick frame');
     for (const x of SEEDS.slice(0, 200).map((s) => randomRecipe(s))) expect(x.description).not.toMatch(/\d/);
+  });
+});
+
+describe('weekly boards: Fred\'s rules (rules.json)', () => {
+  const T = FRAME_DEFS.templates.map((t) => t.id);
+  const week = (rules, n = 12, seeds = [1, 2, 3, 4, 5]) => seeds.flatMap((s) => randomRecipes(n, s, { rules }));
+
+  it('every board has frame bars: a random week never yields frame null, and a recipe without a frame is a problem', () => {
+    for (const r of week(DEFAULT_RULES, 12, Array.from({ length: 60 }, (_, i) => i + 1))) expect(r.frame, r.name).toMatch(/^template_\d+$/);
+    expect(recipeProblems({ ...randomRecipe(3), frame: null })).toContain('no frame template (every board has frame bars)');
+    expect(recipeProblems({ ...randomRecipe(3), params: { ...randomRecipe(3).params, backMode: 'rim' } })).toContain('a Rim back turns the frame bars off (every board has frame bars)');
+  });
+
+  it('frames.only restricts the picks to the listed templates; a recipe outside it is a problem', () => {
+    const rules = normalizeRules({ ...DEFAULT_RULES, frames: { only: ['template_1', 'template_18'] } });
+    const picks = new Set(week(rules).map((r) => r.frame));
+    expect([...picks].sort()).toEqual(['template_1', 'template_18']);
+    expect(recipeProblems({ ...randomRecipe(3, { rules }), frame: 'template_2' }, rules)).toContain('frame template_2 is not allowed by the rules');
+  });
+
+  it('frames.never excludes; frames.prefer is picked from most of the time, never forced', () => {
+    const never = normalizeRules({ ...DEFAULT_RULES, frames: { never: ['template_1', 'template_9'] } });
+    expect(week(never).some((r) => ['template_1', 'template_9'].includes(r.frame))).toBe(false);
+    expect(allowedFrames(never)).toHaveLength(T.length - 2);
+    const prefer = normalizeRules({ ...DEFAULT_RULES, frames: { prefer: ['template_22'] } });
+    const share = week(prefer, 12, Array.from({ length: 20 }, (_, i) => i + 1)).filter((r) => r.frame === 'template_22').length / 240;
+    expect(share).toBeGreaterThan(0.5);
+    expect(share).toBeLessThan(0.95);
+    expect(rulesProblems({ ...DEFAULT_RULES, frames: { only: ['template_1'], never: ['template_1'] } })).toContain('frames: the rules leave no template');
+    expect(rulesProblems({ ...DEFAULT_RULES, frames: { never: ['template_99'] } })).toContain('frames.never: unknown template template_99');
+  });
+
+  it('the board size range is the rules\' (one source) and is honoured', () => {
+    const rules = normalizeRules({ ...DEFAULT_RULES, board: { widthIn: { min: 5, max: 6 }, heightIn: { min: 10, max: 11 } } });
+    for (const r of week(rules)) {
+      expect(r.board.widthIn >= 5 && r.board.widthIn <= 6 && r.board.heightIn >= 10 && r.board.heightIn <= 11, JSON.stringify(r.board)).toBe(true);
+    }
+    expect(VARIETY.board.widthIn).toBeUndefined(); // no second copy of the range in the table
+    expect(recipeProblems({ ...randomRecipe(4, { rules }), board: { widthIn: 7, heightIn: 10 } }, rules)).toContain("board widthIn 7 is outside the rules' 5..6");
+  });
+
+  it('thickness: never more than the rules\' maximum (1.25 in) -- in every recipe, and measured on the built board', () => {
+    expect(loadRules().thicknessIn.max).toBe(1.25);
+    for (const r of week(DEFAULT_RULES)) expect(r.params.carveZ, r.name).toBeLessThanOrEqual(1.25);
+    const r = randomRecipe(8);
+    expect(recipeProblems({ ...r, params: { ...r.params, carveZ: 1.5 } })).toContain("board thickness 1.5 in is over the rules' 1.25 in");
+    const { carveZ: _drop, ...noDepth } = r.params;
+    expect(recipeProblems({ ...r, params: noDepth })).toContain('params.carveZ (the board thickness) must be set, at most 1.25 in');
+    // the built board: what the build measured decides, not the recipe
+    const built = (measuredIn, extra = {}) => ({ settings: { frameTemplate: 'template_1', frameBars: true, ...extra }, thickness: { carveZ: 1.25, measuredIn } });
+    expect(builtRuleViolations(built(1.25))).toEqual([]);
+    expect(builtRuleViolations(built(1.31))).toEqual(['board thickness 1.31 in is over 1.25 in']);
+    expect(builtRuleViolations(built(1.2, { frameBars: false }))).toEqual(['no frame bars']);
+    expect(builtRuleViolations({ settings: { frameTemplate: 'template_1', frameBars: true } })).toEqual(['board thickness ? in is over 1.25 in']);
+  });
+
+  it('--frame imposes a template on an idea (a rework); the generated description follows', () => {
+    const r = randomRecipe(11, { rules: normalizeRules({ ...DEFAULT_RULES, frames: { only: ['template_1'] } }) });
+    const re = withFrame(r, 'template_18');
+    expect(re.frame).toBe('template_18');
+    expect(re.description.startsWith('Arched Head')).toBe(true);
+    expect(withFrame({ ...r, description: 'my own words' }, 'template_18').description).toBe('my own words');
   });
 });
 

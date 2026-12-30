@@ -18,6 +18,7 @@ export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'p
       f.thinSpots && f.thinSpots.total ? `${f.thinSpots.total} thin spot${f.thinSpots.total === 1 ? '' : 's'}` : null,
       ...(f.warnings || []).map((w) => w.text || w.id),
       f.roundTrip && !f.roundTrip.ok ? 'round trip differs' : null,
+      ...(f.ruleViolations || []).map((v) => `rules: ${v}`),
     ].filter(Boolean) : [];
     return `<figure class="card" id="board-${i + 1}">
   <div class="num">${i + 1}</div>${img}

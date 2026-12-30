@@ -18,7 +18,8 @@ export const DEFAULT_API = 'https://projects-dansemur.dansemur.workers.dev';
 export function boardsIn(dir) {
   const batch = JSON.parse(readFileSync(path.join(dir, 'batch.json'), 'utf8'));
   return batch.map((b, i) => ({ n: i + 1, name: b.name, file: b.files && b.files.project ? path.join(dir, b.files.project) : null,
-    skip: b.error ? `not built (${b.error})` : !b.files || !b.files.project ? 'no project file (a preview build)' : b.roundTrip && !b.roundTrip.ok ? 'round trip differs' : null }));
+    skip: b.error ? `not built (${b.error})` : !b.files || !b.files.project ? 'no project file (a preview build)' : b.roundTrip && !b.roundTrip.ok ? 'round trip differs'
+      : b.ruleViolations && b.ruleViolations.length ? `breaks the rules (${b.ruleViolations.join('; ')})` : null }));
 }
 
 /** Upload; returns [{ n, name, status, ok, error? }]. `fetchImpl` for tests. The key goes only into the request header. */

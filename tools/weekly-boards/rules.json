@@ -1,0 +1,9 @@
+{
+  "_about": "Fred's rules for the weekly boards (tools/weekly-boards/recipes.js reads them; finalize.mjs checks every recipe against them). Each field takes only / prefer / never lists of the app's ids: empty = no constraint. only = pick from these alone; prefer = pick from these most of the time; never = never pick these. Every board always has frame bars (a frame template). thicknessIn.max = the whole board's thickness (the stock's Carve depth, or the built carve if it reaches higher), checked on the built board.",
+  "frames": { "only": [], "prefer": [], "never": [] },
+  "board": {
+    "widthIn": { "min": 4, "max": 9 },
+    "heightIn": { "min": 6, "max": 12 }
+  },
+  "thicknessIn": { "max": 1.25 }
+}

@@ -9,6 +9,8 @@
 //              "weekly <date> 01".."NN" and the recipes are written to <out>/recipes.json (edit it, re-run with --recipe)
 //   --quality  preview = the idea build (coarser grid, small PNGs, no project file); full (default) = the board as saved
 //   --no-verify  skip the round trip (full quality loads the saved project back in a fresh page and compares the build)
+//   --rules <file>  Fred's rules (default tools/weekly-boards/rules.json): frames only / prefer / never, the board size range
+//   --frame <id>    impose this frame template on the run's recipes (a rework of one idea)
 //   --sheet    also write <out>/review.html: the previews numbered 1..N, the idea as the caption, the recipe collapsed
 //   --contact  also write <out>/contact.png: the 3D previews in one image (tools/grid_composite.py)
 // Writes per board: <name>.preview3d.png, <name>.preview2d.png, <name>.facts.json (+ <name>.project.json at full quality),
@@ -16,7 +18,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomRecipes } from './recipes.js';
+import { randomRecipes, describeRecipe, loadRules, rulesProblems, RULES_FILE } from './recipes.js';
 import { openHarness } from './harness.mjs';
 import { writeReviewSheet, contactManifest } from './sheet.mjs';
 import { spawnSync } from 'node:child_process';
@@ -37,6 +39,13 @@ export function parseArgs(argv) {
   return opt;
 }
 
+/** The recipe with frame template `id` (its description re-written when it was the generated one). */
+export function withFrame(recipe, id) {
+  const out = { ...recipe, frame: id };
+  if (!recipe.description || recipe.description === describeRecipe(recipe)) out.description = describeRecipe(out);
+  return out;
+}
+
 /** A recipe file's recipes: one recipe, an array, or { recipes: [...] }. */
 export function recipesOf(json) {
   if (Array.isArray(json)) return json;
@@ -45,7 +54,8 @@ export function recipesOf(json) {
 }
 
 /** Build `recipes` into `out`; returns the per-board results ({ ok, facts } | { ok: false, error }). */
-export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, log = console.log } = {}) {
+export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, rulesFile = fileURLToPath(RULES_FILE), log = console.log } = {}) {
+  const rules = loadRules(rulesFile);
   mkdirSync(out, { recursive: true });
   const h = await openHarness({ log });
   const results = [];
@@ -53,8 +63,9 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
     for (const [i, r] of recipes.entries()) {
       log(`[${i + 1}/${recipes.length}] ${r.name}`);
       try {
-        const facts = await h.buildBoard(r, { out, quality, verify: verify ?? quality === 'full', file: `${String(i + 1).padStart(2, '0')}_${r.name.replace(/[^A-Za-z0-9._-]+/g, '_')}` });
+        const facts = await h.buildBoard(r, { out, quality, verify: verify ?? quality === 'full', rules, rulesFile, file: `${String(i + 1).padStart(2, '0')}_${r.name.replace(/[^A-Za-z0-9._-]+/g, '_')}` });
         log(`  done in ${(facts.timings.totalMs / 1000).toFixed(1)} s (build ${(facts.timings.buildMs / 1000).toFixed(1)} s)${facts.roundTrip ? `, round trip ${facts.roundTrip.ok ? `same build${facts.roundTrip.sameProject ? ', same project' : ' (re-saved drawing: ' + facts.roundTrip.projectDiff.join(', ') + ')'}` : 'DIFFERS'}` : ''}`);
+        if (facts.ruleViolations.length) log(`  RULES: ${facts.ruleViolations.join('; ')}`);
         results.push({ ok: true, facts });
       } catch (e) {
         log(`  FAILED: ${e.message}`);
@@ -78,16 +89,22 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]).toLowerCase() ==
 if (isMain) {
   let opt;
   try { opt = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`generate.mjs: ${e.message}`); process.exit(2); }
+  const rulesFile = path.resolve(opt.rules || fileURLToPath(RULES_FILE));
+  const rules = loadRules(rulesFile);
+  const badRules = rulesProblems(rules);
+  if (badRules.length) { console.error(`generate.mjs: ${rulesFile}: ${badRules.join('; ')}`); process.exit(2); }
   let recipes;
   if (opt.random) {
-    recipes = randomRecipes(Number(opt.random), Number(opt.weekSeed || Date.now() % 2147483646), { date: opt.date || null });
+    recipes = randomRecipes(Number(opt.random), Number(opt.weekSeed || Date.now() % 2147483646), { date: opt.date || null, rules });
     mkdirSync(opt.out, { recursive: true });
     writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1));
   } else {
     recipes = recipesOf(JSON.parse(readFileSync(opt.recipe, 'utf8')));
   }
-  const results = await generateBoards(recipes, { out: opt.out, quality: opt.quality, verify: opt.verify, sheet: opt.sheet, contact: !!opt.contact });
-  const bad = results.filter((r) => !r.ok || (r.facts.roundTrip && !r.facts.roundTrip.ok));
+  // --frame <id>: the frame bars imposed on this run's recipes (a rework of one idea); the description follows
+  if (opt.frame) recipes = recipes.map((r) => withFrame(r, opt.frame));
+  const results = await generateBoards(recipes, { out: opt.out, quality: opt.quality, verify: opt.verify, sheet: opt.sheet, contact: !!opt.contact, rulesFile });
+  const bad = results.filter((r) => !r.ok || (r.facts.roundTrip && !r.facts.roundTrip.ok) || r.facts.ruleViolations.length);
   console.log(`${results.length - bad.length}/${results.length} boards ok`);
   process.exit(bad.length ? 1 : 0);
 }

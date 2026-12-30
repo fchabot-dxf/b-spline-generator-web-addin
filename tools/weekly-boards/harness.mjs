@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
-import { QUALITIES, recipeProblems } from './recipes.js';
+import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations } from './recipes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -79,7 +79,8 @@ const PAGE_LIB = String.raw`(() => {
       steps.push(['board width', () => applyKey('widthIn', recipe.board.widthIn)]);
       steps.push(['board height', () => applyKey('heightIn', recipe.board.heightIn)]);
     }
-    if ('frame' in recipe) steps.push(['frame', async () => (await imp('main/frame-panel.js')).editFrameNow({ templateId: recipe.frame || null, params: {} }, 'Weekly frame')]);
+    // every weekly board has frame bars (Fred): the template, its bars on (frame-bars.js: absent / true = built)
+    steps.push(['frame', async () => (await imp('main/frame-panel.js')).editFrameNow({ templateId: recipe.frame, params: {}, bars: true }, 'Weekly frame')]);
     // the filter first: a filter pick carries its own shared sliders (scale, strength...: tweaks-ui.js switchFilterShared), which
     // the recipe's own values then override, whatever order the JSON lists them in
     const params = Object.entries(recipe.params || {}).sort((a, b) => (b[0] === 'noiseType') - (a[0] === 'noiseType'));
@@ -106,9 +107,12 @@ const PAGE_LIB = String.raw`(() => {
     const firstBrick = steps.findIndex((s) => s[0] === '+ Brick');
     const lastPlain = (firstBrick < 0 ? steps.length : firstBrick) - 1;
     W.steps = steps;
+    W.applyKey = applyKey;
     return steps.map((s, i) => ({ name: s[0], wait: i === 0 || i >= lastPlain }));
   };
   W.runStep = async (i) => { await W.steps[i][1](); return true; };
+  /** One board key through the same applier as the plan's own steps (the thickness fit lowers carveZ with it). */
+  W.setParam = async (k, v) => { await W.applyKey(k, v); return true; };
 
   /** The app's own Save serializer. */
   W.project = async () => JSON.stringify((await imp('main/cloud-project-manager.js')).buildSnapshot());
@@ -128,7 +132,7 @@ const PAGE_LIB = String.raw`(() => {
   };
   /** What the review needs to know: the settings, the carve range, the app's own warnings and thin spots. */
   W.facts = async () => {
-    const [st, bp, sm] = await Promise.all([imp('core/state.js'), imp('main/brick-panel.js'), imp('editor/brick-surface-styles.js')]);
+    const [st, bp, fr] = await Promise.all([imp('core/state.js'), imp('main/brick-panel.js'), imp('core/frame-record.js')]);
     const P = st.P, r = st.lastResult;
     let lo = Infinity, hi = -Infinity;
     if (r && r.heights) for (const v of r.heights) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -143,15 +147,36 @@ const PAGE_LIB = String.raw`(() => {
       settings: {
         widthIn: P.widthIn, heightIn: P.heightIn, carveZ: P.carveZ, spacing: P.spacing, seed: P.seed, noiseType: P.noiseType,
         symmetry: P.symmetry, scale: P.scale, peakShape: P.peakShape, density: P.density, clustering: P.clustering, mapZoom: P.mapZoom,
-        anatomy: P.anatomy, plant: P.plant, backMode: P.backMode, frameTemplate: P.frame ? P.frame.templateId : null,
+        anatomy: P.anatomy, plant: P.plant, backMode: P.backMode, frameTemplate: P.frame ? P.frame.templateId : null, frameBars: !!(P.frame && P.frame.templateId) && fr.frameBarsOn(P.frame),
         bricks: brickLayers.length ? { layers: brickLayers, wall: bs.pattern, framePreset: bs.frameBandPreset, setIds: bs.setIds || null,
           sizes: bs.brickSizes || null, finish: finish ? finish.id : 'custom', corners: bs.frameQuoin || null, seed: bs.seed, reliefIn: bs.reliefIn } : null,
       },
       carve: { minIn: Number.isFinite(lo) ? +lo.toFixed(4) : null, maxIn: Number.isFinite(hi) ? +hi.toFixed(4) : null, carveZ: P.carveZ },
+      thickness: W.thickness(P),
       thinSpots: { total: spots.length, through: spots.filter((p) => p && p.kind === 'through').length, thin: spots.filter((p) => !p || p.kind !== 'through').length },
       warnings, bandsReduced: bp.lastBandsReduced ? bp.lastBandsReduced() : null,
       toasts: W.toasts.slice(),
     };
+  };
+  /** The board's thickness as BUILT (Fred's rule: never over thicknessIn.max): the stock's carve depth, or the built panel's
+   *  highest point when it reaches higher (the carved body + the panel's rim / wall meshes), down to the stock bottom (0) or the
+   *  flat base's drop under it (Back = Flat / Rim, flatBaseDropIn). MEASURED 2026-12-29: the wood frame bars ('frame-bars')
+   *  are their own pieces (z -1 .. 0.8 on T1), not the board, so they are reported apart; the shell back dips ~0.05 in
+   *  under z 0 (build-thicken-data.js: kept as is), inside the stock, so the bottom is the stock's, not that dip. */
+  W.thickness = (P) => {
+    const p = window.__preview, T = p._THREE, panel = new T.Box3(), bars = new T.Box3();
+    const grid = p._groundGrid && p._groundGrid._group;
+    const isUnder = (o, g) => { for (let x = o; x; x = x.parent) if (x === g) return true; return false; };
+    p._scene.traverseVisible((o) => {
+      if (!o.isMesh || !o.geometry || (grid && isUnder(o, grid))) return;
+      (o.name === 'frame-bars' ? bars : panel).expandByObject(o);
+    });
+    const carveZ = Number(P.carveZ);
+    const drop = P.backMode === 'flat' || P.backMode === 'rim' ? Math.max(0, Number(P.flatBaseDropIn) || 0) : 0;
+    const top = Math.max(carveZ, panel.max.z);
+    const r4 = (v) => (Number.isFinite(v) ? +v.toFixed(4) : null);
+    return { carveZ, panelTopZ: r4(panel.max.z), panelBottomZ: r4(panel.min.z), baseDropIn: drop, measuredIn: r4(top + drop),
+      frameBarsZ: bars.isEmpty() ? null : [r4(bars.min.z), r4(bars.max.z)] };
   };
   /** A render of the live scene from a view, fitted to the board's box, at w x h (PNG data URL); the camera is put back. */
   W.render = (w, h, view) => {
@@ -272,10 +297,10 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
   const png = (dataUrl) => Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64');
 
   /** Build one recipe; writes <out>/<file>.{project.json,preview3d.png,preview2d.png,facts.json}. Returns the facts. */
-  async function buildBoard(recipe, { out, quality = 'full', verify = quality === 'full', file = null } = {}) {
+  async function buildBoard(recipe, { out, quality = 'full', verify = quality === 'full', file = null, rules = DEFAULT_RULES, rulesFile = null } = {}) {
     const Q = QUALITIES[quality];
     if (!Q) throw new Error(`unknown quality ${quality}`);
-    const problems = recipeProblems(recipe);
+    const problems = recipeProblems(recipe, rules);
     if (problems.length) throw new Error(`recipe "${recipe.name}": ${problems.join('; ')}`);
     const stem = file || recipe.name.replace(/[^A-Za-z0-9._-]+/g, '_');
     mkdirSync(out, { recursive: true });
@@ -296,8 +321,24 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
       log(`  ${label} ${stepMs[label]} ms`);
       s0 = Date.now(); group = [];
     }
+    let facts = await ev('window.__weekly.facts()');
+    // Fred's thickness rule on the BUILT board: raised brick accents (band-motif.js reliefLevelOffset) can stand above the
+    // carve depth, so a board over thicknessIn.max is fitted -- its carve depth lowered by the overshoot (never less than
+    // proportional: 2M - m <= M^2/m) and rebuilt in place -- at most 3 times; still over = a rule violation (save skips it)
+    const thicknessFit = [];
+    const maxT = rules.thicknessIn && rules.thicknessIn.max;
+    while (Number.isFinite(maxT) && facts.thickness && facts.thickness.measuredIn > maxT + 1e-4 && thicknessFit.length < 3) {
+      const z0 = Number(facts.thickness.carveZ), over = facts.thickness.measuredIn - maxT;
+      const z1 = Math.floor((z0 - over) * 100 + 1e-6) / 100;
+      if (!(z1 > 0) || !(z1 < z0)) break;
+      thicknessFit.push({ carveZ: z0, measuredIn: facts.thickness.measuredIn, to: z1 });
+      log(`  thickness ${facts.thickness.measuredIn} in > ${maxT}: carve depth ${z0} -> ${z1}`);
+      await ev(`window.__weekly.setParam('carveZ', ${z1})`);
+      await settle();
+      facts = await ev('window.__weekly.facts()');
+    }
+    if (thicknessFit.length) recipe = { ...recipe, params: { ...recipe.params, carveZ: Number(facts.thickness.carveZ) } }; // the recipe that builds THIS board
     t.built = Date.now();
-    const facts = await ev('window.__weekly.facts()');
     const hash = await ev('window.__weekly.hash()');
     const project = await ev('window.__weekly.project()');
     const files = {};
@@ -324,11 +365,12 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
       t.verified = Date.now();
     }
     const timings = { bootMs: t.booted - t.start, buildMs: t.built - t.booted, renderMs: t.rendered - t.built, verifyMs: t.verified ? t.verified - t.rendered : null, totalMs: Date.now() - t.start, stepMs };
-    const out_ = { name: recipe.name, description: recipe.description || '', quality, recipe, files, ...facts, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), timings };
+    const out_ = { name: recipe.name, description: recipe.description || '', quality, recipe, rules: { file: rulesFile, ...normalizeRules(rules) }, files, ...facts,
+      ruleViolations: builtRuleViolations(facts, rules), thicknessFit, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), timings };
     files.facts = `${stem}.facts.json`;
     writeFileSync(path.join(out, files.facts), JSON.stringify(out_, null, 1));
     return out_;
   }
 
-  return { buildBoard, close, url };
+  return { buildBoard, close, url, evaluate: ev }; // evaluate: a page expression (after a build, the board is still on the page)
 }
