@@ -973,16 +973,48 @@ function caretGlyph(btn, open) {
   return btn;
 }
 
-/** A layer row's chip: its kind's Compact rule (LAYER_CHIPS) -- a library icon, or nothing (an empty chip column). */
-function subChip(s) {
+/** A layer row's chip as data -- its kind's Compact rule (LAYER_CHIPS): `svg` the library / UI icon's markup ('' = nothing, an
+ *  empty chip column), `style` the rule's inline style. ONE source: the sidebar / editor chip (subChip) and the ESP board's
+ *  row picture (chipPicture) both read it. */
+function chipOf(s) {
   const rule = s.chip && LAYER_CHIPS[s.chip] ? LAYER_CHIPS[s.chip].compact : null;
   // a library icon (`lib`), or an app UI icon (`ui`: core/icons.js) in the same 1em chip box
   const svg = !rule ? '' : rule.ui ? (uiIconSvg(rule.ui(s)) || '').replace('class="lucide ', 'width="1em" height="1em" class="layer-chip-icon lucide ').replace(' width="24" height="24"', '')
     : libIcons().svg(rule.lib(s), { size: '1em', className: 'layer-chip-icon' });
-  const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '',
-    style: svg && rule.style ? rule.style(s) : '' });
+  return { svg, style: svg && rule.style ? rule.style(s) : '' };
+}
+/** The colour an inline chip style paints with: its last `color:`, a `var(--x, fallback)` resolved from the style's own custom
+ *  properties (the Lattice kinds' --kind-*), else the fallback; '' = the chip takes the row's own text colour. */
+export function chipColorOf(style) {
+  const decl = {};
+  for (const part of String(style || '').split(';')) { const i = part.indexOf(':'); if (i > 0) decl[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
+  const c = decl.color || '';
+  const m = c.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+  return m ? (decl[m[1]] || (m[2] || '').trim()) : c;
+}
+/** A layer row's chip. */
+function subChip(s) {
+  const { svg, style } = chipOf(s);
+  const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '', style });
   if (svg) chip.innerHTML = svg;
   return chip;
+}
+/** The picture a row wears, as data, for a list drawn elsewhere (the ESP board's Layers list): { svg, color? } -- the SAME
+ *  chip the sidebar / editor row shows (an inner layer's chipOf, a feature's featureIconSvg); {} when the row has none. */
+export function chipPicture(key, sub = null) {
+  const item = treeItem(key), line = sub == null ? STACK_LINES.find((l) => l.key === key) : null; // a LINE row (Thicken / Back) has no item
+  if (!item && !line && !(sub == null && isFixedKey(key))) return {};
+  let svg = '', style = '';
+  if (line) svg = uiIconSvg(line.icon) || ''; // lineIcon's own source
+  else if (sub == null) svg = featureIconSvg(item ? featureOf(item) : key); // a fixed row (the Wood frame) is keyed by its icon's own type
+  else {
+    const T = FEATURE_TYPES[item.type], s = T && T.subRows ? T.subRows(item).find((r) => String(r.id) === String(sub)) : null;
+    if (s) ({ svg, style } = chipOf(s));
+  }
+  const color = chipColorOf(style);
+  // the library draws a fresh clip-path id (-c7, -c9 ...) per call: fixed here, so an unchanged row reads equal (the board's list
+  // is resent only when its rows changed); each picture is its own image on the board, so the ids never meet
+  return svg ? { svg: svg.replace(/(id="|url\(#)([\w-]+)-c\d+\b/g, '$1$2-c0'), ...(color ? { color } : {}) } : {};
 }
 /** A row's feature type: its FEATURE_TYPES key, or a fixed row's key (the Wood frame: 'frame'). */
 const featureOf = (item) => item.type || (item.fixed && item.fixed.key) || null;
