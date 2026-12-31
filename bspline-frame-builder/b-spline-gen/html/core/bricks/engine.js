@@ -304,7 +304,7 @@ export function generateBricks(input) {
   // curve-end-wider (Fred 2026-12-31, claude 13: "the ornements should face inward"): under a stone rule whose motifs face the
   // opening (stone-slabs.js CURVE_END_STONE_RULES motifUp; input.frame.curveEndStones), every corner / curve-end stone with a
   // motif face carries its quarter-turned 'up' toward the opening -- the arch's own when it laid, else the frame's inner
-  // outline (height-profile.js quoinTopHeight reads quoinLook.motifUp). Absent / legacy = no call, laid as before
+  // outline (height-profile.js quoinTopHeight reads quoinLook.motifUp). Absent = no call, laid as before
   if (input.frame && motifFacesInward(input.frame.curveEndStones)) {
     const inside = arch && Array.isArray(arch.opening) && arch.opening.length >= 3 && Number.isFinite(arch.opening[0].x) ? arch.opening : interiorOutline;
     const facing = (list) => list.map((b) => {

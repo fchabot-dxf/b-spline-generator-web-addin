@@ -22,7 +22,7 @@ import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
 import { quoinBlock, springerQuoinOf, slotQuoinOf, quoinLookOf, quoinParamsOf } from './quoin-types.js';
 import { motifReliefs } from './band-motif.js';
 // the stones across the band (curve-end-stones, 2026-12-30): shared with the Corners pick's curve-end stones (contour-bands.js)
-import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
+import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
 export { contourJoints, waistAlongOf } from './stone-slabs.js';
 import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
@@ -476,11 +476,18 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
         : curveEndStoneSpan(layOpts.curveEndStones, { r, len: 2 * h, t: Po.at(so).t, into: jt.into, toS: (x) => Po.wrap(oS + x), Po, archOuter: band, depth, J });
       if (r0 < J || r1 > total - J) continue; // over the keystone
       if (kept.some((v) => r1 > v.r0 - J && r0 < v.r1 + J)) continue; // a sill block there
-      cands.push({ r0, r1, at: jt.kind === 'corner' ? r : null, side: 0, part: jt.kind === 'corner' ? 'cornerStone' : 'springer' });
+      cands.push({ r0, r1, at: jt.kind === 'corner' ? r : null, side: 0, part: jt.kind === 'corner' ? 'cornerStone' : 'springer', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r }) });
     }
     const partOf = (m) => (m.some((v) => v.part === 'sillBlock') ? 'sillBlock' : m.some((v) => v.part === 'cornerStone') ? 'cornerStone' : 'springer');
     const laid = [];
-    for (const g of fitStones(cands, aMode, L, J)) {
+    // curve-end-wider (the band rule's noMerge / snap, stone-slabs.js CURVE_END_STONE_RULES): never one stone with its neighbour
+    // (moved off it or shortened instead, its faces still spanning the band), then each curve-end stone's ends on the outer
+    // course's own joints (snapStones: its faces the joints, not cuts); absent = as before
+    const ceRule = layOpts.curveEndStones, noMerge = curveEndNoMerge(ceRule) ? { minAlong: curveEndMinAlongL(ceRule) * L, fits: curveEndFits(Po, band, (x) => Po.wrap(oS + x), depth, J) } : null;
+    const jr = curveEndSnaps(ceRule) ? edgeJointsOf(Po, [...hoodPieces, ...ringPieces].map((b) => b.polygon), J).map((s) => rel(s)) : null;
+    let fitted = fitStones(cands, aMode, L, J, noMerge);
+    if (jr) fitted = snapStones(fitted, jr, (aMode.fitL || 0) * L + 2 * J, L / 2, J, noMerge && noMerge.fits);
+    for (const g of fitted) {
       if (g.parts.length === 1 && g.polygon) { laid.push({ polygon: g.polygon, part: g.part }); continue; }
       const sl = fanSlabOf(Po, band, openingEdge, depth, Po.wrap(oS + (g.r0 + g.r1) / 2), g.r1 - g.r0);
       if (!sl) return null; // a stone that cannot stand in the band: not this rung
@@ -776,7 +783,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     const cornerAt = (jb) => mode.everyCorner && joints.some((jt) => jt.kind === 'corner' && Math.hypot(jt.p.x - jb.x, jt.p.y - jb.yTop) < J);
     // (a jamb's springer: centred on its top end, or -- curve-end-wider, the band rule -- from it up into the head's curve)
     const lowSpan = (r, id) => curveEndStoneSpan(layOpts.curveEndStones, { r, len: 2 * hs, t: { x: 1, y: 0 }, into: { x: id === 'A' ? 1 : -1, y: 0 }, toS: aParam, Po, archOuter, depth, J });
-    const lowOf = (sd, r, id) => (cornerAt(sd.jb) ? { r0: r - rowsDepth, r1: r + rowsDepth, at: r, low: id, side: id } : { r0: lowSpan(r, id)[0], r1: lowSpan(r, id)[1], at: null, low: id, side: id });
+    const lowOf = (sd, r, id) => (cornerAt(sd.jb) ? { r0: r - rowsDepth, r1: r + rowsDepth, at: r, low: id, side: id } : { r0: lowSpan(r, id)[0], r1: lowSpan(r, id)[1], at: null, low: id, side: id, ce: true, ceAt: r });
     const cands = [lowOf(sides[0], 0, 'A'), lowOf(sides[1], total, 'Z')];
     for (const jt of joints) {
       if (jt.kind === 'corner' ? !mode.everyCorner : mode.springers !== 'curveEnds') continue;
@@ -786,9 +793,12 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       const t = Po.at(so).t, [r0, r1] = jt.kind === 'corner' ? [r - h, r + h]
         : curveEndStoneSpan(layOpts.curveEndStones, { r, len: 2 * h, t: { x: dir * t.x, y: dir * t.y }, into: jt.into, toS: aParam, Po, archOuter, depth, J });
       if (cands.slice(0, 2).some((c) => r1 > c.r0 - J && r0 < c.r1 + J) || (r1 > rT - kh && r0 < rT + kh)) continue; // a jamb's, the keystone's
-      cands.push({ r0, r1, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z' });
+      cands.push({ r0, r1, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r }) });
     }
-    const merged = fitStones(cands, mode, L, J).map((m) => ({ ...m, corner: m.parts.some((c) => c.at != null), low: (m.parts.find((c) => c.low) || {}).low || null }));
+    // (curve-end-wider, the band rule's noMerge: a curve-end stone too near its neighbour is shortened, never joined to it --
+    // the head's runs are laid between the stones' faces, so its faces are the runs' joints)
+    const noMerge = curveEndNoMerge(layOpts.curveEndStones) ? { minAlong: curveEndMinAlongL(layOpts.curveEndStones) * L, fits: curveEndFits(Po, archOuter, aParam, depth, J) } : null;
+    const merged = fitStones(cands, mode, L, J, noMerge).map((m) => ({ ...m, corner: m.parts.some((c) => c.at != null), low: (m.parts.find((c) => c.low) || {}).low || null }));
     aStones = merged.map((m) => { const sl = fanSlab(aParam((m.r0 + m.r1) / 2), m.r1 - m.r0); return sl ? { ...m, polygon: sl.polygon } : null; });
     if (aStones.some((x) => !x)) return null;
     // a run's cut: a stone's face (the outer edge's normal at r) moved a joint off it, parallel (away = -1: the run on the

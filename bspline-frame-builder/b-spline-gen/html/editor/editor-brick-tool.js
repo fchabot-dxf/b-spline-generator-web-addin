@@ -60,7 +60,7 @@ import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, EN
 import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
-import { curveEndStoneOf, CURVE_END_STONE_LEGACY } from '../core/bricks/stone-slabs.js'; // curve-end-wider (Fred 2026-12-31)
+import { CURVE_END_STONE_RULE } from '../core/bricks/stone-slabs.js'; // curve-end-wider (Fred 2026-12-31)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
@@ -2093,10 +2093,9 @@ function _layInput(editor, settings, frameGeom) {
   // look and relief; the arch head's springers stand it too. None (absent) = unsent, the lay byte-identical
   const quoin = frameGeom && !frameGeom.noFrameElement ? frameQuoinOf(settings) : null;
   if (quoin) { input.frame.quoin = quoin; if (input.arch) input.arch.quoin = quoin; }
-  // curve-end-wider (Fred 2026-12-31): how long a curve-end stone runs along the band (core/bricks/stone-slabs.js
-  // CURVE_END_STONE_RULES; brickSettings.curveEndStone) -- sent only off the legacy rule (legacy / absent = the lay byte-identical)
-  const ceRule = curveEndStoneOf(settings);
-  if (ceRule !== CURVE_END_STONE_LEGACY && frameGeom && !frameGeom.noFrameElement) { input.frame.curveEndStones = ceRule; if (input.arch) input.arch.curveEndStones = ceRule; }
+  // curve-end-wider (Fred 2026-12-31): the curve-end stones' rule (core/bricks/stone-slabs.js CURVE_END_STONE_RULES) -- every
+  // board, saved ones too (Fred: "saved boards, I don't care, stop trying to save them")
+  if (frameGeom && !frameGeom.noFrameElement) { input.frame.curveEndStones = CURVE_END_STONE_RULE; if (input.arch) input.arch.curveEndStones = CURVE_END_STONE_RULE; }
   // T86 item 16e: the frame's fan centre -- sent only off the default (Needle = absent = the lay byte-identical)
   if (frameGeom && frameFanCentreOf(settings) !== FAN_CENTRE_DEFAULT) input.fanCentre = frameFanCentreOf(settings);
   applyWallPattern(input, wallSettings);

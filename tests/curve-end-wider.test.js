@@ -1,19 +1,16 @@
 /**
- * curve-end-wider (Fred 2026-12-31, claude 64 10x14: "stone at curve end, can we make stones wider", his red outline): a
- * curve-end stone runs along the band AS FAR AS THE BAND IS DEEP and spans its whole depth (core/bricks/stone-slabs.js
- * CURVE_END_STONE_RULES 'band', DEFAULT core/state.js curveEndStone). A SYNTHETIC board shaped like claude 64 (its saved
- * brickSettings written out below, never the owner's file): template_10, arch_bead_all, Corners pick Rosette with Stones at
- * curve ends on, at 4.5x6.5 (Scale to fit 0.45 from 10x14: the frame's scaled params, frame 0.551, joint 0.00855) and at
- * 10x14 (sizes / 0.45). Laid through the app's own path (runMigrations -> frameBandsOf -> brickLayInput -> generateBricks).
- *  - a NEW board: at every curve end the stone there is about as long along the outer edge as the band is deep there (within
- *    a joint; a stone that had no room for a brick below the corner stone is one stone with it -- longer), reaches the
- *    band's inner edge, laps no other piece, and the arch keeps its rung;
- *  - a SAVED board (no curveEndStone key; MIGRATIONS 'curve-end-wider'): one that lays curve-end stones gets 'legacy' and
- *    lays byte-identically (digests captured on origin/main af068bf4, tests/fixtures/curve-end-wider-pins.json; PIN=1
- *    re-pins), any other gets 'band' (it lays no curve-end stone, so it is unchanged too).
+ * curve-end-wider (Fred 2026-12-31, claude 64 10x14: "stone at curve end, can we make stones wider", his red outline; option B):
+ * each curve-end stone covers the end of the curve AND runs onto the straight, its curve-side face a ring joint (square to the
+ * arc), its straight-side face a course joint (square to the straight), the band's full depth; never one stone with a corner
+ * stone or another curve end's (no S-stone) -- too close, it is moved or shortened so a brick stays between
+ * (core/bricks/stone-slabs.js CURVE_END_STONE_RULES 'band', fitStones noMerge, snapStones). The app lays EVERY board with it,
+ * saved ones too (Fred 2026-12-31: "saved boards, I don't care, stop trying to save them"; editor-brick-tool.js _layInput).
+ * SYNTHETIC boards shaped like claude 64 (its saved brickSettings written out below, never the owner's file): template_10,
+ * arch_bead_all / three_band, Corners pick Rosette with Stones at curve ends on, at 4.5x6.5 (Scale to fit 0.45 from 10x14) and
+ * 10x14; and like claude 13 (template_2, Arch keystone all around, Corners Square + Palmette). Laid through the app's own
+ * path (frameBandsOf -> brickLayInput -> generateBricks); "before" = the same input without the rule (the lay of before).
  */
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
@@ -22,19 +19,8 @@ import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { contourJoints } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
 import { signedArea, pointInPolygon, polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
-import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
-import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { layDigest } from './brick-legacy-board-helpers.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
-const PINNED = 'tests/fixtures/curve-end-wider-pins.json';
-const pinned = (() => { try { return JSON.parse(readFileSync(PINNED, 'utf8')); } catch (_) { return {}; } })();
-const got = {};
-const check = (key, value) => {
-  got[key] = value;
-  if (process.env.PIN === '1') { writeFileSync(PINNED, JSON.stringify({ ...pinned, ...got }, null, 1) + '\n'); return; }
-  expect(value, key).toBe(pinned[key]);
-};
 
 /** claude 64's brickSettings as saved at 4.5x6.5 (Scale to fit 0.45 from 10x14), written out. */
 const C64 = () => ({
@@ -76,14 +62,13 @@ const primsOf = (size, off) => {
   const { W, H, record } = SIZES[size];
   return buildRibbonPrimitives(frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord(record), board: { widthIn: W, heightIn: H } }, off, 0).primitives);
 };
-const lay = (size, settings) => {
+/** The board laid as the app lays it; `before`: the same input without the curve-end rule (the lay of before). */
+const lay = (size, settings, before = false) => {
   const { W, H } = SIZES[size], primitives = primsOf(size, (settings.frameOffset || {}).distance || 0);
-  return { r: generateBricks(brickLayInput(editorOf(W, H), settings, { primitives, bands: frameBandsOf(settings), templateId: 'template_10' })), primitives };
+  const input = brickLayInput(editorOf(W, H), settings, { primitives, bands: frameBandsOf(settings), templateId: 'template_10' });
+  if (before) for (const k of ['frame', 'arch']) if (input[k]) delete input[k].curveEndStones;
+  return { r: generateBricks(input), primitives };
 };
-/** A board saved before (no curveEndStone key), opened as a load opens it. */
-const saved = (size, over) => { const p = { brickSettings: settingsAt(size, over) }; delete p.brickSettings.curveEndStone; runMigrations(p); return p.brickSettings; };
-/** A new board: today's DEFAULT for the key, the user's picks for the rest. */
-const fresh = (size, over) => ({ ...settingsAt(size, over), curveEndStone: DEFAULT.brickSettings.curveEndStone });
 
 // geometry read off the lay
 const sampleLoop = (prims) => prims.flatMap((pr) => {
@@ -104,8 +89,8 @@ const distTo = (q, loop) => {
 const area = (poly) => Math.abs(signedArea(poly));
 /** Each curve end of the outer edge: the frame piece over it, its length along the outer edge, how deep it reaches, and how
  *  deep the band is there (the deepest corner of the pieces round it: every band piece reaches the inner edge). */
-function curveEnds(size, settings) {
-  const { r, primitives } = lay(size, settings), J = settings.groutByElement.frame ?? 0.03; // (claude 13: the set's own joint; a tolerance)
+function curveEnds(size, settings, before = false) {
+  const { r, primitives } = lay(size, settings, before), J = settings.groutByElement.frame ?? 0.03; // (claude 13: the set's own joint; a tolerance)
   const outer = sampleLoop(primitives), pieces = [...r.frameBricks, ...(r.archBricks || [])];
   const inward = (p) => { const c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 }, l = Math.hypot(c.x - p.x, c.y - p.y); return { x: (c.x - p.x) / l, y: (c.y - p.y) / l }; };
   const ends = contourJoints(primitives).filter((j) => j.kind === 'curveEnd').map(({ p }) => {
@@ -121,7 +106,7 @@ function curveEnds(size, settings) {
     const near = pieces.filter((b) => b !== piece && b.polygon.some((v) => Math.hypot(v.x - p.x, v.y - p.y) <= R));
     return { p, piece, along, reach, depth: Math.max(0, ...near.flatMap((b) => b.polygon.filter((v) => Math.hypot(v.x - p.x, v.y - p.y) <= R).map((v) => distTo(v, outer)))) };
   });
-  return { r, J, ends, pieces, outer };
+  return { r, J, ends, pieces, outer, primitives };
 }
 /** Bare ground round the curve ends (within 1.5 D of one), in the band's outer `D` (no piece within 1.5 joints in any of 8
  *  directions -- a joint is not bare): its area, and where (rounded to a quarter inch). */
@@ -153,6 +138,49 @@ const overlaps = (pieces) => {
   return out;
 };
 
+/** A corner stone (not a curve end's): an all-around arch's, or the Corners pick's square / block (engine.js motif facing). */
+const isCorner = (b) => (b.part === 'cornerStone' && !b.curveEnd) || (b.quoinPart === 'stone' && !b.curveEnd && !b.quoinChain);
+/** Arclength along the outer loop: s of a point (and how far off the loop it is), the loop's tangent there, its perimeter. */
+function loopParam(outer) {
+  const cs = [0];
+  for (let i = 1; i <= outer.length; i++) cs.push(cs[i - 1] + Math.hypot(outer[i % outer.length].x - outer[i - 1].x, outer[i % outer.length].y - outer[i - 1].y));
+  const per = cs[outer.length];
+  const at = (q) => {
+    let best = Infinity, s = 0, t = null;
+    for (let i = 0; i < outer.length; i++) {
+      const a = outer[i], b = outer[(i + 1) % outer.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)), d = Math.hypot(q.x - a.x - u * dx, q.y - a.y - u * dy);
+      if (d < best) { best = d; s = cs[i] + u * Math.sqrt(l2); t = { x: dx / Math.sqrt(l2), y: dy / Math.sqrt(l2) }; }
+    }
+    return { d: best, s, t };
+  };
+  return { at, per };
+}
+/** A stone's stretch of the outer edge and its two faces: [s0, s1] (s0 at sAt - its share before), each face's skew off the
+ *  edge's normal at its outer corner (degrees) and whether that corner stands on an arc (a ring joint) or a straight (a
+ *  course joint); the along-edge gap to another piece. */
+function stoneOf(x, piece, sAt) {
+  const { at, per } = loopParam(x.outer), eps = 2 * x.J + 0.005, poly = piece.polygon;
+  const rel = (s) => { let d = s - sAt; while (d > per / 2) d -= per; while (d < -per / 2) d += per; return d; };
+  const on = poly.map((v) => { const a = at(v); return { v, ...a, r: rel(a.s), on: a.d <= eps }; });
+  const outerOnes = on.filter((o) => o.on);
+  const lo = outerOnes.reduce((m, o) => (o.r < m.r ? o : m)), hi = outerOnes.reduce((m, o) => (o.r > m.r ? o : m));
+  const face = (o) => {
+    const i = on.indexOf(o), n = on.length, q = [on[(i + 1) % n], on[(i - 1 + n) % n]].find((w) => !w.on);
+    if (!q) return { skew: 90, arc: null };
+    const dx = q.v.x - o.v.x, dy = q.v.y - o.v.y, l = Math.hypot(dx, dy) || 1;
+    const arc = x.primitives.reduce((m, pr) => { const d = distTo(o.v, pr.type === 'line' ? [pr.p0, pr.p1] : sampleLoop([pr])); return d < m.d ? { d, arc: pr.type === 'arc' } : m; }, { d: Infinity, arc: null }).arc;
+    return { skew: (Math.asin(Math.min(1, Math.abs((dx * o.t.x + dy * o.t.y) / l))) * 180) / Math.PI, arc };
+  };
+  return { r0: lo.r, r1: hi.r, faces: [face(lo), face(hi)] };
+}
+const alongGap = (x, a, b) => {
+  const { at, per } = loopParam(x.outer), eps = 2 * x.J + 0.005, sp = (p) => p.polygon.map(at).filter((o) => o.d <= eps).map((o) => o.s);
+  let g = Infinity;
+  for (const u of sp(a)) for (const v of sp(b)) { const d = Math.abs(u - v); g = Math.min(g, d, per - d); }
+  return g;
+};
+
 const CASES = Object.freeze([
   ['arch_bead_all + Rosette, curve ends on', {}],
   ['three_band + Rosette, curve ends on (the Corners pick)', { frameBandPreset: 'three_band' }],
@@ -160,21 +188,38 @@ const CASES = Object.freeze([
 /** + at 4.5x6.5 the same board after board-scale-audit's Scale to fit (brickSettings.presetScale 0.45: the inch stones scaled). */
 const casesAt = (size) => (size === '4.5x6.5' ? [...CASES, ...CASES.map(([n, o]) => [n + ', presetScale 0.45', { ...o, presetScale: S }])] : CASES);
 
-describe('curve-end-wider: a NEW board lays a curve-end stone as long as the band is deep', () => {
-  for (const size of C64_SIZES) for (const [name, over] of casesAt(size)) {
-    it(`claude 64 ${size}: ${name}`, () => {
-      const was = curveEnds(size, saved(size, over)), now = curveEnds(size, fresh(size, over));
+const B_CASES = Object.freeze([
+  ...C64_SIZES.flatMap((size) => casesAt(size).map(([name, over]) => [size, `claude 64 ${size}: ${name}`, over])),
+  ['claude 13', 'claude 13 4.5x6.5: Arch keystone all around, portal, Square + Palmette, curve ends off', {}],
+]);
+describe('curve-end-wider (Fred 2026-12-31, option B): every board lays every curve end its own full-depth stone, its faces on joints', () => {
+  for (const [size, name, over] of B_CASES) {
+    it(name, () => {
+      const was = curveEnds(size, settingsAt(size, over), true), now = curveEnds(size, settingsAt(size, over)), J = now.J;
+      const L = settingsAt(size, over).sizeByElement.frame; // the frame's brick
       expect(now.ends.length).toBe(4);
+      const ceStones = new Set(now.ends.map((e) => e.piece).filter(Boolean)), corners = now.pieces.filter(isCorner);
       for (const e of now.ends) {
-        const at = `${size} ${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}): along ${e.along.toFixed(3)} reach ${e.reach.toFixed(3)} depth ${e.depth.toFixed(3)} ${e.piece && e.piece.id}`;
+        const at = `${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}): along ${e.along.toFixed(3)} reach ${e.reach.toFixed(3)} depth ${e.depth.toFixed(3)} ${e.piece && e.piece.id}`;
         expect(e.piece, at).toBeTruthy();
-        // a stone of its own: as long as the band is deep (one joint either way); one with the corner stone: longer
-        if (e.piece.part === 'cornerStone' && !e.piece.curveEnd) expect(e.along, at).toBeGreaterThan(e.depth - now.J);
-        else expect(Math.abs(e.along - e.depth), at).toBeLessThanOrEqual(now.J + 0.02 * e.depth);
-        expect(e.reach, at).toBeGreaterThanOrEqual(e.depth - 2 * now.J); // the band's whole depth
+        // never one stone with a corner stone, never one over two curve ends (no S-stone)
+        expect(isCorner(e.piece), at).toBe(false);
+        expect(now.ends.filter((f) => f.piece === e.piece).length, at).toBe(1);
+        expect(e.reach, at).toBeGreaterThanOrEqual(e.depth - 2 * J); // the band's whole depth
+        // over the curve's end and onto the straight: one face a ring joint (square to the arc), the other a course joint
+        // (square to the straight)
+        const st = stoneOf(now, e.piece, loopParam(now.outer).at(e.p).s), faces = `${at} faces ${JSON.stringify(st)}`;
+        expect(st.r0 < -J && st.r1 > J, faces).toBe(true);
+        expect(st.faces.map((x) => x.arc).sort(), faces).toEqual([false, true]);
+        for (const x of st.faces) expect(x.skew, faces).toBeLessThan(3);
+        // at least a brick along the edge from every other stone; shorter than the band is deep only where that brick needs it
+        // (no room for a second one: its ends on the course's joints may take up to a joint's pitch more)
+        const gaps = [...corners, ...[...ceStones].filter((o) => o !== e.piece)].map((o) => alongGap(now, e.piece, o)), gap = Math.min(...gaps);
+        expect(gap, `${at} gap ${gap.toFixed(3)} (L ${L})`).toBeGreaterThanOrEqual(L - J);
+        if (e.along < e.depth - J) expect(gap, `${at} shortened, gap ${gap.toFixed(3)}`).toBeLessThan(2 * L);
       }
       expect(overlaps(now.pieces)).toEqual([]);
-      expect(now.r.archStep || 0).toBe(was.r.archStep || 0);
+      expect(now.r.archStep || 0).toBe(was.r.archStep || 0); // the arch keeps its rung
       // no new bare ground in the band (wider than a joint)
       const D = 0.95 * Math.min(...now.ends.map((e) => e.depth)), pts = now.ends.map((e) => e.p), bareWas = bareOf(was, size, D, pts), bareNow = bareOf(now, size, D, pts);
       if (process.env.BARE) console.log('BARE', size, name, bareWas.total.toFixed(4), JSON.stringify(bareWas.at), '->', bareNow.total.toFixed(4), JSON.stringify(bareNow.at));
@@ -183,11 +228,11 @@ describe('curve-end-wider: a NEW board lays a curve-end stone as long as the ban
   }
 });
 
-describe('curve-end-wider: a NEW board turns every stone motif to face the opening (Fred: "the ornements should face inward")', () => {
+describe('curve-end-wider: every board turns every stone motif to face the opening (Fred: "the ornements should face inward")', () => {
   for (const size of C64_SIZES) for (const [name, over] of CASES) {
     it(`claude 64 ${size}: ${name}`, () => {
-      const motifs = (s) => { const r = lay(size, s).r; return [...r.frameBricks, ...(r.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif'); };
-      const now = motifs(fresh(size, over)), c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 };
+      const motifs = (s, before) => { const r = lay(size, s, before).r; return [...r.frameBricks, ...(r.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif'); };
+      const now = motifs(settingsAt(size, over)), c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 };
       expect(now.length).toBeGreaterThanOrEqual(4);
       for (const b of now) {
         const u = b.quoinLook.motifUp, at = `${b.id} ${JSON.stringify(u)}`;
@@ -196,25 +241,19 @@ describe('curve-end-wider: a NEW board turns every stone motif to face the openi
         const m = b.polygon.reduce((a, p) => ({ x: a.x + p.x / b.polygon.length, y: a.y + p.y / b.polygon.length }), { x: 0, y: 0 });
         expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), at).toBeGreaterThan(0); // toward the inside
       }
-      // a saved board's motifs stay up the board (no motifUp: height-profile.js QUOIN_MOTIF_UP)
-      expect(motifs(saved(size, over)).filter((b) => b.quoinLook.motifUp)).toEqual([]);
+      // the lay of before: up the board (no motifUp: height-profile.js QUOIN_MOTIF_UP)
+      expect(motifs(settingsAt(size, over), true).filter((b) => b.quoinLook.motifUp)).toEqual([]);
     });
   }
 });
 
-describe('curve-end-wider: claude 13 -- its small straight-to-curve stones are band-deep blocks, their motifs facing in', () => {
-  it('each curve end: a full-depth stone at least as long as the band is deep, a motif facing the opening; nothing laps', () => {
-    const was = curveEnds('claude 13', saved('claude 13')), now = curveEnds('claude 13', fresh('claude 13'));
-    expect(now.ends.length).toBe(4);
+describe('curve-end-wider: claude 13 -- its curve-end stones are bigger blocks, keep the motif, every motif facing in', () => {
+  it('each curve end: a motif stone at least as long as the band is deep (Fred: "or make them bigger"); every motif faces the opening, the corners on the vertical axis', () => {
+    const now = curveEnds('claude 13', settingsAt('claude 13'));
     for (const e of now.ends) {
-      const at = `claude 13 @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}): along ${e.along.toFixed(3)} reach ${e.reach.toFixed(3)} depth ${e.depth.toFixed(3)} ${e.piece && e.piece.id}`;
-      expect(e.piece, at).toBeTruthy();
-      expect(e.along, at).toBeGreaterThanOrEqual(e.depth - now.J); // (two curve ends too close for a brick between: one stone, longer)
-      expect(e.reach, at).toBeGreaterThanOrEqual(e.depth - 2 * now.J);
-      expect(e.piece.quoinLook && e.piece.quoinLook.face, at).toBe('motif'); // a real block: it keeps the motif
+      expect(e.piece && e.piece.quoinLook && e.piece.quoinLook.face, e.piece && e.piece.id).toBe('motif'); // a real block: it keeps the motif
+      expect(e.along, `${e.piece.id} along ${e.along.toFixed(3)} depth ${e.depth.toFixed(3)}`).toBeGreaterThanOrEqual(e.depth - now.J);
     }
-    expect(overlaps(now.pieces)).toEqual([]);
-    expect(now.r.archStep || 0).toBe(was.r.archStep || 0);
     const c = { x: 2.25, y: 3.25 }, motifs = now.pieces.filter((b) => b.quoinLook && b.quoinLook.face === 'motif');
     for (const b of motifs) {
       const u = b.quoinLook.motifUp, m = b.polygon.reduce((a, p) => ({ x: a.x + p.x / b.polygon.length, y: a.y + p.y / b.polygon.length }), { x: 0, y: 0 });
@@ -225,30 +264,12 @@ describe('curve-end-wider: claude 13 -- its small straight-to-curve stones are b
   });
 });
 
-describe("curve-end-wider: a SAVED board keeps its curve-end stones (MIGRATIONS 'curve-end-wider')", () => {
-  it('is declared once, after the Corners pick migrations', () => {
-    const ids = MIGRATIONS.map((m) => m.id);
-    expect(ids.filter((id) => id === 'curve-end-wider')).toHaveLength(1);
-    expect(ids.indexOf('curve-end-wider')).toBeGreaterThan(ids.indexOf('quoin-layout'));
+describe('curve-end-wider: the app lays every board with the rule, saved ones too (Fred 2026-12-31: "saved boards, I don\'t care")', () => {
+  it('brickLayInput sends the band rule to the frame and the arch, with no key on the board', () => {
+    const s = settingsAt('10x14');
+    expect(s.curveEndStone).toBeUndefined();
+    const input = brickLayInput(editorOf(10, 14), s, { primitives: primsOf('10x14', 0.0625), bands: frameBandsOf(s), templateId: 'template_10' });
+    expect(input.frame.curveEndStones).toBe('band');
+    expect(input.arch && input.arch.curveEndStones).toBe('band');
   });
-  it('a new board takes the band rule; every saved board keeps the legacy one', () => {
-    expect(DEFAULT.brickSettings.curveEndStone).toBe('band');
-    expect(saved('10x14', {}).curveEndStone).toBe('legacy'); // all-around arch
-    expect(saved('10x14', { frameBandPreset: 'three_band' }).curveEndStone).toBe('legacy'); // Corners pick, curve ends on
-    expect(saved('10x14', { frameBandPreset: 'three_band', frameQuoin: { type: 'rosette', curveEnds: 'off' } }).curveEndStone).toBe('legacy'); // motif corners
-    expect(saved('10x14', { frameBandPreset: 'arch_keystone', frameQuoin: null }).curveEndStone).toBe('legacy');
-    const kept = { brickSettings: { ...settingsAt('10x14'), curveEndStone: 'band' } };
-    runMigrations(kept);
-    expect(kept.brickSettings.curveEndStone).toBe('band'); // a value already there is never rewritten
-  });
-  const SAVED = Object.freeze([
-    ['claude 13 4.5x6.5 (Arch keystone all around, portal, Square + Palmette)', 'claude 13', {}],
-    ...C64_SIZES.flatMap((size) => casesAt(size).map(([name, over]) => [`${size} ${name}`, size, over])),
-    ['10x14 arch_keystone_all, no Corners pick', '10x14', { frameBandPreset: 'arch_keystone_all', frameQuoin: null }],
-    ['10x14 arch_keystone (a head arch), no Corners pick', '10x14', { frameBandPreset: 'arch_keystone', frameQuoin: null }],
-    ['4.5x6.5 three_band, curve ends off', '4.5x6.5', { frameBandPreset: 'three_band', frameQuoin: { type: 'rosette', curveEnds: 'off' } }],
-  ]);
-  for (const [name, size, over] of SAVED) {
-    it(`saved ${name}: lays byte-identically`, () => check(`saved ${name}`, layDigest(lay(size, saved(size, over)).r)));
-  }
 });

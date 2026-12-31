@@ -39,7 +39,7 @@ import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBet
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
+import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear, curveEndSnaps } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
 import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
@@ -1566,7 +1566,8 @@ export function bricksContourBands(primitives, bands, opts) {
     const Jg = set.grout.widthIn, outer = wallRegionAtDepth(enriched, 0), wallAt = wallRegionAtDepth(enriched, depthSoFar + halfJoint);
     const fixed = quoinRibbons.flat().map((q) => bricks[q.at].polygon);
     const stones = outer.length >= 3 && wallAt.length >= 3 ? planCurveEndStones({ primitives, outer, openingEdge: offsetPathInward(wallAt, Jg, -inwardSignFor(wallAt)),
-      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones }) : [];
+      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones,
+      ...(curveEndSnaps(opts.curveEndStones) ? { runs: bricks.filter((b) => b.bandIndex === 0 && !(b.rowIndex > 0) && !quoinRibbons.flat().some((q) => bricks[q.at] === b)).map((b) => b.polygon) } : {}) }) : [];
     stones.forEach((st, ci) => {
       let from = -1, best = 0;
       bricks.forEach((b, k) => { if (b.bandIndex !== 0) return; const x = polygonIntersection(b.polygon, st.polygon); const a = x.length >= 3 ? Math.abs(signedArea(x)) : 0; if (a > best) { best = a; from = k; } });

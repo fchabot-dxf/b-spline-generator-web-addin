@@ -168,10 +168,6 @@ export const DEFAULT = {
       // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
       // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
       setShapes: 2,
-      // curve-end-wider (Fred 2026-12-31, "stone at curve end, can we make stones wider"): how long a curve-end stone runs along
-      // the band (core/bricks/stone-slabs.js CURVE_END_STONE_RULES) -- a NEW board 'band' (the band's full depth, a squarer
-      // block); a saved board laying curve-end stones keeps 'legacy' (MIGRATIONS 'curve-end-wider')
-      curveEndStone: 'band',
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
