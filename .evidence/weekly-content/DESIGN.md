@@ -140,3 +140,22 @@ Not built on RenderRanchy (Fred). The harness code for content is new and untest
   downloaded in Node and served to the page by interception. The app has no photo scoring to reuse; none was invented. A
   failed search (2026-12-30: the worker answers 429, Openverse "please register ... available in 50633 seconds", i.e. it
   calls anonymously) falls back to the same subject's Noto emoji in Pixel (`photoFallback` names why).
+
+## 8. Content tuning (Ally rerun of 8b1a7aa8, 2026-12-30)
+
+- **Through spots = holes.** A "through" spot (core/engine/build-thicken-data.js) is a cell where the carved top is at or past
+  the back it is built on: with Thicken on (the weekly boards' shell back) the top offset along its normal by the shell
+  thickness; a near-vertical content wall folds the shell through itself. With Thicken off, a top under the stock bottom.
+  Either way the board has a hole there. The build check now FAILS a board with any through spot, and facts record where
+  each one is (thinSpots.throughAt). Cause on the Ally boards: the steep walls of content (#5 the Mesh leaf, #1 the Pixel
+  emoji). Fix: the item whose footprint holds the spot gets its Soften edges raised (the card's own row), 0.05 / 0.1 / 0.2 in,
+  one step per rebuild; a spot outside every item (frame, bricks) is reported, there is no content lever there.
+- **Slivers.** The 0.75 in minimum holds on the short side of what an item changed (a build-check rule). A Mesh is laid in its
+  best pose first (as inserted or the app's Lay flat, whichever footprint is less slender), sized so the long side is its
+  size, then grown up to its room when the short side is still under 0.75 in; a model that cannot reach it is swapped.
+- **Weak items** (under 2x the hills after the Flat emboss; Mesh included now): 1. grown to their room (placement at scale
+  1), 2. their own height raised (Pixel picture: White height; stamp: brush amount; Vector: layer Height), aimed 15 % past the
+  2x line, at most 0.75 in, undone if the board ends over 1.25 in, 3. swapped for another subject (at most 2). Only a board
+  still under 2x after that is reported (review note "still: ..."), not failed.
+- Each step is a full rebuild from the tuned recipe on the same seeded page (at most 4 after the first build), so the recipe
+  saved is the one that built the board. Numbers: recipes.js CONTENT_TUNE.

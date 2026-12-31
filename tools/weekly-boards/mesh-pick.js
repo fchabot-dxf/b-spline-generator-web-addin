@@ -142,7 +142,9 @@ export async function resolveMeshModels(recipes, { fetchImpl = nodeFetch, log = 
     for (const it of items) {
       if (!(it && it.content === 'mesh-library' && !it.model)) { kept.push(it); continue; }
       try {
-        const m = await pickMeshModel(it.modelSeed, { fetchImpl, unreachable, libraries, avoid: used });
+        // a swapped item (recipes.js tuneRecipe) never gets back a model it already had (its tune.tried titles)
+        const tried = (it.tune && Array.isArray(it.tune.tried) ? it.tune.tried : []).map(titleKey);
+        const m = await pickMeshModel(it.modelSeed, { fetchImpl, unreachable, libraries, avoid: tried.length ? new Set([...used, ...tried]) : used });
         used.add(titleKey(m.title));
         kept.push({ ...it, model: { source: m.source, id: m.id, title: m.title, licence: m.licence, url: m.url, tile: m.tile, query: m.query, shape: m.shape, tried: m.tried } });
         log(`  ${r.name}: Mesh "${m.title}" (${m.source}, ${m.licence})${m.tried.length ? `; passed over ${m.tried.map((t) => `${t.library}: ${t.why}`).join('; ')}` : ''}`);

@@ -80,7 +80,16 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
     for (const [i, r] of recipes.entries()) {
       log(`[${i + 1}/${recipes.length}] ${r.name}`);
       try {
-        const facts = await h.buildBoard(r, { out, quality, verify: verify ?? quality === 'full', rules, rulesFile, file: `${String(i + 1).padStart(2, '0')}_${r.name.replace(/[^A-Za-z0-9._-]+/g, '_')}` });
+        // a tuning swap (recipes.js tuneRecipe) picks its new Mesh model / photo here: no title already on the week's boards
+        const resolve = async (next) => {
+          const others = recipes.filter((_, k) => k !== i);
+          const [m] = await resolveMeshModels([next, ...others], { log, describe: describeRecipe });
+          if (m.contentDropped && m.contentDropped.length > ((next.contentDropped || []).length)) return null;
+          const [p] = await resolvePhotos([m], { log, describe: describeRecipe });
+          return p;
+        };
+        const facts = await h.buildBoard(r, { out, quality, verify: verify ?? quality === 'full', rules, rulesFile, resolve, file: `${String(i + 1).padStart(2, '0')}_${r.name.replace(/[^A-Za-z0-9._-]+/g, '_')}` });
+        recipes[i] = facts.recipe; // the tuned recipe (a swapped model's title counts for the boards after it)
         log(`  done in ${(facts.timings.totalMs / 1000).toFixed(1)} s (build ${(facts.timings.buildMs / 1000).toFixed(1)} s)${facts.roundTrip ? `, round trip ${facts.roundTrip.ok ? `same build${facts.roundTrip.sameProject ? ', same project' : ' (re-saved drawing: ' + facts.roundTrip.projectDiff.join(', ') + ')'}` : 'DIFFERS'}` : ''}`);
         if (facts.ruleViolations.length) log(`  RULES: ${facts.ruleViolations.join('; ')}`);
         results.push({ ok: true, facts });

@@ -484,7 +484,7 @@ export function recipeSummary(r) {
     `board ${r.board ? `${r.board.widthIn} x ${r.board.heightIn} in` : 'as base'} · frame ${r.frame || 'none'}`,
     `texture ${p.noiseType || 'as base'}${keys.length ? ` (${keys.map((k) => `${k} ${p[k]}`).join(', ')})` : ''}`,
     b ? `bricks: wall ${b.wall || '-'}, frame ${b.framePreset || '-'}, finish ${b.finish || '-'}, corners ${b.corners || 'none'}${b.size ? `, ${b.size.wall ?? '-'} / ${b.size.frame ?? '-'} in` : ''}` : 'bricks: none',
-    ...(Array.isArray(r.content) && r.content.length ? [`content: ${r.content.map((it) => `${it.content} ${it.emoji || it.shape || it.text || ''} ${it.sizeIn} in at ${(it.at || []).join(', ')}${it.seat ? `, ${it.seat}` : ''}`).join(' · ')}`] : []),
+    ...(Array.isArray(r.content) && r.content.length ? [`content: ${r.content.map((it) => `${it.content} ${it.emoji || it.shape || it.text || ''} ${it.sizeIn} in at ${(it.at || []).join(', ')}${it.seat ? `, ${it.seat}` : ''}${Number.isFinite(it.reliefIn) ? `, height ${it.reliefIn} in` : ''}${it.softenIn ? `, soften ${it.softenIn} in` : ''}`).join(' · ')}`] : []),
     ...(Array.isArray(r.features) && r.features.length ? [`features: ${r.features.map((f) => f.type).join(', ')}`] : []),
   ];
 }
@@ -569,7 +569,154 @@ export function builtRuleViolations(facts, rules = DEFAULT_RULES, recipe = null)
   if (s.frameTemplate && !allowedFrames(R).includes(s.frameTemplate)) out.push(`frame ${s.frameTemplate} is not allowed by the rules`);
   const t = facts && facts.thickness;
   if (Number.isFinite(R.thicknessIn.max) && !(t && t.measuredIn <= R.thicknessIn.max + 1e-6)) out.push(`board thickness ${t ? t.measuredIn : '?'} in is over ${R.thicknessIn.max} in`);
+  // a THROUGH spot (core/engine/build-thicken-data.js): the carved top at or past the back it is built on -- with Thicken on, the
+  // shell's own back (the top offset along its normal by the shell thickness: a steep wall folds the shell through itself);
+  // with Thicken off, under the stock bottom. Either way the board has a hole there: a failed board, not a note
+  const th = facts && facts.thinSpots;
+  if (th && th.through > 0) out.push(`${th.through} through spot${th.through === 1 ? '' : 's'}: the carved top reaches the board's back (${s.backMode && s.backMode !== 'none' ? `the ${s.backMode} back` : 'the stock bottom'}), a hole through the board`);
+  // the 0.75 in minimum holds on the SHORT side of what an item changed too (Ally 2026-12-30: a goat 1.20 x 0.09 in)
+  for (const m of (facts && facts.contentMeasures) || []) if (m && m.gridCells > 0 && sliverOf(m)) out.push(`content ${m.i + 1} ${m.content}${m.what ? ` (${m.what})` : ''} is ${m.extentIn.join(' x ')} in: under ${CONTENT_PICK.minSizeIn} in on its short side`);
   return out;
+}
+
+// ── CONTENT TUNING (coordinator for Fred 2026-12-30, the Ally run of 8b1a7aa8) ─────────────────────────────────────────────
+/** THE tuning numbers (declared once). An item that does not read (under CONTENT_PICK.readOverHills x the hills under it, after
+ *  the Flat emboss re-seat) or is a sliver (its footprint under minSizeIn on its short side) goes, one step per rebuild:
+ *  1. grown to its room (placement.js at scale 1), 2. its own height raised (Pixel picture: White height; Pixel stamp: the
+ *  brush amount; Vector: the layer's Height) -- the thickness fit keeps the board within thicknessIn.max, 3. swapped for another
+ *  subject (emoji / shape / photo / Mesh model). Only what is still weak after that is reported. An item holding a THROUGH spot
+ *  gets its Soften edges raised (the card's own row: a softer wall does not fold the shell). */
+export const CONTENT_TUNE = Object.freeze({
+  rounds: 4,                 // rebuilds of one board at most after its first build (each a fresh page: the recipe saved is the one that built it)
+  reliefDefaultIn: 0.25,     // an item's height as made (core/height/compose.js IMAGE_MAPPING_DEFAULTS.whiteIn, CONTENT_PICK.stampBrush.amountIn, editor/layers.js depth)
+  reliefMaxIn: 0.75,         // raised at most to this
+  reliefAim: 1.15,           // the raise aims 15 % past the read line (the measure is one board's, the next build may differ a little)
+  reliefStepIn: 0.05,        // written to this step
+  softenIn: Object.freeze([0.05, 0.1, 0.2]), // Soften edges, step by step, for an item with a through spot in its footprint
+  swaps: 2,                  // another subject at most this many times
+  spotMarginIn: 0.15,        // a through spot this close to an item's footprint box is that item's
+  growMin: 1.02,             // growing less than 2 % is not a step
+});
+/** Kinds whose own height is raised by the tuning (a Mesh is already fitted to the carve depth: no height to add). */
+export const RELIEF_KINDS = Object.freeze(['pixel', 'vector']);
+const sliverOf = (m) => Array.isArray(m.extentIn) && m.extentIn.every(Number.isFinite) && Math.min(...m.extentIn) < CONTENT_PICK.minSizeIn - 1e-6;
+const weakOf = (m, over) => Number.isFinite(m.signalOverHills) && m.signalOverHills < over;
+/** The last measure of item i (W.finishMeasure: one per item; a re-seat replaces its first). */
+const measureOf = (facts, i) => { const ms = ((facts && facts.contentMeasures) || []).filter((m) => m && m.i === i); return ms[ms.length - 1] || null; };
+/** The through spots of the built board in item i's footprint box (its centroid +- half its extent, plus spotMarginIn). */
+export function throughSpotsOf(facts, m) {
+  const at = (facts && facts.thinSpots && facts.thinSpots.throughAt) || [];
+  if (!m || !Array.isArray(m.centroid) || !Array.isArray(m.extentIn)) return [];
+  const g = CONTENT_TUNE.spotMarginIn;
+  return at.filter((p) => Math.abs(p.x - m.centroid[0]) <= m.extentIn[0] / 2 + g && Math.abs(p.y - m.centroid[1]) <= m.extentIn[1] / 2 + g);
+}
+/** What the built board says about each content item: [{ i, measure, sliver, weak, through: [spots] }] + the through spots no
+ *  item holds (a frame / brick wall: reported, the tuning has no lever there). */
+export function contentIssues(recipe, facts, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
+  const items = (recipe && Array.isArray(recipe.content)) ? recipe.content : [];
+  const per = items.map((it, i) => {
+    const m = measureOf(facts, i);
+    const ok = m && !m.error && m.gridCells > 0;
+    return { i, measure: m, sliver: !!(ok && sliverOf(m)), weak: !!(ok && weakOf(m, readOverHills)), through: ok ? throughSpotsOf(facts, m) : [] };
+  });
+  const all = (facts && facts.thinSpots && facts.thinSpots.throughAt) || [];
+  const loose = all.filter((p) => !per.some((x) => x.through.includes(p)));
+  return { items: per, looseThrough: loose };
+}
+/** A deterministic stream for item i's swap n on `recipe` (a rebuild picks the same swap). */
+const swapRng = (recipe, i, n) => rngFrom(((Number(recipe.seed) || 1) * 31 + i * 7919 + n * 104729) >>> 0 || 1);
+/** Another subject for item `it` (its row's own pick; never one it already had, `tried`): the new item, or null (none left). */
+function swappedItem(recipe, it, i) {
+  const row = contentById(it.content), tune = it.tune || {}, n = (tune.swaps || 0) + 1, rng = swapRng(recipe, i, n);
+  const theme = (recipe.params && recipe.params.noiseType) || 'any';
+  const was = row.pick === 'model' ? (it.model && it.model.title) : row.pick === 'shape' ? it.shape : it.emoji;
+  const tried = uniq([...(tune.tried || []), ...(was ? [was] : [])]);
+  const fresh = (list) => list.filter((x) => !tried.includes(x));
+  const base = { ...it, tune: { ...tune, swaps: n, tried, grown: false } };
+  delete base.reliefIn; delete base.softenIn; // the new subject starts as made
+  if (base.tune.reliefFrom !== undefined) delete base.tune.reliefFrom;
+  if (row.pick === 'emoji' || row.pick === 'photo') {
+    const list = fresh(CONTENT_THEMES[theme] || CONTENT_THEMES.any).length ? fresh(CONTENT_THEMES[theme] || CONTENT_THEMES.any) : fresh(CONTENT_THEMES.any);
+    if (!list.length) return null;
+    const emoji = pickOf(rng, list);
+    return row.pick === 'photo' ? { ...base, emoji, query: emojiName(emoji), photo: null, photoSeed: Math.floor(rng() * 2147483646) + 1 } : { ...base, emoji };
+  }
+  if (row.pick === 'shape') { const list = fresh(CONTENT_SHAPES); return list.length ? { ...base, shape: pickOf(rng, list), ...(it.brush ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) } : null; }
+  if (row.pick === 'model') return { ...base, model: null, modelSeed: Math.floor(rng() * 2147483646) + 1 }; // mesh-pick.js resolveMeshModels avoids `tried`
+  if (row.pick === 'text') { const list = fresh(CONTENT_WORDS[theme] || CONTENT_WORDS.any); return list.length ? { ...base, text: pickOf(rng, list) } : null; }
+  return null;
+}
+const stepUp = (v) => Math.ceil(v / CONTENT_TUNE.reliefStepIn - 1e-6) * CONTENT_TUNE.reliefStepIn;
+/**
+ * The next recipe to build after `facts` (a built board), or null when there is nothing left to try:
+ *   { recipe | null, actions: [what changes, per item], unresolved: [what stays wrong: the review reads it] }.
+ * Pure (the harness rebuilds the board from the returned recipe; a swapped Mesh / photo is resolved by the caller first).
+ */
+export function tuneRecipe(recipe, facts, { rules = DEFAULT_RULES, readOverHills = CONTENT_PICK.readOverHills } = {}) {
+  const R = normalizeRules(rules), T = CONTENT_TUNE, actions = [], unresolved = [];
+  const { items: issues, looseThrough } = contentIssues(recipe, facts, { readOverHills });
+  if (looseThrough.length) unresolved.push(`${looseThrough.length} through spot${looseThrough.length === 1 ? '' : 's'} outside the content (at ${looseThrough.map((p) => `${p.x}, ${p.y}`).join('; ')}): no content lever there`);
+  const maxT = R.thicknessIn && R.thicknessIn.max, overT = Number.isFinite(maxT) && facts && facts.thickness && facts.thickness.measuredIn > maxT + 1e-4;
+  const content = (recipe.content || []).map((it, i) => {
+    const x = issues[i], m = x.measure, row = contentById(it.content), tune = it.tune || {};
+    const label = `content ${i + 1} ${it.content}${m && m.what ? ` (${m.what})` : ''}`;
+    let next = it;
+    // a raise that left the board over the thickness rule (the fit could not bring it back): the raise is undone, no more raises
+    if (overT && tune.reliefFrom !== undefined) {
+      next = { ...next, tune: { ...tune, reliefDone: true } };
+      if (tune.reliefFrom === null) delete next.reliefIn; else next.reliefIn = tune.reliefFrom;
+      delete next.tune.reliefFrom;
+      actions.push(`${label}: height back to ${tune.reliefFrom ?? 'as made'} (the raise put the board over ${maxT} in)`);
+      return next;
+    }
+    if (tune.reliefFrom !== undefined) { next = { ...next, tune: { ...tune } }; delete next.tune.reliefFrom; } // the raise held
+    if (!m || m.error || !(m.gridCells > 0)) return next; // not on the board: the build check fails it (no lever here)
+    // a through spot in its footprint: Soften edges, one step up
+    if (x.through.length) {
+      const level = T.softenIn.find((v) => v > (Number(it.softenIn) || 0) + 1e-9);
+      if (level !== undefined) { next = { ...next, softenIn: level }; actions.push(`${label}: Soften edges ${level} in (${x.through.length} through spot${x.through.length === 1 ? '' : 's'} in it)`); }
+      else unresolved.push(`${label}: ${x.through.length} through spot${x.through.length === 1 ? '' : 's'} left at Soften edges ${it.softenIn} in`);
+    }
+    if (!x.weak && !x.sliver) return next;
+    const why = [x.sliver ? `${m.extentIn.join(' x ')} in, under ${CONTENT_PICK.minSizeIn} in` : null, x.weak ? `x${m.signalOverHills} the hills, under ${readOverHills}` : null].filter(Boolean).join('; ');
+    // 1. grown to its room
+    if (!tune.grown) {
+      const room = placedContent(recipe, { ...it, scale: 1 });
+      next = { ...next, tune: { ...(next.tune || tune), grown: true } };
+      if (room && room.sizeIn > it.sizeIn * T.growMin) {
+        next = { ...next, at: room.at, sizeIn: room.sizeIn };
+        actions.push(`${label}: grown ${it.sizeIn} -> ${room.sizeIn} in, its room (${why})`);
+        return next;
+      }
+    }
+    // 2. its own height raised (a weak Pixel / Vector, not a sliver: height does not widen it)
+    const t2 = next.tune || tune;
+    if (x.weak && !x.sliver && RELIEF_KINDS.includes(row.kind) && !t2.reliefDone) {
+      const cur = Number.isFinite(m.reliefIn) ? m.reliefIn : Number.isFinite(it.reliefIn) ? it.reliefIn : T.reliefDefaultIn;
+      const want = Math.min(T.reliefMaxIn, stepUp(cur + Math.max(0, readOverHills * m.hillsRangeIn - m.signalIn) * T.reliefAim));
+      if (want > cur + 1e-6) {
+        next = { ...next, reliefIn: +want.toFixed(3), tune: { ...t2, reliefFrom: Number.isFinite(it.reliefIn) ? it.reliefIn : null } };
+        actions.push(`${label}: height ${cur} -> ${+want.toFixed(3)} in (${why})`);
+        return next;
+      }
+    }
+    // 3. another subject
+    if ((t2.swaps || 0) < T.swaps) {
+      const s = swappedItem(recipe, { ...next, tune: t2 }, i);
+      if (s) {
+        const placed = placedContent(recipe, { ...s, scale: it.scale }) || s;
+        actions.push(`${label}: swapped for ${describeContent(placed)} (${why})`);
+        return { ...placed, tune: s.tune };
+      }
+    }
+    unresolved.push(`${label}: still ${why} after ${[t2.grown ? 'growing' : null, t2.reliefDone || Number.isFinite(it.reliefIn) ? 'raising' : null, t2.swaps ? `${t2.swaps} swap${t2.swaps === 1 ? '' : 's'}` : null].filter(Boolean).join(', ') || 'no step'}`);
+    return next;
+  });
+  if (!actions.length) return { recipe: null, actions, unresolved };
+  const wasGenerated = !recipe.description || recipe.description === describeRecipe(recipe);
+  const out = { ...recipe, content };
+  if (wasGenerated && recipe.description) out.description = describeRecipe(out);
+  return { recipe: out, actions, unresolved };
 }
 
 /** The build qualities: 'preview' = the fast idea build (a coarser display grid, small PNGs, no project file: the preview

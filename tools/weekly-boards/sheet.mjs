@@ -19,6 +19,9 @@ export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'p
       ...(f.warnings || []).map((w) => w.text || w.id),
       f.roundTrip && !f.roundTrip.ok ? 'round trip differs' : null,
       ...(f.ruleViolations || []).map((v) => `rules: ${v}`),
+      // the content tuning (recipes.js tuneRecipe): what it changed, and what is still weak after it (the only thing reported)
+      ...(f.tuning || []).flatMap((t) => (t.actions || []).map((a) => `tuned: ${a}`)),
+      ...(f.contentReport || []).map((u) => `still: ${u}`),
       // each content item's measure (harness.mjs W.finishMeasure): its height signal against the hills / grain under it
       ...(f.contentMeasures || []).map((m) => (m.error ? `${m.content}: ${m.error}` : `${m.content}${m.seat ? ` (${m.seat})` : ''}: ${m.signalIn} in, x${m.signalOverGrain ?? '-'} grain, x${m.signalOverHills ?? '-'} hills`)),
     ].filter(Boolean) : [];

@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
-import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT, CONTENT_PICK } from './recipes.js';
+import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT, CONTENT_PICK, CONTENT_TUNE, tuneRecipe, placedContent } from './recipes.js';
 import { MESH_PICK, cachedGet, meshFulfil } from './mesh-pick.js';
 
 /** content id -> its page applier (recipes.js CONTENT apply), handed to the page's plan. */
@@ -88,7 +88,8 @@ const PAGE_LIB = String.raw`(() => {
       const [ls, hp] = await Promise.all([imp('main/layer-stack.js'), imp('main/height-panel.js')]);
       const key = await ls.FEATURE_TYPES.height.add();
       if (!key) throw new Error('+ Pixel made nothing');
-      await hp.stampHeight(it.at, { shape: it.shape, sizeIn: it.sizeIn, rotation: it.rotation || 0 }, it.brush || {});
+      // a raised stamp (recipes.js tuneRecipe reliefIn): the dab's own amount
+      await hp.stampHeight(it.at, { shape: it.shape, sizeIn: it.sizeIn, rotation: it.rotation || 0 }, { ...(it.brush || {}), ...(Number.isFinite(it.reliefIn) ? { amountIn: it.reliefIn } : {}) });
       await hp.whenHeightIdle();
       return { type: 'height', key };
     },
@@ -170,6 +171,67 @@ const PAGE_LIB = String.raw`(() => {
     await spec.set(item, value);
     return spec.get ? String(spec.get(ls.stackItems().find((i) => i.key === item.key) || item)) : null; // read back: what the row now shows
   };
+  /** The item's OWN height as built (recipes.js CONTENT_TUNE: the lever the tuning raises), through the field each type keeps
+   *  it in: a Pixel picture's White height (its image layer's mapping.whiteIn, core/height/compose.js normaliseMapping), a
+   *  Vector's layer Height (layer.depth, its largest), a Pixel stamp's brush amount (the recipe's own: it is the stamp's dab). */
+  W.reliefOf = async (made, it) => {
+    if (W.applyOf[it.content] === 'pixelStamp') return Number.isFinite(it.reliefIn) ? it.reliefIn : (it.brush && Number.isFinite(it.brush.amountIn) ? it.brush.amountIn : null);
+    if (made.type === 'height') {
+      const [hp, cmp] = await Promise.all([imp('main/height-panel.js'), imp('core/height/compose.js')]);
+      const rec = (W.st.P.heightLayers || []).find((x) => x && 'height:' + x.id === made.key) || hp.activeHeightLayer();
+      const img = rec && Array.isArray(rec.layers) ? rec.layers.find((l) => l && l.kind === 'image') : null;
+      return img ? cmp.normaliseMapping(img.mapping).whiteIn : null;
+    }
+    if (made.type === 'draw') {
+      const ls = await imp('main/layer-stack.js'), item = ls.stackItems().find((i) => i.key === made.key);
+      const recs = item ? (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]) : [];
+      const d = recs.map((l) => Math.abs(Number(l && l.depth))).filter(Number.isFinite);
+      return d.length ? Math.max(...d) : null;
+    }
+    return null;
+  };
+  /** Raise the item's own height to inches (the same fields: setHeightField('imageWhiteIn') on the just-placed patch, the
+   *  editor's setLayerStampField 'depth' on every layer of the Vector, its sign kept). Returns the height read back. */
+  W.setRelief = async (made, it, inches) => {
+    if (W.applyOf[it.content] === 'pixelStamp') return W.reliefOf(made, it); // the stamp's dab already used it (pixelStamp)
+    if (made.type === 'height') {
+      if ((await W.reliefOf(made, it)) == null) return null; // no picture layer (a Pixel text): no White height to raise
+      const hp = await imp('main/height-panel.js');
+      if (!hp.setHeightField('imageWhiteIn', inches)) throw new Error('setHeightField imageWhiteIn refused');
+    } else if (made.type === 'draw') {
+      const [ls, lay] = await Promise.all([imp('main/layer-stack.js'), imp('editor/layers.js')]);
+      const item = ls.stackItems().find((i) => i.key === made.key);
+      const recs = item ? (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]) : [];
+      for (const l of recs) lay.setLayerStampField(window.svgEditor, l.id, 'depth', Number(l.depth) < 0 ? -inches : inches);
+    } else return null;
+    return W.reliefOf(made, it);
+  };
+  /** Soften edges (the card's row) on the item: every layer of a Vector (its row edits the selected one only), else the row. */
+  W.setSoften = async (made, inches) => {
+    if (made.type === 'draw') {
+      const [ls, lay] = await Promise.all([imp('main/layer-stack.js'), imp('editor/layers.js')]);
+      const item = ls.stackItems().find((i) => i.key === made.key);
+      const recs = item ? (Array.isArray(item.layers) && item.layers.length ? item.layers : [item.ref]) : [];
+      lay.setLayerStampField(window.svgEditor, recs.map((l) => l.id), 'edgeFilletRadius', inches);
+      return String(inches);
+    }
+    return W.setRow(made, 'soften', inches);
+  };
+  /** The box of the cells the pending item changed (|delta| > 0.01 in), one cell added: { wIn, hIn, longIn, shortIn, cells }. */
+  W.footprintOf = (p) => {
+    const r = W.st.lastResult, P = W.st.P;
+    if (!p || !p.before || !r || !r.heights || r.heights.length !== p.before.length) return null;
+    const nx = r.nx, nz = r.nz;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, n = 0;
+    for (let k = 0; k < r.heights.length; k++) {
+      if (!(Math.abs(r.heights[k] - p.before[k]) > 0.01)) continue;
+      const x = -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), y = -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); n++;
+    }
+    if (!n) return null;
+    const wIn = x1 - x0 + P.widthIn / (nx - 1), hIn = y1 - y0 + P.heightIn / (nz - 1);
+    return { wIn: +wIn.toFixed(3), hIn: +hIn.toFixed(3), longIn: +Math.max(wIn, hIn).toFixed(3), shortIn: +Math.min(wIn, hIn).toFixed(3), cells: n };
+  };
   // the MEASURE (design question: does the noise swamp the content?): the heights just before an item and once the app has
   // settled after it; the cells it changed (|delta| > 0.01 in) are its real footprint, wherever it landed
   W.measures = [];
@@ -187,7 +249,8 @@ const PAGE_LIB = String.raw`(() => {
     const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
     const out = { i: p.i, content: p.it.content, what: (p.it.query ? p.it.query + ' photo' : null) || p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
       seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)),
-      ...(p.reseated ? { reseated: p.reseated } : {}), ...(p.footprint ? { footprint: p.footprint } : {}) };
+      ...(p.reseated ? { reseated: p.reseated } : {}), ...(p.footprint ? { footprint: p.footprint } : {}),
+      ...(p.reliefIn != null ? { reliefIn: p.reliefIn } : {}), ...(p.reliefMadeIn != null ? { reliefMadeIn: p.reliefMadeIn } : {}), ...(p.softenRead != null ? { softenRead: p.softenRead } : {}) };
     // an item that changed nothing: what the app says about it (its pass errors, its record, the editor's state), for the review
     if (!cells.length) { out.signalIn = 0; out.diag = p.diag || null; W.measures.push(out); return; }
     const xOf = (k) => -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), yOf = (k) => -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
@@ -238,6 +301,7 @@ const PAGE_LIB = String.raw`(() => {
   W.plan = (recipe, quality, baseSnap, applyOf = {}, opts = {}) => {
     W.applyOf = applyOf;
     const readOverHills = Number(opts.readOverHills) || 0;
+    const minSizeIn = Number(opts.minSizeIn) || 0, rooms = Array.isArray(opts.rooms) ? opts.rooms : []; // each item's room (placement.js at scale 1)
     const steps = [];
     steps.push(['base', async () => {
       const [cpm, dirty] = await Promise.all([imp('main/cloud-project-manager.js'), imp('core/dirty.js')]);
@@ -297,30 +361,60 @@ const PAGE_LIB = String.raw`(() => {
         W.startMeasure(i, it);
         const made = await run(it);
         if (it.seat) _pending.seatRead = await W.setRow(made, 'seat', it.seat);
+        // the tuning's levers (recipes.js tuneRecipe): its own height raised, its edges softened (a through spot in it)
+        const madeIn = await W.reliefOf(made, it);
+        _pending.reliefMadeIn = madeIn;
+        _pending.reliefIn = Number.isFinite(it.reliefIn) && made.type !== 'stl' && !(madeIn >= it.reliefIn - 1e-6) ? await W.setRelief(made, it, it.reliefIn) : madeIn;
+        if (Number(it.softenIn) > 0) _pending.softenRead = await W.setSoften(made, Number(it.softenIn));
         _pending.diag = await W.diagOf(made);
         W._made = made;
       }]);
       // a Mesh: the app's 'Fit to carve depth' (main/stl-panel.js fitStlToCarveDepth reads the BUILT surface under it, so it runs
       // once the insert has settled): its top at the stock top, never over the board's thickness
       // a Mesh is sized by its FOOTPRINT on the board (what it changed in the heights), not its longest 3D side: the insert fits
-      // the model's longest side, so a standing model came out a few cells wide (Ally 2026-12-30: goats of 11 / 16 cells). Its
-      // scale is multiplied so the footprint's longest side is the item's sizeIn (at least CONTENT_PICK.minSizeIn), then fitted
-      if (W.applyOf[it.content] === 'meshLibrary') steps.push(['content ' + (i + 1) + ' size', async () => {
-        const p = _pending, r = W.st.lastResult, P = W.st.P, id = W._made && W._made.id;
-        if (!p || !p.before || !r || !r.heights || r.heights.length !== p.before.length || !id) return;
-        const nx = r.nx, nz = r.nz;
-        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, n = 0;
-        for (let k = 0; k < r.heights.length; k++) {
-          if (!(Math.abs(r.heights[k] - p.before[k]) > 0.01)) continue;
-          const x = -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), y = -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
-          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); n++;
+      // the model's longest side, so a standing model came out a few cells wide (Ally 2026-12-30: goats of 11 / 16 cells).
+      // Its BEST orientation first (Ally rerun 2026-12-30: a goat 1.20 x 0.09 in, standing): the library's pose as inserted or
+      // the app's Lay flat (main/stl-panel.js layFlatRotationOf, Edit base model's own rule), whichever footprint is the less
+      // slender (short / long); then its scale so the long side is the item's sizeIn, and, when the short side is still under
+      // minSizeIn, larger up to its room (placement.js at scale 1); a model that cannot reach it is marked a sliver (the
+      // tuning swaps it for another)
+      const isMesh = W.applyOf[it.content] === 'meshLibrary';
+      const stlRec = () => (W.st.P.stlLayers || []).find((x) => x && W._made && x.id === W._made.id);
+      if (isMesh) steps.push(['content ' + (i + 1) + ' lay flat', async () => {
+        const p = _pending, fp = W.footprintOf(p), rec = stlRec();
+        if (!p || !fp || !rec) return;
+        const sp = await imp('main/stl-panel.js');
+        const from = { x: 0, y: 0, z: 0, ...(rec.rotation || {}) };
+        let to;
+        try { to = sp.layFlatRotationOf(rec); } catch (e) { p.pose = { inserted: fp, layFlatError: String(e && e.message || e) }; return; }
+        p.pose = { inserted: fp, from, layFlat: to };
+        if (['x', 'y', 'z'].every((a) => Math.abs((to[a] || 0) - (from[a] || 0)) < 0.05)) { p.pose.same = true; return; }
+        sp.setStlField('rotX', to.x, rec.id); sp.setStlField('rotY', to.y, rec.id); sp.setStlField('rotZ', to.z, rec.id);
+      }]);
+      if (isMesh) steps.push(['content ' + (i + 1) + ' pose', async () => {
+        const p = _pending, rec = stlRec();
+        if (!p || !p.pose || !p.pose.layFlat || p.pose.same || !rec) { if (p && p.pose) p.pose.kept = 'inserted'; return; }
+        const flat = W.footprintOf(p), ins = p.pose.inserted, slender = (f) => (f ? f.shortIn / f.longIn : -1);
+        p.pose.laidFlat = flat;
+        if (slender(flat) >= slender(ins)) { p.pose.kept = 'layFlat'; return; }
+        p.pose.kept = 'inserted';
+        const sp = await imp('main/stl-panel.js'), f = p.pose.from;
+        sp.setStlField('rotX', f.x, rec.id); sp.setStlField('rotY', f.y, rec.id); sp.setStlField('rotZ', f.z, rec.id);
+      }]);
+      if (isMesh) steps.push(['content ' + (i + 1) + ' size', async () => {
+        const p = _pending, rec = stlRec(), fp = W.footprintOf(p);
+        if (!p || !fp || !rec) return;
+        const room = Number(rooms[i]) > 0 ? Math.max(Number(rooms[i]), it.sizeIn) : it.sizeIn;
+        let factor = it.sizeIn / fp.longIn, sliver = false;
+        if (minSizeIn > 0 && fp.shortIn * factor < minSizeIn) {
+          factor = Math.min(minSizeIn / fp.shortIn, room / fp.longIn);
+          sliver = fp.shortIn * factor < minSizeIn - 1e-6;
         }
-        if (!n) return;
-        const longIn = Math.max(x1 - x0, y1 - y0) + P.widthIn / (nx - 1), factor = it.sizeIn / longIn;
-        const rec = (P.stlLayers || []).find((x) => x && x.id === id), cur = Number(rec && rec.scale) || 1;
-        p.footprint = { longIn: +longIn.toFixed(3), cells: n, factor: +factor.toFixed(3), scaleFrom: cur };
+        const cur = Number(rec.scale) || 1;
+        p.footprint = { longIn: fp.longIn, shortIn: fp.shortIn, cells: fp.cells, factor: +factor.toFixed(3), scaleFrom: cur, roomIn: +room.toFixed(3),
+          pose: p.pose ? p.pose.kept || null : null, ...(sliver ? { sliver: true } : {}) };
         if (Math.abs(factor - 1) < 0.05) return;
-        (await imp('main/stl-panel.js')).setStlField('scale', +(cur * factor).toFixed(4), id);
+        (await imp('main/stl-panel.js')).setStlField('scale', +(cur * factor).toFixed(4), rec.id);
       }]);
       // a Pixel / Vector item that does not read over the hills under it (signal < readOverHills x their range: CONTENT_PICK) is
       // seated Flat emboss (one level plane: the clearest seat) and measured again; the board's recipe records the seat
@@ -330,7 +424,8 @@ const PAGE_LIB = String.raw`(() => {
         if (!m || m.i !== i || !(m.gridCells > 0) || m.signalOverHills == null || m.signalOverHills >= readOverHills || it.seat === 'flat' || !W._made) return;
         const seatRead = await W.setRow(W._made, 'seat', 'flat');
         W.measures.pop();
-        _pending = { i, it: { ...it, seat: 'flat' }, before: W._lastBefore, seatRead, reseated: { from: it.seat || null, overHills: m.signalOverHills } };
+        _pending = { i, it: { ...it, seat: 'flat' }, before: W._lastBefore, seatRead, reseated: { from: it.seat || null, overHills: m.signalOverHills },
+          reliefIn: m.reliefIn ?? null, reliefMadeIn: m.reliefMadeIn ?? null, softenRead: m.softenRead ?? null };
       }]);
       if (W.applyOf[it.content] === 'meshLibrary' && it.fitDepth !== false) steps.push(['content ' + (i + 1) + ' fit depth', async () => {
         const ok = (await imp('main/stl-panel.js')).fitStlToCarveDepth(W._made && W._made.id);
@@ -393,7 +488,9 @@ const PAGE_LIB = String.raw`(() => {
       },
       carve: { minIn: Number.isFinite(lo) ? +lo.toFixed(4) : null, maxIn: Number.isFinite(hi) ? +hi.toFixed(4) : null, carveZ: P.carveZ },
       thickness: W.thickness(P),
-      thinSpots: { total: spots.length, through: spots.filter((p) => p && p.kind === 'through').length, thin: spots.filter((p) => !p || p.kind !== 'through').length },
+      thinSpots: { total: spots.length, through: spots.filter((p) => p && p.kind === 'through').length, thin: spots.filter((p) => !p || p.kind !== 'through').length,
+        // where each through spot is (board inches, +Y up: the measure's frame) and how far past the back: the tuning finds its item
+        throughAt: spots.filter((p) => p && p.kind === 'through').map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3), pastIn: +Number(p.actual).toFixed(4) })) },
       features, contentMeasures: W.measures.slice(),
       warnings, bandsReduced: bp.lastBandsReduced ? bp.lastBandsReduced() : null,
       toasts: W.toasts.slice(),
@@ -567,7 +664,9 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
   const png = (dataUrl) => Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64');
 
   /** Build one recipe; writes <out>/<file>.{project.json,preview3d.png,preview2d.png,facts.json}. Returns the facts. */
-  async function buildBoard(recipe, { out, quality = 'full', verify = quality === 'full', file = null, rules = DEFAULT_RULES, rulesFile = null } = {}) {
+  /** `resolve(recipe)`: a recipe whose swapped Mesh / photo item is unresolved -> the same resolved (generate.mjs: the week's
+   *  titles avoided), or null (none found: the board keeps what it built). */
+  async function buildBoard(recipe, { out, quality = 'full', verify = quality === 'full', file = null, rules = DEFAULT_RULES, rulesFile = null, resolve = null } = {}) {
     const Q = QUALITIES[quality];
     if (!Q) throw new Error(`unknown quality ${quality}`);
     const problems = recipeProblems(recipe, rules);
@@ -576,10 +675,42 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     mkdirSync(out, { recursive: true });
     const t = { start: Date.now() };
     const baseSnap = recipe.base && recipe.base.project ? JSON.parse(readFileSync(path.resolve(recipe.base.project), 'utf8')) : null;
+    // the board is built, its content checked (recipes.js tuneRecipe: grown to its room, its height raised, swapped; Soften
+    // edges on an item holding a through spot) and built again from the tuned recipe, at most CONTENT_TUNE.rounds times: the
+    // recipe saved is the one that built the last board
+    const tuning = [];
+    let built = null;
+    for (let round = 0; ; round++) {
+      built = await buildOnce(recipe, round);
+      if (round === 0) t.booted = built.booted;
+      recipe = built.recipe;
+      if (round >= CONTENT_TUNE.rounds) break;
+      const tune = tuneRecipe(recipe, built.facts, { rules });
+      if (!tune.recipe) break;
+      let next = tune.recipe;
+      // a swapped Mesh / photo: its new model / picture (mesh-pick.js / photo-pick.js, through the caller: the week's titles)
+      if (next.content.some((it) => (it.content === 'mesh-library' && !it.model) || (it.content === 'pixel-photo' && !it.photo))) next = resolve ? await resolve(next) : null;
+      if (!next) { log(`  tune: the swap found no other model / photo; kept as built`); tuning.push({ round: round + 1, actions: tune.actions, stopped: 'no other model / photo' }); break; }
+      const bad = recipeProblems(next, rules);
+      if (bad.length) { log(`  tune: the tuned recipe is not buildable (${bad.join('; ')}); kept as built`); tuning.push({ round: round + 1, actions: tune.actions, stopped: bad }); break; }
+      for (const a of tune.actions) log(`  tune ${round + 1}: ${a}`);
+      tuning.push({ round: round + 1, actions: tune.actions });
+      recipe = next;
+    }
+    const { facts, thicknessFit, stepMs } = built;
+    // what is still wrong after the tuning (only that is reported: a weak item is a review note, a through spot / sliver a rule)
+    const left = tuneRecipe(recipe, facts, { rules });
+    const contentReport = [...left.unresolved, ...(left.recipe ? left.actions.map((a) => `not tried (the tuning stopped): ${a}`) : [])];
+    for (const u of contentReport) log(`  REPORT: ${u}`);
+    t.built = Date.now();
+    return finish(recipe, facts, { thicknessFit, stepMs, tuning, contentReport });
+
+    async function buildOnce(recipe, round) {
     await intercept(recipe);
-    await freshPage(recipe.seed ?? 1);
-    t.booted = Date.now();
-    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)}, ${JSON.stringify({ readOverHills: CONTENT_PICK.readOverHills })})`);
+    await freshPage(recipe.seed ?? 1); // every round as the first: the same seeded page, so the saved recipe rebuilds this board
+    const booted = Date.now();
+    const rooms = (recipe.content || []).map((it) => { try { const p = placedContent(recipe, { ...it, scale: 1 }); return p ? p.sizeIn : null; } catch { return null; } });
+    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)}, ${JSON.stringify({ readOverHills: CONTENT_PICK.readOverHills, minSizeIn: CONTENT_PICK.minSizeIn, rooms })})`);
     const stepMs = {};
     let s0 = Date.now(), group = [];
     for (let i = 0; i < names.length; i++) {
@@ -612,7 +743,10 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     // an item re-seated Flat emboss by the read rule: the recipe says so (the build repeats it anyway; the review reads the seat)
     const reseated = (facts.contentMeasures || []).filter((m) => m && m.reseated);
     if (reseated.length) recipe = { ...recipe, content: recipe.content.map((it, i) => (reseated.some((m) => m.i === i) ? { ...it, seat: 'flat' } : it)) };
-    t.built = Date.now();
+    return { recipe, facts, thicknessFit, stepMs, booted };
+    }
+
+    async function finish(recipe, facts, { thicknessFit, stepMs, tuning, contentReport }) {
     const downloads = served.slice(); // this build's Mesh downloads (a round trip's fresh page starts its own list)
     const hash = await ev('window.__weekly.hash()');
     const project = await ev('window.__weekly.project()');
@@ -641,10 +775,11 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     }
     const timings = { bootMs: t.booted - t.start, buildMs: t.built - t.booted, renderMs: t.rendered - t.built, verifyMs: t.verified ? t.verified - t.rendered : null, totalMs: Date.now() - t.start, stepMs };
     const out_ = { name: recipe.name, description: recipe.description || '', quality, recipe, rules: { file: rulesFile, ...normalizeRules(rules) }, files, ...facts,
-      ruleViolations: builtRuleViolations(facts, rules, recipe), thicknessFit, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), downloads, timings };
+      ruleViolations: builtRuleViolations(facts, rules, recipe), thicknessFit, tuning, contentReport, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), downloads, timings };
     files.facts = `${stem}.facts.json`;
     writeFileSync(path.join(out, files.facts), JSON.stringify(out_, null, 1));
     return out_;
+    }
   }
 
   return { buildBoard, close, url, evaluate: ev }; // evaluate: a page expression (after a build, the board is still on the page)

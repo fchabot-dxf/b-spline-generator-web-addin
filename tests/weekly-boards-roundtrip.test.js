@@ -93,13 +93,18 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
     const item = { ...placedContent(base, { content: 'mesh-library', spot: 'centre', scale: 0.85 }), model: null, modelSeed: 1234567 };
     const [R] = await resolveMeshModels([{ ...base, content: [item] }]);
     try {
-      const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'mesh' });
+      // a tuning swap picks its new model as generate.mjs does
+      const resolve = async (next) => { const [x] = await resolveMeshModels([next]); return x.contentDropped ? null : x; };
+      const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'mesh', resolve });
       expect(f.thicknessFit).toEqual([]);
       expect(f.thickness.carveZ).toBe(1.25);
       expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
       const m = f.contentMeasures[0];
       expect(m.gridCells).toBeGreaterThan(0);
-      expect(Math.max(...m.extentIn)).toBeGreaterThanOrEqual(CONTENT_PICK.minSizeIn);
+      // the minimum on the SHORT side too (Ally rerun 2026-12-30: a goat 1.20 x 0.09 in), the model in its best pose
+      expect(Math.min(...m.extentIn), JSON.stringify(m)).toBeGreaterThanOrEqual(CONTENT_PICK.minSizeIn);
+      expect(['inserted', 'layFlat']).toContain(m.footprint.pose);
+      expect(f.thinSpots.through).toBe(0);
       expect(f.ruleViolations).toEqual([]);
     } finally {
       h.close();
