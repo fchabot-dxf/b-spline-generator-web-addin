@@ -42,7 +42,9 @@ import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS
 export const QUOIN_PARAMS = Object.freeze({
   // quoin-layout (Fred 2026-12-30, "add it as a slider"): `control: 'slider'` = the row is a slider + its value box, the value
   // shown with `suffix`; a named type may declare its own range (QUOIN_TYPES[id].ranges.size: Long & short 1-1.5)
-  size: Object.freeze({ kind: 'number', min: 1, max: 4, step: 0.25, control: 'slider', suffix: 'x', label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),
+  // `named: true` = the row shows under a NAMED type too (its own value rides on the pick: { type, size, curveEnds }); every
+  // other row is Custom's only
+  size: Object.freeze({ kind: 'number', named: true, min: 1, max: 4, step: 0.25, control: 'slider', suffix: 'x', label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),
   shape: Object.freeze({ kind: 'enum', values: Object.freeze(['square', 'oblong']), labels: Object.freeze(['Square', 'Oblong']), label: 'Corner stone' }),
   longShare: Object.freeze({ kind: 'number', min: 1.25, max: 2.5, step: 0.25, label: 'Long side (x short)', shownWhen: (q) => q.shape === 'oblong' }),
   longArm: Object.freeze({ kind: 'enum', values: Object.freeze(['horizontal', 'vertical', 'alternate']), labels: Object.freeze(['Across', 'Up', 'Alternate']), label: 'Long along', shownWhen: (q) => q.shape === 'oblong' }),
@@ -53,6 +55,11 @@ export const QUOIN_PARAMS = Object.freeze({
   // Fred 2026-12-28 (q2, option B): ONE stone spans every band and the chain starts right after it. 'L' (the inner bands wrap
   // the stone with an L) is how every quoin board before the picker laid: MIGRATIONS 'quoin-picker' writes it, nothing else
   wrap: Object.freeze({ kind: 'enum', values: Object.freeze(['none', 'L']), labels: Object.freeze(['One stone', 'L wrap']), label: 'Inner bands', custom: false }),
+  // curve-end-stones (Fred 2026-12-30, on template_11: "a stone where the side flows into the curve"): a stone at every curve
+  // end of the frame -- the all-around waist springer (stone-slabs.js planCurveEndStones: 1.2 x the arch keystone along the
+  // band, the bands' full depth, fitted with a whole brick or one stone); the chain stops a joint before one. Absent = 'off'
+  curveEnds: Object.freeze({ kind: 'enum', named: true, values: Object.freeze(['off', 'on']), labels: Object.freeze(['Off', 'On']), label: 'Stones at curve ends',
+    title: 'A stone where a straight side flows into a curve' }),
   relief: Object.freeze({ kind: 'enum', values: Object.freeze(['raised', 'flush', 'recessed']), labels: Object.freeze(['Raised', 'Flush', 'Recessed']), label: 'Relief' }),
   edge: Object.freeze({ kind: 'enum', values: Object.freeze(['set', 'square', 'chamfer', 'bevel', 'round', 'vjoint']), labels: Object.freeze(['Set', 'Square', 'Chamfer', 'Bevel', 'Round', 'V']), label: 'Edge', title: 'Set = the brick set\'s own worn shoulder' }),
   edgeIn: Object.freeze({ kind: 'number', min: 0.02, max: 0.12, step: 0.01, label: 'Edge width (in)', shownWhen: (q) => q.edge !== 'set' && q.edge !== 'square' }),
@@ -70,7 +77,7 @@ export const QUOIN_PARAMS = Object.freeze({
 /** Absent parameter = this. `size` absent from a type = the SLOT's own default (QUOIN_SLOTS sizeDefault). */
 export const QUOIN_DEFAULTS = Object.freeze({
   size: 1.25, shape: 'square', longShare: 1.5, longArm: 'horizontal', stones: 0, course: 1, alternation: 'none', ratio: 2,
-  wrap: 'none', relief: 'flush', edge: 'set', edgeIn: 0.04, face: 'plain', motif: 'bold_rosette', motifProfile: null, motifRelief: null,
+  wrap: 'none', curveEnds: 'off', relief: 'flush', edge: 'set', edgeIn: 0.04, face: 'plain', motif: 'bold_rosette', motifProfile: null, motifRelief: null,
 });
 /** How every quoin board laid before the Corners picker wrapped its inner bands (MIGRATIONS 'quoin-picker' writes it). */
 export const QUOIN_LEGACY_WRAP = 'L';
@@ -212,7 +219,7 @@ export function quoinLayOf(q, stackDepth, unitIn = 0) {
     const depth = q.alternation === 'long_short' && k % 2 === 0 ? quoinShortDepthOf(q, s, stackDepth) : s;
     chain.push({ alongIn: q.course * stackDepth, depthIn: Math.max(depth, 0) });
   }
-  return { corner, chain, look: quoinLookOf(q), relief: q.relief };
+  return { corner, chain, look: quoinLookOf(q), relief: q.relief, ...(q.curveEnds === 'on' ? { curveEnds: true } : {}) }; // (off: the bundle as before)
 }
 
 /** The bands a frame lays with a quoin picked: the corner stone `size` x the stack (contour-bands.js quoinScale; a sizeless

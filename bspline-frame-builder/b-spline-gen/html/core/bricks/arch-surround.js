@@ -21,6 +21,9 @@ import { bricksContourBands, bottomEdgeOf } from './contour-bands.js';
 import { pickSample, MIN_CLOSER_FRACTION } from './piece-plan.js';
 import { quoinBlock, springerQuoinOf, slotQuoinOf, quoinLookOf, quoinParamsOf } from './quoin-types.js';
 import { motifReliefs } from './band-motif.js';
+// the stones across the band (curve-end-stones, 2026-12-30): shared with the Corners pick's curve-end stones (contour-bands.js)
+import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
+export { contourJoints, waistAlongOf } from './stone-slabs.js';
 import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
@@ -42,7 +45,7 @@ const ARCH_HEAD_BASE = Object.freeze({
   ringDepthL: 0.5,
   hoodRelief: 'raised',
   keystoneRelief: 'raised',
-  keystoneHalfIn: 0.32,
+  keystoneHalfIn: KEYSTONE_HALF_IN,
   springerQuoin: 'plain', // the springer slot's quoin type (quoin-types.js QUOIN_TYPES): the one field the quoin table sets
   // (the quoin system, Fred 2026-12-28: a board's Corners pick -- layArch opts.quoin -- replaces it: its look and relief)
   stoneSetId: 6,
@@ -172,77 +175,9 @@ export function archReliefLevels(spec, frameQuoin = null) {
  */
 export const SURROUND_MODES = Object.freeze({
   head: Object.freeze({ sideFull: false, corners: null, everyCorner: false, springers: 'jamb' }),
-  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, fitL: 1, cornerMinL: 0.5, absorbUnder: MIN_PIECE_FRACTION,
-    waistAlong: Object.freeze({ ref: 'keystone', scale: 1.2 }) }), // Fred 2026-12-30: a bit more than the keystone, less than the corner stones
+  all_around: Object.freeze({ sideFull: true, corners: 'springer', everyCorner: true, springers: 'curveEnds', springerAlongL: 0.5, ...STONE_FIT, absorbUnder: MIN_PIECE_FRACTION,
+    waistAlong: WAIST_STONE }), // Fred 2026-12-30: a bit more than the keystone, less than the corner stones (stone-slabs.js)
 });
-/** Pure: the stones round an all-around band fitted along its outer edge (SURROUND_MODES fitL / cornerMinL): each
- *  { r0, r1 } a stretch of the edge, `at` a corner's own place (null: not a corner), `side` a run of neighbours (two on
- *  different sides -- either side of the keystone -- are never fitted together). A straight between two neighbours that
- *  cannot hold fitL whole bricks and their two joints first takes room from the corner stones' legs along it (shared,
- *  each down to cornerMinL); with still too little, the two are one stone over it. Sorted, new objects; `parts` lists
- *  each one's members. */
-function fitStones(cands, mode, L, J) {
-  const fit = (mode.fitL || 0) * L + 2 * J, minLeg = (mode.cornerMinL || 0) * L;
-  const st = cands.map((c) => ({ ...c, parts: [c] })).sort((a, b) => a.r0 - b.r0);
-  for (let i = 0; i + 1 < st.length; i++) {
-    const a = st[i], b = st[i + 1], need = fit - (b.r0 - a.r1);
-    if (a.side !== b.side || !(need > 0)) continue;
-    const capA = a.at != null ? Math.max(0, a.r1 - (a.at + minLeg)) : 0, capB = b.at != null ? Math.max(0, b.at - minLeg - b.r0) : 0;
-    if (capA + capB < need) continue; // no room even so: one stone (below)
-    const tb = Math.min(capB, need - Math.min(capA, need / 2)), ta = need - tb;
-    a.r1 -= ta; b.r0 += tb;
-  }
-  const out = [];
-  for (const c of st) {
-    const m = out[out.length - 1];
-    if (m && m.side === c.side && c.r0 - m.r1 < fit - 1e-9) Object.assign(m, { r1: Math.max(m.r1, c.r1), parts: [...m.parts, ...c.parts] });
-    else out.push(c);
-  }
-  return out;
-}
-/** Pure: a stone `len` long round the outer edge Po centred at `so`: its sides the contour's NORMALS at its two ends (a
- *  voussoir's faces -- the band's own bricks run square to the contour, so a stone cut any other way left a bare wedge
- *  beside it: MEASURED the matching-stretch slab, T2 9x12 1 in, 0.2 sq in), from the outer edge to the opening's edge
- *  (`openingEdge`, a joint off it); normals that meet inside close it at their meeting point. { polygon } or null. */
-function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
-  const s0 = so - len / 2, s1 = so + len / 2, path = Po.sub(Po.wrap(s0), s1), R = 3 * depth;
-  const end = (sv) => {
-    const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
-    if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
-    return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
-  };
-  const e0 = end(s0), e1 = end(s1);
-  const X = segmentCross(e0.p, e0.f, e1.p, e1.f);
-  const q1 = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], archOuter);
-  if (q1.length < 3) return null;
-  const parts = polygonDifference(q1, openingEdge).filter((q) => q && q.length >= 3);
-  if (!parts.length) return null;
-  const polygon = parts.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
-  const a = Math.abs(signedArea(polygon));
-  return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
-}
-const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
-/** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
- *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
-export function contourJoints(primitives) {
-  const tan = (pr, end) => {
-    if (pr.type === 'line') { const dx = pr.p1.x - pr.p0.x, dy = pr.p1.y - pr.p0.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
-    if (pr.type !== 'arc') return null;
-    const th = end ? pr.theta2 : pr.theta1, sg = Math.sign(pr.theta2 - pr.theta1) || 1;
-    return { x: -Math.sin(th) * sg, y: Math.cos(th) * sg };
-  };
-  const out = [];
-  for (let k = 0; k < primitives.length; k++) {
-    const a = primitives[k], b = primitives[(k + 1) % primitives.length], ta = tan(a, true), tb = tan(b, false);
-    if (!ta || !tb) continue;
-    const p = endsOf(a)[1], q = endsOf(b)[0];
-    if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) continue;
-    const turn = (Math.acos(Math.max(-1, Math.min(1, ta.x * tb.x + ta.y * tb.y))) * 180) / Math.PI;
-    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner' });
-    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd' });
-  }
-  return out;
-}
 /** Pure: the side band's rows for a mode -- full: the head's depth `d` in stretcher courses about H each (at least one). */
 function sideRowsOf(mode, spec, d, H) {
   if (!mode.sideFull) return [row('stretcher', spec.head.sideRowH * H)];
@@ -299,52 +234,8 @@ export const CORNER_FAN_RULES = Object.freeze({
   widenThenRound: Object.freeze({ pointIn: 0.002, apexIn: 0.125, maxTipDeg: 30, minTipDeg: 1, minPointDeg: 15, widenStepTf: 0.05, widenMaxTf: 1.5, roundStepIn: 0.005, minEndIn: 0.017 }),
 });
 
-const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
-
 /** A one-row band of exactly `d` inches (contour-bands.js's own one-row-of-a-declared-depth band, `narrowedTo`). */
 const row = (pattern, d) => ({ pattern, widthIn: d, narrowedTo: d });
-
-/** Pure: a closed polyline's arclength helpers -- the point + unit tangent at s, and the s of the nearest point. */
-function polyParam(M) {
-  const cum = [0];
-  for (let i = 1; i <= M.length; i++) { const a = M[i - 1], c = M[i % M.length]; cum.push(cum[i - 1] + Math.hypot(c.x - a.x, c.y - a.y)); }
-  const per = cum[M.length];
-  const wrap = (v) => ((v % per) + per) % per;
-  const at = (sv) => {
-    sv = wrap(sv);
-    let i = 0;
-    while (i < M.length - 1 && cum[i + 1] < sv) i++;
-    const a = M[i], c = M[(i + 1) % M.length], l = cum[i + 1] - cum[i] || 1, f = (sv - cum[i]) / l;
-    return { p: { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f }, t: { x: (c.x - a.x) / l, y: (c.y - a.y) / l } };
-  };
-  /** The s of the point nearest `pt`. Two points equally near (sameParam: a symmetric board's top centre between two
-   *  mirrored points of a dipping mid line -- MEASURED T5 10x14 1 in, the keystone 0.043 in left or right by the last
-   *  bit; or one corner reached from both its segments) go to the leftmost, then the topmost, then the first found. */
-  const nearest = (pt) => {
-    let best = Infinity, bs = 0, bp = null;
-    for (let i = 0; i < M.length; i++) {
-      const a = M[i], c = M[(i + 1) % M.length], dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy || 1;
-      const f = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2));
-      const p = { x: a.x + dx * f, y: a.y + dy * f }, d = Math.hypot(p.x - pt.x, p.y - pt.y);
-      const tie = sameParam(d, best), first = tie && (sameParam(p.x, bp.x) ? !sameParam(p.y, bp.y) && p.y < bp.y : p.x < bp.x);
-      if ((!tie && d < best) || first) { best = d; bs = cum[i] + f * Math.sqrt(l2); bp = p; }
-    }
-    return bs;
-  };
-  /** The polyline from arclength a to b (forward, wrapping), its vertices included. Ends that coincide (nearest clamps
-   *  both to one corner) give an EMPTY piece, never the whole loop (geometry.js loopSpan). */
-  const sub = (a, b) => {
-    a = wrap(a); const len = loopSpan(a, b, per), pts = [at(a).p];
-    for (let k = 0; k < M.length; k++) { const d = wrap(cum[k] - a); if (d > PARAM_TIE_IN && d < len - PARAM_TIE_IN) pts.push({ d, p: M[k] }); }
-    const inner = pts.slice(1).sort((x, y) => x.d - y.d).map((x) => x.p);
-    return [pts[0], ...inner, at(a + len).p];
-  };
-  return { per, wrap, at, nearest, sub };
-}
-
-/** Pure: a frame primitive's two end points (a line's, an arc's). */
-const endsOf = (pr) => (pr.type === 'line' ? [pr.p0, pr.p1]
-  : [{ x: pr.cx + pr.r * Math.cos(pr.theta1), y: pr.cy + pr.r * Math.sin(pr.theta1) }, { x: pr.cx + pr.r * Math.cos(pr.theta2), y: pr.cy + pr.r * Math.sin(pr.theta2) }]);
 
 /** Pure: the frame's top and bottom primitives -- the ones the vertical centre line (x = cx) crosses first from above and
  *  from below -- as the two ends of each span (spanEnds) and the top crossing point (each primitive sampled densely; a
@@ -660,12 +551,6 @@ export function waistEndOf(Po, jambs, topPoint, J) {
   const rel = (sv) => (dir > 0 ? loopSpan(pA, sv, Po.per) : loopSpan(sv, pA, Po.per)), total = rel(pZ);
   return (p) => { const r = rel(Po.nearest(p)); return r > total + J && r < Po.per - J; };
 }
-/** SURROUND_MODES waistAlong: a waist curve end's stone length along the band -- { ref: 'keystone', scale }: `scale` x the
- *  keystone's width (2 x spec.keystoneHalfIn, the head's own stone); absent: `springerLen`, as every curve end's. */
-export const waistAlongOf = (mode, spec, springerLen) => {
-  const w = mode.waistAlong;
-  return w && w.ref === 'keystone' ? (w.scale || 1) * 2 * spec.keystoneHalfIn : springerLen;
-};
 
 /** Pure: where the level line at `y` crosses polygon `poly` nearest to x = `nearX` on the inside of a jamb facing `n`
  *  (the first crossing at or past nearX going inward), or null. */
@@ -1077,13 +962,6 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   return { pieces, region: [{ outer: archOuter, holes: [opening] }], opening };
 }
 
-/** Pure: where segments ab and cd cross (null: they do not). */
-function segmentCross(a, b, c, d) {
-  const r = { x: b.x - a.x, y: b.y - a.y }, q = { x: d.x - c.x, y: d.y - c.y }, den = r.x * q.y - r.y * q.x;
-  if (Math.abs(den) < 1e-12) return null;
-  const t = ((c.x - a.x) * q.y - (c.y - a.y) * q.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
-  return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
-}
 /** Pure: the pieces with every one that laps an earlier one (over OVERLAP_SQIN) cut a joint off it -- its biggest part
  *  left (none: dropped). Unlapped pieces are returned as they were. */
 function unfoldPieces(pieces, J) {
