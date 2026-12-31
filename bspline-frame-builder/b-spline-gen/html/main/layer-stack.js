@@ -77,9 +77,10 @@ import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
 import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount } from '../core/plot/plot-place.js';
+import { penShowsWidth } from '../core/plot/plot-ink.js';
 import {
   openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
-  setActivePen, activePen, addPen, removePen,
+  setActivePen, activePen, addPen, removePen, setPenShowWidth,
 } from './plot-controller.js';
 
 /** The stack key of the Thicken line (never a layer: not stored, not in P.layerOrder). */
@@ -2254,7 +2255,9 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    eyeId(key, sub)  a row's eye button id (each view its own: both lists are in the page at once)
  *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (none in either view now:
  *                     the sidebar's Stamp moved to its card head with the mock)
- *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
+ *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye, one column each -- a column may list several
+ *                     entries that never apply to the same row (a Plot pen's Show pen width shares Colour's / Lock's column)
+ *                     (the editor: Lock, owner 2026-12-23 "the eye and
  *                     the lock on each row"; the sidebar: Stamp, Colour, Fred 2026-12-26 "in main it's better on every feature or layer")
  *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer
  *                     stay in the editor, owner's mock 2026-12-23; Delete is back in the sidebar, owner 2026-12-27)
@@ -2281,13 +2284,13 @@ const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: 'layerStackPane', tap: 'select',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour']), thumbs: false, tree: true,
+    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', Object.freeze(['colour', 'penWidth'])]), thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer']), listStyle: 'compact', unfoldMark: false,
     title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapOpens: true }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
-    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
+    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze([Object.freeze(['lock', 'penWidth'])]), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
     menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null, rowTapOpens: true }),
 });
@@ -2376,7 +2379,7 @@ export const EDITOR_TREE = Object.freeze({
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
   props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
-  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'toFeature', 'download', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'addLayer', 'lock', 'penWidth', 'up', 'down', 'toFeature', 'download', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
@@ -2828,6 +2831,13 @@ export const EDITOR_ROW_MENU = Object.freeze([
   Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer' || multi(s), label: (s) => (allLocked(s) ? 'Unlock' : 'Lock'), icon: (s) => (allLocked(s) ? '🔓' : '🔒'),
     row: Object.freeze({ on: allLocked, svg: (on) => uiIconSvg(on ? 'row-locked' : 'row-unlocked'), title: (on) => (on ? 'Locked: tap to unlock' : 'Unlocked: tap to lock') }), stateInLabel: true,
     run: (s) => { const to = !allLocked(s); for (const id of multi(s) ? s.ids : [s.id]) setLayerLocked(editor(), id, to); } }),
+  // a Plot PEN's "Show pen width" (Fred 2026-12-30: "should be on the layer line"): a row toggle beside the pen row's eye, both
+  // lists (in the column a pen row has free: the sidebar's Colour, the editor's Lock); one step per tap (setPenShowWidth)
+  Object.freeze({ id: 'penWidth', applies: (s) => s.kind === 'pen' && !!plotPen(s.plot, s.id), label: () => UI_LABELS.plotShowWidth,
+    icon: (s) => check(penShowsWidth(plotPen(s.plot, s.id))),
+    row: Object.freeze({ on: (s) => penShowsWidth(plotPen(s.plot, s.id)), svg: (on) => uiIconSvg(on ? 'row-pen-width' : 'row-pen-hairline'),
+      title: (on) => (on ? UI_LABELS.plotShowWidthOn : UI_LABELS.plotShowWidthOff) }),
+    run: (s) => { setPenShowWidth(s.plot, s.id, !penShowsWidth(plotPen(s.plot, s.id))); } }),
   Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)) || (s.kind === 'pen' && canMovePen(s.plot, s.id, 1)), label: () => 'Move up', icon: () => '▲', uiIcon: () => 'row-move-up',
     async run(s) { if (s.kind === 'pen') { movePen(s.plot, s.id, 1); return; } if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
   Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)) || (s.kind === 'pen' && canMovePen(s.plot, s.id, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
@@ -3127,8 +3137,9 @@ function rowControls(V, item, sub, name) {
     for (const m of rowMenuItems(s).filter((x) => x.row && V.memberToggles.includes(x.id))) out.push(togButton(V, item, sub, name, m, s));
   }
   if (eye) out.push(eye);
-  for (const id of V.rowToggles || []) {
-    const m = rowMenuItems(s).find((x) => x.id === id && x.row);
+  for (const col of V.rowToggles || []) {
+    const ids = [].concat(col); // a column: one id, or several sharing it (the first that applies to the row: no row has two)
+    const m = rowMenuItems(s).find((x) => ids.includes(x.id) && x.row);
     out.push(m ? togButton(V, item, sub, name, m, s) : el('span', { class: 'ed-stack-tog ed-stack-tog-none', 'aria-hidden': 'true' }));
   }
   return out;

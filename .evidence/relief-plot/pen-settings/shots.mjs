@@ -91,6 +91,17 @@ console.log('picked', picked);
 const card1 = await panelFacts('#layerStackCard #plotPenSettings');
 console.log('card 1', JSON.stringify(card1));
 await shot(`${MODE}_1_pen_card`, await rectOf('#layerStackCard .layer-card-layer'));
+// the pen rows: Show pen width is each pen row's toggle beside its eye (Fred: "on the layer line"); a REAL tap on the Red pen's
+const rowToggles = async (list) => JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('${list} [data-row-entry="penWidth"]')].map((b)=>{ const r=b.getBoundingClientRect(); return { id: b.id, pressed: b.getAttribute('aria-pressed'), title: b.title, size: [Math.round(r.width), Math.round(r.height)], icon: b.querySelector('svg')?.getAttribute('data-ui-icon') || b.innerHTML.slice(0, 40) }; }))`));
+const sideToggles = await rowToggles('#layerStackList');
+console.log('sidebar pen toggles', JSON.stringify(sideToggles));
+await tap('#layerCardEye_plot_p1__pen2_penWidth');
+await sleep(800);
+const sideToggles2 = await rowToggles('#layerStackList');
+console.log('after tap', JSON.stringify(sideToggles2), JSON.stringify((await plots())[0].pens.map((p)=>[p.id, p.showWidth])));
+await shot(`${MODE}_1_pen_rows`, await rectOf('#layerStackList'));
+await tap('#layerCardEye_plot_p1__pen2_penWidth'); // back on (its width shows in the 3D shot)
+await sleep(800);
 
 // ── 2. Style: the chip tapped open (the app's icon picker), Dashed tapped ───────────────────────────────────────────────────
 await tap('#plotPen_styleChip');
@@ -136,6 +147,9 @@ await clickEl(door, 3000);
 for (let i = 0; i < 30 && !(await ev('!!window.svgEditor?._sketchLayer && document.getElementById("plotBox")')); i++) await sleep(500);
 await sleep(1200);
 const editorPanel = await panelFacts('#plotPenSettings');
+const edToggles = await rowToggles('#editorLayerStackList');
+console.log('editor pen toggles', JSON.stringify(edToggles));
+if (!MOBILE) await shot(`${MODE}_7_editor_pen_rows`, await rectOf('#editorLayerStackList', false));
 console.log('editor panel', JSON.stringify(editorPanel));
 await shot(`${MODE}_7_editor_plot_tab`);
 if (!MOBILE) await shot(`${MODE}_7_editor_panel`, await rectOf('#editorPlotPanel', false));
@@ -176,6 +190,6 @@ console.log('2d ink', JSON.stringify(ink2d));
 await ev(`(async()=>{ (${PC}).setPenVisible('p1', 'pen3', false); await new Promise(r=>setTimeout(r,800)); return 1; })()`);
 const star = JSON.parse(await ev(`(()=>{ const g = document.querySelector('#plotDrawing g[data-plot-pen-id="pen1"]'); const r = g.getBoundingClientRect(); return JSON.stringify({ x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, ${VW} - Math.max(0, r.x)), height: Math.min(r.height * 0.55, ${VH} - Math.max(0, r.y)) }); })()`));
 await send('Page.captureScreenshot', { format: 'png', clip: { ...star, scale: 2 } }).then((r) => { writeFileSync(`${OUT}/${MODE}_9_black_pen_zoom.png`, Buffer.from(r.result.data, 'base64')); console.log('shot zoom'); });
-writeFileSync(`${OUT}/facts.json`, JSON.stringify({ picked, ink2d, card1, card2, card3, afterPens, drape1, editorPanel, afterResize, spacing, plotsEnd: await plots(), errors }, null, 2));
+writeFileSync(`${OUT}/facts.json`, JSON.stringify({ picked, sideToggles, sideToggles2, edToggles, ink2d, card1, card2, card3, afterPens, drape1, editorPanel, afterResize, spacing, plotsEnd: await plots(), errors }, null, 2));
 ws.close(); chrome.kill();
 process.exit(0);

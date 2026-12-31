@@ -98,7 +98,7 @@ export const UI_LABELS = Object.freeze({
   plotPreview: 'Preview',
   plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
   plotSteep: 'Steep spots',
-  plotSteepHelp: 'Marks in red where the relief is steeper than 35°: a spring pen may skid there.',
+  plotSteepHelp: 'A yellow band under the line where the relief is steeper than 35°: a spring pen may skid there. The line keeps its own colour.',
   plotEditorTitle: 'Plot',
   plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).',
   // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js PLOT_PEN_SETTINGS): the pen plotter's
@@ -108,7 +108,8 @@ export const UI_LABELS = Object.freeze({
   plotPenColourHelp: 'The ink colour: drawn in this colour in the 3D view and on the 2D board.',
   plotPenWidthHelp: 'The pen tip: the line width drawn in the previews. Resizing the Plot never changes it.',
   plotShowWidth: 'Show pen width',
-  plotShowWidthHelp: 'Shown: the lines are drawn at the pen width. Hairline: thin lines, to see the paths themselves.',
+  plotShowWidthOn: 'Pen width shown: tap for a hairline (thin lines, to see the paths themselves)', // the pen row's toggle
+  plotShowWidthOff: 'Hairline: tap to draw the lines at the pen width',
   plotShapesFrom: 'Shapes from',
   plotShapesOwn: 'Its own lines',
   plotShapesFromHelp: 'The shapes this pen outlines and fills: its own lines, or another pen\'s (a fill in a second colour inside the first pen\'s shapes).',

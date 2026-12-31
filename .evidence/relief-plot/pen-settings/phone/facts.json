@@ -1,5 +1,81 @@
 {
   "picked": "{\"key\":\"plot:p1\",\"sub\":\"pen1\"}",
+  "sideToggles": [
+    {
+      "id": "layerCardEye_plot_p1__pen2_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        32,
+        30
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    },
+    {
+      "id": "layerCardEye_plot_p1__pen1_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        32,
+        30
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    }
+  ],
+  "sideToggles2": [
+    {
+      "id": "layerCardEye_plot_p1__pen2_penWidth",
+      "pressed": "false",
+      "title": "Hairline: tap to draw the lines at the pen width",
+      "size": [
+        32,
+        30
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    },
+    {
+      "id": "layerCardEye_plot_p1__pen1_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        32,
+        30
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    }
+  ],
+  "edToggles": [
+    {
+      "id": "edStackEye_plot_p1__pen3_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        0,
+        0
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    },
+    {
+      "id": "edStackEye_plot_p1__pen2_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        0,
+        0
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    },
+    {
+      "id": "edStackEye_plot_p1__pen1_penWidth",
+      "pressed": "true",
+      "title": "Pen width shown: tap for a hairline (thin lines, to see the paths themselves)",
+      "size": [
+        0,
+        0
+      ],
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+    }
+  ],
   "ink2d": [
     [
       "pen1",
@@ -28,7 +104,6 @@
     "rows": [
       "colour",
       "pen:widthMm",
-      "showWidth",
       "shapesFrom",
       "draw",
       "style",
@@ -36,7 +111,6 @@
       "pattern"
     ],
     "active": [
-      "showWidth:on",
       "shapesFrom:own",
       "draw:on",
       "style:normal",
@@ -80,14 +154,14 @@
         ]
       ],
       [
-        "showWidth:on",
+        "shapesFrom:own",
         [
           159,
           28
         ]
       ],
       [
-        "showWidth:off",
+        "shapesFrom:pen2",
         [
           160,
           28
@@ -106,7 +180,6 @@
     "rows": [
       "colour",
       "pen:widthMm",
-      "showWidth",
       "shapesFrom",
       "draw",
       "style",
@@ -119,7 +192,6 @@
       "fill:offset"
     ],
     "active": [
-      "showWidth:on",
       "shapesFrom:own",
       "draw:on",
       "style:dashed",
@@ -163,14 +235,14 @@
         ]
       ],
       [
-        "showWidth:on",
+        "shapesFrom:own",
         [
           159,
           28
         ]
       ],
       [
-        "showWidth:off",
+        "shapesFrom:pen2",
         [
           160,
           28
@@ -189,7 +261,6 @@
     "rows": [
       "colour",
       "pen:widthMm",
-      "showWidth",
       "shapesFrom",
       "draw",
       "style",
@@ -200,7 +271,6 @@
       "fill:offset"
     ],
     "active": [
-      "showWidth:on",
       "shapesFrom:pen1",
       "draw:off",
       "style:normal",
@@ -244,16 +314,16 @@
         ]
       ],
       [
-        "showWidth:on",
+        "shapesFrom:own",
         [
-          159,
+          105,
           28
         ]
       ],
       [
-        "showWidth:off",
+        "shapesFrom:pen1",
         [
-          160,
+          106,
           28
         ]
       ]
@@ -283,7 +353,8 @@
           "name": "Red",
           "colour": "#c62828",
           "widthMm": 0.8,
-          "lines": 2
+          "lines": 2,
+          "showWidth": true
         },
         {
           "id": "pen3",
@@ -331,7 +402,6 @@
     "rows": [
       "colour",
       "pen:widthMm",
-      "showWidth",
       "shapesFrom",
       "draw",
       "style",
@@ -342,7 +412,6 @@
       "fill:offset"
     ],
     "active": [
-      "showWidth:on",
       "shapesFrom:pen1",
       "draw:off",
       "style:normal",
@@ -386,16 +455,16 @@
         ]
       ],
       [
-        "showWidth:on",
+        "shapesFrom:own",
         [
-          180,
+          119,
           28
         ]
       ],
       [
-        "showWidth:off",
+        "shapesFrom:pen1",
         [
-          181,
+          120,
           28
         ]
       ]
@@ -438,7 +507,8 @@
           "name": "Red",
           "colour": "#c62828",
           "widthMm": 0.8,
-          "lines": 2
+          "lines": 2,
+          "showWidth": true
         },
         {
           "id": "pen3",

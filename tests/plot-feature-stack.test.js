@@ -111,14 +111,36 @@ describe('its rows in the stack', () => {
     mount();
     const item = stackItems().find((i) => i.key === 'plot:p1');
     expect(rowMenuItems(rowSubject(item)).map((m) => m.id)).toEqual(['rename', 'delete']);
-    expect(rowMenuItems(rowSubject(item, 'pen1')).map((m) => m.id)).toEqual(['rename', 'up', 'delete']);
-    expect(rowMenuItems(rowSubject(item, 'pen2')).map((m) => m.id)).toEqual(['rename', 'down', 'delete']);
+    expect(rowMenuItems(rowSubject(item, 'pen1')).map((m) => m.id)).toEqual(['rename', 'penWidth', 'up', 'delete']);
+    expect(rowMenuItems(rowSubject(item, 'pen2')).map((m) => m.id)).toEqual(['rename', 'penWidth', 'down', 'delete']);
     await rowMenuItems(rowSubject(item, 'pen1')).find((m) => m.id === 'delete').run(rowSubject(item, 'pen1'));
     expect(P.plotLayers[0].pens.map((p) => p.id)).toEqual(['pen2']);
     const last = stackItems().find((i) => i.key === 'plot:p1');
-    expect(rowMenuItems(rowSubject(last, 'pen2')).map((m) => m.id)).toEqual(['rename']); // its last pen: the Plot row's Delete
+    expect(rowMenuItems(rowSubject(last, 'pen2')).map((m) => m.id)).toEqual(['rename', 'penWidth']); // its last pen: the Plot row's Delete
     await rowMenuItems(rowSubject(item)).find((m) => m.id === 'delete').run(rowSubject(item));
     expect(P.plotLayers.map((x) => x.id)).toEqual(['p2']);
+  });
+});
+
+describe('Show pen width on the pen row', () => {
+  it("a toggle beside the pen row's eye (Fred: \"on the layer line\"), in the column the pen row has free; a tap = one step, its icon follows", async () => {
+    mount();
+    await vi.waitFor(() => expect($('layerCardEye_plot_p1__pen1')).not.toBe(null));
+    const tog = $('layerCardEye_plot_p1__pen1_penWidth');
+    expect(tog).not.toBe(null);
+    expect(tog.dataset.rowEntry).toBe('penWidth');
+    const row = tog.closest('.ed-stack-sub');
+    const ctrls = [...row.querySelectorAll('[data-ed-eye], [data-row-entry], .ed-stack-tog-none')];
+    expect(ctrls.indexOf(tog)).toBeGreaterThan(ctrls.findIndex((c) => c.hasAttribute('data-ed-eye'))); // after the eye
+    expect(tog.getAttribute('aria-pressed')).toBe('true');
+    expect(tog.title).toBe(UI_LABELS.plotShowWidthOn);
+    // a Vector layer row has no such toggle (its own Colour in that column)
+    expect(document.querySelector('[data-ed-key="layer:0"][data-row-entry="penWidth"]')).toBe(null);
+    tog.click();
+    await vi.waitFor(() => expect(P.plotLayers[0].pens.find((p) => p.id === 'pen1').showWidth).toBe(false));
+    await vi.waitFor(() => expect($('layerCardEye_plot_p1__pen1_penWidth').getAttribute('aria-pressed')).toBe('false'));
+    expect($('layerCardEye_plot_p1__pen1_penWidth').title).toBe(UI_LABELS.plotShowWidthOff);
+    expect(P.plotLayers[0].pens.find((p) => p.id === 'pen2').showWidth).toBeUndefined(); // only that pen
   });
 });
 

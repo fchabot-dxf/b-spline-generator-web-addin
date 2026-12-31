@@ -76,7 +76,7 @@ describe('declared', () => {
 
   it('the pen plotter\'s groups and controls, the options read from the shared copy', async () => {
     expect(PLOT_PEN_SETTINGS.map((g) => [g.id, g.rows.map((r) => r.id)])).toEqual([
-      ['pen', ['colour', 'width', 'showWidth', 'shapesFrom']], ['outline', ['draw', 'style', 'outlineParams']], ['fill', ['pattern', 'fillParams']]]);
+      ['pen', ['colour', 'width', 'shapesFrom']], ['outline', ['draw', 'style', 'outlineParams']], ['fill', ['pattern', 'fillParams']]]);
     const fills = await loadPlotFills();
     const row = (g, id) => PLOT_PEN_SETTINGS.find((x) => x.id === g).rows.find((r) => r.id === id);
     expect(row('outline', 'style').options().map(([v]) => v)).toEqual(OUTLINE_STYLES.map((s) => s.id));
@@ -95,7 +95,7 @@ describe('the panel', () => {
     expect($('plotPen_colour').value).toBe('#202020');
     const w = $(sliderId('pen', 'widthMm'));
     expect([w.min, w.max, w.step, w.value]).toEqual(['0.05', '5', '0.05', '0.5']);
-    expect(choices('showWidth')).toEqual(['on', 'off']);
+    expect(choices('showWidth')).toEqual([]); // the pen ROW's toggle now (main/layer-stack.js EDITOR_ROW_MENU penWidth)
     expect(choices('shapesFrom')).toEqual([]); // one pen: no other pen's shapes to take
     expect(choices('draw')).toEqual(['on', 'off']);
     expect(activeChoice('draw')).toBe('on');
@@ -141,7 +141,7 @@ describe('the panel', () => {
     await vi.waitFor(() => expect(params('fill')).toEqual(['spacing', 'offset']));
   });
 
-  it('colour, width, Show pen width: written to the pen (one step each); the slider writes on release only', async () => {
+  it('colour and width: written to the pen (one step each); the slider writes on release only', async () => {
     importPlotFile(SQUARE, 'square.svg');
     renderPlotPenSettings();
     startHistoryAt('Loaded project');
@@ -154,10 +154,8 @@ describe('the panel', () => {
     expect($(sliderId('pen', 'widthMm')).value).toBe('1.2');
     s.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect(pen().widthMm).toBe(1.2));
-    pick('showWidth', 'off');
-    await vi.waitFor(() => expect(pen().showWidth).toBe(false));
     expect(pen().colour).toBe('#c62828');
-    expect(globalHistoryLog.length).toBe(n + 3);
+    expect(globalHistoryLog.length).toBe(n + 2);
   });
 
   it('two pens: the picked pen is the one shown; Shapes from lists the other pen and writes it', async () => {

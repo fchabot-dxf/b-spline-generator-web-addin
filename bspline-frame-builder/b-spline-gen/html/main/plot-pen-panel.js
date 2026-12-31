@@ -1,6 +1,6 @@
 /**
  * main/plot-pen-panel.js -- a Plot's PEN SETTINGS (Fred 2026-12-30, "B: full settings inside bspline"): the ACTIVE pen's colour,
- * width, "Show pen width", where its shapes come from, and its two toolpaths as the pen plotter has them (Sketch Studio
+ * width, where its shapes come from, and its two toolpaths as the pen plotter has them (Sketch Studio
  * apps/penplotter active-layer-panel.js): Outline (Draw outline, Style, the style's params) and Fill (Pattern, the pattern's
  * params). The styles, patterns and every param (name, range, step, unit, default) are READ from the pinned shared copy
  * (core/plot/shared/ OUTLINE_STYLES / FILL_PATTERNS, through core/plot/plot-ink.js): the params of the style / pattern picked
@@ -15,11 +15,11 @@
  */
 import { UI_LABELS } from '../core/frame-labels.js';
 import {
-  PEN_WIDTH, OUTLINE_DRAW, FILL_NONE, OUTLINE_STYLES, plotFills, loadPlotFills, penOutline, penFill, penFillPattern, penWidth, penShowsWidth, penInk,
+  PEN_WIDTH, OUTLINE_DRAW, FILL_NONE, OUTLINE_STYLES, plotFills, loadPlotFills, penOutline, penFill, penFillPattern, penWidth, penInk,
 } from '../core/plot/plot-ink.js';
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import {
-  activePlot, activePen, setPenColour, setPenWidth, setPenShowWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange,
+  activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange,
 } from './plot-controller.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
@@ -46,9 +46,7 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
       get: (pen) => String(pen.colour || '#202020'), set: (id, pen, v) => setPenColour(id, pen.id, v) }),
     Object.freeze({ id: 'width', kind: 'slider', field: PEN_WIDTH, help: UI_LABELS.plotPenWidthHelp,
       get: (pen) => penWidth(pen), set: (id, pen, v) => setPenWidth(id, pen.id, v) }),
-    Object.freeze({ id: 'showWidth', kind: 'choice', label: UI_LABELS.plotShowWidth, help: UI_LABELS.plotShowWidthHelp,
-      options: () => [['on', 'Shown'], ['off', 'Hairline']],
-      get: (pen) => (penShowsWidth(pen) ? 'on' : 'off'), set: (id, pen, v) => setPenShowWidth(id, pen.id, v === 'on') }),
+    // ("Show pen width" is the pen ROW's toggle beside its eye: main/layer-stack.js EDITOR_ROW_MENU penWidth, Fred 2026-12-30)
     // another pen's shapes (a fill in a second colour inside the first pen's lines); only when the Plot has another pen
     Object.freeze({ id: 'shapesFrom', kind: 'choice', label: UI_LABELS.plotShapesFrom, help: UI_LABELS.plotShapesFromHelp,
       shown: (rec) => (rec.pens || []).length > 1,

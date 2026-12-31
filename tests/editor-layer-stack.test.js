@@ -244,7 +244,7 @@ describe('phase 2: every row keeps its EYE; the old Layers row\'s other controls
     P.heightLayers = [rec];
     expect(rowMenuItems({ kind: 'paint', patch: 'h', id: 'b' }).map((m) => m.id)).toEqual(['rename', 'down', 'toFeature', 'delete']); // + Move to new feature (Fred 2026-12-27)
     expect(rowMenuItems({ kind: 'patch', id: 'h' }).map((m) => m.id)).toEqual(['rename', 'iconLibrary', 'stamp', 'delete']); // + Add an icon (the Icon library into this Pixel feature)
-    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'lock', 'up', 'down', 'toFeature', 'editBase', 'delete']); // editText: a Pixel Text's words only (tests/pixel-text-edit.test.js)
+    expect(EDITOR_ROW_MENU.map((m) => m.id)).toEqual(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'lock', 'penWidth', 'up', 'down', 'toFeature', 'editBase', 'delete']); // editText: a Pixel Text's words only (tests/pixel-text-edit.test.js); penWidth: a Plot pen row's
   });
   it('the Properties (no ⋯ on a row): a pick runs the app\'s mutator (lock, carve); the ⋯ entries still open as a popover elsewhere', async () => {
     mount();
