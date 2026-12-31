@@ -120,7 +120,7 @@ Not built on RenderRanchy (Fred). The harness code for content is new and untest
   samples.mjs stays as a dev tool only (its own rules: no random draw, Lattice on).
 - **Mesh on (Fred: option B):** a library model picked by mesh-pick.js through the app's own code (the Smithsonian catalog's
   Shape filter = Flat, SMK's live search), seeded per item, CC0 / public domain only, a titled model when there is one;
-  downloaded in Node with `bspline-weekly-boards/1 (+github.com/fchabot-dxf)`, cached under `<out>/mesh-cache`, served to
+  downloaded in Node with `bspline-weekly-boards/1` (the tool name only, no account or URL), cached under `<out>/mesh-cache`, served to
   the page by CDP Fetch interception, so the app's Insert path runs unchanged. A library that fails is passed over for the
   rest of the run (named in the item's `tried`); the Smithsonian rows carry no per-row licence, so its declared library
   licence (CC0, Smithsonian Open Access) is the one recorded.

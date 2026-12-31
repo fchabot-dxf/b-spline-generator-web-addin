@@ -40,7 +40,7 @@ import { TEXTURE_SYMMETRY } from '../../bspline-frame-builder/b-spline-gen/html/
 import { STAMP_SHAPES } from '../../bspline-frame-builder/b-spline-gen/html/core/height/brush.js';
 import { FONT_MAP } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-fonts.js';
 import { OPENVERSE_API } from '../../bspline-frame-builder/b-spline-gen/html/core/icon-library.js';
-import { placeItem, PLACEMENT } from './placement.js';
+import { placeItem, PLACEMENT, frameBarsBuild, frameArchFits } from './placement.js';
 
 const uniq = (a) => [...new Set(a)];
 /** The shape symmetry choices: the texture's own list without its 'shape' (= follow the shape) entry. */
@@ -180,11 +180,13 @@ export function randomRecipe(seed, { name = null, rules = DEFAULT_RULES } = {}) 
   rules = normalizeRules(rules);
   name = name || `${WEEKLY_PREFIX}idea ${seed}`; // a redraw keeps the name
   let r = drawRecipe(seed, name, rules);
-  // Fred's content rule: a board whose opening holds no content (a slim template on a narrow board) is drawn again from seeds
-  // of its own (so a week's other slots stay what they were; with no content rule nothing is redrawn)
-  for (let k = 1; r.contentNoRoom && k <= CONTENT_PICK.redraws; k++) r = drawRecipe(((seed ^ Math.imul(k, 0x9e3779b1)) >>> 0) % 2147483646 + 1, name, rules);
+  // drawn again from seeds of its own (a week's other slots stay what they were) when the app would not build it as drawn: no
+  // frame bars at that size, a head arch with no jambs to stand on (both: the app's own checks, placement.js), or -- Fred's
+  // content rule -- no room for content (a slim template on a narrow board)
+  for (let k = 1; unbuildable(r) && k <= CONTENT_PICK.redraws; k++) r = drawRecipe(((seed ^ Math.imul(k, 0x9e3779b1)) >>> 0) % 2147483646 + 1, name, rules);
   return r;
 }
+const unbuildable = (r) => !!r.contentNoRoom || !frameBarsBuild(r.frame, r.board) || !!(r.bricks && r.bricks.framePreset && !frameArchFits(r.bricks.framePreset, r.frame, r.board));
 function drawRecipe(seed, name, rules) {
   const bad = rulesProblems(rules);
   if (bad.length) throw new Error(`rules: ${bad.join('; ')}`);
@@ -319,7 +321,8 @@ export const CONTENT_PICK = Object.freeze({
   latticeChance: 0.25, // when the rules turn the Lattice on
   salt: 0x5eed,
   minSizeIn: 0.75,     // an item smaller than this is not worth carving: it moves to the centre alone, else the brick frame goes
-  redraws: 8,          // randomRecipes: a board with no room for content is drawn again, up to this many times
+  redraws: 8,          // randomRecipes: a board the app would not build as drawn (no room, no bars, no jambs) is drawn again, up to this many times
+  readOverHills: 2,    // the read rule (harness): a Pixel / Vector item whose signal is under 2 x the hills' range under it is seated Flat emboss
 });
 export const CONTENT_WORDS = Object.freeze({
   any: Object.freeze(['OAK', 'SEA', 'MOON', 'HOME', 'WILD', 'STONE']),
@@ -502,6 +505,11 @@ export function recipeProblems(r, rules = DEFAULT_RULES) {
   if (r.frame == null) out.push('no frame template (every board has frame bars)');
   else if (!FRAME_DEFS.templates.some((t) => t.id === r.frame)) out.push(`unknown frame template ${r.frame}`);
   else if (!allowedFrames(R).includes(r.frame)) out.push(`frame ${r.frame} is not allowed by the rules`);
+  // what the app itself builds: frame bars at this size (frameSolidSpec), the Brick frame's arch on jambs (jambsOf)
+  if (r.frame && r.board && FRAME_DEFS.templates.some((t) => t.id === r.frame) && r.board.widthIn > 0 && r.board.heightIn > 0) {
+    if (!frameBarsBuild(r.frame, r.board)) out.push(`the app builds no frame bars for ${r.frame} at ${r.board.widthIn}x${r.board.heightIn} (every board has frame bars)`);
+    if (r.bricks && r.bricks.framePreset && !frameArchFits(r.bricks.framePreset, r.frame, r.board)) out.push(`Brick frame ${r.bricks.framePreset}: its arch needs straight vertical sides (jambs), ${r.frame} has none (the app warns archNoJambs)`);
+  }
   if (r.board && r.board.widthIn > 0 && r.board.heightIn > 0) {
     for (const side of ['widthIn', 'heightIn']) {
       const { min, max } = R.board[side], v = r.board[side];
@@ -540,6 +548,8 @@ export function recipeProblems(r, rules = DEFAULT_RULES) {
 }
 
 /** The rules checked on the BUILT board (facts measured from the real build, not the recipe): [] = fine. */
+/** The app's frame notes that mean the Brick frame did not lay as picked (main/brick-panel.js FRAME notes, arch-surround.js fits). */
+export const FRAME_FIT_WARNINGS = Object.freeze(['archNoJambs', 'archTooNarrow']);
 export function builtRuleViolations(facts, rules = DEFAULT_RULES, recipe = null) {
   const R = normalizeRules(rules), out = [];
   // the content, as built: every item changed the board (a 0-cell item = it is not there), Fred's rule (at least one Vector /
@@ -553,6 +563,9 @@ export function builtRuleViolations(facts, rules = DEFAULT_RULES, recipe = null)
   for (const [type, n] of Object.entries(built)) if (n > 0 && !featureOn(R, FEATURE_ID_OF_TYPE[type] || type)) out.push(`a ${FEATURE_ID_OF_TYPE[type] || type} feature, which the rules turn off`);
   const s = (facts && facts.settings) || {};
   if (!s.frameTemplate || !s.frameBars) out.push('no frame bars');
+  else if (facts && facts.thickness && 'frameBarsZ' in facts.thickness && !facts.thickness.frameBarsZ) out.push(`no frame bars built (the app builds none for ${s.frameTemplate} at ${s.widthIn}x${s.heightIn})`);
+  // the app's own warnings that the frame did not lay as picked (main/brick-panel.js notes): a failed board, not a quiet one
+  for (const w of (facts && Array.isArray(facts.warnings) ? facts.warnings : [])) if (w && FRAME_FIT_WARNINGS.includes(w.id)) out.push(`the app warns: ${w.text}`);
   if (s.frameTemplate && !allowedFrames(R).includes(s.frameTemplate)) out.push(`frame ${s.frameTemplate} is not allowed by the rules`);
   const t = facts && facts.thickness;
   if (Number.isFinite(R.thicknessIn.max) && !(t && t.measuredIn <= R.thicknessIn.max + 1e-6)) out.push(`board thickness ${t ? t.measuredIn : '?'} in is over ${R.thicknessIn.max} in`);

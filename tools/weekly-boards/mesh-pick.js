@@ -21,7 +21,7 @@ import { filterCatalog, catalogTiles, CATALOG_FILTER } from '../../bspline-frame
 import { rngFrom, OPEN_LICENCE } from './recipes.js';
 
 /** The user agent of every Node request: the tool's own name and where it lives (Fred: never spoof a browser). */
-export const MESH_USER_AGENT = 'bspline-weekly-boards/1 (+github.com/fchabot-dxf)';
+export const MESH_USER_AGENT = 'bspline-weekly-boards/1'; // the tool's name only: no account, no URL (privacy)
 export { OPEN_LICENCE };
 /** The pick's declared defaults: the Shape filter's Flat (a plate reads as a relief on a board) at the sheet's own ratio, the
  *  live search's deepest page, and the hosts whose requests the harness serves from Node (every library's own host). */
@@ -37,6 +37,8 @@ export function nodeFetch(url, init = {}, fetchImpl = globalThis.fetch) {
   return fetchImpl(url, { ...init, headers: { ...(init.headers || {}), 'User-Agent': MESH_USER_AGENT } });
 }
 
+/** A model title as the week compares them (two scans of one species read the same on a caption). */
+export const titleKey = (t) => String(t || '').trim().toLowerCase();
 export const licenceOf = (tile, lib) => String((tile && tile.licence) || (lib && lib.licence) || '');
 export const isOpenLicence = (text) => OPEN_LICENCE.test(String(text || ''));
 
@@ -62,7 +64,7 @@ async function tilesOf(lib, { q, shape, ratio, maxPage }, rng, fetchImpl, catalo
  * sheet hands its Insert), `tried` the libraries passed over and why. Throws when no library gives an open model.
  */
 export async function pickMeshModel(seed, { q = '', shape = MESH_PICK.shape, ratio = MESH_PICK.ratio, maxPage = MESH_PICK.maxPage,
-  libraries = STL_LIBRARIES, fetchImpl = nodeFetch, catalogOf = readCatalog, unreachable = null } = {}) {
+  libraries = STL_LIBRARIES, fetchImpl = nodeFetch, catalogOf = readCatalog, unreachable = null, avoid = null } = {}) {
   const rng = rngFrom(seed);
   const order = libraries.map((lib) => ({ lib, k: rng() })).sort((a, b) => a.k - b.k).map((x) => x.lib);
   const tried = [];
@@ -76,7 +78,8 @@ export async function pickMeshModel(seed, { q = '', shape = MESH_PICK.shape, rat
       if (unreachable) unreachable.set(lib.id, why);
       tried.push({ library: lib.id, why }); continue;
     }
-    const open = tiles.filter((t) => isOpenLicence(licenceOf(t, lib)) && opsOf(lib).fileUrl(t));
+    // `avoid`: titles already on the week's boards (no model twice in one week, Ally 2026-12-30: two goats)
+    const open = tiles.filter((t) => isOpenLicence(licenceOf(t, lib)) && opsOf(lib).fileUrl(t) && !(avoid && avoid.has(titleKey(t.title))));
     if (!open.length) { tried.push({ library: lib.id, why: tiles.length ? 'no CC0 / public-domain model' : 'no model' }); continue; }
     const titled = open.filter((t) => String(t.title || '').trim()); // a caption names the model: a titled one when there is one
     const pool = titled.length ? titled : open;
@@ -129,6 +132,8 @@ export async function meshFulfil(requestId, request, get) {
  */
 export async function resolveMeshModels(recipes, { fetchImpl = nodeFetch, log = () => {}, describe = null, libraries = STL_LIBRARIES } = {}) {
   const out = [], unreachable = new Map(); // one run: a library that failed is not asked again
+  const used = new Set(); // the titles already picked this week (and any a recipe came with): never twice
+  for (const r of recipes) for (const it of (Array.isArray(r.content) ? r.content : [])) if (it && it.model && it.model.title) used.add(titleKey(it.model.title));
   for (const r of recipes) {
     const items = Array.isArray(r.content) ? r.content : [];
     if (!items.some((it) => it && it.content === 'mesh-library' && !it.model)) { out.push(r); continue; }
@@ -137,7 +142,8 @@ export async function resolveMeshModels(recipes, { fetchImpl = nodeFetch, log = 
     for (const it of items) {
       if (!(it && it.content === 'mesh-library' && !it.model)) { kept.push(it); continue; }
       try {
-        const m = await pickMeshModel(it.modelSeed, { fetchImpl, unreachable, libraries });
+        const m = await pickMeshModel(it.modelSeed, { fetchImpl, unreachable, libraries, avoid: used });
+        used.add(titleKey(m.title));
         kept.push({ ...it, model: { source: m.source, id: m.id, title: m.title, licence: m.licence, url: m.url, tile: m.tile, query: m.query, shape: m.shape, tried: m.tried } });
         log(`  ${r.name}: Mesh "${m.title}" (${m.source}, ${m.licence})${m.tried.length ? `; passed over ${m.tried.map((t) => `${t.library}: ${t.why}`).join('; ')}` : ''}`);
       } catch (e) {

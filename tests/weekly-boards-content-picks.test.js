@@ -7,6 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { withFrame } from '../tools/weekly-boards/generate.mjs';
+import { frameBarsBuild, frameArchFits } from '../tools/weekly-boards/placement.js';
 import { randomRecipes, randomRecipe, recipeProblems, builtRuleViolations, normalizeRules, contentById, CONTENT_PICK, placedContent,
   DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
 
@@ -87,6 +88,30 @@ describe('weekly boards: the content picks', () => {
   });
 });
 
+describe('weekly boards: only boards the app builds as drawn', () => {
+  // MEASURED 2026-12-30 (Ally, week 20261231): Diamond 4.5 x 12 and Sand Timer 4 x 9 were built with NO frame bars (the app's
+  // frameSolidSpec has no inner edge there), and arch_banded_all on the Sand Timer drew the app's archNoJambs warning
+  it('the app\'s own checks: frame bars at that size, a head arch only on a frame with jambs', () => {
+    expect(frameBarsBuild('template_22', { widthIn: 4.5, heightIn: 12 })).toBe(false);
+    expect(frameBarsBuild('template_14', { widthIn: 4, heightIn: 9 })).toBe(false);
+    expect(frameBarsBuild('template_1', { widthIn: 6, heightIn: 9 })).toBe(true);
+    expect(frameArchFits('arch_banded_all', 'template_14', { widthIn: 6, heightIn: 10 })).toBe(false);
+    expect(frameArchFits('arch_bead_all', 'template_2', { widthIn: 5, heightIn: 11 })).toBe(true);
+    expect(frameArchFits('plain_soldier_1', 'template_14', { widthIn: 6, heightIn: 10 })).toBe(true);
+  });
+
+  it('a random week never draws a board without bars or an arch with no jambs; such a recipe is a problem', () => {
+    const rules = rulesWith();
+    for (const r of weeks(rules, 12)) {
+      expect(frameBarsBuild(r.frame, r.board), r.name).toBe(true);
+      if (r.bricks) expect(frameArchFits(r.bricks.framePreset, r.frame, r.board), r.name).toBe(true);
+    }
+    const r = randomRecipe(5, { rules });
+    expect(recipeProblems({ ...r, frame: 'template_22', board: { widthIn: 4.5, heightIn: 12 } }, rules).join()).toMatch(/no frame bars/);
+    expect(recipeProblems({ ...r, frame: 'template_14', board: { widthIn: 6, heightIn: 10 }, bricks: { wall: 'none', framePreset: 'arch_banded_all', size: { wall: 1.25, frame: 1.25 }, finish: 'new', corners: 'plain', seed: 1 } }, rules).join()).toMatch(/jambs/);
+  }, 120000);
+});
+
 describe('weekly boards: the build check (finalize / generate) under the content rule', () => {
   const rules = rulesWith();
   const facts = (features, measures = []) => ({ features, contentMeasures: measures, settings: { frameTemplate: 'template_1', frameBars: true }, thickness: { measuredIn: 1 } });
@@ -101,6 +126,13 @@ describe('weekly boards: the build check (finalize / generate) under the content
     expect(builtRuleViolations(facts({ brick: 1, lattice: 1 }), rules, { content: [{}] }).join()).toMatch(/content rule/);
     expect(builtRuleViolations(facts({ brick: 1 }), rules, { content: [], contentNone: true })).toEqual([]);
     expect(builtRuleViolations(facts({ stl: 1 }), rules, { content: [{}] })).toEqual([]);
+  });
+
+  it('a board built with no frame bars, or with the app\'s arch warning, fails', () => {
+    const f = facts({ height: 1 });
+    expect(builtRuleViolations({ ...f, thickness: { measuredIn: 1, frameBarsZ: null } }, rules, { content: [{}] }).join()).toMatch(/no frame bars built/);
+    expect(builtRuleViolations({ ...f, thickness: { measuredIn: 1, frameBarsZ: [-1, 0.8] } }, rules, { content: [{}] })).toEqual([]);
+    expect(builtRuleViolations({ ...f, warnings: [{ id: 'archNoJambs', text: 'Arch head needs straight vertical sides (jambs)' }] }, rules, { content: [{}] }).join()).toMatch(/the app warns: Arch head/);
   });
 
   it('a feature type the rules turn off fails the board', () => {

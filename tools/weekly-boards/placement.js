@@ -10,7 +10,8 @@
 // hourglass's two chambers, a flask's belly). An item's size = `scale` x that circle's diameter, so it never touches the bars
 // or the brick bands whatever the template, board size or bricks. Pure (no DOM), deterministic.
 import FRAME_DEFS from '../../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
-import { frameInnerProfile } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
+import { frameInnerProfile, frameSolidSpec } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
+import { jambsOf, ARCH_SPECS } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
 import { sampleOutline } from '../../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { FRAME_PRESETS, BRICK_PATTERN_DEFAULTS } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 
@@ -131,4 +132,40 @@ export function placeItem(recipe, item) {
   const q = PLACEMENT.roundIn, fitIn = +(2 * free).toFixed(4), aspect = item.aspect || 1;
   const h = Math.max(q, Math.floor((fitIn * (item.scale ?? 0.85)) / Math.hypot(aspect, 1) / q + 1e-9) * q);
   return { at: [+c.at[0].toFixed(2), +c.at[1].toFixed(2)], sizeIn: +h.toFixed(2), widthIn: +(h * aspect).toFixed(2), fitIn };
+}
+
+/** Whether the app builds FRAME BARS for this template at this board size: its own 3D frame spec (editor-frame-profile.js
+ *  frameSolidSpec: the cut profile fits, the bars profile has no defects) gives an inner edge. MEASURED 2026-12-30 (Ally, week
+ *  20261231): Diamond 4.5 x 12 and Sand Timer 4 x 9 have none -- the board was built with no bars at all (Fred: every board has
+ *  frame bars). */
+const _bars = new Map();
+export function frameBarsBuild(templateId, board, params = {}) {
+  const key = `${templateId}|${board.widthIn}|${board.heightIn}|${JSON.stringify(params)}`;
+  if (!_bars.has(key)) {
+    let ok = false;
+    try { const spec = frameSolidSpec(FRAME_DEFS, { templateId, params }, board); ok = !!(spec && spec.inner); } catch (_) { ok = false; }
+    _bars.set(key, ok);
+  }
+  return _bars.get(key);
+}
+
+/** Whether a Brick frame preset's arch can lay here: an arch over the head (ARCH_SPECS[..].head) stands on the frame's two
+ *  straight vertical JAMBS, found by the app's own jambsOf (core/bricks/arch-surround.js; else the app warns archNoJambs:
+ *  'Arch head needs straight vertical sides (jambs)...') on the frame's inner edge. A preset with no arch, or a full arch: true. */
+const _jambs = new Map();
+export function frameArchFits(framePreset, templateId, board, params = {}) {
+  const arch = FRAME_PRESETS[framePreset] && FRAME_PRESETS[framePreset].arch;
+  if (!arch || !(ARCH_SPECS[arch] && ARCH_SPECS[arch].head)) return true;
+  const key = `${templateId}|${board.widthIn}|${board.heightIn}|${JSON.stringify(params)}`;
+  if (!_jambs.has(key)) {
+    let ok = false;
+    try {
+      const prims = frameInnerProfile(FRAME_DEFS, { templateId, params }, board).primitives.filter((p) => !p.collapsed);
+      const lines = prims.map((p) => (p.type === 'L' ? { type: 'line', p0: p.p0, p1: p.p1 } : { type: 'curve' })); // the engine's line shape
+      const contour = sampleOutline(prims), xs = contour.map((p) => p.x);
+      ok = !!jambsOf(lines, contour, (Math.min(...xs) + Math.max(...xs)) / 2);
+    } catch (_) { ok = false; }
+    _jambs.set(key, ok);
+  }
+  return _jambs.get(key);
 }

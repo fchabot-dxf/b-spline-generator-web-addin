@@ -31,6 +31,9 @@ describe('weekly boards Mesh: the model pick', () => {
     expect(seen[0].Range).toBe('bytes=0-1');
     expect(MESH_USER_AGENT).toMatch(/^bspline-weekly-boards\//);
     expect(MESH_USER_AGENT).not.toMatch(/Mozilla|Chrome|Safari|Gecko/);
+    // privacy (2026-12-30): the tool's name only -- no account, no URL
+    expect(MESH_USER_AGENT).toBe('bspline-weekly-boards/1');
+    expect(MESH_USER_AGENT).not.toMatch(/github|fchabot|https?:|\+/i);
   });
 
   it('the Smithsonian pick comes from its shipped catalog (the Shape filter): seeded, open-licensed, no request', async () => {
@@ -74,6 +77,16 @@ describe('weekly boards Mesh: the model pick', () => {
     for (const r of out) { expect(r.content[0].model.source).toBe('smithsonian'); expect(r.content[0].model.licence).toMatch(/CC0/); }
     expect(smkCalls).toBeLessThanOrEqual(1);
     expect(out.some((r) => r.content[0].model.tried.some((t) => t.library === 'smk'))).toBe(true);
+  });
+
+  it('no model twice in one week: a title already picked is passed over (Ally 2026-12-30: two Capra hircus)', async () => {
+    const items = [{ ...smkItem(1, PDM), titles: [{ title: 'Goat', language: 'engelsk' }] }, { ...smkItem(2, PDM), titles: [{ title: 'Goat', language: 'engelsk' }] },
+      { ...smkItem(3, PDM), titles: [{ title: 'Owl', language: 'engelsk' }] }];
+    for (let s = 1; s <= 12; s++) {
+      const week = [s, s + 100].map((seed, i) => ({ name: `b${i}`, description: '', content: [{ content: 'mesh-library', model: null, modelSeed: seed, at: [0, 0], sizeIn: 1 }] }));
+      const out = await resolveMeshModels(week, { fetchImpl: smkFetch(items), libraries: [SMK_SOURCE] });
+      expect(out.map((r) => r.content[0].model.title).sort(), `seeds ${s}`).toEqual(['Goat', 'Owl']);
+    }
   });
 
   it('a model no library can give drops the item (named in contentDropped); a generated caption names the picked model', async () => {

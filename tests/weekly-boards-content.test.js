@@ -111,11 +111,14 @@ describe('weekly boards content: the declared table', () => {
     expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', model: { ...model, licence: 'CC0 (Smithsonian Open Access)' }, at: [0, 0], sizeIn: 1 }] })).toEqual([]);
   });
 
-  it('a recipe without content is exactly what it was (the 2026-12-31 week, hash of origin/main c2143cf9)', () => {
+  // the 2026-12-31 week without a content rule: as on origin/main c2143cf9 (60577f18364ddc50) except slot 10 -- Diamond at 4.5 x 12,
+  // for which the app builds no frame bars (frameSolidSpec; the Ally build of 2026-12-30 had none), drawn again: Arched Head 7.5 x 9.5
+  it('a recipe without content is what it was, unless the app could not build its frame bars (hash: the 2026-12-31 week)', () => {
     const rs = randomRecipes(12, 20261231, { date: '2026-12-31', rules: NO_CONTENT });
     for (const r of rs) expect('content' in r).toBe(false);
     const h = createHash('sha256').update(JSON.stringify(rs.map((r) => ({ r, sum: recipeSummary(r) })))).digest('hex').slice(0, 16);
-    expect(h).toBe('60577f18364ddc50');
+    expect(h).toBe('15f3032e3dcb9e3a');
+    expect(rs[9]).toMatchObject({ frame: 'template_19', board: { widthIn: 7.5, heightIn: 9.5 } });
   });
 });
 

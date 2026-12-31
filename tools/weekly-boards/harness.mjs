@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
-import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT } from './recipes.js';
+import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT, CONTENT_PICK } from './recipes.js';
 import { MESH_PICK, cachedGet, meshFulfil } from './mesh-pick.js';
 
 /** content id -> its page applier (recipes.js CONTENT apply), handed to the page's plan. */
@@ -178,6 +178,7 @@ const PAGE_LIB = String.raw`(() => {
   W.finishMeasure = () => {
     if (!_pending) return;
     const p = _pending; _pending = null;
+    W._lastBefore = p.before; // the heights before the item (a re-seat measures again from them)
     const r = W.st.lastResult, P = W.st.P;
     if (!p.before || !r || !r.heights || r.heights.length !== p.before.length) { W.measures.push({ i: p.i, content: p.it.content, error: 'no comparable heights', diag: p.diag || null }); return; }
     const nx = r.nx, nz = r.nz, cells = [];
@@ -185,7 +186,8 @@ const PAGE_LIB = String.raw`(() => {
     const q = (arr, f) => { if (!arr.length) return null; const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
     const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
     const out = { i: p.i, content: p.it.content, what: (p.it.query ? p.it.query + ' photo' : null) || p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
-      seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)) };
+      seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)),
+      ...(p.reseated ? { reseated: p.reseated } : {}), ...(p.footprint ? { footprint: p.footprint } : {}) };
     // an item that changed nothing: what the app says about it (its pass errors, its record, the editor's state), for the review
     if (!cells.length) { out.signalIn = 0; out.diag = p.diag || null; W.measures.push(out); return; }
     const xOf = (k) => -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), yOf = (k) => -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
@@ -203,6 +205,8 @@ const PAGE_LIB = String.raw`(() => {
     Object.assign(out, {
       centroid: [r4(cells.reduce((s, k) => s + xOf(k), 0) / n), r4(cells.reduce((s, k) => s + yOf(k), 0) / n)],
       areaIn2: r4(n * (P.widthIn / (nx - 1)) * (P.heightIn / (nz - 1))),
+      // its footprint's box on the board (inches, one cell added): what a viewer sees of its size
+      extentIn: [r4(Math.max(...cells.map(xOf)) - Math.min(...cells.map(xOf)) + P.widthIn / (nx - 1)), r4(Math.max(...cells.map(yOf)) - Math.min(...cells.map(yOf)) + P.heightIn / (nz - 1))],
       signalIn: r4(q(delta, 0.95)), signalMedianIn: r4(q(delta, 0.5)),
       // the hills under it, as they were: their range, the grain left after the best plane, their tilt
       hillsRangeIn: r4(q(before, 0.95) - q(before, 0.05)), grainRangeIn: r4(pb.grain), tiltInPerIn: r4(pb.tilt),
@@ -231,8 +235,9 @@ const PAGE_LIB = String.raw`(() => {
   W.applyOf = {};
 
   /** The recipe as a list of steps, each one app action (the harness waits for idle between them). */
-  W.plan = (recipe, quality, baseSnap, applyOf = {}) => {
+  W.plan = (recipe, quality, baseSnap, applyOf = {}, opts = {}) => {
     W.applyOf = applyOf;
+    const readOverHills = Number(opts.readOverHills) || 0;
     const steps = [];
     steps.push(['base', async () => {
       const [cpm, dirty] = await Promise.all([imp('main/cloud-project-manager.js'), imp('core/dirty.js')]);
@@ -297,6 +302,36 @@ const PAGE_LIB = String.raw`(() => {
       }]);
       // a Mesh: the app's 'Fit to carve depth' (main/stl-panel.js fitStlToCarveDepth reads the BUILT surface under it, so it runs
       // once the insert has settled): its top at the stock top, never over the board's thickness
+      // a Mesh is sized by its FOOTPRINT on the board (what it changed in the heights), not its longest 3D side: the insert fits
+      // the model's longest side, so a standing model came out a few cells wide (Ally 2026-12-30: goats of 11 / 16 cells). Its
+      // scale is multiplied so the footprint's longest side is the item's sizeIn (at least CONTENT_PICK.minSizeIn), then fitted
+      if (W.applyOf[it.content] === 'meshLibrary') steps.push(['content ' + (i + 1) + ' size', async () => {
+        const p = _pending, r = W.st.lastResult, P = W.st.P, id = W._made && W._made.id;
+        if (!p || !p.before || !r || !r.heights || r.heights.length !== p.before.length || !id) return;
+        const nx = r.nx, nz = r.nz;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, n = 0;
+        for (let k = 0; k < r.heights.length; k++) {
+          if (!(Math.abs(r.heights[k] - p.before[k]) > 0.01)) continue;
+          const x = -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), y = -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); n++;
+        }
+        if (!n) return;
+        const longIn = Math.max(x1 - x0, y1 - y0) + P.widthIn / (nx - 1), factor = it.sizeIn / longIn;
+        const rec = (P.stlLayers || []).find((x) => x && x.id === id), cur = Number(rec && rec.scale) || 1;
+        p.footprint = { longIn: +longIn.toFixed(3), cells: n, factor: +factor.toFixed(3), scaleFrom: cur };
+        if (Math.abs(factor - 1) < 0.05) return;
+        (await imp('main/stl-panel.js')).setStlField('scale', +(cur * factor).toFixed(4), id);
+      }]);
+      // a Pixel / Vector item that does not read over the hills under it (signal < readOverHills x their range: CONTENT_PICK) is
+      // seated Flat emboss (one level plane: the clearest seat) and measured again; the board's recipe records the seat
+      if (W.applyOf[it.content] !== 'meshLibrary' && readOverHills > 0) steps.push(['content ' + (i + 1) + ' reads', async () => {
+        W.finishMeasure();
+        const m = W.measures[W.measures.length - 1];
+        if (!m || m.i !== i || !(m.gridCells > 0) || m.signalOverHills == null || m.signalOverHills >= readOverHills || it.seat === 'flat' || !W._made) return;
+        const seatRead = await W.setRow(W._made, 'seat', 'flat');
+        W.measures.pop();
+        _pending = { i, it: { ...it, seat: 'flat' }, before: W._lastBefore, seatRead, reseated: { from: it.seat || null, overHills: m.signalOverHills } };
+      }]);
       if (W.applyOf[it.content] === 'meshLibrary' && it.fitDepth !== false) steps.push(['content ' + (i + 1) + ' fit depth', async () => {
         const ok = (await imp('main/stl-panel.js')).fitStlToCarveDepth(W._made && W._made.id);
         if (_pending) _pending.fitDepth = ok;
@@ -369,7 +404,12 @@ const PAGE_LIB = String.raw`(() => {
    *  flat base's drop under it (Back = Flat / Rim, flatBaseDropIn). MEASURED 2026-12-29: the wood frame bars ('frame-bars')
    *  are their own pieces (z -1 .. 0.8 on T1), not the board, so they are reported apart; the shell back dips ~0.05 in
    *  under z 0 (build-thicken-data.js: kept as is), inside the stock, so the bottom is the stock's, not that dip. */
-  W.thickness = (P) => {
+  /** The preview's selection / placement overlays, the list the app's own snapshot hides (core/preview/index.js getSnapshot: the
+   *  Mesh placement ghost, its meet line, the gizmo, the selection outline): never part of the board, never in a render. MEASURED
+   *  2026-12-30 (Ally): the ghost and gizmo of a just-inserted Mesh stood 2.6 in over the board, read as its thickness. */
+  W.overlays = () => { const p = window.__preview; return [...(p._stlGhosts || []), ...(p._stlMeetLines || []), ...((p._stlGizmo && p._stlGizmo.sceneObjects()) || []), ...(p._selOutlineMeshes || [])].filter((o) => o && o.visible); };
+  W.withoutOverlays = (fn) => { const hidden = W.overlays(); for (const o of hidden) o.visible = false; try { return fn(); } finally { for (const o of hidden) o.visible = true; } };
+  W.thickness = (P) => W.withoutOverlays(() => {
     const p = window.__preview, T = p._THREE, panel = new T.Box3(), bars = new T.Box3();
     const grid = p._groundGrid && p._groundGrid._group;
     const isUnder = (o, g) => { for (let x = o; x; x = x.parent) if (x === g) return true; return false; };
@@ -383,9 +423,10 @@ const PAGE_LIB = String.raw`(() => {
     const r4 = (v) => (Number.isFinite(v) ? +v.toFixed(4) : null);
     return { carveZ, panelTopZ: r4(panel.max.z), panelBottomZ: r4(panel.min.z), baseDropIn: drop, measuredIn: r4(top + drop),
       frameBarsZ: bars.isEmpty() ? null : [r4(bars.min.z), r4(bars.max.z)] };
-  };
+  });
   /** A render of the live scene from a view, fitted to the board's box, at w x h (PNG data URL); the camera is put back. */
-  W.render = (w, h, view) => {
+  W.render = (w, h, view) => W.withoutOverlays(() => W.renderAll(w, h, view));
+  W.renderAll = (w, h, view) => {
     const p = window.__preview, T = p._THREE, cam = p._camera, ren = p._renderer;
     const box = new T.Box3();
     if (p._mesh) box.expandByObject(p._mesh);
@@ -538,7 +579,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     await intercept(recipe);
     await freshPage(recipe.seed ?? 1);
     t.booted = Date.now();
-    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)})`);
+    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)}, ${JSON.stringify({ readOverHills: CONTENT_PICK.readOverHills })})`);
     const stepMs = {};
     let s0 = Date.now(), group = [];
     for (let i = 0; i < names.length; i++) {
@@ -568,6 +609,9 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
       facts = await ev('window.__weekly.facts()');
     }
     if (thicknessFit.length) recipe = { ...recipe, params: { ...recipe.params, carveZ: Number(facts.thickness.carveZ) } }; // the recipe that builds THIS board
+    // an item re-seated Flat emboss by the read rule: the recipe says so (the build repeats it anyway; the review reads the seat)
+    const reseated = (facts.contentMeasures || []).filter((m) => m && m.reseated);
+    if (reseated.length) recipe = { ...recipe, content: recipe.content.map((it, i) => (reseated.some((m) => m.i === i) ? { ...it, seat: 'flat' } : it)) };
     t.built = Date.now();
     const downloads = served.slice(); // this build's Mesh downloads (a round trip's fresh page starts its own list)
     const hash = await ev('window.__weekly.hash()');
