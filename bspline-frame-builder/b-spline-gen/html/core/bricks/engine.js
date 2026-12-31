@@ -309,7 +309,8 @@ export function generateBricks(input) {
     const inside = arch && Array.isArray(arch.opening) && arch.opening.length >= 3 && Number.isFinite(arch.opening[0].x) ? arch.opening : interiorOutline;
     const facing = (list) => list.map((b) => {
       if (!b.quoinLook || b.quoinLook.face !== 'motif') return b;
-      const up = motifUpOf(b.polygon, inside);
+      const corner = b.part === 'cornerStone' || (b.quoinPart === 'stone' && !b.curveEnd && !b.quoinChain);
+      const up = motifUpOf(b.polygon, inside, corner);
       return up ? { ...b, quoinLook: { ...b.quoinLook, motifUp: up } } : b;
     });
     frameBricks = facing(frameBricks);

@@ -137,7 +137,7 @@ const UNWRITTEN = Object.freeze({
   'setIds.raisedBrush': 'the retired Raised brush\'s (the Brush\'s follows it)', 'setIds.brush': 'the Strokes\' Brick type (written in its region)',
   grout: 'the board-wide grout of a saved board (MIGRATIONS grout-per-element / brick-size-per-element)',
   reliefRule: 'MIGRATIONS new-brick-heights: every board opens on it', uniformBricks: 'MIGRATIONS new-brick-heights', heightModel: 'MIGRATIONS new-brick-heights',
-  setShapes: 'MIGRATIONS set-shapes-v1 (a new board is 2)', curveEndStone: 'MIGRATIONS curve-end-wider (a new board is band)', windowSurround: 'Window surround (Full, More): its picker', frameFanCentre: 'Fan centre (Full, More)',
+  setShapes: 'MIGRATIONS set-shapes-v1 (a new board is 2)', curveEndStone: 'MIGRATIONS curve-end-wider (a new board is band; advisor OK 2026-12-31)', windowSurround: 'Window surround (Full, More): its picker', frameFanCentre: 'Fan centre (Full, More)',
   frameOffset: 'Offset (Full, More)', clumping: 'Clumping (kept with the crumble)', largeStones: 'Large stones (fieldstone only)',
   'elementLevelIn.wall': 'Wall lift (retired, kept on a saved board)', cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
   patternParams: 'a pattern\'s own params', frameSills: 'Sills (portal only)',

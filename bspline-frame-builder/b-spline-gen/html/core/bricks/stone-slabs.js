@@ -80,8 +80,10 @@ export const curveEndSpanOf = (rule, r, len, t, into, leadIn = null) => {
 export const motifFacesInward = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].motifUp === 'inward');
 /** Pure: the 'up' a stone's motif takes facing the opening `inside` (a closed polyline, board inches, y down): the board axis
  *  nearest the direction from the stone's centroid to the nearest point of `inside` (quarter turns only, so a square stone's
- *  motif keeps its full size; a diagonal -- a corner stone -- the vertical axis). Null without an opening. */
-export function motifUpOf(polygon, inside) {
+ *  motif keeps its full size; a diagonal: the vertical axis). `corner` (a corner stone, advisor 2026-12-31: corners face on the
+ *  vertical axis): always the vertical axis, toward the opening's centre (a portal's foot stone too, the opening beside it).
+ *  Null without an opening. */
+export function motifUpOf(polygon, inside, corner = false) {
   if (!polygon || polygon.length < 3 || !inside || inside.length < 3) return null;
   const c = polygon.reduce((a, p) => ({ x: a.x + p.x / polygon.length, y: a.y + p.y / polygon.length }), { x: 0, y: 0 });
   let best = null, bd = Infinity;
@@ -90,6 +92,10 @@ export function motifUpOf(polygon, inside) {
     const t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l2)), q = { x: a.x + t * dx, y: a.y + t * dy };
     const d = Math.hypot(q.x - c.x, q.y - c.y);
     if (d < bd) { bd = d; best = q; }
+  }
+  if (corner) {
+    const ys = inside.map((p) => p.y), my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return Math.abs(my - c.y) < 1e-9 ? null : { x: 0, y: Math.sign(my - c.y) };
   }
   const dx = best.x - c.x, dy = best.y - c.y;
   if (Math.hypot(dx, dy) < 1e-9) return null;

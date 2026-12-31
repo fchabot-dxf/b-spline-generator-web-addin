@@ -36,8 +36,8 @@ const OFFERED = { arch_keystone: ALL_TYPES, arch_head: [1, 3, 4], arch_gauged: [
 const HEADS_ALL = ['arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all'];
 const T1_STONE_GAP = HEADS_ALL.map((id) => `${id} 5`); // Grey stone: the six head all-around tiles on template_1 (see the header)
 const ARCH_GAP = { // offered, no arch on that board (see the header)
-  'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6', ...T1_STONE_GAP],
-  'template_1 9x12': T1_STONE_GAP,
+  'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6'],
+  'template_1 9x12': [], // curve-end-wider (advisor OK 2026-12-31): the head all-around tiles on Grey stone lay now (the band-deep curve-end stones)
 };
 const CURVE_PARTS = new Set(['keystone', 'ring', 'hood', 'springer', 'voussoirShort', 'step']);
 const ARCH_PRESETS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((id) => FRAME_PRESETS[id] && FRAME_PRESETS[id].arch);
