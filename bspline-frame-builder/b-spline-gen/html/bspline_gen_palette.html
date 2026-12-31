@@ -3201,10 +3201,12 @@
                  as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
             <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
-            <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
-              <div style="flex:1;">
-                <label id="brickGroutWidthLabel" class="cad-label" style="font-size:11px;"><span data-ui-label="groutWidth">Grout width (in)</span></label>
-                <input type="number" id="brickGroutWidth" value="0.06" min="0" max="0.5" step="0.005" style="width:100%;">
+            <!-- Fred 2026-12-31 ("make the joint width to be like the depth, on same line as its label"): the same row as Joint depth --
+                 label left, the compact stepper right -->
+            <div id="brickGroutWidthRow" style="margin-bottom:6px;">
+              <div class="cad-slider-row" style="justify-content:space-between;">
+                <label id="brickGroutWidthLabel" class="cad-label" for="brickGroutWidth" style="margin:0;"><span data-ui-label="groutWidth">Grout width (in)</span></label>
+                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickGroutWidth" value="0.06" min="0" max="0.5" step="0.005"></div>
               </div>
             </div>
             <!-- Fred 2026-10-11 (per-pattern defaults): the joint DEPTH + profile, per element (was the sidebar's 3D block).
