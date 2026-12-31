@@ -1,0 +1,16 @@
+{
+  "out": {
+    "before-eng_4x6_english_2.5": {
+      "preset": "english_frame",
+      "size": 2.5,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 52,
+      "parts": {
+        "?": 52
+      },
+      "note": "Bands reduced to fit the board: 1 of 3 laid."
+    }
+  },
+  "errors": []
+}

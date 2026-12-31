@@ -1,0 +1,43 @@
+{
+  "out": {
+    "after-eng_4x6_english_2.5": {
+      "preset": "english_frame",
+      "size": 2.5,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 80,
+      "parts": {
+        "?": 80
+      },
+      "note": "All 3 bands laid: 2.67 in deep, more than half the board's narrowest part (2.03 in) -- the bands meet across it. Smaller bricks or fewer bands leave room for the wall.",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "3",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    }
+  },
+  "errors": []
+}

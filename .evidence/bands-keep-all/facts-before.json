@@ -1,0 +1,27 @@
+{
+  "out": {
+    "before_4.75x7_arch_all_0.6": {
+      "preset": "arch_keystone_all",
+      "size": 0.6,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 276,
+      "parts": {
+        "?": 276
+      },
+      "note": ""
+    },
+    "before_4.75x7_arch_all_0.625": {
+      "preset": "arch_keystone_all",
+      "size": 0.625,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 154,
+      "parts": {
+        "?": 154
+      },
+      "note": ""
+    }
+  },
+  "errors": []
+}

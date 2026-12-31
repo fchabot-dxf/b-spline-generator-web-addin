@@ -1,0 +1,195 @@
+{
+  "out": {
+    "after_4.75x7_arch_all_0.6": {
+      "preset": "arch_keystone_all",
+      "size": 0.6,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 314,
+      "parts": {
+        "?": 314
+      },
+      "note": "",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "3",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    },
+    "after_4.75x7_arch_all_0.625": {
+      "preset": "arch_keystone_all",
+      "size": 0.625,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 306,
+      "parts": {
+        "?": 306
+      },
+      "note": "",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "3",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    },
+    "after_4.75x7_arch_all_1.25": {
+      "preset": "arch_keystone_all",
+      "size": 1.25,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 134,
+      "parts": {
+        "?": 134
+      },
+      "note": "Every arch row laid: at this brick size they crowd this frame -- some stones overlap or the opening pinches. Smaller bricks or fewer bands give them room.",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "3",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    },
+    "after_4.75x7_arch_all_0.6_bands1": {
+      "preset": "arch_keystone_all",
+      "size": 0.6,
+      "fit": "(absent)",
+      "count": 1,
+      "frameBricks": 78,
+      "parts": {
+        "?": 78
+      },
+      "note": "",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "1",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    },
+    "after_4.75x7_arch_all_0.6_bands5": {
+      "preset": "arch_keystone_all",
+      "size": 0.6,
+      "fit": "(absent)",
+      "count": 5,
+      "frameBricks": 446,
+      "parts": {
+        "?": 446
+      },
+      "note": "Every arch row laid: at this brick size they crowd this frame -- some stones overlap or the opening pinches. Smaller bricks or fewer bands give them room.",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "5",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    }
+  },
+  "errors": []
+}

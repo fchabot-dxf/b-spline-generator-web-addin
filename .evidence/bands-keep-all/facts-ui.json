@@ -1,0 +1,81 @@
+{
+  "out": {
+    "ui_9x12_english_0.75": {
+      "preset": "english_frame",
+      "size": 0.75,
+      "fit": "(absent)",
+      "count": null,
+      "frameBricks": 932,
+      "parts": {
+        "?": 932
+      },
+      "note": "",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "3",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    },
+    "ui_9x12_english_0.75_bands5": {
+      "preset": "english_frame",
+      "size": 0.75,
+      "fit": "(absent)",
+      "count": 5,
+      "frameBricks": 1444,
+      "parts": {
+        "?": 1444
+      },
+      "note": "",
+      "ui": {
+        "row": {
+          "shown": true,
+          "w": 314,
+          "h": 44
+        },
+        "btns": [
+          {
+            "tag": "BUTTON",
+            "text": "−",
+            "w": 28,
+            "h": 44
+          },
+          {
+            "tag": "INPUT",
+            "text": "5",
+            "w": 48,
+            "h": 44
+          },
+          {
+            "tag": "BUTTON",
+            "text": "+",
+            "w": 28,
+            "h": 44
+          }
+        ]
+      }
+    }
+  },
+  "errors": []
+}
