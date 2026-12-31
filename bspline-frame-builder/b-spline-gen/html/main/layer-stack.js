@@ -79,6 +79,7 @@ import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './do
 import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount } from '../core/plot/plot-place.js';
 import {
   openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
+  setActivePen, activePen, addPen, removePen,
 } from './plot-controller.js';
 
 /** The stack key of the Thicken line (never a layer: not stored, not in P.layerOrder). */
@@ -583,8 +584,11 @@ export const FEATURE_TYPES = Object.freeze({
     rows: PLOT_ROWS,
     stackTab: 'plot',
     pickFeature: true, // its feature row picks it too (the editor's box edits the Plot picked)
-    pick: (item, sub) => { _edPlotSub = sub != null ? String(sub) : null; setActivePlot(item.ref.id); },
-    activeSub: () => null,
+    // a pen row picked: that pen is the one its settings edit (main/plot-pen-panel.js)
+    pick: (item, sub) => { _edPlotSub = sub != null ? String(sub) : null; setActivePlot(item.ref.id); if (sub != null) setActivePen(item.ref.id, sub); },
+    // the ACTIVE pen of the active Plot (main/plot-controller.js activePen: the last pen row picked): a pen row picked in the
+    // sidebar shows its card's layer section (its pen settings, HOSTED plotPenSettings)
+    activeSub: (item) => { const a = activePlot(), p = a && String(a.id) === String(item.ref.id) ? activePen(a.id) : null; return p ? String(p.id) : null; },
     subRows: (item) => (PLOT_PEN_ROWS === 'layers' ? (item.ref.pens || []).map((p) => ({ id: p.id, name: p.name || 'Pen', icon: '🖊', chip: 'pen', layer: p })).reverse() : []),
     // '+ Add feature' > Plot: the file picker, opened inside the tap; each imported file is a NEW Plot (Fred 2026-12-30), selected
     // in both lists once it arrives
@@ -832,6 +836,9 @@ export const HOSTED = Object.freeze([
   // Browse 3D libraries, Fit new Meshes, the status / error lines, the total -- 'shared': FIRST in a Mesh's card, plain and
   // neutral, above the tinted Mesh block (its own settings). No Mesh on the board: it stays parked
   Object.freeze({ content: 'stlGlobal', park: 'stlLayerBody', hosts: Object.freeze(['stl']), section: 'shared' }),
+  // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js): colour, width, Show pen width, Shapes
+  // from, Outline, Fill -- the picked pen row's (its LAYER section); home: the editor's Plot tab
+  Object.freeze({ content: 'plotPenSettings', park: 'editorPlotBody', hosts: Object.freeze(['plot']), editorHome: true, section: 'layer' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -2780,6 +2787,8 @@ function canMoveInner(s, dir) {
   const i = group.indexOf(l);
   return !!ed && i >= 0 && i + dir >= 0 && i + dir < group.length;
 }
+/** How many pens Plot `id` has. */
+const penCount = (id) => ((plotRecords(P).find((r) => String(r.id) === String(id)) || {}).pens || []).length;
 const innerCount = (s) => { const l = edLayer(s.id); return l ? featureLayersOf(edLayers(), l).length : 0; };
 /** The ⋯ menu, in order: { id, applies(subject), label(subject), icon(subject), run(subject, row) }. Every control the old
  *  Layers list row had (editor/layers.js _makeLayerRow: carve, colours, lock, rename, delete) and the Height panel's patch /
@@ -2834,10 +2843,11 @@ export const EDITOR_ROW_MENU = Object.freeze([
     async run(s) { const key = await moveToNewFeature(s); if (key) selectMovedFeature(key); } }),
   // a Mesh: Edit base model (owner 2026-12-27; main/stl-sandbox.js), the same door as its card's
   Object.freeze({ id: 'editBase', applies: (s) => s.kind === 'stl', label: () => 'Edit base model…', icon: () => '⬚', uiIcon: () => 'row-edit-base', run: (s) => openBaseEditor(s.id) }),
-  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
+  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete); a Plot's pen never its Plot's last (the Plot row's)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))
-      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl' || s.kind === 'plot'), label: () => 'Delete', icon: () => '🗑', uiIcon: () => 'row-delete',
+      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'pen' ? penCount(s.plot) > 1
+          : s.kind === 'patch' || s.kind === 'stl' || s.kind === 'plot'), label: () => 'Delete', icon: () => '🗑', uiIcon: () => 'row-delete',
     async run(s) {
       if (s.kind === 'layer') removeLayer(editor(), s.id);
       else if (s.kind === 'inner') removeInnerLayer(editor(), s.id);
@@ -2854,6 +2864,7 @@ export const EDITOR_ROW_MENU = Object.freeze([
       else if (s.kind === 'patch') (await heightMod()).removeHeightPatch(s.id);
       else if (s.kind === 'paint') { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.removePatchLayer(s.id); }
       else if (s.kind === 'plot') removePlot(s.id);
+      else if (s.kind === 'pen') removePen(s.plot, s.id); // one step; never its Plot's last pen (the Plot row's Delete)
       else removeStlLayer(s.id);
     } }),
 ]);
@@ -3147,13 +3158,22 @@ const isBricksRow = (s) => s.kind === 'bricks' || (s.kind === 'layer' && isBrick
 const brickAddNames = () => brickLayersToAdd().map((r) => r.label).join(' + ');
 export const PROPS_EXTRA = Object.freeze([
   Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint'
-      || (isBricksRow(s) && brickLayersToAdd().length > 0),
-    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
+      || s.kind === 'plot' || s.kind === 'pen' || (isBricksRow(s) && brickLayersToAdd().length > 0),
+    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : s.kind === 'plot' || s.kind === 'pen' ? 'Add a pen' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
     // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers (the
     // Bricks: when each region it may add already has its layer)
-    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : `Add layer to ${feature}`),
+    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : s && (s.kind === 'plot' || s.kind === 'pen') ? `Add a pen to ${feature}` : `Add layer to ${feature}`),
     barDisabled: (feature, s) => (s && isBricksRow(s) ? `${feature} already has its ${BRICK_REGIONS.filter((r) => r.layerAdd).map((r) => r.label).join(' and ')} layer` : `${feature} takes no layers`),
     async run(s) {
+      // a Plot: a new pen on top (main/plot-controller.js addPen, one step; it fills the pen with lines' shapes), its row then picked
+      if (s.kind === 'plot' || s.kind === 'pen') {
+        const id = s.kind === 'pen' ? s.plot : s.id, pen = addPen(id);
+        const item = pen ? treeItem(plotKey({ id })) || stackItems().find((i) => i.type === 'plot' && String(i.ref.id) === String(id)) : null;
+        if (item) await FEATURE_TYPES.plot.pick(item, pen.id);
+        _edScope = 'layer';
+        refreshLayerStack();
+        return;
+      }
       if (isBricksRow(s)) { // its missing region layers back (B4's route, one undo step), the first one's row then selected
         const made = await addBrickRegions(brickLayersToAdd());
         const item = treeItem(STACK_BRICKS_KEY);

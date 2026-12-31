@@ -1,0 +1,462 @@
+{
+  "picked": "{\"key\":\"plot:p1\",\"sub\":\"pen1\"}",
+  "ink2d": [
+    [
+      "pen1",
+      "#202020",
+      213
+    ],
+    [
+      "pen2",
+      "#c62828",
+      2
+    ],
+    [
+      "pen3",
+      "#2e7d32",
+      124
+    ]
+  ],
+  "card1": {
+    "inside": "layerStackCard",
+    "title": "Pen · Black",
+    "groups": [
+      "pen",
+      "outline",
+      "fill"
+    ],
+    "rows": [
+      "colour",
+      "pen:widthMm",
+      "showWidth",
+      "shapesFrom",
+      "draw",
+      "style",
+      "outline:passes",
+      "pattern"
+    ],
+    "active": [
+      "showWidth:on",
+      "shapesFrom:own",
+      "draw:on",
+      "style:normal",
+      "pattern:none"
+    ],
+    "chips": [
+      [
+        "plotPen_styleChip",
+        [
+          40,
+          40
+        ]
+      ],
+      [
+        "plotPen_patternChip",
+        [
+          40,
+          40
+        ]
+      ]
+    ],
+    "help": [
+      [
+        28,
+        28
+      ]
+    ],
+    "smallest": [
+      [
+        "plotPen_colour",
+        [
+          44,
+          28
+        ]
+      ],
+      [
+        "plotPen_pen_widthMmSlider",
+        [
+          212,
+          28
+        ]
+      ],
+      [
+        "showWidth:on",
+        [
+          159,
+          28
+        ]
+      ],
+      [
+        "showWidth:off",
+        [
+          160,
+          28
+        ]
+      ]
+    ]
+  },
+  "card2": {
+    "inside": "layerStackCard",
+    "title": "Pen · Black",
+    "groups": [
+      "pen",
+      "outline",
+      "fill"
+    ],
+    "rows": [
+      "colour",
+      "pen:widthMm",
+      "showWidth",
+      "shapesFrom",
+      "draw",
+      "style",
+      "outline:passes",
+      "outline:dash_length",
+      "outline:dash_gap",
+      "pattern",
+      "fill:angle",
+      "fill:spacing",
+      "fill:offset"
+    ],
+    "active": [
+      "showWidth:on",
+      "shapesFrom:own",
+      "draw:on",
+      "style:dashed",
+      "pattern:hatch"
+    ],
+    "chips": [
+      [
+        "plotPen_styleChip",
+        [
+          40,
+          40
+        ]
+      ],
+      [
+        "plotPen_patternChip",
+        [
+          40,
+          40
+        ]
+      ]
+    ],
+    "help": [
+      [
+        28,
+        28
+      ]
+    ],
+    "smallest": [
+      [
+        "plotPen_colour",
+        [
+          44,
+          28
+        ]
+      ],
+      [
+        "plotPen_pen_widthMmSlider",
+        [
+          212,
+          28
+        ]
+      ],
+      [
+        "showWidth:on",
+        [
+          159,
+          28
+        ]
+      ],
+      [
+        "showWidth:off",
+        [
+          160,
+          28
+        ]
+      ]
+    ]
+  },
+  "card3": {
+    "inside": "layerStackCard",
+    "title": "Pen · Pen 3",
+    "groups": [
+      "pen",
+      "outline",
+      "fill"
+    ],
+    "rows": [
+      "colour",
+      "pen:widthMm",
+      "showWidth",
+      "shapesFrom",
+      "draw",
+      "style",
+      "outline:passes",
+      "pattern",
+      "fill:angle",
+      "fill:spacing",
+      "fill:offset"
+    ],
+    "active": [
+      "showWidth:on",
+      "shapesFrom:pen1",
+      "draw:off",
+      "style:normal",
+      "pattern:crosshatch"
+    ],
+    "chips": [
+      [
+        "plotPen_styleChip",
+        [
+          40,
+          40
+        ]
+      ],
+      [
+        "plotPen_patternChip",
+        [
+          40,
+          40
+        ]
+      ]
+    ],
+    "help": [
+      [
+        28,
+        28
+      ]
+    ],
+    "smallest": [
+      [
+        "plotPen_colour",
+        [
+          44,
+          28
+        ]
+      ],
+      [
+        "plotPen_pen_widthMmSlider",
+        [
+          212,
+          28
+        ]
+      ],
+      [
+        "showWidth:on",
+        [
+          159,
+          28
+        ]
+      ],
+      [
+        "showWidth:off",
+        [
+          160,
+          28
+        ]
+      ]
+    ]
+  },
+  "afterPens": [
+    {
+      "id": "p1",
+      "scale": 1,
+      "pens": [
+        {
+          "id": "pen1",
+          "name": "Black",
+          "colour": "#202020",
+          "widthMm": 0.5,
+          "lines": 2,
+          "outline": {
+            "style": "dashed"
+          },
+          "fill": {
+            "pattern": "hatch",
+            "spacing": 3
+          }
+        },
+        {
+          "id": "pen2",
+          "name": "Red",
+          "colour": "#c62828",
+          "widthMm": 0.8,
+          "lines": 2
+        },
+        {
+          "id": "pen3",
+          "name": "Pen 3",
+          "colour": "#2e7d32",
+          "widthMm": 0.5,
+          "lines": 0,
+          "outline": {
+            "draw": false
+          },
+          "fill": {
+            "pattern": "crosshatch",
+            "spacing": 2.5
+          },
+          "shapesFrom": "pen1"
+        }
+      ]
+    }
+  ],
+  "drape1": [
+    {
+      "name": "Black",
+      "widthMm": 0.5,
+      "runs": 186
+    },
+    {
+      "name": "Red",
+      "widthMm": 0.8,
+      "runs": 3
+    },
+    {
+      "name": "Pen 3",
+      "widthMm": 0.5,
+      "runs": 108
+    }
+  ],
+  "editorPanel": {
+    "inside": "editorPlotBody",
+    "title": "Pen · Pen 3",
+    "groups": [
+      "pen",
+      "outline",
+      "fill"
+    ],
+    "rows": [
+      "colour",
+      "pen:widthMm",
+      "showWidth",
+      "shapesFrom",
+      "draw",
+      "style",
+      "outline:passes",
+      "pattern",
+      "fill:angle",
+      "fill:spacing",
+      "fill:offset"
+    ],
+    "active": [
+      "showWidth:on",
+      "shapesFrom:pen1",
+      "draw:off",
+      "style:normal",
+      "pattern:crosshatch"
+    ],
+    "chips": [
+      [
+        "plotPen_styleChip",
+        [
+          40,
+          40
+        ]
+      ],
+      [
+        "plotPen_patternChip",
+        [
+          40,
+          40
+        ]
+      ]
+    ],
+    "help": [
+      [
+        28,
+        28
+      ]
+    ],
+    "smallest": [
+      [
+        "plotPen_colour",
+        [
+          44,
+          28
+        ]
+      ],
+      [
+        "plotPen_pen_widthMmSlider",
+        [
+          254,
+          28
+        ]
+      ],
+      [
+        "showWidth:on",
+        [
+          180,
+          28
+        ]
+      ],
+      [
+        "showWidth:off",
+        [
+          181,
+          28
+        ]
+      ]
+    ]
+  },
+  "afterResize": {
+    "scale": 1.150000041589477,
+    "place": "X 0.41 in · Y -0.40 in · turned 0° · 115 %",
+    "note": "The file's own lines are drawn at 115%: a hatch that came in the file is further apart. Fills set here keep their spacing.",
+    "undo": 2
+  },
+  "spacing": {
+    "angle": 45,
+    "hatchLines": 50,
+    "lines": 213,
+    "minGap": 1.3340657975869306,
+    "medianGap": 2.9999999999999956
+  },
+  "plotsEnd": [
+    {
+      "id": "p1",
+      "scale": 1.150000041589477,
+      "pens": [
+        {
+          "id": "pen1",
+          "name": "Black",
+          "colour": "#202020",
+          "widthMm": 0.5,
+          "lines": 2,
+          "outline": {
+            "style": "dashed"
+          },
+          "fill": {
+            "pattern": "hatch",
+            "spacing": 3
+          }
+        },
+        {
+          "id": "pen2",
+          "name": "Red",
+          "colour": "#c62828",
+          "widthMm": 0.8,
+          "lines": 2
+        },
+        {
+          "id": "pen3",
+          "name": "Pen 3",
+          "colour": "#2e7d32",
+          "widthMm": 0.5,
+          "lines": 0,
+          "outline": {
+            "draw": false
+          },
+          "fill": {
+            "pattern": "crosshatch",
+            "spacing": 2.5
+          },
+          "shapesFrom": "pen1"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

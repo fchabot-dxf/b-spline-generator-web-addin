@@ -169,7 +169,7 @@ describe('the JS-built controls get the same help through their own tables', () 
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
     openLayerStackItem('layer:0');
     for (const row of FEATURE_CARD_ROWS) {
-      if (!document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"]`) && ['ground', 'strength'].includes(row.id)) continue; // the Bricks' / Mesh's only; a several-layer Vector's (Overall %)
+      if (!document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"]`) && ['ground', 'strength', 'plotShow', 'plotSteep'].includes(row.id)) continue; // the Bricks' / Mesh's only; a several-layer Vector's (Overall %); a Plot's
       const btn = document.querySelector(`#layerStackCard [data-card-row-wrap="${row.id}"] [data-control-help]`);
       expect(btn, row.id).not.toBeNull();
       expect(btn.closest('label').title, row.id).toBe(row.help);

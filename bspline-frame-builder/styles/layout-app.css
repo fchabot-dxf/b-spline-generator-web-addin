@@ -1724,3 +1724,8 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 
 /* Plot (Draw on relief, Fred 2026-12-30): the editor plot tab's fills note (main/plot-controller.js, detection only) */
 .plot-warn { font-size: 10px; color: #a15c00; }
+/* a Plot's pen settings (main/plot-pen-panel.js): a picker's chip shows the drawn icon alone (its name is beside it); in the
+   sidebar card the layer section's head already names the pen, so the block's own title shows in the 2D editor only */
+.plot-pen-settings .icon-select-button .plot-pen-opt-name { display: none; }
+#layerStackCard .plot-pen-settings [data-plot-pen-title] { display: none !important; }
+.plot-pen-group + .plot-pen-group { margin-top: 6px; }

@@ -13,13 +13,13 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { defaultStackKeys } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/order.js';
 import {
   FEATURE_TYPES, FEATURE_ADD_TYPES, CARD_SCOPES, STACK_DROP_RULES, THICKEN_LINE_KEY, BACK_LINE_KEY, EDITOR_ROW_EYE, stackItems, applyStackDrop,
-  initLayerStack, openLayerStackItem, stackSequence, rowSubject, rowMenuItems, cardRowId, addStackFeature, _resetLayerStackForTests,
+  initLayerStack, openLayerStackItem, stackSequence, rowSubject, rowMenuItems, cardRowId, addStackFeature, _resetLayerStackForTests, PROPS_EXTRA, selectSidebarRow,
 } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { SECTION_THEMES } from '../bspline-frame-builder/b-spline-gen/html/main/section-themes.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { newPlotFeature, withDrawing } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
-import { setActivePlot, activePlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { setActivePlot, activePlot, activePen } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG = `<svg width="300mm" height="400mm" viewBox="0 0 300 400">
@@ -29,7 +29,8 @@ const SVG = `<svg width="300mm" height="400mm" viewBox="0 0 300 400">
 const plot = (id, name) => ({ ...withDrawing(newPlotFeature([]), parsePlotSvg(SVG), `${name}.svg`), id, name });
 
 const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
-  + '<span id="layerStackSummary"></span><div id="thickenSettingsPark" hidden><div id="thickenSettings" data-job-lock="back"><input type="checkbox" id="thickenEnabled"></div></div>';
+  + '<span id="layerStackSummary"></span><div id="thickenSettingsPark" hidden><div id="thickenSettings" data-job-lock="back"><input type="checkbox" id="thickenEnabled"></div></div>'
+  + '<div id="editorPlotBody"><div id="plotPenSettings"></div></div>'; // the pen settings' home (the editor's Plot tab)
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder', 'plotLayers', 'thickenEnabled'];
 const saved = {};
 let onChange;
@@ -106,18 +107,46 @@ describe('its rows in the stack', () => {
     expect(P.plotLayers[1].pens.every((p) => p.visible)).toBe(true); // the other Plot's pens untouched
   });
 
-  it('the menus: a Plot row renames / deletes; a pen row renames and moves within its Plot', async () => {
+  it('the menus: a Plot row renames / deletes; a pen row renames, moves within its Plot and deletes (never its last pen)', async () => {
     mount();
     const item = stackItems().find((i) => i.key === 'plot:p1');
     expect(rowMenuItems(rowSubject(item)).map((m) => m.id)).toEqual(['rename', 'delete']);
-    expect(rowMenuItems(rowSubject(item, 'pen1')).map((m) => m.id)).toEqual(['rename', 'up']);
-    expect(rowMenuItems(rowSubject(item, 'pen2')).map((m) => m.id)).toEqual(['rename', 'down']);
+    expect(rowMenuItems(rowSubject(item, 'pen1')).map((m) => m.id)).toEqual(['rename', 'up', 'delete']);
+    expect(rowMenuItems(rowSubject(item, 'pen2')).map((m) => m.id)).toEqual(['rename', 'down', 'delete']);
+    await rowMenuItems(rowSubject(item, 'pen1')).find((m) => m.id === 'delete').run(rowSubject(item, 'pen1'));
+    expect(P.plotLayers[0].pens.map((p) => p.id)).toEqual(['pen2']);
+    const last = stackItems().find((i) => i.key === 'plot:p1');
+    expect(rowMenuItems(rowSubject(last, 'pen2')).map((m) => m.id)).toEqual(['rename']); // its last pen: the Plot row's Delete
     await rowMenuItems(rowSubject(item)).find((m) => m.id === 'delete').run(rowSubject(item));
     expect(P.plotLayers.map((x) => x.id)).toEqual(['p2']);
   });
 });
 
+describe('Add a pen', () => {
+  it("the Properties' Add layer on a Plot or pen row adds a pen on top of THAT Plot, its row then picked (the pen its settings edit)", async () => {
+    mount();
+    const item = stackItems().find((i) => i.key === 'plot:p1');
+    const add = PROPS_EXTRA.find((m) => m.id === 'addLayer');
+    expect(add.applies(rowSubject(item))).toBe(true);
+    expect(add.applies(rowSubject(item, 'pen1'))).toBe(true);
+    expect(add.label(rowSubject(item, 'pen1'))).toBe('Add a pen');
+    await add.run(rowSubject(item, 'pen1'));
+    expect(P.plotLayers[0].pens.map((p) => p.id)).toEqual(['pen1', 'pen2', 'pen3']);
+    expect(P.plotLayers[1].pens.length).toBe(2); // the other Plot untouched
+    expect(activePen('p1').id).toBe('pen3');
+  });
+});
+
 describe('its card', () => {
+  it("a pen row picked: the card's layer section holds that pen's settings (main/plot-pen-panel.js), parked back on the Plot row", async () => {
+    mount();
+    await selectSidebarRow('plot:p1', 'pen1');
+    await vi.waitFor(() => expect($('layerStackCard').querySelector('.layer-card-layer #plotPenSettings')).not.toBe(null));
+    expect(activePen('p1').id).toBe('pen1');
+    await selectSidebarRow('plot:p1');
+    await vi.waitFor(() => expect($('editorPlotBody').contains($('plotPenSettings'))).toBe(true));
+  });
+
   it('a Plot row picked: the editor box edits it; its card holds Preview and Steep spots, no Stamp box', () => {
     mount();
     card('plot:p1').querySelector('.layer-card-name').click();

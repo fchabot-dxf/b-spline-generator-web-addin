@@ -50,6 +50,7 @@ import { renderStlPanel, bindStlPanel, applyStlTransform, pickStlLayer, isStlLoc
 import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initPlotController } from './plot-controller.js';
+import { initPlotPenPanel } from './plot-pen-panel.js';
 import { initLayerStack } from './layer-stack.js';
 import { initSelectionOutline } from './selection-outline.js';
 import { isDirty } from '../core/dirty.js';
@@ -197,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // the PLOT features (Draw on relief, Fred 2026-12-30): drawn on the relief, never carved (no rebuild); the layer stack's
     // Plot rows (main/layer-stack.js FEATURE_TYPES.plot) and the editor's plot tab
     initPlotController();
+    initPlotPenPanel(); // its pens' settings (main/plot-pen-panel.js: the editor's plot tab, a pen row's sidebar card)
 
     // F35 item 1: the Brick tab (set picker + declared tool list + common
     // controls). Output lands on the editor's own layers -- rebuilds happen
