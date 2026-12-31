@@ -86,9 +86,11 @@ describe('the Corners card shows the rows that act on this frame', () => {
       expect(input.closest('.cad-stepper')).toBeTruthy();
       expect(parseInt(input.style.minHeight, 10)).toBeGreaterThanOrEqual(28);
     }
-    // a short segmented row (Square / Oblong, Across / Up / Alternate) on its label's line; a long one (Edge: six) below its label
+    // a two-choice segmented row (Square / Oblong) on its label's line; three or more (Across / Up / Alternate, Edge: six) below
+    // their label -- three inline clipped their words in the 270 px desktop column (the after shots)
     expect($('brickFrameQuoinParam_shape').closest('.quoin-param-row')).toBeTruthy();
-    expect($('brickFrameQuoinParam_longArm').closest('.quoin-param-row')).toBeTruthy();
+    expect($('brickFrameQuoinParam_longArm').closest('.quoin-param-row')).toBeNull();
+    expect($('brickFrameQuoinParam_relief').closest('.quoin-param-row')).toBeNull();
     expect($('brickFrameQuoinParam_edge').closest('.quoin-param-row')).toBeNull();
     for (const b of document.querySelectorAll('#brickFrameQuoinParams .relief-toggle-btn')) expect(parseInt(b.style.minHeight, 10), b.id).toBeGreaterThanOrEqual(28);
     // the rows still write the pick (one row, as before)

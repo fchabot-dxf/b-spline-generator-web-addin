@@ -62,7 +62,9 @@ const cardFacts = () => ev(`(async()=>{ const c=document.getElementById('brickFr
 const toCard = () => ev(`import('/b-spline-gen/html/main/sidebar-tabs.js').then((m) => m.revealSidebarSection('panel-layers')).then(() => import('/b-spline-gen/html/main/layer-stack.js')).then(async (s) => {
   const l=(window.svgEditor?._layers || []).find((x) => x && x.brickKind === 'frame'); if (!l) return 'no frame layer';
   await s.selectSidebarRow('bricks', l.id); await new Promise((r)=>setTimeout(r,900));
-  const e=document.getElementById('brickFrameQuoinRow'); e?.scrollIntoView({ block:'start' }); await new Promise((r)=>setTimeout(r,500)); return e ? 'ok' : 'no row'; })`);
+  const e=document.getElementById('brickFrameQuoinRow'); e?.scrollIntoView({ block:'start' });
+  let n=e?.parentElement; while(n && !(n.scrollHeight>n.clientHeight+1 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n=n.parentElement; if(n) n.scrollTop -= 90; // clear the pinned card heads
+  await new Promise((r)=>setTimeout(r,500)); return e ? 'ok' : 'no row'; })`);
 const cardClip = () => ev(`(async()=>{ const e=document.getElementById('brickFrameQuoinRow'); const r=e.getBoundingClientRect(); return JSON.stringify({ x: Math.max(0, r.left - 8), y: Math.max(0, r.top + window.scrollY - 8), width: r.width + 16, height: r.height + 16 }); })()`);
 for (const [name, preset] of [['arch_banded_all', 'arch_banded_all'], ['plain_soldier_1', 'plain_soldier_1']]) {
   await viewport(1400, 1000, false); await sleep(800);

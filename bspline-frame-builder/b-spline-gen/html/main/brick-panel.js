@@ -3023,10 +3023,11 @@ function renderFrameQuoinList(container) {
  *  QUOIN_PARAM_GROUPS heading), the risk note and the Generate button. corners-form-audit (Fred 2026-12-31, "the quoin form is
  *  a mess, settings dont change anything"): a row shows only where it can act (quoin-types.js quoinRowShown: the bundle reads
  *  it, a corner slot of THIS frame reads it and the frame has something for it -- `board`, editor-brick-tool.js
- *  frameQuoinBoardFor; null = not read, every row as before); a stepper and a short segmented row (QUOIN_ROW_INLINE_MAX choices
- *  or fewer) sit on ONE line, label left (as Joint depth); a longer one keeps its label above. `board` = { slots, curveEnds,
+ *  frameQuoinBoardFor; null = not read, every row as before); a stepper and a two-choice segmented row (QUOIN_ROW_INLINE_MAX)
+ *  sit on ONE line, label left (as Joint depth); a longer one keeps its label above (three choices inline clipped their
+ *  words in the 270 px desktop column: "Alternat", "Recesse" -- .evidence/corners-form-audit). `board` = { slots, curveEnds,
  *  stoneIn, cornersLaid } (frameQuoinBoardNow), or null. */
-const QUOIN_ROW_INLINE_MAX = 3;
+const QUOIN_ROW_INLINE_MAX = 2;
 const QUOIN_ROW_GAP = 'margin-bottom:6px;';
 function quoinRowLine(label, control) {
   const line = document.createElement('div');
