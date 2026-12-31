@@ -793,14 +793,15 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
     { widthIn: 0.4, rows: 2, pattern: 'header', motif: 'checker' },
     { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
   ]),
-  // Brick frame redo (Fred 2026-12-26, "Build it", BRICK-FRAME-SPEC.md section 5): the picker's Plain preset -- Bands 1 / 2 / 3
-  // x Style Stretcher / Soldier / Header (FRAME_PICKER below). Every band ONE declared course (`rows`), so the band count and
-  // depth never change with the brick size; every joint a mitre; best at 0.5 in (small boards: 4x6 reads at 0.4-0.5 in).
+  // Brick frame redo (Fred 2026-12-26, "Build it", BRICK-FRAME-SPEC.md section 5): the picker's Plain preset (FRAME_PICKER
+  // below). Every band ONE declared course (`rows`), so the band depth never changes with the brick size; every joint a mitre;
+  // best at 0.5 in (small boards: 4x6 reads at 0.4-0.5 in). Fred 2026-12-31 ("we can also remove presets that hardcoded number
+  // of bands"; "a band is preset ... i can change the number of bands"): HOW MANY bands is the Bands count
+  // (brickSettings.frameBandCount, more repeats the preset's own sequence inward), so a preset that was another one at a
+  // different count is gone -- plain_stretcher_2 / _3 and plain_header_3 (FRAME_PRESET_ALIASES, below). The ones whose bands
+  // differ in more than their count stay: plain_soldier_2 (soldier + stretcher), plain_soldier_3 (a soldier between two
+  // stretchers: not plain_soldier_2 at 3, which repeats soldier / stretcher / soldier), plain_header_2 (header + stretcher).
   plain_stretcher_1: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
-  plain_stretcher_2: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
-  plain_stretcher_3: withBestSize(0.5, [
-    { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' },
-  ]),
   plain_soldier_1: withBestSize(0.5, [{ widthIn: 0.75, rows: 1, pattern: 'soldier' }]),
   plain_soldier_2: withBestSize(0.5, [{ widthIn: 0.75, rows: 1, pattern: 'soldier' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
   plain_soldier_3: withBestSize(0.5, [
@@ -808,9 +809,6 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   ]),
   plain_header_1: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'header' }]),
   plain_header_2: withBestSize(0.5, [{ widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }]),
-  plain_header_3: withBestSize(0.5, [
-    { widthIn: 0.2, rows: 1, pattern: 'header' }, { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, { widthIn: 0.2, rows: 1, pattern: 'header' },
-  ]),
   // ORNAMENTAL BAND (Fred 2026-12-28, "Build: frame + corners first"; ornament-mock-evidence/NOTES.md): a strip, a course of
   // square ornament tiles, a strip -- every motif an ORNAMENT_MOTIFS entry (core/bricks/ornaments.js) cut DOWN from a flat
   // face (height-profile.js); the corners mitred (a corner ornament is the Corners picker's Rosette). `ornamentProfile` = the
@@ -846,22 +844,35 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   bullnose_band: withBestSize(1, [{ widthIn: 0.2, rows: 1, pattern: 'stretcher', motif: 'bullnose', insideRelief: 'recessed' }]),
 }));
 
+/** Fred 2026-12-31 ("we can also remove presets that hardcoded number of bands"): every removed preset that was a kept one at
+ *  another band count -> { preset: the kept FRAME_PRESETS id, bandCount: the brickSettings.frameBandCount that lays it }.
+ *  Declared ONCE; a board saved on a removed id loads as the kept id + that count (main/app-init.js MIGRATIONS
+ *  'frame-preset-aliases'). Fred: a saved board may look different ("let them break") -- it must only load. */
+export const FRAME_PRESET_ALIASES = Object.freeze({
+  plain_stretcher_2: Object.freeze({ preset: 'plain_stretcher_1', bandCount: 2 }),
+  plain_stretcher_3: Object.freeze({ preset: 'plain_stretcher_1', bandCount: 3 }),
+  plain_header_3: Object.freeze({ preset: 'plain_header_2', bandCount: 3 }),
+});
+
 /**
  * Brick frame redo (Fred 2026-12-26, "Build it": None + 5 presets, each with 2-3 options): the Brick frame PICKER, declared
  * once. The card keeps ONE saved key, brickSettings.frameBandPreset (a FRAME_PRESETS id); the picker entry and the option
  * shown are LOOKED UP from it (framePickOf), never stored. Each entry's `axes` generate its segmented option rows (main/
  * brick-panel.js); each `options` row is one combination of axis values -> the FRAME_PRESETS id it lays. `start` = the
- * option a pick of the entry lands on (an axis the current option shares, e.g. Bands, carries over). An id no option names
+ * option a pick of the entry lands on (an axis the current option shares, e.g. Style, carries over). An id no option names
  * is LEGACY: kept declared and laying exactly as before, hidden from the picker, shown as "Older preset" while a board uses it.
  */
-const BANDS_AXIS = Object.freeze({ key: 'bands', label: 'Bands', values: Object.freeze([1, 2, 3]), labels: Object.freeze(['1', '2', '3']) });
 /** A picker tile that is one look: no option axes, one option -> one FRAME_PRESETS id. */
 const lookEntry = (id, label, preset) => Object.freeze({ id, label, axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset })]) });
 export const FRAME_PICKER = Object.freeze([
   Object.freeze({ id: 'none', label: 'None', axes: Object.freeze([]), start: Object.freeze({}), options: Object.freeze([Object.freeze({ preset: 'none' })]) }),
-  Object.freeze({ id: 'plain', label: 'Plain', start: Object.freeze({ bands: 1, style: 'soldier' }),
-    axes: Object.freeze([BANDS_AXIS, Object.freeze({ key: 'style', label: 'Style', values: Object.freeze(['stretcher', 'soldier', 'header']), labels: Object.freeze(['Stretcher', 'Soldier', 'Header']) })]),
-    options: Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((bands) => Object.freeze({ bands, style, preset: `plain_${style}_${bands}` })))) }),
+  // Fred 2026-12-31: the Bands option row left Plain -- how many bands is the Bands count (brickSettings.frameBandCount) on
+  // every band preset; Plain picks the style. Its two-pattern layouts are their own tiles (one look each, below).
+  Object.freeze({ id: 'plain', label: 'Plain', start: Object.freeze({ style: 'soldier' }),
+    axes: Object.freeze([Object.freeze({ key: 'style', label: 'Style', values: Object.freeze(['stretcher', 'soldier', 'header']), labels: Object.freeze(['Stretcher', 'Soldier', 'Header']) })]),
+    options: Object.freeze(['stretcher', 'soldier', 'header'].map((style) => Object.freeze({ style, preset: `plain_${style}_1` }))) }),
+  ...[['soldier_stretcher', 'Soldier + stretcher', 'plain_soldier_2'], ['soldier_between', 'Soldier between', 'plain_soldier_3'],
+    ['header_stretcher', 'Header + stretcher', 'plain_header_2']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // Fred 2026-12-28 ("put back these in the picker"): a LOOK is its own tile (axes [] like None), not a Look row under one entry
   ...[['apron', 'Apron', 'craftsman_apron'], ['twin', 'Twin soldier', 'double_soldier'], ['english', 'English', 'english_frame']].map(([id, label, preset]) => lookEntry(id, label, preset)),
   // the Quoin tile LEFT the picker (Fred 2026-12-28, the quoin system): a quoin is the Corners picker's (core/bricks/quoin-types.js),
@@ -963,7 +974,7 @@ const ARCH_HEAD_SQUARE = Object.freeze({ faces: Object.freeze(['brick', 'square'
 export const BRICK_TYPE_FITS = Object.freeze({
   wall: Object.freeze({ none: null, bond: KEEPS_A_BOND, weave: KEEPS_A_BOND, tiles: ANY_TYPE, stone: ANY_TYPE }),
   frame: Object.freeze({
-    none: null, plain: ANY_TYPE, arch: ANY_TYPE, mixed: BRICK_COURSES, raised: BRICK_COURSES,
+    none: null, plain: ANY_TYPE, soldier_stretcher: ANY_TYPE, soldier_between: ANY_TYPE, header_stretcher: ANY_TYPE, arch: ANY_TYPE, mixed: BRICK_COURSES, raised: BRICK_COURSES,
     quoin: Object.freeze({ faces: ALL_FACES, rings: false }), // Grey ashlar lays courses with its quoins
     // batch-1228c: the picker's own tiles since each look became its own (FRAME_PICKER): Mixed's looks and Raised's take
     // their entry's row; the later motif bands (Chequer, Dogtooth, Bullnose) the Raised looks' (a fixed brick motif); the

@@ -65,7 +65,7 @@ import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT, framePickOf } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -921,14 +921,11 @@ export function frameBandCountDefault(settings) {
   const arch = frameArchOf(settings);
   return arch ? archRowCountOf(ARCH_SPECS[arch]) : bands.length;
 }
-/** Which presets take a count: any with bands or an arch -- not None (no bands to count) and not a picker entry that has
- *  its own Bands option row (library.js FRAME_PICKER axes 'bands': Plain's 1 / 2 / 3 IS its count there, one control). */
+/** Which presets take a count: any with bands or an arch -- not None (no bands to count) nor an unknown id. */
 export function frameBandCountTakes(settings) {
   const id = settings && settings.frameBandPreset;
   if (!FRAME_PRESETS[id] && id != null) return false;
-  if (frameBandCountDefault(settings) < 1) return false;
-  const { entry } = framePickOf(id || 'single_soldier');
-  return !(entry && entry.axes.some((a) => a.key === 'bands'));
+  return frameBandCountDefault(settings) >= 1;
 }
 /** Pure: `bands` at count `n` -- fewer: the innermost dropped; more: the sequence repeated inward in order. */
 export const bandsAtCount = (bands, n) => (n == null || n === bands.length || !bands.length ? bands : Array.from({ length: n }, (_, i) => bands[i % bands.length]));

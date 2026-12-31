@@ -93,8 +93,8 @@ const shown = (id) => $(id).style.display !== 'none';
 
 const NOTE_DROP = { requested: 3, kept: 2, steps: [{ band: 2, step: 'row' }, { band: 2, step: 'drop' }], gapIn: 0.1, limitIn: 2, requestedDepthIn: 3, depthIn: 1.9, fits: true };
 // a real change each time (re-picking the same preset re-lays nothing): away, then back to 3 bands
-// brick frame redo (2026-12-26): Plain's Bands option -- 1, then 3
-const lay = (counts) => { runBricks.mockReturnValue(counts); $('brickFramePreset_plain').click(); $('brickFrameOption_bands_1').click(); $('brickFrameOption_bands_3').click(); };
+// brick frame redo (2026-12-26): Plain, then a 3-band preset (Fred 2026-12-31: Plain's Bands option left -- the Soldier between tile)
+const lay = (counts) => { runBricks.mockReturnValue(counts); $('brickFramePreset_plain').click(); $('brickFramePreset_soldier_between').click(); };
 
 describe('F35 item 35: the bands-reduced note', () => {
   beforeEach(() => { runBricks.mockReset(); });

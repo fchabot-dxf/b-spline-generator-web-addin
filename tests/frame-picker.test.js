@@ -15,7 +15,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 });
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 
-import { FRAME_PICKER, FRAME_PRESETS, framePickOf, framePickPreset, QUOIN_LEGACY } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PICKER, FRAME_PRESETS, framePickOf, framePickPreset, QUOIN_LEGACY, FRAME_PRESET_ALIASES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { initBrickPanel, selectBrickRegion, setFrameBandPattern, FRAME_PRESET_DROPS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
@@ -30,7 +30,8 @@ describe('the picker table', () => {
   it('is None + Plain + each look as its own tile + Arch + Arch head + its variants; the Quoin tile left for the Corners picker (Fred 2026-12-28)', () => {
     expect(FRAME_PICKER.map((e) => [e.id, e.label, e.axes.map((a) => `${a.label}: ${a.labels.join('/')}`).join(' x ')])).toEqual([
       ['none', 'None', ''],
-      ['plain', 'Plain', 'Bands: 1/2/3 x Style: Stretcher/Soldier/Header'],
+      ['plain', 'Plain', 'Style: Stretcher/Soldier/Header'], // Fred 2026-12-31: how many bands is the Bands count, not an option
+      ['soldier_stretcher', 'Soldier + stretcher', ''], ['soldier_between', 'Soldier between', ''], ['header_stretcher', 'Header + stretcher', ''],
       ['apron', 'Apron', ''],
       ['twin', 'Twin soldier', ''],
       ['english', 'English', ''],
@@ -53,7 +54,8 @@ describe('the picker table', () => {
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
       none: ['none'],
-      plain: ['plain_stretcher_1', 'plain_stretcher_2', 'plain_stretcher_3', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3', 'plain_header_1', 'plain_header_2', 'plain_header_3'],
+      plain: ['plain_stretcher_1', 'plain_soldier_1', 'plain_header_1'],
+      soldier_stretcher: ['plain_soldier_2'], soldier_between: ['plain_soldier_3'], header_stretcher: ['plain_header_2'],
       apron: ['craftsman_apron'], twin: ['double_soldier'], english: ['english_frame'],
       dentil: ['crenellated_battlement'], zigzag: ['zigzag_band'], diaper: ['diaper_lattice'],
       chequer: ['chequer_band'],
@@ -66,11 +68,12 @@ describe('the picker table', () => {
       ornamental: ['ornamental_band'], ornamental_bold: ['ornamental_band_bold'], ornamental_beveled: ['ornamental_band_beveled'],
     });
   });
-  it('every id the picker could lay before (all 20 options) still resolves: 17 to their own tile, the 3 Quoin ones to an older preset the quoin-picker migration moves', () => {
+  it('every id the picker could lay before (all 20 options) still resolves: 14 to their own tile, 3 through FRAME_PRESET_ALIASES (Fred 2026-12-31), the 3 Quoin ones to an older preset the quoin-picker migration moves', () => {
     const before = ['none', ...['stretcher', 'soldier', 'header'].flatMap((st) => [1, 2, 3].map((n) => `plain_${st}_${n}`)), 'craftsman_apron', 'double_soldier', 'english_frame',
       'crenellated_battlement', 'zigzag_band', 'diaper_lattice', 'arch_keystone'];
     expect(before.length).toBe(17);
-    for (const id of before) {
+    expect(Object.keys(FRAME_PRESET_ALIASES).sort()).toEqual(['plain_header_3', 'plain_stretcher_2', 'plain_stretcher_3']);
+    for (const id of before.filter((i) => !FRAME_PRESET_ALIASES[i])) {
       const { entry, option, legacy } = framePickOf(id);
       expect(entry, id).toBeTruthy();
       expect(legacy, id).toBe(false);
@@ -85,9 +88,9 @@ describe('the picker table', () => {
   });
   it('every option lays a declared preset: Plain bands are explicit, mitred courses; Quoin is them with corner stones', () => {
     for (const e of FRAME_PICKER) for (const o of e.options) expect(FRAME_PRESETS[o.preset], o.preset).toBeTruthy();
-    for (const style of ['stretcher', 'soldier', 'header']) for (const n of [1, 2, 3]) {
-      const bands = FRAME_PRESETS[`plain_${style}_${n}`];
-      expect(bands.length).toBe(n);
+    for (const [id, n] of [['plain_stretcher_1', 1], ['plain_soldier_1', 1], ['plain_soldier_2', 2], ['plain_soldier_3', 3], ['plain_header_1', 1], ['plain_header_2', 2]]) {
+      const bands = FRAME_PRESETS[id];
+      expect(bands.length, id).toBe(n);
       expect(bands.every((b) => b.rows === 1 && !b.motif && !b.cornerStyle)).toBe(true);
       expect(bands.bestSize).toBe(0.5);
     }
@@ -103,9 +106,10 @@ describe('the picker table', () => {
     expect(framePickOf('single_soldier').legacy).toBe(true);
     expect(framePickOf('crenellated_battlement').entry.id).toBe('dentil');
   });
-  it('a pick of an entry keeps a shared axis (Bands) and starts the rest on its declared start', () => {
-    expect(framePickPreset('plain', { bands: 2 })).toBe('plain_soldier_2');
-    expect(framePickPreset('dentil', { bands: 2 })).toBe('crenellated_battlement');
+  it('a pick of an entry keeps a shared axis (Style) and starts the rest on its declared start', () => {
+    expect(framePickPreset('plain', { style: 'header' })).toBe('plain_header_1');
+    expect(framePickPreset('plain', { bands: 2 })).toBe('plain_soldier_1'); // (no Bands axis: the start)
+    expect(framePickPreset('dentil', { style: 'header' })).toBe('crenellated_battlement');
   });
   it('a board saved with no frameBandPreset still lays Soldier (single_soldier)', () => {
     const s = { setIds: { wall: 1, frame: 1, brush: 1 }, sizeByElement: { wall: null, frame: 0.75, brush: null }, seed: 1, suppression: 0, clumping: 0, pattern: 'stretcher' };
@@ -146,23 +150,23 @@ function setup(preset, over = {}, board = {}) {
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 const BOARD_9X12 = { _mW: 9, _mH: 12 }; // a real board size: the Corners row reads the frame's own corners off it
-const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead',
+const TILES = ['none', 'plain', 'soldier_stretcher', 'soldier_between', 'header_stretcher', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead',
   'arch_all', 'arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all', 'ornamental', 'ornamental_bold', 'ornamental_beveled'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 28 tiles, the board’s own active, its options as segmented rows', () => {
-    setup('plain_soldier_2');
+  it('lists the 31 tiles, the board’s own active, its options as segmented rows', () => {
+    setup('plain_soldier_1');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);
     expect($('brickFramePresetTriggerName').textContent).toBe('Plain');
-    expect([...document.querySelectorAll('#brickFrameOptionsList .relief-toggle')].map((g) => g.id)).toEqual(['brickFrameOptionGroup_bands', 'brickFrameOptionGroup_style']);
-    expect($('brickFrameOption_bands_2').classList.contains('active')).toBe(true);
+    expect([...document.querySelectorAll('#brickFrameOptionsList .relief-toggle')].map((g) => g.id)).toEqual(['brickFrameOptionGroup_style']);
     expect($('brickFrameOption_style_soldier').classList.contains('active')).toBe(true);
     $('brickFrameOption_style_header').click();
-    expect(P.brickSettings.frameBandPreset).toBe('plain_header_2');
-    $('brickFrameOption_bands_3').click();
-    expect(P.brickSettings.frameBandPreset).toBe('plain_header_3');
+    expect(P.brickSettings.frameBandPreset).toBe('plain_header_1');
+    $('brickFramePreset_soldier_stretcher').click();
+    expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_2');
+    expect($('brickFramePresetTriggerName').textContent).toBe('Soldier + stretcher');
     expect($('brickFramePreset_quoin')).toBeNull(); // the corners are their own picker now (Corners)
   });
   it('a look is its own tile: Mixed/Raised/Arch have no Look row, a pick lays that preset, an active look shows its own name', () => {
@@ -204,14 +208,14 @@ describe('the Frame card', () => {
     expect(P.brickSettings.frameBandRows).toEqual([]);
   });
   it('Edit bands: a band’s courses write frameBandRows and the chip reads "<preset> · custom"', () => {
-    setup('plain_stretcher_2');
+    setup('plain_soldier_2');
     const rows = $('brickFrameBandRows_1');
     expect(rows.value).toBe('1');
     rows.value = '3';
     rows.dispatchEvent(new Event('change'));
     expect(P.brickSettings.frameBandRows).toEqual([undefined, 3]);
     expect(frameBandsOf(P.brickSettings)[1].rows).toBe(3);
-    expect($('brickFramePresetTriggerName').textContent).toBe('Plain · custom');
+    expect($('brickFramePresetTriggerName').textContent).toBe('Soldier + stretcher · custom');
   });
   it('Corners (Fred 2026-12-28): its own picker on any band frame -- a named type writes frameQuoin, its size row writes { type, size }, None clears it', () => {
     setup('plain_soldier_2', {}, BOARD_9X12);
@@ -287,8 +291,7 @@ describe('the Frame card', () => {
     setup('single_soldier', { frameQuoin: { type: 'plain', size: null, wrap: 'L' } }, BOARD_9X12);
     expect($('brickFrameQuoinTriggerName').textContent).toBe('Plain');
     expect(P.brickSettings.frameQuoin).toEqual({ type: 'plain', size: null, wrap: 'L' }); // showing it never rewrites the board
-    $('brickFramePreset_plain').click();
-    $('brickFrameOption_bands_2').click();
+    $('brickFramePreset_soldier_stretcher').click(); // plain_soldier_2
     expect(P.brickSettings.frameQuoin).toEqual({ type: 'plain', size: null });
     expect(frameBandsOf(P.brickSettings).map((b) => b.cornerStyle || null)).toEqual(['block', null]);
   });

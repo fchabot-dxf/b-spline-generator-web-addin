@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { boardPrimitives, layDigest } from './brick-legacy-board-helpers.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { BRICK_PATTERNS, FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { BRICK_PATTERNS, FRAME_PRESETS, FRAME_PRESET_ALIASES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { brickLayInput, frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS * 6 });
@@ -21,8 +21,10 @@ const W = 9, H = 12;
 const editor = { _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
 const BOARDS = [['rectangle', null], ['T16', 'template_16'], ['T1', 'template_1'], ['T6', 'template_6']];
 
-function digest(templateId, pattern, preset) {
-  const settings = { frameBandPreset: preset, sizeByElement: { wall: 1, frame: 1, brush: 1 }, brickLengthIn: 1, seed: 3, suppression: 0.1, clumping: 0.3, pattern, setIds: { wall: 1, frame: 1 } };
+function digest(templateId, pattern, pinnedPreset) {
+  // a pinned id folded into another (Fred 2026-12-31, FRAME_PRESET_ALIASES): the kept id at its Bands count -- the same bands
+  const alias = FRAME_PRESET_ALIASES[pinnedPreset], preset = alias ? alias.preset : pinnedPreset;
+  const settings = { frameBandPreset: preset, ...(alias ? { frameBandCount: alias.bandCount } : {}), sizeByElement: { wall: 1, frame: 1, brush: 1 }, brickLengthIn: 1, seed: 3, suppression: 0.1, clumping: 0.3, pattern, setIds: { wall: 1, frame: 1 } };
   const geom = { primitives: boardPrimitives(templateId, W, H), bands: frameBandsOf(settings), templateId };
   return layDigest(generateBricks(brickLayInput(editor, settings, geom)));
 }

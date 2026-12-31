@@ -87,7 +87,8 @@ const UNCHANGED = Object.freeze([
   ['dentil_cornice+rosette', 'dentil_cornice', { frameQuoin: { type: 'rosette' } }], // an ornament corner (flush)
   ['chicago_dentil+raised', 'chicago_dentil', { frameQuoin: { type: 'raised' } }], // a raised corner whose stones meet no raised piece
   ['arch_banded+long_short', 'arch_banded', { frameQuoin: { type: 'long_short' } }], // an arch's own corner stones (arch-surround.js)
-  ['plain_stretcher_2+recessed', 'plain_stretcher_2', { frameQuoin: { type: 'raised', relief: 'recessed' } }],
+  // (plain_stretcher_2 folded into plain_stretcher_1 x Bands 2, Fred 2026-12-31 -- the same bands: the pin holds)
+  ['plain_stretcher_2+recessed', 'plain_stretcher_1', { frameQuoin: { type: 'raised', relief: 'recessed' }, frameBandCount: 2 }],
 ]);
 describe('a saved board without a raised corner on a raised band lays exactly as before', () => {
   for (const [name, preset, over] of UNCHANGED) it(name, () => check(`saved ${name}`, layDigest(layBoard(savedBoard(preset, over), BOARD))));

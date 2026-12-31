@@ -107,7 +107,7 @@ describe('the ONE Accent lift row (General)', () => {
   it('shown on the arch / motif presets, hidden on plain bands and None -- following the preset pick', () => {
     setup('arch_banded');
     expect(shown('brickAccentLiftRow')).toBe(true);
-    for (const [preset, show] of [['single_soldier', false], ['arch_bead', true], ['plain_stretcher_2', false], ['arch_keystone', true],
+    for (const [preset, show] of [['single_soldier', false], ['arch_bead', true], ['plain_stretcher_1', false], ['arch_keystone', true],
       ['dogtooth_band', true], ['none', false], ['crenellated_battlement', true], ['ornamental_band', false]]) {
       setFrameBandPreset(preset);
       expect(shown('brickAccentLiftRow'), preset).toBe(show);

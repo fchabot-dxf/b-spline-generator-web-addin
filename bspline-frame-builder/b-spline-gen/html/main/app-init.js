@@ -38,7 +38,7 @@ import { syncPlantUI } from './plant-ui.js';
 import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
-import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY, NEW_BRICK_HEIGHTS } from '../core/bricks/library.js';
+import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY, NEW_BRICK_HEIGHTS, FRAME_PRESET_ALIASES } from '../core/bricks/library.js';
 import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
@@ -1178,6 +1178,18 @@ export const MIGRATIONS = [
       b.frameBandPreset = QUOIN_LEGACY[old];
       b.frameQuoin = { type: 'plain', size, wrap: QUOIN_LEGACY_WRAP };
       delete b.frameCornerSize;
+    },
+  },
+  {
+    id: 'frame-preset-aliases',
+    // Fred 2026-12-31 ("we can also remove presets that hardcoded number of bands"): a board saved on a removed preset loads
+    // as the kept one + its Bands count (library.js FRAME_PRESET_ALIASES, the one table). Not a byte-identical pin: Fred,
+    // "saved boards, i dont care ... let them break" -- it must only load. A count the board already has stays.
+    when: (p) => p.brickSettings && Object.prototype.hasOwnProperty.call(FRAME_PRESET_ALIASES, p.brickSettings.frameBandPreset),
+    apply: (p) => {
+      const b = p.brickSettings, alias = FRAME_PRESET_ALIASES[b.frameBandPreset];
+      b.frameBandPreset = alias.preset;
+      if (b.frameBandCount == null) b.frameBandCount = alias.bandCount;
     },
   },
 ];

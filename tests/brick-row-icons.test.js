@@ -63,7 +63,7 @@ describe('the row -> icon table', () => {
     expect(nameOf('brickSuppressionRow')).toBe('brick-missing');
     expect(nameOf('brickFrameCrumbleRow')).toBe('brick-missing');
     expect(new Set(['brickRusticRow_wall', 'brickRusticRow_frame', 'brickRusticRow_brush'].map(nameOf))).toEqual(new Set(['uneven-lengths']));
-    expect(nameOf('brickFrameOptionGroup_bands')).toBe(nameOf('brickFrameBandPatternRow'));
+    expect(nameOf('brickFrameBandCountRow')).toBe(nameOf('brickFrameBandPatternRow')); // the Bands count (Fred 2026-12-31; Plain's Bands option row retired)
     expect(UI_ICONS.bands.lucide).toBe('square-square');
     expect(nameOf('brickFrameOptionGroup_style')).toBe(nameOf('brickBrushOrientationRow'));
     expect(UI_ICONS['seed-new'].lucide).toBe('refresh-cw');

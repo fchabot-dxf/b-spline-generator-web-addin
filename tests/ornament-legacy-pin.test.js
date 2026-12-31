@@ -18,7 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 }));
 
 import { layBoard, layDigest, pascalLike, sha } from './brick-legacy-board-helpers.js';
-import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, FRAME_PRESET_ALIASES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { BRICK_GEN_ATTR, BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
@@ -48,11 +48,11 @@ describe('every frame preset from before the ornaments lays exactly as before (9
   const ids = pinning ? Object.keys(FRAME_PRESETS) : [...new Set(Object.keys(pinned).filter((k) => k.startsWith('lay ')).map((k) => k.split(' ')[1]))];
   it('the pin holds every preset (none dropped)', () => {
     if (!pinning) expect(ids.length).toBeGreaterThan(55);
-    for (const id of ids) expect(FRAME_PRESETS[id], id).toBeTruthy();
+    for (const id of ids) expect(FRAME_PRESETS[id] || FRAME_PRESET_ALIASES[id], id).toBeTruthy(); // (a folded id loads through its alias: MIGRATIONS)
   });
   for (const id of ids) {
     it(`${id}: at its best size and 0.75 in, no piece carries an ornament`, () => {
-      for (const L of [...new Set([FRAME_PRESETS[id].bestSize || 1.25, 0.75])]) {
+      for (const L of [...new Set([FRAME_PRESETS[FRAME_PRESET_ALIASES[id] ? FRAME_PRESET_ALIASES[id].preset : id].bestSize || 1.25, 0.75])]) {
         const r = layBoard(savedBoard(id, L), BOARD);
         expect([...r.frameBricks, ...(r.archBricks || [])].some((b) => b.ornament)).toBe(false);
         check(`lay ${id} ${L}`, layDigest(r));

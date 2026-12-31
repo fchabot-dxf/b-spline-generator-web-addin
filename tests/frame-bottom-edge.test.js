@@ -62,6 +62,10 @@ function portalProblems(id, board, square) {
   const open = layBoard(settingsFor(id, sizeOf(id), { frameBottomEdge: false }), board);
   const bottom = maxY(boardPrimitives(board.templateId, board.W, board.H).flatMap((p) => (p.type === 'line' ? [p.p0, p.p1] : [])));
   const out = [];
+  // Fred 2026-12-31 ("keep the band in any size"): a stack too deep for this board lays every band anyway, the crowding said
+  // (bandsCrowded / archCrowded, detection only) -- it may leave no wall at all, so the portal's wall checks do not apply there
+  // (MEASURED: every preset these checks failed on since -- 22 on template_2 4x6, 6 on template_22 7x9 -- is flagged crowded)
+  if (open.bandsCrowded || open.archCrowded) return out;
   // the wall's region reaches the board's bottom edge (it stopped at the bottom bands' inner edge before)
   if (Math.abs(maxY(open.interiorOutline) - bottom) > EPS) out.push(`wall region bottom ${maxY(open.interiorOutline)} != ${bottom}`);
   if (!(maxY(closed.interiorOutline) < bottom - 0.05)) out.push('the closed lay has no bottom run to remove');
@@ -130,7 +134,8 @@ describe('Bottom edge off: every frame preset lays the portal', () => {
       expect(maxY(open.interiorOutline)).toBeCloseTo(bottom, 6);
       expect(open.frameBricks.filter((b) => { const c = centroid(b.polygon); return c.y > innerBottom && pointInPolygon(c.x, c.y, open.interiorOutline); })).toEqual([]);
       expect(open.frameBricks.filter((b) => maxY(b.polygon) > innerBottom).length).toBeGreaterThan(1); // the sides' stones come down past it
-      expect(open.bricks.filter((w) => open.frameBricks.some((f) => overlaps(w.polygon, f.polygon)))).toEqual([]);
+      // (template_14: three_band at 1 in is crowded there since every band is kept -- Fred 2026-12-31, detection only)
+      if (!open.bandsCrowded) expect(open.bricks.filter((w) => open.frameBricks.some((f) => overlaps(w.polygon, f.polygon)))).toEqual([]);
     }
   });
   // Fred 2026-12-27 ("open the arch too"): an arch preset opens like the bands -- its hood and rings run down both sides to
@@ -153,7 +158,8 @@ describe('Bottom edge off: every frame preset lays the portal', () => {
       expect(arch.filter((b) => b.polygon.some((p) => p.y > bottom - 0.5 && Math.abs(p.x - board.W / 2) < 1)), name).toEqual([]);
       expect(maxY(r.archOpening), name).toBeCloseTo(bottom, 6);
       expect(Math.max(...r.bricks.map((b) => maxY(b.polygon))), name).toBeGreaterThan(bottom - 0.05);
-      expect(r.bricks.filter((w) => arch.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
+      // (template_14 / template_22: the full rung is kept and crowded there since Fred 2026-12-31 -- archCrowded, detection only)
+      if (!r.archCrowded) expect(r.bricks.filter((w) => arch.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
     }
   });
 });
@@ -175,7 +181,7 @@ describe('portal Sills', () => {
       }
       const all = [...r.frameBricks, ...r.archBricks];
       expect(all.filter((a, i) => all.some((b, j) => j > i && overlaps(a.polygon, b.polygon))), name).toEqual([]);
-      expect(r.bricks.filter((w) => all.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]);
+      if (!r.archCrowded) expect(r.bricks.filter((w) => all.some((f) => overlaps(w.polygon, f.polygon))), name).toEqual([]); // (crowded: Fred 2026-12-31, above)
     }
   });
   it('a banded frame ends each side on a block at the edge (the mid-course block, the quoin unit)', () => {
@@ -206,8 +212,9 @@ describe('Bottom edge off: the top', () => {
   it('the top run lays as before (a side is planned again from its new end, the edge, up to its top corner)', () => {
     const board = { templateId: null, W: 7, H: 9 };
     const key = (b) => JSON.stringify(b.polygon.map((p) => [+p.x.toFixed(6), +p.y.toFixed(6)]));
-    for (const id of ['plain_soldier_1', 'three_band', 'plain_stretcher_2']) {
-      const closed = layBoard(settingsFor(id, sizeOf(id)), board), open = layBoard(settingsFor(id, sizeOf(id), { frameBottomEdge: false }), board);
+    for (const [id, count] of [['plain_soldier_1'], ['three_band'], ['plain_stretcher_1', 2]]) { // (the 2-stretcher frame: plain_stretcher_1 x Bands 2, Fred 2026-12-31)
+      const n = count ? { frameBandCount: count } : {};
+      const closed = layBoard(settingsFor(id, sizeOf(id), n), board), open = layBoard(settingsFor(id, sizeOf(id), { ...n, frameBottomEdge: false }), board);
       const top = (r) => r.frameBricks.filter((b) => maxY(b.polygon) < 1.5 && Math.min(...b.polygon.map((p) => p.x)) > 1.5 && Math.max(...b.polygon.map((p) => p.x)) < 5.5).map(key).sort();
       expect(top(closed).length, id).toBeGreaterThan(5);
       expect(top(open), id).toEqual(top(closed));

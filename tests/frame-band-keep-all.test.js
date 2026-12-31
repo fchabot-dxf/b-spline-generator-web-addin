@@ -22,6 +22,7 @@ import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/ht
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import * as LIB from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -113,5 +114,31 @@ describe('the Bands count (brickSettings.frameBandCount): how many bands the fra
   it.each([['english_frame', 3], ['arch_keystone_all', 3], ['arch_head_all', 3]])('%s: the preset\'s own count (%s) lays byte-identically to none', (preset, n) => {
     const over = { frameBandPreset: preset, sizeByElement: { frame: 1 } };
     expect(digest(lay('template_2', 9, 12, { ...over, frameBandCount: n }, true).r)).toBe(digest(lay('template_2', 9, 12, over, true).r));
+  });
+});
+
+// Fred 2026-12-31 ("we can also remove presets that hardcoded number of bands"; then "a band is preset ... i can change the number
+// of bands"): a preset that was another one at a different band count is gone; a board saved on it loads as the kept id + its
+// Bands count, through ONE table (library.js FRAME_PRESET_ALIASES, applied by MIGRATIONS 'frame-preset-aliases'). The old
+// declarations below are copied from origin/main 904fae36 (library.js) so the fold is checked against what they laid.
+const S1 = { widthIn: 0.2, rows: 1, pattern: 'stretcher' }, H1 = { widthIn: 0.2, rows: 1, pattern: 'header' };
+const FOLDED = [['plain_stretcher_2', 'plain_stretcher_1', 2, [S1, S1]], ['plain_stretcher_3', 'plain_stretcher_1', 3, [S1, S1, S1]],
+  ['plain_header_3', 'plain_header_2', 3, [H1, S1, H1]]];
+describe('presets that were another at a different band count fold into it (FRAME_PRESET_ALIASES)', () => {
+  it.each(FOLDED)('%s: gone from FRAME_PRESETS; a saved board on it loads as %s x Bands %s and lays the same bands', (old, kept, n, bands) => {
+    expect(LIB.FRAME_PRESETS[old], 'removed').toBeUndefined();
+    expect(LIB.FRAME_PRESET_ALIASES && LIB.FRAME_PRESET_ALIASES[old]).toEqual({ preset: kept, bandCount: n });
+    const { r, settings } = lay('template_2', 9, 12, { frameBandPreset: old, sizeByElement: { frame: 0.5 } });
+    expect([settings.frameBandPreset, settings.frameBandCount]).toEqual([kept, n]);
+    expect(frameBandsOf(settings).map(({ widthIn, rows, pattern }) => ({ widthIn, rows, pattern }))).toEqual(bands);
+    expect(new Set(r.frameBricks.map((b) => b.bandIndex)).size).toBe(n);
+  });
+  it('a count the saved board already has stays (the alias never overwrites it)', () => {
+    const { settings } = lay('template_2', 9, 12, { frameBandPreset: 'plain_stretcher_3', frameBandCount: 5, sizeByElement: { frame: 0.5 } });
+    expect([settings.frameBandPreset, settings.frameBandCount]).toEqual(['plain_stretcher_1', 5]);
+  });
+  it('the ones whose bands differ in more than their count stay: plain_soldier_2 / plain_soldier_3 / plain_header_2', () => {
+    for (const id of ['plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3', 'plain_header_1', 'plain_header_2', 'english_frame']) expect(LIB.FRAME_PRESETS[id], id).toBeTruthy();
+    expect(LIB.FRAME_PICKER.find((e) => e.id === 'plain').axes.map((a) => a.key)).toEqual(['style']); // no Bands option row: the Bands count is it
   });
 });

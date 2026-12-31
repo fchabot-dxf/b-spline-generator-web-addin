@@ -61,19 +61,21 @@ describe('the Brick frame\'s Bands row', () => {
   it('is declared: one line (label + stepper), in the frame\'s Bricks section, under the options, with the bands icon', () => {
     expect(rowMarkup, 'the row is in the palette').toContain('id="brickFrameBandCount"');
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
-    expect(bricks.rows.indexOf('brickFrameBandCountRow')).toBe(bricks.rows.indexOf('brickFrameOptionsRow') + 1);
+    expect(bricks.rows.indexOf('brickFrameBandCountRow')).toBe(bricks.rows.indexOf('brickSharedSet') + 1); // (the Brick type stays right after the options)
+    expect(bricks.easyRows.indexOf('brickFrameBandCountRow')).toBe(bricks.easyRows.indexOf('brickFrameOptionsRow') + 1);
     expect(BRICK_ROW_ICONS.brickFrameBandCountRow).toBe('bands');
     expect(rowMarkup).toContain('cad-slider-row'); // the Joint depth line: label and control on one line
     expect(FRAME_PRESET_DROPS.frameBandCount()).toBe(null);
   });
-  it.each([['english_frame', '3'], ['three_band', '3'], ['arch_keystone_all', '3'], ['arch_gauged', '1'], ['single_soldier', '1']])('%s: shown, reading the preset\'s own count %s', (preset, n) => {
+  it.each([['english_frame', '3'], ['three_band', '3'], ['arch_keystone_all', '3'], ['arch_gauged', '1'], ['single_soldier', '1'],
+    ['plain_stretcher_1', '1'], ['plain_soldier_2', '2']])('%s: shown, reading the preset\'s own count %s', (preset, n) => {
     setup(preset);
     expect(shown()).toBe(true);
     expect($('brickFrameBandCount').value).toBe(n);
     attachNumberSteppers(document, $('brickFrameBandCountRow')); // (the page's one stepper pass, main/stepper-steps.js)
     expect($('brickFrameBandCountRow').querySelectorAll('.cad-stepper button').length, 'the [-] [+] stepper').toBe(2);
   });
-  it.each(['none', 'plain_soldier_2'])('%s: hidden (None has no bands; Plain\'s Bands option row is its count)', (preset) => {
+  it.each(['none'])('%s: hidden (no bands to count)', (preset) => {
     setup(preset);
     expect(shown()).toBe(false);
   });

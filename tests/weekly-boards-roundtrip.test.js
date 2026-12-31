@@ -50,7 +50,7 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
     const h = await openHarness();
     const R = { name: 'weekly thickness test', base: 'new', seed: 1451791458, board: { widthIn: 5.5, heightIn: 10 }, frame: 'template_19',
       params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: 1.25, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
-      bricks: { wall: 'none', framePreset: 'plain_header_3', size: { wall: 1, frame: 1 }, finish: 'new', corners: null, seed: 950303 } };
+      bricks: { wall: 'none', framePreset: 'plain_header_2', size: { wall: 1, frame: 1 }, finish: 'new', corners: null, seed: 950303 } };
     try {
       const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'th' });
       expect(f.thicknessFit.length).toBeGreaterThan(0);

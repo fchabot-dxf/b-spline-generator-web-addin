@@ -121,9 +121,10 @@ describe('FRAME_PRESETS', () => {
       'soldier_stretcher_quoin', 'three_band_quoin', 'mixed_bands_quoin', 'recessed_panel_quoin',
       'craftsman_apron_quoin', 'double_soldier_quoin',
       'tudor_frieze_quoin', 'corbelled_cornice_quoin',
-      // Brick frame redo (Fred 2026-12-26): Plain = Bands 1/2/3 x Stretcher/Soldier/Header, and Quoin = Plain Soldier + corner stones
-      'plain_stretcher_1', 'plain_stretcher_2', 'plain_stretcher_3', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3',
-      'plain_header_1', 'plain_header_2', 'plain_header_3', 'plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin',
+      // Brick frame redo (Fred 2026-12-26): Plain Stretcher/Soldier/Header, and Quoin = Plain Soldier + corner stones; Fred
+      // 2026-12-31: a preset that was another at a different band count is gone (FRAME_PRESET_ALIASES: the Bands count lays it)
+      'plain_stretcher_1', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3',
+      'plain_header_1', 'plain_header_2', 'plain_soldier_1_quoin', 'plain_soldier_2_quoin', 'plain_soldier_3_quoin',
       // Fred 2026-12-28 ("C Arch head", tests/bricks-arch-head.test.js): the arch over the head only, no band of its own
       'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead',
       // Fred 2026-12-29 (all-around frames, tests/frame-arch-all-around.test.js): each arch's all-around version

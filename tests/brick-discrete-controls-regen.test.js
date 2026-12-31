@@ -1166,7 +1166,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
   // a band row always lists every band pattern, so a rock frame can go back to bricks
   it('Frame: Fieldstone is offered (bandCapable); picking it on one band makes EVERY band fieldstone, and every row STILL lists every band pattern', () => {
     setup('frame');
-    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands (setup() resets to the 1-band preset)
+    $('brickFramePreset_soldier_between').click(); // plain_soldier_3, 3 bands (setup() resets to the 1-band preset)
     expect($('brickFrameBandPattern_0_fieldstone').disabled).toBe(false);
     expect(bandIds()).toContain('brickFrameBandPattern_0_soldier');
     const full = bandIds().length;
@@ -1179,7 +1179,7 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
 
   it('item 46: Fieldstone, then Soldier on band 1 -> band 1 soldier, the frame is bricks again (its own set), rows still full', () => {
     setup('frame');
-    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
+    $('brickFramePreset_soldier_between').click(); // plain_soldier_3, 3 bands
     const full = bandIds().length;
     $('brickFrameBandPattern_0_fieldstone').click();
     expect(elementSetId(P.brickSettings, 'frame')).not.toBe(elementSetId({ ...P.brickSettings, frameBandPatterns: [] }, 'frame')); // rock: the derived rock set
@@ -1194,9 +1194,9 @@ describe('F35 item 23: per-element Set, Fieldstone = the rock set', () => {
 
   it('a rock frame stays rock across a preset change (every band of the new preset fieldstone)', () => {
     setup('frame');
-    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
+    $('brickFramePreset_soldier_between').click(); // plain_soldier_3, 3 bands
     $('brickFrameBandPattern_0_fieldstone').click();
-    $('brickFrameOption_bands_1').click();
+    $('brickFramePreset_plain').click();
     expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_1');
     expect(P.brickSettings.frameBandPatterns).toEqual(FRAME_PRESETS.plain_soldier_1.map(() => 'fieldstone'));
   });

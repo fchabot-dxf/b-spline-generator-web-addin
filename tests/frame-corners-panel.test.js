@@ -150,10 +150,11 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
   it('audit N10: the preset buttons and every band’s pattern buttons carry their name as the tooltip', () => {
     setup('frame');
     $('brickFramePreset_plain').click();
-    $('brickFrameOption_bands_3').click();
+    expect($('brickFrameOption_style_soldier').title).toBe('Plain · Soldier');
+    $('brickFramePreset_soldier_between').click();
     expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_3');
     expect($('brickFramePreset_plain').title).toMatch(/^Plain/);
-    expect($('brickFrameOption_bands_3').title).toBe('Plain · 3 bands · Soldier');
+    expect($('brickFramePreset_soldier_between').title).toMatch(/^Soldier between/);
     for (const i of [0, 1, 2]) expect($(`brickFrameBandPattern_${i}_header`).title, `band ${i}`).toBe('Header');
     // turn 261: a band row lists only what a band can lay -- the Wall-only patterns are absent, not greyed
     for (const id of ['herringbone', 'basketweave', 'chevron', 'square_grid', 'none']) expect($(`brickFrameBandPattern_0_${id}`), id).toBeNull();

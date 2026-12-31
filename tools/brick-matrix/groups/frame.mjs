@@ -9,8 +9,9 @@ export const rows = [
   // T1 7x9 (= the Soldier the frame already has, nothing to see), at 3/4 in it keeps two
   // the FRAME's size (per element since 2026-10-11): the bands fit by it
   { name: 'Brick size 3/4 (frame group: 3-band fits T1 7x9 from here)', kind: 'editor', tool: 'frame', group: 'frame', do: set('brickSize', 0.75), expect: LAYOUT }, // the size stepper (Fred 2026-12-25)
-  // Brick frame redo (2026-12-26): Plain's own Bands option (3 bands: stretcher + soldier + stretcher, one course each)
-  { name: 'Frame option: Plain 3 bands', kind: 'editor', tool: 'frame', do: click('brickFrameOption_bands_3'), expect: LAYOUT },
+  // Brick frame redo (2026-12-26): 3 bands, stretcher + soldier + stretcher, one course each (Fred 2026-12-31: Plain's Bands
+  // option left the picker -- that preset is the Soldier between tile)
+  { name: 'Frame tile: Soldier between (3 bands)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_soldier_between'), expect: LAYOUT },
   { name: 'Band 1 pattern: Header', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_header'), expect: LAYOUT },
   // item 23: a Fieldstone band makes the whole frame rock (every band); then the per-element rule -- the Frame
   // tool's Set changes the frame only, a rock wall stays rock

@@ -88,8 +88,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
     // (its Accent lift moved to General, settings-overlap: one Accent lift for every layer's accents)
-    // Fred 2026-12-31: the Bands count under the options (Easy too: how many bands is a whole-frame choice, as the options)
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameBandCountRow', 'brickSharedSet', 'brickFrameQuoinRow',
+    // Fred 2026-12-31: the Bands count under the options (Easy too: how many bands is a whole-frame choice, as the options) --
+    // in Full after the Brick type, which stays right after the options
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameBandCountRow', 'brickFrameQuoinRow',
       'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameBandCountRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
@@ -136,7 +137,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickPatternBuilder: none('an editor box, not a row'), brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
   // Brick frame
   brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),
-  brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
+  brickFrameOptionGroup_style: 'brick-orientation', // (Plain's Bands option row retired 2026-12-31: the Bands count row)
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
   brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
   brickFrameBandCountRow: 'bands', brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),

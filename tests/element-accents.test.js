@@ -138,7 +138,7 @@ describe('per-element accents: the rows in the panel', () => {
   beforeEach(() => { P.brickSettings.frameBandAccents = []; P.brickSettings.brushAccent = { preset: 'none', clicks: [] }; });
   it('every Frame band gets its own Accent row (presets + Click, no Custom); picking one sets THAT band only', () => {
     setup('frame');
-    $('brickFramePreset_plain').click(); $('brickFrameOption_bands_3').click(); // brick frame redo: Plain, 3 bands
+    $('brickFramePreset_soldier_between').click(); // plain_soldier_3, 3 bands
     for (const i of [0, 1, 2]) expect($(`brickAccent_band${i}_checker`), `band ${i}`).toBeTruthy();
     expect(document.querySelectorAll('[id^=brickAccent_band0_][id$=custom]')).toHaveLength(0);
     $('brickAccent_band1_staircase').click();

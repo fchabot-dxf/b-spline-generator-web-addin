@@ -34,7 +34,7 @@ const lay = (preset, frame, board = BOARD_RECT, over = {}) => layBoard({ ...sett
 // pins taken on the base (origin/bricks-regroup f4380e22), before Uneven lengths existed
 const PINS = {
   'plain_soldier_1 rect': '244/210:06c3ad3cc0deff42:ab8b146749bf70aa',
-  'three_band rect': '160/103:a4f163f22e1e210c:61584d0b642a2236',
+  'three_band rect': '224/48:4c8b21e3635514f6:16dd566017295ec9', // re-pinned 2026-12-31: every band kept (Fred; was 160/103:a4f163f22e1e210c:61584d0b642a2236, the fit rule's)
   'soldier_stretcher template_2': '128/102:6f8d64f79e81e9be:4766a21e7fdae265',
   'dentil_corbel rect': '264/120:7611ad06185f25ba:9dee5f53213866a0',
   'craftsman_apron rect': '262/84:80064041735edf3f:0cf4c1b7159a2691',
@@ -215,7 +215,7 @@ describe('Uneven lengths: which presets take it (one declared rule, library.js)'
 const SWEEP_FULL = process.env.FRAME_UNEVEN_SWEEP_FULL === '1';
 const SWEEP_TEMPLATES = SWEEP_FULL ? FRAME_DEFS.templates.map((t) => t.id).filter((k) => /^template_\d+$/.test(k)) : ['template_1', 'template_5', 'template_10', 'template_18'];
 const SWEEP_BOARDS = SWEEP_FULL ? [[7, 9], [9, 12]] : [[9, 12]];
-const SWEEP_PRESETS = ['plain_soldier_3', 'craftsman_apron', 'plain_stretcher_2'];
+const SWEEP_PRESETS = ['plain_soldier_3', 'craftsman_apron', 'plain_header_2'];
 const polyArea = (p) => Math.abs(signedArea(p));
 function overlapPairs(bricks) {
   const boxes = bricks.map((b) => { const xs = b.polygon.map((q) => q.x), ys = b.polygon.map((q) => q.y); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });

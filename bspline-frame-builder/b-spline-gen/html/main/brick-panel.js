@@ -2763,7 +2763,7 @@ export function deselectTool() {
  *  id no option names (a preset from before the redo) gets one more chip, "Older preset: <name>" with its own tile
  *  (`brickFramePreset_<its id>`), shown only while it is the board's -- it lays exactly as before; every other old id is
  *  hidden. The frame's family SUGGESTS (an entry fits when any of its options does), never hides. A pick of an entry lands
- *  on its option nearest the current one (framePickPreset: a shared axis such as Bands carries over). */
+ *  on its option nearest the current one (framePickPreset: a shared axis such as Style carries over). */
 const FRAME_OLDER_LABEL = 'Older preset';
 /** The chip name of the board's preset: its entry ("Plain"), "<entry> · custom" once its bands are edited (Edit bands:
  *  a band's own style or courses -- derived, never saved), an older preset's "Older preset: <its name>". */
@@ -4590,8 +4590,8 @@ const FRAME_PRESET_LABELS = {
   half_soldier_course: 'Half-brick soldiers',
 };
 // brick frame redo (Fred 2026-12-26): a picker option's own name, read off its entry and axes (library.js FRAME_PICKER) --
-// "Plain · 2 bands · Soldier", "Quoin · 3 bands"; an option on an older id keeps that id's name above
-const _optionWord = (axis, v) => (axis.key === 'bands' ? `${v} band${v > 1 ? 's' : ''}` : axis.labels[axis.values.indexOf(v)]);
+// "Plain · Soldier"; an option on an older id keeps that id's name above
+const _optionWord = (axis, v) => axis.labels[axis.values.indexOf(v)];
 for (const entry of FRAME_PICKER) for (const o of entry.options) {
   if (!FRAME_PRESET_LABELS[o.preset]) FRAME_PRESET_LABELS[o.preset] = [entry.label, ...entry.axes.map((a) => _optionWord(a, o[a.key]))].join(' · ');
 }

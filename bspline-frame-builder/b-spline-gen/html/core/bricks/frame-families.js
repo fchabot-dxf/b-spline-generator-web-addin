@@ -11,8 +11,9 @@
  */
 
 /** Brick frame redo (Fred 2026-12-26): the picker's Plain presets (library.js FRAME_PICKER) are plain mitred courses -- they
- *  conform to every family (each family lists them first; their Quoin variants follow by the _quoin rule below). */
-const PLAIN_FRAME_IDS = Object.freeze(['stretcher', 'soldier', 'header'].flatMap((style) => [1, 2, 3].map((n) => `plain_${style}_${n}`)));
+ *  conform to every family (each family lists them first; their Quoin variants follow by the _quoin rule below). Fred
+ *  2026-12-31: the ones that were another at a different band count are gone (library.js FRAME_PRESET_ALIASES). */
+const PLAIN_FRAME_IDS = Object.freeze(['plain_stretcher_1', 'plain_soldier_1', 'plain_soldier_2', 'plain_soldier_3', 'plain_header_1', 'plain_header_2']);
 
 export const WOOD_FRAME_FAMILIES = Object.freeze({
   family_1_hourglass_neck: Object.freeze({
