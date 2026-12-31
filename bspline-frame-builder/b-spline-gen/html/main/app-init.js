@@ -1094,6 +1094,23 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'quoin-layout',
+    // the Corners pick's layout fix (Fred 2026-12-30, on the template_10 Cornice dentil + Long & short sheet; "Every side,
+    // capped"; the owner's override of AGENTS.md rule 3 for every chain type, as 'carve-follows-height'): every board lays
+    //  - mirror-matched chain stones, each its declared length from its corner (core/bricks/frame-blocks.js `exact`), one
+    //    count per corner on both its arms, its left / right twin the same, capped so two corners' chains leave one of the
+    //    band's bricks between them and an arm running into a straight bar stops a joint short of that hip's mitre
+    //    (contour-bands.js quoinChainBlocks);
+    //  - no L strip round a stone: the outer band's later rows lay no block of their own where its first row laid the stone;
+    //  - Long & short at its new declared size, 1.5 (core/bricks/quoin-types.js QUOIN_TYPES.long_short; a pick with its own
+    //    size keeps it, never clamped to the slider's 1-1.5), its short stones the band stack's depth (shortDepth, "short is
+    //    band width"; was size / ratio).
+    // No stored field changes, so this entry writes nothing -- DECLARED so the change is on the record
+    // (tests/quoin-layout-pins.test.js pins the changed and the unchanged saved boards).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)

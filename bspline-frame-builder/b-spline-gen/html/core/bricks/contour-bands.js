@@ -39,7 +39,7 @@ import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBet
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { quoinLayOf } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
+import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
 import { axisLen, courseHeightFor } from './layouts/bond.js';
@@ -538,6 +538,7 @@ function mergeAcrossSeam(piece, ext, onSeam) {
  *  after the cut: see the drop loop below. */
 const MEDIAL_OVERLAP_SQIN = 1e-4;
 const FAN = -1; // origins src of a joint's fan slice (primitive-ribbon kiteFan)
+const ribbonKeyOf = (bandIndex, row) => `${bandIndex}:${row}`; // a band row's ribbon key (quoinRibbons, opts.blockOff)
 const QUOIN = -2; // a block corner's quoin (a declared corner owner); -3 is an area band's stone, never cut here
 /** Fred 2026-10-10 (his board "Armor": a Quoin frame with 2 bands laid; a joint missing at a corner, dark squares with a
  *  grout colour): every band's ribbon laid its OWN quoin square (QUOIN_SET's unit, 1.1 in) at its own corner, so an inner
@@ -1071,33 +1072,118 @@ const QUOIN_CHAIN_ID = 'quoin-chain-';
  * joints, whole bricks) and depth (`depthIn`), starting a joint past the corner GROUP's footprint along that arm (the stone,
  * and with the L wrap the inner bands' Ls round it). Tagged `chain` (the stone's part, frame-blocks.js quoinChain).
  */
-function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J) {
+function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prims = null, gapIn = 0, caps = null) {
   const out = [];
   const outer = quoinRibbons.find((l) => l.length && l[0].key === '0:0') || [];
   const all = quoinRibbons.flat().map((g) => bricks[g.at].polygon);
-  outer.forEach((qr, c) => {
-    if (qr.curved) return;
+  // quoin-layout (Fred 2026-12-30, "every side, capped"; option B, "count per corner"): the stones run along every side from
+  // each corner, never meeting -- each arm's room is its straight side from the stone's reach: on a side shared with another
+  // corner stone, half of what the two stones leave less one of the band's bricks (`gapIn`) between the two chains; on a side
+  // running on into a curve, the side itself. A corner lays the fewest stones its own two arms have room for, and its left /
+  // right twin (the mirror across the frame) the same, so the pair matches; corners above and below need not ("no need to
+  // match vertically"). `caps` (corner -> stones): a corner whose stone could not lay keeps fewer (the caller re-places).
+  // the strip a stone covers across its run: as deep as the deepest stone (a long stone reaches past the band stack)
+  const stripIn = Math.max(stackDepth, ...chain.map((st) => st.depthIn || 0));
+  const corners = outer.filter((qr) => !qr.curved).map((qr) => {
     const sq = bricks[qr.at].polygon, o = sq[0];
     const arm = (p) => { const dx = p.x - o.x, dy = p.y - o.y, e = Math.hypot(dx, dy) || 1; return { ux: dx / e, uy: dy / e, e }; };
     const A = arm(sq[1]), B = arm(sq[3]);
     const near = 2.5 * Math.max(A.e, B.e);
     const group = all.filter((P) => P.some((v) => Math.hypot(v.x - o.x, v.y - o.y) < near));
-    // the group's reach along arm a, over the band stack's depth across it (arm n)
-    const reach = (a, n) => Math.max(a.e, ...group.flatMap((P) => P.map((v) => {
-      const u = (v.x - o.x) * a.ux + (v.y - o.y) * a.uy, w = (v.x - o.x) * n.ux + (v.y - o.y) * n.uy;
-      return u > -1e-6 && w > -1e-6 && w < stackDepth + 1e-6 ? u : -1;
-    })));
-    for (const [a, n, tag] of [[A, B, 'p'], [B, A, 'c']]) {
-      let along = reach(a, n) + J;
-      chain.forEach((st, k) => {
-        const mid = along + st.alongIn / 2;
-        out.push({ id: `${QUOIN_CHAIN_ID}${c}${tag}${k}`, x: o.x + a.ux * mid + n.ux * rowD / 2, y: o.y + a.uy * mid + n.uy * rowD / 2,
-          sizeIn: st.alongIn, depthIn: st.depthIn, chain: { corner: c, arm: tag, k } });
-        along += st.alongIn + J;
-      });
-    }
+    // the arm's inward normal: square to the side (a stone is laid square to its run, frame-blocks.js blockPolygon), on the
+    // other arm's side -- on a corner that is not square the other arm leans, and measuring across it let the stone's slanted
+    // inner face reach past the start (MEASURED T20 9x12: every first stone 'meets a corner stone')
+    const normal = (a, n) => { const px = -a.uy, py = a.ux, sg = px * n.ux + py * n.uy >= 0 ? 1 : -1; return { ux: px * sg, uy: py * sg }; };
+    // the group's reach along arm a: the farthest any of its edges comes within the strip the stones cover (each edge clipped
+    // to 0 <= w <= stripIn across the run, its far end read)
+    const reach = (a, w, polys) => {
+      let best = -Infinity;
+      for (const P of polys) for (let i = 0; i < P.length; i++) {
+        const p = P[i], q = P[(i + 1) % P.length];
+        const up = (p.x - o.x) * a.ux + (p.y - o.y) * a.uy, uq = (q.x - o.x) * a.ux + (q.y - o.y) * a.uy;
+        const wp = (p.x - o.x) * w.ux + (p.y - o.y) * w.uy, wq = (q.x - o.x) * w.ux + (q.y - o.y) * w.uy;
+        let t0 = 0, t1 = 1;
+        for (const [w0, w1, lo] of [[wp, wq, true], [wp, wq, false]]) {
+          const d = w1 - w0, lim = lo ? -1e-6 : stripIn + 1e-6; // lo: w >= 0; else w <= stripIn
+          if (Math.abs(d) < 1e-12) { if (lo ? w0 < lim : w0 > lim) { t0 = 1; t1 = 0; } continue; }
+          const t = (lim - w0) / d;
+          if ((lo && d > 0) || (!lo && d < 0)) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+        }
+        if (t0 > t1) continue;
+        for (const t of [t0, t1]) { const u = up + (uq - up) * t; if (u > best) best = u; }
+      }
+      return best;
+    };
+    // the stone's own face toward the arm (the side of the stone across from the corner: it runs along the OTHER arm) moved a
+    // joint out: the first stone starts where that face is nearest and is cut along it (frame-blocks.js `face`), so on a
+    // corner that is not square it sits against the stone's face with a joint, no gap and no wedge (MEASURED T20 9x12: square
+    // to the run from the face's far end, the side arm's first stone stood 0.23 in up the slant from the stone)
+    const faceOf = (a, n, w, at) => {
+      const px = -n.uy, py = n.ux, sg = px * a.ux + py * a.uy >= 0 ? 1 : -1, nf = { x: px * sg, y: py * sg };
+      const pt = { x: at.x + nf.x * J, y: at.y + nf.y * J }, cosA = nf.x * a.ux + nf.y * a.uy;
+      // where the moved face crosses the strip's two edges (w = 0 and w = stripIn), along the arm
+      const uAt = (wv) => { const q = { x: o.x + w.ux * wv, y: o.y + w.uy * wv }; return (((pt.x - q.x) * nf.x + (pt.y - q.y) * nf.y) / cosA) + ((q.x - o.x) * a.ux + (q.y - o.y) * a.uy); };
+      return { start: Math.min(uAt(0), uAt(stripIn)), line: { point: pt, dirX: n.ux, dirY: n.uy }, square: cosA > 1 - 1e-9 };
+    };
+    const others = group.filter((P) => P !== sq); // the stone itself is read by its face; the rest (an older board's Ls) by reach
+    return { c: outer.indexOf(qr), o, arms: [[A, B, 'p', sq[1]], [B, A, 'c', sq[3]]].map(([a, n, tag, at]) => {
+      const w = normal(a, n), face = faceOf(a, n, w, at);
+      return { a, n: w, tag, face, reach: Math.max(face.start - J, reach(a, w, others)) };
+    }) };
   });
-  return out;
+  const isStoneAt = (pt) => corners.some((k) => Math.hypot(k.o.x - pt.x, k.o.y - pt.y) < 1e-3);
+  const roomOf = (k, arm) => {
+    if (!prims) return Infinity; // (no sides given: as before -- every stone of the chain is asked for)
+    const side = prims.find((pr) => pr.type === 'line' && [[pr.p0, pr.p1], [pr.p1, pr.p0]].some(([a, b]) => Math.hypot(a.x - k.o.x, a.y - k.o.y) < 1e-3
+      && Math.abs(((b.x - a.x) * arm.a.ux + (b.y - a.y) * arm.a.uy) - Math.hypot(b.x - a.x, b.y - a.y)) < 1e-6));
+    if (!side) return 0; // the arm runs onto a curve at once: no room
+    const far = Math.hypot(side.p0.x - k.o.x, side.p0.y - k.o.y) < 1e-3 ? side.p1 : side.p0, len = Math.hypot(far.x - k.o.x, far.y - k.o.y);
+    if (isStoneAt(far)) return (len - 2 * arm.reach - gapIn) / 2 - J;
+    // a side running on into a straight bar at an angle (a gable down to its jamb): Fred's "every bar-to-bar joint mitred" --
+    // the room ends a joint short of that hip's bisector mitre across the band stack, so the bars still meet on the mitre
+    // (MEASURED T11 9x12 at 1.5: run to the hip's point, the 3rd stone crossed the mitre and the jamb tops were cut square to
+    // the gable, 45 deg tips at both hips). A stone of depth d covers 0..d across its run: its far end must clear the mitre
+    // over 0..min(d, stack); deeper than the stack (a long stone, in the wall) only the jamb's own strip.
+    const at = (P) => Math.hypot(P.x - far.x, P.y - far.y) < 1e-3;
+    const next = prims.find((pr) => pr !== side && pr.type === 'line' && (at(pr.p0) || at(pr.p1)));
+    if (!next) return len - arm.reach - J; // on into a curve (or nothing): the side itself
+    const to = at(next.p0) ? next.p1 : next.p0, e2 = Math.hypot(to.x - far.x, to.y - far.y) || 1, d2 = { x: (to.x - far.x) / e2, y: (to.y - far.y) / e2 };
+    const a = arm.a, nn = arm.n;
+    if (d2.x * -a.ux + d2.y * -a.uy < -1 + 1e-6) return len - arm.reach - J; // straight on (no hip)
+    const bx = d2.x - a.ux, by = d2.y - a.uy, be = Math.hypot(bx, by);
+    // the mitre's normal toward the arm's own side, and the jamb's inward normal
+    const unit = (x, y, toward) => { const sg = x * toward.x + y * toward.y >= 0 ? 1 : -1; return { x: x * sg, y: y * sg }; };
+    const m = unit(-by / be, bx / be, { x: -a.ux, y: -a.uy }), n2 = unit(-d2.y, d2.x, { x: -a.ux, y: -a.uy });
+    // the farthest the stone's end (along the arm, from the corner) may reach at depth w and still be c off a line of normal q
+    const bound = (q, w, c) => { const aq = a.ux * q.x + a.uy * q.y, nq = nn.ux * q.x + nn.uy * q.y;
+      return aq < -1e-9 ? len + (c - w * nq) / aq : (w * nq >= c - 1e-9 || aq > 1e-9 ? Infinity : -Infinity); };
+    return (d) => {
+      const w = Math.min(d, stackDepth);
+      let end = Math.min(bound(m, 0, J), bound(m, w, J));
+      if (d > stackDepth + 1e-9) end = Math.min(end, Math.max(bound(m, d, J), bound(n2, d, stackDepth + J)));
+      return end - arm.reach - J;
+    };
+  };
+  // room: a length, or by the stone's depth (a hip's mitre leans across the run)
+  const fits = (room) => { let used = -J, n = 0; for (const st of chain) { used += st.alongIn + J; if (used > (typeof room === 'function' ? room(st.depthIn || 0) : room) + 1e-9) break; n++; } return n; };
+  const capOf = (k) => (caps && caps.has(k.c) ? caps.get(k.c) : Infinity);
+  const own = (k) => Math.min(capOf(k), chain.length, ...k.arms.map((arm) => fits(roomOf(k, arm))));
+  // the twin: the corner mirrored across the frame's middle (the laid bricks' extent), at the same height
+  const xs = bricks.flatMap((b) => b.polygon.map((v) => v.x)), cx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0;
+  const twinOf = (k) => corners.find((t) => t !== k && Math.abs(2 * cx - t.o.x - k.o.x) < 0.05 && Math.abs(t.o.y - k.o.y) < 0.05) || null;
+  const counts = new Map(corners.map((k) => { const t = twinOf(k); return [k.c, Math.min(own(k), t ? own(t) : Infinity)]; }));
+  for (const k of corners) for (const { a, n: nn, tag, reach, face } of k.arms) {
+    let along = reach + J;
+    chain.slice(0, counts.get(k.c)).forEach((st, i) => {
+      const mid = along + st.alongIn / 2;
+      // the first stone is cut along the corner stone's face (a joint out) when that face is what it starts from
+      const cut = i === 0 && prims && !face.square && Math.abs(along - face.start) < 1e-9 ? { face: { line: face.line, keep: { x: k.o.x + a.ux * (mid + st.alongIn), y: k.o.y + a.uy * (mid + st.alongIn) } } } : {};
+      out.push({ id: `${QUOIN_CHAIN_ID}${k.c}${tag}${i}`, x: k.o.x + a.ux * mid + nn.ux * rowD / 2, y: k.o.y + a.uy * mid + nn.uy * rowD / 2,
+        sizeIn: st.alongIn, depthIn: st.depthIn, chain: { corner: k.c, arm: tag, k: i }, ...(prims ? { exact: true } : {}), ...cut });
+      along += st.alongIn + J;
+    });
+  }
+  return { blocks: out, counts };
 }
 /** The quoin system: every quoin piece of a Corners pick says so (`quoinPart`: 'stone' | 'wrap' -- an in-memory tag, never
  *  drawn or carved), carries its relief (the RELIEF_LEVELS tag every motif piece carries: the board's relief rule reads it)
@@ -1226,6 +1312,13 @@ export function bricksContourBands(primitives, bands, opts) {
   // Absent = the lay as before; a plain bundle (square, no chain, no look, flush) lays the same pieces as the band's own
   const qLay = opts.quoin ? quoinLayOf(opts.quoin, stackDepth, QUOIN_BLOCK_IN) : null;
   const blockInOf = (band) => (band && band.quoinScale > 0 ? (qLay && qLay.corner ? { ...qLay.corner } : band.quoinScale * stackDepth) : null);
+  // quoin-layout (Fred 2026-12-30, "no L strips": one stone across every band -- quoin-types.js bandsWithQuoin, wrap 'none'):
+  // the outer band's LATER rows lay no block of their own at a corner where its first row laid the stone -- each such row's
+  // block is sized to end at the stone's inner faces and then dropped, so its run starts a joint past the stone (as the
+  // corner types' later rows, tagQuoins); at every other corner (the first row laid none there) the row lays as before.
+  // A saved board's L wrap ('L', MIGRATIONS 'quoin-picker') keeps its inner Ls.
+  const oneStoneBand = (band) => !!(qLay && opts.quoin.wrap !== QUOIN_LEGACY_WRAP && band && band.quoinScale > 0);
+  const shrinkBlockIn = (b, by) => (b && typeof b === 'object' ? { ...b, long: b.long - by, short: b.short - by } : b - by);
   // how far a piece may lengthen (it is clipped to the zone anyway): enough for a column that starts up the band's edge
   const tipReach = lastCourseBand >= 0 ? 2 * (Math.max(...tipZones.map((z) => z.depthIn)) + set.brickLengthIn) : 0;
   let tipRow = null;
@@ -1259,6 +1352,7 @@ export function bricksContourBands(primitives, bands, opts) {
     // pieces uneven, each row a lap off the row before it (`unevenBelow`); absent / 0 = every band as before
     const unevenAmount = Number(opts.unevenLengths) > 0 && bandTakesUnevenLengths(band) ? Number(opts.unevenLengths) : 0;
     let unevenBelow = null;
+    let stoneCorners = null; // quoin-layout: the corners where this band's first row laid the stone (oneStoneBand)
     for (let row = 0; row < rows; row++) {
       const [d0, d1] = rowDepths(depthSoFar + naturalWidth * row, depthSoFar + naturalWidth * (row + 1));
       const odd = row % 2 === 1;
@@ -1280,6 +1374,10 @@ export function bricksContourBands(primitives, bands, opts) {
       // reaches the band's inner edge, and every later row is cut square at the same face (its own block, inside row 0's, is
       // not laid -- below)
       const typedBlockIn = quoinType ? rowDepths(depthSoFar + naturalWidth * (rows - 1), depthSoFar + naturalWidth * rows)[1] - d0 : null;
+      const oneStoneRow = row > 0 && stoneCorners && oneStoneBand(band); // quoin-layout: a later row of the stone's band
+      const ownOff = (opts.blockOff && opts.blockOff.get(ribbonKeyOf(bandIndex, row))) || null;
+      const rowBlockOff = oneStoneRow ? { has: (k) => !stoneCorners.has(k) || !!(ownOff && toChain(ownOff).has(k)) } : toChain(ownOff);
+      const rowBlockIn = oneStoneRow ? shrinkBlockIn(blockInOf(band), d0 - rowDepths(depthSoFar, depthSoFar + naturalWidth)[0]) : null;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
         const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band));
@@ -1287,7 +1385,7 @@ export function bricksContourBands(primitives, bands, opts) {
         fanCorners += joints.filter((j) => j && j.q && j.kiteFan && j.kiteFan.length).length;
         continue;
       }
-      const ribbonKey = `${bandIndex}:${row}`;
+      const ribbonKey = ribbonKeyOf(bandIndex, row);
       // (a stroke's own seed purpose, opts.unevenPurpose: each stroke its own lengths, the frame's 'frame-uneven'; a STROKE,
       // opts.unevenStroke: its bends -- true arcs -- and its runs between two smooth joints re-cut too; the frame's keep their plan)
       const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map(), purpose: opts.unevenPurpose || 'frame-uneven', stroke: !!opts.unevenStroke } : null;
@@ -1295,8 +1393,8 @@ export function bricksContourBands(primitives, bands, opts) {
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
         rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
-        toChain((opts.blockOff && opts.blockOff.get(ribbonKey)) || null), // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins)
-        typedBlockIn || blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
+        rowBlockOff, // an inner L that cannot fit: that corner's mitre (wrapInnerQuoins); quoin-layout: no stone there, no block
+        typedBlockIn || rowBlockIn || blockInOf(band), // brick frame redo: the corner stones' size (null = the 1.1 in unit)
         uneven, // Uneven lengths (null = as before)
         band.runRule || null, // Concentric wall: each straight run's start rule (primitive-ribbon.js bondedRunSpans); none = as before
         motifPlan && motifPlan.runFit ? motifPlan.runFit : null, // brick-turned-units: whole units fitted to each straight run
@@ -1305,7 +1403,8 @@ export function bricksContourBands(primitives, bands, opts) {
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
       const { nextId: afterId } = laidRow;
       // (a typed corner's later rows: their own blocks dropped, row 0's block is the corner)
-      const dropOwnBlock = quoinType && row > 0 ? laidRow.sources.map((src) => src !== QUOIN) : null;
+      if (row === 0 && oneStoneBand(band)) stoneCorners = new Set(laidRow.sources.map((src, i) => (src === QUOIN && laidRow.fanSides && laidRow.fanSides[i] ? laidRow.fanSides[i][1] : null)).filter((k) => k != null));
+      const dropOwnBlock = (quoinType || oneStoneRow) && row > 0 ? laidRow.sources.map((src) => src !== QUOIN) : null;
       const laidPieces = dropOwnBlock ? laidRow.pieces.filter((_, i) => dropOwnBlock[i]) : laidRow.pieces;
       const rowSources = dropOwnBlock ? laidRow.sources.filter((_, i) => dropOwnBlock[i]) : laidRow.sources;
       const rowFanSides = dropOwnBlock && laidRow.fanSides ? laidRow.fanSides.filter((_, i) => dropOwnBlock[i]) : laidRow.fanSides;
@@ -1370,10 +1469,27 @@ export function bricksContourBands(primitives, bands, opts) {
   const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open) : [];
   // the quoin system: the CHAIN -- each outer corner stone's stones up both arms (quoinChainBlocks), laid as mid-course blocks
   // (whole bricks of the run, each its own length and depth: long & short); a curved corner takes none
-  const chainBlocks = qLay && qLay.chain.length && closed && !opts.planOnly && plannedBands.length ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn) : [];
-  const frameBlocks = sills.length || chainBlocks.length ? [...(opts.blocks || []), ...sills, ...chainBlocks] : opts.blocks;
+  // quoin-layout (Fred 2026-12-30): every corner the SAME stones, mirror-matched -- each stone its declared length from its corner
+  // (`exact`: not snapped to the run's joints, which differ side to side), the count capped so two corners' chains leave one
+  // of the band's bricks between them; a stone that cannot lay at one corner lowers the count at every corner (re-placed)
+  const chainGapIn = plannedBands.length ? (plannedBands[0].scaledL || set.brickLengthIn) + 2 * set.grout.widthIn : 0;
+  const chainOf = (caps) => (qLay && qLay.chain.length && closed && !opts.planOnly && plannedBands.length
+    ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn, enriched, chainGapIn, caps) : { blocks: [], counts: new Map() });
+  const chainCaps = new Map(); // corner -> the stones it keeps (a stone of its chain that could not lay lowers it, and its twin)
+  let chain = chainOf(chainCaps);
+  const blocksWith = (chainBlocks) => (sills.length || chainBlocks.length ? [...(opts.blocks || []), ...sills, ...chainBlocks] : opts.blocks);
+  const frameBlocks = blocksWith(chain.blocks);
   if (closed && frameBlocks && frameBlocks.length) {
-    const placed = placeFrameBlocks({ blocks: frameBlocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea });
+    const placeAll = (blocks) => placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea, jointIn: set.grout.widthIn });
+    let placed = placeAll(frameBlocks);
+    // a corner keeps the fewest stones laid in a row from its own arms' corner (its twin follows: quoinChainBlocks counts)
+    for (let pass = 0; pass < 4 && chain.blocks.length; pass++) {
+      const lost = new Set(placed.skipped.filter((sk) => String(sk.id).startsWith(QUOIN_CHAIN_ID)).map((sk) => sk.id));
+      if (!lost.size) break;
+      for (const b of chain.blocks) if (lost.has(b.id)) chainCaps.set(b.chain.corner, Math.min(chainCaps.has(b.chain.corner) ? chainCaps.get(b.chain.corner) : Infinity, b.chain.k));
+      chain = chainOf(chainCaps);
+      placed = placeAll(blocksWith(chain.blocks));
+    }
     if (placed.bricks !== bricks) { // (none placed: the same arrays back -- clearing them first would lose the frame)
       const b = placed.bricks, o = placed.origins, q = placed.quoinRibbons;
       bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); quoinRibbons.length = 0; quoinRibbons.push(...q);

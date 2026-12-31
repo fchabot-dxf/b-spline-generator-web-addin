@@ -3071,6 +3071,37 @@ function renderFrameQuoinParams(container) {
         group.appendChild(b);
       });
       container.append(label, group);
+    } else if (d.control === 'slider') {
+      // quoin-layout (Fred 2026-12-30, "add it as a slider"): the cad-slider pair (range + value box, as the Accent lift's and
+      // the Ridge angle's), over the type's own range when it declares one (QUOIN_TYPES[id].ranges), else the parameter's. A
+      // saved value outside it (an older Long & short at 2) is shown as it is -- the box reads it, the slider sits at its end
+      // stop -- and changes only when the user moves one of them (never clamped on load: AGENTS.md rule 3)
+      const R = (QUOIN_TYPES[id] && QUOIN_TYPES[id].ranges && QUOIN_TYPES[id].ranges[key]) || d;
+      const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
+      const shown = q[key] > 0 ? String(q[key]) : '';
+      const pair = document.createElement('div');
+      pair.className = 'cad-slider-row'; pair.style.marginBottom = '8px';
+      const slider = Object.assign(document.createElement('input'), { type: 'range', id: `brickFrameQuoinParam_${key}Slider`, className: 'cad-slider', ...range });
+      slider.value = shown || String(R.min);
+      slider.style.minHeight = '28px';
+      slider.setAttribute('aria-label', d.label);
+      const box = document.createElement('div');
+      box.className = 'cad-stepper'; box.style.width = '75px';
+      const number = Object.assign(document.createElement('input'), { type: 'number', id: `brickFrameQuoinParam_${key}`, ...range });
+      number.value = shown;
+      if (key === 'size' && !(q.size > 0)) number.placeholder = '1.1 in';
+      number.style.minHeight = '28px';
+      number.setAttribute('aria-label', d.label);
+      if (d.title) { number.title = d.title; slider.title = d.title; }
+      const unit = document.createElement('span');
+      unit.textContent = d.suffix || ''; unit.style.cssText = 'flex:none; margin-left:-8px;';
+      box.append(number);
+      pair.append(slider, box, ...(d.suffix ? [unit] : []));
+      label.htmlFor = number.id;
+      slider.addEventListener('input', () => { number.value = slider.value; });
+      slider.addEventListener('change', () => setFrameQuoinParam(key, Number(slider.value)));
+      number.addEventListener('change', () => { const v = Number(number.value); if (Number.isFinite(v) && v > 0) { slider.value = number.value; setFrameQuoinParam(key, v); } });
+      container.append(label, pair);
     } else {
       const input = document.createElement('input');
       input.type = 'number';

@@ -225,17 +225,40 @@ describe('the Frame card', () => {
     $('brickFrameQuoin_long_short').click();
     expect(P.brickSettings.frameQuoin).toBe('long_short');
     expect($('brickFrameQuoinTriggerName').textContent).toBe('Long & short');
-    expect([...$('brickFrameQuoinParams').querySelectorAll('input')].map((i) => i.id)).toEqual(['brickFrameQuoinParam_size']);
-    expect($('brickFrameQuoinParam_size').value).toBe('2');
-    $('brickFrameQuoinParam_size').value = '2.5';
-    $('brickFrameQuoinParam_size').dispatchEvent(new Event('change'));
-    expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', size: 2.5 });
+    // quoin-layout (Fred 2026-12-30, "add it as a slider, from 1 to 1.5x"): the Corner size row is the slider pair over Long &
+    // short's own declared range (QUOIN_TYPES.long_short.ranges.size), its default 1.5
+    expect([...$('brickFrameQuoinParams').querySelectorAll('input')].map((i) => i.id)).toEqual(['brickFrameQuoinParam_sizeSlider', 'brickFrameQuoinParam_size']);
+    expect([$('brickFrameQuoinParam_sizeSlider').type, $('brickFrameQuoinParam_sizeSlider').min, $('brickFrameQuoinParam_sizeSlider').max, $('brickFrameQuoinParam_sizeSlider').step]).toEqual(['range', '1', '1.5', '0.05']);
+    expect($('brickFrameQuoinParam_size').value).toBe('1.5');
+    expect($('brickFrameQuoinParam_sizeSlider').value).toBe('1.5');
+    $('brickFrameQuoinParam_sizeSlider').value = '1.25';
+    $('brickFrameQuoinParam_sizeSlider').dispatchEvent(new Event('input'));
+    expect($('brickFrameQuoinParam_size').value).toBe('1.25'); // the box follows the drag
+    expect(P.brickSettings.frameQuoin).toBe('long_short'); // (written on release only)
+    $('brickFrameQuoinParam_sizeSlider').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', size: 1.25 });
     const bands = frameBandsOf(P.brickSettings);
     expect(bands.map((b) => b.cornerStyle || null)).toEqual(['block', null]); // option B: ONE stone over both bands (band 0 carries it)
-    expect(bands[0].quoinScale).toBe(2.5);
+    expect(bands[0].quoinScale).toBe(1.25);
     $('brickFrameQuoin_none').click();
     expect(P.brickSettings.frameQuoin).toBeNull();
     expect(P.brickSettings.frameBandPreset).toBe('plain_soldier_2'); // the frame is untouched by a Corners pick
+  });
+  it('Corners slider (quoin-layout): a saved Long & short at 2 (outside 1-1.5) keeps its value -- shown as it is, written only when moved', () => {
+    setup('plain_soldier_2', { frameQuoin: { type: 'long_short', size: 2 } }, BOARD_9X12);
+    expect($('brickFrameQuoinParam_size').value).toBe('2'); // the box reads the board's own value
+    expect($('brickFrameQuoinParam_sizeSlider').value).toBe('1.5'); // the slider at its end stop
+    expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', size: 2 }); // never clamped on load
+    expect(frameBandsOf(P.brickSettings)[0].quoinScale).toBe(2);
+    $('brickFrameQuoinParam_sizeSlider').value = '1.4';
+    $('brickFrameQuoinParam_sizeSlider').dispatchEvent(new Event('change'));
+    expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', size: 1.4 }); // the user's move writes it
+  });
+  it('Corners slider: every named type\'s Corner size is the same slider, over the parameter\'s own range unless the type declares one', () => {
+    setup('plain_soldier_2', {}, BOARD_9X12);
+    $('brickFrameQuoin_raised').click();
+    expect([$('brickFrameQuoinParam_sizeSlider').type, $('brickFrameQuoinParam_sizeSlider').min, $('brickFrameQuoinParam_sizeSlider').max, $('brickFrameQuoinParam_sizeSlider').step]).toEqual(['range', '1', '4', '0.25']);
+    expect($('brickFrameQuoinParam_size').value).toBe('1.75');
   });
   it('Corners Custom shows every parameter row (risk note, detection only); Generate stores its seed and every parameter', () => {
     setup('plain_soldier_1', {}, BOARD_9X12);
