@@ -14,6 +14,8 @@ Usage:
 <outPath>      Output PNG path.
 --row-label / --col-label   One Python format string applied to the row/col's own raw value
                              (e.g. 'spacing={:.3f}"'); defaults to str(value).
+--fit          A cell image of another size is scaled (aspect kept) to fit the first cell's size, centred.
+               Without it: pasted at its own size, as before.
 --wrap         Each --cell-label on its own line(s), words wrapped to the cell width (the caption
                band grows to fit the longest one). Without it: one line per cell, as before.
 --cell-label   Repeatable: 'key=format' pairs rendered under each cell, reading that key off the
@@ -42,6 +44,7 @@ def main():
     row_fmt = col_fmt = '{}'
     cell_fmts = []
     wrap = False
+    fit = False
     i = 3
     while i < len(args):
         if args[i] == '--row-label':
@@ -52,6 +55,8 @@ def main():
             cell_fmts.append(args[i + 1]); i += 2
         elif args[i] == '--wrap':
             wrap = True; i += 1
+        elif args[i] == '--fit':
+            fit = True; i += 1
         else:
             i += 1
 
@@ -111,7 +116,12 @@ def main():
                 draw.rectangle([x, y_img, x + cw, y_img + ch], outline='red')
                 continue
             img = Image.open(cell_dir / cell['file'])
-            canvas.paste(img, (x, y_img))
+            dx = dy = 0
+            if fit and img.size != (cw, ch):
+                k = min(cw / img.size[0], ch / img.size[1])
+                img = img.resize((max(1, round(img.size[0] * k)), max(1, round(img.size[1] * k))), Image.LANCZOS)
+                dx, dy = (cw - img.size[0]) // 2, (ch - img.size[1]) // 2
+            canvas.paste(img, (x + dx, y_img + dy))
             draw.rectangle([x, y_img, x + cw, y_img + ch], outline='#cccccc')
             for li, line in enumerate(caption_lines(cell)):
                 draw.text((x + 4, y_img + ch + 4 + 15 * li), line, fill='black', font=FONT_SMALL)

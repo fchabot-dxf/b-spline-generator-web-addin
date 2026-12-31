@@ -166,3 +166,18 @@ export async function resolveMeshModels(recipes, { fetchImpl = nodeFetch, log = 
   }
   return out;
 }
+
+/** A model NAMED by an idea recipe (\`ref\`: { source, id } of a library with a shipped catalog, the Smithsonian): the same record
+ *  pickMeshModel gives (the app's own tile: catalogTiles; its file url: the library's fileUrl), offline, or null when the
+ *  catalog has no such model or its licence is not open. An idea picks its subject; nothing is drawn by seed. */
+export function modelFromCatalog(ref, { libraries = STL_LIBRARIES, catalogOf = readCatalog } = {}) {
+  const lib = ref && libraries.find((l) => l.id === ref.source);
+  if (!lib || !lib.catalogPath) return null;
+  const cat = catalogOf(lib);
+  const m = (cat.models || []).find((x) => x.id === ref.id);
+  if (!m) return null;
+  const [tile] = catalogTiles(cat, [m], lib);
+  const licence = licenceOf(tile, lib), url = opsOf(lib).fileUrl(tile);
+  if (!isOpenLicence(licence) || !url) return null;
+  return { source: lib.id, id: tile.id, title: tile.title, licence, url, tile, query: '', shape: 'named', tried: [] };
+}

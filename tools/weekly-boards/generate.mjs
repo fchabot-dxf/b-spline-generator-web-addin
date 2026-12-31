@@ -13,6 +13,10 @@
 //   --frame <id>    impose this frame template on the run's recipes (a rework of one idea)
 //   --sheet    also write <out>/review.html: the previews numbered 1..N, the idea as the caption, the recipe collapsed
 //   --contact  also write <out>/contact.png: the 3D previews in one image (tools/grid_composite.py)
+//   --ideas <list | file>  build IDEA recipes (ideas.js): a named list (ideas.js IDEA_LISTS: scallop, seed) or a JSON file of
+//              ideas; each is built as composed (no content tuning). A --recipe file may hold ideas too.
+//   --fred-boards <dir>  Fred's saved boards (snapshot JSON files, e.g. the copies of the cloud projects): the review sheet
+//              and the contact sheet put each new board next to the closest of his (fred-boards.js)
 // Writes per board: <name>.preview3d.png, <name>.preview2d.png, <name>.facts.json (+ <name>.project.json at full quality),
 // and <out>/batch.json (every board's facts, in order). Exit 1 when a board failed or a round trip differed.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -24,6 +28,8 @@ import { resolveMeshModels } from './mesh-pick.js';
 import { resolvePhotos } from './photo-pick.js';
 import { writeReviewSheet, contactManifest } from './sheet.mjs';
 import { spawnSync } from 'node:child_process';
+import { isIdea, ideaRecipe, IDEA_LISTS } from './ideas.js';
+import { readFredBoards, closestBoard, writeThumb } from './fred-boards.js';
 
 export function parseArgs(argv) {
   const opt = { quality: 'full', verify: null, sheet: false };
@@ -37,7 +43,7 @@ export function parseArgs(argv) {
     else throw new Error(`unexpected argument ${a}`);
   }
   if (!opt.out) throw new Error('--out <dir> is required');
-  if (!opt.recipe && !opt.random) throw new Error('--recipe <file> or --random N is required');
+  if (!opt.recipe && !opt.random && !opt.ideas) throw new Error('--recipe <file>, --ideas <list | file> or --random N is required');
   return opt;
 }
 
@@ -51,11 +57,17 @@ export function withFrame(recipe, id) {
 }
 
 /** A recipe file's recipes: one recipe, an array, or { recipes: [...] }. */
-export function recipesOf(json) {
-  if (Array.isArray(json)) return json;
-  if (json && Array.isArray(json.recipes)) return json.recipes;
-  return [json];
+export function recipesOf(json, rules) {
+  const list = Array.isArray(json) ? json : json && Array.isArray(json.recipes) ? json.recipes : json && Array.isArray(json.ideas) ? json.ideas : [json];
+  return list.map((x) => (isIdea(x) ? ideaRecipe(x, rules) : x)); // an idea recipe (ideas.js) -> the recipe it builds
 }
+
+/** --ideas: a named list (IDEA_LISTS) or a file of ideas -> recipes. */
+export function ideasOf(arg, rules, read = (p) => JSON.parse(readFileSync(p, 'utf8'))) {
+  const list = IDEA_LISTS[arg] || recipesOfIdeas(read(arg));
+  return list.map((x) => ideaRecipe(x, rules));
+}
+const recipesOfIdeas = (json) => (Array.isArray(json) ? json : json && Array.isArray(json.ideas) ? json.ideas : [json]);
 
 /** The python that draws the contact sheet (tools/grid_composite.py needs Pillow): WEEKLY_PYTHON, else the repo's .venv, else
  *  'python' on the PATH -- checked for Pillow first, so a PC without it gets a clear line instead of a traceback. */
@@ -68,7 +80,7 @@ export function contactPython(env = process.env, root = path.resolve(path.dirnam
 }
 
 /** Build `recipes` into `out`; returns the per-board results ({ ok, facts } | { ok: false, error }). */
-export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, rulesFile = fileURLToPath(RULES_FILE), log = console.log } = {}) {
+export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, rulesFile = fileURLToPath(RULES_FILE), fredBoards = null, log = console.log } = {}) {
   const rules = loadRules(rulesFile);
   mkdirSync(out, { recursive: true });
   // a Mesh item's model from the app's libraries (mesh-pick.js; a recipe already resolved is kept as it is)
@@ -100,15 +112,23 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
     }
   } finally { h.close(); }
   writeFileSync(path.join(out, 'batch.json'), JSON.stringify(results.map((x) => (x.ok ? x.facts : x)), null, 1));
-  if (sheet) log(`review sheet: ${writeReviewSheet(out, results, { quality })}`);
+  // each board beside the closest of Fred's saved boards (fred-boards.js), when a folder of them is given
+  const boards = fredBoards ? readFredBoards(fredBoards) : null;
+  if (fredBoards) log(`Fred's saved boards: ${boards.length} in ${fredBoards}`);
+  const pairs = boards && boards.length ? results.map((r) => {
+    const c = closestBoard(r.ok ? r.facts.recipe : r.recipe, boards);
+    return c ? { name: c.board.name, why: c.why, score: c.score, file: writeThumb(c.board, out) } : null;
+  }) : null;
+  if (pairs) writeFileSync(path.join(out, 'closest.json'), JSON.stringify(pairs, null, 1));
+  if (sheet) log(`review sheet: ${writeReviewSheet(out, results, { quality, pairs })}`);
   if (contact && results.some((r) => r.ok)) {
     // one PNG of the 3D previews through the repo's compositor (tools/grid_composite.py)
-    writeFileSync(path.join(out, 'contact.json'), JSON.stringify(contactManifest(results), null, 1));
+    writeFileSync(path.join(out, 'contact.json'), JSON.stringify(contactManifest(results, 3, { pairs }), null, 1));
     const python = contactPython();
     if (!python.ok) log(`contact sheet skipped: ${python.why}`);
     else {
       const py = spawnSync(python.exe, [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../grid_composite.py'), path.join(out, 'contact.json'), out, path.join(out, 'contact.png'),
-        '--row-label', ' ', '--col-label', ' ', '--wrap', '--cell-label', 'label={}', '--cell-label', 'build={}'], { encoding: 'utf8', windowsHide: true });
+        '--row-label', ' ', '--col-label', pairs ? '{}' : ' ', '--wrap', '--fit', '--cell-label', 'label={}', '--cell-label', 'build={}'], { encoding: 'utf8', windowsHide: true });
       log(py.status === 0 ? `contact sheet: ${path.join(out, 'contact.png')}` : `contact sheet failed (${python.exe}): ${py.stderr}`);
     }
   }
@@ -130,12 +150,16 @@ if (isMain) {
     recipes = await resolvePhotos(recipes, { log: console.log, describe: describeRecipe }); // ... and each photo (its credit)
     mkdirSync(opt.out, { recursive: true });
     writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1));
+  } else if (opt.ideas) {
+    try { recipes = ideasOf(opt.ideas, rules); } catch (e) { console.error(`generate.mjs: ${e.message}`); process.exit(2); }
+    mkdirSync(opt.out, { recursive: true });
+    writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1)); // the recipes the ideas build (edit, re-run with --recipe)
   } else {
-    recipes = recipesOf(JSON.parse(readFileSync(opt.recipe, 'utf8')));
+    recipes = recipesOf(JSON.parse(readFileSync(opt.recipe, 'utf8')), rules);
   }
   // --frame <id>: the frame bars imposed on this run's recipes (a rework of one idea); the description follows
   if (opt.frame) recipes = recipes.map((r) => withFrame(r, opt.frame));
-  const results = await generateBoards(recipes, { out: opt.out, quality: opt.quality, verify: opt.verify, sheet: opt.sheet, contact: !!opt.contact, rulesFile });
+  const results = await generateBoards(recipes, { out: opt.out, quality: opt.quality, verify: opt.verify, sheet: opt.sheet, contact: !!opt.contact, rulesFile, fredBoards: opt.fredBoards ? path.resolve(opt.fredBoards) : null });
   const bad = results.filter((r) => !r.ok || (r.facts.roundTrip && !r.facts.roundTrip.ok) || r.facts.ruleViolations.length);
   console.log(`${results.length - bad.length}/${results.length} boards ok`);
   process.exit(bad.length ? 1 : 0);

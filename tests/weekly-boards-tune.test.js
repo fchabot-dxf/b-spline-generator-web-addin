@@ -127,7 +127,7 @@ describe('weekly boards: the board kept is the best-measured state, at its own c
     expect(boardScore(RECIPE, facts(fine(RECIPE), { carveZ: 1.13 }), { rules, carveZ: 1.25 })).toBeLessThan(ok); // Ally #9
     expect(boardScore(RECIPE, facts(fine(RECIPE), { through: [{ x: OWL.at[0], y: OWL.at[1], pastIn: 0.1 }, { x: OWL.at[0], y: OWL.at[1] + 0.3, pastIn: 0.1 }] }), { rules, carveZ: 1.25 })).toBeLessThan(ok); // Ally #5
     expect(boardScore(RECIPE, facts(with0(RECIPE, { signalOverHills: 0.82 })), { rules, carveZ: 1.25 })).toBeLessThan(boardScore(RECIPE, facts(with0(RECIPE, { signalOverHills: 1.06 })), { rules, carveZ: 1.25 })); // Ally #8
-    expect(boardScore(RECIPE, facts(fine(RECIPE), { measuredIn: 1.3 }), { rules, carveZ: 1.25 })).toBeLessThan(ok - 50);
+    expect(boardScore(RECIPE, facts(fine(RECIPE), { measuredIn: 1.6 }), { rules, carveZ: 1.25 })).toBeLessThan(ok - 50); // over the rules' 1.5 in
   });
 
   it('bestState: the best score, the earlier on a tie (the budget ending mid-swap keeps the best, not the last)', () => {

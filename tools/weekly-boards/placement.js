@@ -13,7 +13,11 @@ import FRAME_DEFS from '../../bspline-frame-builder/b-spline-gen/html/data/frame
 import { frameInnerProfile, frameSolidSpec } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { jambsOf, ARCH_SPECS } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
 import { sampleOutline } from '../../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
-import { FRAME_PRESETS, BRICK_PATTERN_DEFAULTS } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_PATTERN_DEFAULTS, BRICK_SETS, scaledSet } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { frameContourSilhouette } from '../../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
+import { buildRibbonPrimitives } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { bricksContourBands } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
+import { FAN_LAYOUT } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/layouts/tiles.js';
 
 /** The placement numbers (declared once). */
 export const PLACEMENT = Object.freeze({
@@ -168,4 +172,55 @@ export function frameArchFits(framePreset, templateId, board, params = {}) {
     _jambs.set(key, ok);
   }
   return _jambs.get(key);
+}
+
+/** The brick type a new board lays with when a recipe names none (MEASURED 2026-12-30, Ally facts of week 20261231 #6:
+ *  setIds { wall: 1, frame: 1 }: Brick 1 (red)). */
+export const NEW_BOARD_SET_ID = 1;
+
+/** The WALL's outline as the app lays it (core/bricks/engine.js generateBricks: the Brick frame PLANNED by bricksContourBands on
+ *  the frame's contour -- main/brick-panel.js frameBandContour: the frame's OUTER edge, frameContourSilhouette at offset 0 --
+ *  its inner path is the wall's outline), in editor inches (origin top-left, y down), with the wall's scaled set; null when
+ *  the recipe lays no wall or the frame gives no contour. Sizes: the brick panel's length per element (editor-brick-tool.js
+ *  scaleFor: length / the type's own length); the frame band's set = the frame's, at the frame's length. */
+export function wallPlanOf(recipe) {
+  const b = recipe && recipe.bricks;
+  if (!b || !b.wall || b.wall === 'none' || !recipe.frame || !recipe.board) return null;
+  const setOf = (kind) => BRICK_SETS.find((x) => x.id === ((b.set && b.set[kind]) ?? NEW_BOARD_SET_ID));
+  const wallBase = setOf('wall'), frameBase = setOf('frame');
+  if (!wallBase || !frameBase) return null;
+  const lenOf = (kind, base) => Number(b.size && b.size[kind]) || base.brickLengthIn;
+  const scale = lenOf('wall', wallBase) / wallBase.brickLengthIn;
+  const frameScale = lenOf('frame', frameBase) / frameBase.brickLengthIn;
+  const sil = frameContourSilhouette({ defs: FRAME_DEFS, record: { templateId: recipe.frame, params: {} }, board: recipe.board }, 0, 0);
+  if (sil.error || !sil.primitives) return null;
+  const bands = b.framePreset && b.framePreset !== 'none' ? FRAME_PRESETS[b.framePreset] || [] : [];
+  const plan = bricksContourBands(buildRibbonPrimitives(sil.primitives), bands, { set: scaledSet(frameBase, frameScale / scale), seed: b.seed ?? 0, scale, planOnly: true });
+  if (!plan || !Array.isArray(plan.innerPath) || plan.innerPath.length < 3) return null;
+  return { outline: plan.innerPath, set: scaledSet({ ...wallBase, layout: b.wall }, scale) };
+}
+
+/** The European fan wall's fan CENTRES on `recipe`'s board (board inches, +Y up, centre origin), each fan a half disc of radius
+ *  `r` opening upward from its centre (its hinge): the grid of core/bricks/layouts/tiles.js europeanFanLayout (FAN_LAYOUT:
+ *  R = rings x (length / settsPerBrick + joint); centres at the outline box's middle + 2iR (+R on odd rows), rows R/2 apart
+ *  from the box's top), only the fans whose centre lies inside the wall. [] when the wall is not the European fan. The test
+ *  pins this against the layout's own key pieces (tests/weekly-boards-ideas.test.js). */
+export function fanCentres(recipe) {
+  if (!recipe || !recipe.bricks || recipe.bricks.wall !== 'european_fan') return [];
+  const plan = wallPlanOf(recipe);
+  if (!plan) return [];
+  const { outline, set } = plan, g = set.grout.widthIn;
+  const R = FAN_LAYOUT.rings * (set.brickLengthIn / FAN_LAYOUT.settsPerBrick + g);
+  const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys), midX = (minX + maxX) / 2;
+  const poly = outline.map((p) => [p.x, p.y]), out = [];
+  for (let j = 0; minY + (j * R) / 2 <= maxY; j++) {
+    const cy = minY + (j * R) / 2, off = (j % 2) * R;
+    for (let i = -Math.ceil((maxX - minX) / (2 * R)) - 1; i <= Math.ceil((maxX - minX) / (2 * R)) + 1; i++) {
+      const cx = midX + 2 * i * R + off;
+      if (cx < minX - 1e-9 || cx > maxX + 1e-9 || !(inside(poly, cx, cy) || edgeDist(poly, cx, cy) < 1e-6)) continue;
+      out.push({ at: [+(cx - recipe.board.widthIn / 2).toFixed(4), +(recipe.board.heightIn / 2 - cy).toFixed(4)], r: +R.toFixed(4), row: j });
+    }
+  }
+  return out;
 }

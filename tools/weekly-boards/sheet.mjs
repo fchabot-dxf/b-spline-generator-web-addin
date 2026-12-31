@@ -8,8 +8,9 @@ import { describeRecipe, recipeSummary } from './recipes.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** results: generate.mjs generateBoards' list ({ ok, facts } | { ok: false, name, recipe, error }). -> HTML string. */
-export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'preview' } = {}) {
+export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'preview', pairs = null } = {}) {
   const cards = results.map((r, i) => {
+    const pair = pairs && pairs[i];
     const recipe = r.ok ? r.facts.recipe : r.recipe;
     const idea = (recipe && recipe.description) || (recipe ? describeRecipe(recipe) : r.name);
     const img = r.ok ? `<img src="${esc(r.facts.files.preview3d)}" alt="${esc(idea)}">` : `<div class="fail">not built: ${esc(r.error)}</div>`;
@@ -27,7 +28,8 @@ export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'p
     ].filter(Boolean) : [];
     return `<figure class="card" id="board-${i + 1}">
   <div class="num">${i + 1}</div>${img}
-  <figcaption>${esc(idea)}</figcaption>
+  <figcaption>${esc(idea)}</figcaption>${pair ? `
+  <div class="pair">${pair.file ? `<img src="${esc(pair.file)}" alt="${esc(pair.name)}">` : ''}<span>closest of Fred's: ${esc(pair.name)} (${esc(pair.why)})</span></div>` : ''}
   <details><summary>recipe</summary>${notes.length ? `<div class="notes">${notes.map(esc).join(' · ')}</div>` : ''}<ul>${recipe ? recipeSummary(recipe).map((l) => `<li>${esc(l)}</li>`).join('') : ''}</ul>${f ? `<p>${esc(f.files.preview2d)} · build ${(f.timings.buildMs / 1000).toFixed(1)} s</p>` : ''}<pre>${esc(JSON.stringify(recipe, null, 1))}</pre></details>
 </figure>`;
   }).join('\n');
@@ -46,6 +48,8 @@ figcaption{font-weight:600;margin:8px 2px 2px}
 details{font-size:12px;color:#555;margin:4px 2px 0}
 pre{white-space:pre-wrap;font-size:11px;background:#f7f7f7;padding:6px;border-radius:4px}
 .fail{padding:40px 8px;color:#c00}
+.pair{display:flex;gap:8px;align-items:center;font-size:12px;color:#555;margin:4px 2px}
+.pair img{width:96px;border-radius:3px}
 </style></head><body>
 <h1>${esc(title)} <small style="font-weight:400;color:#777">(${esc(quality)} previews, ${results.length} boards)</small></h1>
 <div class="grid">
@@ -62,9 +66,20 @@ export function writeReviewSheet(dir, results, opts = {}) {
 }
 
 /** The contact sheet's manifest in tools/grid_composite.py's shape (rows x cols of the 3D previews, "#n idea" under each),
- *  the built boards in order, `cols` to a row. */
-export function contactManifest(results, cols = 3) {
+ *  the built boards in order, `cols` to a row. With `pairs` (per result: Fred's closest saved board { name, file, why } or
+ *  null): one row per board, the new board then the closest of Fred's beside it. */
+export function contactManifest(results, cols = 3, { pairs = null } = {}) {
   const built = results.map((r, i) => ({ r, n: i + 1 })).filter((x) => x.r.ok);
+  if (pairs) {
+    const cells = [];
+    built.forEach(({ r, n }, k) => {
+      cells.push({ row: k, col: 0, file: r.facts.files.preview3d, label: `#${n}  ${r.facts.recipe.description || describeRecipe(r.facts.recipe)}`,
+        build: `carve ${r.facts.recipe.params && r.facts.recipe.params.carveZ} in${(r.facts.ruleViolations || []).length ? ', RULES' : ''}` });
+      const p = pairs[n - 1];
+      if (p && p.file) cells.push({ row: k, col: 1, file: p.file, label: `Fred: ${p.name}`, build: p.why === 'named' ? 'named by the idea' : `most alike (score ${p.score})` });
+    });
+    return { rows: built.map((_, k) => `row ${k + 1}`), cols: ['new', "Fred's closest"], cells };
+  }
   const rows = Math.ceil(built.length / cols);
   return {
     rows: Array.from({ length: rows }, (_, i) => `row ${i + 1}`),

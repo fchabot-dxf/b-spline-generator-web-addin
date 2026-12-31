@@ -11,7 +11,9 @@ import { existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openHarness } from '../tools/weekly-boards/harness.mjs';
-import { placedContent, CONTENT_PICK, smallOf } from '../tools/weekly-boards/recipes.js';
+import { placedContent, CONTENT_PICK, smallOf, DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
+import { ideaRecipe, IDEA_LISTS } from '../tools/weekly-boards/ideas.js';
+const MAX_T = DEFAULT_RULES.thicknessIn.max; // Fred's rules.json (1.5 in since 2026-12-31)
 import { resolveMeshModels } from '../tools/weekly-boards/mesh-pick.js';
 
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -30,10 +32,10 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
       expect(f.pageErrors).toEqual([]);
       expect(f.settings).toMatchObject({ widthIn: 6, heightIn: 9, noiseType: 'stone', frameTemplate: 'template_1' });
       expect(f.settings.bricks).toMatchObject({ framePreset: 'plain_soldier_1', finish: 'new' });
-      // Fred's rules on the BUILT board: frame bars on, the measured thickness within 1.25 in
+      // Fred's rules on the BUILT board: frame bars on, the measured thickness within the rules' maximum
       expect(f.settings.frameBars).toBe(true);
       expect(f.thickness.measuredIn).toBeGreaterThan(1);
-      expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
+      expect(f.thickness.measuredIn).toBeLessThanOrEqual(MAX_T);
       expect(f.ruleViolations).toEqual([]);
       // the content is on the board (it changed the heights) and travels through the save
       expect(f.features.draw).toBe(1);
@@ -58,23 +60,24 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
   }, 300000);
 
   // MEASURED 2026-12-29 (week seed 20261230, idea 7): raised brick accents stood 1.2686 in at carve depth 1.25 -- the build
-  // fits the board back under Fred's 1.25 in by lowering its carve depth, and the recipe in the facts is the one that builds it
-  it('a board whose bricks stand above 1.25 in is fitted back under it', async () => {
+  // fits the board back under Fred's maximum by lowering its carve depth, and the recipe in the facts is the one that builds it
+  // (carved AT the maximum -- 1.5 in since 2026-12-31 -- so the accents stand over it)
+  it('a board whose bricks stand above the maximum is fitted back under it', async () => {
     const out = mkdtempSync(path.join(os.tmpdir(), 'weekly-thickness-'));
     const h = await openHarness();
     const R = { name: 'weekly thickness test', base: 'new', seed: 1451791458, board: { widthIn: 5.5, heightIn: 10 }, frame: 'template_19',
-      params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: 1.25, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
+      params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: MAX_T, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
       bricks: { wall: 'none', framePreset: 'plain_header_3', size: { wall: 1, frame: 1 }, finish: 'new', corners: null, seed: 950303 },
       content: [], contentNone: true }; // an explicit 'none' (Fred's rule allows it, rarely): the thickness fit is the bricks' alone
     try {
       const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'th' });
       expect(f.thickness.frameBarsZ).not.toBeNull();
       expect(f.thicknessFit.length).toBeGreaterThan(0);
-      expect(f.thicknessFit[0].measuredIn).toBeGreaterThan(1.25);
-      expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
+      expect(f.thicknessFit[0].measuredIn).toBeGreaterThan(MAX_T);
+      expect(f.thickness.measuredIn).toBeLessThanOrEqual(MAX_T);
       expect(f.ruleViolations).toEqual([]);
       expect(f.recipe.params.carveZ).toBe(f.thickness.carveZ);
-      expect(f.recipe.params.carveZ).toBeLessThan(1.25);
+      expect(f.recipe.params.carveZ).toBeLessThan(MAX_T);
     } finally {
       h.close();
       rmSync(out, { recursive: true, force: true });
@@ -98,12 +101,35 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
       const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'mesh', resolve });
       expect(f.thicknessFit).toEqual([]);
       expect(f.thickness.carveZ).toBe(1.25);
-      expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
+      expect(f.thickness.measuredIn).toBeLessThanOrEqual(MAX_T);
       const m = f.contentMeasures[0];
       expect(m.gridCells).toBeGreaterThan(0);
       // big enough to read (Ally 2026-12-30: a goat 1.20 x 0.09 in, a diagonal Branta): area and short side across its axis; best pose
       expect(smallOf(m), JSON.stringify(m)).toBe(null);
       expect(['inserted', 'layFlat']).toContain(m.footprint.pose);
+      expect(f.thinSpots.through).toBe(0);
+      expect(f.ruleViolations).toEqual([]);
+    } finally {
+      h.close();
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  // IDEA FIRST (ideas.js, DESIGN-IDEAS.md): Fred's pick 12d #6 composed as "Scallop" -- built as composed (no tuning), the shell
+  // turned by nothing (turnDeg 0), on the board-size carve height, in the carved heights (measured), under Fred's rules.
+  it('an idea recipe (Scallop A) builds as composed', async () => {
+    const out = mkdtempSync(path.join(os.tmpdir(), 'weekly-idea-'));
+    const h = await openHarness({ cacheDir: path.join(out, 'mesh-cache') });
+    const R = ideaRecipe(IDEA_LISTS.scallop[0]);
+    try {
+      const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'idea' });
+      expect(f.pageErrors).toEqual([]);
+      expect(f.tuning).toEqual([]);
+      expect(f.recipe.idea.title).toBe('Scallop');
+      expect(f.settings.bricks).toMatchObject({ wall: 'european_fan', framePreset: 'plain_soldier_1' });
+      expect(f.settings.plant).toBe('none');
+      expect(f.contentMeasures).toHaveLength(1);
+      expect(f.contentMeasures[0].gridCells).toBeGreaterThan(0);
       expect(f.thinSpots.through).toBe(0);
       expect(f.ruleViolations).toEqual([]);
     } finally {

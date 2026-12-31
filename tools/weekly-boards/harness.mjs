@@ -227,7 +227,7 @@ const PAGE_LIB = String.raw`(() => {
     const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
     const out = { i: p.i, content: p.it.content, what: (p.it.query ? p.it.query + ' photo' : null) || p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
       seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)),
-      ...(p.reseated ? { reseated: p.reseated } : {}), ...(p.footprint ? { footprint: p.footprint } : {}),
+      ...(p.reseated ? { reseated: p.reseated } : {}), ...(p.footprint ? { footprint: p.footprint } : {}), ...(p.turn ? { turn: p.turn } : {}),
       ...(p.softenRead != null ? { softenRead: p.softenRead } : {}) };
     // an item that changed nothing: what the app says about it (its pass errors, its record, the editor's state), for the review
     if (!cells.length) { out.signalIn = 0; out.diag = p.diag || null; W.measures.push(out); return; }
@@ -377,6 +377,15 @@ const PAGE_LIB = String.raw`(() => {
         p.pose.kept = 'inserted';
         const sp = await imp('main/stl-panel.js'), f = p.pose.from;
         sp.setStlField('rotX', f.x, rec.id); sp.setStlField('rotY', f.y, rec.id); sp.setStlField('rotZ', f.z, rec.id);
+      }]);
+      // an idea's turn (ideas.js turnDeg): about the BOARD's normal, after the pose -- the record's rotation is R = Rz * Ry * Rx
+      // (core/stl/orient.js), so adding to Around Z (turn) turns the laid model in the board's plane
+      if (isMesh && Number(it.turnDeg)) steps.push(['content ' + (i + 1) + ' turn', async () => {
+        const rec = stlRec();
+        if (!rec) return;
+        const z = (((Number((rec.rotation || {}).z) || 0) + Number(it.turnDeg) + 180) % 360 + 360) % 360 - 180;
+        (await imp('main/stl-panel.js')).setStlField('rotZ', z, rec.id);
+        if (_pending) _pending.turn = { deg: Number(it.turnDeg), rotZ: z };
       }]);
       if (isMesh) steps.push(['content ' + (i + 1) + ' size', async () => {
         const p = _pending, rec = stlRec(), fp = W.footprintOf(p);
@@ -664,7 +673,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
       if (round === 0) t.booted = built.booted;
       recipe = built.recipe;
       states.push({ round, recipe, score: boardScore(recipe, built.facts, { rules, carveZ: carveZ0 }) });
-      if (round >= CONTENT_TUNE.rounds) break;
+      if (round >= CONTENT_TUNE.rounds || recipe.tune === false) break; // an idea is built as composed (ideas.js): no grow, no swap
       const tune = tuneRecipe(recipe, built.facts);
       if (!tune.recipe) break;
       let next = tune.recipe;
@@ -688,7 +697,9 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     const { facts, thicknessFit, stepMs } = built;
     // what is still wrong after the tuning (only that is reported: a weak item is a review note, a through spot / sliver a rule)
     const left = tuneRecipe(recipe, facts);
-    const contentReport = [...left.unresolved, ...(left.recipe ? left.actions.map((a) => `not done (the tuning stopped): ${a}`) : [])];
+    // an idea (tune false) reports what the checks find, as safety notes; a tuned week what the tuning left
+    const contentReport = recipe.tune === false ? left.unresolved.concat(left.recipe ? left.actions.map((a) => `safety: ${a} (an idea is built as composed)`) : [])
+      : [...left.unresolved, ...(left.recipe ? left.actions.map((a) => `not done (the tuning stopped): ${a}`) : [])];
     for (const u of contentReport) log(`  REPORT: ${u}`);
     t.built = Date.now();
     return finish(recipe, facts, { thicknessFit, stepMs, tuning, contentReport });

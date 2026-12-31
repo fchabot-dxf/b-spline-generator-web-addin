@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { CONTENT, CONTENT_KINDS, CONTENT_THEMES, CONTENT_SHAPES, describeContent, describeRecipe, recipeProblems, placedContent,
-  randomRecipe, randomRecipes, recipeSummary, emojiName, DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
+  randomRecipe, randomRecipes, recipeSummary, emojiName, DEFAULT_RULES, carveHeightFor } from '../tools/weekly-boards/recipes.js';
 import { openingPolygon, largestCircle, placeItem, brickBandIn, PLACEMENT } from '../tools/weekly-boards/placement.js';
 import { candidateRecipes, sampleRules } from '../tools/weekly-boards/samples.mjs';
 import { NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
@@ -116,8 +116,11 @@ describe('weekly boards content: the declared table', () => {
   it('a recipe without content is what it was, unless the app could not build its frame bars (hash: the 2026-12-31 week)', () => {
     const rs = randomRecipes(12, 20261231, { date: '2026-12-31', rules: NO_CONTENT });
     for (const r of rs) expect('content' in r).toBe(false);
-    const h = createHash('sha256').update(JSON.stringify(rs.map((r) => ({ r, sum: recipeSummary(r) })))).digest('hex').slice(0, 16);
-    expect(h).toBe('15f3032e3dcb9e3a');
+    const hashOf = (list) => createHash('sha256').update(JSON.stringify(list.map((r) => ({ r, sum: recipeSummary(r) })))).digest('hex').slice(0, 16);
+    // 2026-12-31: the carve depth follows the board size (recipes.js CARVE_HEIGHT) instead of the rules' maximum; with it set back
+    // to the old 1.25 the week is byte-for-byte what it was, so nothing else moved
+    expect(hashOf(rs.map((r) => ({ ...r, params: { ...r.params, carveZ: 1.25 } })))).toBe('15f3032e3dcb9e3a');
+    for (const r of rs) expect(r.params.carveZ).toBe(carveHeightFor(r.board));
     expect(rs[9]).toMatchObject({ frame: 'template_19', board: { widthIn: 7.5, heightIn: 9.5 } });
   });
 });

@@ -119,19 +119,20 @@ describe('weekly boards: Fred\'s rules (rules.json)', () => {
     expect(recipeProblems({ ...randomRecipe(4, { rules }), board: { widthIn: 7, heightIn: 10 } }, rules)).toContain("board widthIn 7 is outside the rules' 5..6");
   });
 
-  it('thickness: never more than the rules\' maximum (1.25 in) -- in every recipe, and measured on the built board', () => {
-    expect(loadRules().thicknessIn.max).toBe(1.25);
-    for (const r of week(DEFAULT_RULES)) expect(r.params.carveZ, r.name).toBeLessThanOrEqual(1.25);
+  // Fred 2026-12-31: "1.5 is good" -- his live rules.json max went 1.25 -> 1.5 (larger boards can be taller)
+  it('thickness: never more than the rules\' maximum (1.5 in) -- in every recipe, and measured on the built board', () => {
+    expect(loadRules().thicknessIn.max).toBe(1.5);
+    for (const r of week(DEFAULT_RULES)) expect(r.params.carveZ, r.name).toBeLessThanOrEqual(1.5);
     const r = randomRecipe(8);
-    expect(recipeProblems({ ...r, params: { ...r.params, carveZ: 1.5 } })).toContain("board thickness 1.5 in is over the rules' 1.25 in");
+    expect(recipeProblems({ ...r, params: { ...r.params, carveZ: 1.75 } })).toContain("board thickness 1.75 in is over the rules' 1.5 in");
     const { carveZ: _drop, ...noDepth } = r.params;
-    expect(recipeProblems({ ...r, params: noDepth })).toContain('params.carveZ (the board thickness) must be set, at most 1.25 in');
+    expect(recipeProblems({ ...r, params: noDepth })).toContain('params.carveZ (the board thickness) must be set, at most 1.5 in');
     // the built board: what the build measured decides, not the recipe
-    const built = (measuredIn, extra = {}) => ({ settings: { frameTemplate: 'template_1', frameBars: true, ...extra }, thickness: { carveZ: 1.25, measuredIn } });
-    expect(builtRuleViolations(built(1.25))).toEqual([]);
-    expect(builtRuleViolations(built(1.31))).toEqual(['board thickness 1.31 in is over 1.25 in']);
+    const built = (measuredIn, extra = {}) => ({ settings: { frameTemplate: 'template_1', frameBars: true, ...extra }, thickness: { carveZ: 1.5, measuredIn } });
+    expect(builtRuleViolations(built(1.5))).toEqual([]);
+    expect(builtRuleViolations(built(1.56))).toEqual(['board thickness 1.56 in is over 1.5 in']);
     expect(builtRuleViolations(built(1.2, { frameBars: false }))).toEqual(['no frame bars']);
-    expect(builtRuleViolations({ settings: { frameTemplate: 'template_1', frameBars: true } })).toEqual(['board thickness ? in is over 1.25 in']);
+    expect(builtRuleViolations({ settings: { frameTemplate: 'template_1', frameBars: true } })).toEqual(['board thickness ? in is over 1.5 in']);
   });
 
   it('--frame imposes a template on an idea (a rework); the generated description follows', () => {

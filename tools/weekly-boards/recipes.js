@@ -139,6 +139,27 @@ export const VARIETY = Object.freeze({
   }),
 });
 
+/**
+ * THE carve height by board size (Fred 2026-12-31: "the height of the bspline is too high in some of yours", "smaller boards do
+ * need shorter height", "larger can be taller", "1.5 is good"): interpolated on the board's SHORT side between these points
+ * (inches -> inches), held flat past the ends, rounded to stepIn, never over the rules' thicknessIn.max. Anchored on Fred's
+ * own saved boards: Maman 4x6 0.6, Jean / Pascal 4x6 0.8, papa 4.5x6.5 0.8; the largest boards (short side 9, the rules' widest)
+ * at 1.5. An idea recipe may set its own carveZ (within the rules); this is the default, and the random proposer's.
+ */
+export const CARVE_HEIGHT = Object.freeze({ byShortSideIn: Object.freeze([[4, 0.7], [4.5, 0.8], [9, 1.5]]), stepIn: 0.05 });
+export function carveHeightFor(board, rules = DEFAULT_RULES) {
+  if (!board || !(board.widthIn > 0) || !(board.heightIn > 0)) return null;
+  const pts = CARVE_HEIGHT.byShortSideIn, x = Math.min(board.widthIn, board.heightIn);
+  let z = x <= pts[0][0] ? pts[0][1] : pts[pts.length - 1][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, z0] = pts[i - 1], [x1, z1] = pts[i];
+    if (x >= x0 && x <= x1) { z = z0 + ((z1 - z0) * (x - x0)) / (x1 - x0); break; }
+  }
+  z = Math.round(z / CARVE_HEIGHT.stepIn) * CARVE_HEIGHT.stepIn;
+  const max = normalizeRules(rules).thicknessIn.max;
+  return +(Number.isFinite(max) ? Math.min(z, max) : z).toFixed(4);
+}
+
 /** mulberry32: a small seeded RNG (0..1), so a week's ideas are reproducible from one number. */
 export function rngFrom(seed) {
   let a = (Number(seed) >>> 0) || 1;
@@ -194,8 +215,10 @@ function drawRecipe(seed, name, rules) {
   const board = randomBoard(rng, rules);
   const frame = randomFrame(rng, rules);
   const params = { seed: Math.floor(rng() * 99999), noiseType: pickOf(rng, T.noiseType), symmetry: pickOf(rng, T.symmetry) };
-  // the board's thickness = the stock's Carve depth (STOCK DIMENSIONS carveZ): the rules' maximum, the deepest relief allowed
-  if (Number.isFinite(rules.thicknessIn.max)) params.carveZ = rules.thicknessIn.max;
+  // the board's thickness = the stock's Carve depth (STOCK DIMENSIONS carveZ): by the board's size (CARVE_HEIGHT; Fred 2026-12-31:
+  // "smaller boards do need shorter height", "larger can be taller") -- no longer the rules' maximum on every board
+  const carveZ = carveHeightFor(board, rules);
+  if (carveZ != null) params.carveZ = carveZ;
   for (const [k, r] of Object.entries(T.ranges)) params[k] = inRange(rng, r, T.steps[k]);
   if (rng() < T.anatomyChance) params.anatomy = pickOf(rng, T.anatomy.filter((id) => id !== 'none'));
   if (rng() < T.plantChance) params.plant = pickOf(rng, T.plant.filter((id) => id !== 'none'));
