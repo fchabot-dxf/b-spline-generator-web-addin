@@ -88,9 +88,10 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
     // (its Accent lift moved to General, settings-overlap: one Accent lift for every layer's accents)
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow',
+    // Fred 2026-12-31: the Bands count under the options (Easy too: how many bands is a whole-frame choice, as the options)
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameBandCountRow', 'brickSharedSet', 'brickFrameQuoinRow',
       'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
-    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
+    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameBandCountRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
     MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame']),
@@ -138,7 +139,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
   brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
-  brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
+  brickFrameBandCountRow: 'bands', brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
   brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
   brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',
   // Strokes

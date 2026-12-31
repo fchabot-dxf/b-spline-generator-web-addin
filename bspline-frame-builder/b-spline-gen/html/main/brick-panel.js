@@ -37,6 +37,7 @@ import {
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameBandCountOf, frameBandCountDefault, frameBandCountTakes, bandsAtCount,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
@@ -2299,6 +2300,14 @@ export function bandsReducedText(note) {
   if ((note.steps || []).some((s) => s.step === 'narrow')) parts.push('bricks cut to the row depth');
   return parts.join('; ') + '.';
 }
+/** Fred 2026-12-31 (frameBandFit 'keep', detection only): the bands laid as requested are deeper than half the board's
+ *  narrowest gap -- the two sides' bands meet / overlap across it. */
+export function bandsCrowdedText(note) {
+  if (!note) return '';
+  return `All ${note.bands} band${note.bands === 1 ? '' : 's'} laid: ${note.depthIn.toFixed(2)} in deep, more than half the board's narrowest part (${note.gapIn.toFixed(2)} in) -- the bands meet across it. Smaller bricks or fewer bands leave room for the wall.`;
+}
+export const ARCH_CROWDED_NOTE = 'Every arch row laid: at this brick size they crowd this frame -- some stones overlap or the opening pinches. Smaller bricks or fewer bands give them room.';
+export const ARCH_KEEP_FAILED_NOTE = 'The arch cannot be built with all its rows in this frame, so it lays fewer here: smaller bricks or fewer bands lay them all.';
 export function blocksSkippedText(skipped) {
   const list = skipped || [];
   const why = [...new Set(list.map((s) => blockReasonText(s.why)))].join('; ');
@@ -2328,6 +2337,11 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   // Fred 2026-12-28 (the Remove tool): removal records the layout no longer matches -- said, never dropped or moved (the Remove
   // tool's row offers Clear removals)
   { id: 'removalsStale', live: true, text: () => `${removalsStaleText(staleRemovalCount())} (Remove tool: Clear removals).`, when: () => staleRemovalCount() > 0 },
+  // Fred 2026-12-31 ("i want to keep the band in any size.."): a new board lays every band / arch row as requested (frameBandFit
+  // 'keep'), so nothing is reduced; where they crowd the board it is SAID -- detection only, nothing changed or clamped
+  { id: 'bandsCrowded', where: 'frame', text: (c) => bandsCrowdedText(c.bandsCrowded), when: (c) => !!c.bandsCrowded },
+  { id: 'archCrowded', where: 'frame', text: ARCH_CROWDED_NOTE, when: (c) => !!c.archCrowded },
+  { id: 'archKeepFailed', where: 'frame', text: ARCH_KEEP_FAILED_NOTE, when: (c) => !!c.archKeepFailed },
   { id: 'archTooNarrow', where: 'frame', text: 'The arch does not fit inside this frame at this brick size: try a smaller brick size or a larger board.',
     when: (c) => c.archFit === 'archTooNarrow' },
   // Fred 2026-12-28 (Arch head): an arch over the head only stands on straight jambs -- a frame with none says so, detection only
@@ -3170,6 +3184,29 @@ export function setFrameSills(on, commit = 'generate') {
   syncFrameBottomEdge();
   commitBrickSetting(commit);
 }
+/** Fred 2026-12-31 ("i also want to decide how many band there are myself, why is that hardcoded"): the Brick frame's Bands
+ *  count -- a whole number >= 1 written to brickSettings.frameBandCount (the preset's own count writes null: the preset as
+ *  declared). Fewer drops the innermost bands, more repeats the preset's bands inward (editor-brick-tool.js frameBandsOwn; an
+ *  arch's rows, arch-surround.js archSpecWithRows). No upper limit (owner rule: no clamp without his yes): a count deeper than
+ *  the board lays and the Frame note says so (bandsCrowded / archCrowded). One re-lay, one undo step. */
+export function setFrameBandCount(value, commit = 'generate') {
+  const v = Math.round(Number(value));
+  if (!(v >= 1)) { syncFrameBandCount(); return; }
+  P.brickSettings.frameBandCount = v === frameBandCountDefault(P.brickSettings) ? null : v;
+  syncFrameBandCount();
+  renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
+  syncFrameBandPatternButtons();
+  syncFramePresetButtons();
+  commitBrickSetting(commit);
+}
+export function syncFrameBandCount() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameBandCountRow') : null;
+  if (!row) return;
+  const takes = frameBandCountTakes(P.brickSettings);
+  row.style.display = takes ? '' : 'none';
+  const input = document.getElementById('brickFrameBandCount');
+  if (input && takes) input.value = String(frameBandCountOf(P.brickSettings) || frameBandCountDefault(P.brickSettings));
+}
 export function setFrameBottomEdge(on, commit = 'generate') {
   P.brickSettings.frameBottomEdge = !!on;
   syncFrameBottomEdge();
@@ -3264,6 +3301,7 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
 // ornamental tiles: a new preset lays its own ornament style (the Beveled preset is Beveled) -- the user's override goes with the pick
 export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [],
+  frameBandCount: () => null, // Fred 2026-12-31: a new preset lays its own count
   frameBandRidgeAngle: () => [],
   frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
 
@@ -3306,6 +3344,7 @@ export function syncFramePresetButtons() {
   }
   syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
+  syncFrameBandCount(); // Fred 2026-12-31: the Bands count follows the preset
   syncAccentLiftRow(); // settings-overlap: shown only while the board lays an accent (the frame's among them)
   syncFrameFanCentreRow();
   syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
@@ -3721,7 +3760,8 @@ export function setPatternParam(patternId, key, value, commit = 'generate') {
 function renderFrameBandPatternList(container) {
   if (!container) return;
   container.innerHTML = '';
-  const bands = FRAME_PRESETS[P.brickSettings.frameBandPreset] || FRAME_PRESETS.single_soldier;
+  // (Fred 2026-12-31: at the Bands count -- a band the count adds gets its own row, frameBandCountOf)
+  const bands = bandsAtCount(FRAME_PRESETS[P.brickSettings.frameBandPreset] || FRAME_PRESETS.single_soldier, frameArchOf(P.brickSettings) ? null : frameBandCountOf(P.brickSettings));
   // Audit K2: a preset with no bands (None) has no band rows -- its heading goes too.
   const show = bands.length > 0;
   const heading = document.getElementById('brickFrameBandPatternLabel');
@@ -5001,6 +5041,8 @@ export function initBrickPanel() {
   renderToolList(document.getElementById('editorToolbarBrick'));
   syncToolButtons();
   renderFramePresetList(document.getElementById('brickFramePresetList'));
+  document.getElementById('brickFrameBandCount')?.addEventListener('change', (e) => setFrameBandCount(e.target.value)); // Fred 2026-12-31
+  document.getElementById('brickFrameBandCount')?.setAttribute(BRICK_SETTING_ATTR, 'frameBandCount'); // Easy's "N changed"
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
   document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));

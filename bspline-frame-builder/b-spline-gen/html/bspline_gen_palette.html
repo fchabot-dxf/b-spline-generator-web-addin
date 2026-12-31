@@ -3094,6 +3094,16 @@
               <!-- Brick frame redo (Fred 2026-12-26): the picked preset's OPTIONS, one segmented row per axis (library.js FRAME_PICKER axes;
                    main/brick-panel.js renderFrameOptions); an option that would not lay as declared here says why under them -->
               <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
+              <!-- Fred 2026-12-31 ("i also want to decide how many band there are myself, why is that hardcoded"): the Brick frame's
+                   Bands count (brickSettings.frameBandCount; main/brick-panel.js syncFrameBandCount / setFrameBandCount). Default = the
+                   preset's own count; fewer drops the innermost, more repeats the preset's bands inward. Hidden where a count does not
+                   apply (None; Plain, whose Bands option row is its count: editor-brick-tool.js frameBandCountTakes) -->
+              <div id="brickFrameBandCountRow" style="display:none; margin-bottom:12px;">
+                <div class="cad-slider-row" style="justify-content:space-between;">
+                  <label id="brickFrameBandCountLabel" class="cad-label" for="brickFrameBandCount" style="margin:0;"><span data-ui-label="frameBandCount">Bands</span></label>
+                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickFrameBandCount" value="1" min="1" step="1" title="How many bands the frame lays: fewer drops the innermost, more repeats the preset's bands inward"></div>
+                </div>
+              </div>
               <!-- the quoin system (Fred 2026-12-28): the CORNERS picker -- what stands at each corner of any brick frame (main/brick-panel.js
                    syncFrameQuoinRow; core/bricks/quoin-types.js). Hidden while the frame has no corner that takes a stone -->
               <div id="brickFrameQuoinRow" style="display:none;">

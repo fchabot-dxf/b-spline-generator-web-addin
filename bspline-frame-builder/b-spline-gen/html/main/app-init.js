@@ -1033,6 +1033,16 @@ export const MIGRATIONS = [
     },
   },
   {
+    id: 'frame-band-fit-legacy',
+    // Fred 2026-12-31 (the band-fit ruling: "i want neither a or b, i want to keep the band in any size.."): a NEW board keeps
+    // every frame band and every arch row at any brick size (core/state.js frameBandFit 'keep'). A board saved before has no
+    // key and laid by the FIT RULE -- contour-bands.js fitBandStack / narrowSingleBand dropping or narrowing bands past a third
+    // of the narrowest gap, arch-surround.js layArch stepping down its ladder: it keeps that rule, byte-identical
+    // (tests/frame-band-keep-all.test.js pins saved reduced boards).
+    when: (p) => p.brickSettings && p.brickSettings.frameBandFit == null,
+    apply: (p) => { p.brickSettings.frameBandFit = 'fit'; },
+  },
+  {
     id: 'set-shapes-v1',
     // Owner 2026-12-28 (core/bricks/library.js SET_SHAPES): a NEW board carves White rocks round and Grey stone as a leaning
     // slab (setShapes 2); a board saved before has none and keeps every set as declared (tests/brick-set-shapes.test.js pins

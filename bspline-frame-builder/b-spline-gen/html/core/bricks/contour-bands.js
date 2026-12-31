@@ -1003,6 +1003,18 @@ export function narrowestGap(board, source = board.map((_, k) => k)) {
   return Number.isFinite(best) ? best : plain;
 }
 
+/** The band-fit modes a lay names (opts.bandFit; brickSettings.frameBandFit on the app side): 'fit' = the FIT RULE above
+ *  (fitBandStack + narrowSingleBand: a board saved before 2026-12-31 keeps it); 'keep' = every band as requested, at any
+ *  brick size (Fred 2026-12-31: "i want neither a or b, i want to keep the band in any size.."); false = an icon's
+ *  schematic (as requested, no note). */
+export const BAND_FIT_MODES = Object.freeze(['fit', 'keep']);
+/** Detection only ('keep'): the stack's requested depth when it is deeper than half the board's narrowest gap -- the two
+ *  sides' bands then meet across the gap (the wall inside has no room there). Nothing is changed. null = it fits. */
+function bandStackCrowding(planned, gap) {
+  const depthIn = planned.reduce((sum, p) => sum + p.naturalWidth * p.rows, 0);
+  return Number.isFinite(gap) && depthIn > gap / 2 ? { depthIn, gapIn: gap, bands: planned.length } : null;
+}
+
 function fitBandStack(bands, planned, gap, L, H) {
   const limit = BAND_FIT_SHARE * gap;
   const depthOf = (plans) => plans.reduce((sum, p) => sum + p.naturalWidth * p.rows, 0);
@@ -1267,13 +1279,20 @@ export function bricksContourBands(primitives, bands, opts) {
   // T86 item 28: a closed, outer stack (the frame) obeys the fit rule; centred and open ones (brush ribbons) have no board
   const fitBoard = closed && !opts.centered ? tessellate(primitives, BOARD_CLIP_ARC_STEPS) : null;
   const fitBoardSource = fitBoard ? primitives.flatMap((prim, k) => (prim.type === 'arc' ? Array(BOARD_CLIP_ARC_STEPS).fill(k) : [k])) : null;
-  // opts.bandFit === false: a schematic on a tiny board (the band-preset / corner icons), drawn as requested
-  const fit = fitBoard && opts.bandFit !== false ? fitBandStack(bands, plannedBands, narrowestGapCached(fitBoard, fitBoardSource), L, H) : null;
+  // opts.bandFit === false: a schematic on a tiny board (the band-preset / corner icons), drawn as requested.
+  // opts.bandFit === 'keep' (Fred 2026-12-31, BAND_FIT_MODES below: "i want to keep the band in any size"): a NEW board's
+  // stack, laid as requested at any brick size -- no band dropped or narrowed; only DETECTED when it is deeper than half the
+  // board's narrowest gap (bandsCrowded: the two sides' bands then meet / overlap across it). Absent = the fit rule (a board
+  // saved before, main/app-init.js MIGRATIONS 'frame-band-fit-legacy').
+  const keepAll = opts.bandFit === 'keep';
+  const fitting = opts.bandFit !== false && !keepAll;
+  const fit = fitBoard && fitting ? fitBandStack(bands, plannedBands, narrowestGapCached(fitBoard, fitBoardSource), L, H) : null;
+  const crowded = fitBoard && keepAll && bands.length ? bandStackCrowding(plannedBands, narrowestGapCached(fitBoard, fitBoardSource)) : null;
   if (fit) { bands = fit.bands; plannedBands = planBands(bands, L, H, set, closed); }
   // T86 item 30: a single band (as requested, or what item 28 left) too deep for a feature narrows to fit it
   let narrowNote = null, narrowWallDepth = 0;
   // course bands only: an AREA band (fieldstone) fills its ring polygon, it has no run to drop and strand
-  if (closed && !opts.centered && opts.bandFit !== false && bands.length === 1 && !plannedBands[0].isAreaBand) {
+  if (closed && !opts.centered && fitting && bands.length === 1 && !plannedBands[0].isAreaBand) {
     const narrowed = narrowSingleBand(enriched, bands[0], plannedBands[0], set.grout.widthIn / 2, set.grout.widthIn);
     if (narrowed) {
       bands = [narrowed.band]; plannedBands = planBands(bands, L, H, set, closed); narrowWallDepth = narrowed.wallDepthIn;
@@ -1567,7 +1586,7 @@ export function bricksContourBands(primitives, bands, opts) {
   // ornamental tiles: a piece the cuts above left shorter than a whole cell (beside a corner stone, at the board's clip) lays
   // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
   const laid = quoined.some((b) => b.ornament) ? quoined.map((b) => (b.ornament && !ornamentFits(b.polygon, b.ornament.id, b.ornament.up) ? withoutOrnament(b) : b)) : quoined;
-  return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
+  return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}), ...(crowded ? { bandsCrowded: crowded } : {}),
     // the wall region's depth (innerPath's), additive (Concentric wall: its rings start there, wall-rings.js)
     ...(closed ? { wallDepthIn: wallDepth } : {}),
     // the board's own outline as the band clip reads it (fine tessellation), additive: the engine clips the wall to it

@@ -63,7 +63,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'boardOutline', 'set', 'frame', 'suppression', 'topBias', 'clumping', 'zones', 'scale', 'skipWallFill', 'seed',
   'largeStones', // T86 item 17
   'exclusions', // T86 item 13
-  'bandFit', // T86 item 28: false = draw the frame stack as requested (icons); default: the fit rule
+  'bandFit', // T86 item 28: false = draw the frame stack as requested (icons); 'keep' = as requested, crowding detected (new boards, Fred 2026-12-31); default: the fit rule
   'rotationDeg', // T86 item 29: the wall pattern turned by this angle (0 / 45 / 90 chips); default 0
   'wallRegion', // T86 item 18: the wall lays only in the painted areas (wallRegionOf)
   'rustic', // T86 item 22: rustic running bond, 0..1 (library.js RUSTIC); the Brush reads it too (along-path)
@@ -92,6 +92,7 @@ export function generateBricks(input) {
   let frameBoard = null; // the frame's own board outline (contour-bands `board`): the wall is clipped to it below
   let frameBricks = [];
   let bandsReduced; // T86 item 28: contour-bands' fit-rule note, when the requested stack did not fit
+  let bandsCrowded; // Fred 2026-12-31 (bandFit 'keep'): detection only -- the stack laid as requested is deeper than half the narrowest gap
   let frameLay = null;
   let frameBlocksSkipped = null; // Fred 2026-10-15: mid-course blocks that placed nothing (frame-blocks.js), a note // T86 item 16f: how the frame was laid, to lay it again into the wall's bare tips
   // T86 item 14 (Fred: a Wall with no Frame bands was filling `boardOutline` -- in the live app,
@@ -129,6 +130,7 @@ export function generateBricks(input) {
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
+    bandsCrowded = plan.bandsCrowded;
     frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
@@ -136,7 +138,9 @@ export function generateBricks(input) {
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
   // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}),
+    // Fred 2026-12-31: keepRows = every arch row at any brick size (new boards, no ladder); rowCount = the Brick frame's Bands count (both sent only when set)
+    ...(input.arch.keepRows ? { keepRows: true } : {}), ...(input.arch.rowCount > 0 ? { rowCount: input.arch.rowCount } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 
@@ -298,8 +302,8 @@ export function generateBricks(input) {
     if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
-  const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),
-    ...(arch ? { archBricks, archRegion: arch.region, archOpening: arch.opening, archStep: arch.step } : {}), ...(archLay && archLay.fit ? { archFit: archLay.fit } : {}),
+  const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(bandsCrowded ? { bandsCrowded } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),
+    ...(arch ? { archBricks, archRegion: arch.region, archOpening: arch.opening, archStep: arch.step } : {}), ...(archLay && archLay.fit ? { archFit: archLay.fit } : {}), ...(arch && arch.crowded ? { archCrowded: true } : {}), ...(arch && arch.keepFailed ? { archKeepFailed: true } : {}),
     ...(cuts.length ? { groutCutApplied: cuts.length } : {}), ...(frameBlocksSkipped ? { blocksSkipped: frameBlocksSkipped } : {}) };
   // F35 item 55: + `interiorOutline` (the wall's fill outline: the frame's innerPath, else the board) -- additive, read by
   // the grout shape (grout-shape.js); every other field is as before

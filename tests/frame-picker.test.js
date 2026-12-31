@@ -333,12 +333,13 @@ describe('the Frame card', () => {
     expect($('brickFrameSillsRow').style.display).toBe('none');
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
   });
-  it('Easy shows the preset, its options, the Corners and the Bottom edge (with the Set and the brick size)', () => {
+  it('Easy shows the preset, its options, the Bands count, the Corners and the Bottom edge (with the Set and the brick size)', () => {
     // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size;
     // the quoin system: the Corners picker replaced the Corner size)
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
     // (the frame's Accent lift moved to General's Bricks, settings-overlap: one Accent lift for every layer's accents)
-    expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    // (Fred 2026-12-31: the Bands count under the options, "i also want to decide how many band there are myself")
+    expect(bricks.easyRows.slice(0, 5)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameBandCountRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
     expect(bricks.rows).not.toContain('brickFrameAccentLiftRow');
     expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');

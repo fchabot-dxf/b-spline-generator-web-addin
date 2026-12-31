@@ -28,6 +28,7 @@ export const FRAME_LABELS = Object.freeze({
  *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
+ *   frameBandCount   the Brick frame's Bands count (Fred 2026-12-31, "i also want to decide how many band there are myself")
  *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
  *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
  *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
@@ -58,6 +59,7 @@ export const UI_LABELS = Object.freeze({
   strokeStripes: 'Stripes',
   featureScope: 'Feature',
   // Fred 2026-12-27 ("remove bottom edge of frame for a portal look"): the Brick frame's Bottom edge row and its two choices
+  frameBandCount: 'Bands', // Fred 2026-12-31: the Brick frame's band count (main/brick-panel.js syncFrameBandCount)
   frameBottomEdge: 'Bottom edge',
   frameBottomEdgeOn: 'On',
   frameBottomEdgeOff: 'Off · portal',

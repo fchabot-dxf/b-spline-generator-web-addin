@@ -57,7 +57,7 @@ import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
-import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES } from '../core/bricks/arch-surround.js';
+import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES, archRowCountOf } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
@@ -65,7 +65,7 @@ import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT, framePickOf } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -824,6 +824,11 @@ export function frameCornerOf(settings) {
 // routed quoin_corners on the arched family to a soldier_quoin arch with no bands; Fred chose the curved quoin there,
 // tests/frame-preset-saved-boards-pin.test.js). A wood-frame family only SUGGESTS presets (core/bricks/frame-families.js).
 export const frameArchOf = (settings) => (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).arch || null;
+/** Fred 2026-12-31 (the band-fit ruling, "i want to keep the band in any size.."): how the Brick frame's stack meets a board
+ *  too narrow for it -- brickSettings.frameBandFit: 'keep' = every band (every arch row) as requested at any brick size, the
+ *  crowding only detected (a NEW board, core/state.js); 'fit' = the fit rule that drops / narrows bands and steps an arch down
+ *  its ladder (a board saved before: MIGRATIONS 'frame-band-fit-legacy' writes it). Anything else reads 'fit' (the engine's default). */
+export const frameBandFitOf = (settings) => (settings && settings.frameBandFit === 'keep' ? 'keep' : 'fit');
 /** Brick frame redo (Fred 2026-12-26): the Frame card's "Edit bands" courses -- `frameBandRows[i]`, a whole number of
  *  courses for band i (absent / 0 = the band's own: its declared `rows`, else its widthIn snap), merged the way tileFactor is. */
 export const frameBandRowsOf = (settings, i) => {
@@ -905,8 +910,35 @@ export function frameBandsOf(settings) {
   const q = frameQuoinOf(settings);
   return q ? bandsWithQuoin(frameBandsOwn(settings), q) : frameBandsOwn(settings);
 }
+/** Fred 2026-12-31 ("i also want to decide how many band there are myself, why is that hardcoded"): the Brick frame's Bands
+ *  count -- brickSettings.frameBandCount, a whole number >= 1; absent / null = the preset's own count (every board saved
+ *  before: the lay byte-identical). A band preset lays that many bands (frameBandsOwn: fewer = the innermost dropped, more =
+ *  the preset's own sequence repeated inward in order); an arch preset that many arch rows (arch-surround.js
+ *  archSpecWithRows). null where the count does not apply (frameBandCountTakes). */
+export function frameBandCountOf(settings) {
+  const v = Math.round(Number(settings && settings.frameBandCount));
+  return v >= 1 && frameBandCountTakes(settings) ? v : null;
+}
+/** The preset's own count: its bands, or its arch's full rung rows (arch presets carry no bands of their own). */
+export function frameBandCountDefault(settings) {
+  const bands = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
+  const arch = frameArchOf(settings);
+  return arch ? archRowCountOf(ARCH_SPECS[arch]) : bands.length;
+}
+/** Which presets take a count: any with bands or an arch -- not None (no bands to count) and not a picker entry that has
+ *  its own Bands option row (library.js FRAME_PICKER axes 'bands': Plain's 1 / 2 / 3 IS its count there, one control). */
+export function frameBandCountTakes(settings) {
+  const id = settings && settings.frameBandPreset;
+  if (!FRAME_PRESETS[id] && id != null) return false;
+  if (frameBandCountDefault(settings) < 1) return false;
+  const { entry } = framePickOf(id || 'single_soldier');
+  return !(entry && entry.axes.some((a) => a.key === 'bands'));
+}
+/** Pure: `bands` at count `n` -- fewer: the innermost dropped; more: the sequence repeated inward in order. */
+export const bandsAtCount = (bands, n) => (n == null || n === bands.length || !bands.length ? bands : Array.from({ length: n }, (_, i) => bands[i % bands.length]));
 function frameBandsOwn(settings) {
-  const base = bandsAtPresetScale(FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier, presetScaleOf(settings)); // board size Scale to fit (library.js presetScaleOf)
+  const declared = bandsAtPresetScale(FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier, presetScaleOf(settings)); // board size Scale to fit (library.js presetScaleOf)
+  const base = frameArchOf(settings) ? declared : bandsAtCount(declared, frameBandCountOf(settings)); // the Bands count (an arch's: its rows, _layInput)
   const overrides = (settings && settings.frameBandPatterns) || [];
   const tileFactors = (settings && settings.frameBandTileFactor) || [];
   const meanders = (settings && settings.frameBandMeanderCurves) || [];
@@ -2072,7 +2104,16 @@ function _layInput(editor, settings, frameGeom) {
   // 2026-10-11: the frame preset's arch (library.js withArch) -- part of the Frame element, like the surround: no Frame
   // element (frameGeomForLay emptied its bands), no arch; a preset without one = absent, the lay byte-identical
   const arch = frameArchOf(settings);
-  if (arch && frameGeom && frameGeom.primitives && !frameGeom.noFrameElement) input.arch = { spec: arch };
+  if (arch && frameGeom && frameGeom.primitives && !frameGeom.noFrameElement) {
+    input.arch = { spec: arch };
+    // Fred 2026-12-31: a new board keeps every arch row at any brick size (frameBandFit 'keep': no ladder step down), and the
+    // Bands count sets how many rows (both sent only when on / set: a saved board's arch lays byte-identically)
+    if (frameBandFitOf(settings) === 'keep') input.arch.keepRows = true;
+    if (frameBandCountOf(settings)) input.arch.rowCount = frameBandCountOf(settings);
+  }
+  // Fred 2026-12-31 ("i want to keep the band in any size"): a new board's frame stack lays every band as requested
+  // (contour-bands.js bandFit 'keep'); a board saved before reads 'fit' (MIGRATIONS 'frame-band-fit-legacy'): unsent, the fit rule
+  if (frameBandFitOf(settings) === 'keep') input.bandFit = 'keep';
   // the engine applies ONE `scale` (the Wall's) to the frame's set too -- so the frame's set goes in pre-scaled
   // by its own scale over the Wall's (the engine's own scaledSet): its bricks / stones keep the global size
   if (frameGeom) input.frame = { ...frameGeom, set: scaledSet(resolvedSetFor(frameSettings), scaleFor(frameSettings) / input.scale) };
@@ -2129,13 +2170,13 @@ export function frameCornerEffectFor(editor, settings, frameGeom) {
  *  layArch). { requested, kept, archFit } -- null with no frame contour. Nothing here changes a lay. */
 export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length || !FRAME_PRESETS[presetId]) return null;
-  const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
+  const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null, frameBandCount: null };
   const bands = frameBandsOf(s);
-  const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, s, { ...frameGeom, bands });
+  const { frame, seed, scale, bandFit, presetScale, arch: archIn } = _layInput(editor, s, { ...frameGeom, bands });
   const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
-  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}), ...(archIn && archIn.keepRows ? { keepRows: true } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
 }
 /** Ornament fit follow-up (Fred 2026-12-28): the depth of the band stack the frame LAYS on this board when the fit rule
@@ -2285,6 +2326,9 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   const wallCount = !lays('wall') ? 0 : areas.length ? areaLays.reduce((n, l) => n + l.bricks.length, 0) : bricks.length;
   return { wallCount, frameCount: lays('frame') ? frameBricks.length : 0,
     bandsReduced: lays('frame') ? (result.bandsReduced || null) : null, ...(lays('frame') && result.archFit ? { archFit: result.archFit } : {}),
+    // Fred 2026-12-31 (frameBandFit 'keep'): detection only -- the stack / the arch rows laid as requested crowd the board
+    ...(lays('frame') && result.bandsCrowded ? { bandsCrowded: result.bandsCrowded } : {}),
+    ...(lays('frame') && result.archCrowded ? { archCrowded: true } : {}), ...(lays('frame') && result.archKeepFailed ? { archKeepFailed: true } : {}),
     ...(lays('frame') && result.blocksSkipped ? { blocksSkipped: result.blocksSkipped } : {}) }; // mid-course blocks that placed nothing
 }
 

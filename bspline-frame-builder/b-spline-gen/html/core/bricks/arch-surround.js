@@ -227,6 +227,26 @@ export function rungRows(spec, rung, L, H) {
   };
 }
 
+/** Pure: a rung's rows DECLARED (outer -> inner, as rungs() declares them: { pattern, L, H, role, motif? }): its own rows,
+ *  or the hood + rowlock rings an older rung lays (rungRows lays these at the very depths it always laid them). */
+export function rungRowsDeclared(spec, rung) {
+  if (rung.rows) return rung.rows;
+  const hood = Object.freeze({ pattern: 'stretcher', L: 0, H: spec.hoodDepthH, role: 'hood', ...(spec.hoodRelief ? { motif: spec.hoodRelief } : {}) });
+  const ring = Object.freeze({ pattern: 'soldier', L: spec.ringDepthL, H: 0, role: 'ring' });
+  return [...(rung.hood ? [hood] : []), ...Array.from({ length: rung.rings }, () => ring)];
+}
+/** Fred 2026-12-31 ("i also want to decide how many band there are myself"): an arch's own row count -- its first (full)
+ *  rung's rows. The Brick frame's Bands count (brickSettings.frameBandCount) defaults to it. */
+export const archRowCountOf = (spec) => (spec && spec.ladder && spec.ladder.length ? rungRowsDeclared(spec, spec.ladder[0]).length : 0);
+/** Pure: the spec laying `n` rows -- its full rung's rows, the innermost dropped (fewer) or the sequence repeated inward in
+ *  order (more: hood ring ring at 5 lays hood ring ring hood ring); ONE rung, no ladder. `n` = its own count: the spec. */
+export function archSpecWithRows(spec, n) {
+  const own = rungRowsDeclared(spec, spec.ladder[0]), k = Math.round(n);
+  if (!(k >= 1) || k === own.length) return spec;
+  const rows = Object.freeze(Array.from({ length: k }, (_, i) => own[i % own.length]));
+  return Object.freeze({ ...spec, ladder: Object.freeze([Object.freeze({ rows })]) });
+}
+
 /**
  * CORNER FAN rules (a spec names one by `cornerFan`; Fred 2026-12-28 "Both", picked on the F mock sheet). A FAN runs to ONE
  * point: two or more ring voussoirs whose joints meet (narrow end under pointIn), each under maxTipDeg (a parallel-sided
@@ -344,18 +364,30 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   // (all around, the full arch too: its waist curve ends are those past the jambs' tops -- waistEndOf; none without jambs)
   const jambs = spec.head || SURROUND_MODES[spec.surround || 'head'].waistAlong ? jambsOf(primitives, plan([]), cx) : null;
   if (spec.head && !jambs) return { fit: 'archNoJambs', pieces: [] };
+  const tryRung = (sp, step, keep) => (sp.head
+    ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null), keep })
+    : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null, keep }));
+  // Fred 2026-12-31 ("i want to keep the band in any size"): opts.keepRows -- a NEW board lays the full rung at any brick size,
+  // never a ladder step down: a stone that overlaps another or cannot stand in the band, an opening the rows pinch into
+  // lobes, is laid as it comes and DETECTED (`crowded`), never fixed. Only a rung that cannot be built at all (no opening
+  // left, a jamb with no room for its course) falls back to the ladder, and says so (`keepFailed`). Absent = the ladder.
   const layOnce = (sp) => {
+    if (opts.keepRows) {
+      const res = tryRung(sp, 0, true);
+      if (res) return { ...res, step: 0 };
+    }
     for (let step = 0; step < sp.ladder.length; step++) {
-      const res = sp.head
-        ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
-        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null });
-      if (res) return { ...res, step };
+      const res = tryRung(sp, step, false);
+      if (res) return { ...res, step, ...(opts.keepRows ? { keepFailed: true } : {}) };
     }
     return { fit: 'archTooNarrow', pieces: [] };
   };
-  const laid = layOnce(spec);
-  const rule = spec.cornerFan ? CORNER_FAN_RULES[spec.cornerFan] : null;
-  return rule && !laid.fit ? cornerFan(laid, spec, rule, layOnce, s.grout.widthIn) : laid;
+  // the Brick frame's Bands count (opts.rowCount, Fred 2026-12-31): the full rung's rows, fewer or repeated (archSpecWithRows);
+  // absent / the arch's own count = the spec as declared
+  const counted = opts.rowCount > 0 ? archSpecWithRows(spec, opts.rowCount) : spec;
+  const laid = layOnce(counted);
+  const rule = counted.cornerFan ? CORNER_FAN_RULES[counted.cornerFan] : null;
+  return rule && !laid.fit ? cornerFan(laid, counted, rule, layOnce, s.grout.widthIn) : laid;
 }
 
 /** CORNER FAN (CORNER_FAN_RULES): widen the whole ring until no voussoir running to a point is under minPointDeg, then round
@@ -385,21 +417,28 @@ function widenRings(spec, by, maxTf) {
   return over ? null : { ...spec, ladder };
 }
 
-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null }) {
+function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null, keep = false }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
-  const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
-  const head = [...fb, ...(rung.hood ? [hood] : [])];
-  const stack = [...head, ...Array.from({ length: rung.rings }, () => ring)];
+  // the rows, outer -> inner (rungRows: a declared rung's rows -- a Bands count, archSpecWithRows -- or the hood + rings it
+  // always laid, the very same bands)
+  const { bands: rows, roles } = rungRows(spec, rung, L, H);
+  const stack = [...fb, ...rows];
   const archOuter = plan(fb), opening = plan(stack); // the arch starts at the frame's inner edge
-  // too narrow: the opening split into lobes (a neck the stack closes) or next to nothing left of it
-  if (!opening || opening.length < 3 || lobesOf(opening, 1e-4).length !== 1 || Math.abs(signedArea(opening)) < L * L) return null;
+  // too narrow: the opening split into lobes (a neck the stack closes) or next to nothing left of it -- keep (a new board):
+  // laid all the same and detected (crowded); only no opening at all is no arch
+  let crowded = false;
+  if (!opening || opening.length < 3) return null;
+  if (lobesOf(opening, 1e-4).length !== 1 || Math.abs(signedArea(opening)) < L * L) { if (!keep) return null; crowded = true; }
   const laid = bricksContourBands(primitives, stack, layOpts).bricks;
   const nf = fb.length;
-  let hoodPieces = rung.hood ? laid.filter((b) => b.bandIndex === nf) : [];
-  let ringPieces = laid.filter((b) => b.bandIndex >= nf + (rung.hood ? 1 : 0));
-  if (!ringPieces.length) return null;
-  // the rings' mid line: every slab is measured along it
-  const M = plan([...head, row('soldier', (spec.ringDepthL * L * rung.rings) / 2)]);
+  const isHood = (b) => roles[b.bandIndex - nf] === 'hood';
+  let hoodPieces = laid.filter((b) => b.bandIndex >= nf && isHood(b));
+  let ringPieces = laid.filter((b) => b.bandIndex >= nf && !isHood(b));
+  if (!ringPieces.length && !(keep && hoodPieces.length)) return null;
+  // the rings' mid line: every slab is measured along it (declared rows: the whole stack's mid line)
+  const rowsDepth = rows.reduce((a, r) => a + r.widthIn, 0);
+  const M = rung.rows ? plan([...fb, row('soldier', rowsDepth / 2)])
+    : plan([...fb, ...(rung.hood ? [rows[0]] : []), row('soldier', (spec.ringDepthL * L * rung.rings) / 2)]);
   const P = polyParam(M);
   const band = archOuter; // the stones span the hood + rings ...
   const openingEdge = offsetPathInward(opening, J, -inwardSignFor(opening)); // ... to a joint off the opening, as the rings stop
@@ -414,7 +453,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     const fwd = Q.sub(a, b), back = Q.sub(b, a).reverse();
     return Math.abs(lenOf(fwd) - want) <= Math.abs(lenOf(back) - want) ? fwd : back;
   };
-  const depth = spec.ringDepthL * L * rung.rings + (rung.hood ? spec.hoodDepthH * H : 0);
+  const depth = rung.rows ? rowsDepth : spec.ringDepthL * L * rung.rings + (rung.hood ? spec.hoodDepthH * H : 0);
   const slab = (s0, s1) => {
     const outer = stretch(Po, s0, s1), inner = stretch(Pi, s0, s1);
     const q = [...outer, ...inner.reverse()], a = Math.abs(signedArea(q));
@@ -444,7 +483,9 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
   // every stone or none: a keystone, two springers, two sill blocks -- a stack that cannot place them all (a top too short,
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;
-  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
+  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) {
+    if (!keep) return null; // keep (a new board): the stones that stand are laid, overlapping where they do -- detected below, not fixed
+  }
   // all around (SURROUND_MODES springers 'curveEnds', everyCorner): a springer at both ends of every curve, centred on its
   // joint, and a stone on every corner (its top corners' springers and the sill blocks already stand on template_2's), each
   // the band's depth long; one a stone already covers (or that cannot stand in the band) is not laid twice
@@ -475,12 +516,14 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     for (const g of fitStones(cands, aMode, L, J)) {
       if (g.parts.length === 1 && g.polygon) { laid.push({ polygon: g.polygon, part: g.part }); continue; }
       const sl = fanSlabOf(Po, band, openingEdge, depth, Po.wrap(oS + (g.r0 + g.r1) / 2), g.r1 - g.r0);
-      if (!sl) return null; // a stone that cannot stand in the band: not this rung
+      if (!sl) { if (!keep) return null; crowded = true; continue; } // a stone that cannot stand in the band: not this rung (keep: that stone not laid, detected)
       laid.push({ polygon: sl.polygon, part: partOf(g.parts) });
     }
     stones.splice(0, stones.length, ...stones.filter((x) => x.s0 == null), ...laid);
-    if (anyOverlap(stones.map((x) => x.polygon))) return null;
+    if (anyOverlap(stones.map((x) => x.polygon))) { if (!keep) return null; crowded = true; }
   }
+  // keep: the stones as they will be laid (all around: the head's springers above were replaced by the fitted stones)
+  if (keep && (count('keystone') !== 1 || anyOverlap(stones.map((x) => x.polygon)))) crowded = true;
   // the bricks are cleared off the stones, a joint off -- every cut piece kept (fill-shape.js bricksClearOf's rule). A
   // stone's outline first loses its sub-joint edges (STONE_EDGE_MIN_JOINTS): a mitred grow throws the vertex of a
   // degenerate edge up to 5 joints out (MEASURED: a sill block's zero-length edge and a springer's 0.009 in one cut
@@ -498,9 +541,11 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
   // stone's (no orphan brick bits)
   if (aMode.absorbUnder) {
     // (its row's piece: the nominal one or the row's median as laid, the larger)
-    const med = rowMedians([...ringPieces, ...hoodPieces]), floorOf = (nominal) => (b) => aMode.absorbUnder * Math.max(nominal, med.get(b.bandIndex) || 0);
-    ringPieces = absorbFragments(ringPieces, stones, floorOf(H * (spec.ringDepthL * L - J)), J);
-    hoodPieces = absorbFragments(hoodPieces, stones, floorOf(L * (spec.hoodDepthH * H - J)), J);
+    const med = rowMedians([...ringPieces, ...hoodPieces]), floorOf = (nominal) => (b) => aMode.absorbUnder * Math.max(typeof nominal === 'function' ? nominal(b) : nominal, med.get(b.bandIndex) || 0);
+    // (declared rows: each row's own face, its pitch x its depth less the joint -- as the head arches' faceOfRow)
+    const rowFace = (b) => { const r = rows[b.bandIndex - nf]; return (r.pattern === 'stretcher' ? L : H) * (r.tileFactor || 1) * (r.widthIn - J); };
+    ringPieces = absorbFragments(ringPieces, stones, floorOf(rung.rows ? rowFace : H * (spec.ringDepthL * L - J)), J);
+    hoodPieces = absorbFragments(hoodPieces, stones, floorOf(rung.rows ? rowFace : L * (spec.hoodDepthH * H - J)), J);
   }
   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
   const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
@@ -525,6 +570,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     pieces,
     region: [{ outer: archOuter, holes: [opening] }],
     opening,
+    ...(crowded ? { crowded: true } : {}),
   };
 }
 
@@ -661,7 +707,7 @@ function nearestOnPrimitive(pr, p) {
  * jamb's level cut to the keystone's face; the side course as one open run (two with the bottom edge open) between the
  * springers' feet; the keystone and the two springers. null when this rung does not fit (the ladder tries the next).
  */
-function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick = spec.springerQuoin }) {
+function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick = spec.springerQuoin, keep = false }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   // the head's rows, outer -> inner (rungRows: a rung's declared rows, or the hood + rings it always laid)
   const { bands: rows, roles } = rungRows(spec, rung, L, H);
@@ -670,7 +716,10 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   const sideRows = sideRowsOf(mode, spec, rows.reduce((a, r) => a + r.widthIn, 0), H);
   const sideStack = [...fb, ...sideRows];
   const archOuter = plan(fb), full = plan(stack), sideOpen = plan(sideStack);
-  if (!archOuter || !full || !sideOpen || full.length < 3 || sideOpen.length < 3 || lobesOf(full, 1e-4).length !== 1) return null;
+  if (!archOuter || !full || !sideOpen || full.length < 3 || sideOpen.length < 3) return null;
+  // keep (Fred 2026-12-31, a new board): an opening the rows pinch into lobes is laid all the same and detected
+  let crowded = false;
+  if (lobesOf(full, 1e-4).length !== 1) { if (!keep) return null; crowded = true; }
   const nf = fb.length;
   // each jamb, read off the plans at its mid height: the arch's outer edge, the head's and the side course's wall edges
   const sides = [];
@@ -954,7 +1003,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     if (spec.voussoirs) headPieces = styleVoussoirs(spec.voussoirs, headPieces, along, { plan, fb, rowsDepth, J, seed, runSides });
   }
   // never colliding pieces: a stone in a run (a face its inner rows cannot reach square), the two runs meeting in a neck
-  if (anyOverlap([...stones.map((x) => x.polygon), ...headPieces.map((b) => b.polygon), ...sidePieces.map((b) => b.polygon)])) return null;
+  if (anyOverlap([...stones.map((x) => x.polygon), ...headPieces.map((b) => b.polygon), ...sidePieces.map((b) => b.polygon)])) { if (!keep) return null; crowded = true; }
   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
   const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
   const pieces = [
@@ -972,7 +1021,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
         heightOffset: jitter(id) + (st.part === 'keystone' ? RELIEF_LEVELS[spec.keystoneRelief] || 0 : st.relief && st.relief !== 'flush' ? RELIEF_LEVELS[st.relief] || 0 : 0) };
     }),
   ];
-  return { pieces, region: [{ outer: archOuter, holes: [opening] }], opening };
+  return { pieces, region: [{ outer: archOuter, holes: [opening] }], opening, ...(crowded ? { crowded: true } : {}) };
 }
 
 /** Pure: the pieces with every one that laps an earlier one (over OVERLAP_SQIN) cut a joint off it -- its biggest part

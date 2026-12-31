@@ -141,6 +141,7 @@ const UNWRITTEN = Object.freeze({
   frameOffset: 'Offset (Full, More)', clumping: 'Clumping (kept with the crumble)', largeStones: 'Large stones (fieldstone only)',
   'elementLevelIn.wall': 'Wall lift (retired, kept on a saved board)', cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
   patternParams: 'a pattern\'s own params', frameSills: 'Sills (portal only)',
+  frameBandFit: 'the band-fit ruling (Fred 2026-12-31): a new board is keep, a saved one fit (MIGRATIONS frame-band-fit-legacy); no control',
   wallStoneSetId: 'a fieldstone wall\'s stone type (Brick type, on a stone pattern only: this board is brick)',
   groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',
   frameOrnamentProfile: 'the Ornaments preset\'s own options (Options row, on that preset only)', frameOrnamentRelief: 'the Ornaments preset\'s own options',
