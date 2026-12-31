@@ -8,6 +8,12 @@ import { P } from '../core/state.js';
 import { MOBILE_QUERY, LANDSCAPE_PHONE_QUERY } from '../editor/breakpoints.js';
 import { logAction } from '../core/action-log.js';
 
+// The open project's identity comes from main/cloud-project-manager.js (it registers currentProjectInfo here). Injected, not
+// imported: this module is pulled in by the editor, and the project manager's own import chain must not ride along.
+let _projectInfo = () => ({ name: null, location: 'unsaved', dirty: false, url: null });
+export function setProjectInfoSource(fn) { _projectInfo = fn; }
+const currentProjectInfo = () => _projectInfo();
+
 // -- the error ring buffer (installed once from app start) --
 export const ERROR_RING_SIZE = 20;
 const _ring = [];
@@ -92,6 +98,7 @@ export const DIAG_PROBES = [
   } },
   { label: 'layout mode', get: ({ w }) => (mq(w, MOBILE_QUERY) ? 'phone (drawer)' : mq(w, LANDSCAPE_PHONE_QUERY) ? 'landscape phone' : 'column (desktop)') },
   { label: 'board', get: ({ P: p }) => `${p.widthIn} x ${p.heightIn} in, carveZ ${p.carveZ}, frame template ${(p.frame && p.frame.templateId) || 'none'}` },
+  { label: 'project', get: () => { const j = currentProjectInfo(); return `${j.name ? `"${j.name}"` : 'no name'} (${j.location}), ${j.dirty ? 'unsaved changes' : 'no unsaved changes'}${j.url ? `, record ${j.url}` : ''}`; } },
   { label: 'last errors', get: () => { const e = diagErrors(); return e.length ? '\n  ' + e.join('\n  ') : 'none'; } },
   { label: 'sidebar panel headers', get: ({ d }) => {
     const hs = [...d.querySelectorAll('.cad-sidebar .panel-header')].slice(0, PANEL_HEADER_LIMIT);
@@ -117,5 +124,6 @@ export function diagnosticsData(ctx = {}) {
   for (const pr of DIAG_PROBES) {
     try { fields[pr.label] = pr.get(c); } catch (e) { fields[pr.label] = `n/a (${e && e.message})`; }
   }
-  return { fields, errors: diagErrors(), text: diagnosticsReport(ctx) };
+  let project; try { project = currentProjectInfo(); } catch (_) { project = undefined; }
+  return { fields, errors: diagErrors(), text: diagnosticsReport(ctx), project };
 }

@@ -1,0 +1,19 @@
+{
+ "what": "Owner 2026-12-30 (Pixel, Chrome 159): 'a very long wait in the 2D editor for anything to appear, and it disappears if I resize the drag bar'. His board from his diagnostics, built in the app by tools/repro/editor_blank_wait_probe.mjs BOARD=fred LOOK=height (7 x 9, carveZ 1.3, spacing 0.03, seed 85662, frame template_3, a Lattice, Bricks: Brick frame Stepped arch + Rosette corners, brick size 0.825, carved, height-grey look: 169 brick polygons filled url(#brick-height-grey-N), 2 patterns of a 235 x 301 mask image) + a magenta Vector rect as the artwork tracer. Headless Chrome (SwiftShader), 426 x 828 DPR 3, touch + coarse pointer. 'before' = origin/main 0e102f18 (no editor change since fd082369), 'after' = this branch.",
+ "metric_notes": "firstArtwork / terrainAt / settledAt: ms from the 2D tap (page performance.now) to the first screencast frame with the magenta artwork after the editor modal shows / the DOM row where the terrain image is in / the loading card gone. dragFinish: cc RecordingSource::FinishDisplayItemListUpdate (main thread, inside each frame's commit) summed over 7 drawer drags + 7 list drags (trace). The per-drag 'blank frame' count in the JSONs is confounded: the drag's release over the canvas selects the rect and the selection bar covers it (same before and after) -- not evidence of a vanish.",
+ "open": {
+  "cpu1": { "before": { "firstArtwork": 516, "terrainAt": 943, "settledAt": 1106, "openDisplayListFinishMs": 1129 }, "after": { "firstArtwork": 517, "terrainAt": 598, "settledAt": 755, "openDisplayListFinishMs": 439 } },
+  "cpu4": { "before": { "firstArtwork": 2179, "terrainAt": 4239, "settledAt": 6327, "openDisplayListFinishMs": 7122 }, "after": { "firstArtwork": 2031, "terrainAt": 2369, "settledAt": 2792, "openDisplayListFinishMs": 2023 } }
+ },
+ "drags": {
+  "cpu1": { "before": { "displayListFinishMs": 20866, "maxFrameMs": 342 }, "after": { "displayListFinishMs": 599, "maxFrameMs": 331 } },
+  "cpu4": { "before": { "displayListFinishMs": 96371, "maxFrameMs": 1679 }, "after": { "displayListFinishMs": 2797, "maxFrameMs": 1585 } }
+ },
+ "experiments_cpu1_drag_set_displayListFinish_total_ms": {
+  "board_without_height_greys_exp1": { "baseline": 4797, "terrain image hidden": 72 },
+  "terrain_image_variants_exp2": { "baseline": 4986, "blob: URL": 4464, "JPEG data URL": 3973, "quarter-size image (half width x half height)": 1540, "will-change: transform": 68 },
+  "height_grey_board_exp4": { "baseline": 20949, "terrain will-change": 18316, "terrain will-change + brick fills neutral grey": 70, "brick fills neutral only": 4640 },
+  "height_grey_board_exp5": { "baseline (terrain fix in)": 36794, "+ #sketch-layer will-change": 95 },
+  "zoom5x_sharpness_strong_edges": { "sketch layer composited": 4154, "not composited": 4161 }
+ }
+}

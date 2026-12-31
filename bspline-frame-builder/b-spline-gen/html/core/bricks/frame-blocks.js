@@ -85,17 +85,42 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
     const taken = [], J = jointIn, len = Math.hypot(prim.p1.x - prim.p0.x, prim.p1.y - prim.p0.y) || 1, u = { x: (prim.p1.x - prim.p0.x) / len, y: (prim.p1.y - prim.p0.y) / len };
     const side = bricks.map((b, k) => k).filter((k) => !gone.has(k) && origins[k] && origins[k].src === src && origins[k].src !== quoinSrc)
       .map((k) => ({ k, span: spanOf(prim, polyOf(k)), deep: Math.max(...polyOf(k).map((q) => placeOn(prim, q).dist)), row: `${bricks[k].bandIndex}:${bricks[k].rowIndex || 0}` }));
+    const area = (q) => Math.abs(signedArea(q) || 0);
     for (const pc of side) {
       const [s0, s1] = pc.span, L = s1 - s0;
       if (pc.deep > depth + 1e-6 || s1 <= a0 - J + 1e-9 || s0 >= a1 + J - 1e-9 || (s0 >= a0 - 1e-9 && s1 <= a1 + 1e-9)) continue;
       const low = s0 < a0 - 1e-9, rem = low ? a0 - J - s0 : s1 - (a1 + J);
       if (!(rem < FRAME_BLOCK.remnantShare * L)) continue;
       const row = side.filter((o) => o.row === pc.row && o.k !== pc.k && !gone.has(o.k));
-      const nb = low ? row.filter((o) => o.span[1] <= s0 + 1e-6).sort((a, b) => b.span[1] - a.span[1])[0] : row.filter((o) => o.span[0] >= s1 - 1e-6).sort((a, b) => a.span[0] - b.span[0])[0];
+      const nbOf = (lo) => (lo ? row.filter((o) => o.span[1] <= s0 + 1e-6).sort((a, b) => b.span[1] - a.span[1])[0] : row.filter((o) => o.span[0] >= s1 - 1e-6).sort((a, b) => a.span[0] - b.span[0])[0]);
+      const nb = nbOf(low);
       if (!nb || (low ? s0 - nb.span[1] : nb.span[0] - s1) > 2 * J + 1e-6) continue; // no row neighbour beside it: cutUnderQuoins
-      const end = low ? nb.span[1] : nb.span[0], to = low ? a0 - J : a1 + J, delta = to - end;
-      reshaped.set(nb.k, polyOf(nb.k).map((q) => (Math.abs(placeOn(prim, q).along - end) < 1e-6 ? { x: q.x + u.x * delta, y: q.y + u.y * delta } : q)));
-      nb.span = low ? [nb.span[0], to] : [to, nb.span[1]];
+      const grow = (o, lo) => { const end = lo ? o.span[1] : o.span[0], to = lo ? a0 - J : a1 + J, delta = to - end;
+        return { o, lo, to, poly: polyOf(o.k).map((q) => (Math.abs(placeOn(prim, q).along - end) < 1e-6 ? { x: q.x + u.x * delta, y: q.y + u.y * delta } : q)) }; };
+      const grows = [grow(nb, low)];
+      // a piece longer than the stone, past BOTH its faces (the T11 hip, 2026-12-30: the row's piece across the gable's 2nd stone
+      // went with it and its far end, a 0.07 in remnant toward the hip, was lost -- a 0.1 in bare hole beside the stone, on the
+      // right only: the run's direction decides which end is `low`): its far end joins the row neighbour on THAT side too, up
+      // to the stone's joint -- unless another block already covers it (the next stone of the chain). A far end too long to
+      // join, or with no row neighbour on its side (the run turns onto an arc there: T7 9x12, a 0.11 sq in bare piece above
+      // the bottom-left stone), stays as the piece itself, cut a joint from the stone, when it clears the floor
+      const far = low ? s1 - (a1 + J) : a0 - J - s0;
+      let keepFar = null;
+      if ((low ? s1 > a1 + 1e-9 : s0 < a0 - 1e-9) && far > 1e-6) {
+        const strip = low ? blockPolygon(prim, a1 + J, s1, pc.deep) : blockPolygon(prim, s0, a0 - J, pc.deep);
+        const covered = added.reduce((t, b) => t + area(polygonIntersection(b.brick.polygon, strip)), 0) >= 0.9 * area(strip);
+        if (!covered) {
+          const o = nbOf(!low), g = o && (low ? o.span[0] - s1 : s0 - o.span[1]) <= 2 * J + 1e-6 ? grow(o, !low) : null;
+          if (g && far < FRAME_BLOCK.remnantShare * L && !added.some((b) => area(polygonIntersection(b.brick.polygon, g.poly)) > 1e-6)) grows.push(g);
+          else {
+            const to = low ? a1 + J : a0 - J;
+            const cut = polyOf(pc.k).map((q) => { const a = placeOn(prim, q).along; return (low ? a < to : a > to) ? { x: q.x + u.x * (to - a), y: q.y + u.y * (to - a) } : q; });
+            if (area(cut) >= minPieceSqIn) keepFar = { cut, span: low ? [to, s1] : [s0, to] };
+          }
+        }
+      }
+      for (const g of grows) { reshaped.set(g.o.k, g.poly); g.o.span = g.lo ? [g.o.span[0], g.to] : [g.to, g.o.span[1]]; }
+      if (keepFar) { reshaped.set(pc.k, keepFar.cut); pc.span = keepFar.span; continue; }
       gone.add(pc.k); taken.push(pc.k);
     }
     return taken;

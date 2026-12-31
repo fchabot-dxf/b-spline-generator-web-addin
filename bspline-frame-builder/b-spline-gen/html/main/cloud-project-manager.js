@@ -18,6 +18,7 @@ import { P, DEFAULT, NEW_BOARD_ONLY_KEYS, preDelta, postDelta, extraThickenThinM
 import { COORD_SYSTEM } from '../core/coords.js';
 import { applySnapshot } from './snapshot-manager.js';
 import { isDirty, markClean, onDirtyChange } from '../core/dirty.js';
+import { setProjectInfoSource } from './copy-diagnostics.js';
 import { confirmDialog } from '../core/confirm-dialog.js';
 import { showToast } from '../core/toast.js';
 import { FRAME_DEFS, findFrameTemplate } from '../core/frame-record.js';
@@ -82,6 +83,21 @@ function captureThumbnail(preview, w = 256, h = 192, quality = 0.7) {
 export function currentProjectName() {
   return _currentFile ? _currentFile.split('/').pop() : null;
 }
+
+/** Which project is open, for Settings > Save log (main/copy-diagnostics.js): { name (full path in Projects, or null),
+ *  location ('cloud Projects' | 'unsaved'), unsavedChanges }. The app's only save target is the cloud Projects store
+ *  (no Google Drive, no local project file), so those are the only two locations. Reads _currentFile + the dirty flag;
+ *  holds no state of its own. */
+export function currentProjectInfo() {
+  return {
+    name: _currentFile || null, location: _currentFile ? 'cloud Projects' : 'unsaved', dirty: isDirty(),
+    // the exact GET the app loads this project from (_loadFrom); reading is open, only saving needs the edit password
+    url: _currentFile && _API_URL ? `${_API_URL}/projects/${encodeURIComponent(_currentFile)}` : null,
+    urlNote: 'record on the worker; reading needs no access code (saving needs the edit password, never included here)',
+  };
+}
+
+setProjectInfoSource(currentProjectInfo); // Settings > Save log names the open project (main/copy-diagnostics.js)
 
 /** The project JSON every Save writes (Save / Save As / quick save PUT exactly this). Exported for tools/weekly-boards, which
  *  saves its generated boards through the same serializer (no second one). */

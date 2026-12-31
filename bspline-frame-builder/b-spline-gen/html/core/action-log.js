@@ -129,6 +129,7 @@ export function logReport(editor, P, diagnostics) {
     screen: typeof window !== 'undefined' ? { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio, touch: 'ontouchstart' in window } : undefined,
     userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
     diagnostics, // main/copy-diagnostics.js diagnosticsData(): { fields, errors, text } -- device + layout state
+    project: diagnostics ? diagnostics.project : undefined, // which project is open (main/cloud-project-manager.js currentProjectInfo)
     log: actionLog(),
     model: modelSnapshot(editor, P),
   });
