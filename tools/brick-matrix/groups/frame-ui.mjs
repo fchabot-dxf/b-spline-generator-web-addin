@@ -82,6 +82,20 @@ async function runFrameUi() {
     // greys, or the neutral grey until its mask lands; never a set colour or a photo
     if (id === 'plain') checkRow('frame-ui', 'Corners: the corner stones wear the frame’s height greys', s2.notGrey === 0, `${s2.notGrey} of ${s2.frames} frame bricks neither their layer's greys nor neutral`);
   }
+  // 2b. frame-grout (Fred 2026-12-31: "picking Corners = Custom makes the Grout settings disappear" on the Frame layer): a named
+  //     pick, then Custom (the real tiles): the Frame's Grout section and its three rows (joint depth, width, colour) stay on
+  //     screen in the Frame's own section, and so do its Size and Colour rows (shared rows: never moved to another layer's)
+  const groutOf = () => jsJSON(`JSON.stringify((()=>{ const vis=(id)=>{ const e=document.getElementById(id); if(!e) return false; const r=e.getBoundingClientRect(); return r.height>0 && getComputedStyle(e).display!=='none'; };
+    const inSec=(id)=>(document.getElementById(id)?.closest('.brick-sec')||{}).id||'none';
+    return { sec: vis('brickSec_frame_grout'), depth: vis('brickGroutDepthRow'), width: vis('brickGroutWidthRow'), paint: vis('brickGroutPaintRow'), size: vis('brickSizeBlock'),
+      where: ['brickGroutDepthRow','brickGroutWidthRow','brickGroutPaintRow'].map(inSec).join(','), sizeIn: inSec('brickSizeBlock') }; })())`);
+  await click('brickFrameQuoin_long_short', 1500);
+  const gNamed = await groutOf();
+  await click('brickFrameQuoin_custom', 1500);
+  const gCustom = await groutOf();
+  const groutOk = (g) => g.sec && g.depth && g.width && g.paint && g.size && g.where === 'brickSec_frame_grout,brickSec_frame_grout,brickSec_frame_grout' && g.sizeIn === 'brickSec_frame_bricks';
+  checkRow('frame-ui', 'Corners: Custom keeps the Frame layer\'s Grout section (joint depth, width, colour) and its Size row on screen', groutOk(gNamed) && groutOk(gCustom),
+    `named ${JSON.stringify(gNamed)} / custom ${JSON.stringify(gCustom)}`);
   await click('brickFrameQuoin_none', 1500);
   // 3. a board with an explicit (legacy) corner: a preset pick drops it -- the preset's own corner from then on
   await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = 'butt'; return 1; })()`);
