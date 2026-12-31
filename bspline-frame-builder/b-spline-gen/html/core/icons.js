@@ -199,6 +199,8 @@ export const UI_ICONS = Object.freeze({
   'sel-subtract': D('main/editor-tool-bar.js TOOL_BAR_ICONS.selSubtract', ['squares-subtract', 'square-minus', 'copy-minus'], 'squares-subtract', '16 box, stroke 1.6'),
   'shape-rect': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeRect', ['square-dashed', 'rectangle-horizontal', 'square'], 'square-dashed', '16 box, stroke 1.6'),
   // the quoin system (Fred 2026-12-28): the Frame card's Corners picker -- its Custom tile (the parameter rows) and Generate (a draw)
+  // a PLOT feature (Draw on relief, 2026-12-30): its feature icon and its pen layers' chip (in the pen's colour)
+  'plot-pen': L('pen'),
   'quoin-custom': L('sliders-horizontal'),
   'quoin-generate': L('dices'),
   'shape-ellipse': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeEllipse', ['circle-dashed', 'circle', 'ellipse'], 'circle-dashed', '16 box, stroke 1.6'),

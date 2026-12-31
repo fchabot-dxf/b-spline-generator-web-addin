@@ -31,6 +31,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 import { P, persistableP, saveLastSession } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import * as S from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { uiIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/icons.js';
 import { MULTISELECT_HOLD_MS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-multiselect-gesture.js';
 import {
   LAYER_LIST_STYLES, LAYER_LIST_STYLE_DEFAULT, LAYER_LIST_STYLE_KEY, layerListStyle, setLayerListStyle,
@@ -720,13 +721,18 @@ describe('the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; own
   const FI_MOD = '../bspline-frame-builder/b-spline-gen/html/main/feature-icons.js', LIB_MOD = '../bspline-frame-builder/b-spline-gen/html/core/lib-icons.js';
   const FI = () => import(/* @vite-ignore */ FI_MOD).catch(() => ({ FEATURE_ICONS: {} }));
   const LIB = () => import(/* @vite-ignore */ LIB_MOD).catch(() => ({ LIB_ICON_NAMES: [] }));
-  it('every feature type (and the Wood frame) has exactly one library icon, a different one each, in the app\'s backup', async () => {
+  // an entry's name: a library icon's, or a UI (Lucide) icon's ({ ui }); a drawn <svg> carries it as data-lib-icon / data-ui-icon
+  const iconName = (e) => (e && typeof e === 'object' ? e.ui : e);
+  const drawnName = (svg) => (svg ? svg.getAttribute('data-lib-icon') || svg.getAttribute('data-ui-icon') : undefined);
+  it('every feature type (and the Wood frame) has exactly one icon, a different one each: a library one in the app\'s backup (a Plot: a Lucide one)', async () => {
     const { FEATURE_ICONS } = await FI();
     const { LIB_ICON_NAMES } = await LIB();
     const types = ['frame', ...Object.keys(S.FEATURE_TYPES)];
     expect(Object.keys(FEATURE_ICONS).sort()).toEqual([...types].sort());
-    expect(new Set(Object.values(FEATURE_ICONS)).size).toBe(types.length);
-    for (const t of types) expect(LIB_ICON_NAMES, t).toContain(FEATURE_ICONS[t]);
+    expect(new Set(Object.values(FEATURE_ICONS).map(iconName)).size).toBe(types.length);
+    for (const t of types.filter((x) => x !== 'plot')) expect(LIB_ICON_NAMES, t).toContain(FEATURE_ICONS[t]);
+    expect(FEATURE_ICONS.plot).toEqual({ ui: 'plot-pen' }); // the brief (2026-12-30): a Lucide pen
+    expect(uiIconSvg('plot-pen')).toContain('lucide-pen');
     expect(FEATURE_ICONS).toMatchObject({ frame: 'feature-wood-frame', brick: 'feature-bricks', draw: 'feature-vector', lattice: 'feature-lattice',
       height: 'feature-pixel', stl: 'feature-mesh' });
     expect(Object.keys(S)).not.toContain('TREE_FEATURE_ICONS'); // the old editor-only table is gone: one table
@@ -747,7 +753,7 @@ describe('the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; own
         const chip = c.querySelector(':scope > .layer-card-head .layer-card-icon');
         const pics = chip.querySelectorAll('svg, img');
         expect(pics.length, `${list} ${type}`).toBe(1);
-        expect(pics[0].getAttribute('data-lib-icon'), `${list} ${type}`).toBe(FEATURE_ICONS[type] ?? 'a library icon');
+        expect(drawnName(pics[0]), `${list} ${type}`).toBe(iconName(FEATURE_ICONS[type]) ?? 'a library icon');
         expect(chip.textContent.trim(), `${list} ${type}`).toBe(''); // no emoji left beside it
       }
     }
@@ -755,7 +761,7 @@ describe('the feature icons: ONE table (main/feature-icons.js FEATURE_ICONS; own
       for (const type of S.FEATURE_ADD_TYPES) {
         const icon = $(`${prefix}${type}`).querySelector('.layer-add-icon');
         expect(icon.querySelectorAll('svg, img').length, `${prefix}${type}`).toBe(1);
-        expect(icon.querySelector('svg')?.getAttribute('data-lib-icon'), `${prefix}${type}`).toBe(FEATURE_ICONS[type] ?? 'a library icon');
+        expect(drawnName(icon.querySelector('svg')), `${prefix}${type}`).toBe(iconName(FEATURE_ICONS[type]) ?? 'a library icon');
       }
     }
     // sized like the emoji they replaced; the menu rows and the editor's chips size their own

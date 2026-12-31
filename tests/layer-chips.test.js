@@ -117,7 +117,7 @@ afterEach(() => { for (const k of KEYS) P[k] = saved[k]; localStorage.removeItem
 
 describe('the declared table: one rule per layer kind and list style', () => {
   it('covers every layer kind the lists show (each FEATURE_TYPES subRows chip, every Lattice kind, every brick element, every Pixel layer kind)', () => {
-    const kinds = ['vector', 'nodes', 'ties', 'rails', 'contour', 'brick', ...PATCH_LAYER_KINDS];
+    const kinds = ['vector', 'nodes', 'ties', 'rails', 'contour', 'brick', ...PATCH_LAYER_KINDS, 'pen']; // pen: a Plot's pen layer (2026-12-30)
     expect(Object.keys(S.LAYER_CHIPS).sort()).toEqual([...new Set(kinds)].sort());
     for (const [k, r] of Object.entries(S.LAYER_CHIPS)) {
       expect(r.previews, k).toBe('thumbnail'); // Previews: every layer its own content

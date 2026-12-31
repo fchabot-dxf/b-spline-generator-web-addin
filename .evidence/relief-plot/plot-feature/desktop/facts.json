@@ -1,0 +1,390 @@
+{
+  "addTiles": [
+    {
+      "id": "layerStackAdd_brick",
+      "label": "Brick",
+      "icon": "feature-bricks"
+    },
+    {
+      "id": "layerStackAdd_draw",
+      "label": "Vector",
+      "icon": "feature-vector"
+    },
+    {
+      "id": "layerStackAdd_lattice",
+      "label": "Lattice",
+      "icon": "feature-lattice"
+    },
+    {
+      "id": "layerStackAdd_height",
+      "label": "Pixel",
+      "icon": "feature-pixel"
+    },
+    {
+      "id": "layerStackAdd_stl",
+      "label": "Mesh",
+      "icon": "feature-mesh"
+    },
+    {
+      "id": "layerStackAdd_plot",
+      "label": "Plot",
+      "icon": "plot-pen"
+    }
+  ],
+  "afterImport1": [
+    {
+      "id": "p1",
+      "name": "Plot 1",
+      "source": "sample_plot.svg",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0,
+      "scale": 1,
+      "show": true,
+      "steep": true,
+      "pens": [
+        [
+          "Blue",
+          "#2040e0",
+          0.5,
+          14,
+          true
+        ],
+        [
+          "Green",
+          "#20a040",
+          0.8,
+          37,
+          true
+        ]
+      ]
+    }
+  ],
+  "stack1": {
+    "sequence": [
+      "back",
+      "bricks",
+      "thicken",
+      "plot:p1"
+    ],
+    "layerOrder": null,
+    "rows": [
+      "Green",
+      "Blue"
+    ],
+    "cardRows": [
+      "plotShow",
+      "plotSteep"
+    ],
+    "stampBox": false,
+    "summary": "Feature Plot 1 applies to all its pens2 pens · 51 linesPreviewOnOffSteep spotsMarkedOffEdit in 2D",
+    "targets": {
+      "previewOff": [
+        14,
+        14
+      ],
+      "steepOff": [
+        14,
+        14
+      ],
+      "penEye": [
+        20,
+        26
+      ]
+    }
+  },
+  "drape1": {
+    "group": true,
+    "children": [
+      "Pen · Blue",
+      "Steep · Blue",
+      "Hop · Blue",
+      "Pen · Green",
+      "Steep · Green",
+      "Hop · Green"
+    ],
+    "draped": [
+      {
+        "name": "Blue",
+        "widthMm": 0.5,
+        "markSteep": true,
+        "runs": 14,
+        "points": 1289,
+        "steep": 151,
+        "hops": 13
+      },
+      {
+        "name": "Green",
+        "widthMm": 0.8,
+        "markSteep": true,
+        "runs": 37,
+        "points": 2242,
+        "steep": 223,
+        "hops": 36
+      }
+    ]
+  },
+  "afterImport2": [
+    {
+      "id": "p1",
+      "name": "Plot 1",
+      "source": "sample_plot.svg",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0,
+      "scale": 1,
+      "show": true,
+      "steep": true,
+      "pens": [
+        [
+          "Blue",
+          "#2040e0",
+          0.5,
+          14,
+          true
+        ],
+        [
+          "Green",
+          "#20a040",
+          0.8,
+          37,
+          true
+        ]
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "Plot 2",
+      "source": "sample_plot.svg",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0,
+      "scale": 1,
+      "show": true,
+      "steep": true,
+      "pens": [
+        [
+          "Blue",
+          "#2040e0",
+          0.5,
+          14,
+          true
+        ],
+        [
+          "Green",
+          "#20a040",
+          0.8,
+          37,
+          true
+        ]
+      ]
+    }
+  ],
+  "tab": {
+    "tab": "plot",
+    "mode": "plotPlace",
+    "box": "p2",
+    "handles": [
+      "rotate"
+    ],
+    "squares": 0,
+    "inks": [
+      "p1",
+      "p2"
+    ],
+    "editorRows": [
+      "plot:p2",
+      "plot:p1"
+    ],
+    "undo": 1
+  },
+  "afterMove": {
+    "plots": [
+      {
+        "id": "p1",
+        "at": [
+          0,
+          0
+        ],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "id": "p2",
+        "at": [
+          0.7999999549556049,
+          -0.5999997973002191
+        ],
+        "turn": 0,
+        "scale": 1
+      }
+    ],
+    "undo": 2
+  },
+  "afterTurn": {
+    "plots": [
+      {
+        "id": "p1",
+        "at": [
+          0,
+          0
+        ],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "id": "p2",
+        "at": [
+          0.7999999549556049,
+          -0.5999997973002191
+        ],
+        "turn": 20.00000110113035,
+        "scale": 1
+      }
+    ],
+    "place": "X 0.80 in · Y -0.60 in · turned 20° · 100 %",
+    "undo": 3
+  },
+  "undoRedo": [
+    {
+      "step": "undo 1",
+      "at": [
+        0.7999999549556049,
+        -0.5999997973002191
+      ],
+      "turn": 0
+    },
+    {
+      "step": "undo 2",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0
+    },
+    {
+      "step": "redo 2",
+      "at": [
+        0.7999999549556049,
+        -0.5999997973002191
+      ],
+      "turn": 20.00000110113035
+    }
+  ],
+  "plotsEnd": [
+    {
+      "id": "p1",
+      "name": "Plot 1",
+      "source": "sample_plot.svg",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0,
+      "scale": 1,
+      "show": true,
+      "steep": true,
+      "pens": [
+        [
+          "Blue",
+          "#2040e0",
+          0.5,
+          14,
+          true
+        ],
+        [
+          "Green",
+          "#20a040",
+          0.8,
+          37,
+          true
+        ]
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "Plot 2",
+      "source": "sample_plot.svg",
+      "at": [
+        0.7999999549556049,
+        -0.5999997973002191
+      ],
+      "turn": 20.00000110113035,
+      "scale": 1,
+      "show": true,
+      "steep": true,
+      "pens": [
+        [
+          "Blue",
+          "#2040e0",
+          0.5,
+          14,
+          true
+        ],
+        [
+          "Green",
+          "#20a040",
+          0.8,
+          37,
+          true
+        ]
+      ]
+    }
+  ],
+  "drapeAfter": {
+    "group": true,
+    "children": [
+      "Pen · Blue",
+      "Steep · Blue",
+      "Hop · Blue",
+      "Pen · Green",
+      "Steep · Green",
+      "Hop · Green"
+    ],
+    "draped": [
+      {
+        "name": "Blue",
+        "widthMm": 0.5,
+        "markSteep": true,
+        "runs": 14,
+        "points": 1289,
+        "steep": 151,
+        "hops": 13
+      },
+      {
+        "name": "Green",
+        "widthMm": 0.8,
+        "markSteep": true,
+        "runs": 37,
+        "points": 2242,
+        "steep": 223,
+        "hops": 36
+      },
+      {
+        "name": "Blue",
+        "widthMm": 0.5,
+        "markSteep": true,
+        "runs": 14,
+        "points": 1191,
+        "steep": 100,
+        "hops": 13
+      },
+      {
+        "name": "Green",
+        "widthMm": 0.8,
+        "markSteep": true,
+        "runs": 32,
+        "points": 1371,
+        "steep": 60,
+        "hops": 31
+      }
+    ]
+  },
+  "errors": []
+}

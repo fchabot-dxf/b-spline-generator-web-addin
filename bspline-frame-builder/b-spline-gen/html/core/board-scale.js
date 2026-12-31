@@ -317,8 +317,8 @@ export function scaleEditorSvg(svgText, ctx, resolve = null) {
   return serialize(root);
 }
 
-/** The plot drawing record (P.plot) on the scaled board: its centre follows the board centre (p -> p * s); its size, turn and
- *  pen widths stay (position only, for now). A fresh value; anything not a record passes through. */
+/** A Plot record (P.plotLayers, core/plot/plot-place.js) on the scaled board: its centre follows the board centre (p -> p * s);
+ *  its size, turn and pen widths stay (position only, for now). A fresh value; anything not a record passes through. */
 export function scalePlotRecord(v, ctx) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.at) || !finite(v.at[0]) || !finite(v.at[1])) return v;
   return { ...v, at: [v.at[0] * ctx.s, v.at[1] * ctx.s] };
@@ -336,9 +336,9 @@ export const BOARD_SCALE_TYPES = Object.freeze([
   { key: 'frame', scale: (v, ctx) => scaleFrameRecord(v, ctx) },
   { key: 'stampLayers', scale: (v, ctx) => (Array.isArray(v) ? v.map((l) => scaleEditorLayer(l, ctx)) : v) },
   { key: 'editorSvg', scale: (v, ctx, resolve) => scaleEditorSvg(v, ctx, resolve) },
-  // The plot drawing (Output > Draw on relief, centre-origin): its POSITION only -- held at 1 mm = 1 mm (advisor 2026-12-30:
-  // the hatch fills were spaced for the pen's width; core/plot/plot-place.js PLOT_PLACE.scaleHandle).
-  { key: 'plot', scale: (v, ctx) => scalePlotRecord(v, ctx) },
+  // The Plot features (Draw on relief, centre-origin): their POSITION only -- held at 1 mm = 1 mm (advisor 2026-12-30: the
+  // hatch fills were spaced for the pen's width; core/plot/plot-place.js PLOT_PLACE.scaleHandle).
+  { key: 'plotLayers', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scalePlotRecord(r, ctx)) : v) },
   ...BOARD_PLANE_KEYS.map((key) => ({ key, scale: (v, ctx) => ctx.len(v) })),
 ]);
 

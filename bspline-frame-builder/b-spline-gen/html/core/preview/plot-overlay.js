@@ -2,8 +2,9 @@
  * core/preview/plot-overlay.js -- "Draw on relief" (Fred 2026-12-30): the imported plot drawing drawn ON the relief in the 3D
  * view. Each pen is a ribbon at its REAL line width (the plot file's <g stroke-width>, core/plot/relief-drape.js parsePlotSvg),
  * in its own colour; where the relief is steeper than PLOT_DRAPE.steepDeg the ribbon turns red (never dropped: Fred's Q2);
- * the pen-up travel between two lines is a faint dashed arc up to its local hop height. Never carved, never exported, never
- * in a snapshot (main/plot-controller.js hands the pens in; the record is P.plot).
+ * the pen-up travel between two lines is a faint dashed arc up to its local hop height (a Plot whose steep marking is off: no
+ * red). Never carved, never exported: display only (main/plot-controller.js hands the pens in from the Plot features,
+ * P.plotLayers, which are saved with the board).
  *
  * The height is the carved one (the STEP's top B-spline, reliefSampler); the 3D view's own triangles run through the
  * control points and can sit a little above it (up to ~0.8 mm at a brick arris), so the ink is drawn at the higher of the
@@ -51,7 +52,8 @@ function addRibbon(acc, pts, widthIn, showZ) {
 
 /**
  * The overlay group for draped pens `draped` (drapeForView's result): per pen one mesh of its ribbons in its colour and one
- * of its steep runs in red (each run of the same steepness shares its joint point), and its hops as dashed lines.
+ * of its steep runs in red (each run of the same steepness shares its joint point; a pen whose Plot's steep marking is off,
+ * markSteep false: all in its own colour), and its hops as dashed lines.
  * `showZ(x, y)` = where the ink is drawn. Returns a THREE.Group named 'plotOverlay'.
  */
 export function plotOverlayGroup(THREE, draped, showZ) {
@@ -68,11 +70,12 @@ export function plotOverlayGroup(THREE, draped, showZ) {
   };
   for (const pen of draped || []) {
     const ink = { pos: [], idx: [] }, steep = { pos: [], idx: [] }, w = (pen.widthMm || PLOT_DRAPE.penWidthMm) / MM_PER_IN;
+    const mark = pen.markSteep !== false, steepAt = (q) => mark && !!q.steep;
     for (const d of pen.draped) {
       let run = [d[0]];
       for (let k = 1; k < d.length; k++) {
         run.push(d[k]);
-        if (k === d.length - 1 || d[k + 1].steep !== d[k].steep) { addRibbon(d[k].steep ? steep : ink, run, w, showZ); run = [d[k]]; }
+        if (k === d.length - 1 || steepAt(d[k + 1]) !== steepAt(d[k])) { addRibbon(steepAt(d[k]) ? steep : ink, run, w, showZ); run = [d[k]]; }
       }
     }
     const colour = /^#[0-9a-f]{6}$/i.test(pen.colour || '') ? parseInt(pen.colour.slice(1), 16) : 0x202020;

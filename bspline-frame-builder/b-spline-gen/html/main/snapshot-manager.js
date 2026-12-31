@@ -97,7 +97,7 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   if (source === 'load') noteStlProjectReplaced(); // an STL still being read belongs to the OLD project
   syncStlPanel(); // Surface > STL stamp: a loaded / undone project brings its own STL records
   syncHeightTab(); // HEIGHT-PAINTER: and its own height patches (the panel + their pictures on the editor canvas)
-  syncPlot(); // Draw on relief: and its own plot drawing (P.plot: its controls, the editor's board, the 3D view)
+  syncPlot(); // and its Plots (P.plotLayers: the editor's board, the 3D view, the layer stack)
   announceBrickSettingsRestored(); // audit v2 N2: a load / global undo replaced P.brickSettings
   setUndoRestoring(false);
   // a global undo/redo of the stock size: the drawing follows the board (app-init _resyncEditorToStock -- a no-op

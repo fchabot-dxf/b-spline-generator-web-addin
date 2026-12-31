@@ -90,14 +90,16 @@ export const UI_LABELS = Object.freeze({
   stockTooWide: 'too wide',
   framePieces: 'pieces',
   framePiecesBoard: 'in board',
-  // Draw on relief (Fred 2026-12-30, main/plot-controls.js): a pen plot drawing on the relief, never carved
-  plotIntro: 'A pen plot drawing on the carved relief: shown in the 3D view at each pen\'s real width, never carved.',
-  plotImport: 'Import plot SVG',
-  plotReplace: 'Replace plot SVG',
-  plotShow: 'Show on the relief',
-  plotPlace: 'Move / turn on the board',
-  plotRemove: 'Remove',
-  plotEditorTitle: 'Plot drawing',
+  // PLOT features (Draw on relief, Fred 2026-12-30; main/layer-stack.js FEATURE_TYPES.plot, main/plot-controller.js): a pen
+  // plot drawing on the relief, one layer per pen, never carved
+  plotType: 'Plot',
+  plotAddTip: 'Import a plot SVG (Sketch-Studio): a new Plot, one layer per pen',
+  plotScope: 'applies to all its pens',
+  plotPreview: 'Preview',
+  plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
+  plotSteep: 'Steep spots',
+  plotSteepHelp: 'Marks in red where the relief is steeper than 35°: a spring pen may skid there.',
+  plotEditorTitle: 'Plot',
   plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps). It stays at 1 mm = 1 mm.',
 });
 

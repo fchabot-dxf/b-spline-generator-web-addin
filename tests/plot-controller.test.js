@@ -1,10 +1,11 @@
 /**
- * "Draw on relief" phase 2 (Fred 2026-12-30): the plot drawing's controller (main/plot-controller.js) and its controls
- * (main/plot-controls.js mountPlotControls, mounted here into a bare container: no entry point is declared yet -- Fred is
- * choosing between an Output section and a Vector layer's Relief). Import = the drawing at 100 % centred (never fitted), ONE
- * undo step; the controls list each pen at its real width and the scale as %; the 3D view gets the pens on the board; Show / Remove; the editor's plot tab draws the drawing at real pen widths
- * with the Vector Select's box -- drag inside moves, the knob turns -- and NO scale handle (held off, advisor 2026-12-30).
- * applySnapshot's heavy siblings are mocked as tests/clip-stock-top-undo.test.js does; history / state stay real.
+ * The PLOT features (Draw on relief, Fred 2026-12-30): main/plot-controller.js. EACH import is a NEW Plot feature with ONE PEN
+ * LAYER PER PEN (Fred, via the advisor), at 100 % centred (never fitted), ONE undo step; several Plots coexist, each with its own
+ * placement; the 3D view gets every shown Plot's visible pens; a pen's eye and the Plot's Preview / Steep switches are one step
+ * each. The editor's plot tab draws every Plot at real pen widths with the ACTIVE Plot's box (the Vector Select's) -- drag inside
+ * moves, the knob turns -- and NO scale handle (held off, advisor 2026-12-30); each move / turn is ONE editor undo step (the
+ * 'plotLayers' undo part rides in the editor's entries). applySnapshot's heavy siblings are mocked as
+ * tests/clip-stock-top-undo.test.js does; history / state stay real.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -28,17 +29,17 @@ import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/s
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { startHistoryAt, unifiedUndo, globalHistoryLog } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
 import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
-import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
-import { EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
+import { setEditorTab, EDITOR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { SIDEBAR_TABS } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { getModeHandler } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-interaction.js';
 import { SNAP_POLICY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-grid.js';
-import { MM_PER_IN, parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
+import { takeUndoParts, restoreUndoParts } from '../bspline-frame-builder/b-spline-gen/html/editor/undo-parts.js';
+import { MM_PER_IN } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { plotOnBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import {
-  initPlotController, importPlotText, setPlotShown, removePlot, syncPlot, plotBox,
+  initPlotController, importPlotFile, openPlotImport, setPlotFlag, removePlot, renamePlot, setPenVisible, movePen, canMovePen, reorderPlots,
+  syncPlot, plotBox, setActivePlot, activePlot,
 } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
-import { mountPlotControls } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controls.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -48,25 +49,22 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm
 <g id="pen-0" data-pen-name="Blue" stroke="#1f4fd8" stroke-width="0.5" fill="none"><polyline points="100,150 200,150 200,250"/></g>
 <g id="pen-1" data-pen-name="Green" stroke="#1a9a3a" stroke-width="0.8" fill="none"><polyline points="100,250 150,200"/><polyline points="110,240 120,230"/></g>
 </svg>`;
-let ui;
-const $ = (part) => ui.root.querySelector(`[data-plot="${part}"]`);
+const ONE = '<svg width="50mm" height="50mm"><g data-pen-name="Red" stroke="#d01010" stroke-width="0.3" fill="none"><polyline points="0,0 50,50"/></g></svg>';
+const lastPens = () => pv.setPlotDrawing.mock.calls.at(-1)[0];
 
 const saved = { ...P };
 let pv;
 beforeEach(() => {
   document.body.innerHTML = BODY;
-  P.plot = null; P.widthIn = 7; P.heightIn = 9;
+  P.plotLayers = []; P.widthIn = 7; P.heightIn = 9;
   pv = { setPlotDrawing: vi.fn() };
   AppState.preview = pv;
   window.svgEditor = null;
+  setActivePlot(null);
   initPlotController();
-  const box = document.createElement('div');
-  document.body.appendChild(box);
-  ui = mountPlotControls(box);
   syncPlot();
 });
 afterEach(() => {
-  ui.unmount();
   for (const k of Object.keys(P)) delete P[k];
   Object.assign(P, saved);
   AppState.preview = null;
@@ -75,106 +73,119 @@ afterEach(() => {
 });
 
 describe('declared', () => {
-  it('no entry point yet (advisor 2026-12-30: Output section or Vector layer, Fred to pick); its editor tab and gesture mode are declared', () => {
+  it('a Plot lives in the layer stack, not a sidebar section; its editor tab (feature plot) and gesture mode are declared', () => {
     expect(SIDEBAR_TABS.flatMap((t) => t.sections)).not.toContain('panel-plot');
     expect(document.querySelector('.panel-plot')).toBe(null);
-    expect(EDITOR_TABS.find((t) => t.id === 'plot')).toMatchObject({ buttonId: null, panelId: 'editorPlotPanel', modes: ['select', 'plotPlace'] });
+    expect(EDITOR_TABS.find((t) => t.id === 'plot')).toMatchObject({ feature: 'plot', buttonId: null, panelId: 'editorPlotPanel', modes: ['select', 'plotPlace'] });
     expect(getModeHandler('plotPlace')).not.toBe(getModeHandler('select'));
     expect(SNAP_POLICY.plotPlace).toBe('none');
   });
 });
 
-describe('the controls', () => {
-  it('no drawing: only the Import button', () => {
-    expect($('info').hidden).toBe(true);
-    expect($('import').textContent).toBe('Import plot SVG');
+describe('importing', () => {
+  it('an import is a new Plot: one pen layer per pen, 100 %, centred; the 3D view gets its pens on the board', () => {
+    const rec = importPlotFile(SVG, 'rose.svg');
+    expect(P.plotLayers.length).toBe(1);
+    expect(rec).toMatchObject({ id: 'p1', name: 'Plot 1', source: 'rose.svg', at: [0, 0], turn: 0, scale: 1, show: true, steep: true });
+    expect(rec.pens.map((p) => [p.name, p.widthMm, p.lines.length])).toEqual([['Blue', 0.5, 1], ['Green', 0.8, 2]]);
+    expect(lastPens()).toEqual(plotOnBoard(rec));
+    expect(activePlot().id).toBe('p1');
   });
 
-  it('an import: 100 %, centred, each pen at its real width; the 3D view gets the pens on the board', () => {
-    importPlotText(SVG, 'rose.svg');
-    expect(P.plot).toMatchObject({ name: 'rose.svg', at: [0, 0], turn: 0, scale: 1, show: true });
-    expect($('info').hidden).toBe(false);
-    expect($('name').textContent).toBe('rose.svg · 100 x 100 mm');
-    expect([...$('pens').children].map((li) => li.textContent)).toEqual(['Blue · 0.5 mm · 1 line', 'Green · 0.8 mm · 2 lines']);
-    expect($('place').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 100 %');
-    expect($('scale-note').hidden).toBe(true);
-    expect($('import').textContent).toBe('Replace plot SVG');
-    const pens = pv.setPlotDrawing.mock.calls.at(-1)[0];
-    expect(pens).toEqual(plotOnBoard(P.plot, parsePlotSvg(SVG)));
-    expect(pens.map((p) => p.widthMm)).toEqual([0.5, 0.8]);
+  it('a second import is ANOTHER Plot with its own pens and placement; the 3D view gets both', () => {
+    const a = importPlotFile(SVG, 'rose.svg'), b = importPlotFile(ONE, 'line.svg');
+    expect(P.plotLayers.map((r) => [r.id, r.name, r.pens.length])).toEqual([['p1', 'Plot 1', 2], ['p2', 'Plot 2', 1]]);
+    expect(activePlot().id).toBe('p2');
+    expect(lastPens().map((p) => p.name)).toEqual(['Blue', 'Green', 'Red']);
+    expect(lastPens()).toEqual([...plotOnBoard(a), ...plotOnBoard(b)]);
   });
 
   it('a file with no lines is refused and nothing changes', () => {
-    expect(() => importPlotText('<svg width="10mm" height="10mm"></svg>', 'empty.svg')).toThrow('This file has no lines to draw.');
-    expect(P.plot).toBe(null);
+    expect(() => importPlotFile('<svg width="10mm" height="10mm"></svg>', 'empty.svg')).toThrow('This file has no lines to draw.');
+    expect(P.plotLayers).toEqual([]);
   });
 
-  it('a drawing at another scale shows its % and the fills note (detection only: nothing changes)', () => {
-    importPlotText(SVG, 'rose.svg');
-    P.plot = { ...P.plot, scale: 1.5 };
-    syncPlot();
-    expect($('place').textContent).toBe('X 0.00 in · Y 0.00 in · turned 0° · 150 %');
-    expect($('scale-note').hidden).toBe(false);
-    expect($('scale-note').textContent).toBe('Fills were spaced for 100%: at 150% the hatch lines are further apart.');
-    expect(P.plot.scale).toBe(1.5);
+  it("'+ Add feature' > Plot: the file picker; a picked file becomes a new Plot, then onDone gets it", async () => {
+    const done = vi.fn();
+    const input = openPlotImport(done);
+    expect(input.type).toBe('file');
+    expect(input.accept).toContain('.svg');
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ name: 'rose.svg', text: async () => SVG }] });
+    await input.onchange();
+    expect(P.plotLayers.length).toBe(1);
+    expect(done).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', source: 'rose.svg' }));
   });
 
-  it('Show off: the 3D view has no drawing; Remove: no drawing at all', () => {
-    importPlotText(SVG, 'rose.svg');
-    setPlotShown(false);
-    expect(P.plot.show).toBe(false);
-    expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toBe(null);
-    removePlot();
-    expect(P.plot).toBe(null);
-    expect($('info').hidden).toBe(true);
-  });
-
-  it("the controls' own Show box and Remove button drive it; a second mount (another entry point) stays in step", () => {
-    const other = mountPlotControls(document.body.appendChild(document.createElement('div')));
-    importPlotText(SVG, 'rose.svg');
-    expect(other.root.querySelector('[data-plot="info"]').hidden).toBe(false);
-    const show = $('show');
-    show.checked = false;
-    show.dispatchEvent(new Event('change'));
-    expect(P.plot.show).toBe(false);
-    expect(other.root.querySelector('[data-plot="show"]').checked).toBe(false);
-    $('remove').click();
-    expect(P.plot).toBe(null);
-    expect(other.root.querySelector('[data-plot="info"]').hidden).toBe(true);
-    other.unmount();
-  });
-
-  it('the import is ONE undo step: Undo takes the drawing away (P, the sidebar, the 3D view)', async () => {
+  it('the import is ONE undo step: Undo takes the Plot away (P, the 3D view)', async () => {
     startHistoryAt('Loaded project');
     const n = globalHistoryLog.length;
-    importPlotText(SVG, 'rose.svg');
+    importPlotFile(SVG, 'rose.svg');
     expect(globalHistoryLog.length).toBe(n + 1);
     let pending = null;
     unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
     await pending;
-    expect(P.plot).toBe(null);
-    expect($('info').hidden).toBe(true);
-    expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toBe(null);
+    expect(P.plotLayers).toEqual([]);
+    expect(lastPens()).toBe(null);
+  });
+});
+
+describe('its switches and pen layers', () => {
+  it('Preview off: that Plot leaves the 3D view (the other stays); Delete removes it', () => {
+    const a = importPlotFile(SVG, 'rose.svg'), b = importPlotFile(ONE, 'line.svg');
+    expect(setPlotFlag(a.id, 'show', false)).toBe(true);
+    expect(lastPens().map((p) => p.name)).toEqual(['Red']);
+    expect(removePlot(b.id)).toBe(true);
+    expect(lastPens()).toBe(null);
+    expect(P.plotLayers.map((r) => r.id)).toEqual(['p1']);
+  });
+
+  it('Steep spots off: its pens reach the 3D view with the marking off', () => {
+    const a = importPlotFile(SVG, 'rose.svg');
+    expect(lastPens().every((p) => p.markSteep === true)).toBe(true);
+    setPlotFlag(a.id, 'steep', false);
+    expect(lastPens().every((p) => p.markSteep === false)).toBe(true);
+  });
+
+  it("a pen's eye: hidden from the 3D view and the board, the Plot's box unchanged; rename / move a pen", () => {
+    const a = importPlotFile(SVG, 'rose.svg');
+    expect(setPenVisible(a.id, 'pen1', false)).toBe(true);
+    expect(lastPens().map((p) => p.name)).toEqual(['Green']);
+    expect(canMovePen(a.id, 'pen1', -1)).toBe(false);
+    expect(movePen(a.id, 'pen1', 1)).toBe(true);
+    expect(P.plotLayers[0].pens.map((p) => p.name)).toEqual(['Green', 'Blue']);
+    expect(renamePlot(a.id, 'Roses')).toBe(true);
+    expect(P.plotLayers[0].name).toBe('Roses');
+  });
+
+  it('reorderPlots: the Plots in the given order (a stack drop); the same order writes nothing', () => {
+    importPlotFile(SVG, 'rose.svg'); importPlotFile(ONE, 'line.svg');
+    expect(reorderPlots(['p1', 'p2'])).toBe(false);
+    expect(reorderPlots(['p2', 'p1'])).toBe(true);
+    expect(P.plotLayers.map((r) => r.id)).toEqual(['p2', 'p1']);
   });
 });
 
 describe("the editor's plot tab", () => {
-  let ed, sketch;
+  let ed, sketch, ctm, modal;
   beforeEach(() => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     sketch = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     svg.appendChild(sketch);
     document.body.appendChild(svg);
-    ed = { _sketchLayer: { node: sketch, attr(k, v) { if (v == null) sketch.removeAttribute(k); else sketch.setAttribute(k, v); return this; } }, _currentMode: 'select', setMode(m) { this._currentMode = m; } };
+    // the editor's own undo: pushState records the entry (with its declared parts), undo restores the one before
+    ed = { _sketchLayer: { node: sketch, attr(k, v) { if (v == null) sketch.removeAttribute(k); else sketch.setAttribute(k, v); return this; } }, _currentMode: 'select', setMode(m) { this._currentMode = m; },
+      _undoStack: [], pushState() { this._undoStack.push({ parts: takeUndoParts() }); }, undo() { this._undoStack.pop(); restoreUndoParts(this._undoStack.at(-1).parts); } };
     window.svgEditor = ed;
-    // the canvas at 100 px per inch (jsdom draws nothing: its CTM is the identity, 1 px = 1 in)
+    // the canvas at 100 px per inch (happy-dom draws nothing: its CTM is the identity, 1 px = 1 in)
     let proto = Object.getPrototypeOf(sketch);
     while (proto && !Object.prototype.hasOwnProperty.call(proto, 'getScreenCTM')) proto = Object.getPrototypeOf(proto);
     ctm = vi.spyOn(proto, 'getScreenCTM').mockReturnValue({ a: 100, d: 100 });
-    importPlotText(SVG, 'rose.svg');
+    importPlotFile(SVG, 'rose.svg');
+    modal = document.getElementById('svgEditorModal');
+    modal.style.display = 'block'; // the editor is up: a Plot change is the editor's step
+    ed.pushState(); // the editor's opening entry
   });
-  let ctm;
-  afterEach(() => { setEditorTab('artwork'); ctm.mockRestore(); });
+  afterEach(() => { setEditorTab('artwork'); ctm.mockRestore(); modal.style.display = 'none'; });
   const drag = (from, to, e = {}) => {
     const t = ed._plotTool;
     const began = t.start(from, e);
@@ -192,42 +203,57 @@ describe("the editor's plot tab", () => {
     expect(pens[1].querySelectorAll('polyline').length).toBe(2);
   });
 
-  it('the box: the knob only -- no corner squares (the scale handle is held off)', () => {
+  it('every Plot is drawn; the box is the ACTIVE one only: the knob, no corner squares (the scale handle is held off)', () => {
+    importPlotFile(ONE, 'line.svg');
     setEditorTab('plot');
-    const box = plotBox();
+    expect([...document.querySelectorAll('#plotDrawing g.plot-ink')].map((g) => g.getAttribute('data-plot-id'))).toEqual(['p1', 'p2']);
+    let box = plotBox();
+    expect(box.id).toBe('p2');
     expect(box.records.map((r) => r.kind)).toEqual(['rotate']);
     expect(document.querySelectorAll('#plotBox rect.plot-handle').length).toBe(0);
     expect(document.querySelectorAll('#plotBox circle.plot-handle').length).toBe(1);
-    // the box is the drawing's: 100 mm at 1 mm = 1 mm
-    expect(box.place.sizeIn.w * box.place.scale.x).toBeCloseTo(100 / MM_PER_IN, 9);
+    setActivePlot('p1');
+    box = plotBox();
+    expect(box.id).toBe('p1');
+    expect(box.place.sizeIn.w * box.place.scale.x).toBeCloseTo(100 / MM_PER_IN, 9); // the Plot's: 100 mm at 1 mm = 1 mm
   });
 
-  it('a drag inside the drawing moves it by the drag (board +Y up); its scale stays 100 %', () => {
+  it('a drag inside moves the whole Plot by the drag (board +Y up), 100 % kept -- ONE editor undo step, which Undo puts back', () => {
     setEditorTab('plot');
+    const n = ed._undoStack.length;
     const c = { x: 3.5, y: 4.5 }; // the board centre in editor inches
     expect(drag(c, { x: c.x + 1, y: c.y + 0.5 })).toBe(true);
-    expect(P.plot.at[0]).toBeCloseTo(1, 9);
-    expect(P.plot.at[1]).toBeCloseTo(-0.5, 9);
-    expect(P.plot.scale).toBe(1);
-    expect($('place').textContent).toBe('X 1.00 in · Y -0.50 in · turned 0° · 100 %');
-    expect(pv.setPlotDrawing.mock.calls.at(-1)[0]).toEqual(plotOnBoard(P.plot, parsePlotSvg(SVG)));
+    const rec = P.plotLayers[0];
+    expect(rec.at[0]).toBeCloseTo(1, 9);
+    expect(rec.at[1]).toBeCloseTo(-0.5, 9);
+    expect(rec.scale).toBe(1);
+    expect(document.getElementById('editorPlotPlace').textContent).toBe('X 1.00 in · Y -0.50 in · turned 0° · 100 %');
+    expect(lastPens()).toEqual(plotOnBoard(rec));
+    expect(ed._undoStack.length).toBe(n + 1);
+    ed.undo();
+    expect(P.plotLayers[0].at).toEqual([0, 0]);
+    expect(lastPens()).toEqual(plotOnBoard(P.plotLayers[0]));
   });
 
-  it("the knob turns it about its centre (a quarter turn ccw when dragged round to the left)", () => {
+  it('the knob turns it about its centre (a quarter turn ccw when dragged round to the left): ONE step', () => {
     setEditorTab('plot');
+    const n = ed._undoStack.length;
     const knob = plotBox().records[0];
     const c = { x: 3.5, y: 4.5 }, r = Math.hypot(knob.hx - c.x, knob.hy - c.y);
     expect(drag({ x: knob.hx, y: knob.hy }, { x: c.x - r, y: c.y })).toBe(true);
-    expect(P.plot.turn).toBeCloseTo(90, 6);
-    expect(P.plot.at).toEqual([0, 0]);
-    expect(P.plot.scale).toBe(1);
+    expect(P.plotLayers[0].turn).toBeCloseTo(90, 6);
+    expect(P.plotLayers[0].at).toEqual([0, 0]);
+    expect(P.plotLayers[0].scale).toBe(1);
+    expect(ed._undoStack.length).toBe(n + 1);
   });
 
-  it('a press off the drawing does nothing; outside the plot tab the tool does nothing', () => {
+  it('a press off the drawing does nothing (no step); outside the plot tab the tool does nothing', () => {
     setEditorTab('plot');
+    const n = ed._undoStack.length;
     expect(drag({ x: 0.2, y: 0.2 }, { x: 1, y: 1 })).toBe(false);
     setEditorTab('artwork');
     expect(drag({ x: 3.5, y: 4.5 }, { x: 4.5, y: 4.5 })).toBe(false);
-    expect(P.plot.at).toEqual([0, 0]);
+    expect(P.plotLayers[0].at).toEqual([0, 0]);
+    expect(ed._undoStack.length).toBe(n);
   });
 });

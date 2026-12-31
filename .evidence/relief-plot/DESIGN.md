@@ -142,3 +142,24 @@ only, at 100 % (1 mm = 1 mm)**. A fresh import is centred on the board (the draw
   PLOT_DRAPE.syncMaxPathMm (4 m of line) it drapes behind the 'plotDrape' card.
 - **Scale to fit.** BOARD_SCALE_TYPES 'plot': the centre follows the board (position only, for now).
 - **Not yet.** The Fusion send (phase 3). A move / turn inside the editor has no undo step of its own.
+
+## Phase 2b: Plot is a feature type (2026-12-30, the advisor's brief + Fred's answers)
+
+The section above is superseded where it differs:
+
+- **Board data.** `P.plotLayers = [Plot, ...]` (DEFAULT `[]`; `P.plot` is gone). A Plot: `{ id, name, at, turn, scale, show,
+  steep, sheet, source, pens }`; a pen layer: `{ id, name, colour, widthMm, lines (mm, Y down), visible }`, whatever its
+  source. The SVG text is no longer kept: the pens are. Placement is the Plot's (one move / turn for all its pens).
+  tests/plot-saved-board-pin.test.js now pins 'claude 14' with `plotLayers` absent, and with two Plots on it.
+- **Stack.** FEATURE_TYPES.plot (theme hue 232, Lucide `pen` icon, CARD_SCOPES, FEATURE_ADD_TYPES last). Rows keyed
+  `plot:<id>`, listed after every stamped item, never written into P.layerOrder; STACK_DROP_RULES `plotAboveThicken`
+  refuses a Plot row below the Thicken line. Pen layers are the fold-open rows (`PLOT_PEN_ROWS = 'layers'`; 'folded' puts
+  them back into one row), each with an eye, Rename, Move up / down. The Plot row: Rename, Delete, no eye. Its card: Preview
+  (On / Off) and Steep spots (Marked / Off), no Stamp box, Edit in 2D.
+- **Add.** '+ Add feature' > Plot opens the file picker; each imported file is a NEW Plot (Fred: separate layer per colour,
+  a new feature per import). A file without lines says why (toast) and adds nothing.
+- **Editor.** The plot tab (feature 'plot') draws every Plot; the box is the active Plot's (the row picked). Every move /
+  turn is ONE editor undo step (the 'plotLayers' undo part rides in the editor's entries); outside the editor every change
+  is one global step.
+- **Not yet.** Sending a Vector / Pixel layer to a Plot; drawing new pen lines inside a Plot; the Fusion send (phase 3).
+- Shots: plot-feature/{phone,desktop} (plot-feature/shots.mjs), facts.json beside them.

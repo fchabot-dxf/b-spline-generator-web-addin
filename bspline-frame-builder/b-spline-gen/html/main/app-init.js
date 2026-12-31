@@ -1199,7 +1199,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   syncPlantUI(); // the Plant panel: its rows while a plant is picked
-  syncPlot(); // Draw on relief: the restored session's plot drawing (P.plot)
+  syncPlot(); // the restored session's Plots (P.plotLayers)
   syncTextureSymmetryUI({ boardLoaded: true }); // Texture Symmetry: the symmetry-free rows; the retiring Detail Respects Symmetry row
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');

@@ -194,8 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
         onChange: () => { if (inEditor3dAction('height') === 'rebuild') scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0); },
     });
 
-    // Draw on relief (Fred 2026-12-30): the plot drawing -- drawn on the relief, never carved (no rebuild). Its controls
-    // (main/plot-controls.js) are not mounted yet: Fred is choosing between an Output section and a Vector layer's Relief
+    // the PLOT features (Draw on relief, Fred 2026-12-30): drawn on the relief, never carved (no rebuild); the layer stack's
+    // Plot rows (main/layer-stack.js FEATURE_TYPES.plot) and the editor's plot tab
     initPlotController();
 
     // F35 item 1: the Brick tab (set picker + declared tool list + common
