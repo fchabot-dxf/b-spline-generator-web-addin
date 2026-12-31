@@ -39,6 +39,7 @@ import { plotOnBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plo
 import {
   initPlotController, importPlotFile, openPlotImport, setPlotFlag, removePlot, renamePlot, setPenVisible, movePen, canMovePen, reorderPlots,
   syncPlot, plotBox, setActivePlot, activePlot,
+  setPenColour, setPenWidth, setPenShowWidth, setPenOutline, setPenFill, setPenShapesFrom, addPen, removePen, activePen, setActivePen,
 } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -49,6 +50,7 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm
 <g id="pen-0" data-pen-name="Blue" stroke="#1f4fd8" stroke-width="0.5" fill="none"><polyline points="100,150 200,150 200,250"/></g>
 <g id="pen-1" data-pen-name="Green" stroke="#1a9a3a" stroke-width="0.8" fill="none"><polyline points="100,250 150,200"/><polyline points="110,240 120,230"/></g>
 </svg>`;
+const SQUARE = '<svg width="60mm" height="60mm"><g data-pen-name="Black" stroke="#202020" stroke-width="0.5" fill="none"><polyline points="10,10 50,10 50,50 10,50 10,10"/></g></svg>';
 const ONE = '<svg width="50mm" height="50mm"><g data-pen-name="Red" stroke="#d01010" stroke-width="0.3" fill="none"><polyline points="0,0 50,50"/></g></svg>';
 const lastPens = () => pv.setPlotDrawing.mock.calls.at(-1)[0];
 
@@ -157,6 +159,54 @@ describe('its switches and pen layers', () => {
     expect(P.plotLayers[0].name).toBe('Roses');
   });
 
+  it("a pen's colour, width, Show pen width and outline are ONE step each (Undo puts the pen back); the width keeps its declared range", async () => {
+    const a = importPlotFile(SVG, 'rose.svg');
+    startHistoryAt('Loaded project');
+    const n = globalHistoryLog.length;
+    expect(setPenColour(a.id, 'pen1', '#FF0000')).toBe(true);
+    expect(setPenColour(a.id, 'pen1', '#ff0000')).toBe(false); // the same: no step
+    expect(setPenWidth(a.id, 'pen1', 9)).toBe(true);
+    expect(setPenShowWidth(a.id, 'pen1', false)).toBe(true);
+    expect(setPenOutline(a.id, 'pen1', 'style', 'dashed')).toBe(true);
+    expect(setPenOutline(a.id, 'pen1', 'dash_length', 4)).toBe(true);
+    expect(setPenOutline(a.id, 'pen1', 'style', 'wavy')).toBe(false); // not a declared style
+    expect(globalHistoryLog.length).toBe(n + 5);
+    const p = P.plotLayers[0].pens[0];
+    expect(p).toMatchObject({ colour: '#ff0000', widthMm: 5, showWidth: false, outline: { style: 'dashed', dash_length: 4 } });
+    const blue = lastPens().find((q) => q.name === 'Blue');
+    expect(blue).toMatchObject({ colour: '#ff0000', widthMm: 5, showWidth: false });
+    expect(blue.lines.length).toBeGreaterThan(1); // dashed
+    let pending = null;
+    unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
+    await pending;
+    expect(P.plotLayers[0].pens[0].outline).toEqual({ style: 'dashed' });
+  });
+
+  it("a pen's fill (the shared patterns): ONE step, drawn in the 3D view; a pattern that is not declared writes nothing", async () => {
+    const a = importPlotFile(SQUARE, 'square.svg');
+    expect(lastPens()[0].lines.length).toBe(1);
+    expect(await setPenFill(a.id, 'pen1', 'pattern', 'hatch')).toBe(true);
+    expect(await setPenFill(a.id, 'pen1', 'spacing', 5)).toBe(true);
+    expect(await setPenFill(a.id, 'pen1', 'pattern', 'plaid')).toBe(false);
+    expect(P.plotLayers[0].pens[0].fill).toEqual({ pattern: 'hatch', spacing: 5 });
+    expect(lastPens()[0].lines.length).toBeGreaterThan(5); // the outline + its hatch
+  });
+
+  it("Add pen: on top, the active pen, filling the first pen's shapes; Delete pen: a pen that took its shapes draws its own again", async () => {
+    const a = importPlotFile(SQUARE, 'square.svg');
+    const p = addPen(a.id);
+    expect(P.plotLayers[0].pens.map((q) => q.id)).toEqual(['pen1', 'pen2']);
+    expect(p).toMatchObject({ shapesFrom: 'pen1', fill: { pattern: 'hatch' }, outline: { draw: false } });
+    expect(activePen(a.id).id).toBe('pen2');
+    setActivePen(a.id, 'pen1');
+    expect(activePen(a.id).id).toBe('pen1');
+    expect(setPenShapesFrom(a.id, 'pen2', 'pen2')).toBe(true); // its own lines (none)
+    expect(P.plotLayers[0].pens[1].shapesFrom).toBeUndefined();
+    expect(setPenShapesFrom(a.id, 'pen2', 'pen1')).toBe(true);
+    expect(removePen(a.id, 'pen1')).toBe(true);
+    expect(P.plotLayers[0].pens.map((q) => [q.id, q.shapesFrom])).toEqual([['pen2', undefined]]);
+  });
+
   it('reorderPlots: the Plots in the given order (a stack drop); the same order writes nothing', () => {
     importPlotFile(SVG, 'rose.svg'); importPlotFile(ONE, 'line.svg');
     expect(reorderPlots(['p1', 'p2'])).toBe(false);
@@ -203,14 +253,14 @@ describe("the editor's plot tab", () => {
     expect(pens[1].querySelectorAll('polyline').length).toBe(2);
   });
 
-  it('every Plot is drawn; the box is the ACTIVE one only: the knob, no corner squares (the scale handle is held off)', () => {
+  it('every Plot is drawn; the box is the ACTIVE one only: its four corner squares (scale) and the knob', () => {
     importPlotFile(ONE, 'line.svg');
     setEditorTab('plot');
     expect([...document.querySelectorAll('#plotDrawing g.plot-ink')].map((g) => g.getAttribute('data-plot-id'))).toEqual(['p1', 'p2']);
     let box = plotBox();
     expect(box.id).toBe('p2');
-    expect(box.records.map((r) => r.kind)).toEqual(['rotate']);
-    expect(document.querySelectorAll('#plotBox rect.plot-handle').length).toBe(0);
+    expect(box.records.map((r) => r.kind)).toEqual(['scale', 'scale', 'scale', 'scale', 'rotate']);
+    expect(document.querySelectorAll('#plotBox rect.plot-handle').length).toBe(4);
     expect(document.querySelectorAll('#plotBox circle.plot-handle').length).toBe(1);
     setActivePlot('p1');
     box = plotBox();
@@ -238,13 +288,36 @@ describe("the editor's plot tab", () => {
   it('the knob turns it about its centre (a quarter turn ccw when dragged round to the left): ONE step', () => {
     setEditorTab('plot');
     const n = ed._undoStack.length;
-    const knob = plotBox().records[0];
+    const knob = plotBox().records.find((r) => r.kind === 'rotate');
     const c = { x: 3.5, y: 4.5 }, r = Math.hypot(knob.hx - c.x, knob.hy - c.y);
     expect(drag({ x: knob.hx, y: knob.hy }, { x: c.x - r, y: c.y })).toBe(true);
     expect(P.plotLayers[0].turn).toBeCloseTo(90, 6);
     expect(P.plotLayers[0].at).toEqual([0, 0]);
     expect(P.plotLayers[0].scale).toBe(1);
     expect(ed._undoStack.length).toBe(n + 1);
+  });
+
+  it('a corner drag RESIZES it (uniform, the opposite corner kept): ONE step; the ink is drawn at the new size, the pen widths kept', () => {
+    setEditorTab('plot');
+    const n = ed._undoStack.length;
+    const q0 = plotBox().place, corner = plotBox().records.find((r) => r.kind === 'scale');
+    const anchor = { x: corner.ax, y: corner.ay };
+    // drag the corner away from its opposite corner to twice the distance: 200 %
+    expect(drag({ x: corner.hx, y: corner.hy }, { x: anchor.x + 2 * (corner.hx - anchor.x), y: anchor.y + 2 * (corner.hy - anchor.y) })).toBe(true);
+    const rec = P.plotLayers[0];
+    expect(rec.scale).toBeCloseTo(2, 6);
+    expect(ed._undoStack.length).toBe(n + 1);
+    // the opposite corner did not move (editor inches back to board: X = x - 3.5, Y = 4.5 - y)
+    const [ax, ay] = [anchor.x - 3.5, 4.5 - anchor.y];
+    const corners = (q) => { const w = q.sizeIn.w * q.scale.x / 2, h = q.sizeIn.h * q.scale.y / 2; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [q.at[0] + u, q.at[1] + v]); };
+    expect(Math.min(...corners(plotBox().place).map(([x, y]) => Math.hypot(x - ax, y - ay)))).toBeLessThan(1e-6);
+    expect(plotBox().place.sizeIn).toEqual(q0.sizeIn);
+    const pens = [...document.querySelectorAll('#plotDrawing g.plot-ink[data-plot-id="p1"] [data-plot-pen]')];
+    expect(pens.map((g) => Number((Number(g.getAttribute('stroke-width')) * MM_PER_IN).toFixed(9)))).toEqual([0.5, 0.8]);
+    expect(document.querySelector('#plotDrawing g.plot-ink[data-plot-id="p1"]').getAttribute('transform')).not.toMatch(/scale/);
+    expect(document.getElementById('editorPlotPlace').textContent).toMatch(/200 %$/);
+    ed.undo();
+    expect(P.plotLayers[0].scale).toBe(1);
   });
 
   it('a press off the drawing does nothing (no step); outside the plot tab the tool does nothing', () => {

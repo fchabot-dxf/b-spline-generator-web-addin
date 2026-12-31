@@ -7,26 +7,29 @@
  *   { id, name, at: [X, Y], turn, scale, show, steep, sheet: { widthMm, heightMm } | null, source, pens: [pen, ...] }
  *   at     where the CENTRE of the pens' box stands (board inches, +Y up, origin the board's centre)
  *   turn   degrees ccw about that centre
- *   scale  1 = 1 mm is 1 mm (the only value today: PLOT_PLACE.scaleHandle is off; a pen's line width never scales)
+ *   scale  1 = 1 mm is 1 mm; the box's corners scale it (uniform). A pen's FILLS are made at that size (core/plot/plot-ink.js:
+ *          spacing stays in mm); the imported lines are scaled with it; a pen's line width never scales
  *   show   its preview on / off (the 3D view and the editor's board)
  *   steep  mark the steep spots (a spring pen may skid there) in red in the 3D view
  *   sheet  the imported file's sheet (mm); source: the file's name ('' = none yet)
  * PLACEMENT IS THE FEATURE'S (advisor 2026-12-30): one move / turn for all its pens, so the colours never drift apart.
  *
- * A PEN LAYER holds only its drawing and how it shows -- whatever its source (a plot SVG today; a Vector or Pixel layer sent to
- * a Plot later):
- *   { id, name, colour, widthMm, lines: [[[x, y], ...], ...] (mm, Y down, the sheet's frame), visible }
- * Their order is the array's (the file's pen order, bottom first).
+ * A PEN LAYER holds its drawing, how it shows and its toolpaths -- whatever its source (a plot SVG today; a Vector or Pixel layer
+ * sent to a Plot later):
+ *   { id, name, colour, widthMm, lines: [[[x, y], ...], ...] (mm, Y down, the sheet's frame), visible,
+ *     showWidth?, outline?, fill?, shapesFrom? }   (core/plot/plot-ink.js: absent = the lines as imported, at the pen's width)
+ * Their order is the array's (the file's pen order, bottom first) = the plotting order.
  *
  * The place is said in core/height/layer-place.js's own terms ({ at, sizeIn, scale, turn, rot }), so the editor's box runs through
  * that module's placeCorners / insidePlace / turnedPlace and editor-transform-handles.js -- no second transform of its own.
  */
 import { MM_PER_IN } from './relief-drape.js';
 import { normTurn } from '../height/layer-place.js';
+import { penInk, penWidth, penShowsWidth, PEN_WIDTH, PEN_COLOURS, FILL_NONE } from './plot-ink.js';
 
-/** The placement box's switches. scaleHandle: the corner handles that scale the drawing -- HELD OFF (advisor 2026-12-30: a scale
- *  spreads or crams the hatch fills Pen Plotter spaced for the pen's width); true puts them back (plotScaleNote warns). */
-export const PLOT_PLACE = Object.freeze({ scaleHandle: false });
+/** The placement box's switches. scaleHandle: the corner handles that scale the drawing (uniform) -- ON (Fred 2026-12-30, "B: full
+ *  settings": a resize re-runs the pens' fills at the new size, core/plot/plot-ink.js; plotScaleNote says what scales). */
+export const PLOT_PLACE = Object.freeze({ scaleHandle: true });
 /** How a Plot's pen layers show in the layer stacks (advisor 2026-12-30, Fred's call pending): 'layers' = one fold-open row per
  *  pen (eye, name, colour); 'folded' = none, the Plot's row stands for all its pens (its card's summary names them). */
 export const PLOT_PEN_ROWS = 'layers';
@@ -97,17 +100,43 @@ export function recordAtPlace(rec, q) {
   return { ...rec, at: [q.at[0], q.at[1]], turn: normTurn(q.turn), scale: q.scale.x };
 }
 
-/** The VISIBLE pens on the board: [{ name, colour, widthMm, markSteep, lines: [[[X, Y], ...]] }] in board inches (+Y up). Each
- *  point is said from the box centre of all the pens, scaled, turned ccw by `turn`, moved to `at`. A pen's widthMm is its own
- *  (never scaled); markSteep is the Plot's steep marking. */
-export function plotOnBoard(rec) {
+/** The lines pen `pen`'s shapes come from: its own, or (shapesFrom) another pen's of the same Plot. */
+export function shapeLinesOf(rec, pen) {
+  if (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id)) return pen.lines || [];
+  const src = (rec.pens || []).find((p) => String(p.id) === String(pen.shapesFrom));
+  return src ? src.lines || [] : [];
+}
+/** What each VISIBLE pen of Plot `rec` draws, in the Plot's LOCAL frame: mm from the box centre of all its pens, Y down, at its
+ *  scale (core/plot/plot-ink.js penInk: the toolpaths run at that size). [{ pen, lines, waiting }]; [] = no pen line yet. */
+export function plotInkLocal(rec, fills) {
   const r = plotRecordOf(rec), b = r && pensBox(r.pens);
   if (!b) return [];
-  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, k = r.scale / MM_PER_IN;
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, s = r.scale;
+  const toLocal = ([x, y]) => [(x - cx) * s, (y - cy) * s];
+  return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills) }));
+}
+/** The VISIBLE pens on the board: [{ name, colour, widthMm, showWidth, markSteep, waiting, lines: [[[X, Y], ...]] }] in board
+ *  inches (+Y up): each pen's ink (plotInkLocal) turned ccw by `turn` about the box centre and moved to `at`. A pen's widthMm is
+ *  its own (never scaled); markSteep is the Plot's steep marking; waiting = its fill waits for the shared fills to load. */
+export function plotOnBoard(rec, fills) {
+  const r = plotRecordOf(rec);
+  if (!r) return [];
   const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
-  const to = ([x, y]) => { const u = (x - cx) * k, v = (cy - y) * k; return [r.at[0] + u * cs - v * sn, r.at[1] + u * sn + v * cs]; };
-  return r.pens.filter((pen) => pen.visible !== false)
-    .map((pen) => ({ name: pen.name, colour: pen.colour, widthMm: pen.widthMm, markSteep: r.steep, lines: pen.lines.map((l) => l.map(to)) }));
+  const to = ([x, y]) => { const u = x / MM_PER_IN, v = -y / MM_PER_IN; return [r.at[0] + u * cs - v * sn, r.at[1] + u * sn + v * cs]; };
+  return plotInkLocal(r, fills).map(({ pen, lines, waiting }) => ({ name: pen.name, colour: pen.colour, widthMm: penWidth(pen), showWidth: penShowsWidth(pen),
+    markSteep: r.steep, waiting, lines: lines.map((l) => l.map(to)) }));
+}
+
+/** A NEW pen for Plot `rec` (Add pen): the next free id / 'Pen N', the next colour, the declared width; no lines of its own -- it
+ *  fills the shapes of the Plot's first pen that has lines (Pen Plotter's fill toolpath: hatch, outline off). */
+export function newPen(rec) {
+  const pens = (rec && rec.pens) || [];
+  let n = pens.length + 1;
+  const ids = new Set(pens.map((p) => String(p.id))), names = new Set(pens.map((p) => p.name));
+  while (ids.has(`pen${n}`) || names.has(`Pen ${n}`)) n++;
+  const src = pens.find((p) => (p.lines || []).length);
+  return { id: `pen${n}`, name: `Pen ${n}`, colour: PEN_COLOURS[(n - 1) % PEN_COLOURS.length], widthMm: PEN_WIDTH.default, lines: [], visible: true,
+    ...(src ? { shapesFrom: src.id, outline: { draw: false }, fill: { pattern: 'hatch' } } : { fill: { pattern: FILL_NONE.id } }) };
 }
 
 /** A Plot's pens said in one line: 'Blue 0.5 mm · Green 0.8 mm' ('' = none). */
@@ -117,10 +146,10 @@ export const plotLineCount = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.r
 
 /** The scale as shown next to the placement: '100 %'. */
 export const plotScaleText = (scale) => `${Math.round(num(scale, 1) * 100)} %`;
-/** Detection only (advisor 2026-12-30: no clamp, nothing blocked): Pen Plotter spaced its hatch fills for the pen's width, and
- *  the widths stay real, so a scaled drawing spreads or crams them. '' at 100 %. */
+/** Detection only (no clamp, nothing blocked): the IMPORTED lines scale with the Plot -- a hatch that came in the file spreads or
+ *  crams -- while the fills set here are made again at the new size. '' at 100 %. */
 export function plotScaleNote(scale) {
   const s = num(scale, 1), pct = Math.round(s * 100);
   if (pct === 100) return '';
-  return `Fills were spaced for 100%: at ${pct}% the hatch lines ${s > 1 ? 'are further apart' : 'overlap'}.`;
+  return `The file's own lines are drawn at ${pct}%: a hatch that came in the file is ${s > 1 ? 'further apart' : 'closer together'}. Fills set here keep their spacing.`;
 }

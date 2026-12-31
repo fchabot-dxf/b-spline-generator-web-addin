@@ -15,6 +15,7 @@ import { pointInPolygon } from './frame-mesh.js';
 
 export const PLOT_LOOK = Object.freeze({
   liftMm: 0.1, // above the drawn surface
+  hairlineMm: 0.15, // a pen whose "Show pen width" is off (core/plot/plot-ink.js penShowsWidth) draws this thin
   steepColour: 0xe02020,
   hopColour: 0x202020, hopOpacity: 0.55, hopDashIn: 0.04, hopGapIn: 0.035, hopSegments: 24,
 });
@@ -69,7 +70,7 @@ export function plotOverlayGroup(THREE, draped, showZ) {
     return mesh;
   };
   for (const pen of draped || []) {
-    const ink = { pos: [], idx: [] }, steep = { pos: [], idx: [] }, w = (pen.widthMm || PLOT_DRAPE.penWidthMm) / MM_PER_IN;
+    const ink = { pos: [], idx: [] }, steep = { pos: [], idx: [] }, w = (pen.showWidth === false ? PLOT_LOOK.hairlineMm : (pen.widthMm || PLOT_DRAPE.penWidthMm)) / MM_PER_IN;
     const mark = pen.markSteep !== false, steepAt = (q) => mark && !!q.steep;
     for (const d of pen.draped) {
       let run = [d[0]];

@@ -184,7 +184,7 @@ export function pathLengthMm(pens) {
 /**
  * Every pen's lines (board inches) draped on the relief, then cut where they leave the carved panel (`inside(x, y)`, the
  * frame's trim; absent = the whole board): the cut falls between two draped points, so within maxStepMm of the trim.
- * Returns [{ name, colour, widthMm, markSteep, draped: [[points]], hops: [{ a, b, top }] }] -- `hops` between a pen's consecutive
+ * Returns [{ name, colour, widthMm, showWidth, markSteep, draped: [[points]], hops: [{ a, b, top }] }] -- `hops` between a pen's consecutive
  * runs, at the local hop height (hopHeight). A pen's widthMm is passed through as it is (the real line width); markSteep (its
  * Plot's steep marking, core/plot/plot-place.js plotOnBoard) too: false = the preview draws its steep spots in its own colour.
  */
@@ -203,6 +203,6 @@ export function drapePens(pens, sample, { inside = null, ...opt } = {}) {
       const a = draped[k - 1][draped[k - 1].length - 1], b = draped[k][0];
       hops.push({ a, b, top: hopHeight(a, b, sample, opt) });
     }
-    return { name: pen.name, colour: pen.colour, widthMm: pen.widthMm, markSteep: pen.markSteep !== false, draped, hops };
+    return { name: pen.name, colour: pen.colour, widthMm: pen.widthMm, showWidth: pen.showWidth !== false, markSteep: pen.markSteep !== false, draped, hops };
   });
 }

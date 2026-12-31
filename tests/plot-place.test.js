@@ -99,7 +99,7 @@ describe('plotPlace: the box in layer-place terms (the editor runs the same move
     expect(r1.pens).toBe(r0.pens);
   });
   it('no pen = no place', () => { expect(plotPlace(newPlotFeature([]))).toBe(null); });
-  it('the scale handle is held off', () => { expect(PLOT_PLACE.scaleHandle).toBe(false); });
+  it('the scale handle is on (Fred 2026-12-30, B: a resize re-runs the fills at the new size)', () => { expect(PLOT_PLACE.scaleHandle).toBe(true); });
 });
 
 describe('plotRecordOf + plotRecords + boxes', () => {
@@ -126,8 +126,8 @@ describe('scale readout + fills note (detection only)', () => {
     expect(plotScaleText(1.25)).toBe('125 %');
     expect(plotScaleNote(1)).toBe('');
   });
-  it('warns which way the hatch fills move', () => {
-    expect(plotScaleNote(1.5)).toBe('Fills were spaced for 100%: at 150% the hatch lines are further apart.');
-    expect(plotScaleNote(0.8)).toBe('Fills were spaced for 100%: at 80% the hatch lines overlap.');
+  it("says the file's own lines scale (a hatch in the file spreads / closes up) while the fills set here keep their spacing", () => {
+    expect(plotScaleNote(1.5)).toBe("The file's own lines are drawn at 150%: a hatch that came in the file is further apart. Fills set here keep their spacing.");
+    expect(plotScaleNote(0.8)).toBe("The file's own lines are drawn at 80%: a hatch that came in the file is closer together. Fills set here keep their spacing.");
   });
 });

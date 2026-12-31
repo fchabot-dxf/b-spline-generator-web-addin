@@ -11,20 +11,28 @@
  * EDITOR_TABS) arms the gesture mode 'plotPlace' (editor/editor-plot-tool.js), which hands the pointer to `editor._plotTool` here.
  * The box is the Vector Select's own (editor/editor-transform-handles.js transformHandleLayout / hitTestHandle /
  * transformHandleSize) over the ACTIVE Plot's place in core/height/layer-place.js terms (placeCorners, insidePlace, turnedPlace):
- * a drag inside MOVES it, the knob TURNS it about its centre (Shift: 15 degree steps). The corner squares (scale) are held off
- * (PLOT_PLACE.scaleHandle): the code that draws and hit-tests them stays, the switch puts them back.
+ * a drag inside MOVES it, the knob TURNS it about its centre (Shift: 15 degree steps), a corner SCALES it (uniform, the opposite
+ * corner kept: PLOT_PLACE.scaleHandle) -- the pens' fills are made again at the new size (core/plot/plot-ink.js).
+ *
+ * Its PENS (Fred 2026-12-30, "B: full settings"): colour, width, "Show pen width", the outline and fill toolpaths (Sketch Studio's
+ * own declarations, core/plot/shared/), where its shapes come from; add / delete / order. The ACTIVE pen (the last pen row picked)
+ * is the one the pen settings edit (main/plot-pen-panel.js).
  *
  * Undo: every change is ONE step (plotStep): inside the editor the editor's own (P.plotLayers rides in its entries, the
  * 'plotLayers' undo part), outside it one global step (core/history.js recordStep).
  */
 import { P, scheduleSessionSave } from '../core/state.js';
+import { plotFills, loadPlotFills, PEN_WIDTH, OUTLINE_DRAW, penOutline, penFill, penShowsWidth, penWidth } from '../core/plot/plot-ink.js';
+import { coerceParam } from '../core/plot/shared/params.js';
+import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { parsePlotSvg, MM_PER_IN } from '../core/plot/relief-drape.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotScaleText, plotScaleNote, pensBox,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
-import { placeCorners, insidePlace, turnedPlace } from '../core/height/layer-place.js';
-import { transformHandleLayout, transformHandleSize, hitTestHandle, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
+import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
+import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
+import { cornerScale } from '../editor/handle-edit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
@@ -178,6 +186,99 @@ export function movePen(id, penId, dir) {
   return true;
 }
 
+let _activePen = null; // { plot, pen }: the pen the pen settings edit (UI state: never stored)
+/** The ACTIVE pen of Plot `id` (the last pen row picked in it, else its top pen), or null. */
+export function activePen(id = activePlot() && activePlot().id) {
+  const rec = plotById(id);
+  if (!rec || !Array.isArray(rec.pens) || !rec.pens.length) return null;
+  return (_activePen && String(_activePen.plot) === String(rec.id) && penOf(rec, _activePen.pen)) || rec.pens[rec.pens.length - 1];
+}
+/** Pen `penId` of Plot `id` becomes the active one (a pen row picked). UI state only. */
+export function setActivePen(id, penId) {
+  const same = _activePen && String(_activePen.plot) === String(id) && String(_activePen.pen) === String(penId);
+  _activePen = id == null ? null : { plot: String(id), pen: penId == null ? null : String(penId) };
+  if (id != null) _active = String(id);
+  if (!same) syncPlot();
+}
+/** A pen's colour (#rrggbb; one step). */
+export function setPenColour(id, penId, colour) {
+  const p = plotPen(id, penId), v = String(colour || '').toLowerCase();
+  if (!p || !/^#[0-9a-f]{6}$/.test(v) || String(p.colour || '').toLowerCase() === v) return false;
+  plotStep('Pen colour', () => replacePen(id, penId, (q) => ({ ...q, colour: v })));
+  return true;
+}
+/** A pen's width (mm; its declared range, core/plot/plot-ink.js PEN_WIDTH: the value kept as Sketch's own field keeps it). */
+export function setPenWidth(id, penId, mm) {
+  const p = plotPen(id, penId);
+  if (!p || !Number.isFinite(+mm)) return false;
+  const v = coerceParam(PEN_WIDTH, mm);
+  if (v === penWidth(p)) return false;
+  plotStep('Pen width', () => replacePen(id, penId, (q) => ({ ...q, widthMm: v })));
+  return true;
+}
+/** The pen draws at its real width in the previews, or as a hairline (one step). */
+export function setPenShowWidth(id, penId, on) {
+  const p = plotPen(id, penId);
+  if (!p || penShowsWidth(p) === !!on) return false;
+  plotStep(on ? 'Show pen width' : 'Hide pen width', () => replacePen(id, penId, (q) => ({ ...q, showWidth: !!on })));
+  return true;
+}
+/** One OUTLINE setting of a pen (one step): 'draw' (on / off), 'style' (an OUTLINE_STYLES id) or one of its style's declared
+ *  params (kept by the shared coerceParam: the declared range, as Sketch's own fields keep it). */
+export function setPenOutline(id, penId, key, value) {
+  const p = plotPen(id, penId);
+  if (!p) return false;
+  const now = penOutline(p);
+  let v;
+  if (key === OUTLINE_DRAW.key) v = !!value;
+  else if (key === 'style') { if (!outlineStyle(value)) return false; v = value; }
+  else { const d = outlineStyle(now.style).params.find((x) => x.key === key); if (!d || !Number.isFinite(+value)) return false; v = coerceParam(d, value); }
+  if (now[key] === v) return false;
+  plotStep('Pen outline', () => replacePen(id, penId, (q) => ({ ...q, outline: { ...(q.outline || {}), [key]: v } })));
+  return true;
+}
+/** One FILL setting of a pen (one step): 'pattern' ('none' or a FILL_PATTERNS id) or one of its pattern's declared params. Needs
+ *  the shared fills (loadPlotFills) for a param or a pattern id; resolves to whether it wrote. */
+export async function setPenFill(id, penId, key, value) {
+  const fills = await loadPlotFills();
+  const p = plotPen(id, penId);
+  if (!p) return false;
+  const now = penFill(p, fills);
+  let v;
+  if (key === 'pattern') { if (value !== 'none' && !fills.fillPattern(value)) return false; v = value; }
+  else { const e = fills.fillPattern(now.pattern), d = e && e.params.find((x) => x.key === key); if (!d || !Number.isFinite(+value)) return false; v = coerceParam(d, value); }
+  if (now[key] === v) return false;
+  plotStep('Pen fill', () => replacePen(id, penId, (q) => ({ ...q, fill: { ...(q.fill || {}), [key]: v } })));
+  return true;
+}
+/** Where a pen's shapes come from: its own lines (null / its id) or another pen's of the same Plot (one step). */
+export function setPenShapesFrom(id, penId, fromId) {
+  const rec = plotById(id), p = plotPen(id, penId);
+  if (!p) return false;
+  const v = fromId == null || String(fromId) === String(penId) ? null : String(fromId);
+  if (v != null && !penOf(rec, v)) return false;
+  if ((p.shapesFrom == null ? null : String(p.shapesFrom)) === v) return false;
+  plotStep('Pen shapes', () => replacePen(id, penId, (q) => { const { shapesFrom, ...rest } = q; return v == null ? rest : { ...rest, shapesFrom: v }; }));
+  return true;
+}
+/** Add a pen on top of Plot `id`'s pens (core/plot/plot-place.js newPen; one step); it becomes the active pen. */
+export function addPen(id) {
+  const rec = plotById(id);
+  if (!rec) return null;
+  const pen = newPen(rec);
+  plotStep('Add pen', () => replacePlot(id, (r) => ({ ...r, pens: [...(r.pens || []), pen] })));
+  _activePen = { plot: String(id), pen: pen.id };
+  syncPlot();
+  return plotPen(id, pen.id);
+}
+/** Delete a pen (one step). A pen another pen takes its shapes from leaves that one drawing its own lines (none). */
+export function removePen(id, penId) {
+  if (!plotPen(id, penId)) return false;
+  plotStep('Delete pen', () => replacePlot(id, (r) => ({ ...r, pens: r.pens.filter((p) => String(p.id) !== String(penId))
+    .map((p) => (p.shapesFrom != null && String(p.shapesFrom) === String(penId) ? (({ shapesFrom, ...rest }) => rest)(p) : p)) })));
+  return true;
+}
+
 /** The placement as said under the scale: 'X 0.00 in · Y 0.00 in · turned 0° · 100 %'. */
 export function plotPlaceText(rec) {
   const r = plotRecordOf(rec);
@@ -202,11 +303,19 @@ function syncEditorPanel() {
   note.hidden = !t;
 }
 
+/** A pen's fill waits for the shared fills: load them (once), then draw everything again. */
+let _fillsAsked = false;
+function askFills() {
+  if (_fillsAsked || plotFills()) return;
+  _fillsAsked = true;
+  loadPlotFills().then(() => syncPlot(), (e) => console.warn('[plot] the shared fills did not load:', e));
+}
 /** The 3D view's drawing: every shown Plot's visible pens on the board (none = cleared). */
 function syncPreview() {
   const pv = AppState.preview;
   if (!pv || typeof pv.setPlotDrawing !== 'function') return;
-  const pens = plots().filter((r) => r.show !== false).flatMap((r) => plotOnBoard(r));
+  const pens = plots().filter((r) => r.show !== false).flatMap((r) => plotOnBoard(r, plotFills()));
+  if (pens.some((p) => p.waiting)) askFills();
   pv.setPlotDrawing(pens.length ? pens : null);
 }
 
@@ -226,7 +335,7 @@ export function syncPlot() {
 
 // ── the editor's board ────────────────────────────────────────────────────────────────────────────────────────────────
 let _g = null, _xf = null;
-const _inkKeys = new Map(); // Plot id -> { pens, scale } its ink group was drawn from (records are never edited in place)
+const _inkKeys = new Map(); // Plot id -> { pens, scale, fills } its ink group was drawn from (records are never edited in place)
 const svgEl = (tag, attrs, parent) => {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
@@ -259,15 +368,18 @@ export function plotBox() {
   return q ? { id: a.id, place: q, records: boxHandles(q).records } : null;
 }
 
-/** A Plot's visible pens drawn once in its own frame (inches from its box centre, y down) at their real widths; a move / turn is
- *  the group's transform. */
-function drawInk(ink, rec, scale) {
-  const b = pensBox(rec.pens), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+/** The editor's hairline for a pen whose "Show pen width" is off (mm, as the 3D view's PLOT_LOOK.hairlineMm). */
+const HAIRLINE_MM = 0.15;
+/** A Plot's visible pens drawn in its own frame (inches from its box centre, y down) at their widths, AT ITS SCALE (the pens'
+ *  toolpaths run at that size: core/plot/plot-place.js plotInkLocal); a move / turn is the group's transform. */
+function drawInk(ink, rec) {
   while (ink.firstChild) ink.firstChild.remove();
-  for (const pen of rec.pens) {
-    if (pen.visible === false) continue;
-    const g = svgEl('g', { fill: 'none', stroke: pen.colour || '#202020', 'stroke-width': String(pen.widthMm / MM_PER_IN / scale), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-pen': pen.name }, ink);
-    for (const l of pen.lines) svgEl('polyline', { points: l.map(([x, y]) => `${fmt((x - cx) / MM_PER_IN)},${fmt((y - cy) / MM_PER_IN)}`).join(' ') }, g);
+  const drawn = plotInkLocal(rec, plotFills());
+  if (drawn.some((d) => d.waiting)) askFills();
+  for (const { pen, lines } of drawn) {
+    const w = penShowsWidth(pen) ? penWidth(pen) : HAIRLINE_MM;
+    const g = svgEl('g', { fill: 'none', stroke: pen.colour || '#202020', 'stroke-width': String(w / MM_PER_IN), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-pen': pen.name, 'data-plot-pen-id': pen.id }, ink);
+    for (const l of lines) svgEl('polyline', { points: l.map(([x, y]) => `${fmt(x / MM_PER_IN)},${fmt(y / MM_PER_IN)}`).join(' ') }, g);
   }
 }
 
@@ -290,10 +402,13 @@ export function syncPlotOverlay() {
     if (!q || (rec.show === false && !inTab)) { if (ink) ink.setAttribute('display', 'none'); continue; }
     if (!ink) ink = svgEl('g', { class: 'plot-ink', 'data-plot-id': rec.id }, _g);
     ink.removeAttribute('display');
-    const k = _inkKeys.get(String(rec.id));
-    if (!k || k.pens !== rec.pens || k.scale !== q.scale.x) { drawInk(ink, rec, q.scale.x); _inkKeys.set(String(rec.id), { pens: rec.pens, scale: q.scale.x }); }
+    const k = _inkKeys.get(String(rec.id)), fills = !!plotFills();
+    if (!k || k.pens !== rec.pens || k.scale !== q.scale.x || k.fills !== fills) {
+      drawInk(ink, q.scale.x === rec.scale ? rec : { ...rec, scale: q.scale.x }); // a scale gesture: its pens at the size it shows
+      _inkKeys.set(String(rec.id), { pens: rec.pens, scale: q.scale.x, fills });
+    }
     const c = toEditor(q.at);
-    ink.setAttribute('transform', `translate(${fmt(c.x)} ${fmt(c.y)}) rotate(${fmt(-q.turn)}) scale(${fmt(q.scale.x)})`);
+    ink.setAttribute('transform', `translate(${fmt(c.x)} ${fmt(c.y)}) rotate(${fmt(-q.turn)})`);
     ink.setAttribute('opacity', rec.show !== false ? '1' : '0.35');
   }
   let box = _g.querySelector('#plotBox');
@@ -321,9 +436,10 @@ function start(pt) {
   const h = hitTestHandle(boxHandles(q).records, at);
   const [X, Y] = toBoard(at);
   const kind = h ? h.kind : insidePlace(q, X, Y) ? 'move' : null;
-  if (!kind || kind === 'scale') return false; // (scale: held off; its records are not offered)
+  if (!kind) return false;
   if (ed) ed._grabAtFinger = true; // the drag follows the finger, not the aim marker
-  _xf = { id: a.id, kind, pt0: at, start: [X, Y], place0: q, place: q, moved: false, grip: h ? toBoard({ x: h.hx, y: h.hy }) : null };
+  _xf = { id: a.id, kind, pt0: at, start: [X, Y], place0: q, place: q, moved: false, grip: h ? toBoard({ x: h.hx, y: h.hy }) : null,
+    anchor: h && h.kind === 'scale' ? toBoard({ x: h.ax, y: h.ay }) : null };
   return true;
 }
 function move(pt, e) {
@@ -333,7 +449,13 @@ function move(pt, e) {
   x.moved = true;
   const [X, Y] = toBoard(pt), q0 = x.place0;
   if (x.kind === 'move') x.place = { ...q0, at: [q0.at[0] + X - x.start[0], q0.at[1] + Y - x.start[1]] }; // free: no pixel to snap to
-  else {
+  else if (x.kind === 'scale') {
+    // the Pixel box's corner (main/height-panel.js): the drag from the opposite corner along the box's turned axes, the ratio
+    // kept (a Plot's scale is one number), the Vector handles' floor
+    const a0 = inPicture(q0, x.anchor[0], x.anchor[1]), g = inPicture(q0, x.grip[0], x.grip[1]), n = inPicture(q0, X, Y);
+    const f = Math.max(minScaleFactor(q0.sizeIn.w * q0.scale.x), minScaleFactor(q0.sizeIn.h * q0.scale.y), cornerScale(g[0] - a0[0], g[1] - a0[1], n[0] - a0[0], n[1] - a0[1]));
+    x.place = scaledPlace(q0, { x: f, y: f }, x.anchor);
+  } else {
     const ang = (p) => Math.atan2(p[1] - q0.at[1], p[0] - q0.at[0]);
     let deg = ((ang([X, Y]) - ang(x.grip)) * 180) / Math.PI;
     if (e && e.shiftKey) deg = Math.round(deg / 15) * 15; // the Vector rotate handle's Shift
@@ -346,7 +468,7 @@ function move(pt, e) {
 function end() {
   const x = _xf;
   _xf = null;
-  if (x && x.moved && plotById(x.id)) plotStep(x.kind === 'move' ? 'Move Plot' : 'Turn Plot', () => replacePlot(x.id, (r) => recordAtPlace(r, x.place)));
+  if (x && x.moved && plotById(x.id)) plotStep(x.kind === 'move' ? 'Move Plot' : x.kind === 'scale' ? 'Resize Plot' : 'Turn Plot', () => replacePlot(x.id, (r) => recordAtPlace(r, x.place)));
   else syncPlot();
 }
 function cancel() { if (_xf) { _xf = null; syncPlot(); } }
