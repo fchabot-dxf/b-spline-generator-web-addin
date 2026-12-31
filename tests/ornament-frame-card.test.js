@@ -72,7 +72,7 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
       root.remove();
     }
   });
-  it('a tap writes the override (the frame lays again); a new preset pick drops it', () => {
+  it('a tap writes the override (the frame lays again); a new preset pick keeps it (layout only, Fred 2026-12-31)', () => {
     setup('ornamental_band');
     $('brickFrameOrnament_relief_incised').click();
     expect(P.brickSettings.frameOrnamentRelief).toBe('incised');
@@ -80,9 +80,9 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
     $('brickFrameOrnament_profile_beveled').click();
     expect(P.brickSettings.frameOrnamentProfile).toBe('beveled');
     $('brickFramePreset_ornamental_bold').click();
-    expect(P.brickSettings.frameOrnamentProfile).toBe(null);
-    expect(P.brickSettings.frameOrnamentRelief).toBe(null);
-    expect(active('relief')).toEqual(['raised']);
+    expect(P.brickSettings.frameOrnamentProfile).toBe('beveled');
+    expect(P.brickSettings.frameOrnamentRelief).toBe('incised');
+    expect(active('relief')).toEqual(['incised']);
   });
 });
 
