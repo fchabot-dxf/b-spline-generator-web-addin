@@ -171,3 +171,13 @@ describe("weekly boards: Fred's closest saved board", () => {
     expect(contactManifest(results).cols).toHaveLength(2); // no pairs: as before
   });
 });
+
+describe('weekly boards: a removed filter in an idea is repaired', () => {
+  it("the creations' Cracked Earth is built as Cracked Rock; other removed filters follow the app's next-filter rule", () => {
+    const r = ideaRecipe({ ...SEED[0], params: { ...SEED[0].params, noiseType: 'cracked' } });
+    expect(r.params.noiseType).toBe('crackedRock');
+    expect(r.idea.repaired).toEqual({ from: 'cracked', to: 'crackedRock' });
+    expect(ideaRecipe({ ...SEED[0], params: { ...SEED[0].params, noiseType: 'carved' } }).params.noiseType).toBe('faceted');
+    expect(ideaRecipe(SEED[0]).idea.repaired).toBeUndefined();
+  });
+});

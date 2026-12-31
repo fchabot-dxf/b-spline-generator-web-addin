@@ -40,7 +40,7 @@ const brick = (wall, framePreset, size, finish, seed) => ({ wall, framePreset, s
 export const SEED_IDEAS = Object.freeze([
   { title: 'Rising bubbles', concept: "Bubbles rise in the flask's belly, toward its neck.",
     board: { widthIn: 6, heightIn: 9 }, frame: 'template_15', terrain: 'calm', params: { noiseType: 'reef', seed: 4101 },
-    content: [{ content: 'pixel-emoji', emoji: '🫧', spot: 'lower', scale: 1, seat: 'smooth' }], closest: 'claude 17' },
+    content: [{ content: 'pixel-emoji', emoji: '🫧', spot: 'lower', scale: 1, seat: 'smooth' }], closest: 'claude 11' }, // the creation Alchemist's Flask
   { title: 'Sunset in the glass', concept: 'A sand timer: the sun in the upper chamber, the dunes it sets over in the lower one.',
     board: { widthIn: 6, heightIn: 9 }, frame: 'template_14', terrain: 'soft', params: { noiseType: 'dunes', seed: 4102 },
     content: [{ content: 'vector-emoji', emoji: '☀️', spot: 'upper', scale: 1.3, seat: 'flat' }], closest: 'claude 66' },

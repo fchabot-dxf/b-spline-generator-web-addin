@@ -11,6 +11,37 @@ Studied: the 109 saved "claude ..." boards (read-only GETs of the cloud list, th
 5. **Bricks only when they say something:** a tower, a paved garden, a doorway, a frame. A full wall never sits under a small item.
 6. **Carve height follows size.** 4x6 boards: 0.6-0.8 in. Large boards: up to 1.5 in.
 
+## The creations (commit 393dc3d1, tools/repro/creations)
+
+These are Fred's saved claude 1-4 and 11-14 (Hourglass Garden, Sand Timer, Tide Pool, Tracery, Alchemist's Flask, Causeway, First Rain, Fishing Net). The commit is not on any branch, but it is in the repo's objects: `git show 393dc3d1:tools/repro/creations/recipes.mjs`. How each one was made:
+
+- **One concept line that names harmony or contrast, and why.** Examples:
+  - "Contrast: masonry against flow"
+  - "Harmony: the water answers the frame"
+- **Two or three hand-chosen effects, no more.** Each serves the concept: a filter, a frame ring, and one art piece.
+- **Art comes in two styles, and never as one big perfect shape:**
+  - HAND-DRAWN: many short jittered strokes (a sketched vine with alternating leaves).
+  - PRECISE: many small exact repeats (quarry diamonds, rising bubbles, rain streaks with splash rings).
+- **The art follows the frame:**
+  - a trellis built on the frame-offset contour;
+  - ripple rings that are true offsets of the frame;
+  - a glass ring just inside the flask;
+  - a net hanging from the top and swelling with the wavy edge.
+- **The brick frame is quiet:** a thin, low ring (weathered fieldstone or one red header course) that edges the idea.
+- **Carve height is chosen per piece** (0.5-1.5 in).
+
+What the weekly tool cannot do yet is the composed art: the trellis, echo rings, bubbles, rain and diamond fields drawn as Vector paths. Its content rows are single emoji, shapes and models. **Next step (proposed):** an `art` content row that imports declared SVG path data through the Vector SVG import, with the creations' motif functions (sketch, leaves, bubbles, rainStreaks, splashes, diamondField, offset rings) as its library. That is what lets an idea repeat over the board or follow the frame, instead of placing one picture.
+
+**Stale filters in the creations.** The app removed these on 2026-12-26 (d4f6e467). Its rule for saved boards is "use the next filter":
+
+| Creation | Old filter | App's next filter | Idea repair |
+|---|---|---|---|
+| First Rain | cracked | faceted | **crackedRock** (the look the idea needs) |
+| Causeway | basalt | artifact | artifact (honeycombRock would echo the columns better: proposal) |
+| Fishing Net | carved | faceted | faceted |
+
+Other removed filters: hetero goes to artifact, chest to faceted, ripples to sandstone, silk to eroded. Ideas apply these through `ideas.js FILTER_REPAIRS` (the app's REMOVED_FILTERS, with cracked overridden) and record what was repaired in `recipe.idea.repaired`.
+
 ## Why the random week failed
 
 Each random week stacked independent draws: busy hills (mapZoom 0.7-1.6, density 0.6-1, peakShape 1-3.5, texture 1), a wall, a frame, a plant, and a small item placed on top. That is several ideas at once, and the item reads as a sticker. The tuning (grow, swap) cannot fix this, because the problem is the composition, not readability.
@@ -66,5 +97,5 @@ Each random week stacked independent draws: busy hills (mapZoom 0.7-1.6, density
 
 ## Open
 
-- **origin/creations is not on origin or on this PC.** `git fetch origin creations` says there is no such remote ref, and none of its files exist here. Its recipes and concepts were not read. It is probably on the Ally or ASUS. The stale-filter repair (cracked becomes crackedRock; the NoiseList now has crackedRock and no cracked) is waiting for access. The seed library already uses crackedRock.
+- The `art` content row (above) is needed before the creations' style (composed, frame-following motifs) can be written as idea recipes.
 - The `TERRAIN_MOODS` numbers wait for Fred's yes.

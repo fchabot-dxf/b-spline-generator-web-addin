@@ -25,6 +25,15 @@ import { recipeProblems, placedContent, contentById, DEFAULT_RULES, normalizeRul
 import { fanCentres } from './placement.js';
 import { modelFromCatalog } from './mesh-pick.js';
 import { SEED_IDEAS, SCALLOP_IDEAS } from './idea-library.js';
+import { REMOVED_FILTERS } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
+
+/** A REMOVED filter an idea (or an older recipe, e.g. the creations' 'cracked') names -> the live one it is built with: the app's
+ *  own rule (core/noise/index.js REMOVED_FILTERS: "use the next filter"), except where a live filter IS the idea's look
+ *  (advisor 2026-12-31: Cracked Earth -> Cracked Rock). The compiled recipe records the repair (idea.repaired). */
+export const FILTER_REPAIRS = Object.freeze({
+  ...Object.fromEntries(Object.entries(REMOVED_FILTERS).map(([id, r]) => [id, r.next])),
+  cracked: 'crackedRock',
+});
 
 export const IDEA_SOURCES = Object.freeze(['seed', 'proposer', 'pick']);
 
@@ -94,17 +103,18 @@ export function compileIdea(idea, rules = DEFAULT_RULES) {
   if (idea.terrain && !TERRAIN_MOODS[idea.terrain]) problems.push(`unknown terrain mood ${idea.terrain}`);
   const p = idea.params || {};
   const own = p.carveZ !== undefined && p.carveZ !== null;
+  const repaired = p.noiseType && FILTER_REPAIRS[p.noiseType] ? { from: p.noiseType, to: FILTER_REPAIRS[p.noiseType] } : null;
   if (own && !Number.isFinite(Number(p.carveZ))) problems.push(`params.carveZ ${p.carveZ} is not a number`);
   const carveZ = own ? Number(p.carveZ) : carveHeightFor(idea.board, rules);
   const recipe = {
     name: idea.name || `idea ${idea.title}`,
     description: `${idea.title}: ${idea.concept}`,
-    idea: { title: idea.title, concept: idea.concept, source: idea.source || 'seed', ...(idea.from ? { from: idea.from } : {}), ...(idea.closest ? { closest: idea.closest } : {}), ...(idea.terrain ? { terrain: idea.terrain } : {}), carve: own ? 'own' : 'board size' },
+    idea: { title: idea.title, concept: idea.concept, source: idea.source || 'seed', ...(idea.from ? { from: idea.from } : {}), ...(idea.closest ? { closest: idea.closest } : {}), ...(idea.terrain ? { terrain: idea.terrain } : {}), carve: own ? 'own' : 'board size', ...(repaired ? { repaired } : {}) },
     base: 'new',
     seed: idea.seed ?? hash(idea.title),
     board: idea.board,
     frame: idea.frame,
-    params: { ...(TERRAIN_MOODS[idea.terrain] || {}), ...p, ...(carveZ != null ? { carveZ } : {}) },
+    params: { ...(TERRAIN_MOODS[idea.terrain] || {}), ...p, ...(carveZ != null ? { carveZ } : {}), ...(repaired ? { noiseType: repaired.to } : {}) },
     bricks: idea.bricks || null,
     ...(Array.isArray(idea.features) && idea.features.length ? { features: idea.features } : {}),
     content: [],
