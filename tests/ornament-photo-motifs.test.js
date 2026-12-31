@@ -26,7 +26,7 @@ describe('the six wall-photo motifs are tiles of the one table', () => {
     }
   });
   it('the Corners picker lists them (after the phase 1 tiles), each with an icon from its own field', () => {
-    expect(QUOIN_PARAMS.motif.values.slice(-PHOTO.length)).toEqual(PHOTO);
+    expect(QUOIN_PARAMS.motif.values.slice(8, 8 + PHOTO.length)).toEqual(PHOTO); // (the stone fills follow them, 2026-12-31)
     expect(ORNAMENT_TILE_IDS.slice(0, 8)).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border']);
     for (const id of PHOTO) expect(QUOIN_PARAMS.motif.icon(id, 30), id).toMatch(/^<svg [^>]*><rect /);
   });

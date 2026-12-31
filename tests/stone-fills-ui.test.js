@@ -1,0 +1,108 @@
+/**
+ * stone-fills (Fred 2026-12-31): the Corners picker's Custom rows for the fills -- the motif grid's Fills heading (one picker,
+ * main/icon-select.js mountIconGrid: a heading spans the row), the two shared fill rows (Fill scale, Fill border: sliders
+ * with their value box, shown only for a fill motif; border 0 = to the edge, emptied = auto) and the outline faces in the
+ * Face row. The board's own path: P.brickSettings.frameQuoin.
+ */
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, runBricks: vi.fn(() => ({ wallCount: 3, frameCount: 0 })), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn() };
+});
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
+
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { ORNAMENT_TILE_IDS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+
+const FIXTURE = `
+  <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
+  <button id="editorTabBrick">Brick</button><div id="editorToolbarBrick"></div><div id="brickToolHint"></div>
+  <div id="brickFramePresetRow"><div id="brickFramePresetList"></div></div>
+  <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
+  <div id="brickFrameQuoinRow" style="display:none;"><div id="brickFrameQuoinList"></div><div id="brickFrameQuoinParams"></div></div>
+  <div id="brickFrameBottomEdgeRow" style="display:none;"><div class="relief-toggle"><button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on">On</button><button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off">Off</button></div><div id="brickFrameSillsRow" style="display:none;"><input type="checkbox" id="brickFrameSills"></div></div>
+  <label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
+  <label id="brickFrameBandPatternLabel">Edit bands</label><div id="brickFrameBandPatternList"></div>
+  <div id="brickBrushPresetList"></div><div id="brickPatternList"></div><div id="brickSetRow"></div><div id="brickSizePresetList"></div>
+  <input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75">
+  <input id="brickGroutWidth"><input id="brickGroutDepth"><div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
+  <input id="brickLevel_wall" value="0"><input id="brickLevel_frame" value="0">
+  <div id="brickAccentList"></div><input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
+  <input id="brickSuppressionSlider" type="range"><input id="brickSuppression"><input id="brickClumpingSlider" type="range"><input id="brickClumping">
+  <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
+`;
+const $ = (id) => document.getElementById(id);
+let root;
+function setup(preset, over = {}, board = {}) {
+  root = document.createElement('div');
+  root.innerHTML = FIXTURE;
+  document.body.appendChild(root);
+  window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [], ...board };
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  Object.assign(P.brickSettings, { frameBandPreset: preset, frameBandPatterns: [], frameBandRows: [], frameCornerSize: null, frameQuoin: null, frameCorner: null, frameBottomEdge: true, frameSills: false }, over);
+  initBrickPanel();
+  selectBrickRegion('frame');
+}
+afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
+const BOARD_9X12 = { _mW: 9, _mH: 12 };
+
+
+const FILLS = ORNAMENT_TILE_IDS.filter((id) => id.startsWith('fill_'));
+const customMotif = () => { setup('plain_soldier_2', {}, BOARD_9X12); $('brickFrameQuoin_custom').click(); $('brickFrameQuoinParam_face_motif').click(); };
+const change = (el, v) => { el.value = String(v); el.dispatchEvent(new Event('change')); };
+
+describe('the motif grid: the fills under their own heading', () => {
+  it('a Motifs heading, the motifs, a Fills heading, then every fill tile', () => {
+    customMotif();
+    const grid = $('brickFrameQuoinParam_motif');
+    const kids = [...grid.children].map((c) => (c.tagName === 'BUTTON' ? c.id.replace('brickFrameQuoinParam_motif_', '') : `# ${c.textContent}`));
+    expect(FILLS.length).toBe(20);
+    expect(kids[0]).toBe('# Motifs');
+    expect(kids.slice(-FILLS.length - 1)).toEqual(['# Fills', ...FILLS]);
+    expect($('brickFrameQuoinParam_motifGroup_fills').textContent).toBe('Fills');
+  });
+});
+
+describe('the two shared fill rows', () => {
+  it('shown for a fill only; Fill scale and Fill border write the corner pick; border 0 stays 0, emptied = auto', () => {
+    customMotif();
+    expect($('brickFrameQuoinParam_motifScale')).toBeNull();
+    expect($('brickFrameQuoinParam_motifBorder')).toBeNull();
+    $('brickFrameQuoinParam_motif_fill_diaper').click();
+    expect(P.brickSettings.frameQuoin).toMatchObject({ type: 'custom', face: 'motif', motif: 'fill_diaper' });
+    const scale = $('brickFrameQuoinParam_motifScale'), border = $('brickFrameQuoinParam_motifBorder');
+    expect(scale).toBeTruthy();
+    expect(border).toBeTruthy();
+    expect(border.placeholder).toBe('auto');
+    expect(border.value).toBe('');
+    for (const el of [scale, border, $('brickFrameQuoinParam_motifScaleSlider'), $('brickFrameQuoinParam_motifBorderSlider')]) expect(parseInt(el.style.minHeight, 10), el.id).toBeGreaterThanOrEqual(28);
+    change($('brickFrameQuoinParam_motifScaleSlider'), 0.5);
+    expect(P.brickSettings.frameQuoin.motifScale).toBe(0.5);
+    change($('brickFrameQuoinParam_motifBorder'), 0);
+    expect(P.brickSettings.frameQuoin.motifBorder).toBe(0);
+    expect($('brickFrameQuoinParam_motifBorder').value).toBe('0'); // shown as 0, not emptied
+    change($('brickFrameQuoinParam_motifBorder'), '');
+    expect(P.brickSettings.frameQuoin.motifBorder).toBe(null);
+    expect($('brickFrameQuoinParam_motifBorder').value).toBe('');
+    // a non-fill motif: the rows go (the values stay with the pick, read only by a fill)
+    $('brickFrameQuoinParam_motif_bold_rosette').click();
+    expect($('brickFrameQuoinParam_motifScale')).toBeNull();
+  });
+});
+
+describe('the outline faces in the Face row', () => {
+  it('Stepped, Sunk panel, Pulvinated and Boss are Face choices', () => {
+    setup('plain_soldier_2', {}, BOARD_9X12);
+    $('brickFrameQuoin_custom').click();
+    for (const [v, label] of [['stepped', 'Stepped'], ['sunk_panel', 'Sunk panel'], ['pulvinated', 'Pulvinated'], ['boss', 'Boss']]) {
+      expect($(`brickFrameQuoinParam_face_${v}`).textContent).toBe(label);
+      $(`brickFrameQuoinParam_face_${v}`).click();
+      expect(P.brickSettings.frameQuoin.face).toBe(v);
+    }
+  });
+});
