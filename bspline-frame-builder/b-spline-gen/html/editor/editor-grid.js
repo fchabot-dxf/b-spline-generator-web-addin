@@ -122,6 +122,8 @@ export const SNAP_POLICY = {
   stripe: 'none',
   // HEIGHT-PAINTER: the Height tab's brush is freehand -- a dab lands under the pointer, never on the grid
   heightBrush: 'none',
+  // Draw on relief: the plot drawing moves with the finger (its own 1 mm = 1 mm lines, nothing of the grid's)
+  plotPlace: 'none',
   // Fred 2026-12-27 ("grout cut ... locked to straight lines"; "same prob as stroke brick"): a brick stroke / grout cut is
   // freehand like the pen -- only its first point snaps; with no entry it took the 'point' default and EVERY sample snapped
   // to the grid (and to brick corners), the drawn path came out as grid steps

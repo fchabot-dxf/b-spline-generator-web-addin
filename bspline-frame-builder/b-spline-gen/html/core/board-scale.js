@@ -327,6 +327,13 @@ export function scaleEditorSvg(svgText, ctx, resolve = null) {
   return serialize(root);
 }
 
+/** A Plot record (P.plotLayers, core/plot/plot-place.js) on the scaled board: its centre follows the board centre (p -> p * s);
+ *  its size, turn and pen widths stay (position only, for now). A fresh value; anything not a record passes through. */
+export function scalePlotRecord(v, ctx) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.at) || !finite(v.at[0]) || !finite(v.at[1])) return v;
+  return { ...v, at: [v.at[0] * ctx.s, v.at[1] * ctx.s] };
+}
+
 // ── the board ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** P keys that are plane lengths (inches across the board): the Flatten band's widths, the flat border, the Back = Rim band
  *  (a width inside the frame outline). */
@@ -343,6 +350,9 @@ export const BOARD_SCALE_TYPES = Object.freeze([
   { key: 'frame', why: 'frame', scale: (v, ctx) => scaleFrameRecord(v, ctx) },
   { key: 'stampLayers', why: 'layers', scale: (v, ctx) => (Array.isArray(v) ? v.map((l) => scaleEditorLayer(l, ctx)) : v) },
   { key: 'editorSvg', why: 'drawing', scale: (v, ctx, resolve) => scaleEditorSvg(v, ctx, resolve) },
+  // The Plot features (Draw on relief, centre-origin): their POSITION only -- held at 1 mm = 1 mm (advisor 2026-12-30: the
+  // hatch fills were spaced for the pen's width; core/plot/plot-place.js PLOT_PLACE.scaleHandle).
+  { key: 'plotLayers', why: 'plots', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scalePlotRecord(r, ctx)) : v) },
   ...BOARD_PLANE_KEYS.map((key) => ({ key, why: 'plane', absent: BOARD_PLANE_ABSENT[key], scale: (v, ctx) => ctx.len(v) })),
   // the layers' edge fillet fallback (a layer's own edgeFilletRadius scales, LAYER_LENGTH_FIELDS): the same radius
   { key: 'stampEdgeFilletRadius', why: 'radius', scale: (v, ctx) => ctx.len(v) },

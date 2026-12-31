@@ -26,6 +26,7 @@ import { syncTextureSymmetryUI } from './texture-symmetry-ui.js';
 import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { syncShapeFlatUI } from './terrain-shape-flat.js';
 import { requestPullAvailability } from './pull-availability.js';
+import { syncPlot } from './plot-controller.js';
 
 /**
  * T45 (Fred: "on open, a loaded project doesn't have the SVG until I open
@@ -96,6 +97,7 @@ async function _applySnapshot(snap, preview, { source, restore, historyLabel = '
   if (source === 'load') noteStlProjectReplaced(); // an STL still being read belongs to the OLD project
   syncStlPanel(); // Surface > STL stamp: a loaded / undone project brings its own STL records
   syncHeightTab(); // HEIGHT-PAINTER: and its own height patches (the panel + their pictures on the editor canvas)
+  syncPlot(); // and its Plots (P.plotLayers: the editor's board, the 3D view, the layer stack)
   announceBrickSettingsRestored(); // audit v2 N2: a load / global undo replaced P.brickSettings
   setUndoRestoring(false);
   // a global undo/redo of the stock size: the drawing follows the board (app-init _resyncEditorToStock -- a no-op

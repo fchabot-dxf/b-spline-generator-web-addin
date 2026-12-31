@@ -8,12 +8,14 @@
  *   the feature panels' titles paintFeatureHeads below, from the declared links: a sidebar section's `SIDEBAR_SECTION_FEATURES`
  *                              entry (main/sidebar-tabs.js) and an editor tab's `feature` (main/editor-tabs.js EDITOR_TABS:
  *                              its tab button and its panel's own title, #<panelId> > .layers-header)
+ * An entry is a library icon's name, or { ui: <core/icons.js UI_ICONS name> } (a Lucide one: the Plot's pen).
  * The type names are the code's (the glossary): draw = Vector, height = Pixel, stl = Mesh, frame = the Wood frame. A panel
  * that is not a feature (Stock, Terrain, Flatten band, Sculpt, View, Export, Resolution ...) keeps its emoji.
  * Sized like the emoji they replaced (1.2em on the text's line, styles/base.css svg.feature-icon); each place's own CSS may
  * size it (the editor list's chip, the + menu's rows).
  */
 import { libIcons } from '../core/lib-icons.js';
+import { uiIconSvg } from '../core/icons.js';
 import { SIDEBAR_SECTION_FEATURES } from './sidebar-tabs.js';
 import { EDITOR_TABS } from './editor-tabs.js';
 import { SECTION_ICONS } from './section-themes.js';
@@ -25,6 +27,8 @@ export const FEATURE_ICONS = Object.freeze({
   lattice: 'feature-lattice',
   height: 'feature-pixel',
   stl: 'feature-mesh',
+  // a PLOT (2026-12-30): a Lucide icon, not one of the library's pictures (core/icons.js UI_ICONS entry)
+  plot: Object.freeze({ ui: 'plot-pen' }),
 });
 /** The class every feature icon's <svg> carries (styles/base.css). */
 export const FEATURE_ICON_CLASS = 'feature-icon';
@@ -32,6 +36,13 @@ export const FEATURE_ICON_CLASS = 'feature-icon';
 /** The feature's icon as <svg> markup ('' for a type the table does not list). `size`: its width / height (CSS may override). */
 export function featureIconSvg(type, { size = '1.2em', title = '' } = {}) {
   const name = Object.prototype.hasOwnProperty.call(FEATURE_ICONS, type) ? FEATURE_ICONS[type] : null;
+  if (name && typeof name === 'object' && name.ui) { // a UI icon (Lucide): its <svg>, in the feature icon's box and class
+    const svg = uiIconSvg(name.ui);
+    if (!svg) return '';
+    const label = title ? `role="img" aria-label="${title.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
+    return svg.replace('width="24" height="24"', `width="${size}" height="${size}" data-ui-icon="${name.ui}"`).replace(/class="([^"]*)"/, `class="$1 ${FEATURE_ICON_CLASS}"`)
+      .replace('aria-hidden="true"', label);
+  }
   return name ? libIcons().svg(name, { size, title, className: FEATURE_ICON_CLASS }) : '';
 }
 

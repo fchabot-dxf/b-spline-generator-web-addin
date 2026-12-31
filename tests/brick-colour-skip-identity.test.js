@@ -12,6 +12,7 @@ import { P, lastResult } from '../bspline-frame-builder/b-spline-gen/html/core/s
 import { rebuild, _forgetHeights } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { PREVIEW_PLOT_METHODS } from './helpers/preview-this.js';
 
 /** three.js stand-in (tests/heights-inert-keys.test.js's): every class records its constructor args; geometries keep attributes + index. */
 const THREE = new Proxy({}, {
@@ -35,6 +36,7 @@ const RIM_GEOMETRY = { attributes: {}, name: 'rim geometry' };
 function mockPreview(drape, colourEdges) {
   const scene = [];
   return {
+    ...PREVIEW_PLOT_METHODS,
     _THREE: THREE, _dispose() {}, _groundGrid: { update() {}, setZExtent() {} }, _syncZScale() {}, _sculpt: { getConfig: () => null, reapplySelection() {} },
     _scene: { add: (o) => { if (o.geometry !== RIM_GEOMETRY) scene.push(o); }, remove() {} }, _orbit: { setTargetZ() {}, fitToStock() {} }, _resize() {}, _leaders: { setData() {} },
     _applyFrame() {

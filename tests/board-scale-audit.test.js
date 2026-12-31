@@ -196,3 +196,20 @@ describe('Quoin presets: the 1.1 in quoin block (contour-bands.js QUOIN_BLOCK_IN
     expect(biggest(after)).toBeCloseTo(biggest(before) * S * S, 3);
   });
 });
+
+describe('Curve-end stones (Corners pick "Stones at curve ends", contour-bands.js CURVE_END_STONE_IN) scale with the board', () => {
+  it('template_11 three_band + Long & short with curve ends on: the same curve-end stones, each s^2 as big, after Scale to fit', () => {
+    const rec = normalizeFrameRecord({ templateId: 'template_11' });
+    const bs = { ...fresh(), frameBandPreset: 'three_band', frameQuoin: { type: 'long_short', size: 1.5, curveEnds: 'on' } };
+    const before = layFrame(rec, bs, 7, 9);
+    const after = layFrame(normalizeFrameRecord(BS.scaleFrameRecord(rec, ctx)), BS.scaleBrickSettings(bs, ctx, RESOLVE), 3.5, 4.5);
+    const area = (pg) => { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += (pg[j].x + pg[i].x) * (pg[j].y - pg[i].y); return Math.abs(a / 2); };
+    const stones = (l) => l.filter((b) => String(b.id).startsWith('quoin-curve-end-')).map((b) => area(b.polygon)).sort((a, b) => a - b);
+    const sb = stones(before), sa = stones(after);
+    expect(sb.length).toBeGreaterThan(0);
+    // before the fix: the stone stayed 0.768 in along the band (1.2 x the 0.32 in keystone half, an absolute inch constant)
+    // while the band's depth halved -- each stone ~s as big, not s^2
+    expect(sa.length).toBe(sb.length);
+    sa.forEach((a, k) => expect(a / sb[k]).toBeCloseTo(S * S, 2));
+  });
+});

@@ -6,7 +6,8 @@
  * -> buildDrapeSvg (already filters to colour-carrying layers only) -> sanitizeSvgForRaster ->
  * prepareSvgForRaster -> renderSvgNative -- no reimplementation.
  */
-import { buildDrapeSvg } from '../preview/drape-svg.js';
+import { buildDrapeSvg, drapeCoverOf } from '../preview/drape-svg.js';
+import { lastResult } from '../state.js';
 import { sanitizeSvgForRaster, prepareSvgForRaster, renderSvgNative } from './render-svg.js';
 
 /**
@@ -21,9 +22,11 @@ import { sanitizeSvgForRaster, prepareSvgForRaster, renderSvgNative } from './re
  *   nothing to render (no colour-carrying layers qualify).
  */
 /** The decal's drape SVG: today's look (Fred 2026-10-15, colour plan): never the brick palette, and the colour roles'
- *  editor-only attribute stripped -- byte-identical to a board drawn before the roles. */
-export function decalDrapeSvg(layers, sketchSvg) {
-  return buildDrapeSvg(layers, String(sketchSvg || '').replace(/ data-brick-role="[a-z]*"/g, ''));
+ *  editor-only attribute stripped -- byte-identical to a board drawn before the roles. Its bricks + joints painted only where
+ *  they are carved (Fred 2026-12-31, "painted only when they're real"): the last build's `cover` (core/preview/drape-svg.js
+ *  drapeCoverOf), as the 3D drape -- a board with no Cover feature over its bricks: byte-identical, as before. */
+export function decalDrapeSvg(layers, sketchSvg, cover = drapeCoverOf(lastResult)) {
+  return buildDrapeSvg(layers, String(sketchSvg || '').replace(/ data-brick-role="[a-z]*"/g, ''), { cover });
 }
 
 export async function buildArtworkDecalPng(editor, opts = {}) {

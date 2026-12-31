@@ -2956,7 +2956,7 @@ function renderFrameOrnamentRows(container, reasons) {
  *  brickSettings.frameQuoin (editor-brick-tool.js frameQuoinOf). Tiles (main/icon-select.js mountIconGrid, the one picker
  *  system): None, the named types (QUOIN_TYPES, each icon laid by the engine), Custom (the parameter rows, generated from
  *  QUOIN_PARAMS) and Generate (a seeded draw that STORES its parameters: a saved board never draws again; it draws again until
- *  quoinRisks has no note -- Generate hands out good results). A named type shows its Corner size row; Custom and a generated
+ *  quoinRisks has no note -- Generate hands out good results). A named type shows its `named` rows (Corner size, Stones at curve ends); Custom and a generated
  *  pick show every row that does something for the bundle. Combinations that may break the rules are said in the note under
  *  the rows (DETECTION ONLY, frameQuoinRisksFor): Custom still reaches every one. The row is HIDDEN, not greyed, when the frame
  *  has no corner that takes a stone (editor-brick-tool.js frameTakesQuoinFor: the engine's own corner count). */
@@ -3022,7 +3022,9 @@ function renderFrameQuoinParams(container) {
   if (!container) return;
   container.innerHTML = '';
   const pick = P.brickSettings.frameQuoin, id = quoinPickId(pick), q = quoinParamsOf(pick);
-  const keys = !q ? [] : QUOIN_TYPES[id] ? ['size'] : Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && (!QUOIN_PARAMS[k].shownWhen || QUOIN_PARAMS[k].shownWhen(q)));
+  // a named type: its `named` rows (Corner size, Stones at curve ends); Custom / generated: every row that does something
+  const keys = !q ? [] : QUOIN_TYPES[id] ? Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].named)
+    : Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && (!QUOIN_PARAMS[k].shownWhen || QUOIN_PARAMS[k].shownWhen(q)));
   for (const key of keys) {
     const d = QUOIN_PARAMS[key];
     const label = document.createElement('label');
@@ -3035,7 +3037,7 @@ function renderFrameQuoinParams(container) {
       const grid = document.createElement('div');
       grid.id = `brickFrameQuoinParam_${key}`;
       grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;';
-      const shown = d.valueOf ? d.valueOf(q) : q[key];
+      const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
       d.values.forEach((v, k) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -3056,7 +3058,7 @@ function renderFrameQuoinParams(container) {
       group.className = 'relief-toggle';
       group.id = `brickFrameQuoinParam_${key}`;
       group.style.cssText = 'margin-bottom:8px; flex-wrap:wrap;';
-      const shown = d.valueOf ? d.valueOf(q) : q[key];
+      const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
       // `valuesOf` (declared): the values this bundle offers (Fleur cross: Beveled only)
       (d.valuesOf ? d.valuesOf(q) : d.values).forEach((v) => {
         const k = d.values.indexOf(v);
@@ -3071,6 +3073,37 @@ function renderFrameQuoinParams(container) {
         group.appendChild(b);
       });
       container.append(label, group);
+    } else if (d.control === 'slider') {
+      // quoin-layout (Fred 2026-12-30, "add it as a slider"): the cad-slider pair (range + value box, as the Accent lift's and
+      // the Ridge angle's), over the type's own range when it declares one (QUOIN_TYPES[id].ranges), else the parameter's. A
+      // saved value outside it (an older Long & short at 2) is shown as it is -- the box reads it, the slider sits at its end
+      // stop -- and changes only when the user moves one of them (never clamped on load: AGENTS.md rule 3)
+      const R = (QUOIN_TYPES[id] && QUOIN_TYPES[id].ranges && QUOIN_TYPES[id].ranges[key]) || d;
+      const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
+      const shown = q[key] > 0 ? String(q[key]) : '';
+      const pair = document.createElement('div');
+      pair.className = 'cad-slider-row'; pair.style.marginBottom = '8px';
+      const slider = Object.assign(document.createElement('input'), { type: 'range', id: `brickFrameQuoinParam_${key}Slider`, className: 'cad-slider', ...range });
+      slider.value = shown || String(R.min);
+      slider.style.minHeight = '28px';
+      slider.setAttribute('aria-label', d.label);
+      const box = document.createElement('div');
+      box.className = 'cad-stepper'; box.style.width = '75px';
+      const number = Object.assign(document.createElement('input'), { type: 'number', id: `brickFrameQuoinParam_${key}`, ...range });
+      number.value = shown;
+      if (key === 'size' && !(q.size > 0)) number.placeholder = '1.1 in';
+      number.style.minHeight = '28px';
+      number.setAttribute('aria-label', d.label);
+      if (d.title) { number.title = d.title; slider.title = d.title; }
+      const unit = document.createElement('span');
+      unit.textContent = d.suffix || ''; unit.style.cssText = 'flex:none; margin-left:-8px;';
+      box.append(number);
+      pair.append(slider, box, ...(d.suffix ? [unit] : []));
+      label.htmlFor = number.id;
+      slider.addEventListener('input', () => { number.value = slider.value; });
+      slider.addEventListener('change', () => setFrameQuoinParam(key, Number(slider.value)));
+      number.addEventListener('change', () => { const v = Number(number.value); if (Number.isFinite(v) && v > 0) { slider.value = number.value; setFrameQuoinParam(key, v); } });
+      container.append(label, pair);
     } else {
       const input = document.createElement('input');
       input.type = 'number';

@@ -1,0 +1,95 @@
+{
+  "facts": {
+    "board": {
+      "W": 7,
+      "H": 9,
+      "nx": 141,
+      "nz": 181,
+      "spacing": 0.05,
+      "exportSpacing": 0.05,
+      "carveZ": 1.5,
+      "zMin": 0.3349766135215759,
+      "zMax": 1.402013897895813,
+      "frameBricks": 58,
+      "panelLoop": true
+    },
+    "heightErr": {
+      "points": 122860,
+      "gridSpacingIn": 0.05,
+      "mean_mm": 0.0543,
+      "p50_mm": 0.0175,
+      "p99_mm": 0.3737,
+      "max_mm": 0.756,
+      "maxAt_in": [
+        2.199,
+        -0.652,
+        20.479
+      ],
+      "steepPoints": 9351,
+      "maxOnSteep_mm": 0.4683,
+      "bilinearMax_mm": 0.7571,
+      "stepRounding6dpMax_mm": 0,
+      "exactEvalUsPerPoint": 2.79
+    },
+    "fusionCurves": {
+      "asLines": 2441,
+      "splines": 44,
+      "fitPoints": 2485,
+      "extraLinesInShortRuns": 0,
+      "kinks": 11,
+      "splineVsRelief_mm": {
+        "p50": 0.0002,
+        "p99": 0.0034,
+        "max": 0.0314
+      },
+      "splineOffPlan_mm": {
+        "p50": 0,
+        "p99": 0.0049,
+        "max": 0.0111
+      }
+    },
+    "drape": {
+      "pens": [
+        [
+          "Blue",
+          14,
+          0.5
+        ],
+        [
+          "Green",
+          19,
+          0.8
+        ]
+      ],
+      "points": 2474,
+      "steepPoints": 235,
+      "offPanelInputPoints": 46,
+      "ms": 9,
+      "hops": 31,
+      "hopTopMax_in": 1.42
+    },
+    "steepTarget": [
+      -1.5,
+      -3.5
+    ],
+    "steepBin": [
+      "-2,-4",
+      65
+    ]
+  },
+  "editor": {
+    "vb": [
+      0,
+      0,
+      7,
+      9
+    ],
+    "rect": {
+      "x": 0,
+      "y": 87,
+      "width": 1170,
+      "height": 813
+    }
+  },
+  "errors": []
+}

@@ -42,6 +42,7 @@ describe('EDITOR_TAB_SELECTABLE: declared per tab', () => {
       artwork: ['art'], lattice: ['art'], brick: ['brick'], frame: [], // redesign phase 2: the Lattice tab = art
       height: [], // HEIGHT-PAINTER: the brush paints; nothing on the canvas is picked in the Height tab
       stl: [], // the editor layer stack's STL row: no 2D tools yet
+      plot: [], // Draw on relief: the plot drawing's move / turn picks nothing of the board
     });
     expect(isSelectableInTab({ _focusTab: 'height' }, document.createElementNS('http://www.w3.org/2000/svg', 'path'))).toBe(false);
     expect(selectAllLabelFor({ _focusTab: 'artwork' })).toBe('Select all artwork');

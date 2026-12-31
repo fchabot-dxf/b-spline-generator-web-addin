@@ -39,7 +39,7 @@ import { isIconSelect, iconSelectOptions, pickIconSelect, isIconGrid } from './i
 import { HELD_MODIFIERS, setHeldModifiers } from '../core/held-modifiers.js';
 import { ESP_HOME_ACTIONS } from './esp-panel-menu.js';
 import { emojiText } from '../core/noto-emoji.js';
-import { rowMenuOf, runRowMenu, placeStackRows, rowMenuItems, rowSubject, stackItems, selectEditorRow } from './layer-stack.js';
+import { rowMenuOf, runRowMenu, placeStackRows, rowMenuItems, rowSubject, stackItems, selectEditorRow, chipPicture } from './layer-stack.js';
 
 export const ESP_PANEL_OVERRIDES_KEY = 'bspline.espPanel.overrides';
 export const ESP_PANEL_OVERRIDES_VERSION = 4;
@@ -174,6 +174,8 @@ function readLayerList(list) {
     const { key, sub } = rowKeyOf(pick);
     const menu = key ? rowMenuOf(key, sub).map((m) => ({ id: m.id, label: boardMenuLabel(m) })) : [];
     if (menu.length) r.menu = menu;
+    const pic = key ? chipPicture(key, sub) : {}; // the row's own picture (layer-stack.js chipPicture: the chip the sidebar draws)
+    if (pic.svg) { r.svg = pic.svg; if (pic.color) r.iconColor = pic.color; }
     const eye = layerEye(pick);
     if (eye) r.toggle = eye.getAttribute('aria-pressed') === 'true';
     if (pick.getAttribute('aria-pressed') === 'true') selected = id;

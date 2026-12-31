@@ -150,6 +150,7 @@ export function mountPanelProfile(profile, appAdapter, options = {}) {
   const liveOf = (src) => { try { return typeof src === 'function' ? src() : src?.bind !== undefined ? get(src.bind) : src; } catch (e) { console.warn('panelProfile: live prop', e); return undefined; } };
 
   function iconOf(icon, w) {  // the app's own SVG for that name; else the Lucide icon of that name from the asset site
+    if (typeof icon === 'number') { w.icon = icon; return; }  // a row's or grid's icon size in px (1.03)
     if (!icon || w.svg) return;
     const named = /^(ms|lucide):/.test(String(icon));  // 'ms:<name>' (Material) or 'lucide:<name>' asked for by name
     const svg = named ? null : adapter.icon?.(icon);

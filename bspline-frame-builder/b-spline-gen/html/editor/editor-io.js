@@ -1099,6 +1099,15 @@ export function open(editor, svgString, w, h, { deferTerrain = false } = {}) {
     if (typeof editor.pushState === 'function') runStep('editor open', 'undo baseline', () => editor.pushState());
 }
 
+/** The terrain image is its own compositing layer (owner 2026-12-30, Pixel phone: "a very long wait in the 2D editor for
+ *  anything to appear, and it disappears if I resize the drag bar"). MEASURED (headless Chrome, his board, 426 x 828 DPR 3,
+ *  tools/repro/editor_blank_wait_probe.mjs EXPERIMENTS=2/3): while the image sat in the editor svg's own layer, EVERY
+ *  re-record of that layer -- each frame of a drawer drag (the svg box resizes), the open's first frames -- spent ~85 ms
+ *  (CPU 1x; ~400 ms at 4x) in cc's RecordingSource::FinishDisplayItemListUpdate, in proportion to the image's pixels (a
+ *  half-size image: 18 ms; a blob: URL or a JPEG: unchanged; the image hidden: 1 ms). On its own layer the image is recorded
+ *  once per terrain, and a resize moves it by its transform: 1 ms. */
+export const TERRAIN_IMAGE_WILL_CHANGE = 'transform';
+
 /** The terrain image (the top-view canvas as a PNG), under everything else in the background layer. */
 function _placeTerrain(editor, topViewCanvas) {
     if (editor._terrainImage) { try { editor._terrainImage.remove(); } catch (_) { /* already cleared */ } }
@@ -1107,6 +1116,8 @@ function _placeTerrain(editor, topViewCanvas) {
     editor._terrainImage = editor._bgLayer.image(src.toDataURL("image/png"))
         .size(editor._mW, editor._mH)
         .attr({ opacity: 1.0, preserveAspectRatio: 'none' });
+    const node = editor._terrainImage.node;
+    if (node && node.style) node.style.willChange = TERRAIN_IMAGE_WILL_CHANGE; // see the constant
     return editor._terrainImage;
 }
 

@@ -76,6 +76,12 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
+import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount } from '../core/plot/plot-place.js';
+import { penShowsWidth } from '../core/plot/plot-ink.js';
+import {
+  openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
+  setActivePen, activePen, addPen, removePen, setPenShowWidth,
+} from './plot-controller.js';
 
 /** The stack key of the Thicken line (never a layer: not stored, not in P.layerOrder). */
 export const THICKEN_LINE_KEY = 'thicken';
@@ -111,10 +117,14 @@ export const isLineKey = (key) => !!lineOf(key);
  * and its `reason` shows (a toast). Each rule reads the drop: { want: key -> zone (null: the lines out of their order),
  * byKey } and answers the keys it refuses (or true for the whole drop). First rule that refuses wins.
  *   lineOrder  the Thicken line dragged under the Back line (the zones would read upside down)
+ *   plotAboveThicken  a Plot row dragged below the Thicken line (a Plot is drawn on the finished top; it carves nothing)
  *   backTypes  a feature type its line does not take below it (STACK_LINES accepts: Bricks and Mesh are never carved in the back)
  */
 export const STACK_DROP_RULES = Object.freeze([
   Object.freeze({ id: 'lineOrder', reason: 'The Thicken line stays above the Back line', refuses: ({ want }) => !want }),
+  // a Plot is drawn on the finished top (never carved): its row stays above the Thicken line (FEATURE_TYPES.plot placement)
+  Object.freeze({ id: 'plotAboveThicken', reason: 'A Plot is drawn on the finished top: it stays above the Thicken line',
+    refuses: ({ want, byKey }) => [...want].filter(([k, zone]) => byKey.get(k).type === 'plot' && zone !== STACK_ZONES[0]).map(([k]) => k) }),
   Object.freeze({ id: 'backTypes', reason: 'Bricks and Mesh can\'t be carved in the back: only Vector, Pixel and Lattice',
     refuses: ({ want, byKey }) => [...want].filter(([k, zone]) => {
       const L = STACK_LINES.find((l) => l.below === zone);
@@ -283,6 +293,11 @@ const STL_ROWS = Object.freeze({
     set: (item, pct) => setStlStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined) }),
   over: Object.freeze({ get: (item) => normaliseStlLayer(item.ref).blend, set: (item, v) => setStlField('blend', v, item.ref.id) }),
 });
+/** A Plot's card row (main/plot-controller.js setPlotFlag: one step): its preview on / off. (Its steep spots: the 3D view's
+ *  steep-spot pill, core/preview/leader-lines.js STEEP_SPOT_BADGE -- Fred 2026-12-30, one place only.) */
+const PLOT_ROWS = Object.freeze({
+  plotShow: Object.freeze({ get: (item) => (item.ref.show === false ? 'off' : 'on'), set: (item, v) => setPlotFlag(item.ref.id, 'show', v !== 'off') }),
+});
 
 /** A generated Lattice's kind layers (editor-lattice-pattern.js _ensureKindLayers: the owner's pattern.layers, kind -> id):
  *  the tree's layer-row glyph per kind. */
@@ -318,6 +333,8 @@ export const LAYER_CHIPS = Object.freeze({
   brick: Object.freeze({ compact: Object.freeze({ lib: (row) => BRICK_CHIP_ICONS[brickKindOf(row)], style: (row) => `color: ${BRICK_KIND_LAYERS[brickKindOf(row)].tint}` }), previews: 'thumbnail' }),
   paint: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel paint layer
   image: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel image layer
+  // a Plot's pen layer: the Lucide pen in the pen's own colour (no thumbnail: its lines are not on the editor's canvas layers)
+  pen: Object.freeze({ compact: Object.freeze({ ui: () => 'plot-pen', style: (row) => `color: ${(row.layer && row.layer.colour) || '#202020'}` }), previews: 'thumbnail' }),
 });
 /** How each kind's thumbnail is made (main/layer-thumbnails.js): a drawing layer from the editor's canvas (lines one screen
  *  width but bricks at their own scale: a wall of thin outlines would be a smudge), a Pixel layer from its raster.
@@ -553,9 +570,37 @@ export const FEATURE_TYPES = Object.freeze({
     // the STL add sheet; the new record arrives later (a download): it lands on 'stlLayersChanged' (_pendingAdd)
     add() { _pendingAdd = { type: 'stl', before: new Set((P.stlLayers || []).filter(Boolean).map((r) => r.id)) }; openStlAddSheet(); return null; },
   }),
+  // a PLOT (Draw on relief, Fred 2026-12-30; main/plot-controller.js): a pen drawing on the relief, NEVER carved -- no Stamp
+  // switch, no stamp order (its key stays out of P.layerOrder), always top-only detail (STACK_DROP_RULES 'plotAboveThicken').
+  // Its pen layers (one per colour) are its rows (PLOT_PEN_ROWS); its placement is the feature's (the editor's plot tab)
+  plot: Object.freeze({
+    label: UI_LABELS.plotType, theme: 'plot', icon: SECTION_ICONS.plot, editorTab: 'plot', tabLabel: UI_LABELS.plotType,
+    name: (item) => item.ref.name || UI_LABELS.plotType,
+    summary: (item) => {
+      const n = (item.ref.pens || []).length, lines = plotLineCount(item.ref);
+      return `${n} pen${n === 1 ? '' : 's'} · ${lines} line${lines === 1 ? '' : 's'}${PLOT_PEN_ROWS === 'folded' && n ? ` — ${pensText(item.ref)}` : ''}`;
+    },
+    placement: () => 'afterBack',
+    setPlacement() {}, // never moves: the drop rule refuses a crossing first
+    rows: PLOT_ROWS,
+    stackTab: 'plot',
+    pickFeature: true, // its feature row picks it too (the editor's box edits the Plot picked)
+    // a pen row picked: that pen is the one its settings edit (main/plot-pen-panel.js)
+    pick: (item, sub) => { _edPlotSub = sub != null ? String(sub) : null; setActivePlot(item.ref.id); if (sub != null) setActivePen(item.ref.id, sub); },
+    // the ACTIVE pen of the active Plot (main/plot-controller.js activePen: the last pen row picked): a pen row picked in the
+    // sidebar shows its card's layer section (its pen settings, HOSTED plotPenSettings)
+    activeSub: (item) => { const a = activePlot(), p = a && String(a.id) === String(item.ref.id) ? activePen(a.id) : null; return p ? String(p.id) : null; },
+    subRows: (item) => (PLOT_PEN_ROWS === 'layers' ? (item.ref.pens || []).map((p) => ({ id: p.id, name: p.name || 'Pen', icon: '🖊', chip: 'pen', layer: p })).reverse() : []),
+    // '+ Add feature' > Plot: the file picker, opened inside the tap; each imported file is a NEW Plot (Fred 2026-12-30), selected
+    // in both lists once it arrives
+    add() {
+      openPlotImport((rec) => { const key = plotKey(rec); openLayerStackItem(key); if (editorUp()) selectEditorRow(key).catch(() => {}); });
+      return null;
+    },
+  }),
 });
-/** '+ Add feature's tiles, in Fred's order (no Photo: deferred). */
-export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'height', 'stl']);
+/** '+ Add feature's tiles, in Fred's order (no Photo: deferred; Plot last, 2026-12-30). */
+export const FEATURE_ADD_TYPES = Object.freeze(['brick', 'draw', 'lattice', 'height', 'stl', 'plot']);
 /**
  * FEATURE-WIDE vs LAYER (Fred 2026-12-26, the layer-card redesign; mock_v2 left column): the sidebar card under the list is
  * TWO sections -- the FEATURE block, plain and neutral like a main sidebar section ("Feature · Bricks", a grey "applies to all
@@ -588,6 +633,7 @@ export const CARD_SCOPES = Object.freeze({
     tint: (item, sub) => { const k = latticeKindOf(item.ref, sub); return k ? ({ ...PATTERN_DEFAULTS.colors, ...(item.ref.pattern && item.ref.pattern.colors) })[k] || null : null; } }),
   height: Object.freeze({ feature: 'Pixel', all: 'applies to all its paint layers' }),
   stl: Object.freeze({ feature: 'Mesh', all: 'applies to the whole mesh' }),
+  plot: Object.freeze({ feature: UI_LABELS.plotType, all: UI_LABELS.plotScope }),
 });
 /** The FEATURE_CARD_ROWS ids of `item` that edit its selected layer (CARD_SCOPES layerRows). */
 const layerRowsOf = (item) => { const C = CARD_SCOPES[item.type]; return C && C.layerRows ? C.layerRows(item) : []; };
@@ -718,6 +764,8 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   // the Bricks and the Mesh (a Vector / Lattice / Pixel: Organic <-> Flat above, Fred 2026-12-27)
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.' }),
+  // a Plot's (2026-12-30): its preview -- the card holds it, the rows carry no eye of their own
+  Object.freeze({ id: 'plotShow', label: UI_LABELS.plotPreview, kind: 'choice', options: Object.freeze([['on', 'On'], ['off', 'Off']]), help: UI_LABELS.plotPreviewHelp }),
 ]);
 /** A card row's label on a type's card: its `byType` words, else its own -- a slider's with its unit, "Height (in)". */
 export function cardRowLabel(row, type) {
@@ -788,6 +836,9 @@ export const HOSTED = Object.freeze([
   // Browse 3D libraries, Fit new Meshes, the status / error lines, the total -- 'shared': FIRST in a Mesh's card, plain and
   // neutral, above the tinted Mesh block (its own settings). No Mesh on the board: it stays parked
   Object.freeze({ content: 'stlGlobal', park: 'stlLayerBody', hosts: Object.freeze(['stl']), section: 'shared' }),
+  // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js): colour, width, Show pen width, Shapes
+  // from, Outline, Fill -- the picked pen row's (its LAYER section); home: the editor's Plot tab
+  Object.freeze({ content: 'plotPenSettings', park: 'editorPlotBody', hosts: Object.freeze(['plot']), editorHome: true, section: 'layer' }),
 ]);
 
 /** The editor modal is up (core/history.js isEditorOpen): an editorHome block stays in the editor then. */
@@ -817,7 +868,8 @@ const displayRows = (items) => STACK_ZONES.flatMap((z) => displayOrder(items, z)
 
 // ── the items ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Pure-ish: every layer of the board as { key, type, ref } in STACK ORDER (core/stamp/order.js effectiveOrder): editor
- *  layers (Draw / Lattice; every brick layer is the ONE Brick item, ref = its layers), STL records, height patches. */
+ *  layers (Draw / Lattice; every brick layer is the ONE Brick item, ref = its layers), STL records, height patches -- then the
+ *  Plots, last (drawn on the finished top; out of the stamp order). */
 export function stackItems() {
   const layers = edLayers();
   const hasBricks = (l) => !!(l && l._brickMask); // the stamp-mask manager's brick pass of that layer
@@ -835,7 +887,9 @@ export function stackItems() {
   for (const r of Array.isArray(P.stlLayers) ? P.stlLayers : []) if (r) byKey.set(`stl:${r.id}`, { key: `stl:${r.id}`, type: 'stl', ref: r });
   for (const r of Array.isArray(P.heightLayers) ? P.heightLayers : []) if (r) byKey.set(`height:${r.id}`, { key: `height:${r.id}`, type: 'height', ref: r });
   const keys = effectiveOrder(defaultStackKeys(layers, P.stlLayers, P.heightLayers, hasBricks), P.layerOrder);
-  return keys.filter((k) => byKey.has(k)).map((k) => byKey.get(k));
+  // the Plots (P.plotLayers) after every stamped item, in their own order: never in the stamp order (they carve nothing)
+  const plotItems = plotRecords(P).map((r) => ({ key: plotKey(r), type: 'plot', ref: r }));
+  return [...keys.filter((k) => byKey.has(k)).map((k) => byKey.get(k)), ...plotItems];
 }
 export const itemPlacement = (item) => FEATURE_TYPES[item.type].placement(item);
 
@@ -859,20 +913,24 @@ export async function applyStackDrop(seq) {
   if (no) { showToast(no.rule.reason, 'warn'); refreshLayerStack(); return { order: false, moved: [], refused: no.rule.id }; }
   const side = (k) => want.get(k);
   let order = false;
-  if (!sameSides(sides(keys, side), sides(items.map((i) => i.key), side))) { P.layerOrder = [...keys]; order = true; }
+  // the Plots are out of the stamp order: never written into P.layerOrder; their own order (P.plotLayers) follows the drop
+  const stamped = (list) => list.filter((k) => !isPlotKey(k));
+  const plotIds = keys.filter(isPlotKey).map((k) => byKey.get(k).ref.id);
+  const plotsMoved = reorderPlots(plotIds);
+  if (!sameSides(sides(stamped(keys), side), sides(stamped(items.map((i) => i.key)), side))) { P.layerOrder = stamped(keys); order = true; }
   const moved = keys.filter((k) => itemPlacement(byKey.get(k)) !== want.get(k));
   for (const k of moved) { const it = byKey.get(k); await FEATURE_TYPES[it.type].setPlacement(it, want.get(k)); }
   // ONE order everywhere (Fred 2026-11-25, as the old Layers list did): a new stack order is also the 2D drawing order --
   // a row higher in the stack draws ON TOP. The roster follows (editor layers bottom first), the drawing's nodes with it;
   // ONE editor step holds both (the 'layerOrder' undo part below rides in it), so Undo puts both back.
-  if (order) applyDrawOrder(keys);
+  if (order) applyDrawOrder(stamped(keys));
   if (order || moved.length) {
     scheduleSessionSave();
     scheduleUndoSnapshot('layerStack', 'Features');
     if (order) _hooks.onChange(); // a crossing commits through its own type (and rebuilds); a new order rebuilds here
   }
   refreshLayerStack();
-  return { order, moved };
+  return { order, moved, ...(plotsMoved ? { plots: true } : {}) };
 }
 
 /** Pure: each key's zone from a drop's sequence (stamp order: the display reversed). Read in DISPLAY order, every row takes
@@ -952,6 +1010,7 @@ let _drag = null;      // the card being dragged: renders wait for its drop
 let _dirty = false;
 let _rendering = false;
 let _pendingAdd = null; // a Mesh picked from '+ Add feature' (it arrives after a download)
+let _plotSub = null;    // the stack's main/plot-controller.js onPlotChange subscription (once)
 let _lastSig = null;    // what the sidebar's rows on screen show (refreshLayerStack: unchanged = their eyes only, no rebuild)
 
 const el = (tag, attrs = {}, kids = []) => {
@@ -973,16 +1032,48 @@ function caretGlyph(btn, open) {
   return btn;
 }
 
-/** A layer row's chip: its kind's Compact rule (LAYER_CHIPS) -- a library icon, or nothing (an empty chip column). */
-function subChip(s) {
+/** A layer row's chip as data -- its kind's Compact rule (LAYER_CHIPS): `svg` the library / UI icon's markup ('' = nothing, an
+ *  empty chip column), `style` the rule's inline style. ONE source: the sidebar / editor chip (subChip) and the ESP board's
+ *  row picture (chipPicture) both read it. */
+function chipOf(s) {
   const rule = s.chip && LAYER_CHIPS[s.chip] ? LAYER_CHIPS[s.chip].compact : null;
   // a library icon (`lib`), or an app UI icon (`ui`: core/icons.js) in the same 1em chip box
   const svg = !rule ? '' : rule.ui ? (uiIconSvg(rule.ui(s)) || '').replace('class="lucide ', 'width="1em" height="1em" class="layer-chip-icon lucide ').replace(' width="24" height="24"', '')
     : libIcons().svg(rule.lib(s), { size: '1em', className: 'layer-chip-icon' });
-  const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '',
-    style: svg && rule.style ? rule.style(s) : '' });
+  return { svg, style: svg && rule.style ? rule.style(s) : '' };
+}
+/** The colour an inline chip style paints with: its last `color:`, a `var(--x, fallback)` resolved from the style's own custom
+ *  properties (the Lattice kinds' --kind-*), else the fallback; '' = the chip takes the row's own text colour. */
+export function chipColorOf(style) {
+  const decl = {};
+  for (const part of String(style || '').split(';')) { const i = part.indexOf(':'); if (i > 0) decl[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
+  const c = decl.color || '';
+  const m = c.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+  return m ? (decl[m[1]] || (m[2] || '').trim()) : c;
+}
+/** A layer row's chip. */
+function subChip(s) {
+  const { svg, style } = chipOf(s);
+  const chip = el('span', { class: `ed-stack-sub-icon ${svg ? 'ed-stack-chip-pic' : 'ed-stack-chip-empty'}`, 'aria-hidden': 'true', 'data-chip-kind': s.chip || '', style });
   if (svg) chip.innerHTML = svg;
   return chip;
+}
+/** The picture a row wears, as data, for a list drawn elsewhere (the ESP board's Layers list): { svg, color? } -- the SAME
+ *  chip the sidebar / editor row shows (an inner layer's chipOf, a feature's featureIconSvg); {} when the row has none. */
+export function chipPicture(key, sub = null) {
+  const item = treeItem(key), line = sub == null ? STACK_LINES.find((l) => l.key === key) : null; // a LINE row (Thicken / Back) has no item
+  if (!item && !line && !(sub == null && isFixedKey(key))) return {};
+  let svg = '', style = '';
+  if (line) svg = uiIconSvg(line.icon) || ''; // lineIcon's own source
+  else if (sub == null) svg = featureIconSvg(item ? featureOf(item) : key); // a fixed row (the Wood frame) is keyed by its icon's own type
+  else {
+    const T = FEATURE_TYPES[item.type], s = T && T.subRows ? T.subRows(item).find((r) => String(r.id) === String(sub)) : null;
+    if (s) ({ svg, style } = chipOf(s));
+  }
+  const color = chipColorOf(style);
+  // the library draws a fresh clip-path id (-c7, -c9 ...) per call: fixed here, so an unchanged row reads equal (the board's list
+  // is resent only when its rows changed); each picture is its own image on the board, so the ids never meet
+  return svg ? { svg: svg.replace(/(id="|url\(#)([\w-]+)-c\d+\b/g, '$1$2-c0'), ...(color ? { color } : {}) } : {};
 }
 /** A row's feature type: its FEATURE_TYPES key, or a fixed row's key (the Wood frame: 'frame'). */
 const featureOf = (item) => item.type || (item.fixed && item.fixed.key) || null;
@@ -1817,6 +1908,7 @@ export async function selectSidebarRow(key, sub = null) {
   try {
     if (sub != null) { if (T.pick) await T.pick(item, sub); }
     else if (item.type === 'brick' && T.pick) Promise.resolve(T.pick(item, null)).catch(() => {}); // brick regions: the Bricks row = General (it sets no layer: the row shows at once)
+    else if (T.pickFeature && T.pick) await T.pick(item, null); // a Plot: its feature row is what the editor's box edits
     else if ((item.type === 'draw' || item.type === 'lattice') && editor()) setActiveLayer(editor(), innerOf(item).id); // a Vector: its selected inner layer
   } finally { _ownPick--; }
   _side.seenActive = activeLayerId(); // our own pick: never a move to follow
@@ -2194,7 +2286,9 @@ export async function pickAddType(type, picker = ADD_PICKERS[0]) {
  *    eyeId(key, sub)  a row's eye button id (each view its own: both lists are in the page at once)
  *    memberToggles    the EDITOR_ROW_MENU `row` entries a GROUP's layer row shows beside its eye (none in either view now:
  *                     the sidebar's Stamp moved to its card head with the mock)
- *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye (the editor: Lock, owner 2026-12-23 "the eye and
+ *    rowToggles       the EDITOR_ROW_MENU `row` entries EVERY row shows after its eye, one column each -- a column may list several
+ *                     entries that never apply to the same row (a Plot pen's Show pen width shares Colour's / Lock's column)
+ *                     (the editor: Lock, owner 2026-12-23 "the eye and
  *                     the lock on each row"; the sidebar: Stamp, Colour, Fred 2026-12-26 "in main it's better on every feature or layer")
  *    menuOmit         the EDITOR_TREE menu entries the view's row menu leaves out (the sidebar: rename / add-layer
  *                     stay in the editor, owner's mock 2026-12-23; Delete is back in the sidebar, owner 2026-12-27)
@@ -2221,13 +2315,13 @@ const safeId = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, '_');
 export const STACK_VIEWS = Object.freeze({
   sidebar: Object.freeze({ id: 'sidebar', list: 'layerStackList', pane: 'layerStackPane', tap: 'select',
     rowId: (key, sub = null) => (sub == null ? cardNameId(key) : `layerCardSub_${safeId(key)}__${safeId(sub)}`),
-    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', 'colour']), thumbs: false, tree: true,
+    eyeId: (key, sub = null) => `layerCardEye_${safeId(key)}${sub != null ? `__${safeId(sub)}` : ''}`, memberToggles: null, rowToggles: Object.freeze(['stamp', Object.freeze(['colour', 'penWidth'])]), thumbs: false, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: 'cardBelow', card: 'layerStackCard', chevron: 'innerFold', innerRows: true, select: true,
     enableBox: false, controls: 'eye', menuOmit: Object.freeze(['rename', 'addLayer']), listStyle: 'compact', unfoldMark: false,
     title: Object.freeze({ id: 'layerStackTitle', shown: false }), cardLook: Object.freeze(['layer-card-attached']), rowTapOpens: true }),
   editor: Object.freeze({ id: 'editor', list: 'editorLayerStackList', pane: 'editorLayerStack', tap: 'select',
     rowId: (key, sub = null) => edRowId(key, sub),
-    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze(['lock']), thumbs: true, tree: true,
+    eyeId: (key, sub = null) => `edStackEye_${edRowId(key, sub).slice('edStackRow_'.length)}`, memberToggles: null, rowToggles: Object.freeze([Object.freeze(['lock', 'penWidth'])]), thumbs: true, tree: true,
     cardClass: Object.freeze(['ed-stack-card']), fixedClass: 'ed-stack-fixed', fields: null, card: null, chevron: 'innerFold', innerRows: true, select: true, enableBox: false, controls: 'eye',
     menuOmit: null, listStyle: null, unfoldMark: false, title: Object.freeze({ id: 'editorLayerStackTitle', shown: true }), cardLook: null, rowTapOpens: true }),
 });
@@ -2316,7 +2410,7 @@ export const EDITOR_TREE = Object.freeze({
     Object.freeze({ type: 'lattice', ownerOf: (item, layers) => (isLatticeLayer(layers, item.ref.id) ? latticeOwnerLayer(layers, item.ref.id) : null), name: (n) => `Lattice ${n}` }),
   ]),
   props: Object.freeze({ id: 'editorLayerProps', order: Object.freeze(['addLayer', 'stamp', 'colour', 'up', 'down', 'delete']) }),
-  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'addLayer', 'lock', 'up', 'down', 'toFeature', 'download', 'delete']) }),
+  menu: Object.freeze({ order: Object.freeze(['rename', 'editText', 'iconLibrary', 'stamp', 'colour', 'addLayer', 'lock', 'penWidth', 'up', 'down', 'toFeature', 'download', 'delete']) }),
   path: Object.freeze({ text: 'editorLayerStackPathText', toggle: 'editorLayerStackPathToggle', sep: '›' }),
 });
 // (THE FEATURE ROW ICONS, once TREE_FEATURE_ICONS here, are main/feature-icons.js FEATURE_ICONS: the owner's picked set from
@@ -2494,6 +2588,7 @@ let _edFolded = readListFold(); // the user's fold (UI state); null = not chosen
 /** The list folded now: the user's choice, else its layout's start. */
 const isListFolded = () => (_edFolded == null ? !!editorStackLayout().startFolded : _edFolded);
 let _edStlKey = null;         // the STL row selected (an STL has no editor state of its own yet)
+let _edPlotSub = null;        // the Plot pen row picked (UI state; the Plot itself is main/plot-controller.js activePlot)
 let _edScope = 'layer';       // what the tree's selection is: a 'feature' row or a 'layer' row (UI state; selectEditorRow)
 let _edMods = { tabs: null, height: null };
 const loadTabs = async () => (_edMods.tabs = _edMods.tabs || await import('./editor-tabs.js'));
@@ -2536,6 +2631,10 @@ export function editorSelection(items = stackItems()) {
   const layerRow = _edScope === 'layer';
   if (tab === 'frame') return { key: FRAME_ROW_KEY, sub: null };
   if (tab === 'stl') return { key: _edStlKey, sub: null };
+  if (tab === 'plot') { // the ACTIVE Plot (main/plot-controller.js: the one its box edits), its pen row when one was picked
+    const a = activePlot(), pen = a && _edPlotSub != null && (a.pens || []).some((p) => String(p.id) === _edPlotSub);
+    return { key: a ? plotKey(a) : null, sub: pen && layerRow ? _edPlotSub : null };
+  }
   if (tab === 'height') {
     const hp = _edMods.height, rec = hp && hp.activeHeightLayer(), l = hp && rec ? hp.activePatchLayer() : null;
     return { key: rec ? `height:${rec.id}` : null, sub: l && layerRow ? l.id : null };
@@ -2613,7 +2712,7 @@ export function rowSubject(item, sub = null) {
   return s && sub == null && !item.fixed && FEATURE_DOWNLOADS[item.type] ? { ...s, feature: item.key } : s;
 }
 /** What a row stands for: an editor layer (a Draw / Lattice layer, a Brick part), all the bricks, a height patch, one of its
- *  paint layers, or an STL record. */
+ *  paint layers, an STL record, a Plot or one of its pen layers. */
 function subjectOf(item, sub = null) {
   if (!item) return null;
   // a Vector's inner layer (Pixel's paint layer: eye, Rename, Move up / down, Delete); a several-layer Vector's row is the
@@ -2627,6 +2726,8 @@ function subjectOf(item, sub = null) {
   if (item.type === 'brick') return sub != null ? { kind: 'layer', id: String(sub) } : { kind: 'bricks', ids: item.ref.map((l) => String(l.id)) };
   if (item.type === 'height') return sub != null ? { kind: 'paint', patch: item.ref.id, id: String(sub) } : { kind: 'patch', id: item.ref.id };
   if (item.type === 'stl') return { kind: 'stl', id: item.ref.id };
+  // a Plot: its row (rename, delete) and its pen layers' (eye, rename, up / down)
+  if (item.type === 'plot') return sub != null ? { kind: 'pen', plot: item.ref.id, id: String(sub) } : { kind: 'plot', id: item.ref.id };
   return null;
 }
 const edLayer = (id) => edLayers().find((l) => l && String(l.id) === String(id)) || null;
@@ -2704,6 +2805,8 @@ export const EDITOR_ROW_EYE = Object.freeze({
   bricks: Object.freeze({ get: (s) => s.ids.some((id) => (edLayer(id) || {}).visible !== false), set: (s, on) => writeAll(s, 'visible', !!on) }),
   paint: Object.freeze({ get: (s) => (paintLayer(s) || {}).visible !== false,
     async set(s, on) { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'visible', on); } }),
+  // a Plot's pen layer (main/plot-controller.js setPenVisible, one step); the Plot itself has none (its card's Preview row)
+  pen: Object.freeze({ get: (s) => (plotPen(s.plot, s.id) || {}).visible !== false, set: (s, on) => setPenVisible(s.plot, s.id, !!on) }),
 });
 const check = (on) => (on ? '☑' : '☐');
 const enabledOf = (s) => ((s.kind === 'patch' ? heightRec(s.id) : stlRecOf(s.id)) || {}).enabled !== false;
@@ -2718,6 +2821,8 @@ function canMoveInner(s, dir) {
   const i = group.indexOf(l);
   return !!ed && i >= 0 && i + dir >= 0 && i + dir < group.length;
 }
+/** How many pens Plot `id` has. */
+const penCount = (id) => ((plotRecords(P).find((r) => String(r.id) === String(id)) || {}).pens || []).length;
 const innerCount = (s) => { const l = edLayer(s.id); return l ? featureLayersOf(edLayers(), l).length : 0; };
 /** The ⋯ menu, in order: { id, applies(subject), label(subject), icon(subject), run(subject, row) }. Every control the old
  *  Layers list row had (editor/layers.js _makeLayerRow: carve, colours, lock, rename, delete) and the Height panel's patch /
@@ -2731,8 +2836,8 @@ export const EDITOR_ROW_MENU = Object.freeze([
   // there is no row to type in (the board), the text is asked for (main/esp-panel-items.js askText) and written by `set`
   // `uiIcon` (owner 2026-12-23, icon-only buttons): the entry's core/icons.js UI_ICONS name in the tree's icon bar and its row
   // menu (a `row` toggle draws its own svg); `icon` stays the board's / the old ⋯ menu's text glyph
-  Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
-    run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
+  Object.freeze({ id: 'rename', applies: (s) => ['layer', 'vector', 'inner', 'patch', 'paint', 'plot', 'pen'].includes(s.kind), label: () => 'Rename…', icon: () => '✎', uiIcon: () => 'row-rename',
+    run: (s, row) => beginRowRename(row, s), ask: Object.freeze({ label: (s) => (s.kind === 'inner' || s.kind === 'paint' || s.kind === 'pen' ? 'Layer name' : 'Feature name'), now: rowName, set: renameRow }) }),
   // a Pixel Text's words (owner 2026-12-27, "Keep words, re-editable"): its layer (or its Pixel row, the top such layer) holds
   // them (core/height/compose.js textSourceOf) -- one baked before has none: no entry (detection only). The Text tool's input
   // reopens prefilled; Enter re-bakes the same layer (height-panel.js editHeightText)
@@ -2757,10 +2862,17 @@ export const EDITOR_ROW_MENU = Object.freeze([
   Object.freeze({ id: 'lock', applies: (s) => s.kind === 'layer' || multi(s), label: (s) => (allLocked(s) ? 'Unlock' : 'Lock'), icon: (s) => (allLocked(s) ? '🔓' : '🔒'),
     row: Object.freeze({ on: allLocked, svg: (on) => uiIconSvg(on ? 'row-locked' : 'row-unlocked'), title: (on) => (on ? 'Locked: tap to unlock' : 'Unlocked: tap to lock') }), stateInLabel: true,
     run: (s) => { const to = !allLocked(s); for (const id of multi(s) ? s.ids : [s.id]) setLayerLocked(editor(), id, to); } }),
-  Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)), label: () => 'Move up', icon: () => '▲', uiIcon: () => 'row-move-up',
-    async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
-  Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
-    async run(s) { if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
+  // a Plot PEN's "Show pen width" (Fred 2026-12-30: "should be on the layer line"): a row toggle beside the pen row's eye, both
+  // lists (in the column a pen row has free: the sidebar's Colour, the editor's Lock); one step per tap (setPenShowWidth)
+  Object.freeze({ id: 'penWidth', applies: (s) => s.kind === 'pen' && !!plotPen(s.plot, s.id), label: () => UI_LABELS.plotShowWidth,
+    icon: (s) => check(penShowsWidth(plotPen(s.plot, s.id))),
+    row: Object.freeze({ on: (s) => penShowsWidth(plotPen(s.plot, s.id)), svg: (on) => uiIconSvg(on ? 'row-pen-width' : 'row-pen-hairline'),
+      title: (on) => (on ? UI_LABELS.plotShowWidthOn : UI_LABELS.plotShowWidthOff) }),
+    run: (s) => { setPenShowWidth(s.plot, s.id, !penShowsWidth(plotPen(s.plot, s.id))); } }),
+  Object.freeze({ id: 'up', applies: (s) => (s.kind === 'paint' && canMovePaint(s, 1)) || (s.kind === 'inner' && canMoveInner(s, 1)) || (s.kind === 'pen' && canMovePen(s.plot, s.id, 1)), label: () => 'Move up', icon: () => '▲', uiIcon: () => 'row-move-up',
+    async run(s) { if (s.kind === 'pen') { movePen(s.plot, s.id, 1); return; } if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, 1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, 1); } }),
+  Object.freeze({ id: 'down', applies: (s) => (s.kind === 'paint' && canMovePaint(s, -1)) || (s.kind === 'inner' && canMoveInner(s, -1)) || (s.kind === 'pen' && canMovePen(s.plot, s.id, -1)), label: () => 'Move down', icon: () => '▼', uiIcon: () => 'row-move-down',
+    async run(s) { if (s.kind === 'pen') { movePen(s.plot, s.id, -1); return; } if (s.kind === 'inner') { moveInnerLayer(editor(), s.id, -1); return; } const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.movePatchLayer(s.id, -1); } }),
   // MOVE TO NEW FEATURE (Fred 2026-12-27: "In features that makes sense add a right click option to move to new feature, like
   // the height map could be moved to its own pixel feature"): a Vector's inner layer (editor/layers.js splitInnerLayer) or a
   // Pixel's layer (height-panel.js moveLayerToNewPatch) becomes a feature of its own of the same type, keeping its content,
@@ -2772,10 +2884,11 @@ export const EDITOR_ROW_MENU = Object.freeze([
     async run(s) { const key = await moveToNewFeature(s); if (key) selectMovedFeature(key); } }),
   // a Mesh: Edit base model (owner 2026-12-27; main/stl-sandbox.js), the same door as its card's
   Object.freeze({ id: 'editBase', applies: (s) => s.kind === 'stl', label: () => 'Edit base model…', icon: () => '⬚', uiIcon: () => 'row-edit-base', run: (s) => openBaseEditor(s.id) }),
-  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete)
+  // never a locked one (Fred 2026-11-27: the only layer too -- a board may hold no editor layer, ensureActiveLayer makes one at the next drawing action); a paint layer never its patch's last (the patch's Delete); a Vector's inner layer never its feature's last (the Vector row's Delete); a Plot's pen never its Plot's last (the Plot row's)
   Object.freeze({ id: 'delete', applies: (s) => (s.kind === 'layer' ? !isUserLocked(edLayer(s.id)) : s.kind === 'bricks' || multi(s) ? s.ids.some((id) => !isUserLocked(edLayer(id)))
     : s.kind === 'inner' ? innerCount(s) > 1 && !isUserLocked(edLayer(s.id))
-      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'patch' || s.kind === 'stl'), label: () => 'Delete', icon: () => '🗑', uiIcon: () => 'row-delete',
+      : s.kind === 'paint' ? patchLayers(heightRec(s.patch)).length > 1 : s.kind === 'pen' ? penCount(s.plot) > 1
+          : s.kind === 'patch' || s.kind === 'stl' || s.kind === 'plot'), label: () => 'Delete', icon: () => '🗑', uiIcon: () => 'row-delete',
     async run(s) {
       if (s.kind === 'layer') removeLayer(editor(), s.id);
       else if (s.kind === 'inner') removeInnerLayer(editor(), s.id);
@@ -2791,6 +2904,8 @@ export const EDITOR_ROW_MENU = Object.freeze([
       }
       else if (s.kind === 'patch') (await heightMod()).removeHeightPatch(s.id);
       else if (s.kind === 'paint') { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.removePatchLayer(s.id); }
+      else if (s.kind === 'plot') removePlot(s.id);
+      else if (s.kind === 'pen') removePen(s.plot, s.id); // one step; never its Plot's last pen (the Plot row's Delete)
       else removeStlLayer(s.id);
     } }),
 ]);
@@ -2856,13 +2971,16 @@ export const rowMenuItems = (subject) => (subject ? EDITOR_ROW_MENU.filter((m) =
 /** A row's name now (what Rename starts from). */
 function rowName(s) {
   return s.kind === 'layer' || s.kind === 'vector' ? (edLayer(s.id) || {}).name : s.kind === 'inner' ? innerLayerName(edLayer(s.id))
-    : s.kind === 'patch' ? (heightRec(s.id) || {}).name : (paintLayer(s) || {}).name;
+    : s.kind === 'patch' ? (heightRec(s.id) || {}).name : s.kind === 'plot' ? (plotRecords(P).find((r) => r.id === s.id) || {}).name
+      : s.kind === 'pen' ? (plotPen(s.plot, s.id) || {}).name : (paintLayer(s) || {}).name;
 }
 /** A row's new name written (one step), through its kind's own rename. */
 async function renameRow(s, v) {
   if (s.kind === 'layer' || s.kind === 'vector') renameLayer(editor(), s.id, v); // the feature's name
   else if (s.kind === 'inner') renameInnerLayer(editor(), s.id, v);
   else if (s.kind === 'patch') (await heightMod()).renameHeightPatch(s.id, v);
+  else if (s.kind === 'plot') renamePlot(s.id, v);
+  else if (s.kind === 'pen') renamePen(s.plot, s.id, v);
   else { const hp = await heightMod(); hp.pickHeightPatch(s.patch); hp.setPatchLayerField(s.id, 'name', v); }
 }
 /** Rename in place: the row's name becomes a text box; Enter / leaving it writes the name (one step), Esc puts it back. */
@@ -3050,8 +3168,9 @@ function rowControls(V, item, sub, name) {
     for (const m of rowMenuItems(s).filter((x) => x.row && V.memberToggles.includes(x.id))) out.push(togButton(V, item, sub, name, m, s));
   }
   if (eye) out.push(eye);
-  for (const id of V.rowToggles || []) {
-    const m = rowMenuItems(s).find((x) => x.id === id && x.row);
+  for (const col of V.rowToggles || []) {
+    const ids = [].concat(col); // a column: one id, or several sharing it (the first that applies to the row: no row has two)
+    const m = rowMenuItems(s).find((x) => ids.includes(x.id) && x.row);
     out.push(m ? togButton(V, item, sub, name, m, s) : el('span', { class: 'ed-stack-tog ed-stack-tog-none', 'aria-hidden': 'true' }));
   }
   return out;
@@ -3081,13 +3200,22 @@ const isBricksRow = (s) => s.kind === 'bricks' || (s.kind === 'layer' && isBrick
 const brickAddNames = () => brickLayersToAdd().map((r) => r.label).join(' + ');
 export const PROPS_EXTRA = Object.freeze([
   Object.freeze({ id: 'addLayer', applies: (s) => s.kind === 'vector' || s.kind === 'inner' || (s.kind === 'layer' && isVectorLayer(s.id)) || s.kind === 'patch' || s.kind === 'paint'
-      || (isBricksRow(s) && brickLayersToAdd().length > 0),
-    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
+      || s.kind === 'plot' || s.kind === 'pen' || (isBricksRow(s) && brickLayersToAdd().length > 0),
+    label: (s) => (s.kind === 'patch' || s.kind === 'paint' ? 'Add a paint layer' : s.kind === 'plot' || s.kind === 'pen' ? 'Add a pen' : isBricksRow(s) ? `Add a ${brickAddNames()} layer` : 'Add a layer'), icon: () => '＋', uiIcon: () => 'row-add-layer',
     // the icon bar (owner 2026-12-23): "Add layer to <feature>", always there -- greyed when the feature takes no layers (the
     // Bricks: when each region it may add already has its layer)
-    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : `Add layer to ${feature}`),
+    barTitle: (feature, s) => (s && isBricksRow(s) ? `Add a ${brickAddNames()} layer to ${feature}` : s && (s.kind === 'plot' || s.kind === 'pen') ? `Add a pen to ${feature}` : `Add layer to ${feature}`),
     barDisabled: (feature, s) => (s && isBricksRow(s) ? `${feature} already has its ${BRICK_REGIONS.filter((r) => r.layerAdd).map((r) => r.label).join(' and ')} layer` : `${feature} takes no layers`),
     async run(s) {
+      // a Plot: a new pen on top (main/plot-controller.js addPen, one step; it fills the pen with lines' shapes), its row then picked
+      if (s.kind === 'plot' || s.kind === 'pen') {
+        const id = s.kind === 'pen' ? s.plot : s.id, pen = addPen(id);
+        const item = pen ? treeItem(plotKey({ id })) || stackItems().find((i) => i.type === 'plot' && String(i.ref.id) === String(id)) : null;
+        if (item) await FEATURE_TYPES.plot.pick(item, pen.id);
+        _edScope = 'layer';
+        refreshLayerStack();
+        return;
+      }
       if (isBricksRow(s)) { // its missing region layers back (B4's route, one undo step), the first one's row then selected
         const made = await addBrickRegions(brickLayersToAdd());
         const item = treeItem(STACK_BRICKS_KEY);
@@ -3512,6 +3640,7 @@ export function initLayerStack(hooks = {}) {
   _hooks = { onChange: hooks.onChange || (() => {}) };
   const listEl = byId('layerStackList');
   if (!listEl) return false;
+  if (!_plotSub) _plotSub = onPlotChange(() => { refreshLayerStack(); refreshEditorStack(); }); // a Plot changed (main/plot-controller.js): both lists re-read
   renderAddPickers();
   for (const view of Object.values(STACK_VIEWS)) syncViewTitle(view); // each view's own title word (STACK_VIEWS title)
   const V = STACK_VIEWS.sidebar;
@@ -3601,7 +3730,7 @@ let _sidePress = null; // the last press on the sidebar's list: its pointer type
 /** Tests: forget the UI state. */
 export function _resetLayerStackForTests() {
   _lastSig = null; _regionSent = null; _groupFolded.clear(); _mirrored.clear(); _side = { key: null, scope: 'feature', seenActive: undefined }; _ownPick = 0; _cardHold = null; if (_cardRo) { _cardRo.disconnect(); _cardRo = null; } _cardRoOn = null; _cardFolded = false; _layerFolded = false; _scrolledFor = null; _cardSig = null; _pickAnchor = null; _drag = null; _dirty = false; _rendering = false; _pendingAdd = null; _hooks = { onChange: () => {} };
-  _edFolded = null; _edStlKey = null; _listSplit = null; _listPressing = false; _listDragStart = null; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
+  _edFolded = null; _edStlKey = null; _edPlotSub = null; _listSplit = null; _listPressing = false; _listDragStart = null; _swallowClick = false; _edRenaming = false; _edScope = 'layer'; _edPress = null;
   for (const v of Object.keys(_subsOpen)) _subsOpen[v].clear();
   for (const v of Object.keys(_subSeen)) _subSeen[v].clear();
 }

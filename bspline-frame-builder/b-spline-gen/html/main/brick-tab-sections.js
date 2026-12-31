@@ -137,7 +137,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),
   brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
-  brickFrameCornerSizeRow: 'quoin-corner', brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
+  brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
   brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
   brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
   brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',

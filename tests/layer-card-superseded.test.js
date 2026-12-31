@@ -64,6 +64,7 @@ describe('an open card shows ONE control per field', () => {
       texture: { draw: ['stampSurfaceTexture'], lattice: ['stampSurfaceTexture'] },
       ground: {},
       over: { stl: ['stl_blendField'] }, // Fred 2026-12-27: the Mesh panel's Blend is its "Over features below"
+      plotShow: {}, // a Plot's Preview (2026-12-30): a Plot hosts no panel, so it hides nothing
     });
   });
   for (const [key, ids] of Object.entries(SUPERSEDED)) {

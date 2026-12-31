@@ -1,0 +1,159 @@
+{
+  "sidebar": {
+    "plot": {
+      "name": "sample_plot.svg",
+      "at": [
+        0,
+        0
+      ],
+      "turn": 0,
+      "scale": 1,
+      "show": true,
+      "svgBytes": 12313
+    },
+    "name": "sample_plot.svg · 166 x 206 mm",
+    "pens": [
+      "Blue · 0.5 mm · 14 lines",
+      "Green · 0.8 mm · 37 lines"
+    ],
+    "place": "X 0.00 in · Y 0.00 in · turned 0° · 100 %",
+    "noteHidden": true,
+    "targets": {
+      "import": [
+        322,
+        28
+      ],
+      "place": [
+        200,
+        28
+      ],
+      "remove": [
+        116,
+        28
+      ],
+      "show": [
+        28,
+        28
+      ]
+    }
+  },
+  "drape": {
+    "group": true,
+    "children": [
+      "Pen · Blue",
+      "Steep · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Hop · Blue",
+      "Pen · Green",
+      "Steep · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green",
+      "Hop · Green"
+    ],
+    "draped": [
+      {
+        "name": "Blue",
+        "widthMm": 0.5,
+        "runs": 14,
+        "points": 1289,
+        "steep": 151,
+        "hops": 13
+      },
+      {
+        "name": "Green",
+        "widthMm": 0.8,
+        "runs": 37,
+        "points": 2242,
+        "steep": 223,
+        "hops": 36
+      }
+    ]
+  },
+  "tab": {
+    "tab": "plot",
+    "mode": "plotPlace",
+    "handles": [
+      "rotate"
+    ],
+    "squares": 0
+  },
+  "afterMove": {
+    "at": [
+      0.8000000777615548,
+      -0.5999999783724217
+    ],
+    "turn": 0,
+    "scale": 1
+  },
+  "afterTurn": {
+    "at": [
+      0.8000000777615548,
+      -0.5999999783724217
+    ],
+    "turn": 19.999998218893097,
+    "scale": 1,
+    "place": "X 0.80 in · Y -0.60 in · turned 20° · 100 %"
+  },
+  "drapeAfter": {
+    "group": true,
+    "draped": [
+      {
+        "name": "Blue",
+        "runs": 14,
+        "points": 1191,
+        "steep": 100
+      },
+      {
+        "name": "Green",
+        "runs": 32,
+        "points": 1371,
+        "steep": 60
+      }
+    ]
+  },
+  "errors": []
+}

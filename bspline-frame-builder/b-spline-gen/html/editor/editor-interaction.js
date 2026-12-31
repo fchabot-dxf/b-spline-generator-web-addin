@@ -19,6 +19,7 @@ import { primitiveFromContourD, nearestOnContourPrimitive } from './editor-conto
 import { stripeHandler } from './editor-stripe-tool.js'; // F27 item 3
 import { brickBrushHandler, brickAccentClickHandler, brickElementSelectHandler, brickWallAreaHandler, brickHeightPickHandler, brickBlocksHandler, brickRemoveHandler } from './editor-brick-tool.js'; // F35 item 1, item 15, item 22
 import { heightBrushHandler } from './editor-height-tool.js'; // HEIGHT-PAINTER
+import { plotPlaceHandler } from './editor-plot-tool.js'; // Draw on relief: the plot drawing's move / turn
 import { withChain, writeChainRow, writeChainTranslate, updateJointSlide, pushTieJoints, tieEndNodes, minPieceLength } from './editor-lattice-chains.js'; // SE16
 import { startTextAt, beginTextEdit } from './editor-text-session.js';
 import { getActiveLayer, ensureActiveLayer, applyLayerState, getElementLayer, setActiveLayer, isOnVisibleLayer, isEditableByLayer, isUserLocked, toastLayerLocked } from './layers.js';
@@ -3266,6 +3267,7 @@ const modeHandlers = {
     brickBlocks: brickBlocksHandler, // Fred 2026-10-18: tap the frame's run to place / remove a mid-course block
     brickRemove: brickRemoveHandler, // Fred 2026-12-28: tap a brick to remove it, a removed spot to bring it back
     heightBrush: heightBrushHandler, // HEIGHT-PAINTER: the Height tab's brush (editor-height-tool.js)
+    plotPlace: plotPlaceHandler, // Draw on relief: the plot drawing's move / turn (editor-plot-tool.js, main/plot-controller.js)
 };
 
 export function getModeHandler(mode) { return modeHandlers[mode] || selectHandler; }

@@ -50,6 +50,22 @@ export const THIN_SPOT_BADGE = Object.freeze({
   drawAllTags: false,
 });
 
+/** The STEEP-SPOT pill (Fred 2026-12-30: a yellow band on the drawing read as the pen stroke, "very bad"): the Plot's steep
+ *  spots -- where the relief is steeper than PLOT_DRAPE.steepDeg, a spring pen may skid -- are NOT drawn by default; the 3D
+ *  view shows only the pen lines. This pill (the thin-spot pill's look, beside it) says how many there are; a tap shows / hides
+ *  their marks (core/preview/plot-overlay.js: small dark dots beside the line, never over or under the ink). UI state only
+ *  (never saved). `position.liftPx`: above the thin-spot pill in the same corner. */
+export const STEEP_SPOT_BADGE = Object.freeze({
+  text: Object.freeze({
+    one: '1 steep spot',
+    many: '{n} steep spots',
+    show: 'Mark the steep spots on the drawing (a spring pen may skid there)',
+    hide: 'Hide the steep spot marks',
+  }),
+  position: Object.freeze({ corner: 'bottom-right', insetPx: 10, liftPx: 44 }),
+  startsOn: false,
+});
+
 const CORNER_CSS = Object.freeze({
   'top-left': ['top', 'left'], 'top-right': ['top', 'right'],
   'bottom-left': ['bottom', 'left'], 'bottom-right': ['bottom', 'right'],
@@ -96,6 +112,68 @@ export function stepThinIndex(i, delta, n, spec = THIN_SPOT_BADGE) {
   const j = i + delta;
   if (spec.step.wrap) return ((j % n) + n) % n;
   return Math.min(n - 1, Math.max(0, j));
+}
+
+/** THE spot pill's look (the thin-spot pill's, 2026-10-10; the steep-spot pill's too): its bar in `position`'s corner of the
+ *  3D view (`liftPx` above the corner's inset) and its buttons (32 px touch targets). */
+function pillBar(position, cls) {
+  const bar = document.createElement('div');
+  bar.className = cls;
+  const [v, h] = CORNER_CSS[position.corner] || CORNER_CSS['bottom-right'];
+  bar.style.cssText = `position:absolute; ${v}:${position.insetPx + (position.liftPx || 0)}px; ${h}:${position.insetPx}px; z-index:120; display:none;`
+    + ' align-items:stretch; border-radius:16px; overflow:hidden; border:1px solid #ff9900;'
+    + ' background:rgba(20,20,40,0.88); box-shadow:0 1px 4px rgba(0,0,0,0.25); font:600 12px sans-serif; touch-action:manipulation;';
+  return bar;
+}
+function pillButton(cls, label) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = cls;
+  b.style.cssText = 'border:none; background:transparent; color:#ffcc44; min-height:32px; min-width:32px; padding:0 10px;'
+    + ' font:inherit; cursor:pointer; white-space:nowrap;';
+  if (label) { b.title = label; b.setAttribute('aria-label', label); }
+  return b;
+}
+
+/** The steep-spot pill's text for `n` spots ('' for none: no pill). */
+export function steepPillText(n, spec = STEEP_SPOT_BADGE) {
+  if (!n) return '';
+  return n === 1 ? spec.text.one : fill(spec.text.many, { n });
+}
+
+/** The STEEP-SPOT pill (STEEP_SPOT_BADGE): the count of the drawing's steep spots; a tap turns their marks on / off
+ *  (`onToggle(on)`). Hidden while there are none. */
+export class SteepSpotPill {
+  constructor(parent, onToggle = () => {}, spec = STEEP_SPOT_BADGE) {
+    this._spec = spec;
+    this._n = 0;
+    this._on = !!spec.startsOn;
+    this._onToggle = onToggle;
+    this._bar = pillBar(spec.position, 'steep-spot-badge');
+    this._btn = pillButton('steep-spot-count', null);
+    this._btn.addEventListener('click', () => this.toggle());
+    this._bar.appendChild(this._btn);
+    parent.appendChild(this._bar);
+    this._sync();
+  }
+  /** How many steep spots the drawing has now (0: the pill hides). */
+  setCount(n) { this._n = Math.max(0, n | 0); this._sync(); }
+  get count() { return this._n; }
+  /** The marks are shown. */
+  get on() { return this._on; }
+  toggle() { this._on = !this._on; this._sync(); this._onToggle(this._on); }
+  _sync() {
+    const b = this._btn;
+    this._bar.style.display = this._n ? 'flex' : 'none';
+    b.textContent = steepPillText(this._n, this._spec);
+    const label = this._on ? this._spec.text.hide : this._spec.text.show;
+    b.title = label;
+    b.setAttribute('aria-label', `${b.textContent}. ${label}`);
+    b.setAttribute('aria-pressed', String(this._on));
+    // on: the pill reads as pressed (its marks show), the thin pill's own colours inverted
+    b.style.background = this._on ? '#ffcc44' : 'transparent';
+    b.style.color = this._on ? 'rgba(20,20,40,1)' : '#ffcc44';
+  }
 }
 
 export class LeaderLineOverlay {
@@ -252,22 +330,8 @@ export class LeaderLineOverlay {
   }
 
   _buildBadge(parent) {
-    const { position } = this._spec;
-    const bar = document.createElement('div');
-    bar.className = 'thin-spot-badge';
-    const [v, h] = CORNER_CSS[position.corner] || CORNER_CSS['bottom-right'];
-    bar.style.cssText = `position:absolute; ${v}:${position.insetPx}px; ${h}:${position.insetPx}px; z-index:120; display:none;`
-      + ' align-items:stretch; border-radius:16px; overflow:hidden; border:1px solid #ff9900;'
-      + ' background:rgba(20,20,40,0.88); box-shadow:0 1px 4px rgba(0,0,0,0.25); font:600 12px sans-serif; touch-action:manipulation;';
-    const mk = (cls, label) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = cls;
-      b.style.cssText = 'border:none; background:transparent; color:#ffcc44; min-height:32px; min-width:32px; padding:0 10px;'
-        + ' font:inherit; cursor:pointer; white-space:nowrap;';
-      if (label) { b.title = label; b.setAttribute('aria-label', label); }
-      return b;
-    };
+    const bar = pillBar(this._spec.position, 'thin-spot-badge');
+    const mk = pillButton;
     this._prevBtn = mk('thin-spot-prev', this._spec.text.prev);
     this._prevBtn.textContent = '‹';
     this._prevBtn.style.fontSize = '18px';

@@ -1,0 +1,12 @@
+ ✓ tests/decal-png.test.js (9 tests) 32ms
+ ✓ tests/drape-svg.test.js (28 tests) 69ms
+ ✓ tests/drape-mesh.test.js (18 tests) 37ms
+ ✓ tests/brick-colour-real.test.js (8 tests) 248ms
+ ✓ tests/palette-drape-once.test.js (1 test) 27ms
+ ✓ tests/brick-colour-skip-identity.test.js (2 tests) 161ms
+ ✓ tests/drape-keep.test.js (6 tests) 64ms
+ ✓ tests/cover-all-types.test.js (12 tests) 302ms
+ ✓ tests/send-stamped-relief.test.js (9 tests) 466ms
+ ✓ tests/brick-colour-ui.test.js (7 tests) 799ms
+ Test Files  10 passed (10)
+      Tests  100 passed (100)

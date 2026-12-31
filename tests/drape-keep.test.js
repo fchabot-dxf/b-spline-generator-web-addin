@@ -6,14 +6,15 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const drape = vi.hoisted(() => ({ svg: '<svg><rect fill="#a33"/></svg>' }));
+const drape = vi.hoisted(() => ({ svg: '<svg><rect fill="#a33"/></svg>', opts: null }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/preview/drape-svg.js', async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, buildDrapeSvg: () => drape.svg };
+  return { ...actual, buildDrapeSvg: (layers, svg, opts) => { drape.opts = opts || null; return drape.svg; } };
 });
 
 import { refreshDrape } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { drapeProbeWanted } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { setLastResult } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 /** The app's texture shape (MEASURED 2026-12-29 in the page: its three.js CanvasTexture has NO userData -- a mock that
  *  had one hid that the keep never worked in the app). */
@@ -54,6 +55,21 @@ describe('refreshDrape keeps the texture while the drape is the same', () => {
     const p = fakePreview();
     await refreshDrape(p); await refreshDrape(p);
     expect(p.buildDrapeTexture).toHaveBeenCalledTimes(1);
+  });
+
+  // BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL (Fred 2026-12-31): the top drape is built with the last build's brickShown as
+  // its `cover`, and a drape carrying the bricks' cover mask (an inline grid image, core/preview/drape-svg.js coverMasks) is kept
+  it('the drape gets the last build\'s brickShown as its cover; a drape with the cover mask image is kept', async () => {
+    const g = new Float32Array(12).fill(1); g[5] = 0;
+    setLastResult({ nx: 3, nz: 4, brickShown: { L1: g } });
+    try {
+      drape.svg = '<svg><defs><mask id="drape-cover-0"><image data-drape-cover="1" href="data:image/bmp;base64,Qk0="/></mask></defs><g mask="url(#drape-cover-0)"><rect fill="#a33"/></g></svg>';
+      const p = fakePreview();
+      await refreshDrape(p);
+      expect(drape.opts.cover).toEqual({ shown: { L1: g }, nx: 3, nz: 4 });
+      await refreshDrape(p);
+      expect(p.buildDrapeTexture).toHaveBeenCalledTimes(1);
+    } finally { setLastResult(null); }
   });
 
   // 2026-12-29 (MEASURED, phone rig: a colour pick rasterized the same drape twice and applied two textures -- the frame

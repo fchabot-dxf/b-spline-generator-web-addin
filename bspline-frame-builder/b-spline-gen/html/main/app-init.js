@@ -1,11 +1,13 @@
-import { P, DEFAULT, loadLastSession, saveLastSession, markBootRestoreComplete } from '../core/state.js';
+import { P, DEFAULT, loadLastSession, saveLastSession, markBootRestoreComplete, lastResult } from '../core/state.js';
 import { encodeLayersAttr, decodeLayersAttr } from '../editor/layers-attr.js';
 import { reopenKeepingLocks } from '../editor/layers.js';
 import { jobProjectOf, deriveJobSteps, normalizeJobTimeline } from '../core/job-timeline.js';
 import { NoiseModes, NoiseLabels, REMOVED_FILTERS } from '../core/noise/index.js';
 import { syncUItoParam, updateSpacingLabels } from '../core/ui-utils.js';
 import { resolveGrid } from '../core/terrain.js';
+import { stripOriginalAttrs } from '../core/svg-utils.js';
 import { rebuild, whenRebuildIdle } from '../core/engine.js';
+import { DRAPE_COVER_CHANGED } from '../core/engine/rebuild.js';
 import { beginLoadingSequence, withLoadingStage } from '../core/loading-signal.js';
 import { openRebuildHold, joinRebuildHold, isRebuildHeld, deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
@@ -19,7 +21,7 @@ let _serializeSeq = 0;
 import { refreshAllStampMasks, updateStampMasks } from './stamp-mask-manager.js';
 import { perfStage } from '../core/perf-stage.js';
 import { VectorEditor } from '../editor/index.js';
-import { buildDrapeSvg, nextPow2, hasBackLayers } from '../core/preview/drape-svg.js';
+import { buildDrapeSvg, nextPow2, hasBackLayers, drapeCoverOf } from '../core/preview/drape-svg.js';
 import { dbg, isDebugEnabled } from '../core/debug.js';
 import { fusLog } from '../core/fusion-bridge.js';
 import { buildSketchManifest } from '../editor/editor-sketch-manifest.js';
@@ -41,6 +43,7 @@ import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
 import { accentPanelFor, clampAccentLevel } from '../editor/brick-accents.js';
+import { syncPlot } from './plot-controller.js';
 
 /** The frame a fresh start opens on (data/frame-defs: "Template 1 - Hourglass"). */
 const FRESH_START_FRAME_TEMPLATE = 'template_1';
@@ -578,12 +581,18 @@ export const MIGRATIONS = [
       // One loop over every legacy layer with content, not a .find() —
       // a multi-layer legacy save must land each layer's drawing under
       // its own data-layer group, not just the first.
+      const failed = new Set();
       layers.forEach((layer, idx) => {
         if (!layer || !layer.svg) return;
         try {
-          const parsed = new DOMParser().parseFromString(layer.svg, 'image/svg+xml');
+          // Strict parse first (a save that parses keeps its re-edit attrs byte for byte). An older save whose
+          // data-original-svg holds raw markup (invalid XML) parses again with those attrs stripped, as the rasterizer
+          // does (core/svg-utils.js stripOriginalAttrs). Still unreadable: the layer keeps its svg (below), never dropped.
+          const isSvg = (d) => !!d.documentElement && d.documentElement.nodeName.toLowerCase() === 'svg' && !d.querySelector('parsererror');
+          let parsed = new DOMParser().parseFromString(layer.svg, 'image/svg+xml');
+          if (!isSvg(parsed)) parsed = new DOMParser().parseFromString(stripOriginalAttrs(layer.svg), 'image/svg+xml');
+          if (!isSvg(parsed)) { failed.add(idx); return; }
           const root = parsed.documentElement;
-          if (!root || root.nodeName.toLowerCase() !== 'svg') return;
           const metadata = root.querySelector('.editor-metadata');
           if (metadata) metadata.remove();
           Array.from(root.children).forEach((ch) => {
@@ -594,6 +603,9 @@ export const MIGRATIONS = [
           console.warn(`[migration] legacy-stamp-svg: layer ${idx} failed to parse:`, e);
         }
       });
+
+      // Nothing readable at all: the save is left exactly as it was (no editorSvg written), so a later fix can still read it.
+      if (failed.size && !bodies.length) { console.warn(`[migration] legacy-stamp-svg: ${failed.size} layer drawing(s) could not be read; save left untouched`); return; }
 
       // Roster entry per P.stampLayers position (not just the ones with
       // content) so editor._layers stays position-aligned with
@@ -615,8 +627,9 @@ export const MIGRATIONS = [
 
       p.editorSvg = `<svg xmlns="http://www.w3.org/2000/svg" data-editor-layers="${layersAttr}">${bodies.join('')}</svg>`;
 
-      layers.forEach((layer) => {
-        if (!layer) return;
+      if (failed.size) console.warn(`[migration] legacy-stamp-svg: ${failed.size} layer drawing(s) could not be read; kept on the save`);
+      layers.forEach((layer, idx) => {
+        if (!layer || failed.has(idx)) return; // an unreadable drawing stays where it was saved
         delete layer.svg;
         delete layer.mask;
       });
@@ -1094,6 +1107,23 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'quoin-layout',
+    // the Corners pick's layout fix (Fred 2026-12-30, on the template_10 Cornice dentil + Long & short sheet; "Every side,
+    // capped"; the owner's override of AGENTS.md rule 3 for every chain type, as 'carve-follows-height'): every board lays
+    //  - mirror-matched chain stones, each its declared length from its corner (core/bricks/frame-blocks.js `exact`), one
+    //    count per corner on both its arms, its left / right twin the same, capped so two corners' chains leave one of the
+    //    band's bricks between them and an arm running into a straight bar stops a joint short of that hip's mitre
+    //    (contour-bands.js quoinChainBlocks);
+    //  - no L strip round a stone: the outer band's later rows lay no block of their own where its first row laid the stone;
+    //  - Long & short at its new declared size, 1.5 (core/bricks/quoin-types.js QUOIN_TYPES.long_short; a pick with its own
+    //    size keeps it, never clamped to the slider's 1-1.5), its short stones the band stack's depth (shortDepth, "short is
+    //    band width"; was size / ratio).
+    // No stored field changes, so this entry writes nothing -- DECLARED so the change is on the record
+    // (tests/quoin-layout-pins.test.js pins the changed and the unchanged saved boards).
+    when: () => false,
+    apply: () => {},
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)
@@ -1162,12 +1192,20 @@ export function runMigrations(p = P) {
   }
 }
 
+let _coverListener = null; // initApp's DRAPE_COVER_CHANGED listener
 export async function initApp(preview, wireGlobalEvents) {
   AppState.isInitializing = true;
   // bricks speed (2026-12-29; MEASURED, phone rig CPU x4: a colour pick rasterized the drape TWICE, the same SVG -- here at
   // once, then the commit's change pipeline after the masks): a palette change (brick-panel.js _paletteChanged, the only
   // sender of BRICK_PALETTE_CHANGED) commits first, and that commit's remask repaints the drape -- after the masks, with
   // their greys. Nothing here listens for it any more.
+  // BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL (Fred 2026-12-31): a build whose Cover features hide another part of the bricks
+  // (core/engine/rebuild.js DRAPE_COVER_CHANGED; a moved Mesh / Pixel changes no drawing, so no commit repaints) repaints the drape
+  if (typeof document !== 'undefined') {
+    if (_coverListener) document.removeEventListener(DRAPE_COVER_CHANGED, _coverListener); // a second initApp: one listener
+    _coverListener = () => refreshDrape(preview);
+    document.addEventListener(DRAPE_COVER_CHANGED, _coverListener);
+  }
   const restored = loadLastSession();
   runMigrations();
   if (restored) announceBrickSettingsRestored(); // audit v2 N2: the brick panel was built before this restore
@@ -1198,6 +1236,7 @@ export async function initApp(preview, wireGlobalEvents) {
   syncShapeFlatUI(); // Flat (no hills)'s greyed rows + TERRAIN TEXTURE's Relief buttons
   syncAnatomyUI(); // Edit Filter > Anatomy: the Amount row while a body type is picked
   syncPlantUI(); // the Plant panel: its rows while a plant is picked
+  syncPlot(); // the restored session's Plots (P.plotLayers)
   syncTextureSymmetryUI({ boardLoaded: true }); // Texture Symmetry: the symmetry-free rows; the retiring Detail Respects Symmetry row
   updateSpacingLabels(P.widthIn, P.heightIn);
   updateSpacingLabels(P.widthIn, P.heightIn, 'exportSpacing');
@@ -1248,7 +1287,7 @@ function _drapeLog(msg) {
 // a project load, not undo/redo) can refresh the drape after loading the
 // new document into the live editor, the same way this file's own
 // Apply/Cancel/boot-restore call sites already do below.
-const DRAPE_KEEP_REFUSES = /<text|<image|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept
+const DRAPE_KEEP_REFUSES = /<text|<image(?! data-drape-cover="1")|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept (the bricks' cover mask: an inline grid, kept)
 // the drape key of each texture this file made (2026-12-29: on the texture itself, userData.drapeKey, it was never written --
 // the app's three.js CanvasTexture has no userData -- so the keep above never kept anything in the app)
 const _drapeKeys = new WeakMap();
@@ -1263,7 +1302,8 @@ export async function refreshDrape(preview) {
     const layers = window.svgEditor._layers || [];
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
     await syncBackDrape(preview, layers, svg); // BACK FEATURES: the back's own paint (a board without back features: nothing)
-    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings) }); // the Colour look's palette (3D = 2D)
+    // + the bricks' colour only where they are carved: the last build's brickShown (core/engine/rebuild.js; {} = nothing hidden)
+    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), cover: drapeCoverOf(lastResult) }); // the Colour look's palette (3D = 2D)
     _drapeLog(`buildDrapeSvg returned length=${drapeSvg.length}`);
     if (!drapeSvg) {
         _drapeLog('no qualifying/coloured elements - clearing drape texture');

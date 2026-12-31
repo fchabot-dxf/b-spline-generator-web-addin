@@ -7,7 +7,7 @@
  * Plus the SVG preprocessing (font-family substitution, dimension
  * override) needed to make the SVG safe to rasterize.
  */
-import { stripSvgjsAttributes } from '../svg-utils.js';
+import { stripSvgjsAttributes, stripOriginalAttrs } from '../svg-utils.js';
 import { FONT_MAP } from '../../editor/editor-fonts.js';
 
 // SA-TEXT-6: derived from FONT_MAP (editor/editor-fonts.js) — the
@@ -49,8 +49,7 @@ export function sanitizeSvgForRaster(svgText) {
     // element. Result: any expanded path (which all carry one of these
     // attrs) vanishes from the rasterized SVG and never carves the
     // stamp. Strip them here — the rasterizer doesn't need them.
-    out = out.replace(/\s+data-original-svg="[^"]*"/g, '');
-    out = out.replace(/\s+data-original-text-svg="[^"]*"/g, '');
+    out = stripOriginalAttrs(out);
     out = out.replace(/(<text[^>]*?)font-family=(["'])([^"']*?)\2/gi, (_match, pre, quote, fams) => {
         const found = KNOWN_FONTS.find((f) => fams.toLowerCase().includes(f.toLowerCase()));
         return pre + 'font-family=' + quote + (found || 'Arial') + quote;
