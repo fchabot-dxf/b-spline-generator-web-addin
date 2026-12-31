@@ -77,6 +77,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
   'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
+  'presetScale', // board size Scale to fit (library.js presetScaleOf): the factor the arch's stones and the inset surround's preset bands lay at; absent = 1
   'accentLiftIn', // frame-accent-lift, settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE Accent lift, inches -- the frame's (and a wall panel's) raised pieces this far above their plain ones (band-motif.js liftAccents); absent = the relief rule's own step
   'wallRings', // Concentric wall (Fred 2026-12-28): a library.js WALL_RINGS spec -- the wall laid as rings + a centre panel (wall-rings.js); absent = the fill
 ]);
@@ -108,6 +109,8 @@ export function generateBricks(input) {
   // returns `innerPath` unchanged (0 bands = nothing to shrink by), so this is a strict
   // generalisation: identical result whenever `frame.primitives` happens to equal `boardOutline`
   // (every existing rectangular-fixture test), a real fix whenever it doesn't.
+  // board size Scale to fit: the preset inches' factor, passed on only when sent (absent = the lay byte-identical)
+  const presetScaleOpt = input.presetScale > 0 && input.presetScale !== 1 ? { presetScale: input.presetScale } : {};
   if (frame && frame.primitives && frame.primitives.length) {
     // F35 item 5 review: frame.set is an OPTIONAL Frame-only override (Fred's
     // own "frame thickness" = the brick LENGTH across a band) -- defaults to
@@ -122,19 +125,19 @@ export function generateBricks(input) {
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
     const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
-    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom });
+    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
     frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
-  const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
+  const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale, ...presetScaleOpt }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
   // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
   // (curve-end-wider: input.arch.curveEndStones -- how long its curve-end stones run along the band, stone-slabs.js CURVE_END_STONE_RULES; absent = as before)
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}),
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}),
     ...(input.arch.curveEndStones ? { curveEndStones: input.arch.curveEndStones } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
@@ -206,7 +209,7 @@ export function generateBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
       ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}), // Fred 2026-12-28: Uneven lengths (absent = as before)
       ...(frame.quoin ? { quoin: frame.quoin } : {}), // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)

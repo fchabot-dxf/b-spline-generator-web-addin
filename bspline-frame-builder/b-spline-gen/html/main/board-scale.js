@@ -8,11 +8,12 @@
  *     one edit = one step, exactly as in 'keep' (a keystroke takes none).
  * A Fusion board sync, an undo and a load never scale (they write the size outside this control).
  */
-import { P } from '../core/state.js';
+import { P, preDelta, postDelta, lastNx, lastNz, setPreDelta, setPostDelta, setLastGridSize } from '../core/state.js';
+import { resolveGrid } from '../core/terrain.js';
 import { applyParam, clampStockIn } from './param-manager.js';
-import { fitScaleStep, boardScaleContext, scaleBoardContent, resizeModeOf, BOARD_RESIZE_MODES, BOARD_SCALE_TYPES } from '../core/board-scale.js';
+import { fitScaleStep, boardScaleContext, scaleBoardContent, scaleBoardGrid, resizeModeOf, BOARD_RESIZE_MODES, BOARD_SCALE_TYPES, BOARD_GRID_TYPES } from '../core/board-scale.js';
 import { elementSize, elementGroutWidth, elementEdgeRadius } from '../editor/editor-brick-tool.js';
-import { ensureUndoBaseline, scheduleUndoSnapshot, isRestoring, isEditorOpen, historyEpoch } from '../core/history.js';
+import { ensureUndoBaseline, scheduleUndoSnapshot, isRestoring, isEditorOpen, historyEpoch, ensureEditorSessionBaseline } from '../core/history.js';
 import { getFrameRecord, setFrameRecord, normalizeFrameRecord } from '../core/frame-record.js';
 import { syncUItoParam } from '../core/ui-utils.js';
 import { reopenKeepingLocks } from '../editor/layers.js';
@@ -59,6 +60,28 @@ function _writeScaled(patch) {
 }
 const _announceFrame = () => setFrameRecord({});
 
+/** Where each board grid (core/board-scale.js BOARD_GRID_TYPES) lives: core/state.js, saved with the session and every
+ *  undo step (core/history.js takeSnapshot), so the step's baseline already holds the grids as they were. */
+export const BOARD_GRID_STATE = Object.freeze({
+  preDelta: { read: () => preDelta, write: setPreDelta },
+  postDelta: { read: () => postDelta, write: setPostDelta },
+});
+/** The board grids at the step's scale, on the grid the next rebuild lays (resolveGrid at the new size): sized for it, so
+ *  core/engine/rebuild.js reconcileSculptDeltas takes them as they are (its stretch is Keep sizes' own, untouched). */
+function _scaleGrids(ctx) {
+  const toDims = resolveGrid(ctx.to.w, ctx.to.h, P.spacing);
+  let moved = false;
+  for (const t of BOARD_GRID_TYPES) {
+    const st = BOARD_GRID_STATE[t.key], g = st && st.read();
+    if (!g) continue;
+    // the grid it is on: the last rebuild's, else the board being left's
+    const fromDims = lastNx > 0 && g.length === lastNx * lastNz ? { nx: lastNx, nz: lastNz } : resolveGrid(ctx.from.w, ctx.from.h, P.spacing);
+    const out = scaleBoardGrid(g, fromDims, toDims, ctx);
+    if (out !== g) { st.write(out); moved = true; }
+  }
+  if (moved) setLastGridSize(toDims.nx, toDims.nz);
+}
+
 /** The size control's apply (main/ui-bindings.js PARAM_APPLIERS): 'keep' = applyParam; 'fit' = the content scaled to the
  *  new size first (s against P.boardScaleRef), then the size itself. Returns applyParam's result. */
 export function applyBoardSize(key, value) {
@@ -67,9 +90,13 @@ export function applyBoardSize(key, value) {
   const from = { w: P.widthIn, h: P.heightIn };
   const to = { ...from, [side]: clampStockIn(value) };
   if (to.w === from.w && to.h === from.h) return applyParam(key, value, { keepScaleRef: true });
-  if (!isEditorOpen()) _openBurst(); else _burst = null; // inside the editor its own undo owns the change (as every sidebar step)
+  // inside the editor the editor's Apply owns the step (as every sidebar step there): the board before this edit is the
+  // session's baseline, so Apply's one step puts the size, the bricks, the frame and the drawing back together
+  if (!isEditorOpen()) _openBurst(); else { _burst = null; ensureEditorSessionBaseline(); }
   const { s, ref } = fitScaleStep(P.boardScaleRef, from, to);
-  const frameChanged = _writeScaled(scaleBoardContent(P, boardScaleContext(s, from, to), BRICK_RESOLVE));
+  const ctx = boardScaleContext(s, from, to);
+  const frameChanged = _writeScaled(scaleBoardContent(P, ctx, BRICK_RESOLVE));
+  _scaleGrids(ctx);
   P.boardScaleRef = ref;
   const out = applyParam(key, value, { keepScaleRef: true });
   if (frameChanged) _announceFrame();

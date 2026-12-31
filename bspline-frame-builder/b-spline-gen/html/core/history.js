@@ -261,6 +261,52 @@ export function ensureUndoBaseline(label = 'Before change') {
     return true;
 }
 
+// ── the editor session's baseline (board size Scale to fit inside the open 2D editor) ────────────────────────────────
+// The editor's Apply records ONE '2D Edits' step on the board as it was before the session's edits ('Before 2D edits'). A
+// sidebar size edit made while the editor is open (main/board-scale.js, Scale to fit) changes the size, the bricks, the
+// frame and the drawing together, and takes no step of its own inside the editor -- so the board before it is the
+// session's baseline, taken then (ensureEditorSessionBaseline), and Apply's step sits on it and carries the frame back
+// too (measured before: one Undo left the scaled size, bricks and frame with the drawing from before the edit).
+let _editorSessionBaseline = false;
+let _editorSessionSnap = null, _editorSessionPushed = false; // the baseline snapshot, and whether the session added it
+const _endEditorSession = () => { _editorSessionBaseline = false; _editorSessionSnap = null; _editorSessionPushed = false; };
+/** The editor opens: no session baseline yet. */
+export function startEditorSessionBaseline() { _endEditorSession(); }
+/** Before a board edit inside the open editor: the board as it is now is the session's baseline (once per session). */
+export function ensureEditorSessionBaseline() {
+    if (_isRestoring || !isEditorOpen() || _editorSessionBaseline) return false;
+    _editorSessionPushed = ensureUndoBaseline('Before 2D edits');
+    _editorSessionSnap = globalHistoryLog[globalHistoryLog.length - 1] || null;
+    _editorSessionBaseline = true;
+    return true;
+}
+/** Cancel's baseline (main/app-init.js): the board before the session's board edit (its size, every size, the sculpt
+ *  grids), for the undo restore to put back -- or null when the session edited no board. A baseline the session added
+ *  leaves the history (Cancel undid it: nothing to undo to). Consumes the session's baseline. Measured before: Cancel
+ *  after a Scale to fit inside the editor put back the drawing, bricks and frame and kept the scaled size. */
+export function editorCancelBaseline() {
+    const snap = _editorSessionBaseline ? _editorSessionSnap : null, pushed = _editorSessionPushed;
+    _endEditorSession();
+    if (!snap) return null;
+    const back = _rehydrated(snap);
+    if (pushed && globalHistoryLog.length > 1 && globalHistoryLog[globalHistoryLog.length - 1] === snap) {
+        globalHistoryLog.pop();
+        _historyEpoch++;
+        _pruneMeshStore();
+        updateGlobalButtons();
+    }
+    return back;
+}
+/** Apply's baseline (main/app-init.js): `drawingChanged` = the applied drawing differs from the session's. Takes
+ *  'Before 2D edits' unless the session already took it; -> { step: Apply records '2D Edits', boardEdited: a board edit
+ *  inside the session (its frame goes back with the step) }. Consumes the session's baseline. */
+export function editorApplyBaseline(drawingChanged) {
+    const boardEdited = _editorSessionBaseline;
+    _endEditorSession();
+    if (drawingChanged && !boardEdited) ensureUndoBaseline('Before 2D edits');
+    return { step: !!drawingChanged || boardEdited, boardEdited };
+}
+
 /** Item 71 (seat E, measured: a sidebar Brick quick pick took no step -- the main screen's Undo then undid the older
  *  Apply step, put back pre-lay brick settings and left the laid bricks + 3D as picked): THE way a sidebar change that
  *  re-lays the board becomes ONE global step -- the board before it as the baseline, the drawing before it as the

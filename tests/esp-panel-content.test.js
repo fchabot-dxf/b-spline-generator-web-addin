@@ -685,6 +685,8 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     refreshEditorStack();
     document.dispatchEvent(new CustomEvent('editorLayersChanged')); // the editor says so when its layers change
     await tick(CHANGE_WAIT);
+    // wait for the list itself, not a fixed time: on a slower PC (ASUS, 2026-12-31) the rows reached the board after 160 ms
+    await vi.waitFor(() => { if (!board.value(LIST)?.rows?.some((r) => r.label === 'Alpha')) throw new Error('Layers list not on the board yet'); }, { timeout: 3000, interval: 20 });
     return board;
   };
   const rowNamed = (board, label) => board.value(LIST).rows.find((r) => r.label === label);

@@ -11,7 +11,7 @@ import { DRAPE_COVER_CHANGED } from '../core/engine/rebuild.js';
 import { beginLoadingSequence, withLoadingStage } from '../core/loading-signal.js';
 import { openRebuildHold, joinRebuildHold, isRebuildHeld, deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
-import { updateGlobalButtons, takeSnapshot, globalHistoryLog, setUndoRestoring, isEditorOpen, ensureUndoBaseline } from '../core/history.js';
+import { updateGlobalButtons, takeSnapshot, globalHistoryLog, setUndoRestoring, isEditorOpen, ensureUndoBaseline, editorApplyBaseline, editorCancelBaseline } from '../core/history.js';
 import { AppState } from './app-state.js';
 import { markDirty } from '../core/dirty.js';
 import { showToast } from '../core/toast.js';
@@ -28,7 +28,7 @@ import { buildSketchManifest } from '../editor/editor-sketch-manifest.js';
 import { frameContext, drawFrameProfile } from '../editor/editor-frame-profile.js';
 import { isFittedView, applyView } from '../editor/editor-view.js';
 import { boardRegion } from '../editor/editor-shape-lattice-interaction.js';
-import { FRAME_DEFS, frameParam, normalizeFrameRecord, setFrameRecord } from '../core/frame-record.js';
+import { FRAME_DEFS, frameParam, normalizeFrameRecord, setFrameRecord, getFrameRecord } from '../core/frame-record.js';
 import { syncFramePanel } from './frame-panel.js';
 import { syncBackFlatUI } from './back-flat-ui.js';
 import { syncFlattenBandUI } from './flatten-band-ui.js';
@@ -1541,17 +1541,20 @@ export function initSvgEditor(preview) {
           // Step 3 unification: editor is source of truth.
           _serializeSeq++; // Apply's own copy is the latest -- an in-flight change save must not overwrite it
           const previousSvg = SvgEditorSnapshot.editorSvg ?? '';
-          if (previousSvg !== fontEmbeddedSvg) {
-            ensureUndoBaseline('Before 2D edits');
-          }
+          // the session's baseline (core/history.js editorApplyBaseline): taken now, or already when a board size edit
+          // (Scale to fit) changed the board inside the session -- then the step carries that edit back too
+          const applyStep = editorApplyBaseline(previousSvg !== fontEmbeddedSvg);
           P.editorSvg = fontEmbeddedSvg;
           saveLastSession();
           const { nx, nz } = resolveGrid(P.widthIn, P.heightIn, P.spacing);
           refreshAllStampMasks(nx, nz, preview, updatePreviewSculptMode);
           await refreshDrape(preview);
           showToast('✓ Applied'); // workflow audit #12: Apply used to close with no confirmation
-          if (previousSvg !== fontEmbeddedSvg) {
-            takeSnapshot('2D Edits', { restore: { editorSvg: { before: previousSvg, after: fontEmbeddedSvg } } });
+          if (applyStep.step) {
+            const frameNow = getFrameRecord() ? JSON.parse(JSON.stringify(getFrameRecord())) : null;
+            const frameBack = applyStep.boardEdited && SvgEditorSnapshot.frame && JSON.stringify(SvgEditorSnapshot.frame) !== JSON.stringify(frameNow)
+              ? { frame: { before: SvgEditorSnapshot.frame, after: frameNow } } : {};
+            takeSnapshot('2D Edits', { restore: { editorSvg: { before: previousSvg, after: fontEmbeddedSvg }, ...frameBack } });
           } else {
             ensureUndoBaseline('Apply');
           }
@@ -1570,6 +1573,15 @@ export function initSvgEditor(preview) {
         // — neither depends on the modal's visibility, checked by reading
         // both, so this is safe regardless of exactly when the modal
         // hides relative to this call.
+        // a board edit inside the session (a Scale to fit size edit): the board before it comes back first, through the
+        // undo restore and its declared restores (the drawing, the frame), so Cancel never leaves the scaled size under
+        // the drawing as opened (core/history.js editorCancelBaseline)
+        const boardBack = editorCancelBaseline();
+        if (boardBack) {
+          const { applySnapshot } = await import('./snapshot-manager.js');
+          await applySnapshot(boardBack, preview, { source: 'undo',
+            restore: { editorSvg: SvgEditorSnapshot.editorSvg ?? '', ...(SvgEditorSnapshot.frame ? { frame: SvgEditorSnapshot.frame } : {}) } });
+        }
         restoreEditorSnapshotState();
         saveLastSession();
         reopenKeepingLocks(window.svgEditor, editorRestoreSvg(), P.widthIn, P.heightIn); // a layer lock survives Cancel (Fred 2026-10-18)

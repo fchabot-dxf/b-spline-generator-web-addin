@@ -186,6 +186,7 @@ describe('the Plot features (P.plotLayers, Draw on relief): position only, for n
       expect(after.lines[0][k][1] - p[1]).toBeCloseTo(-2.1 * (S - 1), 12);
     });
     expect(rec.at).toEqual([1.2, -2.1]); // a fresh value
-    expect(scaleBoardContent({ plotLayers: [] }, ctx)).toEqual({ plotLayers: [] });
+    // an empty list stays empty (the patch also makes an absent rimWidthIn explicit -- board-scale.js BOARD_PLANE_ABSENT)
+    expect(scaleBoardContent({ plotLayers: [] }, ctx).plotLayers).toEqual([]);
   });
 });
