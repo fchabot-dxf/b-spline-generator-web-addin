@@ -164,3 +164,26 @@ describe('Stepped arch on template_3: the arch\'s own stones scale with the boar
     expect(total(after)).toBeCloseTo(total(before) * S * S, 2);
   });
 });
+
+// The sculpt (preDelta / postDelta, saved with the session) is no BOARD_SCALE_TYPES entry: on a size change the only thing
+// that moves it is core/engine/rebuild.js reconcileSculptDeltas -> core/sculpt.js resampleDelta, a bilinear stretch of the
+// old grid onto the new one. On a proportional fit that equals the scale; on a limiting-axis fit it stretches the sculpt.
+import { resampleDelta } from '../bspline-frame-builder/b-spline-gen/html/core/sculpt.js';
+import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
+describe('the sculpt follows Scale to fit as everything else on the board does (uniform s, centred)', () => {
+  const grid = (W, H) => { const { nx, nz } = resolveGrid(W, H, 0.03); return { nx, nz, W, H }; };
+  const bump = (g, cx, cy, r) => { const d = new Float32Array(g.nx * g.nz);
+    for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const x = -g.W / 2 + (i * g.W) / (g.nx - 1), y = -g.H / 2 + (j * g.H) / (g.nz - 1);
+      d[j * g.nx + i] = Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r)); } return d; };
+  const centre = (g, d) => { let m = 0; for (const v of d) m = Math.max(m, v); let sx = 0, sy = 0, sw = 0;
+    for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const v = d[j * g.nx + i]; if (v < m / 2) continue;
+      sx += v * (-g.W / 2 + (i * g.W) / (g.nx - 1)); sy += v * (-g.H / 2 + (j * g.H) / (g.nz - 1)); sw += v; } return { x: sx / sw, y: sy / sw }; };
+  it('7 x 9 -> 5 x 9 (s = 5/7, the width limits): a bump at (-1.4, -2.25) sits at (-1.0, -1.607)', () => {
+    const a = grid(7, 9), b = grid(5, 9), s = 5 / 7;
+    const d = bump(a, -1.4, -2.25, 0.4);
+    expect(centre(a, d).x).toBeCloseTo(-1.4, 2);
+    const c = centre(b, resampleDelta(d, a.nx, a.nz, b.nx, b.nz));
+    // main: (-1.0, -2.25) -- x follows s, y keeps its inches (the sculpt is stretched to the new board, not scaled)
+    expect({ x: +c.x.toFixed(2), y: +c.y.toFixed(2) }).toEqual({ x: +(-1.4 * s).toFixed(2), y: +(-2.25 * s).toFixed(2) });
+  });
+});
