@@ -1,0 +1,3889 @@
+{
+ "board": "fred",
+ "cfg": {
+  "template": "template_3",
+  "preset": "arch_stepped",
+  "quoin": "rosette",
+  "carveZ": 1.3,
+  "spacing": "0.03",
+  "star": [
+   3.5,
+   5.2,
+   1.1
+  ]
+ },
+ "cases": {
+  "keep": {
+   "mode": "keep",
+   "after": {
+    "board": [
+     6,
+     9
+    ],
+    "ref": null,
+    "kinds": {
+     "wall": {
+      "n": 78,
+      "minArea": 0.011501077140939505,
+      "medArea": 0.38314168475556104,
+      "slivers": 9,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 52,
+      "minArea": 0.021871373093015234,
+      "medArea": 0.18461112073946415,
+      "slivers": 1,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 10,
+       "side": 21,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.2370135455051961,
+      "medArea": 0.38462165491118405,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "star": {
+     "c": {
+      "x": 3.5,
+      "y": 5.2
+     },
+     "R": 1.1000302041307775,
+     "saved": {
+      "d": "M 3.5000 4.1000 L 3.7716 4.8262 L 4.5462 4.8601 L 3.9394 5.3428 L 4.1466 6.0899 L 3.5000 5.6620 L 2.8534 6.0899 L 3.0606 5.3428 L 2.4538 4.8601 L 3.2284 4.8262 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 3.5000 4.1000 L 3.7716 4.8262 L 4.5462 4.8601 L 3.9394 5.3428 L 4.1466 6.0899 L 3.5000 5.6620 L 2.8534 6.0899 L 3.0606 5.3428 L 2.4538 4.8601 L 3.2284 4.8262 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 6 9",
+     "liveViewBox": "0 0 6 9",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "frame": {
+     "templateId": "template_3",
+     "params": {},
+     "panelLip": 0,
+     "frameBottomZ": -1
+    },
+    "sizes": {
+     "wall": {
+      "size": 1.25,
+      "joint": 0.034,
+      "depth": 0.05,
+      "shoulder": 0.035
+     },
+     "frame": {
+      "size": 1,
+      "joint": 0.034,
+      "depth": 0.05,
+      "shoulder": 0.035
+     },
+     "brush": {
+      "size": 1.25,
+      "joint": 0.034,
+      "depth": 0.05,
+      "shoulder": 0.035
+     }
+    },
+    "sculpt": {
+     "peak": 0.07990667223930359,
+     "fx": 0.3,
+     "fy": 0.25,
+     "xc": -1.2,
+     "yc": -2.25,
+     "halfAreaIn2": 0.2295,
+     "len": 60501
+    },
+    "roster": [
+     {
+      "id": "0",
+      "name": "Wall",
+      "brickKind": "wall",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "1",
+      "name": "Brick frame",
+      "brickKind": "frame",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "2",
+      "name": "Strokes",
+      "brickKind": "brush",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "3",
+      "name": "Vector 1",
+      "brickKind": null,
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0.1
+     }
+    ]
+   },
+   "svgDiff": {
+    "same": false,
+    "lenBefore": 168989,
+    "lenNow": 152540,
+    "at": 47,
+    "before": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"672\" height=\"864\" viewBox=\"0 0 7 9\" preserveAspectRatio=\"none\" data-export-dpi=\"96\" data-editor-layers=\"[{&quot;id&quot;:&quot;0&quot;,&quot;name&quot;:&quot;Wall&quot;,&quot;visible&quot;:true,&quot;carve&quot;:true,&quot;showColor&quot;:true,&quot;fusionGeom",
+    "now": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"576\" height=\"864\" viewBox=\"0 0 6 9\" preserveAspectRatio=\"none\" data-export-dpi=\"96\" data-editor-layers=\"[{&quot;id&quot;:&quot;0&quot;,&quot;name&quot;:&quot;Wall&quot;,&quot;visible&quot;:true,&quot;carve&quot;:true,&quot;showColor&quot;:true,&quot;fusionGeom"
+   },
+   "changedKeys": [
+    "widthIn",
+    "editorSvg"
+   ],
+   "PexceptSizeSame": false,
+   "PexceptSizeAndSvgSame": true,
+   "starSame": true,
+   "brickSettingsSame": true,
+   "frameSame": true,
+   "undo": {
+    "board": [
+     7,
+     9
+    ],
+    "bitExactP": false,
+    "bitExactLayout": true,
+    "bitExactHeights": true,
+    "changedKeysVsBefore": [
+     "editorSvg"
+    ],
+    "svgDiff": {
+     "same": false,
+     "lenBefore": 168989,
+     "lenNow": 159449,
+     "at": 8915,
+     "before": "26 2.0429,7.1610\" class=\" inactive-layer\" style=\"cursor: pointer;\"></g><polygon xmlns=\"http://www.w3.org/2000/svg\" points=\"1.8937026305603426,1.167006 3.0676746666666665,1.167006 3.0676746666666665,1.5003393333333335 1.8846610000000001,1.5003393333333335 1.8846610000000001,1.1910416305603426 1.8937026305603426,1.200083261120685\" data-laye",
+     "now": "26 2.0429,7.1610\" class=\" inactive-layer\" style=\"cursor: pointer;\"></g><polygon points=\"1.8937026305603426,1.167006 3.0676746666666665,1.167006 3.0676746666666665,1.5003393333333335 1.8846610000000001,1.5003393333333335 1.8846610000000001,1.1910416305603426 1.8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\""
+    }
+   }
+  },
+  "a": {
+   "edits": [
+    [
+     "widthIn",
+     3.5
+    ],
+    [
+     "heightIn",
+     4.5
+    ]
+   ],
+   "steps": [
+    {
+     "elId": "widthIn",
+     "v": 3.5,
+     "board": [
+      3.5,
+      9
+     ],
+     "ref": {
+      "w": 7,
+      "h": 9,
+      "s": 0.5
+     }
+    },
+    {
+     "elId": "heightIn",
+     "v": 4.5,
+     "board": [
+      3.5,
+      4.5
+     ],
+     "ref": {
+      "w": 7,
+      "h": 9,
+      "s": 0.5
+     }
+    }
+   ],
+   "sExpected": 0.5,
+   "after": {
+    "tag": "a-after",
+    "board": [
+     3.5,
+     4.5
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.5
+    },
+    "mode": "fit",
+    "carveZ": 1.3,
+    "spacing": "0.03",
+    "frame": {
+     "templateId": "template_3",
+     "params": {
+      "boundingboxoffset": 0.125,
+      "frame_thickness": 0.375
+     },
+     "panelLip": 0,
+     "frameBottomZ": -1
+    },
+    "sizes": {
+     "wall": {
+      "size": 0.625,
+      "joint": 0.017,
+      "depth": 0.05,
+      "shoulder": 0.0175
+     },
+     "frame": {
+      "size": 0.5,
+      "joint": 0.017,
+      "depth": 0.05,
+      "shoulder": 0.0175
+     },
+     "brush": {
+      "size": 0.625,
+      "joint": 0.017,
+      "depth": 0.05,
+      "shoulder": 0.0175
+     }
+    },
+    "reliefIn": 0.125,
+    "topRoundIn": 0.01,
+    "rimWidthIn": 0.75,
+    "stampEdgeFilletRadius": 0.1,
+    "frameQuoin": "rosette",
+    "frameBandPreset": "arch_stepped",
+    "frameBandAccents": [
+     {
+      "preset": "custom",
+      "clicks": [
+       {
+        "x": 6.6252,
+        "y": 8.2217
+       }
+      ]
+     }
+    ],
+    "heights": [
+     {
+      "id": "audit-h1",
+      "level": 0.05,
+      "pick": "points",
+      "points": [
+       {
+        "x": 1.54235,
+        "y": 3.0545
+       }
+      ]
+     }
+    ],
+    "removals": [
+     {
+      "id": "audit-r1",
+      "kind": "wall",
+      "pick": "points",
+      "points": [
+       {
+        "x": 1.22135,
+        "y": 2.1361500000000007
+       }
+      ]
+     }
+    ],
+    "sculpt": {
+     "peak": 0.07891198992729187,
+     "fx": 0.2966,
+     "fy": 0.2467,
+     "xc": -0.7119,
+     "yc": -1.14,
+     "halfAreaIn2": 0.0694,
+     "len": 17969
+    },
+    "roster": [
+     {
+      "id": "0",
+      "name": "Wall",
+      "brickKind": "wall",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "1",
+      "name": "Brick frame",
+      "brickKind": "frame",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "2",
+      "name": "Strokes",
+      "brickKind": "brush",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "3",
+      "name": "Vector 1",
+      "brickKind": null,
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0.05
+     }
+    ],
+    "spines": [
+     {
+      "rec": "wall-full",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 0.625,
+       "grout": 0.017
+      }
+     },
+     {
+      "rec": "frame",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 0.5,
+       "grout": 0.017
+      }
+     }
+    ],
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.0006566569777787107,
+      "medArea": 0.09999999999999844,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 53,
+      "minArea": 0.011061910344960513,
+      "medArea": 0.04023338888888889,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 9,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.06435942518495849,
+      "medArea": 0.06435942518495852,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "off": 0,
+    "keystones": [
+     {
+      "x0": 1.429999999999997,
+      "y0": 0.125,
+      "x1": 2.0700000000000003,
+      "y1": 0.5665000000000001
+     }
+    ],
+    "quoins": [
+     {
+      "w": 0.4415,
+      "h": 0.4415,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     },
+     {
+      "w": 0.4415,
+      "h": 0.4414999999999999,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     }
+    ],
+    "axisOff": 0,
+    "nPieces": 151,
+    "star": {
+     "c": {
+      "x": 1.75,
+      "y": 2.6
+     },
+     "R": 0.5500151020653887,
+     "saved": {
+      "d": "M 1.75 2.05 L 1.8858 2.4131 L 2.2731 2.43005 L 1.9697 2.6714 L 2.0733 3.04495 L 1.75 2.831 L 1.4267 3.04495 L 1.5303 2.6714 L 1.2269 2.43005 L 1.6142 2.4131 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 1.75 2.05 L 1.8858 2.4131 L 2.2731 2.43005 L 1.9697 2.6714 L 2.0733 3.04495 L 1.75 2.831 L 1.4267 3.04495 L 1.5303 2.6714 L 1.2269 2.43005 L 1.6142 2.4131 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 3.5 4.5",
+     "liveViewBox": "0 0 3.5 4.5",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "heightsStar": {
+     "up": 0.41260701417922974,
+     "down": 0.7191129922866821,
+     "nx": 119,
+     "nz": 151
+    },
+    "heightsCtl": {
+     "up": 0.6339246034622192,
+     "down": 0.759250819683075,
+     "nx": 119,
+     "nz": 151
+    },
+    "grid": [
+     119,
+     151
+    ],
+    "hmin": 0.191291943192482,
+    "hmax": 1.2226204872131348,
+    "gen": 13,
+    "hash": {
+     "P": "11jsczq",
+     "Pexcept": "7odsbm",
+     "PexceptSvg": "utknco",
+     "editorSvg": "hj9lms",
+     "brickSettings": "wr892w",
+     "frame": "1eerur5",
+     "pre": "ztntfp",
+     "heights": "3pv9v2",
+     "layout": "8h1y2r"
+    },
+    "perKey": {
+     "stampSmoothingRadius": "6wwk23",
+     "stampFilletPower": "bop6nd",
+     "stampEdgeFilletRadius": "mc49s6",
+     "stampDepth": "1twy0mq",
+     "stampProfile": "10bkqde",
+     "stampVBitAngle": "3bt5n0",
+     "stampBlur": "epw9f3",
+     "stampTextureSuppression": "uei8y1",
+     "widthIn": "1gsf28z",
+     "heightIn": "18pgw86",
+     "boardResizeMode": "aty60a",
+     "boardScaleRef": "3evamy",
+     "carveZ": "1szxu8v",
+     "clipToStockTop": "324swo",
+     "seed": "1ulv2is",
+     "scale": "1hce9mx",
+     "macroScale": "yulcji",
+     "mapZoom": "efwnq4",
+     "warpIntensity": "efwnq4",
+     "symmetry": "1msc1zz",
+     "symOffsetX": "epw9f3",
+     "symOffsetY": "epw9f3",
+     "spacing": "n9c8us",
+     "adaptiveDisplay": "324swo",
+     "sameAsDisplayResolution": "lk2v39",
+     "exportSpacing": "xqgmro",
+     "smoothIntensity": "epw9f3",
+     "smoothRadius": "1spy8jw",
+     "showMesh": "324swo",
+     "noiseType": "7zmfut",
+     "filterTweaks": "nf0rvp",
+     "filterShared": "nf0rvp",
+     "brickSettings": "wr892w",
+     "detailDensity": "efwnq4",
+     "detailStrength": "1twy0mq",
+     "textureStrength": "efwnq4",
+     "detailDensityRespectSymmetry": "lk2v39",
+     "textureSymmetry": "1ep9quk",
+     "smoothRespectSymmetry": "lk2v39",
+     "peakShape": "bop6nd",
+     "density": "efwnq4",
+     "clustering": "epw9f3",
+     "shapeAmount": "efwnq4",
+     "seedType": "dxg3xr",
+     "seedOffsetX": "epw9f3",
+     "seedOffsetY": "epw9f3",
+     "seedRotation": "epw9f3",
+     "isolateSkeleton": "324swo",
+     "surfaceHeightIn": "epw9f3",
+     "shapeFlat": "324swo",
+     "textureRelief": "d6xuo5",
+     "anatomy": "1wswn2z",
+     "anatomyAmount": "n632v3",
+     "anatomySoftTissue": "uohun0",
+     "anatomyAbdomen": "mc49s6",
+     "anatomyRibs": "u4in92",
+     "anatomySkinDetail": "ykfful",
+     "anatomyRibAngle": "epw9f3",
+     "anatomySpine": "efwnq4",
+     "anatomyBodyOffset": "epw9f3",
+     "anatomyChestOffset": "epw9f3",
+     "anatomyBellyOffset": "epw9f3",
+     "anatomyOver": "1u6le24",
+     "plant": "1wswn2z",
+     "plantAmount": "n632v3",
+     "plantOffset": "epw9f3",
+     "plantMainVeinPos": "epw9f3",
+     "plantMainVeinAngle": "epw9f3",
+     "plantVeinHeight": "efwnq4",
+     "plantVeinWidth": "efwnq4",
+     "plantVeinDensity": "efwnq4",
+     "plantRandomness": "ng2ok2",
+     "plantCellSize": "efwnq4",
+     "plantCellWalls": "efwnq4",
+     "plantFineMesh": "efwnq4",
+     "plantFollowFrame": "324swo",
+     "plantFollowHills": "324swo",
+     "plantFollowHillsAmount": "ng2ok2",
+     "plantOver": "1u6le24",
+     "terrainFit": "1v2gybi",
+     "thickenEnabled": "lk2v39",
+     "thickness": "xz1wzv",
+     "thickenDir": "7obcz9",
+     "thickenMode": "gx0zdn",
+     "backMode": "97coe1",
+     "flatBaseDropIn": "epw9f3",
+     "rimWidthIn": "xqjs9n",
+     "showLeaders": "lk2v39",
+     "includeSurface": "lk2v39",
+     "bottomSmoothRadius": "ls52e8",
+     "includeUnstampedSolid": "324swo",
+     "thickenWireframe": "324swo",
+     "flatShading": "324swo",
+     "colourEdges": "lk2v39",
+     "decalEnabled": "324swo",
+     "decalResolution": "pb9x3t",
+     "decalOpacity": "smuzdo",
+     "decalLayerIds": "nf0rvp",
+     "activeSculptLayer": "x0xxgk",
+     "sculptTopRadius": "f9vgt1",
+     "sculptTopStrength": "x6hfdq",
+     "sculptTopRespectSymmetry": "lk2v39",
+     "sculptTopMode": "hdeo03",
+     "sculptTopNoiseScale": "7qvd50",
+     "sculptBotRadius": "efwnq4",
+     "sculptBotStrength": "qngqmh",
+     "sculptBotRespectSymmetry": "lk2v39",
+     "sculptBotMode": "hdeo03",
+     "sculptBotNoiseScale": "7qvd50",
+     "extraThickenThin": "nq2a91",
+     "extraThickenThinFalloff": "xqgmro",
+     "exportOrientation": "3rhc65",
+     "stlUnits": "f60q7r",
+     "edgeMarginIn": "epw9f3",
+     "bandHeightIn": "x0xxgk",
+     "bandAppliesTo": "1k73aw0",
+     "bandWidthIn": "1twy0mq",
+     "bandInnerFeatherIn": "ng2ok2",
+     "bandOuterFeatherIn": "xz1wzv",
+     "bandStrength": "efwnq4",
+     "bandEnabled": "324swo",
+     "frame": "1eerur5",
+     "boardId": "x0xxgk",
+     "stampLayers": "1us3h8p",
+     "activeLayerIdx": "f9vgt1",
+     "thickenYellowOffset": "wmi7zs",
+     "editorSvg": "7dqu10",
+     "jobTimeline": "qgjyz8",
+     "stlLayers": "w7k42t",
+     "stlFitOnInsert": "lk2v39",
+     "heightLayers": "w7k42t",
+     "layerOrder": "x0xxgk"
+    },
+    "history": [
+     "Before 2D edits",
+     "2D Edits",
+     "2D Edits",
+     "When the size changes",
+     "Board size (scale to fit)",
+     "Board size (scale to fit)"
+    ],
+    "historyLen": 9
+   },
+   "layout": {
+    "wall": {
+     "before": 95,
+     "after": 95,
+     "matchedScaledCopy": 80,
+     "worstMatchedDist": 0.00483,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 0.714,
+        "y": 1.795
+       },
+       "a": 0.0444,
+       "part": null,
+       "nearest": 0.021
+      },
+      {
+       "c": {
+        "x": 2.861,
+        "y": 1.795
+       },
+       "a": 0.0066,
+       "part": null,
+       "nearest": 0.012
+      },
+      {
+       "c": {
+        "x": 0.727,
+        "y": 1.954
+       },
+       "a": 0.0912,
+       "part": null,
+       "nearest": 0.022
+      },
+      {
+       "c": {
+        "x": 2.798,
+        "y": 1.955
+       },
+       "a": 0.0535,
+       "part": null,
+       "nearest": 0.017
+      },
+      {
+       "c": {
+        "x": 2.687,
+        "y": 2.125
+       },
+       "a": 0.0927,
+       "part": null,
+       "nearest": 0.019
+      },
+      {
+       "c": {
+        "x": 2.707,
+        "y": 2.324
+       },
+       "a": 0.0375,
+       "part": null,
+       "nearest": 0.005
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 53,
+     "matchedScaledCopy": 29,
+     "worstMatchedDist": 0.00422,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.376,
+        "y": 0.429
+       },
+       "a": 0.0205,
+       "part": "voussoirShort",
+       "nearest": 0.062
+      },
+      {
+       "c": {
+        "x": 1.376,
+        "y": 0.2
+       },
+       "a": 0.0111,
+       "part": "step",
+       "nearest": 0.062
+      },
+      {
+       "c": {
+        "x": 1.285,
+        "y": 0.346
+       },
+       "a": 0.0328,
+       "part": "voussoirLong",
+       "nearest": 0.088
+      },
+      {
+       "c": {
+        "x": 1.164,
+        "y": 0.429
+       },
+       "a": 0.0367,
+       "part": "voussoirShort",
+       "nearest": 0.083
+      },
+      {
+       "c": {
+        "x": 1.164,
+        "y": 0.2
+       },
+       "a": 0.0199,
+       "part": "step",
+       "nearest": 0.146
+      },
+      {
+       "c": {
+        "x": 1.014,
+        "y": 0.346
+       },
+       "a": 0.0589,
+       "part": "voussoirLong",
+       "nearest": 0.083
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.187,
+        "y": 3.45
+       },
+       "a": 0.0644,
+       "part": null,
+       "nearest": 0.095
+      },
+      {
+       "c": {
+        "x": 1.75,
+        "y": 3.371
+       },
+       "a": 0.1213,
+       "part": null,
+       "nearest": 0.036
+      },
+      {
+       "c": {
+        "x": 2.313,
+        "y": 3.45
+       },
+       "a": 0.0644,
+       "part": null,
+       "nearest": 0.095
+      }
+     ]
+    }
+   },
+   "layoutSaved": {
+    "wall": {
+     "before": 95,
+     "after": 95,
+     "matchedScaledCopy": 80,
+     "worstMatchedDist": 0.00483,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 0.714,
+        "y": 1.795
+       },
+       "a": 0.0444,
+       "part": null,
+       "nearest": 0.021
+      },
+      {
+       "c": {
+        "x": 2.861,
+        "y": 1.795
+       },
+       "a": 0.0066,
+       "part": null,
+       "nearest": 0.012
+      },
+      {
+       "c": {
+        "x": 0.727,
+        "y": 1.954
+       },
+       "a": 0.0912,
+       "part": null,
+       "nearest": 0.022
+      },
+      {
+       "c": {
+        "x": 2.798,
+        "y": 1.955
+       },
+       "a": 0.0535,
+       "part": null,
+       "nearest": 0.017
+      },
+      {
+       "c": {
+        "x": 2.687,
+        "y": 2.125
+       },
+       "a": 0.0927,
+       "part": null,
+       "nearest": 0.019
+      },
+      {
+       "c": {
+        "x": 2.707,
+        "y": 2.324
+       },
+       "a": 0.0375,
+       "part": null,
+       "nearest": 0.005
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 53,
+     "matchedScaledCopy": 29,
+     "worstMatchedDist": 0.00422,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.376,
+        "y": 0.429
+       },
+       "a": 0.0205,
+       "part": "voussoirShort",
+       "nearest": 0.062
+      },
+      {
+       "c": {
+        "x": 1.376,
+        "y": 0.2
+       },
+       "a": 0.0111,
+       "part": "step",
+       "nearest": 0.062
+      },
+      {
+       "c": {
+        "x": 1.285,
+        "y": 0.346
+       },
+       "a": 0.0328,
+       "part": "voussoirLong",
+       "nearest": 0.088
+      },
+      {
+       "c": {
+        "x": 1.164,
+        "y": 0.429
+       },
+       "a": 0.0367,
+       "part": "voussoirShort",
+       "nearest": 0.083
+      },
+      {
+       "c": {
+        "x": 1.164,
+        "y": 0.2
+       },
+       "a": 0.0199,
+       "part": "step",
+       "nearest": 0.146
+      },
+      {
+       "c": {
+        "x": 1.014,
+        "y": 0.346
+       },
+       "a": 0.0589,
+       "part": "voussoirLong",
+       "nearest": 0.083
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.187,
+        "y": 3.45
+       },
+       "a": 0.0644,
+       "part": null,
+       "nearest": 0.095
+      },
+      {
+       "c": {
+        "x": 1.75,
+        "y": 3.371
+       },
+       "a": 0.1213,
+       "part": null,
+       "nearest": 0.036
+      },
+      {
+       "c": {
+        "x": 2.313,
+        "y": 3.45
+       },
+       "a": 0.0644,
+       "part": null,
+       "nearest": 0.095
+      }
+     ]
+    }
+   },
+   "truth": {
+    "s": 0.5,
+    "cmp": {
+     "heightLayers": true,
+     "stlLayers": true,
+     "brickSettings": false,
+     "frame": true,
+     "stampLayers": true,
+     "edgeMarginIn": true,
+     "bandWidthIn": true,
+     "bandInnerFeatherIn": true,
+     "bandOuterFeatherIn": true
+    },
+    "frameTruth": {
+     "boundingboxoffset": 0.125,
+     "frame_thickness": 0.375
+    },
+    "frameNow": {
+     "boundingboxoffset": 0.125,
+     "frame_thickness": 0.375
+    }
+   },
+   "accent": {
+    "clickBefore": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "clickNow": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "expected": {
+     "x": 3.3126,
+     "y": 4.1109
+    },
+    "pieceUnderStoredClick": null,
+    "pieceUnderExpected": {
+     "k": 34,
+     "box": {
+      "x0": 3.250166666666667,
+      "y0": 3.921146118547608,
+      "x1": 3.375,
+      "y1": 4.362979184719829
+     },
+     "c": {
+      "x": 3.3125833333333334,
+      "y": 4.110854318300385
+     }
+    },
+    "pieceUnderClickBefore": {
+     "k": 39,
+     "box": {
+      "x0": 6.500333333333334,
+      "y0": 7.842292237095216,
+      "x1": 6.75,
+      "y1": 8.725958369439658
+     },
+     "c": {
+      "x": 6.625166666666667,
+      "y": 8.22170863660077
+     }
+    }
+   },
+   "starExpected": {
+    "x": 1.75,
+    "y": 2.6,
+    "R": 0.5500151020653887
+   },
+   "keystoneRatio": 1,
+   "quoinRatio": 0.5,
+   "historyAdded": 3,
+   "changedKeys": [
+    "widthIn",
+    "heightIn",
+    "boardResizeMode",
+    "boardScaleRef",
+    "brickSettings",
+    "bandWidthIn",
+    "bandInnerFeatherIn",
+    "bandOuterFeatherIn",
+    "frame",
+    "editorSvg"
+   ],
+   "undo": {
+    "steps": [
+     {
+      "board": [
+       3.5,
+       9
+      ],
+      "ref": {
+       "w": 7,
+       "h": 9,
+       "s": 0.5
+      },
+      "hash": {
+       "P": "15z8g2g",
+       "Pexcept": "2qtzsu",
+       "PexceptSvg": "1ew6unn",
+       "editorSvg": "1vijqvh",
+       "brickSettings": "eic0hl",
+       "frame": "1eerur5",
+       "pre": "ztntfp",
+       "heights": "da66mv",
+       "layout": "27390o"
+      }
+     },
+     {
+      "board": [
+       7,
+       9
+      ],
+      "ref": null,
+      "hash": {
+       "P": "15i79po",
+       "Pexcept": "ellhs5",
+       "PexceptSvg": "1c3fv6w",
+       "editorSvg": "1ewu1i3",
+       "brickSettings": "1l6fyfu",
+       "frame": "q7l3k",
+       "pre": "ztntfp",
+       "heights": "19kcmoo",
+       "layout": "1wqu66a"
+      }
+     }
+    ],
+    "afterEditUndos": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "fit",
+     "PexceptModeSame": true,
+     "changedKeysVsBefore": [
+      "boardResizeMode"
+     ]
+    },
+    "final": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "keep"
+    },
+    "bitExactP": false,
+    "bitExactLayout": true,
+    "bitExactHeights": true,
+    "changedKeysVsBefore": [
+     "editorSvg"
+    ],
+    "hashes": {
+     "before": {
+      "P": "1ifr8os",
+      "Pexcept": "ellhs5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ewu1i3",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     },
+     "undone": {
+      "P": "1cs0txm",
+      "Pexcept": "1uk40q5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ftc42z",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     }
+    },
+    "svgDiff": {
+     "same": false,
+     "lenBefore": 168989,
+     "lenNow": 171860,
+     "at": 9210,
+     "before": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"#a5a5a5\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"field\" data-brick-o",
+     "now": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"url(#brick-height-grey-0)\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"f"
+    }
+   }
+  },
+  "b": {
+   "edits": [
+    [
+     "widthIn",
+     14
+    ],
+    [
+     "heightIn",
+     18
+    ]
+   ],
+   "steps": [
+    {
+     "elId": "widthIn",
+     "v": 14,
+     "board": [
+      14,
+      9
+     ],
+     "ref": {
+      "w": 7,
+      "h": 9,
+      "s": 1
+     }
+    },
+    {
+     "elId": "heightIn",
+     "v": 18,
+     "board": [
+      14,
+      18
+     ],
+     "ref": {
+      "w": 7,
+      "h": 9,
+      "s": 2
+     }
+    }
+   ],
+   "sExpected": 2,
+   "after": {
+    "tag": "b-after",
+    "board": [
+     14,
+     18
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 2
+    },
+    "mode": "fit",
+    "carveZ": 1.3,
+    "spacing": "0.03",
+    "frame": {
+     "templateId": "template_3",
+     "params": {
+      "boundingboxoffset": 0.5,
+      "frame_thickness": 1.5
+     },
+     "panelLip": 0,
+     "frameBottomZ": -1
+    },
+    "sizes": {
+     "wall": {
+      "size": 2.5,
+      "joint": 0.068,
+      "depth": 0.05,
+      "shoulder": 0.07
+     },
+     "frame": {
+      "size": 2,
+      "joint": 0.068,
+      "depth": 0.05,
+      "shoulder": 0.07
+     },
+     "brush": {
+      "size": 2.5,
+      "joint": 0.068,
+      "depth": 0.05,
+      "shoulder": 0.07
+     }
+    },
+    "reliefIn": 0.125,
+    "topRoundIn": 0.01,
+    "rimWidthIn": 0.75,
+    "stampEdgeFilletRadius": 0.1,
+    "frameQuoin": "rosette",
+    "frameBandPreset": "arch_stepped",
+    "frameBandAccents": [
+     {
+      "preset": "custom",
+      "clicks": [
+       {
+        "x": 6.6252,
+        "y": 8.2217
+       }
+      ]
+     }
+    ],
+    "heights": [
+     {
+      "id": "audit-h1",
+      "level": 0.05,
+      "pick": "points",
+      "points": [
+       {
+        "x": 6.1693999999999996,
+        "y": 12.218
+       }
+      ]
+     }
+    ],
+    "removals": [
+     {
+      "id": "audit-r1",
+      "kind": "wall",
+      "pick": "points",
+      "points": [
+       {
+        "x": 4.885400000000001,
+        "y": 8.5446
+       }
+      ]
+     }
+    ],
+    "sculpt": {
+     "peak": 0.07954712957143784,
+     "fx": 0.2991,
+     "fy": 0.25,
+     "xc": -2.812,
+     "yc": -4.5,
+     "halfAreaIn2": 1.0688,
+     "len": 281869
+    },
+    "roster": [
+     {
+      "id": "0",
+      "name": "Wall",
+      "brickKind": "wall",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "1",
+      "name": "Brick frame",
+      "brickKind": "frame",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "2",
+      "name": "Strokes",
+      "brickKind": "brush",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "3",
+      "name": "Vector 1",
+      "brickKind": null,
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0.2
+     }
+    ],
+    "spines": [
+     {
+      "rec": "wall-full",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 2.5,
+       "grout": 0.068
+      }
+     },
+     {
+      "rec": "frame",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 2,
+       "grout": 0.068
+      }
+     }
+    ],
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.010518542848594992,
+      "medArea": 1.599999999999975,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 58,
+      "minArea": 0.2498797977054097,
+      "medArea": 0.6328999718886072,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 12,
+       "step": 10,
+       "voussoirLong": 10,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.4512374902531041,
+      "medArea": 1.7928551703658386,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "off": 0,
+    "keystones": [
+     {
+      "x0": 6.679999999999996,
+      "y0": 0.5,
+      "x1": 7.320000000000012,
+      "y1": 2.2660000000000005
+     }
+    ],
+    "quoins": [
+     {
+      "w": 1.766,
+      "h": 1.766,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     },
+     {
+      "w": 1.766,
+      "h": 1.7659999999999996,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     }
+    ],
+    "axisOff": 0,
+    "nPieces": 156,
+    "star": {
+     "c": {
+      "x": 7,
+      "y": 10.4
+     },
+     "R": 2.200060408261555,
+     "saved": {
+      "d": "M 7 8.2 L 7.5432 9.6524 L 9.0924 9.7202 L 7.8788 10.6856 L 8.2932 12.1798 L 7 11.324 L 5.7068 12.1798 L 6.1212 10.6856 L 4.9076 9.7202 L 6.4568 9.6524 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 7 8.2 L 7.5432 9.6524 L 9.0924 9.7202 L 7.8788 10.6856 L 8.2932 12.1798 L 7 11.324 L 5.7068 12.1798 L 6.1212 10.6856 L 4.9076 9.7202 L 6.4568 9.6524 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 14 18",
+     "liveViewBox": "0 0 14 18",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "heightsStar": {
+     "up": 0.4453503489494324,
+     "down": 0.7453874349594116,
+     "nx": 469,
+     "nz": 601
+    },
+    "heightsCtl": {
+     "up": 0.431343674659729,
+     "down": 0.6718230843544006,
+     "nx": 469,
+     "nz": 601
+    },
+    "grid": [
+     469,
+     601
+    ],
+    "hmin": 0.19168022274971008,
+    "hmax": 1.2648836374282837,
+    "gen": 18,
+    "hash": {
+     "P": "uexo2a",
+     "Pexcept": "1hyrwsy",
+     "PexceptSvg": "s1r2kz",
+     "editorSvg": "87lbdr",
+     "brickSettings": "qg0oqt",
+     "frame": "1rufvu1",
+     "pre": "ztntfp",
+     "heights": "1wat3ww",
+     "layout": "8chly8"
+    },
+    "perKey": {
+     "stampSmoothingRadius": "6wwk23",
+     "stampFilletPower": "bop6nd",
+     "stampEdgeFilletRadius": "mc49s6",
+     "stampDepth": "1twy0mq",
+     "stampProfile": "10bkqde",
+     "stampVBitAngle": "3bt5n0",
+     "stampBlur": "epw9f3",
+     "stampTextureSuppression": "uei8y1",
+     "widthIn": "6mwyd4",
+     "heightIn": "5iyjl8",
+     "boardResizeMode": "aty60a",
+     "boardScaleRef": "9p61jn",
+     "carveZ": "1szxu8v",
+     "clipToStockTop": "324swo",
+     "seed": "1ulv2is",
+     "scale": "1hce9mx",
+     "macroScale": "yulcji",
+     "mapZoom": "efwnq4",
+     "warpIntensity": "efwnq4",
+     "symmetry": "1msc1zz",
+     "symOffsetX": "epw9f3",
+     "symOffsetY": "epw9f3",
+     "spacing": "n9c8us",
+     "adaptiveDisplay": "324swo",
+     "sameAsDisplayResolution": "lk2v39",
+     "exportSpacing": "xqgmro",
+     "smoothIntensity": "epw9f3",
+     "smoothRadius": "1spy8jw",
+     "showMesh": "324swo",
+     "noiseType": "7zmfut",
+     "filterTweaks": "nf0rvp",
+     "filterShared": "nf0rvp",
+     "brickSettings": "qg0oqt",
+     "detailDensity": "efwnq4",
+     "detailStrength": "1twy0mq",
+     "textureStrength": "efwnq4",
+     "detailDensityRespectSymmetry": "lk2v39",
+     "textureSymmetry": "1ep9quk",
+     "smoothRespectSymmetry": "lk2v39",
+     "peakShape": "bop6nd",
+     "density": "efwnq4",
+     "clustering": "epw9f3",
+     "shapeAmount": "efwnq4",
+     "seedType": "dxg3xr",
+     "seedOffsetX": "epw9f3",
+     "seedOffsetY": "epw9f3",
+     "seedRotation": "epw9f3",
+     "isolateSkeleton": "324swo",
+     "surfaceHeightIn": "epw9f3",
+     "shapeFlat": "324swo",
+     "textureRelief": "d6xuo5",
+     "anatomy": "1wswn2z",
+     "anatomyAmount": "n632v3",
+     "anatomySoftTissue": "uohun0",
+     "anatomyAbdomen": "mc49s6",
+     "anatomyRibs": "u4in92",
+     "anatomySkinDetail": "ykfful",
+     "anatomyRibAngle": "epw9f3",
+     "anatomySpine": "efwnq4",
+     "anatomyBodyOffset": "epw9f3",
+     "anatomyChestOffset": "epw9f3",
+     "anatomyBellyOffset": "epw9f3",
+     "anatomyOver": "1u6le24",
+     "plant": "1wswn2z",
+     "plantAmount": "n632v3",
+     "plantOffset": "epw9f3",
+     "plantMainVeinPos": "epw9f3",
+     "plantMainVeinAngle": "epw9f3",
+     "plantVeinHeight": "efwnq4",
+     "plantVeinWidth": "efwnq4",
+     "plantVeinDensity": "efwnq4",
+     "plantRandomness": "ng2ok2",
+     "plantCellSize": "efwnq4",
+     "plantCellWalls": "efwnq4",
+     "plantFineMesh": "efwnq4",
+     "plantFollowFrame": "324swo",
+     "plantFollowHills": "324swo",
+     "plantFollowHillsAmount": "ng2ok2",
+     "plantOver": "1u6le24",
+     "terrainFit": "1v2gybi",
+     "thickenEnabled": "lk2v39",
+     "thickness": "xz1wzv",
+     "thickenDir": "7obcz9",
+     "thickenMode": "gx0zdn",
+     "backMode": "97coe1",
+     "flatBaseDropIn": "epw9f3",
+     "rimWidthIn": "xqjs9n",
+     "showLeaders": "lk2v39",
+     "includeSurface": "lk2v39",
+     "bottomSmoothRadius": "ls52e8",
+     "includeUnstampedSolid": "324swo",
+     "thickenWireframe": "324swo",
+     "flatShading": "324swo",
+     "colourEdges": "lk2v39",
+     "decalEnabled": "324swo",
+     "decalResolution": "pb9x3t",
+     "decalOpacity": "smuzdo",
+     "decalLayerIds": "nf0rvp",
+     "activeSculptLayer": "x0xxgk",
+     "sculptTopRadius": "f9vgt1",
+     "sculptTopStrength": "x6hfdq",
+     "sculptTopRespectSymmetry": "lk2v39",
+     "sculptTopMode": "hdeo03",
+     "sculptTopNoiseScale": "7qvd50",
+     "sculptBotRadius": "efwnq4",
+     "sculptBotStrength": "qngqmh",
+     "sculptBotRespectSymmetry": "lk2v39",
+     "sculptBotMode": "hdeo03",
+     "sculptBotNoiseScale": "7qvd50",
+     "extraThickenThin": "nq2a91",
+     "extraThickenThinFalloff": "xqgmro",
+     "exportOrientation": "3rhc65",
+     "stlUnits": "f60q7r",
+     "edgeMarginIn": "epw9f3",
+     "bandHeightIn": "x0xxgk",
+     "bandAppliesTo": "1k73aw0",
+     "bandWidthIn": "efwnq4",
+     "bandInnerFeatherIn": "f9vgt1",
+     "bandOuterFeatherIn": "ng2ok2",
+     "bandStrength": "efwnq4",
+     "bandEnabled": "324swo",
+     "frame": "1rufvu1",
+     "boardId": "x0xxgk",
+     "stampLayers": "1us3h8p",
+     "activeLayerIdx": "f9vgt1",
+     "thickenYellowOffset": "wmi7zs",
+     "editorSvg": "1mxr1ib",
+     "jobTimeline": "qgjyz8",
+     "stlLayers": "w7k42t",
+     "stlFitOnInsert": "lk2v39",
+     "heightLayers": "w7k42t",
+     "layerOrder": "x0xxgk"
+    },
+    "history": [
+     "Before 2D edits",
+     "2D Edits",
+     "2D Edits",
+     "When the size changes",
+     "Board size (scale to fit)",
+     "Board size (scale to fit)"
+    ],
+    "historyLen": 9
+   },
+   "layout": {
+    "wall": {
+     "before": 95,
+     "after": 95,
+     "matchedScaledCopy": 83,
+     "worstMatchedDist": 0.01388,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 2.858,
+        "y": 7.178
+       },
+       "a": 0.7098,
+       "part": null,
+       "nearest": 0.084
+      },
+      {
+       "c": {
+        "x": 11.444,
+        "y": 7.178
+       },
+       "a": 0.1053,
+       "part": null,
+       "nearest": 0.045
+      },
+      {
+       "c": {
+        "x": 2.908,
+        "y": 7.814
+       },
+       "a": 1.4599,
+       "part": null,
+       "nearest": 0.086
+      },
+      {
+       "c": {
+        "x": 11.193,
+        "y": 7.813
+       },
+       "a": 0.8555,
+       "part": null,
+       "nearest": 0.065
+      },
+      {
+       "c": {
+        "x": 10.752,
+        "y": 8.487
+       },
+       "a": 1.483,
+       "part": null,
+       "nearest": 0.091
+      },
+      {
+       "c": {
+        "x": 1.733,
+        "y": 10.827
+       },
+       "a": 0.2928,
+       "part": null,
+       "nearest": 0.043
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 58,
+     "matchedScaledCopy": 42,
+     "worstMatchedDist": 0.01477,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 6.402,
+        "y": 1.715
+       },
+       "a": 0.462,
+       "part": "voussoirShort",
+       "nearest": 0.269
+      },
+      {
+       "c": {
+        "x": 6.402,
+        "y": 0.798
+       },
+       "a": 0.2499,
+       "part": "step",
+       "nearest": 0.269
+      },
+      {
+       "c": {
+        "x": 5.858,
+        "y": 1.383
+       },
+       "a": 0.9419,
+       "part": "voussoirLong",
+       "nearest": 0.109
+      },
+      {
+       "c": {
+        "x": 7.655,
+        "y": 1.715
+       },
+       "a": 0.5877,
+       "part": "voussoirShort",
+       "nearest": 0.32
+      },
+      {
+       "c": {
+        "x": 7.655,
+        "y": 0.798
+       },
+       "a": 0.3179,
+       "part": "step",
+       "nearest": 0.32
+      },
+      {
+       "c": {
+        "x": 8.256,
+        "y": 1.383
+       },
+       "a": 0.9419,
+       "part": "voussoirLong",
+       "nearest": 0.32
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 5.299,
+        "y": 13.654
+       },
+       "a": 1.7929,
+       "part": null,
+       "nearest": 0.191
+      },
+      {
+       "c": {
+        "x": 7,
+        "y": 13.269
+       },
+       "a": 0.4512,
+       "part": null,
+       "nearest": 0.071
+      },
+      {
+       "c": {
+        "x": 8.701,
+        "y": 13.654
+       },
+       "a": 1.7929,
+       "part": null,
+       "nearest": 0.191
+      }
+     ]
+    }
+   },
+   "layoutSaved": {
+    "wall": {
+     "before": 95,
+     "after": 95,
+     "matchedScaledCopy": 83,
+     "worstMatchedDist": 0.01388,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 2.858,
+        "y": 7.178
+       },
+       "a": 0.7098,
+       "part": null,
+       "nearest": 0.084
+      },
+      {
+       "c": {
+        "x": 11.444,
+        "y": 7.178
+       },
+       "a": 0.1053,
+       "part": null,
+       "nearest": 0.045
+      },
+      {
+       "c": {
+        "x": 2.908,
+        "y": 7.814
+       },
+       "a": 1.4599,
+       "part": null,
+       "nearest": 0.086
+      },
+      {
+       "c": {
+        "x": 11.193,
+        "y": 7.813
+       },
+       "a": 0.8555,
+       "part": null,
+       "nearest": 0.065
+      },
+      {
+       "c": {
+        "x": 10.752,
+        "y": 8.487
+       },
+       "a": 1.483,
+       "part": null,
+       "nearest": 0.091
+      },
+      {
+       "c": {
+        "x": 1.733,
+        "y": 10.827
+       },
+       "a": 0.2928,
+       "part": null,
+       "nearest": 0.043
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 58,
+     "matchedScaledCopy": 42,
+     "worstMatchedDist": 0.01477,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 6.402,
+        "y": 1.715
+       },
+       "a": 0.462,
+       "part": "voussoirShort",
+       "nearest": 0.269
+      },
+      {
+       "c": {
+        "x": 6.402,
+        "y": 0.798
+       },
+       "a": 0.2499,
+       "part": "step",
+       "nearest": 0.269
+      },
+      {
+       "c": {
+        "x": 5.858,
+        "y": 1.383
+       },
+       "a": 0.9419,
+       "part": "voussoirLong",
+       "nearest": 0.109
+      },
+      {
+       "c": {
+        "x": 7.655,
+        "y": 1.715
+       },
+       "a": 0.5877,
+       "part": "voussoirShort",
+       "nearest": 0.32
+      },
+      {
+       "c": {
+        "x": 7.655,
+        "y": 0.798
+       },
+       "a": 0.3179,
+       "part": "step",
+       "nearest": 0.32
+      },
+      {
+       "c": {
+        "x": 8.256,
+        "y": 1.383
+       },
+       "a": 0.9419,
+       "part": "voussoirLong",
+       "nearest": 0.32
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 5.299,
+        "y": 13.654
+       },
+       "a": 1.7929,
+       "part": null,
+       "nearest": 0.191
+      },
+      {
+       "c": {
+        "x": 7,
+        "y": 13.269
+       },
+       "a": 0.4512,
+       "part": null,
+       "nearest": 0.071
+      },
+      {
+       "c": {
+        "x": 8.701,
+        "y": 13.654
+       },
+       "a": 1.7929,
+       "part": null,
+       "nearest": 0.191
+      }
+     ]
+    }
+   },
+   "truth": {
+    "s": 2,
+    "cmp": {
+     "heightLayers": true,
+     "stlLayers": true,
+     "brickSettings": false,
+     "frame": true,
+     "stampLayers": true,
+     "edgeMarginIn": true,
+     "bandWidthIn": true,
+     "bandInnerFeatherIn": true,
+     "bandOuterFeatherIn": true
+    },
+    "frameTruth": {
+     "boundingboxoffset": 0.5,
+     "frame_thickness": 1.5
+    },
+    "frameNow": {
+     "boundingboxoffset": 0.5,
+     "frame_thickness": 1.5
+    }
+   },
+   "accent": {
+    "clickBefore": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "clickNow": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "expected": {
+     "x": 13.2504,
+     "y": 16.4434
+    },
+    "pieceUnderStoredClick": null,
+    "pieceUnderExpected": {
+     "k": 39,
+     "box": {
+      "x0": 13.000666666666667,
+      "y0": 15.684584474190432,
+      "x1": 13.5,
+      "y1": 17.451916738879316
+     },
+     "c": {
+      "x": 13.250333333333334,
+      "y": 16.44341727320154
+     }
+    },
+    "pieceUnderClickBefore": {
+     "k": 39,
+     "box": {
+      "x0": 6.500333333333334,
+      "y0": 7.842292237095216,
+      "x1": 6.75,
+      "y1": 8.725958369439658
+     },
+     "c": {
+      "x": 6.625166666666667,
+      "y": 8.22170863660077
+     }
+    }
+   },
+   "starExpected": {
+    "x": 7,
+    "y": 10.4,
+    "R": 2.200060408261555
+   },
+   "keystoneRatio": 1,
+   "quoinRatio": 2,
+   "historyAdded": 3,
+   "changedKeys": [
+    "widthIn",
+    "heightIn",
+    "boardResizeMode",
+    "boardScaleRef",
+    "brickSettings",
+    "bandWidthIn",
+    "bandInnerFeatherIn",
+    "bandOuterFeatherIn",
+    "frame",
+    "editorSvg"
+   ],
+   "undo": {
+    "steps": [
+     {
+      "board": [
+       14,
+       9
+      ],
+      "ref": {
+       "w": 7,
+       "h": 9,
+       "s": 1
+      },
+      "hash": {
+       "P": "17935vs",
+       "Pexcept": "lwcxnb",
+       "PexceptSvg": "dy3ou",
+       "editorSvg": "1pge7yr",
+       "brickSettings": "1nrf9w1",
+       "frame": "wv67id",
+       "pre": "ztntfp",
+       "heights": "1piwe4t",
+       "layout": "1p4siro"
+      }
+     },
+     {
+      "board": [
+       7,
+       9
+      ],
+      "ref": null,
+      "hash": {
+       "P": "15i79po",
+       "Pexcept": "ellhs5",
+       "PexceptSvg": "1c3fv6w",
+       "editorSvg": "1ewu1i3",
+       "brickSettings": "1l6fyfu",
+       "frame": "q7l3k",
+       "pre": "ztntfp",
+       "heights": "19kcmoo",
+       "layout": "1wqu66a"
+      }
+     }
+    ],
+    "afterEditUndos": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "fit",
+     "PexceptModeSame": true,
+     "changedKeysVsBefore": [
+      "boardResizeMode"
+     ]
+    },
+    "final": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "keep"
+    },
+    "bitExactP": false,
+    "bitExactLayout": true,
+    "bitExactHeights": true,
+    "changedKeysVsBefore": [
+     "editorSvg"
+    ],
+    "hashes": {
+     "before": {
+      "P": "1ifr8os",
+      "Pexcept": "ellhs5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ewu1i3",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     },
+     "undone": {
+      "P": "1cs0txm",
+      "Pexcept": "1uk40q5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ftc42z",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     }
+    },
+    "svgDiff": {
+     "same": false,
+     "lenBefore": 168989,
+     "lenNow": 171860,
+     "at": 9210,
+     "before": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"#a5a5a5\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"field\" data-brick-o",
+     "now": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"url(#brick-height-grey-0)\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"f"
+    }
+   }
+  },
+  "c": {
+   "edits": [
+    [
+     "widthIn",
+     5
+    ]
+   ],
+   "steps": [
+    {
+     "elId": "widthIn",
+     "v": 5,
+     "board": [
+      5,
+      9
+     ],
+     "ref": {
+      "w": 7,
+      "h": 9,
+      "s": 0.7142857142857143
+     }
+    }
+   ],
+   "sExpected": 0.7142857142857143,
+   "after": {
+    "tag": "c-after",
+    "board": [
+     5,
+     9
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.7142857142857143
+    },
+    "mode": "fit",
+    "carveZ": 1.3,
+    "spacing": "0.03",
+    "frame": {
+     "templateId": "template_3",
+     "params": {
+      "boundingboxoffset": 0.17857142857142858,
+      "frame_thickness": 0.5357142857142857
+     },
+     "panelLip": 0,
+     "frameBottomZ": -1
+    },
+    "sizes": {
+     "wall": {
+      "size": 0.8928571428571429,
+      "joint": 0.02428571428571429,
+      "depth": 0.05,
+      "shoulder": 0.025
+     },
+     "frame": {
+      "size": 0.7142857142857143,
+      "joint": 0.02428571428571429,
+      "depth": 0.05,
+      "shoulder": 0.025
+     },
+     "brush": {
+      "size": 0.8928571428571429,
+      "joint": 0.02428571428571429,
+      "depth": 0.05,
+      "shoulder": 0.025
+     }
+    },
+    "reliefIn": 0.125,
+    "topRoundIn": 0.01,
+    "rimWidthIn": 0.75,
+    "stampEdgeFilletRadius": 0.1,
+    "frameQuoin": "rosette",
+    "frameBandPreset": "arch_stepped",
+    "frameBandAccents": [
+     {
+      "preset": "custom",
+      "clicks": [
+       {
+        "x": 6.6252,
+        "y": 8.2217
+       }
+      ]
+     }
+    ],
+    "heights": [
+     {
+      "id": "audit-h1",
+      "level": 0.05,
+      "pick": "points",
+      "points": [
+       {
+        "x": 2.203357142857143,
+        "y": 5.649285714285714
+       }
+      ]
+     }
+    ],
+    "removals": [
+     {
+      "id": "audit-r1",
+      "kind": "wall",
+      "pick": "points",
+      "points": [
+       {
+        "x": 1.7447857142857142,
+        "y": 4.337357142857143
+       }
+      ]
+     }
+    ],
+    "sculpt": {
+     "peak": 0.0796859934926033,
+     "fx": 0.2976,
+     "fy": 0.25,
+     "xc": -1.0119,
+     "yc": -2.25,
+     "halfAreaIn2": 0.1929,
+     "len": 50869
+    },
+    "roster": [
+     {
+      "id": "0",
+      "name": "Wall",
+      "brickKind": "wall",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "1",
+      "name": "Brick frame",
+      "brickKind": "frame",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "2",
+      "name": "Strokes",
+      "brickKind": "brush",
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0
+     },
+     {
+      "id": "3",
+      "name": "Vector 1",
+      "brickKind": null,
+      "depth": 0.25,
+      "tx": 0,
+      "ty": 0,
+      "edgeFilletRadius": 0.07142857142857144
+     }
+    ],
+    "spines": [
+     {
+      "rec": "wall-full",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 0.8928571428571429,
+       "grout": 0.02428571428571429
+      }
+     },
+     {
+      "rec": "frame",
+      "d": "",
+      "settings": {
+       "brickLengthIn": 0.7142857142857143,
+       "grout": 0.02428571428571429
+      }
+     }
+    ],
+    "kinds": {
+     "wall": {
+      "n": 121,
+      "minArea": 0.00035201966414135505,
+      "medArea": 0.17685260770975075,
+      "slivers": 8,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 150,
+      "minArea": 0.010521558546000287,
+      "medArea": 0.07496598639455765,
+      "slivers": 2,
+      "parts": {
+       "voussoirShort": 46,
+       "step": 44,
+       "voussoirLong": 44,
+       "side": 13,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.17027961639426453,
+      "medArea": 0.1702796283986957,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "off": 0,
+    "keystones": [
+     {
+      "x0": 2.179999999999998,
+      "y0": 0.17857142857142883,
+      "x1": 2.8200000000000003,
+      "y1": 0.8092857142857148
+     }
+    ],
+    "quoins": [
+     {
+      "w": 0.6307142857142858,
+      "h": 0.6307142857142853,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     },
+     {
+      "w": 0.6307142857142862,
+      "h": 0.6307142857142862,
+      "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+     }
+    ],
+    "axisOff": 0,
+    "nPieces": 274,
+    "star": {
+     "c": {
+      "x": 2.5,
+      "y": 5
+     },
+     "R": 0.7857362201095223,
+     "saved": {
+      "d": "M 2.5 4.214286 L 2.694 4.733 L 3.247286 4.757214 L 2.813857 5.102 L 2.961857 5.635643 L 2.5 5.33 L 2.038143 5.635643 L 2.186143 5.102 L 1.752714 4.757214 L 2.306 4.733 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 2.5 4.214286 L 2.694 4.733 L 3.247286 4.757214 L 2.813857 5.102 L 2.961857 5.635643 L 2.5 5.33 L 2.038143 5.635643 L 2.186143 5.102 L 1.752714 4.757214 L 2.306 4.733 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 5 9",
+     "liveViewBox": "0 0 5 9",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "heightsStar": {
+     "up": 0.4675876498222351,
+     "down": 0.7109043598175049,
+     "nx": 169,
+     "nz": 301
+    },
+    "heightsCtl": {
+     "up": 0.5075857043266296,
+     "down": 0.7311551570892334,
+     "nx": 169,
+     "nz": 301
+    },
+    "grid": [
+     169,
+     301
+    ],
+    "hmin": 0.1788204461336136,
+    "hmax": 1.2931958436965942,
+    "gen": 24,
+    "hash": {
+     "P": "1a8hb68",
+     "Pexcept": "1py40kh",
+     "PexceptSvg": "1pct2yl",
+     "editorSvg": "1mh4oum",
+     "brickSettings": "1o4asy8",
+     "frame": "1835k55",
+     "pre": "ztntfp",
+     "heights": "420bws",
+     "layout": "bcwrz5"
+    },
+    "perKey": {
+     "stampSmoothingRadius": "6wwk23",
+     "stampFilletPower": "bop6nd",
+     "stampEdgeFilletRadius": "mc49s6",
+     "stampDepth": "1twy0mq",
+     "stampProfile": "10bkqde",
+     "stampVBitAngle": "3bt5n0",
+     "stampBlur": "epw9f3",
+     "stampTextureSuppression": "uei8y1",
+     "widthIn": "dby8y8",
+     "heightIn": "gnth9w",
+     "boardResizeMode": "aty60a",
+     "boardScaleRef": "1xsns9w",
+     "carveZ": "1szxu8v",
+     "clipToStockTop": "324swo",
+     "seed": "1ulv2is",
+     "scale": "1hce9mx",
+     "macroScale": "yulcji",
+     "mapZoom": "efwnq4",
+     "warpIntensity": "efwnq4",
+     "symmetry": "1msc1zz",
+     "symOffsetX": "epw9f3",
+     "symOffsetY": "epw9f3",
+     "spacing": "n9c8us",
+     "adaptiveDisplay": "324swo",
+     "sameAsDisplayResolution": "lk2v39",
+     "exportSpacing": "xqgmro",
+     "smoothIntensity": "epw9f3",
+     "smoothRadius": "1spy8jw",
+     "showMesh": "324swo",
+     "noiseType": "7zmfut",
+     "filterTweaks": "nf0rvp",
+     "filterShared": "nf0rvp",
+     "brickSettings": "1o4asy8",
+     "detailDensity": "efwnq4",
+     "detailStrength": "1twy0mq",
+     "textureStrength": "efwnq4",
+     "detailDensityRespectSymmetry": "lk2v39",
+     "textureSymmetry": "1ep9quk",
+     "smoothRespectSymmetry": "lk2v39",
+     "peakShape": "bop6nd",
+     "density": "efwnq4",
+     "clustering": "epw9f3",
+     "shapeAmount": "efwnq4",
+     "seedType": "dxg3xr",
+     "seedOffsetX": "epw9f3",
+     "seedOffsetY": "epw9f3",
+     "seedRotation": "epw9f3",
+     "isolateSkeleton": "324swo",
+     "surfaceHeightIn": "epw9f3",
+     "shapeFlat": "324swo",
+     "textureRelief": "d6xuo5",
+     "anatomy": "1wswn2z",
+     "anatomyAmount": "n632v3",
+     "anatomySoftTissue": "uohun0",
+     "anatomyAbdomen": "mc49s6",
+     "anatomyRibs": "u4in92",
+     "anatomySkinDetail": "ykfful",
+     "anatomyRibAngle": "epw9f3",
+     "anatomySpine": "efwnq4",
+     "anatomyBodyOffset": "epw9f3",
+     "anatomyChestOffset": "epw9f3",
+     "anatomyBellyOffset": "epw9f3",
+     "anatomyOver": "1u6le24",
+     "plant": "1wswn2z",
+     "plantAmount": "n632v3",
+     "plantOffset": "epw9f3",
+     "plantMainVeinPos": "epw9f3",
+     "plantMainVeinAngle": "epw9f3",
+     "plantVeinHeight": "efwnq4",
+     "plantVeinWidth": "efwnq4",
+     "plantVeinDensity": "efwnq4",
+     "plantRandomness": "ng2ok2",
+     "plantCellSize": "efwnq4",
+     "plantCellWalls": "efwnq4",
+     "plantFineMesh": "efwnq4",
+     "plantFollowFrame": "324swo",
+     "plantFollowHills": "324swo",
+     "plantFollowHillsAmount": "ng2ok2",
+     "plantOver": "1u6le24",
+     "terrainFit": "1v2gybi",
+     "thickenEnabled": "lk2v39",
+     "thickness": "xz1wzv",
+     "thickenDir": "7obcz9",
+     "thickenMode": "gx0zdn",
+     "backMode": "97coe1",
+     "flatBaseDropIn": "epw9f3",
+     "rimWidthIn": "xqjs9n",
+     "showLeaders": "lk2v39",
+     "includeSurface": "lk2v39",
+     "bottomSmoothRadius": "ls52e8",
+     "includeUnstampedSolid": "324swo",
+     "thickenWireframe": "324swo",
+     "flatShading": "324swo",
+     "colourEdges": "lk2v39",
+     "decalEnabled": "324swo",
+     "decalResolution": "pb9x3t",
+     "decalOpacity": "smuzdo",
+     "decalLayerIds": "nf0rvp",
+     "activeSculptLayer": "x0xxgk",
+     "sculptTopRadius": "f9vgt1",
+     "sculptTopStrength": "x6hfdq",
+     "sculptTopRespectSymmetry": "lk2v39",
+     "sculptTopMode": "hdeo03",
+     "sculptTopNoiseScale": "7qvd50",
+     "sculptBotRadius": "efwnq4",
+     "sculptBotStrength": "qngqmh",
+     "sculptBotRespectSymmetry": "lk2v39",
+     "sculptBotMode": "hdeo03",
+     "sculptBotNoiseScale": "7qvd50",
+     "extraThickenThin": "nq2a91",
+     "extraThickenThinFalloff": "xqgmro",
+     "exportOrientation": "3rhc65",
+     "stlUnits": "f60q7r",
+     "edgeMarginIn": "epw9f3",
+     "bandHeightIn": "x0xxgk",
+     "bandAppliesTo": "1k73aw0",
+     "bandWidthIn": "fwrfhi",
+     "bandInnerFeatherIn": "19wb2r6",
+     "bandOuterFeatherIn": "h0tl2o",
+     "bandStrength": "efwnq4",
+     "bandEnabled": "324swo",
+     "frame": "1835k55",
+     "boardId": "x0xxgk",
+     "stampLayers": "1us3h8p",
+     "activeLayerIdx": "f9vgt1",
+     "thickenYellowOffset": "wmi7zs",
+     "editorSvg": "sb68oe",
+     "jobTimeline": "qgjyz8",
+     "stlLayers": "w7k42t",
+     "stlFitOnInsert": "lk2v39",
+     "heightLayers": "w7k42t",
+     "layerOrder": "x0xxgk"
+    },
+    "history": [
+     "spacing",
+     "Before 2D edits",
+     "2D Edits",
+     "2D Edits",
+     "When the size changes",
+     "Board size (scale to fit)"
+    ],
+    "historyLen": 8
+   },
+   "layout": {
+    "wall": {
+     "before": 95,
+     "after": 121,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.177,
+        "y": 0.92
+       },
+       "a": 0.0355,
+       "part": null,
+       "nearest": 1.363
+      },
+      {
+       "c": {
+        "x": 1.745,
+        "y": 0.953
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.258
+      },
+      {
+       "c": {
+        "x": 2.662,
+        "y": 0.953
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.286
+      },
+      {
+       "c": {
+        "x": 3.621,
+        "y": 0.915
+       },
+       "a": 0.1767,
+       "part": null,
+       "nearest": 1.294
+      },
+      {
+       "c": {
+        "x": 1.429,
+        "y": 1.215
+       },
+       "a": 0.1448,
+       "part": null,
+       "nearest": 1.011
+      },
+      {
+       "c": {
+        "x": 2.203,
+        "y": 1.215
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.121
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 150,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 2.073,
+        "y": 0.613
+       },
+       "a": 0.0652,
+       "part": "voussoirShort",
+       "nearest": 0.965
+      },
+      {
+       "c": {
+        "x": 2.073,
+        "y": 0.285
+       },
+       "a": 0.0353,
+       "part": "step",
+       "nearest": 1.291
+      },
+      {
+       "c": {
+        "x": 1.871,
+        "y": 0.494
+       },
+       "a": 0.1201,
+       "part": "voussoirLong",
+       "nearest": 1.077
+      },
+      {
+       "c": {
+        "x": 1.656,
+        "y": 0.613
+       },
+       "a": 0.075,
+       "part": "voussoirShort",
+       "nearest": 0.981
+      },
+      {
+       "c": {
+        "x": 1.656,
+        "y": 0.285
+       },
+       "a": 0.0405,
+       "part": "step",
+       "nearest": 1.302
+      },
+      {
+       "c": {
+        "x": 1.441,
+        "y": 0.494
+       },
+       "a": 0.1201,
+       "part": "voussoirLong",
+       "nearest": 1.077
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.774,
+        "y": 6.194
+       },
+       "a": 0.1703,
+       "part": null,
+       "nearest": 0.055
+      },
+      {
+       "c": {
+        "x": 2.5,
+        "y": 6.071
+       },
+       "a": 0.1716,
+       "part": null,
+       "nearest": 0.021
+      },
+      {
+       "c": {
+        "x": 3.226,
+        "y": 6.194
+       },
+       "a": 0.1703,
+       "part": null,
+       "nearest": 0.055
+      }
+     ]
+    }
+   },
+   "layoutSaved": {
+    "wall": {
+     "before": 95,
+     "after": 121,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.177,
+        "y": 0.92
+       },
+       "a": 0.0355,
+       "part": null,
+       "nearest": 1.363
+      },
+      {
+       "c": {
+        "x": 1.745,
+        "y": 0.953
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.258
+      },
+      {
+       "c": {
+        "x": 2.662,
+        "y": 0.953
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.286
+      },
+      {
+       "c": {
+        "x": 3.621,
+        "y": 0.915
+       },
+       "a": 0.1767,
+       "part": null,
+       "nearest": 1.294
+      },
+      {
+       "c": {
+        "x": 1.429,
+        "y": 1.215
+       },
+       "a": 0.1448,
+       "part": null,
+       "nearest": 1.011
+      },
+      {
+       "c": {
+        "x": 2.203,
+        "y": 1.215
+       },
+       "a": 0.2126,
+       "part": null,
+       "nearest": 1.121
+      }
+     ]
+    },
+    "frame": {
+     "before": 58,
+     "after": 150,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 2.073,
+        "y": 0.613
+       },
+       "a": 0.0652,
+       "part": "voussoirShort",
+       "nearest": 0.965
+      },
+      {
+       "c": {
+        "x": 2.073,
+        "y": 0.285
+       },
+       "a": 0.0353,
+       "part": "step",
+       "nearest": 1.291
+      },
+      {
+       "c": {
+        "x": 1.871,
+        "y": 0.494
+       },
+       "a": 0.1201,
+       "part": "voussoirLong",
+       "nearest": 1.077
+      },
+      {
+       "c": {
+        "x": 1.656,
+        "y": 0.613
+       },
+       "a": 0.075,
+       "part": "voussoirShort",
+       "nearest": 0.981
+      },
+      {
+       "c": {
+        "x": 1.656,
+        "y": 0.285
+       },
+       "a": 0.0405,
+       "part": "step",
+       "nearest": 1.302
+      },
+      {
+       "c": {
+        "x": 1.441,
+        "y": 0.494
+       },
+       "a": 0.1201,
+       "part": "voussoirLong",
+       "nearest": 1.077
+      }
+     ]
+    },
+    "brush": {
+     "before": 3,
+     "after": 3,
+     "matchedScaledCopy": 0,
+     "worstMatchedDist": 0,
+     "unmatchedSample": [
+      {
+       "c": {
+        "x": 1.774,
+        "y": 6.194
+       },
+       "a": 0.1703,
+       "part": null,
+       "nearest": 0.055
+      },
+      {
+       "c": {
+        "x": 2.5,
+        "y": 6.071
+       },
+       "a": 0.1716,
+       "part": null,
+       "nearest": 0.021
+      },
+      {
+       "c": {
+        "x": 3.226,
+        "y": 6.194
+       },
+       "a": 0.1703,
+       "part": null,
+       "nearest": 0.055
+      }
+     ]
+    }
+   },
+   "truth": {
+    "s": 0.7142857142857143,
+    "cmp": {
+     "heightLayers": true,
+     "stlLayers": true,
+     "brickSettings": true,
+     "frame": true,
+     "stampLayers": true,
+     "edgeMarginIn": true,
+     "bandWidthIn": true,
+     "bandInnerFeatherIn": true,
+     "bandOuterFeatherIn": true
+    },
+    "frameTruth": {
+     "boundingboxoffset": 0.17857142857142858,
+     "frame_thickness": 0.5357142857142857
+    },
+    "frameNow": {
+     "boundingboxoffset": 0.17857142857142858,
+     "frame_thickness": 0.5357142857142857
+    }
+   },
+   "accent": {
+    "clickBefore": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "clickNow": {
+     "x": 6.6252,
+     "y": 8.2217
+    },
+    "expected": {
+     "x": 4.7323,
+     "y": 7.1584
+    },
+    "pieceUnderStoredClick": null,
+    "pieceUnderExpected": {
+     "k": 134,
+     "box": {
+      "x0": 4.6430952380952375,
+      "y0": 6.860139840255774,
+      "x1": 4.821428571428571,
+      "y1": 7.574425554541488
+     },
+     "c": {
+      "x": 4.732261904761905,
+      "y": 7.21728269739863
+     }
+    },
+    "pieceUnderClickBefore": {
+     "k": 39,
+     "box": {
+      "x0": 6.500333333333334,
+      "y0": 7.842292237095216,
+      "x1": 6.75,
+      "y1": 8.725958369439658
+     },
+     "c": {
+      "x": 6.625166666666667,
+      "y": 8.22170863660077
+     }
+    }
+   },
+   "starExpected": {
+    "x": 2.5,
+    "y": 5,
+    "R": 0.7857358600934125
+   },
+   "keystoneRatio": 1,
+   "quoinRatio": 0.7143,
+   "historyAdded": 2,
+   "changedKeys": [
+    "widthIn",
+    "boardResizeMode",
+    "boardScaleRef",
+    "brickSettings",
+    "bandWidthIn",
+    "bandInnerFeatherIn",
+    "bandOuterFeatherIn",
+    "frame",
+    "editorSvg"
+   ],
+   "undo": {
+    "steps": [
+     {
+      "board": [
+       7,
+       9
+      ],
+      "ref": null,
+      "hash": {
+       "P": "15i79po",
+       "Pexcept": "ellhs5",
+       "PexceptSvg": "1c3fv6w",
+       "editorSvg": "1ewu1i3",
+       "brickSettings": "1l6fyfu",
+       "frame": "q7l3k",
+       "pre": "ztntfp",
+       "heights": "19kcmoo",
+       "layout": "1wqu66a"
+      }
+     }
+    ],
+    "afterEditUndos": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "fit",
+     "PexceptModeSame": true,
+     "changedKeysVsBefore": [
+      "boardResizeMode"
+     ]
+    },
+    "final": {
+     "board": [
+      7,
+      9
+     ],
+     "ref": null,
+     "mode": "keep"
+    },
+    "bitExactP": false,
+    "bitExactLayout": true,
+    "bitExactHeights": true,
+    "changedKeysVsBefore": [
+     "editorSvg"
+    ],
+    "hashes": {
+     "before": {
+      "P": "1ifr8os",
+      "Pexcept": "ellhs5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ewu1i3",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     },
+     "undone": {
+      "P": "1cs0txm",
+      "Pexcept": "1uk40q5",
+      "PexceptSvg": "1c3fv6w",
+      "editorSvg": "1ftc42z",
+      "brickSettings": "1l6fyfu",
+      "frame": "q7l3k",
+      "pre": "ztntfp",
+      "heights": "19kcmoo",
+      "layout": "1wqu66a"
+     }
+    },
+    "svgDiff": {
+     "same": false,
+     "lenBefore": 168989,
+     "lenNow": 171860,
+     "at": 9210,
+     "before": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"#a5a5a5\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"field\" data-brick-o",
+     "now": "8937026305603426,1.200083261120685\" data-layer=\"0\" class=\"inactive-layer\" fill=\"url(#brick-height-grey-0)\" stroke=\"none\" data-brick=\"wall\" data-brick-gen=\"1\" data-brick-set=\"1\" data-brick-seed=\"11884\" data-brick-relief=\"0.125\" data-brick-sample=\"rw_34\" data-brick-flip=\"0\" data-brick-id=\"0~0\" data-brick-height-offset=\"0\" data-brick-role=\"f"
+    }
+   }
+  },
+  "reload": {
+   "before": {
+    "board": [
+     3.5,
+     4.5
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.5
+    },
+    "hash": {
+     "P": "1ktpow0",
+     "Pexcept": "sku7b0",
+     "PexceptSvg": "utknco",
+     "editorSvg": "1w6g6t6",
+     "brickSettings": "wr892w",
+     "frame": "1eerur5",
+     "pre": "ztntfp",
+     "heights": "3pv9v2",
+     "layout": "8h1y2r"
+    },
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.0006566569777787107,
+      "medArea": 0.09999999999999844,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 53,
+      "minArea": 0.011061910344960513,
+      "medArea": 0.04023338888888889,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 9,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.06435942518495849,
+      "medArea": 0.06435942518495852,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    }
+   },
+   "after": {
+    "board": [
+     3.5,
+     4.5
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.5
+    },
+    "hash": {
+     "P": "1ktpow0",
+     "Pexcept": "sku7b0",
+     "PexceptSvg": "utknco",
+     "editorSvg": "1w6g6t6",
+     "brickSettings": "wr892w",
+     "frame": "1eerur5",
+     "pre": "ztntfp",
+     "heights": "3pv9v2",
+     "layout": "8h1y2r"
+    },
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.0006566569777787107,
+      "medArea": 0.09999999999999844,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 53,
+      "minArea": 0.011061910344960513,
+      "medArea": 0.04023338888888889,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 9,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.06435942518495849,
+      "medArea": 0.06435942518495852,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    }
+   },
+   "sameP": true,
+   "sameLayout": true,
+   "sameHeights": true,
+   "changedKeys": [],
+   "shots": [
+    "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_3_reloaded_a_2d.png",
+    "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_3_reloaded_a_3d.png",
+    "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_3_reloaded_a_2d.png",
+    "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_3_reloaded_a_3d.png"
+   ]
+  },
+  "editor": {
+   "before": {
+    "board": [
+     3.5,
+     4.5
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.5
+    },
+    "star": {
+     "c": {
+      "x": 1.75,
+      "y": 2.6
+     },
+     "R": 0.5500151020653887,
+     "saved": {
+      "d": "M 1.75 2.05 L 1.8858 2.4131 L 2.2731 2.43005 L 1.9697 2.6714 L 2.0733 3.04495 L 1.75 2.831 L 1.4267 3.04495 L 1.5303 2.6714 L 1.2269 2.43005 L 1.6142 2.4131 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 1.75 2.05 L 1.8858 2.4131 L 2.2731 2.43005 L 1.9697 2.6714 L 2.0733 3.04495 L 1.75 2.831 L 1.4267 3.04495 L 1.5303 2.6714 L 1.2269 2.43005 L 1.6142 2.4131 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 3.5 4.5",
+     "liveViewBox": "-0.13119143239625153 -0.1686746987951806 3.762382864792503 4.837349397590361",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.0006566569777787107,
+      "medArea": 0.09999999999999844,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 53,
+      "minArea": 0.011061910344960513,
+      "medArea": 0.04023338888888889,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 9,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.06435942518495849,
+      "medArea": 0.06435942518495852,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "hash": {
+     "P": "1ktpow0",
+     "Pexcept": "sku7b0",
+     "PexceptSvg": "utknco",
+     "editorSvg": "1w6g6t6",
+     "brickSettings": "wr892w",
+     "frame": "1eerur5",
+     "pre": "ztntfp",
+     "heights": "3pv9v2",
+     "layout": "8h1y2r"
+    }
+   },
+   "inEditor": {
+    "board": [
+     1.75,
+     4.5
+    ],
+    "star": {
+     "c": {
+      "x": 0.875,
+      "y": 2.425
+     },
+     "R": 0.27500755103269436,
+     "saved": {
+      "d": "M 0.875 2.15 L 0.9429 2.33155 L 1.13655 2.340025 L 0.98485 2.4607 L 1.03665 2.647475 L 0.875 2.5405 L 0.71335 2.647475 L 0.76515 2.4607 L 0.61345 2.340025 L 0.8071 2.33155 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 0.875 2.15 L 0.9429 2.33155 L 1.13655 2.340025 L 0.98485 2.4607 L 1.03665 2.647475 L 0.875 2.5405 L 0.71335 2.647475 L 0.76515 2.4607 L 0.61345 2.340025 L 0.8071 2.33155 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 1.75 4.5",
+     "liveViewBox": "-0.06559571619812576 -0.1686746987951806 1.8811914323962515 4.837349397590361",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "kinds": {
+     "wall": {
+      "n": 187,
+      "minArea": 0.00008267987806418007,
+      "medArea": 0.02604166666666657,
+      "slivers": 24,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 185,
+      "minArea": 0.001992547720184026,
+      "medArea": 0.009183333333333335,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 56,
+       "step": 54,
+       "voussoirLong": 55,
+       "side": 17,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 7,
+      "minArea": 0.006161167019317598,
+      "medArea": 0.022986973527623907,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "stampEdgeFilletRadius": 0.1
+   },
+   "afterApply": {
+    "board": [
+     1.75,
+     4.5
+    ],
+    "star": {
+     "c": {
+      "x": 0.875,
+      "y": 2.425
+     },
+     "R": 0.27500755103269436,
+     "saved": {
+      "d": "M 0.875 2.15 L 0.9429 2.33155 L 1.13655 2.340025 L 0.98485 2.4607 L 1.03665 2.647475 L 0.875 2.5405 L 0.71335 2.647475 L 0.76515 2.4607 L 0.61345 2.340025 L 0.8071 2.33155 Z",
+      "t": null,
+      "layer": "3"
+     },
+     "live": {
+      "d": "M 0.875 2.15 L 0.9429 2.33155 L 1.13655 2.340025 L 0.98485 2.4607 L 1.03665 2.647475 L 0.875 2.5405 L 0.71335 2.647475 L 0.76515 2.4607 L 0.61345 2.340025 L 0.8071 2.33155 Z",
+      "t": null
+     },
+     "savedViewBox": "0 0 1.75 4.5",
+     "liveViewBox": "-0.06559571619812576 -0.1686746987951806 1.8811914323962515 4.837349397590361",
+     "nUserSaved": 1,
+     "nUserLive": 1
+    },
+    "kinds": {
+     "wall": {
+      "n": 187,
+      "minArea": 0.00008267987806418007,
+      "medArea": 0.02604166666666657,
+      "slivers": 24,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 185,
+      "minArea": 0.001992547720184026,
+      "medArea": 0.009183333333333335,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 56,
+       "step": 54,
+       "voussoirLong": 55,
+       "side": 17,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 7,
+      "minArea": 0.006161167019317598,
+      "medArea": 0.022986973527623907,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "heightsStar": {
+     "up": 0.3669455349445343,
+     "down": 0.7669146060943604,
+     "nx": 59,
+     "nz": 151
+    },
+    "heightsCtl": {
+     "up": 0.4714069962501526,
+     "down": 0.7686783075332642,
+     "nx": 59,
+     "nz": 151
+    },
+    "grid": [
+     59,
+     151
+    ],
+    "hash": {
+     "P": "wyek5m",
+     "Pexcept": "ayc1mh",
+     "PexceptSvg": "1j31hn6",
+     "editorSvg": "1fwlmbj",
+     "brickSettings": "1d7hrad",
+     "frame": "1ciua6u",
+     "pre": "ztntfp",
+     "heights": "t7ngwh",
+     "layout": "n2ajil"
+    }
+   },
+   "undo": {
+    "board": [
+     1.75,
+     4.5
+    ],
+    "ref": {
+     "w": 7,
+     "h": 9,
+     "s": 0.25
+    },
+    "star": {
+     "x": 1.75,
+     "y": 2.6
+    },
+    "kinds": {
+     "wall": {
+      "n": 95,
+      "minArea": 0.0006566569777787107,
+      "medArea": 0.09999999999999844,
+      "slivers": 12,
+      "parts": {},
+      "quoins": 0
+     },
+     "frame": {
+      "n": 53,
+      "minArea": 0.011061910344960513,
+      "medArea": 0.04023338888888889,
+      "slivers": 0,
+      "parts": {
+       "voussoirShort": 10,
+       "step": 8,
+       "voussoirLong": 9,
+       "side": 23,
+       "keystone": 1,
+       "springer": 2
+      },
+      "quoins": 2
+     },
+     "brush": {
+      "n": 3,
+      "minArea": 0.06435942518495849,
+      "medArea": 0.06435942518495852,
+      "slivers": 0,
+      "parts": {},
+      "quoins": 0
+     }
+    },
+    "sizes": {
+     "wall": {
+      "size": 0.3125,
+      "joint": 0.0085,
+      "depth": 0.05,
+      "shoulder": 0.00875
+     },
+     "frame": {
+      "size": 0.25,
+      "joint": 0.0085,
+      "depth": 0.05,
+      "shoulder": 0.00875
+     },
+     "brush": {
+      "size": 0.3125,
+      "joint": 0.0085,
+      "depth": 0.05,
+      "shoulder": 0.00875
+     }
+    },
+    "frame": {
+     "templateId": "template_3",
+     "params": {
+      "boundingboxoffset": 0.0625,
+      "frame_thickness": 0.1875
+     },
+     "panelLip": 0,
+     "frameBottomZ": -1
+    },
+    "history": [
+     "Initial",
+     "Before 2D edits"
+    ],
+    "backToBefore": {
+     "P": false,
+     "layout": true,
+     "changedKeys": [
+      "widthIn",
+      "boardScaleRef",
+      "brickSettings",
+      "bandWidthIn",
+      "bandInnerFeatherIn",
+      "bandOuterFeatherIn",
+      "frame",
+      "editorSvg"
+     ]
+    }
+   }
+  }
+ },
+ "build": {
+  "brick": "bricks",
+  "template": "template_3",
+  "preset": "arch_stepped",
+  "quoin": "rosette"
+ },
+ "star": {
+  "layerId": "3",
+  "name": "Vector 1"
+ },
+ "records": {
+  "accent": {
+   "x": 6.6252,
+   "y": 8.2217
+  },
+  "height": {
+   "x": 3.0847,
+   "y": 6.109
+  },
+  "removal": {
+   "x": 2.4427,
+   "y": 4.2723
+  }
+ },
+ "stroke": 3,
+ "layers": "[{\"id\":\"0\",\"name\":\"Wall\",\"brickKind\":\"wall\"},{\"id\":\"1\",\"name\":\"Brick frame\",\"brickKind\":\"frame\"},{\"id\":\"2\",\"name\":\"Strokes\",\"brickKind\":\"brush\"},{\"id\":\"3\",\"name\":\"Vector 1\",\"brickKind\":null}]",
+ "sculpt": {
+  "nx": 235,
+  "nz": 301
+ },
+ "shots": {
+  "before": [
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_1_before_2d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_1_before_3d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_1_before_2d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_1_before_3d.png"
+  ],
+  "afterA": [
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_2_after_scale_to_fit_2d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_1400_2_after_scale_to_fit_3d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_2_after_scale_to_fit_2d.png",
+   "D:\\APPS\\b-spline-generator-web-addin-wt\\board-scale-audit\\.evidence\\board-scale-audit/fred_390_2_after_scale_to_fit_3d.png"
+  ]
+ },
+ "before": {
+  "tag": "before",
+  "board": [
+   7,
+   9
+  ],
+  "ref": null,
+  "mode": "keep",
+  "carveZ": 1.3,
+  "spacing": "0.03",
+  "frame": {
+   "templateId": "template_3",
+   "params": {},
+   "panelLip": 0,
+   "frameBottomZ": -1
+  },
+  "sizes": {
+   "wall": {
+    "size": 1.25,
+    "joint": 0.034,
+    "depth": 0.05,
+    "shoulder": 0.035
+   },
+   "frame": {
+    "size": 1,
+    "joint": 0.034,
+    "depth": 0.05,
+    "shoulder": 0.035
+   },
+   "brush": {
+    "size": 1.25,
+    "joint": 0.034,
+    "depth": 0.05,
+    "shoulder": 0.035
+   }
+  },
+  "reliefIn": 0.125,
+  "topRoundIn": 0.01,
+  "rimWidthIn": 0.75,
+  "stampEdgeFilletRadius": 0.1,
+  "frameQuoin": "rosette",
+  "frameBandPreset": "arch_stepped",
+  "frameBandAccents": [
+   {
+    "preset": "custom",
+    "clicks": [
+     {
+      "x": 6.6252,
+      "y": 8.2217
+     }
+    ]
+   }
+  ],
+  "heights": [
+   {
+    "id": "audit-h1",
+    "level": 0.05,
+    "pick": "points",
+    "points": [
+     {
+      "x": 3.0847,
+      "y": 6.109
+     }
+    ]
+   }
+  ],
+  "removals": [
+   {
+    "id": "audit-r1",
+    "kind": "wall",
+    "pick": "points",
+    "points": [
+     {
+      "x": 2.4427,
+      "y": 4.2723
+     }
+    ]
+   }
+  ],
+  "sculpt": {
+   "peak": 0.0799766257405281,
+   "fx": 0.2991,
+   "fy": 0.25,
+   "xc": -1.406,
+   "yc": -2.25,
+   "halfAreaIn2": 0.2647,
+   "len": 70735
+  },
+  "roster": [
+   {
+    "id": "0",
+    "name": "Wall",
+    "brickKind": "wall",
+    "depth": 0.25,
+    "tx": 0,
+    "ty": 0,
+    "edgeFilletRadius": 0
+   },
+   {
+    "id": "1",
+    "name": "Brick frame",
+    "brickKind": "frame",
+    "depth": 0.25,
+    "tx": 0,
+    "ty": 0,
+    "edgeFilletRadius": 0
+   },
+   {
+    "id": "2",
+    "name": "Strokes",
+    "brickKind": "brush",
+    "depth": 0.25,
+    "tx": 0,
+    "ty": 0,
+    "edgeFilletRadius": 0
+   },
+   {
+    "id": "3",
+    "name": "Vector 1",
+    "brickKind": null,
+    "depth": 0.25,
+    "tx": 0,
+    "ty": 0,
+    "edgeFilletRadius": 0.1
+   }
+  ],
+  "spines": [
+   {
+    "rec": "wall-full",
+    "d": "",
+    "settings": {
+     "brickLengthIn": 1.25,
+     "grout": 0.034
+    }
+   },
+   {
+    "rec": "frame",
+    "d": "",
+    "settings": {
+     "brickLengthIn": 1,
+     "grout": 0.034
+    }
+   }
+  ],
+  "kinds": {
+   "wall": {
+    "n": 95,
+    "minArea": 0.002624598205001445,
+    "medArea": 0.39999999999999375,
+    "slivers": 12,
+    "parts": {},
+    "quoins": 0
+   },
+   "frame": {
+    "n": 58,
+    "minArea": 0.047128308046509915,
+    "medArea": 0.15578160623676737,
+    "slivers": 0,
+    "parts": {
+     "voussoirShort": 12,
+     "step": 10,
+     "voussoirLong": 10,
+     "side": 23,
+     "keystone": 1,
+     "springer": 2
+    },
+    "quoins": 2
+   },
+   "brush": {
+    "n": 3,
+    "minArea": 0.2370135455051961,
+    "medArea": 0.38462165491118405,
+    "slivers": 0,
+    "parts": {},
+    "quoins": 0
+   }
+  },
+  "off": 0,
+  "keystones": [
+   {
+    "x0": 3.1800000000000015,
+    "y0": 0.25,
+    "x1": 3.8200000000000074,
+    "y1": 1.1330000000000002
+   }
+  ],
+  "quoins": [
+   {
+    "w": 0.883,
+    "h": 0.883,
+    "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+   },
+   {
+    "w": 0.883,
+    "h": 0.8829999999999998,
+    "look": "{\"edge\":\"square\",\"edgeIn\":0.04,\"face\":\"motif\",\"motif\":\"bold_rosette\"}"
+   }
+  ],
+  "axisOff": 0,
+  "nPieces": 156,
+  "star": {
+   "c": {
+    "x": 3.5,
+    "y": 5.2
+   },
+   "R": 1.1000302041307775,
+   "saved": {
+    "d": "M 3.5000 4.1000 L 3.7716 4.8262 L 4.5462 4.8601 L 3.9394 5.3428 L 4.1466 6.0899 L 3.5000 5.6620 L 2.8534 6.0899 L 3.0606 5.3428 L 2.4538 4.8601 L 3.2284 4.8262 Z",
+    "t": null,
+    "layer": "3"
+   },
+   "live": {
+    "d": "M 3.5000 4.1000 L 3.7716 4.8262 L 4.5462 4.8601 L 3.9394 5.3428 L 4.1466 6.0899 L 3.5000 5.6620 L 2.8534 6.0899 L 3.0606 5.3428 L 2.4538 4.8601 L 3.2284 4.8262 Z",
+    "t": null
+   },
+   "savedViewBox": "0 0 7 9",
+   "liveViewBox": "-0.5868263473053892 -0.7544910179640718 8.173652694610778 10.508982035928144",
+   "nUserSaved": 1,
+   "nUserLive": 1
+  },
+  "heightsStar": {
+   "up": 0.44637784361839294,
+   "down": 0.7566287517547607,
+   "nx": 235,
+   "nz": 301
+  },
+  "heightsCtl": {
+   "up": 0.4956718683242798,
+   "down": 0.7116076350212097,
+   "nx": 235,
+   "nz": 301
+  },
+  "grid": [
+   235,
+   301
+  ],
+  "hmin": 0.1915954351425171,
+  "hmax": 1.2313857078552246,
+  "gen": 7,
+  "hash": {
+   "P": "1ifr8os",
+   "Pexcept": "ellhs5",
+   "PexceptSvg": "1c3fv6w",
+   "editorSvg": "1ewu1i3",
+   "brickSettings": "1l6fyfu",
+   "frame": "q7l3k",
+   "pre": "ztntfp",
+   "heights": "19kcmoo",
+   "layout": "1wqu66a"
+  },
+  "perKey": {
+   "stampSmoothingRadius": "6wwk23",
+   "stampFilletPower": "bop6nd",
+   "stampEdgeFilletRadius": "mc49s6",
+   "stampDepth": "1twy0mq",
+   "stampProfile": "10bkqde",
+   "stampVBitAngle": "3bt5n0",
+   "stampBlur": "epw9f3",
+   "stampTextureSuppression": "uei8y1",
+   "widthIn": "dvxgc6",
+   "heightIn": "gnth9w",
+   "boardResizeMode": "13wq5ry",
+   "boardScaleRef": "x0xxgk",
+   "carveZ": "1szxu8v",
+   "clipToStockTop": "324swo",
+   "seed": "1ulv2is",
+   "scale": "1hce9mx",
+   "macroScale": "yulcji",
+   "mapZoom": "efwnq4",
+   "warpIntensity": "efwnq4",
+   "symmetry": "1msc1zz",
+   "symOffsetX": "epw9f3",
+   "symOffsetY": "epw9f3",
+   "spacing": "n9c8us",
+   "adaptiveDisplay": "324swo",
+   "sameAsDisplayResolution": "lk2v39",
+   "exportSpacing": "xqgmro",
+   "smoothIntensity": "epw9f3",
+   "smoothRadius": "1spy8jw",
+   "showMesh": "324swo",
+   "noiseType": "7zmfut",
+   "filterTweaks": "nf0rvp",
+   "filterShared": "nf0rvp",
+   "brickSettings": "1l6fyfu",
+   "detailDensity": "efwnq4",
+   "detailStrength": "1twy0mq",
+   "textureStrength": "efwnq4",
+   "detailDensityRespectSymmetry": "lk2v39",
+   "textureSymmetry": "1ep9quk",
+   "smoothRespectSymmetry": "lk2v39",
+   "peakShape": "bop6nd",
+   "density": "efwnq4",
+   "clustering": "epw9f3",
+   "shapeAmount": "efwnq4",
+   "seedType": "dxg3xr",
+   "seedOffsetX": "epw9f3",
+   "seedOffsetY": "epw9f3",
+   "seedRotation": "epw9f3",
+   "isolateSkeleton": "324swo",
+   "surfaceHeightIn": "epw9f3",
+   "shapeFlat": "324swo",
+   "textureRelief": "d6xuo5",
+   "anatomy": "1wswn2z",
+   "anatomyAmount": "n632v3",
+   "anatomySoftTissue": "uohun0",
+   "anatomyAbdomen": "mc49s6",
+   "anatomyRibs": "u4in92",
+   "anatomySkinDetail": "ykfful",
+   "anatomyRibAngle": "epw9f3",
+   "anatomySpine": "efwnq4",
+   "anatomyBodyOffset": "epw9f3",
+   "anatomyChestOffset": "epw9f3",
+   "anatomyBellyOffset": "epw9f3",
+   "anatomyOver": "1u6le24",
+   "plant": "1wswn2z",
+   "plantAmount": "n632v3",
+   "plantOffset": "epw9f3",
+   "plantMainVeinPos": "epw9f3",
+   "plantMainVeinAngle": "epw9f3",
+   "plantVeinHeight": "efwnq4",
+   "plantVeinWidth": "efwnq4",
+   "plantVeinDensity": "efwnq4",
+   "plantRandomness": "ng2ok2",
+   "plantCellSize": "efwnq4",
+   "plantCellWalls": "efwnq4",
+   "plantFineMesh": "efwnq4",
+   "plantFollowFrame": "324swo",
+   "plantFollowHills": "324swo",
+   "plantFollowHillsAmount": "ng2ok2",
+   "plantOver": "1u6le24",
+   "terrainFit": "1v2gybi",
+   "thickenEnabled": "lk2v39",
+   "thickness": "xz1wzv",
+   "thickenDir": "7obcz9",
+   "thickenMode": "gx0zdn",
+   "backMode": "97coe1",
+   "flatBaseDropIn": "epw9f3",
+   "rimWidthIn": "xqjs9n",
+   "showLeaders": "lk2v39",
+   "includeSurface": "lk2v39",
+   "bottomSmoothRadius": "ls52e8",
+   "includeUnstampedSolid": "324swo",
+   "thickenWireframe": "324swo",
+   "flatShading": "324swo",
+   "colourEdges": "lk2v39",
+   "decalEnabled": "324swo",
+   "decalResolution": "pb9x3t",
+   "decalOpacity": "smuzdo",
+   "decalLayerIds": "nf0rvp",
+   "activeSculptLayer": "x0xxgk",
+   "sculptTopRadius": "f9vgt1",
+   "sculptTopStrength": "x6hfdq",
+   "sculptTopRespectSymmetry": "lk2v39",
+   "sculptTopMode": "hdeo03",
+   "sculptTopNoiseScale": "7qvd50",
+   "sculptBotRadius": "efwnq4",
+   "sculptBotStrength": "qngqmh",
+   "sculptBotRespectSymmetry": "lk2v39",
+   "sculptBotMode": "hdeo03",
+   "sculptBotNoiseScale": "7qvd50",
+   "extraThickenThin": "nq2a91",
+   "extraThickenThinFalloff": "xqgmro",
+   "exportOrientation": "3rhc65",
+   "stlUnits": "f60q7r",
+   "edgeMarginIn": "epw9f3",
+   "bandHeightIn": "x0xxgk",
+   "bandAppliesTo": "1k73aw0",
+   "bandWidthIn": "ng2ok2",
+   "bandInnerFeatherIn": "efwnq4",
+   "bandOuterFeatherIn": "1twy0mq",
+   "bandStrength": "efwnq4",
+   "bandEnabled": "324swo",
+   "frame": "q7l3k",
+   "boardId": "x0xxgk",
+   "stampLayers": "1us3h8p",
+   "activeLayerIdx": "f9vgt1",
+   "thickenYellowOffset": "wmi7zs",
+   "editorSvg": "2bogzd",
+   "jobTimeline": "qgjyz8",
+   "stlLayers": "w7k42t",
+   "stlFitOnInsert": "lk2v39",
+   "heightLayers": "w7k42t",
+   "layerOrder": "x0xxgk"
+  },
+  "history": [
+   "Initial",
+   "carveZ",
+   "spacing",
+   "Before 2D edits",
+   "2D Edits",
+   "2D Edits"
+  ],
+  "historyLen": 6,
+  "accentPiece": {
+   "k": 39,
+   "box": {
+    "x0": 6.500333333333334,
+    "y0": 7.842292237095216,
+    "x1": 6.75,
+    "y1": 8.725958369439658
+   },
+   "c": {
+    "x": 6.625166666666667,
+    "y": 8.22170863660077
+   }
+  }
+ },
+ "errors": []
+}

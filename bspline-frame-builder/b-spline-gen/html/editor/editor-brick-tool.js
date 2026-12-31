@@ -65,7 +65,7 @@ import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -658,13 +658,13 @@ export const brushStripesOf = (settings) => {
 };
 /** The bands a brick stroke lays: its preset's, a one-band preset's courses set by its Stripes. */
 export function brushBandsOf(settings) {
-  const bands = BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1;
+  const bands = bandsAtPresetScale(BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1, presetScaleOf(settings));
   const n = brushStripesOf(settings);
   return n && bands.length === 1 ? [{ ...bands[0], rows: n }] : bands;
 }
 /** The courses a stroke with these settings lays (its Stripes, else its one-band preset's own), null for a multi-band preset. */
 export function brushStripesShown(settings) {
-  const bands = BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1;
+  const bands = bandsAtPresetScale(BRUSH_PRESETS[settings && settings.brushBandPreset] || BRUSH_PRESETS.stretcher_1, presetScaleOf(settings));
   if (bands.length !== 1) return null;
   const n = brushStripesOf(settings);
   if (n) return n;
@@ -906,7 +906,7 @@ export function frameBandsOf(settings) {
   return q ? bandsWithQuoin(frameBandsOwn(settings), q) : frameBandsOwn(settings);
 }
 function frameBandsOwn(settings) {
-  const base = FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier;
+  const base = bandsAtPresetScale(FRAME_PRESETS[settings && settings.frameBandPreset] || FRAME_PRESETS.single_soldier, presetScaleOf(settings)); // board size Scale to fit (library.js presetScaleOf)
   const overrides = (settings && settings.frameBandPatterns) || [];
   const tileFactors = (settings && settings.frameBandTileFactor) || [];
   const meanders = (settings && settings.frameBandMeanderCurves) || [];
@@ -2062,6 +2062,9 @@ function _layInput(editor, settings, frameGeom) {
   if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
   // settings-overlap: the board's ONE Accent lift -- sent only once the user set it (absent = the rule's step, byte-identical)
   if (accentLiftOf(settings).own) input.accentLiftIn = settings.accentLiftIn;
+  // board size Scale to fit: the factor the preset-declared inches lay at (the arch's stones, the inset surround's bands; the
+  // frame's own bands carry it already, frameBandsOf) -- sent only off 1 (absent = every saved board, the lay byte-identical)
+  if (presetScaleOf(settings) !== PRESET_SCALE_DEFAULT) input.presetScale = presetScaleOf(settings);
   // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
   if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
   const surround = windowSurroundOf(settings);
@@ -2128,11 +2131,11 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length || !FRAME_PRESETS[presetId]) return null;
   const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
   const bands = frameBandsOf(s);
-  const { frame, seed, scale, bandFit } = _layInput(editor, s, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, s, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
-  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
 }
 /** Ornament fit follow-up (Fred 2026-12-28): the depth of the band stack the frame LAYS on this board when the fit rule
@@ -2141,8 +2144,8 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
 export function frameLaidStackDepthFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const bands = frameBandsOf(settings);
-  const { frame, seed, scale, bandFit } = _layInput(editor, settings, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, settings, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   return plan.bandsReduced && plan.bandsReduced.depthIn > 0 ? plan.bandsReduced.depthIn : null;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
