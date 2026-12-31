@@ -123,6 +123,7 @@ export function scaleBrickSettings(bs, ctx, resolve) {
   if (finite(out.brickLengthIn)) out.brickLengthIn *= ctx.s; // a snapshot's resolved size
   if (out.grout && finite(out.grout.widthIn)) out.grout = { ...out.grout, widthIn: out.grout.widthIn * ctx.s };
   if (finite(out.wallAreaWidthIn)) out.wallAreaWidthIn *= ctx.s;
+  if (finite(out.frameSillSizeIn)) out.frameSillSizeIn *= ctx.s; // the Sill size (sill-size, Fred 2026-12-31): a plane length
   if (out.groutPaint && finite(out.groutPaint.paintInsetIn)) out.groutPaint = { ...out.groutPaint, paintInsetIn: out.groutPaint.paintInsetIn * ctx.s };
   if (out.groutPaintByElement) {
     for (const [k, v] of Object.entries(out.groutPaintByElement)) {
@@ -381,6 +382,7 @@ export const BRICK_SCALE_FIELDS = Object.freeze({
   ...Object.fromEntries(BRICK_POINT_FIELDS.map((f) => [f, 'points'])),
   ...Object.fromEntries(BRICK_ELEMENT_LENGTHS.map(({ map }) => [map, 'plane'])),
   grout: 'plane', groutPaint: 'plane', groutPaintByElement: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
+  frameSillSizeIn: 'plane', // the Sill size (sill-size, Fred 2026-12-31)
   presetScale: 'presets', // the preset-declared inches (library.js presetScaleOf)
 });
 /** brickSettings inch fields that never scale, each with its one-word reason (the same rule as BOARD_NO_SCALE_KEYS). */

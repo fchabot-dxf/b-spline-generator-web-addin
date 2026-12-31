@@ -354,7 +354,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
     for (let step = 0; step < sp.ladder.length; step++) {
       const res = sp.head
         ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
-        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null, sills });
+        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null, sills, sillTallIn: opts.sillSizeIn > 0 ? opts.sillSizeIn : null });
       if (res) return { ...res, step };
     }
     return { fit: 'archTooNarrow', pieces: [] };
@@ -391,7 +391,7 @@ function widenRings(spec, by, maxTf) {
   return over ? null : { ...spec, ladder };
 }
 
-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null, sills = false }) {
+function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null, sills = false, sillTallIn = null }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
   const head = [...fb, ...(rung.hood ? [hood] : [])];
@@ -446,7 +446,8 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
   }
   // Fred 2026-12-27 ("Add sills as checkbox to portal", opts.sills): an open arch's two sides each stand on a sill block -- the
   // band (hood + rings, a joint off the opening) cut level, as tall as a sill block is long, at the board's bottom edge
-  if (sills) stones.push(...portalSills(band, openingEdge, 2 * spec.sillBlockHalfIn));
+  // (sill-size, Fred 2026-12-31: the Sill size is the stone's height -- it spans the arch's band across, as ever; none = the spec's)
+  if (sills) stones.push(...portalSills(band, openingEdge, sillTallIn || 2 * spec.sillBlockHalfIn));
   // every stone or none: a keystone, two springers, two sill blocks -- a stack that cannot place them all (a top too short,
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;

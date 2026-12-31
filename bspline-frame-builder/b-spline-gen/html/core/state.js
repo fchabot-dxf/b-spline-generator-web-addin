@@ -245,6 +245,11 @@ export const DEFAULT = {
       // Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block (read only while the bottom
       // edge is off; editor-brick-tool.js frameSillsOf); absent reads false
       frameSills: false,
+      // sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size, inches -- how
+      // far each sill reaches up the side and across the band stack (never past the stack's depth), and the arch's sill stone's
+      // height (contour-bands.js sillBlocksOf, arch-surround.js tryStack); 1.1 = the quoin unit the sill laid before
+      // (contour-bands.js QUOIN_BLOCK_IN). Absent (a board saved before) = each sill's own size, as laid
+      frameSillSizeIn: 1.1,
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js

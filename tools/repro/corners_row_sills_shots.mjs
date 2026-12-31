@@ -1,7 +1,8 @@
 // corners-row-curve-ends (Fred 2026-12-31): (1) "why is corner brick check box gone?" -- the Corners row on a portal whose
 // only stones are at curve ends (template_5 6 x 9, Twin soldier, Bottom edge off + Sills); (2) "see how sills have the brick
 // band show through" -- the Arch preset with Bottom edge off + Sills, the left sill in 2D and 3D close up; (3) "why doesn't it
-// do sills" -- template_17 8 x 10 (arc feet), Soldier + Stretcher 0.6 in, Bottom edge off + Sills, in 2D (PART=sills: only this).
+// do sills" -- template_17 8 x 10 (arc feet), Soldier + Stretcher 0.6 in, Bottom edge off + Sills, in 2D (PART=sills: only this);
+// (4) PART=sillsize: the Sill size row at 390 px + the sills at the slider's two ends (template_5 9 x 12, Three band 0.75 in).
 // Usage: node tools/repro/corners_row_sills_shots.mjs <outdir> <http port> <cdp port> <tag>
 // Needs tools/brick-matrix/serve.py serving bspline-frame-builder/ on <http port>. Headless Chrome (windowsHide), Math.random seeded.
 import { spawn } from 'node:child_process';
@@ -119,6 +120,42 @@ const c3 = JSON.parse(await ev(`(async()=>{ const { AppState } = await import('/
   o._targetOrb.target.set(${cx - W / 2}, ${H / 2 - cy}, 0);
   p._needsRender = true; await new Promise(r=>setTimeout(r,2500)); const c=[...document.querySelectorAll('canvas')].map((c)=>c.getBoundingClientRect()).sort((a,b)=>b.width*b.height-a.width*a.height)[0]; return JSON.stringify({x:c.x,y:c.y,width:c.width,height:c.height}); })()`));
 await shot('arch_portal_sill_3d', c3);
+}
+// (4) PART=sillsize (Fred 2026-12-31, "the sill simply needs a slider for size"): template_5 9 x 12, Three band, portal + sills --
+// the Sill size row on the 390 px Frame card (its one line fits, touch heights), then the sills in 2D at the slider's two ends
+if (PART === 'sillsize') {
+  await setValue('widthIn', 9, 'change', 1500); await setValue('heightIn', 12, 'change', 1500);
+  await setup('template_5', 'three_band');
+  await setValue('brickSize', 0.75, 'change', 1500); await lay();
+  const sill = () => ev(`(async()=>{ const S=${ST}; const row=document.getElementById('brickFrameSillSizeRow'); const line=row?.querySelector('.cad-slider-row');
+    const sl=document.getElementById('brickFrameSillSizeSlider'), box=document.getElementById('brickFrameSillSize'), r=(e)=>e?e.getBoundingClientRect():null;
+    const rr=r(line), card=r(row?.parentElement), kids=line?[...line.children].map((c)=>{ const b=c.getBoundingClientRect(); return { tag:c.tagName, x0:+b.left.toFixed(1), x1:+b.right.toFixed(1), y0:+b.top.toFixed(1), h:+b.height.toFixed(1) }; }):[];
+    const steppers=[...(row?.querySelectorAll('button')||[])].map((b)=>+b.getBoundingClientRect().height.toFixed(1));
+    let area=0, n=0; for (const e of (window.svgEditor?._sketchLayer?.node?.querySelectorAll('[data-brick="frame"]')||[])) { if (!/block-sill-/.test(e.getAttribute('data-brick-id')||'')) continue; const b=e.getBBox(); area+=b.width*b.height; n++; }
+    return JSON.stringify({ shown: !!row && row.offsetParent!==null, value: S.P.brickSettings.frameSillSizeIn, min: sl?+sl.min:null, max: sl?+sl.max:null, slider: sl?+sl.value:null, box: box?+box.value:null,
+      line: rr?{ w:+rr.width.toFixed(1), h:+rr.height.toFixed(1), x1:+rr.right.toFixed(1) }:null, cardX1: card?+card.right.toFixed(1):null, overflow: line?line.scrollWidth>line.clientWidth:null,
+      oneLine: kids.length>1 && kids.every((k)=>Math.abs(k.y0-kids[0].y0)<12), kids, steppers, sliderH: sl?+r(sl).height.toFixed(1):null, boxH: box?+r(box).height.toFixed(1):null, sills: n, area:+area.toFixed(3), vw: innerWidth }); })()`);
+  await ev(`(async()=>{ (${BP}).selectBrickRegion(null); document.activeElement?.blur?.(); return 1; })()`); await sleep(700);
+  facts.sill2dDefault = JSON.parse(await sill());
+  await shot('t5_three_band_sill_size_default_2d');
+  await clickEl('editorApply', 3000); await settle();
+  await viewport(390, 844, true); await sleep(1200);
+  console.log('card', await toFrameCard('brickFrameSillsRow')); await sleep(800);
+  facts.sillRow390 = JSON.parse(await sill());
+  console.log('row 390', JSON.stringify(facts.sillRow390));
+  await shot('t5_three_band_sill_size_row_390');
+  await viewport(1400, 1000, false); await sleep(1200);
+  await enter2d(); await frameRegion();
+  for (const end of ['min', 'max']) {
+    await setValue('brickFrameSillSizeSlider', facts.sillRow390[end], 'change', 3000); await settle();
+    await ev(`(async()=>{ (${BP}).selectBrickRegion(null); document.activeElement?.blur?.(); return 1; })()`); await sleep(700);
+    facts['sill2d_' + end] = JSON.parse(await sill());
+    console.log(end, JSON.stringify({ value: facts['sill2d_' + end].value, sills: facts['sill2d_' + end].sills, area: facts['sill2d_' + end].area }));
+    await shot(`t5_three_band_sill_size_${end}_2d`);
+    await frameRegion();
+  }
+  writeFileSync(`${OUT}/${TAG}_sillsize_facts.json`, JSON.stringify({ facts, errors }, null, 2));
+  ws.close(); chrome.kill(); process.exit(0);
 }
 // (3) the sills on an arc foot: template_17 8 x 10, Soldier + Stretcher at 0.6 in, portal + sills
 await viewport(1400, 1000, false); await sleep(800);

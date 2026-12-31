@@ -120,7 +120,9 @@ function openChainOf(primitives, edge, cuts = null) {
  *  SILL_POINT_IN up the side from the edge: the run's end piece is the block's home, so every window it tries starts at the
  *  edge (the block sits on it). */
 const SILL_POINT_IN = 0.05;
-function sillBlocksOf(primitives, open) {
+// sill-size (Fred 2026-12-31, "the sill simply needs a slider for size"): `size` = { along, depth } -- the Sill size
+// (opts.sillSizeIn): along the side and across the stack, up to the stack's depth; null = the quoin unit, as before
+function sillBlocksOf(primitives, open, size = null) {
   const n = primitives.length, last = open.idx[0], first = open.idx[open.idx.length - 1];
   const along = (prim, fromStart, d) => {
     if (prim.type === 'line') {
@@ -132,7 +134,7 @@ function sillBlocksOf(primitives, open) {
     return { x: prim.cx + prim.r * Math.cos(th), y: prim.cy + prim.r * Math.sin(th) };
   };
   // (each with its `foot`: the open run's flush cut on the bottom edge -- the block reaches it, frame-blocks.js footBlockPolygon)
-  const sill = (id, p, line) => ({ id, ...p, foot: { line, keep: p } });
+  const sill = (id, p, line) => ({ id, ...p, foot: { line, keep: p }, ...(size ? { sizeIn: size.along, depthIn: size.depth } : {}) });
   return n ? [sill('sill-start', along(primitives[last], true, SILL_POINT_IN), open.cutEnds.start), sill('sill-end', along(primitives[first], false, SILL_POINT_IN), open.cutEnds.end)] : [];
 }
 // (an open run's gap -- arch-surround.js's Arch head runs -- may hold ARCS: an arc moves out the same way, its radius by `depth`
@@ -1484,7 +1486,9 @@ export function bricksContourBands(primitives, bands, opts) {
   // goes in as a quoin -- cut under (cutUnderQuoins, below) and cleared from the wall (engine.js) as the corners' own; none = as before
   let blocksSkipped = null, sillsSkipped = null, quoinChainSkipped = null;
   // portal sills (opts.sills): one block at the foot of each side, laid as the mid-course blocks are (sillBlocksOf)
-  const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open) : [];
+  // (opts.sillSizeIn: the Sill size -- that far up the side and across the stack, never past the stack's own depth)
+  const sillSize = opts.sillSizeIn > 0 ? { along: opts.sillSizeIn, depth: Math.min(opts.sillSizeIn, stackDepth) } : null;
+  const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open, sillSize) : [];
   // the quoin system: the CHAIN -- each outer corner stone's stones up both arms (quoinChainBlocks), laid as mid-course blocks
   // (whole bricks of the run, each its own length and depth: long & short); a curved corner takes none
   // quoin-layout (Fred 2026-12-30): every corner the SAME stones, mirror-matched -- each stone its declared length from its corner

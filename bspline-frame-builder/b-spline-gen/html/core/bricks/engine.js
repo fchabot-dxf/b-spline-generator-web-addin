@@ -124,7 +124,8 @@ export function generateBricks(input) {
     // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
-    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
+    // + frame.sillSizeIn (sill-size, Fred 2026-12-31): the Sill size -- the band's sill block and the arch's sill stone; absent = their own
+    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {};
     const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
