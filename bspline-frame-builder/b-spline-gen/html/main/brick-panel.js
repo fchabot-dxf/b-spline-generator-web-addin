@@ -38,7 +38,7 @@ import {
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
   frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
-  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
+  quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
   boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
@@ -2960,7 +2960,7 @@ function renderFrameOrnamentRows(container, reasons) {
  *  quoinRisks has no note -- Generate hands out good results). A named type shows its `named` rows (Corner size, Stones at curve ends); Custom and a generated
  *  pick show every row that does something for the bundle. Combinations that may break the rules are said in the note under
  *  the rows (DETECTION ONLY, frameQuoinRisksFor): Custom still reaches every one. The row is HIDDEN, not greyed, when the frame
- *  has no corner that takes a stone (editor-brick-tool.js frameTakesQuoinFor: the engine's own corner count). */
+ *  has no corner that takes a stone (editor-brick-tool.js frameQuoinSlotsFor via frameQuoinBoardFor: the engine's own corner count). */
 export const QUOIN_TILES = Object.freeze([...Object.keys(QUOIN_TYPES), QUOIN_CUSTOM, 'generate']);
 const QUOIN_TILE_LABEL = Object.freeze({ [QUOIN_CUSTOM]: 'Custom', generate: 'Generate' });
 const quoinTileLabel = (id) => (QUOIN_TYPES[id] ? QUOIN_TYPES[id].label : QUOIN_TILE_LABEL[id]);
