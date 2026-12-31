@@ -122,8 +122,8 @@ export const LIVE_BRICK_ATTRS = Object.freeze(['data-brick-set', 'data-brick-see
 const liveBrickNodes = (editor, layer) => editor._sketchLayer.node.querySelectorAll(`[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`);
 /** library.js FREE_EDGE_GROUT 'none': the OTHER layers' laid pieces (a wall beside the frame band sits on its own layer) -- a
  *  gap between this layer's bricks and theirs is a joint too. Their outlines only (no joint node: it has no points). */
-const neighbourBrickPolygons = (editor, layer) => [...editor._sketchLayer.node.querySelectorAll(`[${BRICK_GEN_ATTR}="1"][points]`)]
-  .filter((n) => n.getAttribute('data-layer') !== String(layer.id)).map((n) => n.getAttribute('points'));
+const neighbourBrickPolygons = (editor, layer) => [...editor._sketchLayer.node.querySelectorAll(
+  `[${BRICK_GEN_ATTR}="1"][points]:not([data-layer=${JSON.stringify(String(layer.id))}])`)].map((n) => n.getAttribute('points'));
 
 /** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-rasterized the Wall's height mask, 90-250 ms,
  *  and a mask made again is a new object, so the 3D rebuilt in full even when nothing it carves had changed -- a colour pick,

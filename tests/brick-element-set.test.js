@@ -72,6 +72,6 @@ describe("migration 'brick-set-per-element'", () => {
     const none = { wall: null, frame: null, brush: null };
     expect(b).toEqual({ setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, pattern: 'stack', groutByElement: none, windowSurround: { preset: 'none' },
       sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, grout: {}, groutDepthByElement: none, groutProfileByElement: none, lookMode: 'height', heights: [], frameBlocks: [], removals: [],
-      uniformBricks: true, reliefRule: 'ratio', heightModel: 'stand', setShapes: 1 }); // brick frame redo: 'brick-uniform-legacy', 'relief-share-legacy', 'brick-height-legacy' then 'new-brick-heights' (Fred 2026-12-29: every board opens on the new heights) (no cover key: it reads Add, 'brick-cover-legacy' writes nothing since 2026-12-28); 'set-shapes-v1'
+      uniformBricks: true, reliefRule: 'ratio', heightModel: 'stand', setShapes: 1, freeEdgeGrout: 'strip' }); // brick frame redo: 'brick-uniform-legacy', 'relief-share-legacy', 'brick-height-legacy' then 'new-brick-heights' (Fred 2026-12-29: every board opens on the new heights) (no cover key: it reads Add, 'brick-cover-legacy' writes nothing since 2026-12-28); 'set-shapes-v1'; 'free-edge-grout-strip'
   });
 });
