@@ -2132,7 +2132,7 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
   const bands = frameBandsOf(s);
   const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, s, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
   if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
@@ -2144,8 +2144,8 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
 export function frameLaidStackDepthFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const bands = frameBandsOf(settings);
-  const { frame, seed, scale, bandFit } = _layInput(editor, settings, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, settings, { ...frameGeom, bands });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   return plan.bandsReduced && plan.bandsReduced.depthIn > 0 ? plan.bandsReduced.depthIn : null;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else

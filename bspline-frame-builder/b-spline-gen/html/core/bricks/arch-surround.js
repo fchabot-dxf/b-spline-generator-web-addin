@@ -441,7 +441,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   const s = scaledSet(opts.set, opts.scale || 1);
   // Fred 2026-12-27 (portal look, "open the arch too"): opts.openBottom -- the hood and rings run down both sides to the
   // board's bottom edge, open there (contour-bands.js opts.openBottom), no sill blocks; absent = the arch as before
-  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.openBottom ? { openBottom: true, ...(opts.sills ? { sills: true } : {}) } : {}) };
+  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.presetScale > 0 && opts.presetScale !== 1 ? { presetScale: opts.presetScale } : {}), ...(opts.openBottom ? { openBottom: true, ...(opts.sills ? { sills: true } : {}) } : {}) };
   const plan = (bands) => bricksContourBands(primitives, bands, { ...layOpts, planOnly: true }).innerPath;
   const fb = [...(frameBands || [])];
   const interior = plan(fb);

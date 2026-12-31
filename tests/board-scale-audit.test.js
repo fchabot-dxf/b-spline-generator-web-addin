@@ -182,3 +182,17 @@ describe('Stepped arch on template_3: the arch\'s own stones scale with the boar
     expect(total(after)).toBeCloseTo(total(before) * S * S, 2);
   });
 });
+
+describe('Quoin presets: the 1.1 in quoin block (contour-bands.js QUOIN_BLOCK_IN) scales with the board', () => {
+  it.each(['three_band_quoin', 'quoin_corners', 'soldier_stretcher_quoin'])('template_3 %s: same pieces, the biggest stone s^2 as big, after Scale to fit', (preset) => {
+    const rec = normalizeFrameRecord({ templateId: 'template_3' });
+    const bs = { ...fresh(), frameBandPreset: preset };
+    const before = layFrame(rec, bs, 7, 9);
+    const after = layFrame(normalizeFrameRecord(BS.scaleFrameRecord(rec, ctx)), BS.scaleBrickSettings(bs, ctx, RESOLVE), 3.5, 4.5);
+    const area = (pg) => { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += (pg[j].x + pg[i].x) * (pg[j].y - pg[i].y); return Math.abs(a / 2); };
+    const biggest = (l) => Math.max(...l.map((b) => area(b.polygon)));
+    // before the fix: 68 pieces -> 44 and the biggest stone stayed 1.1 x 1.1 in (1.21 sq in) on the half-size board
+    expect(after.length).toBe(before.length);
+    expect(biggest(after)).toBeCloseTo(biggest(before) * S * S, 3);
+  });
+});

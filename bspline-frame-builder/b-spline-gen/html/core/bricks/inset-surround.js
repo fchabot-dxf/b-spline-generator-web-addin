@@ -34,7 +34,7 @@ export function laySurround(spec, opts) {
   const corner = SURROUND_CORNERS.includes(spec.corner) ? spec.corner : 'mitre';
   // board size Scale to fit: the preset's band widths at opts.presetScale (library.js presetScaleOf; absent = 1, as before)
   const bands = bandsAtPresetScale(presetBands, opts.presetScale > 0 ? opts.presetScale : 1).map((b) => ({ ...b, cornerStyle: corner }));
-  const layOpts = { set: spec.set || opts.set, seed: opts.seed, scale: opts.scale, bandFit: false };
+  const layOpts = { set: spec.set || opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.presetScale > 0 && opts.presetScale !== 1 ? { presetScale: opts.presetScale } : {}) };
   const base = grow(r, -scaledSet(layOpts.set, opts.scale).grout.widthIn); // the path's inner joint falls inside the opening
   const lay = (d) => bricksContourBands(linesOf(rectPolygon(grow(base, d))), bands, layOpts);
   // a first lay deep enough for any stack: its innerPath is the grown rect shrunk by the stack's real depth

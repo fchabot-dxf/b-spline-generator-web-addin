@@ -1224,8 +1224,13 @@ export function bricksContourBands(primitives, bands, opts) {
   // input.frame.quoin) -- an OBLONG corner stone passes its two sides as the block (primitive-ribbon.js buildBlockJoint), the
   // chain stones go in as mid-course blocks (below), every quoin piece carries the look and the relief (the end of the lay).
   // Absent = the lay as before; a plain bundle (square, no chain, no look, flush) lays the same pieces as the band's own
-  const qLay = opts.quoin ? quoinLayOf(opts.quoin, stackDepth, QUOIN_BLOCK_IN) : null;
-  const blockInOf = (band) => (band && band.quoinScale > 0 ? (qLay && qLay.corner ? { ...qLay.corner } : band.quoinScale * stackDepth) : null);
+  // board size Scale to fit: the quoin unit (primitive-ribbon.js QUOIN_BLOCK_IN, the block a sizeless corner, a sizeless
+  // Corners pick and a mid-course block stand) at the board's preset factor -- opts.presetScale (library.js presetScaleOf);
+  // absent / 1 = the unit itself and every band's block null, as before (the lay byte-identical)
+  const unitScale = opts.presetScale > 0 && opts.presetScale !== 1 ? opts.presetScale : 1;
+  const quoinUnitIn = QUOIN_BLOCK_IN * unitScale;
+  const qLay = opts.quoin ? quoinLayOf(opts.quoin, stackDepth, quoinUnitIn) : null;
+  const blockInOf = (band) => (band && band.quoinScale > 0 ? (qLay && qLay.corner ? { ...qLay.corner } : band.quoinScale * stackDepth) : unitScale !== 1 ? quoinUnitIn : null);
   // how far a piece may lengthen (it is clipped to the zone anyway): enough for a column that starts up the band's edge
   const tipReach = lastCourseBand >= 0 ? 2 * (Math.max(...tipZones.map((z) => z.depthIn)) + set.brickLengthIn) : 0;
   let tipRow = null;
@@ -1373,7 +1378,7 @@ export function bricksContourBands(primitives, bands, opts) {
   const chainBlocks = qLay && qLay.chain.length && closed && !opts.planOnly && plannedBands.length ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn) : [];
   const frameBlocks = sills.length || chainBlocks.length ? [...(opts.blocks || []), ...sills, ...chainBlocks] : opts.blocks;
   if (closed && frameBlocks && frameBlocks.length) {
-    const placed = placeFrameBlocks({ blocks: frameBlocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: QUOIN_BLOCK_IN, quoinSrc: QUOIN, minPieceSqIn: minArea });
+    const placed = placeFrameBlocks({ blocks: frameBlocks, bricks, origins, quoinRibbons, primitives: enriched, sizeIn: quoinUnitIn, quoinSrc: QUOIN, minPieceSqIn: minArea });
     if (placed.bricks !== bricks) { // (none placed: the same arrays back -- clearing them first would lose the frame)
       const b = placed.bricks, o = placed.origins, q = placed.quoinRibbons;
       bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); quoinRibbons.length = 0; quoinRibbons.push(...q);

@@ -134,7 +134,7 @@ export async function measure(tag) {
   return JSON.stringify({ tag, board: [W, Hh], ref: P.boardScaleRef, mode: P.boardResizeMode, carveZ: P.carveZ, spacing: P.spacing,
     frame: P.frame && { templateId: P.frame.templateId, params: P.frame.params, panelLip: P.frame.panelLip, frameBottomZ: P.frame.frameBottomZ },
     sizes: Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k, { size: tool.elementSize(bs, k), joint: tool.elementGroutWidth(bs, k), depth: tool.elementGroutDepth(bs, k), shoulder: tool.elementEdgeRadius(bs, k) }])),
-    reliefIn: bs.reliefIn, topRoundIn: bs.topRoundIn, rimWidthIn: P.rimWidthIn, stampEdgeFilletRadius: P.stampEdgeFilletRadius,
+    reliefIn: bs.reliefIn, topRoundIn: bs.topRoundIn, rimWidthIn: P.rimWidthIn, presetScale: bs.presetScale ?? null, stampEdgeFilletRadius: P.stampEdgeFilletRadius,
     frameQuoin: bs.frameQuoin, frameBandPreset: bs.frameBandPreset, frameBandAccents: bs.frameBandAccents, heights: bs.heights, removals: bs.removals,
     sculpt, roster, spines, kinds, off, keystones, quoins, axisOff, nPieces: pcs.length,
     star: { c: starC, R: starR, saved: saved.user[0] || null, live: live && live.user[0] || null, savedViewBox: saved.viewBox, liveViewBox: live && live.viewBox, nUserSaved: saved.user.length, nUserLive: live ? live.user.length : null },
@@ -461,6 +461,22 @@ if (CASES.includes('editor')) {
   facts.cases.editor.undo = { board: E3.board, ref: E3.ref, star: E3.star.c, kinds: E3.kinds, sizes: E3.sizes, frame: E3.frame, history: E3.history,
     backToBefore: { P: E3.hash.P === E0.hash.P, layout: E3.hash.layout === E0.hash.layout, changedKeys: diffKeys(E0, E3) } };
   console.log('editor undo', JSON.stringify(facts.cases.editor.undo));
+}
+
+// the editor's Cancel after a size edit made inside it (not in the fix's scope: measured to report)
+if (CASES.includes('cancel')) {
+  console.log('== case cancel');
+  await pickMode('fit');
+  await to2d();
+  const C0 = await call('measure', 'cancel-before');
+  await typeInto('widthIn', +(C0.board[0] / 2).toFixed(4));
+  await clickEl('editorCancel', 2000);
+  await ev(`(()=>{ const b=[...document.querySelectorAll('button')].find((x)=>x.textContent.trim()==='Discard' && x.offsetParent); if (b) b.click(); return !!b; })()`);
+  await sleep(2500); await clickEl('viewMode_3d', 3000); await settle();
+  const C1 = await call('measure', 'cancel-after');
+  const pick = (m) => ({ board: m.board, ref: m.ref, star: m.star.c, starR: m.star.R, viewBox: m.star.savedViewBox, frame: m.frame, sizes: m.sizes.wall, presetScale: m.presetScale });
+  facts.cases.cancel = { before: pick(C0), after: pick(C1), history: C1.history };
+  console.log('cancel', JSON.stringify(facts.cases.cancel));
 }
 
 facts.errors = errors;

@@ -109,6 +109,8 @@ export function generateBricks(input) {
   // returns `innerPath` unchanged (0 bands = nothing to shrink by), so this is a strict
   // generalisation: identical result whenever `frame.primitives` happens to equal `boardOutline`
   // (every existing rectangular-fixture test), a real fix whenever it doesn't.
+  // board size Scale to fit: the preset inches' factor, passed on only when sent (absent = the lay byte-identical)
+  const presetScaleOpt = input.presetScale > 0 && input.presetScale !== 1 ? { presetScale: input.presetScale } : {};
   if (frame && frame.primitives && frame.primitives.length) {
     // F35 item 5 review: frame.set is an OPTIONAL Frame-only override (Fred's
     // own "frame thickness" = the brick LENGTH across a band) -- defaults to
@@ -123,14 +125,12 @@ export function generateBricks(input) {
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
     const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
-    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom });
+    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
     frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
   }
-  // board size Scale to fit: the preset inches' factor, passed on only when sent (absent = the lay byte-identical)
-  const presetScaleOpt = input.presetScale > 0 && input.presetScale !== 1 ? { presetScale: input.presetScale } : {};
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale, ...presetScaleOpt }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
@@ -207,7 +207,7 @@ export function generateBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
       ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}), // Fred 2026-12-28: Uneven lengths (absent = as before)
       ...(frame.quoin ? { quoin: frame.quoin } : {}) }); // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)
