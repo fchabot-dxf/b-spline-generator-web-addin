@@ -332,7 +332,13 @@ export function layArch(specOrId, primitives, frameBands, opts) {
   const s = scaledSet(opts.set, opts.scale || 1);
   // Fred 2026-12-27 (portal look, "open the arch too"): opts.openBottom -- the hood and rings run down both sides to the
   // board's bottom edge, open there (contour-bands.js opts.openBottom), no sill blocks; absent = the arch as before
-  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.presetScale > 0 && opts.presetScale !== 1 ? { presetScale: opts.presetScale } : {}), ...(opts.openBottom ? { openBottom: true, ...(opts.sills ? { sills: true } : {}) } : {}) };
+  // corners-row-curve-ends (Fred 2026-12-31, "see how sills have the brick band show through"): opts.sills -- the arch's own
+  // sill stones (portalSills, tryStack), nothing under them: the hood and rings run to the edge and are cleared off the stones.
+  // The band lay laid a frame sill block of its own too (contour-bands.js sillBlocksOf: the 1.1 in quoin unit, deeper than
+  // the arch's band), cut by the stone into a band piece beside it -- the joint and edge across the sill Fred saw. A saved
+  // board keeps that lay: opts.sillBandBlock (editor-brick-tool.js frameSillLayOf 'band-block', MIGRATIONS portal-sill-one-stone)
+  const sills = !!(opts.openBottom && opts.sills);
+  const layOpts = { set: opts.set, seed: opts.seed, scale: opts.scale, bandFit: false, ...(opts.presetScale > 0 && opts.presetScale !== 1 ? { presetScale: opts.presetScale } : {}), ...(opts.openBottom ? { openBottom: true, ...(sills && opts.sillBandBlock ? { sills: true } : {}) } : {}) };
   const plan = (bands) => bricksContourBands(primitives, bands, { ...layOpts, planOnly: true }).innerPath;
   const fb = [...(frameBands || [])];
   const interior = plan(fb);
@@ -348,7 +354,7 @@ export function layArch(specOrId, primitives, frameBands, opts) {
     for (let step = 0; step < sp.ladder.length; step++) {
       const res = sp.head
         ? tryHeadStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, springerPick: springerQuoinOf(sp.springerQuoin, opts.quoin || null) })
-        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null });
+        : tryStack(sp, sp.ladder[step], { primitives, fb, plan, layOpts, s, tb, jambs, seed: opts.seed, quoin: opts.quoin || null, sills });
       if (res) return { ...res, step };
     }
     return { fit: 'archTooNarrow', pieces: [] };
@@ -385,7 +391,7 @@ function widenRings(spec, by, maxTf) {
   return over ? null : { ...spec, ladder };
 }
 
-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null }) {
+function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null, sills = false }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
   const head = [...fb, ...(rung.hood ? [hood] : [])];
@@ -440,11 +446,11 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
   }
   // Fred 2026-12-27 ("Add sills as checkbox to portal", opts.sills): an open arch's two sides each stand on a sill block -- the
   // band (hood + rings, a joint off the opening) cut level, as tall as a sill block is long, at the board's bottom edge
-  if (layOpts.openBottom && layOpts.sills) stones.push(...portalSills(band, openingEdge, 2 * spec.sillBlockHalfIn));
+  if (sills) stones.push(...portalSills(band, openingEdge, 2 * spec.sillBlockHalfIn));
   // every stone or none: a keystone, two springers, two sill blocks -- a stack that cannot place them all (a top too short,
   // a corner its band cannot turn) is not laid; the ladder tries the next
   const count = (part) => stones.filter((x) => x.part === part).length;
-  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !layOpts.sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
+  if (count('keystone') !== 1 || count('springer') !== 2 || count('sillBlock') !== (layOpts.openBottom && !sills ? 0 : 2) || anyOverlap(stones.map((x) => x.polygon))) return null;
   // all around (SURROUND_MODES springers 'curveEnds', everyCorner): a springer at both ends of every curve, centred on its
   // joint, and a stone on every corner (its top corners' springers and the sill blocks already stand on template_2's), each
   // the band's depth long; one a stone already covers (or that cannot stand in the band) is not laid twice

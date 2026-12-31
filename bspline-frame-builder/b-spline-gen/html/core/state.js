@@ -245,6 +245,11 @@ export const DEFAULT = {
       // Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block (read only while the bottom
       // edge is off; editor-brick-tool.js frameSillsOf); absent reads false
       frameSills: false,
+      // corners-row-curve-ends (Fred 2026-12-31, "see how sills have the brick band show through"): how an arch portal's sill
+      // lays -- 'stone' = the arch's own sill stone, nothing of the band under or beside it (editor-brick-tool.js frameSillLayOf);
+      // absent (a saved board) reads 'band-block', the band's own 1.1 in block cut beside the stone, as laid (MIGRATIONS
+      // portal-sill-one-stone writes it)
+      frameSillLay: 'stone',
       // item 33: the Frame element's corner (editor-brick-tool.js FRAME_CORNERS id); null = the preset's own
       frameCorner: null,
       // Fred 2026-10-10: a new board's inset-window surround follows the Frame's bands + corner (editor-brick-tool.js

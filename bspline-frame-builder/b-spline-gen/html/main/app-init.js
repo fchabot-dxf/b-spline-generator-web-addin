@@ -1124,6 +1124,17 @@ export const MIGRATIONS = [
     apply: () => {},
   },
   {
+    id: 'portal-sill-one-stone',
+    // corners-row-curve-ends (Fred 2026-12-31, "see how sills have the brick band show through"): an arch portal's sill is the
+    // arch's own stone with nothing under or beside it (core/state.js frameSillLay 'stone'; arch-surround.js layArch). It laid
+    // the band's own frame sill block too, the 1.1 in quoin unit, cut by the stone into a band piece beside it (a joint and an
+    // edge across the sill). A board saved before has no key (a load replaces brickSettings whole) and keeps that lay
+    // byte-identical: 'band-block' (tests/portal-sill-one-stone.test.js pins it; the saved arch-portal pins stay as they are).
+    // Only an arch preset with the bottom edge off and Sills on reads it; every other board lays the same either way.
+    when: (p) => p.brickSettings && p.brickSettings.frameSillLay == null,
+    apply: (p) => { p.brickSettings.frameSillLay = 'band-block'; },
+  },
+  {
     id: 'job-timeline',
     // Fred 2026-10-14 (the job timeline, core/job-timeline.js): a board saved before it (or a new one) gets Fred's
     // default order of ITS steps -- its layers from the saved roster, its frame -- with the head at the start (nothing done)

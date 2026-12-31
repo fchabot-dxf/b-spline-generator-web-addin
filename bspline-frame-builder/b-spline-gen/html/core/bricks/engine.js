@@ -124,19 +124,21 @@ export function generateBricks(input) {
     // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
+    // + frame.sillBandBlock (corners-row-curve-ends: a saved board's arch sill -- arch-surround.js layArch; the band ignores it)
     const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
+    const archSill = frame.openBottom && frame.sills && frame.sillBandBlock ? { sillBandBlock: true } : {};
     const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
-    frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
+    frameLay = { frameSet, bands: frame.bands || [], openBottom, archSill, wallDepthIn: plan.wallDepthIn || 0 };
   }
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
   const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale, ...presetScaleOpt }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
   // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...frameLay.archSill, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 
