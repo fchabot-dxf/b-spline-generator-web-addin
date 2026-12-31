@@ -739,6 +739,21 @@ const bare = (it) => { const { tune, ...rest } = it; return rest; };
  * Pure (the harness rebuilds the board from the returned recipe; a swapped Mesh / photo is resolved by the caller first).
  * Each item keeps its best-measured version (tune.best: { item, score }); a swap that measured worse goes back to it.
  */
+/** What the checks find on a board built AS COMPOSED (an idea: tune false) -- findings only, no remedy is applied or named:
+ *  a through spot outside the content, an item with holes, too small, or under readOverHills x the hills. [] = nothing. */
+export function ideaSafety(recipe, facts, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
+  const { items, looseThrough } = contentIssues(recipe, facts, { readOverHills });
+  const out = [];
+  if (looseThrough.length) out.push(`${looseThrough.length} through spot${looseThrough.length === 1 ? '' : 's'} outside the content (at ${looseThrough.map((p) => `${p.x}, ${p.y}`).join('; ')})`);
+  for (const x of items) {
+    const it = recipe.content[x.i], m = x.measure;
+    if (!m || m.error || !(m.gridCells > 0)) continue;
+    const why = [x.through.length ? `${x.through.length} through spot${x.through.length === 1 ? '' : 's'} in it` : null, x.small ? `small: ${x.small}` : null,
+      x.weak ? `x${m.signalOverHills} the hills, under ${readOverHills}` : null].filter(Boolean);
+    if (why.length) out.push(`content ${x.i + 1} ${it.content}${m.what ? ` (${m.what})` : ''}: ${why.join('; ')} (built as composed: nothing changed)`);
+  }
+  return out;
+}
 export function tuneRecipe(recipe, facts, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
   const T = CONTENT_TUNE, actions = [], unresolved = [];
   const { items: issues, looseThrough } = contentIssues(recipe, facts, { readOverHills });

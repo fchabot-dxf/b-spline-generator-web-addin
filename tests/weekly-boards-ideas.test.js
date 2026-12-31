@@ -11,11 +11,11 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { europeanFanLayout } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/layouts/tiles.js';
-import { CARVE_HEIGHT, carveHeightFor, randomRecipes, loadRules, normalizeRules, CONTENT_PICK, DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
+import { CARVE_HEIGHT, carveHeightFor, randomRecipes, loadRules, normalizeRules, CONTENT_PICK, DEFAULT_RULES, ideaSafety } from '../tools/weekly-boards/recipes.js';
 import { fanCentres, wallPlanOf } from '../tools/weekly-boards/placement.js';
 import { compileIdea, ideaProblems, ideaRecipe, isIdea, IDEA_LISTS, TERRAIN_MOODS } from '../tools/weekly-boards/ideas.js';
 import { modelFromCatalog } from '../tools/weekly-boards/mesh-pick.js';
-import { closestBoard, readFredBoards, similarity, writeThumb } from '../tools/weekly-boards/fred-boards.js';
+import { closestBoard, readFredBoards, similarity, writeThumb, boardTraits, SIMILARITY } from '../tools/weekly-boards/fred-boards.js';
 import { contactManifest } from '../tools/weekly-boards/sheet.mjs';
 import { recipesOf, ideasOf } from '../tools/weekly-boards/generate.mjs';
 
@@ -144,18 +144,18 @@ describe("weekly boards: Fred's closest saved board", () => {
   it('the idea\'s named board first, else the most alike settings; its picture goes to the sheet', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'fred-boards-'));
     try {
-      writeFileSync(path.join(dir, 'claude 51.json'), JSON.stringify(snap({ frame: { templateId: 'template_13' }, noiseType: 'simplex' }, PNG)));
+      writeFileSync(path.join(dir, 'claude 51 scallop.json'), JSON.stringify(snap({ frame: { templateId: 'template_13' }, noiseType: 'simplex' }, PNG)));
       writeFileSync(path.join(dir, 'claude 7.json'), JSON.stringify(snap({ noiseType: 'glacier', frame: { templateId: 'template_10' } })));
       writeFileSync(path.join(dir, 'claude 7.jpg'), 'jpg');
       writeFileSync(path.join(dir, 'broken.json'), '{');
       const boards = readFredBoards(dir);
-      expect(boards.map((b) => b.name)).toEqual(['claude 51', 'claude 7']);
+      expect(boards.map((b) => b.name)).toEqual(['claude 51 scallop', 'claude 7']);
       const scallop = ideaRecipe(SCALLOP[0]);
-      expect(closestBoard(scallop, boards)).toMatchObject({ why: 'similar', board: { name: 'claude 51' } });
+      expect(closestBoard(scallop, boards)).toMatchObject({ why: 'similar', board: { name: 'claude 51 scallop' } });
       const named = ideaRecipe({ ...SCALLOP[0], closest: 'claude_7' });
       expect(closestBoard(named, boards)).toMatchObject({ why: 'named', board: { name: 'claude 7' } });
       expect(similarity(scallop, boards[0])).toBeGreaterThan(similarity(scallop, boards[1]));
-      expect(writeThumb(boards[0], dir)).toBe('fred/claude_51.png');
+      expect(writeThumb(boards[0], dir)).toBe('fred/claude_51_scallop.png');
       expect(writeThumb(boards[1], dir)).toBe('fred/claude_7.jpg');
       expect(closestBoard(scallop, [])).toBe(null);
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -179,5 +179,30 @@ describe('weekly boards: a removed filter in an idea is repaired', () => {
     expect(r.idea.repaired).toEqual({ from: 'cracked', to: 'crackedRock' });
     expect(ideaRecipe({ ...SEED[0], params: { ...SEED[0].params, noiseType: 'carved' } }).params.noiseType).toBe('faceted');
     expect(ideaRecipe(SEED[0]).idea.repaired).toBeUndefined();
+  });
+});
+
+describe('weekly boards: Ally review of Scallop A/B/C (2026-12-31)', () => {
+  it("no unrelated pairing: the same frame and a Mesh alone are not 'close' (claude 74 v2 for every Scallop); a subject word is", () => {
+    const scallop = ideaRecipe(SCALLOP[1]);
+    const P = { widthIn: 10, heightIn: 14, carveZ: 1.4, noiseType: 'faceted', frame: { templateId: 'template_13' }, brickSettings: { pattern: 'stretcher' },
+      editorSvg: '<g data-brick="1"></g>', stlLayers: [{ title: 'Ashurbanipal på jagt efter vilde æsler' }], heightLayers: [{}] };
+    const v2 = boardTraits('claude 74 v2', { P });
+    expect(similarity(scallop, v2)).toBeLessThan(SIMILARITY.min);
+    expect(closestBoard(scallop, [v2])).toBe(null);
+    const shell = boardTraits('claude 200 shell', { P: { ...P, stlLayers: [{ title: 'Mimachlamys asperrima' }] } });
+    expect(closestBoard(scallop, [v2, shell])).toMatchObject({ board: { name: 'claude 200 shell' }, why: 'similar' });
+  });
+
+  it('a composed idea reports findings only -- nothing it says was grown or swapped', () => {
+    const r = ideaRecipe(SCALLOP[0]);
+    const m = { i: 0, content: 'mesh-library', what: 'Mimachlamys asperrima', gridCells: 400, cellIn: 0.05, areaIn2: 0.4, orientedIn: [1, 0.4], extentIn: [1, 0.4], signalOverHills: 1.2, signalOverGrain: 3 };
+    const facts = { contentMeasures: [m], thinSpots: { throughAt: [] } };
+    const notes = ideaSafety(r, facts);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(/^content 1 mesh-library \(Mimachlamys asperrima\): /);
+    expect(notes[0]).toMatch(/nothing changed/);
+    expect(notes.join(' ')).not.toMatch(/grown|swapped/);
+    expect(ideaSafety(r, { contentMeasures: [{ ...m, areaIn2: 4, orientedIn: [2.6, 2.4], extentIn: [2.6, 2.4], signalOverHills: 3 }], thinSpots: { throughAt: [] } })).toEqual([]);
   });
 });

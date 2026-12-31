@@ -117,7 +117,7 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
   if (fredBoards) log(`Fred's saved boards: ${boards.length} in ${fredBoards}`);
   const pairs = boards && boards.length ? results.map((r) => {
     const c = closestBoard(r.ok ? r.facts.recipe : r.recipe, boards);
-    return c ? { name: c.board.name, why: c.why, score: c.score, file: writeThumb(c.board, out) } : null;
+    return c ? { name: c.board.name, why: c.why, score: c.score, file: writeThumb(c.board, out) } : { name: null, why: 'none', score: null, file: null }; // none close enough
   }) : null;
   if (pairs) writeFileSync(path.join(out, 'closest.json'), JSON.stringify(pairs, null, 1));
   if (sheet) log(`review sheet: ${writeReviewSheet(out, results, { quality, pairs })}`);

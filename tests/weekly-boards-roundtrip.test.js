@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openHarness } from '../tools/weekly-boards/harness.mjs';
-import { placedContent, CONTENT_PICK, smallOf, DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
+import { placedContent, CONTENT_PICK, smallOf, DEFAULT_RULES, normalizeRules } from '../tools/weekly-boards/recipes.js';
 import { ideaRecipe, IDEA_LISTS } from '../tools/weekly-boards/ideas.js';
 const MAX_T = DEFAULT_RULES.thicknessIn.max; // Fred's rules.json (1.5 in since 2026-12-31)
 import { resolveMeshModels } from '../tools/weekly-boards/mesh-pick.js';
@@ -60,24 +60,26 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
   }, 300000);
 
   // MEASURED 2026-12-29 (week seed 20261230, idea 7): raised brick accents stood 1.2686 in at carve depth 1.25 -- the build
-  // fits the board back under Fred's maximum by lowering its carve depth, and the recipe in the facts is the one that builds it
-  // (carved AT the maximum -- 1.5 in since 2026-12-31 -- so the accents stand over it)
+  // fits the board back under the maximum by lowering its carve depth, and the recipe in the facts is the one that builds it.
+  // Ally 2026-12-31: carved at Fred's new 1.5 in the same board no longer exceeds it, so the MEASURED case is rebuilt as
+  // measured -- carve depth 1.25 under rules whose maximum is 1.25 (buildBoard's rules), the fit really exercised
   it('a board whose bricks stand above the maximum is fitted back under it', async () => {
+    const RULES_125 = normalizeRules({ ...DEFAULT_RULES, thicknessIn: { max: 1.25 } });
     const out = mkdtempSync(path.join(os.tmpdir(), 'weekly-thickness-'));
     const h = await openHarness();
     const R = { name: 'weekly thickness test', base: 'new', seed: 1451791458, board: { widthIn: 5.5, heightIn: 10 }, frame: 'template_19',
-      params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: MAX_T, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
+      params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: 1.25, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
       bricks: { wall: 'none', framePreset: 'plain_header_3', size: { wall: 1, frame: 1 }, finish: 'new', corners: null, seed: 950303 },
       content: [], contentNone: true }; // an explicit 'none' (Fred's rule allows it, rarely): the thickness fit is the bricks' alone
     try {
-      const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'th' });
+      const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'th', rules: RULES_125 });
       expect(f.thickness.frameBarsZ).not.toBeNull();
       expect(f.thicknessFit.length).toBeGreaterThan(0);
-      expect(f.thicknessFit[0].measuredIn).toBeGreaterThan(MAX_T);
-      expect(f.thickness.measuredIn).toBeLessThanOrEqual(MAX_T);
+      expect(f.thicknessFit[0].measuredIn).toBeGreaterThan(1.25);
+      expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
       expect(f.ruleViolations).toEqual([]);
       expect(f.recipe.params.carveZ).toBe(f.thickness.carveZ);
-      expect(f.recipe.params.carveZ).toBeLessThan(MAX_T);
+      expect(f.recipe.params.carveZ).toBeLessThan(1.25);
     } finally {
       h.close();
       rmSync(out, { recursive: true, force: true });

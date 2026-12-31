@@ -16,7 +16,13 @@ export const SIMILARITY = Object.freeze({
   plant: 2,        // the same leaf texture
   anatomy: 2,      // the same body
   sizePerIn: 0.3,  // minus this per inch between the boards' short sides
+  word: 3,         // each subject word both name (the idea's title / concept / model vs the board's name / models): "fern", "owl"
+  min: 5,          // under this, no saved board is close (Ally 2026-12-31: claude 74 v2 at 3.9 for every Scallop, not a shell board)
 });
+
+/** The subject words of a text: lower case, 4+ letters, not the boards' own naming words. */
+const NOT_WORDS = new Set(['claude', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'board', 'boards', 'smooth', 'hills', 'frame', 'their', 'them', 'they', 'what', 'just', 'like', 'each', 'whose', 'runs']);
+export const wordsOf = (...texts) => [...new Set(texts.join(' ').toLowerCase().split(/[^a-zà-ÿ]+/).filter((w) => w.length >= 4 && !NOT_WORDS.has(w)))];
 
 /** A name as compared ("claude 51" == "claude_51"). */
 export const nameKey = (s) => String(s || '').toLowerCase().replace(/\.json$/, '').replace(/[\s_]+/g, ' ').trim();
@@ -33,6 +39,7 @@ export function boardTraits(name, snap) {
     framePreset: bricks && bricks.frameBandPreset && bricks.frameBandPreset !== 'none' ? bricks.frameBandPreset : null,
     kinds: [...((P.stlLayers || []).length ? ['mesh'] : []), ...((P.heightLayers || []).length ? ['pixel'] : [])],
     plant: P.plant && P.plant !== 'none' ? P.plant : null, anatomy: P.anatomy && P.anatomy !== 'none' ? P.anatomy : null,
+    words: wordsOf(name, ...(P.stlLayers || []).map((l) => l.title || l.name || '')),
     thumbnail: typeof snap.thumbnail === 'string' && /^data:image\//.test(snap.thumbnail) ? snap.thumbnail : null,
   };
 }
@@ -43,7 +50,8 @@ export function recipeTraits(r) {
   const kinds = [...new Set((r.content || []).map((it) => (it.content || '').startsWith('mesh') ? 'mesh' : (it.content || '').startsWith('pixel') ? 'pixel' : null).filter(Boolean))];
   return { board: r.board || {}, frame: r.frame || null, noiseType: p.noiseType || null, wall: b && b.wall && b.wall !== 'none' ? b.wall : null,
     framePreset: b && b.framePreset && b.framePreset !== 'none' ? b.framePreset : null, kinds, plant: p.plant && p.plant !== 'none' ? p.plant : null,
-    anatomy: p.anatomy && p.anatomy !== 'none' ? p.anatomy : null };
+    anatomy: p.anatomy && p.anatomy !== 'none' ? p.anatomy : null,
+    words: wordsOf(r.idea ? `${r.idea.title} ${r.idea.concept}` : '', ...(r.content || []).map((it) => (it.model && it.model.title) || '')) };
 }
 
 /** How alike a recipe and a saved board are (SIMILARITY sum). */
@@ -52,19 +60,21 @@ export function similarity(r, t) {
   let s = 0;
   for (const k of ['frame', 'noiseType', 'wall', 'framePreset', 'plant', 'anatomy']) if (a[k] && a[k] === t[k]) s += S[k];
   for (const k of a.kinds) if (t.kinds.includes(k)) s += S.kind;
+  for (const w of a.words) if ((t.words || []).includes(w)) s += S.word;
   const short = (b) => Math.min(Number(b.widthIn) || 0, Number(b.heightIn) || 0);
   if (short(a.board) && short(t.board)) s -= S.sizePerIn * Math.abs(short(a.board) - short(t.board));
   return +s.toFixed(3);
 }
 
-/** The saved board closest to recipe `r`: { board, score, why: 'named' | 'similar' } or null (no boards). */
+/** The saved board closest to recipe `r`: { board, score, why: 'named' | 'similar' }, or null (no boards, or none reaches
+ *  SIMILARITY.min: the sheet then says no saved board is close rather than pairing an unrelated one). */
 export function closestBoard(r, boards) {
   if (!boards || !boards.length) return null;
   const named = r.idea && r.idea.closest && boards.find((b) => nameKey(b.name) === nameKey(r.idea.closest));
   if (named) return { board: named, score: similarity(r, named), why: 'named' };
   let best = null;
   for (const b of boards) { const score = similarity(r, b); if (!best || score > best.score) best = { board: b, score, why: 'similar' }; }
-  return best;
+  return best && best.score >= SIMILARITY.min ? best : null;
 }
 
 /** Fred's saved boards from a folder of snapshot files (<name>.json; a sibling <name>.jpg / .png is its picture when the

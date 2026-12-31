@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
-import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT, CONTENT_PICK, CONTENT_TUNE, tuneRecipe, boardScore, bestState, placedContent } from './recipes.js';
+import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT, CONTENT_PICK, CONTENT_TUNE, tuneRecipe, ideaSafety, boardScore, bestState, placedContent } from './recipes.js';
 import { MESH_PICK, cachedGet, meshFulfil } from './mesh-pick.js';
 
 /** content id -> its page applier (recipes.js CONTENT apply), handed to the page's plan. */
@@ -698,7 +698,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     // what is still wrong after the tuning (only that is reported: a weak item is a review note, a through spot / sliver a rule)
     const left = tuneRecipe(recipe, facts);
     // an idea (tune false) reports what the checks find, as safety notes; a tuned week what the tuning left
-    const contentReport = recipe.tune === false ? left.unresolved.concat(left.recipe ? left.actions.map((a) => `safety: ${a} (an idea is built as composed)`) : [])
+    const contentReport = recipe.tune === false ? ideaSafety(recipe, facts).map((x) => `safety: ${x}`)
       : [...left.unresolved, ...(left.recipe ? left.actions.map((a) => `not done (the tuning stopped): ${a}`) : [])];
     for (const u of contentReport) log(`  REPORT: ${u}`);
     t.built = Date.now();

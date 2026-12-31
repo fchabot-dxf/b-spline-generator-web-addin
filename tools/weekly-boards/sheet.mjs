@@ -29,7 +29,7 @@ export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'p
     return `<figure class="card" id="board-${i + 1}">
   <div class="num">${i + 1}</div>${img}
   <figcaption>${esc(idea)}</figcaption>${pair ? `
-  <div class="pair">${pair.file ? `<img src="${esc(pair.file)}" alt="${esc(pair.name)}">` : ''}<span>closest of Fred's: ${esc(pair.name)} (${esc(pair.why)})</span></div>` : ''}
+  <div class="pair">${pair.file ? `<img src="${esc(pair.file)}" alt="${esc(pair.name)}">` : ''}<span>${pair.name ? `closest of Fred's: ${esc(pair.name)} (${esc(pair.why)})` : "no saved board of Fred's is close"}</span></div>` : ''}
   <details><summary>recipe</summary>${notes.length ? `<div class="notes">${notes.map(esc).join(' · ')}</div>` : ''}<ul>${recipe ? recipeSummary(recipe).map((l) => `<li>${esc(l)}</li>`).join('') : ''}</ul>${f ? `<p>${esc(f.files.preview2d)} · build ${(f.timings.buildMs / 1000).toFixed(1)} s</p>` : ''}<pre>${esc(JSON.stringify(recipe, null, 1))}</pre></details>
 </figure>`;
   }).join('\n');
