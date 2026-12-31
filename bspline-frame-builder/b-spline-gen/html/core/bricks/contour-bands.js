@@ -39,7 +39,7 @@ import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBet
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
+import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
 import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
@@ -603,7 +603,7 @@ function mergeRemnant(remnant, pieces, candidates, clear, live, joint) {
   }
   return null;
 }
-function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone) {
+function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null) {
   const quoins = new Set(ribbons.flat().map((q) => q.at));
   const own = [...quoins].map((at) => bricks[at].polygon);
   const grown = own.map((p) => offsetPathInward(p, joint, -inwardSignFor(p)));
@@ -620,10 +620,22 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone) {
   // left: both dropped (MEASURED frame-motifs recessed_panel with quoin corners, T6 7x9 1 in: the two band-2 pieces in
   // the tab's slot, 0.037 sq in each, a 0.086 sq in bare patch)
   const remnants = new Map(); // brick index -> its under-floor part
+  // curve-end-wider (`intoStones`: the quoin keys whose stones take the parts a cut leaves beside them -- 'curveEnds' under
+  // the 'band' rule, stone-slabs.js curveEndJoinClear; null = none, the cut as before): a band-deep stone on a tight curve
+  // cuts a piece of the inner course in TWO, and the smaller part (beside the stone's curve-side face) was lost -- bare
+  // ground (MEASURED claude 64 10x14 three_band: 0.031 sq in each side)
+  const sideStones = intoStones ? ribbons.flat().filter((q) => intoStones.has(q.key)).map((q) => q.at) : [];
+  const ownAt = [...quoins], extras = []; // [brick index, a part the cut left beside a side stone]
   for (let i = 0; i < bricks.length; i++) {
     if (quoins.has(i)) { keep.push(i); continue; }
     const before = bricks[i].polygon, poly = clearOfQuoins(before);
     if (poly === before) { keep.push(i); continue; }
+    for (const j of sideStones) {
+      const k = ownAt.indexOf(j);
+      if (!boxesMeet(boxOfPoly(before), gBox[k]) || overlapArea(before, own[k]) <= MEDIAL_OVERLAP_SQIN) continue;
+      const parts = polygonDifference(before, grown[k]).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
+      for (const part of parts.slice(1)) { const q = clearOfQuoins(part); if (q && Math.abs(signedArea(q)) > MEDIAL_OVERLAP_SQIN && (!poly || overlapArea(q, poly) <= MEDIAL_OVERLAP_SQIN)) extras.push([i, q]); }
+    }
     if (poly && Math.abs(signedArea(poly)) >= minArea) { bricks[i] = { ...bricks[i], polygon: poly }; keep.push(i); continue; }
     dropped.add(i);
     if (poly) remnants.set(i, poly);
@@ -663,6 +675,30 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone) {
     const near = bricks.map((b, j) => [j, gapTo(boxOfPoly(b.polygon))]).filter(([j, g]) => j !== i && !quoins.has(j) && laid(j) && g <= 2 * joint).sort((a, b) => a[1] - b[1]).map(([j]) => j);
     const got = mergeRemnant(poly, bricks, near, clear, (k) => k !== i && laid(k), joint);
     if (got) { bricks[got.j] = { ...bricks[got.j], polygon: got.polygon }; remnants.delete(i); absorbed.set(i, got.j); }
+  }
+  // 5. curve-end-wider: a part left beside a side stone (and a remnant still there) joins that stone -- grown over it, clear of
+  // every other piece and of the wall by a joint -- else a laid piece it touches; else it drops
+  if (sideStones.length) {
+    const clearBut = (j) => (p) => {
+      for (let k = 0; k < grown.length && p; k++) {
+        if (ownAt[k] === j || !boxesMeet(boxOfPoly(p), gBox[k]) || overlapArea(p, own[k]) <= MEDIAL_OVERLAP_SQIN) continue;
+        p = largestOf(polygonDifference(p, grown[k]));
+      }
+      return p && wallZone ? largestOf(polygonDifference(p, wallZone)) : p;
+    };
+    for (const [i, poly] of [...extras, ...remnants]) {
+      const pb = boxOfPoly(poly), gapTo = (b) => Math.max(0, b[0] - pb[2], pb[0] - b[2]) + Math.max(0, b[1] - pb[3], pb[1] - b[3]);
+      let got = null;
+      for (const j of sideStones.filter((j) => gapTo(boxOfPoly(bricks[j].polygon)) <= 2 * joint)) {
+        got = mergeRemnant(poly, bricks, [j], clearBut(j), (k) => k !== i && k !== j && (laid(k) || quoins.has(k)), joint);
+        if (got) break;
+      }
+      if (!got) {
+        const near = bricks.map((b, j) => [j, gapTo(boxOfPoly(b.polygon))]).filter(([j, g]) => j !== i && !quoins.has(j) && laid(j) && g <= 2 * joint).sort((a, b) => a[1] - b[1]).map(([j]) => j);
+        got = mergeRemnant(poly, bricks, near, clear, (k) => k !== i && laid(k), joint);
+      }
+      if (got) { bricks[got.j] = { ...bricks[got.j], polygon: got.polygon }; remnants.delete(i); }
+    }
   }
   return keep.filter((i) => !dropped.has(i)).sort((a, b) => a - b);
 }
@@ -1559,7 +1595,7 @@ export function bricksContourBands(primitives, bands, opts) {
     // a merged remnant stays out of the wall's region by the band's half of the joint (MEASURED T5 9x12 1 in
     // soldier_stretcher: an arc piece's hull took the chord across its curved inner edge, 0.02 sq in into the wall)
     const wallZone = innerPath.length >= 3 ? offsetPathInward(innerPath, halfJoint, -inwardSignFor(innerPath)) : null;
-    const keep = cutUnderQuoins(bricks, quoinRibbons, set.grout.widthIn, minArea, wallZone);
+    const keep = cutUnderQuoins(bricks, quoinRibbons, set.grout.widthIn, minArea, wallZone, withCurveEnds && curveEndJoinClear(opts.curveEndStones) ? new Set(['curveEnds']) : null);
     if (keep.length !== bricks.length) { const b = keep.map((i) => bricks[i]), o = keep.map((i) => origins[i]); bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); }
   }
   const yielded = depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
