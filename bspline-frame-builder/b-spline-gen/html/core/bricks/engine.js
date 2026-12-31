@@ -77,6 +77,7 @@ export const ENGINE_OPTIONS = Object.freeze([
   'fanCentre', // T86 item 16e: how a frame corner's fan ends at its centre (fan-centre.js FAN_CENTRES); absent = needle
   'reliefShareOfIn', // brick frame redo (Fred 2026-12-26): the board's Max Height -- relief as a share of it (library.js RELIEF_SHARE); absent = inches
   'reliefRatioOfIn', // brick-relief-ratio (Fred 2026-12-27): the board's Max Height -- relief in 1.25x steps below it (library.js RELIEF_NEIGHBOUR_RATIO); absent = the other rules
+  'presetScale', // board size Scale to fit (library.js presetScaleOf): the factor the arch's stones and the inset surround's preset bands lay at; absent = 1
   'accentLiftIn', // frame-accent-lift, settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE Accent lift, inches -- the frame's (and a wall panel's) raised pieces this far above their plain ones (band-motif.js liftAccents); absent = the relief rule's own step
   'wallRings', // Concentric wall (Fred 2026-12-28): a library.js WALL_RINGS spec -- the wall laid as rings + a centre panel (wall-rings.js); absent = the fill
 ]);
@@ -128,12 +129,14 @@ export function generateBricks(input) {
     bandsReduced = plan.bandsReduced;
     frameLay = { frameSet, bands: frame.bands || [], openBottom, wallDepthIn: plan.wallDepthIn || 0 };
   }
+  // board size Scale to fit: the preset inches' factor, passed on only when sent (absent = the lay byte-identical)
+  const presetScaleOpt = input.presetScale > 0 && input.presetScale !== 1 ? { presetScale: input.presetScale } : {};
   // T86 item 29: the inset window's surround (its own field); the wall is cut around it (its outer rect, one joint off)
-  const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale }) : null;
+  const surround = input.insetSurround ? laySurround(input.insetSurround, { set: (frame && frame.set) || set, seed, scale, ...presetScaleOpt }) : null;
   // 2026-10-11: the arch (a frame preset's `arch`): an inner band stack on the frame's own contour, inside its bands (Fred:
   // it always conforms to the frame); the wall is cleared off it and fills its opening (below). Absent = the lay byte-identical
   // (the quoin system, Fred 2026-12-28: input.arch.quoin -- the board's Corners pick -- is what the arch head's springers stand)
-  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
+  const archLay = input.arch && frameLay ? layArch(input.arch.spec, frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, ...presetScaleOpt, ...frameLay.openBottom, ...(input.arch.quoin ? { quoin: input.arch.quoin } : {}) }) : null;
   const arch = archLay && !archLay.fit ? archLay : null;
   const wallExclusions = surround ? [...(input.exclusions || []), { polygon: surround.outer }] : input.exclusions;
 

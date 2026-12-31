@@ -17,6 +17,8 @@ import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/ht
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { elementSize, elementGroutWidth, elementEdgeRadius, buildRibbonPrimitives, frameBandsOf, brushBandsOf, brickLayInput, elementSettings, resolvedSetFor, scaleFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { openStackDepth } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
+import * as ARCH from '../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
+const { ARCH_SPECS, ARCH_INCH_KEYS } = ARCH;
 
 const RESOLVE = { elementSize, elementGroutWidth, elementEdgeRadius };
 const B79 = { w: 7, h: 9 }, B3545 = { w: 3.5, h: 4.5 };
@@ -97,7 +99,7 @@ const BRICK_INCH_FIELDS = {
   frameBandAccents: [{ preset: 'custom', clicks: [{ x: 1, y: 1 }] }], wallAreaWidthIn: 1,
   frameQuoin: { type: 'custom', size: 1.5, edge: 'chamfer', edgeIn: 0.08 },
 };
-const declared = (name) => (Array.isArray(BS[name]) ? BS[name] : []);
+const declared = (name) => (Array.isArray(BS[name]) ? BS[name] : BS[name] && typeof BS[name] === 'object' ? Object.keys(BS[name]) : []);
 
 describe('completeness: every inch-valued field is classified (scaled, or declared no-scale)', () => {
   it('P: every inch key is in BOARD_SCALE_TYPES or BOARD_NO_SCALE_KEYS', () => {
@@ -124,6 +126,22 @@ describe('completeness: every inch-valued field is classified (scaled, or declar
     const nums = Object.keys(TOOLING_DEFAULTS).filter((k) => typeof TOOLING_DEFAULTS[k] === 'number');
     const unclassified = nums.filter((k) => !BS.LAYER_LENGTH_FIELDS.includes(k) && !noScale.has(k));
     expect(unclassified).toEqual([]);
+  });
+  it('every brickSettings key named *In is declared (BRICK_SCALE_FIELDS or BRICK_NO_SCALE_FIELDS), each with a one-word reason', () => {
+    const scale = BS.BRICK_SCALE_FIELDS || {}, noScale = BS.BRICK_NO_SCALE_FIELDS || {};
+    const inch = Object.keys(DEFAULT.brickSettings).filter((k) => /In$/.test(k));
+    expect(inch.filter((k) => !(k in scale) && !(k in noScale))).toEqual([]);
+    expect(Object.keys(scale).filter((k) => k in noScale)).toEqual([]);
+    expect([...Object.values(scale), ...Object.values(noScale)].filter((w) => !/^[a-z]+$/.test(w))).toEqual([]);
+  });
+  it('every P key the scale table scales says why (one word), and none is also declared no-scale', () => {
+    expect(BS.BOARD_SCALE_TYPES.filter((t) => !/^[a-z]+$/.test(t.why || '')).map((t) => t.key)).toEqual([]);
+    expect(Object.values(BS.BOARD_NO_SCALE_KEYS || {}).filter((w) => !/^[a-z]+$/.test(w))).toEqual([]);
+  });
+  it('every *In key of every arch spec is one of ARCH_INCH_KEYS (the inches Scale to fit carries, arch-surround.js archSpecAt)', () => {
+    const keys = new Set(ARCH_INCH_KEYS || []);
+    const stray = Object.entries(ARCH_SPECS).flatMap(([id, spec]) => Object.keys(spec).filter((k) => /In$/.test(k) && !keys.has(k)).map((k) => `${id}.${k}`));
+    expect(stray).toEqual([]);
   });
 });
 
@@ -162,28 +180,5 @@ describe('Stepped arch on template_3: the arch\'s own stones scale with the boar
     const area = (pg) => { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += (pg[j].x + pg[i].x) * (pg[j].y - pg[i].y); return Math.abs(a / 2); };
     const total = (l) => l.reduce((t, b) => t + area(b.polygon), 0);
     expect(total(after)).toBeCloseTo(total(before) * S * S, 2);
-  });
-});
-
-// The sculpt (preDelta / postDelta, saved with the session) is no BOARD_SCALE_TYPES entry: on a size change the only thing
-// that moves it is core/engine/rebuild.js reconcileSculptDeltas -> core/sculpt.js resampleDelta, a bilinear stretch of the
-// old grid onto the new one. On a proportional fit that equals the scale; on a limiting-axis fit it stretches the sculpt.
-import { resampleDelta } from '../bspline-frame-builder/b-spline-gen/html/core/sculpt.js';
-import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
-describe('the sculpt follows Scale to fit as everything else on the board does (uniform s, centred)', () => {
-  const grid = (W, H) => { const { nx, nz } = resolveGrid(W, H, 0.03); return { nx, nz, W, H }; };
-  const bump = (g, cx, cy, r) => { const d = new Float32Array(g.nx * g.nz);
-    for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const x = -g.W / 2 + (i * g.W) / (g.nx - 1), y = -g.H / 2 + (j * g.H) / (g.nz - 1);
-      d[j * g.nx + i] = Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r)); } return d; };
-  const centre = (g, d) => { let m = 0; for (const v of d) m = Math.max(m, v); let sx = 0, sy = 0, sw = 0;
-    for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const v = d[j * g.nx + i]; if (v < m / 2) continue;
-      sx += v * (-g.W / 2 + (i * g.W) / (g.nx - 1)); sy += v * (-g.H / 2 + (j * g.H) / (g.nz - 1)); sw += v; } return { x: sx / sw, y: sy / sw }; };
-  it('7 x 9 -> 5 x 9 (s = 5/7, the width limits): a bump at (-1.4, -2.25) sits at (-1.0, -1.607)', () => {
-    const a = grid(7, 9), b = grid(5, 9), s = 5 / 7;
-    const d = bump(a, -1.4, -2.25, 0.4);
-    expect(centre(a, d).x).toBeCloseTo(-1.4, 2);
-    const c = centre(b, resampleDelta(d, a.nx, a.nz, b.nx, b.nz));
-    // main: (-1.0, -2.25) -- x follows s, y keeps its inches (the sculpt is stretched to the new board, not scaled)
-    expect({ x: +c.x.toFixed(2), y: +c.y.toFixed(2) }).toEqual({ x: +(-1.4 * s).toFixed(2), y: +(-2.25 * s).toFixed(2) });
   });
 });

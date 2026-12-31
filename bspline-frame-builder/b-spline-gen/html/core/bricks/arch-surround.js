@@ -111,6 +111,18 @@ export const ARCH_SPECS = Object.freeze({
   ...Object.fromEntries(ALL_AROUND_ARCHES.map(([, , , id]) => [`${id}_all`, Object.freeze({ ...ARCH_SPECS_OWN[id], surround: 'all_around' })])),
 });
 
+/** Board size Scale to fit (library.js presetScaleOf): the arch table's INCH keys -- the stones it sizes in inches, not in
+ *  brick units (every other depth / pitch here is a multiple of the brick, L or H, and follows the brick size by itself).
+ *  tests/board-scale-audit.test.js checks every *In key of every ARCH_SPECS entry is named here. */
+export const ARCH_INCH_KEYS = Object.freeze(['keystoneHalfIn', 'springerTopIn', 'springerSideIn', 'sillBlockHalfIn']);
+/** An arch spec with its ARCH_INCH_KEYS at factor `k` (a new frozen spec); k = 1 / absent = the spec itself. */
+export function archSpecAt(spec, k = 1) {
+  if (!spec || !(k > 0) || k === 1) return spec;
+  const out = { ...spec };
+  for (const key of ARCH_INCH_KEYS) if (Number.isFinite(spec[key])) out[key] = spec[key] * k;
+  return Object.freeze(out);
+}
+
 /** frame-accent-lift: the relief levels an arch `spec` lays, from its declared data (layArch's own reads): every rung's
  *  rows (a row's fill motif; a rung without rows: its hood, spec.hoodRelief), the keystone (spec.keystoneRelief), the
  *  voussoirs (spec.voussoirs relief / longRelief), the springers (the board's Corners pick `frameQuoin`, else the spec's
@@ -423,7 +435,8 @@ function anyOverlap(polys) {
  *   opening -- the wall laid again inside it; step -- the ladder step laid (0 = the full stack).
  */
 export function layArch(specOrId, primitives, frameBands, opts) {
-  const spec = typeof specOrId === 'string' ? ARCH_SPECS[specOrId] : specOrId;
+  // the spec's inch stones at the board's preset factor (opts.presetScale; absent = 1, the arch as before)
+  const spec = archSpecAt(typeof specOrId === 'string' ? ARCH_SPECS[specOrId] : specOrId, opts && opts.presetScale);
   if (!spec || !primitives || !primitives.length) return null;
   const s = scaledSet(opts.set, opts.scale || 1);
   // Fred 2026-12-27 (portal look, "open the arch too"): opts.openBottom -- the hood and rings run down both sides to the

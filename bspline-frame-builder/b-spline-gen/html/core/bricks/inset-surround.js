@@ -11,7 +11,7 @@
  * the window rect shrunk by that joint: its pieces sit on the window's edge (measured: 0.034 in short without it).
  */
 import { bricksContourBands } from './contour-bands.js';
-import { FRAME_PRESETS, scaledSet } from './library.js';
+import { FRAME_PRESETS, scaledSet, bandsAtPresetScale } from './library.js';
 
 /** The corner treatments a surround record may declare (contour-bands' band cornerStyle); 'mitre' is the default. */
 export const SURROUND_CORNERS = Object.freeze(['mitre', 'butt', 'lapped', 'block']);
@@ -23,7 +23,8 @@ const grow = (r, d) => ({ x1: r.x1 - d, y1: r.y1 - d, x2: r.x2 + d, y2: r.y2 + d
 /**
  * @param {{rect:{x1:number,y1:number,x2:number,y2:number}, preset:string, corner?:string, set?:object}} spec — the
  *   window's OUTER rect (board inches, y down), a FRAME_PRESETS id, the corner treatment, an optional set override
- * @param {{set:object, seed:number, scale?:number}} opts — the frame's set (already resolved by the caller), seed, scale
+ * @param {{set:object, seed:number, scale?:number, presetScale?:number}} opts — the frame's set (already resolved by the caller), seed, scale,
+ *   the preset inches' factor (library.js presetScaleOf; absent = 1)
  * @returns {{bricks:Array, outer:Array, depthIn:number}|null} null for an unknown / empty preset or an invalid rect
  */
 export function laySurround(spec, opts) {
@@ -31,7 +32,8 @@ export function laySurround(spec, opts) {
   const presetBands = spec && FRAME_PRESETS[spec.preset];
   if (!r || !(r.x2 > r.x1) || !(r.y2 > r.y1) || !presetBands || !presetBands.length) return null;
   const corner = SURROUND_CORNERS.includes(spec.corner) ? spec.corner : 'mitre';
-  const bands = presetBands.map((b) => ({ ...b, cornerStyle: corner }));
+  // board size Scale to fit: the preset's band widths at opts.presetScale (library.js presetScaleOf; absent = 1, as before)
+  const bands = bandsAtPresetScale(presetBands, opts.presetScale > 0 ? opts.presetScale : 1).map((b) => ({ ...b, cornerStyle: corner }));
   const layOpts = { set: spec.set || opts.set, seed: opts.seed, scale: opts.scale, bandFit: false };
   const base = grow(r, -scaledSet(layOpts.set, opts.scale).grout.widthIn); // the path's inner joint falls inside the opening
   const lay = (d) => bricksContourBands(linesOf(rectPolygon(grow(base, d))), bands, layOpts);

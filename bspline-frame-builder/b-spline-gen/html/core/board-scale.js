@@ -8,7 +8,10 @@
  * records and pieces), the frame's fixed inches (its inch params, the panel lip, the inset window), the bricks (size,
  * joint, shoulder, painted areas, brush spines, height records, frame blocks, accent clicks), Pixel patches (position and
  * size: the raster keeps its pixels, their pitch scales), Meshes (position and size, its relief height kept), the Flatten
- * band's widths and the flat border. What never scales: every DEPTH (carve depth, Max Height, relief / level / joint depth,
+ * band's widths, the flat border, the Back = Rim band, the inches a band preset / an arch declares (brickSettings.presetScale,
+ * library.js presetScaleOf) and the sculpt (BOARD_GRID_TYPES, its points about the centre). Every inch key is DECLARED,
+ * scaled or not, with a one-word reason (BOARD_SCALE_TYPES / BOARD_NO_SCALE_KEYS, BRICK_SCALE_FIELDS / BRICK_NO_SCALE_FIELDS,
+ * LAYER_LENGTH_FIELDS / LAYER_NO_SCALE_FIELDS). What never scales: every DEPTH (carve depth, Max Height, relief / level / joint depth,
  * Z offsets, bit sizes and angles) and the terrain itself (it is generated over whatever board there is).
  *
  * The factor is taken against a REFERENCE board (P.boardScaleRef = { w, h, s }: the board the content was 1:1 on, and the
@@ -20,6 +23,8 @@
  * Pure: no DOM writes, no P writes -- main/board-scale.js applies the result as ONE undo step.
  */
 import FRAME_DEFS from '../data/frame-defs.js';
+import { presetScaleOf } from './bricks/library.js';
+import { RIM_WIDTH_DEFAULT_IN } from './engine/build-thicken-data.js';
 
 export const BOARD_RESIZE_MODES = Object.freeze(['keep', 'fit']);
 export const BOARD_RESIZE_DEFAULT = 'keep';
@@ -91,7 +96,7 @@ export function scaleStlLayer(rec, ctx) {
 /** The brick elements with their own size / joint / shoulder (editor-brick-tool.js JOINT_ELEMENT's targets). */
 export const BRICK_SCALE_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 /** The brick settings holding board points (editor space) -- every { x, y } inside maps. */
-export const BRICK_POINT_FIELDS = Object.freeze(['heights', 'frameBlocks', 'accent', 'brushAccent', 'removals']);
+export const BRICK_POINT_FIELDS = Object.freeze(['heights', 'frameBlocks', 'accent', 'brushAccent', 'removals', 'frameBandAccents']);
 /** Per-element maps of plane lengths, each with the resolver of its effective value (an unset one = the pattern's / set's
  *  default, made explicit at s times that). */
 export const BRICK_ELEMENT_LENGTHS = Object.freeze([
@@ -113,6 +118,8 @@ export function scaleBrickSettings(bs, ctx, resolve) {
       out[map] = next;
     }
   }
+  // the inches a band preset / an arch declares (library.js presetScaleOf; absent = 1) follow the bricks: made explicit at s x
+  out.presetScale = presetScaleOf(bs) * ctx.s;
   if (finite(out.brickLengthIn)) out.brickLengthIn *= ctx.s; // a snapshot's resolved size
   if (out.grout && finite(out.grout.widthIn)) out.grout = { ...out.grout, widthIn: out.grout.widthIn * ctx.s };
   if (finite(out.wallAreaWidthIn)) out.wallAreaWidthIn *= ctx.s;
@@ -152,9 +159,12 @@ export function scaleFrameRecord(rec, ctx, defs = FRAME_DEFS) {
 export const LAYER_LENGTH_FIELDS = Object.freeze(['tx', 'ty', 'edgeFilletRadius']);
 /** A Lattice layer's pattern lengths (editor/editor-lattice-pattern.js PATTERN_DEFAULTS), as paths. */
 export const LATTICE_LENGTH_PATHS = Object.freeze([
-  'spacing', 'size.width', 'size.height', 'rails.offset', 'rails.spacing', 'ties.minSpacing',
+  'spacing', 'size.width', 'size.height', 'rails.spacing', 'ties.minSpacing',
   'widths.rails', 'widths.ties', 'widths.nodeDiameter', 'boundary.joints.size', 'contour.width', 'contour.fromFrame.distance',
 ]);
+/** A Lattice pattern's INDEX paths -- counts of rows / cells, never inches: kept as they are (the same grid at s x the
+ *  spacing has the same rows). 'rails.offset' = the first rail's row ("every N rows from row k", _railRows). */
+export const LATTICE_INDEX_PATHS = Object.freeze(['rails.offset', 'rails.every', 'rails.count', 'rails.spacingCount']);
 const scalePath = (obj, path, s) => {
   const keys = path.split('.'), last = keys.pop();
   let o = obj;
@@ -318,23 +328,102 @@ export function scaleEditorSvg(svgText, ctx, resolve = null) {
 }
 
 // ── the board ───────────────────────────────────────────────────────────────────────────────────────────────────────
-/** P keys that are plane lengths (inches across the board): the Flatten band's widths, the flat border. */
-export const BOARD_PLANE_KEYS = Object.freeze(['edgeMarginIn', 'bandWidthIn', 'bandInnerFeatherIn', 'bandOuterFeatherIn']);
+/** P keys that are plane lengths (inches across the board): the Flatten band's widths, the flat border, the Back = Rim band
+ *  (a width inside the frame outline). */
+export const BOARD_PLANE_KEYS = Object.freeze(['edgeMarginIn', 'bandWidthIn', 'bandInnerFeatherIn', 'bandOuterFeatherIn', 'rimWidthIn']);
+/** What an absent plane key reads (its reader's own default), made explicit at s x on a fit -- as the frame's Frame Spec
+ *  params are (scaleFrameRecord). A key not here, absent, stays absent. */
+const BOARD_PLANE_ABSENT = Object.freeze({ rimWidthIn: RIM_WIDTH_DEFAULT_IN }); // build-thicken-data.js rimWidthOf
 
-/** THE declared table: each P key that holds content in the plane, and its scaler. */
+/** THE declared table: each P key that holds content in the plane, why it scales (one word), and its scaler. */
 export const BOARD_SCALE_TYPES = Object.freeze([
-  { key: 'heightLayers', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scaleHeightLayer(r, ctx)) : v) },
-  { key: 'stlLayers', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scaleStlLayer(r, ctx)) : v) },
-  { key: 'brickSettings', scale: (v, ctx, resolve) => scaleBrickSettings(v, ctx, resolve) },
-  { key: 'frame', scale: (v, ctx) => scaleFrameRecord(v, ctx) },
-  { key: 'stampLayers', scale: (v, ctx) => (Array.isArray(v) ? v.map((l) => scaleEditorLayer(l, ctx)) : v) },
-  { key: 'editorSvg', scale: (v, ctx, resolve) => scaleEditorSvg(v, ctx, resolve) },
-  ...BOARD_PLANE_KEYS.map((key) => ({ key, scale: (v, ctx) => ctx.len(v) })),
+  { key: 'heightLayers', why: 'patches', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scaleHeightLayer(r, ctx)) : v) },
+  { key: 'stlLayers', why: 'meshes', scale: (v, ctx) => (Array.isArray(v) ? v.map((r) => scaleStlLayer(r, ctx)) : v) },
+  { key: 'brickSettings', why: 'bricks', scale: (v, ctx, resolve) => scaleBrickSettings(v, ctx, resolve) },
+  { key: 'frame', why: 'frame', scale: (v, ctx) => scaleFrameRecord(v, ctx) },
+  { key: 'stampLayers', why: 'layers', scale: (v, ctx) => (Array.isArray(v) ? v.map((l) => scaleEditorLayer(l, ctx)) : v) },
+  { key: 'editorSvg', why: 'drawing', scale: (v, ctx, resolve) => scaleEditorSvg(v, ctx, resolve) },
+  ...BOARD_PLANE_KEYS.map((key) => ({ key, why: 'plane', absent: BOARD_PLANE_ABSENT[key], scale: (v, ctx) => ctx.len(v) })),
+  // the layers' edge fillet fallback (a layer's own edgeFilletRadius scales, LAYER_LENGTH_FIELDS): the same radius
+  { key: 'stampEdgeFilletRadius', why: 'radius', scale: (v, ctx) => ctx.len(v) },
 ]);
+
+/** P inch keys that never scale, each with its one-word reason (the rule: in-plane lengths / radii scale; heights, depths,
+ *  Z offsets, levels, bevels / edge tools, tool settings and the terrain do not). tests/board-scale-audit.test.js fails
+ *  on any P inch key in neither table. */
+export const BOARD_NO_SCALE_KEYS = Object.freeze({
+  carveZ: 'depth', // the carve depth
+  surfaceHeightIn: 'height', // TERRAIN SHAPE's flat surface height
+  bandHeightIn: 'height', // the Flatten band's height
+  thickness: 'depth', // the Thicken shell
+  extraThickenThin: 'depth', // Extra thickness on thin parts
+  extraThickenThinFalloff: 'depth',
+  flatBaseDropIn: 'z', // Back = Flat: the base below 0
+  thickenYellowOffset: 'z',
+  bottomSmoothRadius: 'tool', // the machining bottom smoothing (fixed for machining)
+  sculptTopRadius: 'tool', // the sculpt brush sizes
+  sculptBotRadius: 'tool',
+  smoothRadius: 'terrain', // the terrain smoothing (the terrain is generated over whatever board there is)
+});
+
+/** brickSettings fields scaleBrickSettings scales, each with its one-word reason. */
+export const BRICK_SCALE_FIELDS = Object.freeze({
+  ...Object.fromEntries(BRICK_POINT_FIELDS.map((f) => [f, 'points'])),
+  ...Object.fromEntries(BRICK_ELEMENT_LENGTHS.map(({ map }) => [map, 'plane'])),
+  grout: 'plane', groutPaint: 'plane', groutPaintByElement: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
+  presetScale: 'presets', // the preset-declared inches (library.js presetScaleOf)
+});
+/** brickSettings inch fields that never scale, each with its one-word reason (the same rule as BOARD_NO_SCALE_KEYS). */
+export const BRICK_NO_SCALE_FIELDS = Object.freeze({
+  groutDepthByElement: 'depth', reliefIn: 'height', raisedLevelIn: 'level', elementLevelIn: 'level', accentLiftIn: 'height',
+  wearIn: 'bevel', topRoundIn: 'bevel',
+  frameQuoin: 'bevel', // its edgeIn (an edge tool); its size is a multiple of the band stack's depth, which scales
+});
+/** A layer's tooling numbers (editor/layers.js TOOLING_DEFAULTS) that never scale, each with its one-word reason. */
+export const LAYER_NO_SCALE_FIELDS = Object.freeze({
+  depth: 'depth', angle: 'angle', rotation: 'angle', scale: 'ratio', blur: 'cells', smoothing: 'cells', suppression: 'ratio', filletPower: 'ratio',
+});
+
+// ── board grids (the sculpt) ────────────────────────────────────────────────────────────────────────────────────────
+/** Board-sized GRIDS outside P (core/state.js, saved with the session and every undo step): the sculpt's deltas, one value
+ *  per terrain grid point (resolveGrid: nx x nz points spanning the board edge to edge). On a fit each scales like every
+ *  other piece of content -- its points times s about the board centre (scaleBoardGrid); never on Keep sizes (the grid
+ *  resample, core/engine/rebuild.js reconcileSculptDeltas, stretches it to the new board there, as it always did). */
+export const BOARD_GRID_TYPES = Object.freeze([
+  { key: 'preDelta', why: 'sculpt' }, // Sculpt top (before Thicken)
+  { key: 'postDelta', why: 'sculpt' }, // Sculpt bottom (after Thicken)
+]);
+/** A board grid (`grid`, fromDims.nx x fromDims.nz on ctx.from) at ctx.s on ctx.to (toDims): each new grid point reads the
+ *  old grid, bilinearly, at the point it came from ((p - centre) / s + centre); a point that came from off the old board
+ *  reads 0 (no sculpt there). A fresh Float32Array; a grid that is not fromDims-sized is returned as it was. */
+export function scaleBoardGrid(grid, fromDims, toDims, ctx) {
+  if (!grid || !fromDims || !toDims || grid.length !== fromDims.nx * fromDims.nz) return grid;
+  const { nx: ox, nz: oz } = fromDims, { nx, nz } = toDims;
+  const out = new Float32Array(nx * nz);
+  // a fraction across the new board -> across the old one (orientation-free: the map is symmetric about the centre)
+  const fx = (f) => 0.5 + ((f - 0.5) * ctx.to.w) / (ctx.s * ctx.from.w), fz = (f) => 0.5 + ((f - 0.5) * ctx.to.h) / (ctx.s * ctx.from.h);
+  const eps = 1e-9;
+  for (let j = 0; j < nz; j++) {
+    const v = fz(j / Math.max(1, nz - 1));
+    if (v < -eps || v > 1 + eps) continue;
+    const vj = Math.min(oz - 1, Math.max(0, v * (oz - 1))), j0 = Math.min(oz - 2, Math.floor(vj)), vf = vj - j0;
+    for (let i = 0; i < nx; i++) {
+      const u = fx(i / Math.max(1, nx - 1));
+      if (u < -eps || u > 1 + eps) continue;
+      const ui = Math.min(ox - 1, Math.max(0, u * (ox - 1))), i0 = Math.min(ox - 2, Math.floor(ui)), uf = ui - i0;
+      out[j * nx + i] = (1 - uf) * (1 - vf) * grid[j0 * ox + i0] + uf * (1 - vf) * grid[j0 * ox + i0 + 1]
+        + (1 - uf) * vf * grid[(j0 + 1) * ox + i0] + uf * vf * grid[(j0 + 1) * ox + i0 + 1];
+    }
+  }
+  return out;
+}
 
 /** The board `p` (P-shaped) scaled by `ctx`: { key: new value } for every BOARD_SCALE_TYPES key `p` holds. */
 export function scaleBoardContent(p, ctx, resolve = null) {
   const out = {};
-  for (const t of BOARD_SCALE_TYPES) if (p && p[t.key] != null) out[t.key] = t.scale(p[t.key], ctx, resolve);
+  for (const t of BOARD_SCALE_TYPES) {
+    const v = p && p[t.key] != null ? p[t.key] : (p && t.absent != null ? t.absent : null); // an absent key: its reader's default
+    if (v != null) out[t.key] = t.scale(v, ctx, resolve);
+  }
   return out;
 }

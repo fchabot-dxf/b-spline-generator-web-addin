@@ -12,8 +12,9 @@
  * scaled) and a '2D Edits' step whose only restore is the drawing as it was when the editor opened (unscaled).
  * Undoing that step = the scaled board + the unscaled drawing.
  *
- * Apply itself lives in app-init.js (mocked here as in tests/board-scale-undo.test.js); its two history calls are
- * replayed below with the real core/history.js functions, in the same order and with the same arguments.
+ * Apply itself lives in app-init.js (mocked here as in tests/board-scale-undo.test.js); its history calls are replayed
+ * below with the real core/history.js functions, as app-init.js makes them (main: ensureUndoBaseline + takeSnapshot;
+ * the fix: editorApplyBaseline + takeSnapshot, the frame carried back when the session edited the board).
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -38,7 +39,9 @@ import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/s
 import { applyBoardSize, bindBoardScale } from '../bspline-frame-builder/b-spline-gen/html/main/board-scale.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { bind } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
-import { startHistoryAt, unifiedUndo, ensureUndoBaseline, takeSnapshot } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
+import * as H from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
+import { getFrameRecord, normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+const { startHistoryAt, unifiedUndo, ensureUndoBaseline, takeSnapshot } = H;
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -54,7 +57,9 @@ describe('Scale to fit inside the open 2D editor, then Apply, then the main Undo
     vi.useFakeTimers();
     document.body.innerHTML = BODY;
     window.svgEditor = null;
-    Object.assign(P, { widthIn: 7, heightIn: 9, boardResizeMode: 'fit', boardScaleRef: null, editorSvg: SVG, stlLayers: [], heightLayers: [] });
+    Object.assign(P, { widthIn: 7, heightIn: 9, boardResizeMode: 'fit', boardScaleRef: null, editorSvg: SVG, stlLayers: [], heightLayers: [],
+      frame: normalizeFrameRecord({ templateId: 'template_3', params: { frame_thickness: 0.75 } }) });
+    const frameBefore = JSON.parse(JSON.stringify(getFrameRecord()));
     startHistoryAt('Loaded project');
     for (const id of ['widthIn', 'heightIn']) bind(id, 'number', (v) => applyBoardSize(id, v));
     bindBoardScale({});
@@ -63,6 +68,8 @@ describe('Scale to fit inside the open 2D editor, then Apply, then the main Undo
     const modal = document.getElementById('svgEditorModal');
     modal.style.display = 'flex';
     const svgWhenOpened = P.editorSvg;
+    const sessionFrame = JSON.parse(JSON.stringify(P.frame)); // main/stamp/svg-source.js: the session's frame
+    if (H.startEditorSessionBaseline) H.startEditorSessionBaseline();
 
     // the size typed in the sidebar while the editor is open (the real input: 'input' applies, 'change' commits)
     const w = document.getElementById('widthIn');
@@ -70,12 +77,20 @@ describe('Scale to fit inside the open 2D editor, then Apply, then the main Undo
     vi.advanceTimersByTime(1000);
     expect(P.widthIn).toBe(3.5);
     expect(viewBoxOf(P.editorSvg)).toBe('0 0 3.5 9'); // the drawing scaled with it (as measured live)
+    expect(getFrameRecord().params.frame_thickness).toBeCloseTo(0.375, 9); // the frame too
 
     // Apply (main/app-init.js ~1485-1492): the baseline, then the '2D Edits' step carrying the drawing as opened
     modal.style.display = 'none';
     const applied = P.editorSvg;
-    if (svgWhenOpened !== applied) ensureUndoBaseline('Before 2D edits');
-    takeSnapshot('2D Edits', { restore: { editorSvg: { before: svgWhenOpened, after: applied } } });
+    if (H.editorApplyBaseline) {
+      const st = H.editorApplyBaseline(svgWhenOpened !== applied);
+      const frameNow = JSON.parse(JSON.stringify(getFrameRecord()));
+      const frameBack = st.boardEdited && JSON.stringify(sessionFrame) !== JSON.stringify(frameNow) ? { frame: { before: sessionFrame, after: frameNow } } : {};
+      if (st.step) takeSnapshot('2D Edits', { restore: { editorSvg: { before: svgWhenOpened, after: applied }, ...frameBack } });
+    } else {
+      if (svgWhenOpened !== applied) ensureUndoBaseline('Before 2D edits');
+      takeSnapshot('2D Edits', { restore: { editorSvg: { before: svgWhenOpened, after: applied } } });
+    }
 
     let pending = null;
     unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
@@ -83,5 +98,7 @@ describe('Scale to fit inside the open 2D editor, then Apply, then the main Undo
 
     // the board and its drawing agree: both back to 7 x 9 (the board before the edit)
     expect({ widthIn: P.widthIn, drawingViewBox: viewBoxOf(P.editorSvg) }).toEqual({ widthIn: 7, drawingViewBox: '0 0 7 9' });
+    // ... and so do the frame and the scale reference (one step: nothing left at the edit's scale)
+    expect({ ref: P.boardScaleRef ?? null, thickness: getFrameRecord().params.frame_thickness }).toEqual({ ref: null, thickness: frameBefore.params.frame_thickness });
   });
 });
