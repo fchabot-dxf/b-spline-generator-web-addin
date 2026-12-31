@@ -66,6 +66,12 @@ export const ANCHOR_HINT = SHOW_TOOL_HINTS ? ANCHOR_HINT_TEXT : '';
 // highlight's cloned outline — visual size, not gated per pointer type
 // this turn (see editor-input.js's clickThresholdPx doc comment).
 const HIGHLIGHT_STROKE_PAD_PX = 5;
+/** A FILLED piece with no stroke of its own (a brick, a stone, a filled shape) is highlighted as an OUTLINE of its true shape: a
+ *  line this many screen px wide (the selection outline's own ring, main/selection-outline.js SELECTION_OUTLINE.ringPx) and at
+ *  most a very light tint, so the piece stays visible. (Fred 2026-12-31, "just a solid shape": the clone took the editor's
+ *  0.5 in default stroke width + the pad, a stroke wider than a stone that hid it.) */
+export const PIECE_HIGHLIGHT = Object.freeze({ linePx: 2, tintOpacity: 0.12 });
+const hasOwnStroke = (el) => { const s = el.attr('stroke'); return !!s && s !== 'none' && (parseFloat(el.attr('stroke-width')) || 0) > 0; };
 
 /** Restore the default hint for the editor's current mode. Useful when
  *  the Line tool's click path ends (cancel/commit) but the tool stays 'line'. */
@@ -367,11 +373,12 @@ function _renderHighlight(editor, el, color, opts) {
             .radius(0.04);
         if (textStrokeOpacity) shape.stroke({ color, width: 0.02, opacity: textStrokeOpacity });
     } else {
-        const sw = parseFloat(el.attr('stroke-width')) || editor._strokeWidth;
-        const tol5px = editor._getDynamicTolerance(HIGHLIGHT_STROKE_PAD_PX);
+        const piece = !hasOwnStroke(el); // a filled piece: its outline, not a stroke the size of the editor's pen
+        const sw = piece ? 0 : (parseFloat(el.attr('stroke-width')) || editor._strokeWidth);
+        const tol5px = piece ? editor._getDynamicTolerance(PIECE_HIGHLIGHT.linePx) / 2 : editor._getDynamicTolerance(HIGHLIGHT_STROKE_PAD_PX);
         shape = el.clone()
-            .fill('none')
-            .stroke({ color, width: sw + (tol5px * 2), opacity: lineStrokeOpacity })
+            .fill(piece ? { color, opacity: PIECE_HIGHLIGHT.tintOpacity } : 'none')
+            .stroke({ color, width: sw + (tol5px * 2), opacity: piece ? 1 : lineStrokeOpacity })
             .removeClass('svg-selected')
             .removeClass('svg-hover')
             .attr('pointer-events', 'none');
