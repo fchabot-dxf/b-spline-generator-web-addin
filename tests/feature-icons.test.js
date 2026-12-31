@@ -76,21 +76,24 @@ describe('the feature panels\' titles show the feature\'s icon (the same as its 
   it('the 2D editor: every tab declares its feature; its tab button and its panel\'s own title show that feature\'s icon', async () => {
     const painted = await boot();
     const { FEATURE_ICONS } = await FI();
-    expect(Object.fromEntries(EDITOR_TABS.map((t) => [t.id, t.feature]))).toEqual({ frame: 'frame', artwork: 'draw', lattice: 'lattice', brick: 'brick', height: 'height', stl: 'stl' });
-    const iconOf = (el) => [...(el?.querySelectorAll(':scope > svg[data-lib-icon]') || [])].map((s) => s.getAttribute('data-lib-icon'));
+    expect(Object.fromEntries(EDITOR_TABS.map((t) => [t.id, t.feature]))).toEqual({ frame: 'frame', artwork: 'draw', lattice: 'lattice', brick: 'brick', height: 'height', stl: 'stl', plot: 'plot' }); // plot: a Plot row (2026-12-30)
+    // a library icon by its data-lib-icon; a UI (Lucide) one -- the Plot's pen, FEATURE_ICONS { ui } -- by its data-ui-icon
+    const nameOf = (e) => (e && typeof e === 'object' ? e.ui : e);
+    const iconOf = (el) => [...(el?.querySelectorAll(':scope > svg[data-lib-icon], :scope > svg[data-ui-icon]') || [])].map((s) => s.getAttribute('data-lib-icon') || s.getAttribute('data-ui-icon'));
     for (const t of EDITOR_TABS) {
-      if (t.buttonId) expect(iconOf(document.getElementById(t.buttonId)), t.id).toEqual([FEATURE_ICONS[t.feature] ?? 'a library icon']);
+      if (t.buttonId) expect(iconOf(document.getElementById(t.buttonId)), t.id).toEqual([nameOf(FEATURE_ICONS[t.feature]) ?? 'a library icon']);
       const head = document.querySelector(`#${t.panelId} > .layers-header`);
-      if (head) expect(iconOf(head), t.id).toEqual([FEATURE_ICONS[t.feature] ?? 'a library icon']);
+      if (head) expect(iconOf(head), t.id).toEqual([nameOf(FEATURE_ICONS[t.feature]) ?? 'a library icon']);
     }
-    // the two editor panels with a title of their own: the Wood frame and the Mesh
+    // the three editor panels with a title of their own: the Wood frame, the Mesh and the Plot
     expect(iconOf(document.querySelector('#editorFramePanel > .layers-header'))).toEqual(['feature-wood-frame']);
     expect(iconOf(document.querySelector('#editorStlPanel > .layers-header'))).toEqual(['feature-mesh']);
-    expect(painted).toBe(1 + 5 + 2); // 1 sidebar header (Wood frame; Mesh settings retired 2026-12-28), 5 tab buttons, 2 editor titles
+    expect(iconOf(document.querySelector('#editorPlotPanel > .layers-header'))).toEqual(['plot-pen']);
+    expect(painted).toBe(1 + 5 + 3); // 1 sidebar header (Wood frame; Mesh settings retired 2026-12-28), 5 tab buttons, 3 editor titles
     // idempotent: a second pass adds none
     const { paintFeatureHeads } = await FI();
     paintFeatureHeads(document);
-    expect(document.querySelectorAll('svg.feature-icon').length).toBe(8 + 3); // + the three panel icons (Terrain texture, Sculpt top, Sculpt bottom: tests/panel-icons.test.js)
+    expect(document.querySelectorAll('svg.feature-icon').length).toBe(9 + 3); // + the three panel icons (Terrain texture, Sculpt top, Sculpt bottom: tests/panel-icons.test.js)
     // the title's words follow the icon (editor.css), not pushed to the far side by the header's space-between
     expect(readFileSync('bspline-frame-builder/styles/editor.css', 'utf8')).toContain('.editor-layers-panel .layers-header > svg.feature-icon + span { flex: 1 1 auto; margin-left: 6px; }');
   });
@@ -111,11 +114,12 @@ describe('no network: the app\'s backup draws every feature icon', () => {
     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetch);
     const icons = createIcons({ backup: ICON_BACKUP, url: LIBRARY_URL, storageKey: 'feature-icons-test' });
-    const first = Object.fromEntries(Object.values(FEATURE_ICONS).map((n) => [n, icons.svg(n)]));
+    const LIB_FEATURES = Object.values(FEATURE_ICONS).filter((n) => typeof n === 'string'); // (a Plot's is a Lucide one: no library read)
+    const first = Object.fromEntries(LIB_FEATURES.map((n) => [n, icons.svg(n)]));
     expect(await icons.ready).toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toBe(LIBRARY_URL);
-    for (const n of Object.values(FEATURE_ICONS)) {
+    for (const n of LIB_FEATURES) {
       expect(drawing(first[n]).length, n).toBeGreaterThan(200);
       expect(drawing(first[n]), n).toBe(drawing(ICON_BACKUP[n]));
       expect(drawing(icons.svg(n)), n).toBe(drawing(ICON_BACKUP[n])); // the failed read changed nothing
@@ -126,8 +130,9 @@ describe('no network: the app\'s backup draws every feature icon', () => {
     vi.stubGlobal('fetch', fetch);
     const { ICON_BACKUP } = await BACKUP();
     const { FEATURE_ICONS, featureIconSvg } = await FI();
-    expect(Object.keys(FEATURE_ICONS).length).toBe(6);
-    for (const [type, name] of Object.entries(FEATURE_ICONS)) {
+    expect(Object.keys(FEATURE_ICONS).length).toBe(7);
+    expect(featureIconSvg('plot')).toMatch(/^<svg [^>]*class="lucide lucide-pen feature-icon"[^>]*data-ui-icon="plot-pen"|^<svg [^>]*data-ui-icon="plot-pen"/); // the Lucide pen, drawn inline (no read)
+    for (const [type, name] of Object.entries(FEATURE_ICONS).filter(([, n]) => typeof n === 'string')) {
       expect(featureIconSvg(type), type).toMatch(new RegExp(`^<svg [^>]*data-lib-icon="${name}"[^>]*class="feature-icon"`));
       expect(drawing(featureIconSvg(type)), type).toBe(drawing(ICON_BACKUP[name]));
     }

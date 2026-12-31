@@ -140,6 +140,8 @@ export const UI_ICONS = Object.freeze({
   'row-move-down': L('arrow-down'), // ... Move down
   'row-locked': L('lock'), // the row's lock toggle: locked
   'row-unlocked': L('lock-open'), // ... unlocked
+  'row-pen-width': L('pen-line'), // a Plot pen row's Show pen width toggle (Fred 2026-12-30, "on the layer line"): drawn at its width
+  'row-pen-hairline': L('minus'), // ... off: drawn as a hairline
   'row-check': L('check'), // the row menu's list style: the one in use
   'row-download': L('download'), // a feature row's Download (Fred 2026-12-25: its own file, main/download-menu.js FEATURE_DOWNLOADS)
   'row-to-feature': L('ungroup'), // a Vector / Pixel layer's Move to new feature (Fred 2026-12-27: "the height map could be moved to its own pixel feature")
@@ -199,6 +201,8 @@ export const UI_ICONS = Object.freeze({
   'sel-subtract': D('main/editor-tool-bar.js TOOL_BAR_ICONS.selSubtract', ['squares-subtract', 'square-minus', 'copy-minus'], 'squares-subtract', '16 box, stroke 1.6'),
   'shape-rect': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeRect', ['square-dashed', 'rectangle-horizontal', 'square'], 'square-dashed', '16 box, stroke 1.6'),
   // the quoin system (Fred 2026-12-28): the Frame card's Corners picker -- its Custom tile (the parameter rows) and Generate (a draw)
+  // a PLOT feature (Draw on relief, 2026-12-30): its feature icon and its pen layers' chip (in the pen's colour)
+  'plot-pen': L('pen'),
   'quoin-custom': L('sliders-horizontal'),
   'quoin-generate': L('dices'),
   'shape-ellipse': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeEllipse', ['circle-dashed', 'circle', 'ellipse'], 'circle-dashed', '16 box, stroke 1.6'),

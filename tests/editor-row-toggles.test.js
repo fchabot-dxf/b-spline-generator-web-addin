@@ -61,8 +61,10 @@ afterEach(() => {
 });
 
 describe('the toggles are the ⋯ entries declared `row` (one table), shown in the Properties', () => {
-  it('stamp + colour + lock declare a row toggle; the tree rows carry the eye and the LOCK only (owner 2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar', () => {
-    expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEqual(['stamp', 'colour', 'lock']);
+  it('stamp + colour + lock (+ a Plot pen\'s Show pen width) declare a row toggle; the tree rows carry the eye and the LOCK only (owner 2026-12-23: "the eye and the lock on each row"); stamp / colour sit in the bar', () => {
+    expect(EDITOR_ROW_MENU.filter((m) => m.row).map((m) => m.id)).toEqual(['stamp', 'colour', 'lock', 'penWidth']);
+    // Show pen width (advisor 2026-12-30: "on the layer line") is a Plot PEN row's only: never on a Vector layer's row
+    expect(EDITOR_ROW_MENU.find((m) => m.id === 'penWidth').applies({ kind: 'layer', id: 0 })).toBe(false);
     mount();
     const item = stackItems().find((i) => i.key === 'layer:0');
     expect(rowMenuItems(rowSubject(item)).map((m) => m.id)).toEqual(['rename', 'stamp', 'colour', 'lock', 'delete']);

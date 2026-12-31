@@ -90,6 +90,34 @@ export const UI_LABELS = Object.freeze({
   stockTooWide: 'too wide',
   framePieces: 'pieces',
   framePiecesBoard: 'in board',
+  // PLOT features (Draw on relief, Fred 2026-12-30; main/layer-stack.js FEATURE_TYPES.plot, main/plot-controller.js): a pen
+  // plot drawing on the relief, one layer per pen, never carved
+  plotType: 'Plot',
+  plotAddTip: 'Import a plot SVG (Sketch-Studio): a new Plot, one layer per pen',
+  plotScope: 'applies to all its pens',
+  plotPreview: 'Preview',
+  plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
+  plotEditorTitle: 'Plot',
+  plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).',
+  // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js PLOT_PEN_SETTINGS): the pen plotter's
+  // own words for the toolpaths (Sketch Studio apps/penplotter active-layer-panel.js: Draw outline, Style, Pattern, None)
+  plotPenGroup: 'Pen',
+  plotPenColour: 'Colour',
+  plotPenColourHelp: 'The ink colour: drawn in this colour in the 3D view and on the 2D board.',
+  plotPenWidthHelp: 'The pen tip: the line width drawn in the previews. Resizing the Plot never changes it.',
+  plotShowWidth: 'Show pen width',
+  plotShowWidthOn: 'Pen width shown: tap for a hairline (thin lines, to see the paths themselves)', // the pen row's toggle
+  plotShowWidthOff: 'Hairline: tap to draw the lines at the pen width',
+  plotShapesFrom: 'Shapes from',
+  plotShapesOwn: 'Its own lines',
+  plotShapesFromHelp: 'The shapes this pen outlines and fills: its own lines, or another pen\'s (a fill in a second colour inside the first pen\'s shapes).',
+  plotOutlineGroup: 'Outline',
+  plotOutlineStyle: 'Style',
+  plotFillGroup: 'Fill',
+  plotFillPattern: 'Pattern',
+  plotFillHelp: 'Fills the closed shapes. Made again at the Plot\'s size, so the spacing stays in mm when you resize it.',
+  plotFillsLoading: 'Loading the fills…',
+  plotPenPick: 'Pick one of its pen rows to set that pen.',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

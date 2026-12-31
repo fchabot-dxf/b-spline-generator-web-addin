@@ -754,7 +754,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     const board = await onBoard();
     const add = pageOf(board, TYPE_PAGE_IDS.layers).items.find((it) => it.id === 'editorLayerStackAddGrid');
     expect(add).toMatchObject({ type: 'select', picker: true });
-    expect(add.options.map((o) => o.id)).toEqual(['brick', 'draw', 'lattice', 'height', 'stl'].map((t) => `editorLayerStackAdd_${t}`));
+    expect(add.options.map((o) => o.id)).toEqual(['brick', 'draw', 'lattice', 'height', 'stl', 'plot'].map((t) => `editorLayerStackAdd_${t}`)); // Plot last (2026-12-30)
     board.event({ id: 'editorLayerStackAddGrid', kind: 'value', value: 'editorLayerStackAdd_brick', final: true });
     await tick(CHANGE_WAIT);
     expect(window.svgEditor._layers.some((l) => l.brickKind === 'wall')).toBe(true);

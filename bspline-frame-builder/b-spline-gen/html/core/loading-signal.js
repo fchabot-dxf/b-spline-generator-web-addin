@@ -59,6 +59,10 @@ export const LOADING_STAGES = {
   cloudLoad: { group: 'waiting', label: 'loading from the cloud', surface: 'card' },
   cloudSave: { group: 'waiting', label: 'saving to the cloud', surface: 'card' },
   stepExport: { group: 'computing', label: 'writing the files', surface: 'card' },
+  // Draw on relief (Fred 2026-12-30): a plot file read (main/plot-controller.js openPlotImport) / a long drawing draped on the relief for the 3D
+  // view (core/preview/index.js setPlotDrawing; a short one, under PLOT_DRAPE.syncMaxPathMm, draws at once)
+  plotImport: { group: 'computing', label: 'reading the plot drawing', surface: 'card' },
+  plotDrape: { group: 'computing', label: 'drawing the plot on the relief', surface: 'card' },
   stlBuild: { group: 'computing', label: 'building the STL', surface: 'card' }, // the STL download (main/export-flow.js exportStl)
   featureDownload: { group: 'computing', label: 'writing the file', surface: 'card' }, // one feature's file (main/download-menu.js FEATURE_DOWNLOADS)
   // item 70: a Send from the Fusion palette -- the palette's own steps, then Fusion's (data/fusion-send-stages.js,

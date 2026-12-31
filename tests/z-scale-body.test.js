@@ -9,6 +9,7 @@ import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.j
 import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { buildThickenData, fillFloorIn } from '../bspline-frame-builder/b-spline-gen/html/core/engine/build-thicken-data.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { PREVIEW_PLOT_METHODS } from './helpers/preview-this.js';
 
 const THREE = new Proxy({}, {
   get(t, name) {
@@ -26,6 +27,7 @@ const THREE = new Proxy({}, {
 function rulerExtentOf(heights, nx, nz, offsetPts, wireframe = false) {
   const seen = {};
   const self = {
+    ...PREVIEW_PLOT_METHODS,
     _THREE: THREE, _dispose() {}, _groundGrid: { update() {}, setZExtent(W, H, lo, hi) { seen.lo = lo; seen.hi = hi; } }, _syncZScale() {},
     _sculpt: { getConfig: () => null, reapplySelection() {} }, _scene: { add() {} }, _orbit: { setTargetZ() {}, fitToStock() {} }, _resize() {},
     _leaders: { setData() {} }, _applyFrame() {}, _visibleWorstPts() { return []; }, _rebuildDrapeMesh() {},

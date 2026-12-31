@@ -30,6 +30,10 @@ export const DEFAULT = {
     // centred. boardScaleRef = { w, h, s }: the board the content was 1:1 on and its scale now (null = 1:1 on this board).
     boardResizeMode: 'keep',
     boardScaleRef: null,
+    // PLOT features (Draw on relief, Fred 2026-12-30; core/plot/plot-place.js): the layer stack's Plot rows, each a pen drawing
+    // placed on the board and drawn on the relief in the 3D view and the editor, NEVER carved (no height reads it). [] = none
+    // (absent on a saved board = []: it loads, lays and carves exactly as before -- tests/plot-saved-board-pin.test.js).
+    plotLayers: [],
     carveZ: 1.5,
     // STOCK DIMENSIONS > Flatten above the stock top (Fred 2026-11-30, core/clip-stock-top.js): every final top height above
     // carveZ is cut to carveZ. Absent on a saved board = false = the heights exactly as before (tests/clip-stock-top.test.js).

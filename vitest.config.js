@@ -16,5 +16,9 @@ export default defineConfig({
     // ("Hook timed out in 10000ms", vitest-20261007-180116.log) while their tests have HEAVY_TEST_MS
     hookTimeout: HEAVY_TEST_MS,
     reporters: ['default', './tests/slow-test-reporter.js'], // item 67: lists tests over 5 s, never fails
+    // the shared plotting core's Clipper (core/plot/shared/vendor/clipper.js, a browser UMD with an ESM default export) sees
+    // vitest's CommonJS `module` and writes module.exports ("Cannot set property default ... only a getter"); Node loads it
+    // itself instead, as Sketch Studio's own tests do -- the copy stays unedited (.evidence/plot-shared-plan/PLAN.md section 1)
+    server: { deps: { external: [/vendor\/clipper\.js$/] } },
   },
 });

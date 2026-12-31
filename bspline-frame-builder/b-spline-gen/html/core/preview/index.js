@@ -51,7 +51,7 @@ import { ViewCube } from './view-cube.js';
 import { shaderChecksOn } from '../render-debug.js';
 import { GroundGrid } from './ground-grid.js';
 import { viewDirOf } from './z-scale.js';
-import { LeaderLineOverlay } from './leader-lines.js';
+import { LeaderLineOverlay, SteepSpotPill } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon, recolourFrameEdges } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
@@ -115,6 +115,8 @@ import {
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
 import { OUTLINE_3D, bandIndex, bandGeometry, disposeBandGeometry, outlineMaterial, outlineTexture } from './selection-outline.js';
+import { plotSamplers, drapeForView, drapeNeedsCard, plotOverlayGroup, disposePlotGroup, steepSpots } from './plot-overlay.js';
+import { withLoadingStageShownFirst } from '../loading-signal.js';
 
 /** A geometry change of preview `p` (update(), refreshFrame()): its count goes up and its hook hears it (the ESP board's
  *  piece, setOnGeometry). A function, so a stand-in `this` (the tests' update.call) needs no method of its own. */
@@ -245,6 +247,9 @@ export class TerrainPreview {
     // Sub-controllers.
     this._groundGrid = new GroundGrid(this._scene);
     this._leaders    = new LeaderLineOverlay(canvas.parentElement || document.body);
+    // the Plot drawing's steep spots (core/preview/leader-lines.js STEEP_SPOT_BADGE): counted on a pill beside the thin-spot
+    // one; their marks show only while it is on (Fred 2026-12-30: the 3D view shows only the pen lines by default)
+    this._steepPill  = new SteepSpotPill(canvas.parentElement || document.body, (on) => this._showSteepMarks(on));
 
     this._orbit = new OrbitController({
       camera: this._camera,
@@ -390,10 +395,50 @@ export class TerrainPreview {
     // set), the same way the thicken heat-map's own colours are carried
     // across a rebuild via meshColours, above.
     perfStage('preview:drapeMesh', () => this._rebuildDrapeMesh());
+    this._rebuildPlotOverlay(); // Draw on relief: the drawing follows the new relief
 
     this._needsRender = true;
     perfStage('preview:noteGeometry', () => noteGeometryChange(this));
     return { minZ, maxZ };
+  }
+
+  /** DRAW ON RELIEF (Fred 2026-12-30, core/preview/plot-overlay.js): the plot drawing's pens in board inches ([{ name,
+   *  colour, widthMm, lines }], main/plot-controller.js), or null = none. Draped on the relief at each geometry change (a
+   *  long drawing behind the 'plotDrape' card); never carved, never exported. Returns a promise of the drawn draped pens. */
+  setPlotDrawing(pens) {
+    this._plotPens = pens && pens.length ? pens : null;
+    return this._rebuildPlotOverlay();
+  }
+
+  /** The steep-spot pill's tap: the drawing's steep marks shown / hidden (no re-drape). */
+  _showSteepMarks(on) {
+    const m = this._plotGroup && this._plotGroup.children.find((c) => c.name === 'Steep marks');
+    if (m) m.visible = !!on;
+    this._needsRender = true;
+  }
+
+  _clearPlotOverlay() {
+    if (this._plotGroup) { this._scene.remove(this._plotGroup); disposePlotGroup(this._plotGroup); this._plotGroup = null; }
+  }
+
+  _rebuildPlotOverlay() {
+    const rev = (this._plotRev = (this._plotRev || 0) + 1);
+    this._clearPlotOverlay();
+    const g = this._lastGrid, pens = this._plotPens;
+    if (!pens || !g || !this._lastHeights) { this._plotDraped = null; if (this._steepPill) this._steepPill.setCount(0); this._needsRender = true; return Promise.resolve(null); }
+    const grid = { heights: this._lastHeights, nx: g.nx, nz: g.nz, W: g.W, H: g.H }, trim = this._trimPoly;
+    const draw = () => {
+      if (rev !== this._plotRev) return null; // a newer drawing / relief came first
+      const draped = drapeForView(pens, grid, trim);
+      this._plotGroup = plotOverlayGroup(this._THREE, draped, plotSamplers(grid).showZ, { steepMarks: !!(this._steepPill && this._steepPill.on) });
+      this._scene.add(this._plotGroup);
+      this._plotDraped = draped;
+      if (this._steepPill) this._steepPill.setCount(steepSpots(draped).length);
+      this._needsRender = true;
+      return draped;
+    };
+    if (!drapeNeedsCard(pens)) return Promise.resolve(draw());
+    return withLoadingStageShownFirst('plotDrape', draw);
   }
 
   /**
@@ -835,6 +880,7 @@ export class TerrainPreview {
 
   dispose() {
     this.setStlGhosts([]);
+    this._plotRev = (this._plotRev || 0) + 1; this._clearPlotOverlay();
     cancelAnimationFrame(this._animId);
     this._ro.disconnect();
     this._groundGrid.dispose();
@@ -905,6 +951,7 @@ export class TerrainPreview {
   refreshFrame() {
     this._applyFrame();
     if (this._stlGhostSrc && this._stlGhostSrc.length) this.setStlGhosts(this._stlGhostSrc); // the new outline trims them
+    if (this._plotPens) this._rebuildPlotOverlay(); // and the drawing
     this._needsRender = true;
     noteGeometryChange(this);
   }

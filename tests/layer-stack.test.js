@@ -301,9 +301,9 @@ describe('reorder by dragging a card (its head: ROW_DRAG); the Thicken line spli
 });
 
 describe('+ Add layer: the declared icon-grid picker', () => {
-  it('Brick, Draw, Lattice, Pixel, Mesh (no Photo) as tiles of mountIconGrid\'s picker', () => {
+  it('Brick, Draw, Lattice, Pixel, Mesh, Plot (no Photo) as tiles of mountIconGrid\'s picker', () => {
     mount();
-    expect(FEATURE_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl']);
+    expect(FEATURE_ADD_TYPES).toEqual(['brick', 'draw', 'lattice', 'height', 'stl', 'plot']);
     expect($('layerStackAdd').classList.contains('icon-grid-picker')).toBe(true);
     expect($('layerStackAddBtn').textContent).toContain('Add feature');
     expect([...$('layerStackAddGrid').querySelectorAll('.layer-add-option')].map((b) => b.id)).toEqual(FEATURE_ADD_TYPES.map((t) => `layerStackAdd_${t}`));
