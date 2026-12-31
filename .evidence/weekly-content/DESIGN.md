@@ -133,3 +133,10 @@ Not built on RenderRanchy (Fred). The harness code for content is new and untest
 - **Ally defects (454322a9):** the Lattice editor session is now applied after '+ Lattice' (the owl's 0 cells: suspected
   open editor; to confirm on the node); the contact sheet uses WEEKLY_PYTHON / the repo .venv / python with a Pillow check,
   else says so; captions wrap (grid_composite.py --wrap).
+- **Pixel photo (Fred: "Pixel also has image search"):** a declared row `pixel-photo`, on by default. Its search word is the
+  hills' themed emoji's CLDR name (one subject). photo-pick.js runs the app's own Openverse search (core/icon-library.js,
+  Photos filter, the app's licences, through the worker the live page names), picks one card by the item's seed, and records
+  what the icon sheet hands placeHeightIcon (iconPlacement: full picture URL, iconSource with the credit). The picture is
+  downloaded in Node and served to the page by interception. The app has no photo scoring to reuse; none was invented. A
+  failed search (2026-12-30: the worker answers 429, Openverse "please register ... available in 50633 seconds", i.e. it
+  calls anonymously) falls back to the same subject's Noto emoji in Pixel (`photoFallback` names why).

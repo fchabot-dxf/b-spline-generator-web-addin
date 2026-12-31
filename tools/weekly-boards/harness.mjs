@@ -125,6 +125,15 @@ const PAGE_LIB = String.raw`(() => {
     // picked it: mesh-pick.js; its downloads are served from Node by the harness's request interception), then the Mesh's own
     // place / size fields (setStlField: the insert fits the model's longest side to half the board's short side) and its
     // 'Fit to carve depth' (the board's thickness rule)
+    // the icon library's Openverse photo, placed as the sheet places a picked card (iconPlacement, resolved in Node: photo-pick.js);
+    // its picture is served from Node by the request interception
+    pixelPhoto: async (it) => {
+      const hp = await imp('main/height-panel.js');
+      if (!it.photo || !it.photo.placement) throw new Error('the photo is not resolved (generate.mjs resolvePhotos picks it)');
+      const r = await hp.placeHeightIcon(it.photo.placement, { at: { x: it.at[0], y: it.at[1] }, sizeIn: it.sizeIn });
+      if (!r || !r.ok) throw new Error('placeHeightIcon: ' + (r && r.reason));
+      return { type: 'height', key: 'height:' + r.patch.id };
+    },
     meshLibrary: async (it) => {
       const [sp, libs] = await Promise.all([imp('main/stl-panel.js'), imp('core/stl/libraries.js')]);
       if (!it.model) throw new Error('the Mesh model is not resolved (generate.mjs resolveMeshModels picks it)');
@@ -175,7 +184,7 @@ const PAGE_LIB = String.raw`(() => {
     for (let k = 0; k < r.heights.length; k++) { const d = r.heights[k] - p.before[k]; if (Math.abs(d) > 0.01) cells.push(k); }
     const q = (arr, f) => { if (!arr.length) return null; const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
     const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
-    const out = { i: p.i, content: p.it.content, what: p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
+    const out = { i: p.i, content: p.it.content, what: (p.it.query ? p.it.query + ' photo' : null) || p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
       seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)) };
     // an item that changed nothing: what the app says about it (its pass errors, its record, the editor's state), for the review
     if (!cells.length) { out.signalIn = 0; out.diag = p.diag || null; W.measures.push(out); return; }
@@ -452,11 +461,11 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
   const servePaused = async (params) => {
     try {
       const f = await meshFulfil(params.requestId, params.request, (url) => cachedGet(url, meshDir));
-      if (f.served) { served.push(f.served); log(`  mesh ${f.served.status} ${f.served.cached ? 'cache' : 'download'} ${(f.served.bytes / 1e6).toFixed(2)} MB ${f.served.url}`); }
+      if (f.served) { served.push(f.served); log(`  served ${f.served.status} ${f.served.cached ? 'cache' : 'download'} ${(f.served.bytes / 1e6).toFixed(2)} MB ${f.served.url}`); }
       ws.send(JSON.stringify({ id: ++id, method: 'Fetch.fulfillRequest', params: f.params }));
     } catch (e) {
       served.push({ url: params.request.url, error: (e && e.message) || String(e) });
-      log(`  mesh FAILED ${params.request.url}: ${(e && e.message) || e}`);
+      log(`  serve FAILED ${params.request.url}: ${(e && e.message) || e}`);
       ws.send(JSON.stringify({ id: ++id, method: 'Fetch.failRequest', params: { requestId: params.requestId, errorReason: 'Failed' } }));
     }
   };
@@ -474,7 +483,11 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     return r.result?.result?.value;
   };
   await send('Runtime.enable'); await send('Page.enable');
-  await send('Fetch.enable', { patterns: MESH_PICK.hosts.map((h) => ({ urlPattern: `https://${h}/*`, requestStage: 'Request' })) });
+  // served from Node: every Mesh library host, plus (per build) the exact pictures a recipe's Pixel photos load (photo-pick.js)
+  const intercept = (recipe) => send('Fetch.enable', { patterns: [...MESH_PICK.hosts.map((h) => `https://${h}/*`),
+    ...((recipe && recipe.content) || []).filter((it) => it && it.content === 'pixel-photo' && it.photo && it.photo.url).map((it) => it.photo.url)]
+    .map((urlPattern) => ({ urlPattern, requestStage: 'Request' })) });
+  await intercept(null);
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   /** Wait until the app is idle: no loading stage, no rebuild scheduled or held, the build count steady twice. */
@@ -522,6 +535,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     mkdirSync(out, { recursive: true });
     const t = { start: Date.now() };
     const baseSnap = recipe.base && recipe.base.project ? JSON.parse(readFileSync(path.resolve(recipe.base.project), 'utf8')) : null;
+    await intercept(recipe);
     await freshPage(recipe.seed ?? 1);
     t.booted = Date.now();
     const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)})`);

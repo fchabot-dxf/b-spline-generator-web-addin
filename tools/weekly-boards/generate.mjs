@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { randomRecipes, describeRecipe, placedContent, loadRules, rulesProblems, RULES_FILE } from './recipes.js';
 import { openHarness } from './harness.mjs';
 import { resolveMeshModels } from './mesh-pick.js';
+import { resolvePhotos } from './photo-pick.js';
 import { writeReviewSheet, contactManifest } from './sheet.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -72,6 +73,7 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
   mkdirSync(out, { recursive: true });
   // a Mesh item's model from the app's libraries (mesh-pick.js; a recipe already resolved is kept as it is)
   recipes = await resolveMeshModels(recipes, { log, describe: describeRecipe });
+  recipes = await resolvePhotos(recipes, { log, describe: describeRecipe }); // a Pixel photo from the app's Openverse search (photo-pick.js)
   const h = await openHarness({ log, cacheDir: path.join(out, 'mesh-cache') }); // Mesh downloads: cached with the run, never in the repo
   const results = [];
   try {
@@ -116,6 +118,7 @@ if (isMain) {
   if (opt.random) {
     recipes = randomRecipes(Number(opt.random), Number(opt.weekSeed || Date.now() % 2147483646), { date: opt.date || null, rules });
     recipes = await resolveMeshModels(recipes, { log: console.log, describe: describeRecipe }); // so recipes.json names each model
+    recipes = await resolvePhotos(recipes, { log: console.log, describe: describeRecipe }); // ... and each photo (its credit)
     mkdirSync(opt.out, { recursive: true });
     writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1));
   } else {

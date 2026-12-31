@@ -39,6 +39,7 @@ import { PLANT_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/
 import { TEXTURE_SYMMETRY } from '../../bspline-frame-builder/b-spline-gen/html/core/fold.js';
 import { STAMP_SHAPES } from '../../bspline-frame-builder/b-spline-gen/html/core/height/brush.js';
 import { FONT_MAP } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-fonts.js';
+import { OPENVERSE_API } from '../../bspline-frame-builder/b-spline-gen/html/core/icon-library.js';
 import { placeItem, PLACEMENT } from './placement.js';
 
 const uniq = (a) => [...new Set(a)];
@@ -265,6 +266,8 @@ export const CONTENT_SHAPES = Object.freeze(STAMP_SHAPES.filter((s) => s !== 'ro
 export const CONTENT = Object.freeze([
   Object.freeze({ id: 'pixel-emoji', kind: 'pixel', apply: 'pixelIcon', pick: 'emoji', aspect: () => 1, on: true,
     how: 'the icon library pick (main/height-panel.js placeHeightIcon -> editor-emoji-burn.js burnLibraryIcon): the Noto picture from the asset site, its brightness as height' }),
+  Object.freeze({ id: 'pixel-photo', kind: 'pixel', apply: 'pixelPhoto', pick: 'photo', aspect: () => 1, on: true,
+    how: "the icon library's Openverse photo search (core/icon-library.js, through the worker; the Photos filter) for the hills' subject, the card placed as the sheet places it (main/icon-library-sheet.js iconPlacement -> placeHeightIcon): its brightness as height, its credit kept on the layer (photo-pick.js: picked and downloaded in Node, served to the page)" }),
   Object.freeze({ id: 'pixel-stamp', kind: 'pixel', apply: 'pixelStamp', pick: 'shape', aspect: () => 1, on: true,
     how: "'+ Pixel' then the Stamp tool (main/height-panel.js stampHeight): one dab of a BRUSH_TIPS stamp shape" }),
   Object.freeze({ id: 'pixel-text', kind: 'pixel', apply: 'pixelText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length, on: false,
@@ -336,6 +339,9 @@ export function contentRows(rules) {
 function itemChoices(row, rng, recipe) {
   const theme = (recipe.params && recipe.params.noiseType) || 'any';
   if (row.pick === 'emoji') return { emoji: pickOf(rng, CONTENT_THEMES[theme] || CONTENT_THEMES.any) };
+  // a photo of the hills' subject: the themed emoji's CLDR name is the search word (one subject); the photo itself is picked by
+  // generate.mjs (photo-pick.js resolvePhotos: async, the app's Openverse search)
+  if (row.pick === 'photo') { const emoji = pickOf(rng, CONTENT_THEMES[theme] || CONTENT_THEMES.any); return { emoji, query: emojiName(emoji), photo: null, photoSeed: Math.floor(rng() * 2147483646) + 1 }; }
   if (row.pick === 'shape') return { shape: pickOf(rng, CONTENT_SHAPES), ...(row.id === 'pixel-stamp' ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) };
   if (row.pick === 'text') return { text: pickOf(rng, CONTENT_WORDS[theme] || CONTENT_WORDS.any), ...(row.kind === 'vector' ? { font: pickOf(rng, TEXT_FONTS) } : {}) };
   // a Mesh: the model is picked from the libraries by generate.mjs (mesh-pick.js resolveMeshModels: async, the app's library code)
@@ -410,7 +416,7 @@ export function describeContent(item) {
   const where = row.kind === 'vector' ? 'Vector' : row.kind === 'pixel' ? 'Pixel' : 'Mesh';
   const what = row.pick === 'emoji' ? an(`${emojiName(item.emoji) || 'emoji'} emoji`)
     : row.pick === 'shape' ? an(String(item.shape || 'shape'))
-      : row.pick === 'text' ? `the word ${item.text}` : item.model && item.model.title ? `the model "${item.model.title}"` : 'a library model';
+      : row.pick === 'text' ? `the word ${item.text}` : row.pick === 'photo' ? an(`${item.query || 'subject'} photo`) : item.model && item.model.title ? `the model "${item.model.title}"` : 'a library model';
   return `${what} in ${where}`;
 }
 
@@ -429,6 +435,17 @@ export function contentProblems(item) {
     else {
       if (!(m.source && m.id && m.url && m.tile)) out.push('model needs source, id, url and the library tile');
       if (!OPEN_LICENCE.test(String(m.licence || ''))) out.push(`model licence "${m.licence || ''}" is not CC0 / public domain`);
+    }
+  }
+  if (row.pick === 'photo') {
+    const ph = item.photo;
+    // unresolved (photo null + its search word + photoSeed) until generate.mjs picks it; resolved: the app's own card, a licence
+    // the app's Openverse search allows (OPENVERSE_API.licences), its credit kept
+    if (!(typeof item.query === 'string' && item.query.trim())) out.push('photo search word (query) missing');
+    if (!ph) { if (!Number.isFinite(item.photoSeed)) out.push('photo missing (no photoSeed to pick it with)'); }
+    else {
+      if (!(ph.url && /^https:\/\//.test(ph.url) && ph.placement && ph.placement.url === ph.url)) out.push('photo needs its full picture url and the placement the sheet hands placeHeightIcon');
+      if (!(ph.credit && OPENVERSE_API.licences.includes(ph.credit.licence))) out.push(`photo licence "${(ph.credit && ph.credit.licence) || ''}" is not one the app's Openverse search allows`);
     }
   }
   if (row.id === 'vector-text' && item.font && !TEXT_FONTS.includes(item.font)) out.push(`unknown font ${item.font}`);
