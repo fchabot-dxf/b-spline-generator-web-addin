@@ -39,7 +39,7 @@ import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBet
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
+import { contourJoints, planCurveEndStones, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
 import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
@@ -1480,7 +1480,12 @@ export function bricksContourBands(primitives, bands, opts) {
   // curve-end-stones (Fred 2026-12-30, QUOIN_PARAMS.curveEnds 'on'): a stone at every curve end (stone-slabs.js) -- the chain's
   // room stops a joint short of each (below), the stones go in after the chain (fitted among the stones laid). Off: none
   const withCurveEnds = !!(qLay && qLay.curveEnds && closed && !opts.planOnly && plannedBands.length);
-  const ceRoom = withCurveEnds ? { pts: contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd').map((jt) => jt.p), half: CURVE_END_STONE_IN / 2 } : null;
+  // curve-end-wider (stone-slabs.js CURVE_END_STONE_RULES, opts.curveEndStones): the stone's length along the band -- 'band': the
+  // bands' full depth (the stone spans it); absent = CURVE_END_STONE_IN, as before
+  const ceLen = curveEndAlongOf(opts.curveEndStones, stackDepth, CURVE_END_STONE_IN);
+  // (the chain's room off it: the stone's reach onto the straight -- centred, half of it; from the curve end, none)
+  const ceReach = (() => { const [a] = curveEndSpanOf(opts.curveEndStones, 0, ceLen, { x: 1, y: 0 }, { x: 1, y: 0 }); return -a; })();
+  const ceRoom = withCurveEnds ? { pts: contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd').map((jt) => jt.p), half: ceReach } : null;
   const chainOf = (caps) => (qLay && qLay.chain.length && closed && !opts.planOnly && plannedBands.length
     ? quoinChainBlocks(bricks, quoinRibbons, qLay.chain, plannedBands[0].naturalWidth, stackDepth, set.grout.widthIn, enriched, chainGapIn, caps, ceRoom) : { blocks: [], counts: new Map() });
   const chainCaps = new Map(); // corner -> the stones it keeps (a stone of its chain that could not lay lowers it, and its twin)
@@ -1517,7 +1522,7 @@ export function bricksContourBands(primitives, bands, opts) {
     const Jg = set.grout.widthIn, outer = wallRegionAtDepth(enriched, 0), wallAt = wallRegionAtDepth(enriched, depthSoFar + halfJoint);
     const fixed = quoinRibbons.flat().map((q) => bricks[q.at].polygon);
     const stones = outer.length >= 3 && wallAt.length >= 3 ? planCurveEndStones({ primitives, outer, openingEdge: offsetPathInward(wallAt, Jg, -inwardSignFor(wallAt)),
-      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg }) : [];
+      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones }) : [];
     stones.forEach((st, ci) => {
       let from = -1, best = 0;
       bricks.forEach((b, k) => { if (b.bandIndex !== 0) return; const x = polygonIntersection(b.polygon, st.polygon); const a = x.length >= 3 ? Math.abs(signedArea(x)) : 0; if (a > best) { best = a; from = k; } });

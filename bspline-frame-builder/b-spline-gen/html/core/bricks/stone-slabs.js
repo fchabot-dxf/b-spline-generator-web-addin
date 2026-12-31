@@ -30,6 +30,54 @@ export const waistAlongOf = (mode, spec, springerLen) => {
 };
 /** The Corners pick's curve-end stone along the band: the waist rule on the arch head's keystone (0.768 in). */
 export const CURVE_END_STONE_IN = waistAlongOf({ waistAlong: WAIST_STONE }, { keystoneHalfIn: KEYSTONE_HALF_IN }, 0);
+/** curve-end-wider (Fred 2026-12-31, "stone at curve end, can we make stones wider", his red outline on claude 64: one stone
+ *  across the band, about as long as the band is deep): how long a CURVE-END stone runs along the band -- every one alike, the
+ *  all-around arches' curve-end springers and waist stones (arch-surround.js) and the Corners pick's stones at curve ends
+ *  (contour-bands.js). A rule is { ref: 'depth', scale }: `scale` x the depth the stone spans there (the band's full depth),
+ *  so it follows the band and the brick size. `legacy` (null) = the lengths every board laid before: a springer
+ *  springerAlongL brick lengths, a waist end WAIST_STONE (both measured on the outer edge, so the 1.2 x keystone read about
+ *  1.02 x the keystone's outer face), the Corners pick's CURVE_END_STONE_IN. brickSettings.curveEndStone names the rule
+ *  (core/state.js: a new board 'band'; MIGRATIONS 'curve-end-wider': a saved board laying curve-end stones keeps 'legacy');
+ *  the engine reads opts.curveEndStones, absent = legacy (every lay before, byte-identical). */
+export const CURVE_END_STONE_RULES = Object.freeze({
+  legacy: null,
+  // joinClear: a bit the longer stone's face cuts off a course and the stone (or the bit's own brick) takes in
+  // (arch-surround.js absorbFragments) is joined only as far as it stays a joint off every other piece -- the hull that joins
+  // it reached across the face into the next bricks (MEASURED claude 64, Arch bead all around 10 x 14 and 4.5 x 6.5: the
+  // full rung overlapping, the arch dropped to its narrower rung)
+  // lead: the share of the stone on the STRAIGHT side of the curve end, the rest runs into the curve (Fred's outline: its flat
+  // top a little above the join, where the straight's courses stop, the stone down round the curve); absent = 0.5, centred
+  // fullDepth: it always spans the band's full depth (stone-slabs.js curveEndStoneSpan): on a curve tighter than the band its
+  // faces -- square to the contour -- would meet inside it, so it takes more of its length on the straight (up to half), and
+  // only past that is it shorter
+  band: Object.freeze({ ref: 'depth', scale: 1, lead: 0.25, fullDepth: true, joinClear: true }),
+});
+/** The legacy rule's id, a new board's (core/state.js DEFAULT.brickSettings.curveEndStone), and a board's own: its
+ *  brickSettings.curveEndStone when a declared rule, else legacy (absent: a board saved before the rule -- MIGRATIONS
+ *  'curve-end-wider' writes the key on load, so absent is read only by a bare lay). */
+export const CURVE_END_STONE_LEGACY = 'legacy';
+export const CURVE_END_STONE_NEW = 'band';
+export const curveEndStoneOf = (settings) => (settings && Object.prototype.hasOwnProperty.call(CURVE_END_STONE_RULES, settings.curveEndStone)
+  ? settings.curveEndStone : CURVE_END_STONE_LEGACY);
+/** Whether `rule`'s stones are kept full depth (CURVE_END_STONE_RULES fullDepth; legacy: as before). */
+export const curveEndFullDepth = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].fullDepth);
+/** Whether `rule`'s absorbed bits are joined clear of the other pieces (CURVE_END_STONE_RULES joinClear; legacy: as before). */
+export const curveEndJoinClear = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].joinClear);
+/** Where a curve-end stone of length `len` stands under `rule` on an edge parametrised by r (r grows with the edge's own
+ *  tangent `t` at the joint `r`; `into` = the joint's contourJoints into): [r0, r1] -- its rule's `lead` share on the straight
+ *  side, the rest into the curve; no lead: centred on it (every lay before). */
+export const curveEndLeadOf = (rule) => { const R = CURVE_END_STONE_RULES[rule]; return R && R.lead != null ? R.lead : null; };
+export const curveEndSpanOf = (rule, r, len, t, into, leadIn = null) => {
+  const lead = leadIn != null ? leadIn : curveEndLeadOf(rule);
+  if (lead == null || !t || !into) return [r - len / 2, r + len / 2];
+  return t.x * into.x + t.y * into.y >= 0 ? [r - lead * len, r + (1 - lead) * len] : [r - (1 - lead) * len, r + lead * len];
+};
+/** A curve-end stone's length along the band under `rule` (a CURVE_END_STONE_RULES id): `depth` = the depth the stone spans
+ *  there; `legacyLen` = the lay before's length (an unknown or absent rule: that). */
+export const curveEndAlongOf = (rule, depth, legacyLen) => {
+  const r = CURVE_END_STONE_RULES[rule];
+  return r && r.ref === 'depth' ? (r.scale || 1) * depth : legacyLen;
+};
 
 /** Pure: a closed polyline's arclength helpers -- the point + unit tangent at s, and the s of the nearest point. */
 export function polyParam(M) {
@@ -86,13 +134,15 @@ export function segmentCross(a, b, c, d) {
  *  voussoir's faces -- the band's own bricks run square to the contour, so a stone cut any other way left a bare wedge
  *  beside it: MEASURED the matching-stretch slab, T2 9x12 1 in, 0.2 sq in), from the outer edge to the opening's edge
  *  (`openingEdge`, a joint off it); normals that meet inside close it at their meeting point. { polygon } or null. */
+/** Pure: a fan slab's face at `sv` on the outer edge Po -- the point and the far end of its inward normal, R long. */
+function fanEndOf(Po, archOuter, sv, R) {
+  const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
+  if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
+  return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
+}
 export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
   const s0 = so - len / 2, s1 = so + len / 2, path = Po.sub(Po.wrap(s0), s1), R = 3 * depth;
-  const end = (sv) => {
-    const { p, t } = Po.at(sv); let n = { x: -t.y, y: t.x };
-    if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
-    return { p, f: { x: p.x + n.x * R, y: p.y + n.y * R } };
-  };
+  const end = (sv) => fanEndOf(Po, archOuter, sv, R);
   const e0 = end(s0), e1 = end(s1);
   const X = segmentCross(e0.p, e0.f, e1.p, e1.f);
   const q1 = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], archOuter);
@@ -103,9 +153,35 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
   const a = Math.abs(signedArea(polygon));
   return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
 }
+/** Pure (curve-end-wider): where a curve-end stone `len` long stands on the outer edge Po under `rule`, as [r0, r1] in the
+ *  caller's r (r at the joint, `t` the edge's direction of growing r there, `toS(r)` = Po's param; `into` the joint's
+ *  contourJoints into). Legacy: centred, `len` long (every lay before). With the rule's fullDepth (CURVE_END_STONE_RULES) its
+ *  two faces -- the contour's normals -- meet no nearer the outer edge than the band's `depth` and a joint, so it spans the
+ *  band: on a curve tighter than the band (claude 64's fillets where the sides flow into the waist: radius 0.93 in under a
+ *  1.4 in band at 10 x 14) the stone takes more of its length on the straight, its lead growing from the rule's up to half
+ *  (centred), and only then is it shorter. */
+export function curveEndStoneSpan(rule, { r, len, t, into, toS, Po, archOuter, depth, J }) {
+  const lead0 = curveEndLeadOf(rule), span = (l, f) => curveEndSpanOf(rule, r, l, t, into, f);
+  if (lead0 == null || !curveEndFullDepth(rule) || !into) return span(len, lead0);
+  const R = 3 * depth;
+  const spans = (l, f) => {
+    const [ra, rb] = span(l, f), e0 = fanEndOf(Po, archOuter, toS(ra), R), e1 = fanEndOf(Po, archOuter, toS(rb), R), X = segmentCross(e0.p, e0.f, e1.p, e1.f);
+    return !X || Math.min(Math.hypot(X.x - e0.p.x, X.y - e0.p.y), Math.hypot(X.x - e1.p.x, X.y - e1.p.y)) >= depth + J;
+  };
+  if (spans(len, lead0)) return span(len, lead0);
+  if (spans(len, 0.5)) { // the least lead that spans it
+    let lo = lead0, hi = 0.5;
+    for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (spans(len, m)) hi = m; else lo = m; }
+    return span(len, hi);
+  }
+  let lo = 0, hi = len; // centred, as long as still spans it
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (spans(m, 0.5)) lo = m; else hi = m; }
+  return span(lo, 0.5);
+}
 export const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
 /** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
- *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
+ *  (an arc meeting a straight, smoothly; `into`: the unit tangent at p pointing into the arc -- curve-end-wider's stone runs
+ *  that way). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
 export function contourJoints(primitives) {
   const tan = (pr, end) => {
     if (pr.type === 'line') { const dx = pr.p1.x - pr.p0.x, dy = pr.p1.y - pr.p0.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
@@ -121,7 +197,7 @@ export function contourJoints(primitives) {
     if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) continue;
     const turn = (Math.acos(Math.max(-1, Math.min(1, ta.x * tb.x + ta.y * tb.y))) * 180) / Math.PI;
     if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner' });
-    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd' });
+    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd', into: b.type === 'arc' ? tb : { x: -ta.x, y: -ta.y } });
   }
   return out;
 }
@@ -172,21 +248,28 @@ function edgeSpanOf(Po, poly, tol) {
  * STONE_FIT): a straight between two stones holds at least one whole brick `L` and its two joints -- the curve-end stone's
  * own legs shrink to make room (down to cornerMinL), and with still too little it is one stone with its neighbour: it runs
  * to a joint off a fixed stone (the strip between them its own), or over the straight to another curve end's.
+ * `rule` (curve-end-wider, CURVE_END_STONE_RULES; absent = centred, as before): where the stone stands on its join.
  * Returns [{ polygon, p (the join), merged }] -- a curve end a fixed stone already covers lays none.
  */
-export function planCurveEndStones({ primitives, outer, openingEdge, depth, fixed = [], L, J, len = CURVE_END_STONE_IN }) {
+export function planCurveEndStones({ primitives, outer, openingEdge, depth, fixed = [], L, J, len = CURVE_END_STONE_IN, rule = null }) {
   const joints = contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd');
   if (!joints.length || !outer || outer.length < 3) return [];
   const Po = polyParam(outer), h = len / 2;
   const spans = fixed.map((poly) => edgeSpanOf(Po, poly, J / 2)).filter(Boolean).map((sp) => ({ ...sp, fixed: true }));
-  const ends = joints.map((jt) => ({ s0: Po.wrap(Po.nearest(jt.p) - h), len, p: jt.p }));
+  const ends = joints.map((jt) => {
+    const s = Po.nearest(jt.p), [a, b] = curveEndStoneSpan(rule, { r: s, len, t: Po.at(s).t, into: jt.into, toS: Po.wrap, Po, archOuter: outer, depth, J });
+    return { s0: Po.wrap(a), len: b - a, p: jt.p, at: s };
+  });
   // measured from the middle of the widest gap between the stones (no stretch runs over the origin)
   const mids = [...spans, ...ends].map((x) => Po.wrap(x.s0 + x.len / 2)).sort((a, b) => a - b);
   let origin = 0, wide = -1;
   mids.forEach((m, i) => { const n = i + 1 < mids.length ? mids[i + 1] : mids[0] + Po.per, g = n - m; if (g > wide) { wide = g; origin = Po.wrap(m + g / 2); } });
   const rel = (s) => Po.wrap(s - origin);
   const cands = [...spans.map((x) => ({ r0: rel(x.s0), r1: rel(x.s0) + x.len, at: null, side: 0, fixed: true })),
-    ...ends.map((x) => { const r = rel(x.s0) + h; return { r0: r - h, r1: r + h, at: r, side: 0, p: x.p }; })];
+    ...ends.map((x) => {
+      if (curveEndLeadOf(rule) == null) { const r = rel(x.s0) + h; return { r0: r - h, r1: r + h, at: r, side: 0, p: x.p }; } // centred (as before)
+      const r0 = rel(x.s0); return { r0, r1: r0 + x.len, at: r0 + loopSpan(x.s0, Po.wrap(x.at), Po.per), side: 0, p: x.p };
+    })];
   const out = [];
   for (const g of fitStones(cands, STONE_FIT, L, J)) {
     const own = g.parts.filter((c) => !c.fixed);
