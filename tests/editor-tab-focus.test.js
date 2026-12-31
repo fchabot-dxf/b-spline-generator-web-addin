@@ -34,6 +34,7 @@ describe('EDITOR_TAB_FOCUS: what each editor tab fades (display only)', () => {
       brick: { drawing: 1, art: 0.35, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: H },
       height: { drawing: 1, art: 0.35, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: 1 },
       stl: { drawing: 1, art: 0.35, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: INACTIVE_LAYER_OPACITY }, // the editor layer stack's STL row
+      plot: { drawing: 1, art: 0.35, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: INACTIVE_LAYER_OPACITY }, // Draw on relief: the plot drawing's place
     });
   });
 

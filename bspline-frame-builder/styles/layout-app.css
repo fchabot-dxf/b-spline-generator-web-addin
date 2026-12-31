@@ -1721,3 +1721,11 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .brick-row-line { display: inline-flex; align-items: center; gap: 6px; }
 .brick-row-head { font-size: 11px; font-weight: 600; opacity: 0.75; margin: 0 0 4px; }
 .ui-icon.brick-row-icon { font-size: 16px; margin: -2px 0; opacity: 0.8; }
+
+/* Plot (Draw on relief, Fred 2026-12-30): the editor plot tab's fills note (main/plot-controller.js, detection only) */
+.plot-warn { font-size: 10px; color: #a15c00; }
+/* a Plot's pen settings (main/plot-pen-panel.js): a picker's chip shows the drawn icon alone (its name is beside it); in the
+   sidebar card the layer section's head already names the pen, so the block's own title shows in the 2D editor only */
+.plot-pen-settings .icon-select-button .plot-pen-opt-name { display: none; }
+#layerStackCard .plot-pen-settings [data-plot-pen-title] { display: none !important; }
+.plot-pen-group + .plot-pen-group { margin-top: 6px; }

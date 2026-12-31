@@ -1,0 +1,147 @@
+/**
+ * core/preview/plot-overlay.js -- "Draw on relief" (Fred 2026-12-30): the imported plot drawing drawn ON the relief in the 3D
+ * view. Each pen is a ribbon at its REAL line width (the plot file's <g stroke-width>, core/plot/relief-drape.js parsePlotSvg),
+ * in its own colour, whole (never dropped: Fred's Q2) -- and nothing else on the ink: the 3D view shows ONLY the pen lines
+ * (Fred 2026-12-30: a red repaint read as a red pen, a yellow band as the stroke itself, "very bad"). The STEEP SPOTS (the
+ * relief steeper than PLOT_DRAPE.steepDeg: a spring pen may skid) are counted by the 3D view's steep-spot pill
+ * (core/preview/leader-lines.js STEEP_SPOT_BADGE) and their marks -- small dark dots BESIDE the line, never over or under it --
+ * show only while that pill is on (the group's 'Steep marks' child, hidden by default). The pen-up travel between two lines is
+ * a faint dashed arc up to its local hop height. Never carved, never exported: display only (main/plot-controller.js hands the pens in from the Plot features,
+ * P.plotLayers, which are saved with the board).
+ *
+ * The height is the carved one (the STEP's top B-spline, reliefSampler); the 3D view's own triangles run through the
+ * control points and can sit a little above it (up to ~0.8 mm at a brick arris), so the ink is drawn at the higher of the
+ * two, lifted PLOT_LOOK.liftMm, so it is never buried. The lines are cut at the panel's trim (the frame's outline).
+ */
+import { MM_PER_IN, PLOT_DRAPE, reliefSampler, meshSampler, drapePens, pathLengthMm } from '../plot/relief-drape.js';
+import { pointInPolygon } from './frame-mesh.js';
+
+export const PLOT_LOOK = Object.freeze({
+  liftMm: 0.1, // above the drawn surface
+  hairlineMm: 0.15, // a pen whose "Show pen width" is off (core/plot/plot-ink.js penShowsWidth) draws this thin
+  // a steep spot's marks (only while the steep-spot pill is on): dark dots this many px wide, this far beside the line's edge,
+  // one every steepDotEveryMm along the steep run (at least one per run)
+  steepColour: 0x1b1b1b, steepDotPx: 2.5, steepGapMm: 1.2, steepDotEveryMm: 6,
+  hopColour: 0x202020, hopOpacity: 0.55, hopDashIn: 0.04, hopGapIn: 0.035, hopSegments: 24,
+});
+
+/** The relief samplers of the 3D view's grid { heights, nx, nz, W, H }: `sample` the carved surface, `showZ` where the ink
+ *  is drawn. */
+export function plotSamplers(grid) {
+  const board = { heights: grid.heights, nx: grid.nx, nz: grid.nz, widthIn: grid.W, heightIn: grid.H };
+  const sample = reliefSampler(board), meshZ = meshSampler(board), lift = PLOT_LOOK.liftMm / MM_PER_IN;
+  return { sample, showZ: (x, y) => Math.max(sample(x, y).z, meshZ(x, y)) + lift };
+}
+
+/** `pens` (board inches, main/plot-controller.js plotOnBoard) draped on grid `grid`, cut at the trim loop `trimPoly` ([{x, y}];
+ *  null = the board). -> drapePens' result. */
+export function drapeForView(pens, grid, trimPoly, opt = {}) {
+  const { sample } = plotSamplers(grid);
+  const inside = trimPoly && trimPoly.length >= 3 ? (x, y) => pointInPolygon(x, y, trimPoly) : null;
+  return drapePens(pens, sample, { inside, ...opt });
+}
+
+/** A drape this long (mm of line) runs behind the loading card; a shorter one runs at once. */
+export const drapeNeedsCard = (pens) => pathLengthMm(pens) > PLOT_DRAPE.syncMaxPathMm;
+
+/** The ribbon strip of points `pts` ({ x, y }) at `widthIn`, its corners at showZ: { pos, idx } appended to `acc`. */
+function addRibbon(acc, pts, widthIn, showZ) {
+  const base = acc.pos.length / 3;
+  for (let k = 0; k < pts.length; k++) {
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+    let tx = b.x - a.x, ty = b.y - a.y; const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+    const nx = -ty * widthIn / 2, ny = tx * widthIn / 2, q = pts[k];
+    acc.pos.push(q.x + nx, q.y + ny, showZ(q.x + nx, q.y + ny), q.x - nx, q.y - ny, showZ(q.x - nx, q.y - ny));
+    if (k) { const o = base + 2 * k; acc.idx.push(o - 2, o - 1, o, o, o - 1, o + 1); }
+  }
+}
+
+/**
+ * The STEEP SPOTS of draped pens: one per run of consecutive steep points of a line -- [{ pen (its draped pen), points: [{ x, y }] }].
+ */
+export function steepSpots(draped) {
+  const out = [];
+  for (const pen of draped || []) {
+    for (const d of pen.draped) {
+      let run = null;
+      for (const q of d) {
+        if (q.steep) { if (!run) out.push(run = { pen, points: [] }); run.points.push(q); } else run = null;
+      }
+    }
+  }
+  return out;
+}
+
+/** The marks of `spots` (steepSpots): dots beside the line (left of its direction, PLOT_LOOK.steepGapMm past its edge for a pen
+ *  `widthOf(pen)` mm wide), one every PLOT_LOOK.steepDotEveryMm of the run, at least one. -> [x, y, z, ...] at showZ. */
+export function steepMarkPositions(spots, widthOf, showZ) {
+  const pos = [], every = PLOT_LOOK.steepDotEveryMm / MM_PER_IN;
+  for (const s of spots) {
+    const pts = s.points, off = (widthOf(s.pen) / 2 + PLOT_LOOK.steepGapMm) / MM_PER_IN;
+    const at = (k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+      let tx = b.x - a.x, ty = b.y - a.y; const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+      const x = pts[k].x - ty * off, y = pts[k].y + tx * off;
+      pos.push(x, y, showZ(x, y));
+    };
+    let walked = 0, last = -Infinity;
+    for (let k = 0; k < pts.length; k++) {
+      if (k) walked += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+      if (walked - last >= every) { at(k); last = walked; }
+    }
+  }
+  return pos;
+}
+
+/**
+ * The overlay group for draped pens `draped` (drapeForView's result): per pen one mesh of its whole ribbons in its colour and
+ * its hops as dashed lines; and ONE 'Steep marks' child (steepMarkPositions: dark dots beside the steep runs), shown only when
+ * `opt.steepMarks` (the 3D view's steep-spot pill; toggled later through its `visible`).
+ * `showZ(x, y)` = where the ink is drawn. Returns a THREE.Group named 'plotOverlay'.
+ */
+export function plotOverlayGroup(THREE, draped, showZ, opt = {}) {
+  const group = new THREE.Group();
+  group.name = 'plotOverlay';
+  const meshOf = (acc, colour) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+    g.setIndex(acc.idx);
+    const m = new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.renderOrder = 6;
+    return mesh;
+  };
+  const widthMmOf = (pen) => (pen.showWidth === false ? PLOT_LOOK.hairlineMm : (pen.widthMm || PLOT_DRAPE.penWidthMm));
+  for (const pen of draped || []) {
+    const ink = { pos: [], idx: [] }, w = widthMmOf(pen) / MM_PER_IN;
+    for (const d of pen.draped) if (d.length >= 2) addRibbon(ink, d, w, showZ); // the whole line in its own colour
+    const colour = /^#[0-9a-f]{6}$/i.test(pen.colour || '') ? parseInt(pen.colour.slice(1), 16) : 0x202020;
+    if (ink.idx.length) { const m = meshOf(ink, colour); m.name = `Pen · ${pen.name}`; group.add(m); }
+    for (const h of pen.hops) {
+      const za = h.a.surfaceZ, zb = h.b.surfaceZ, k2 = h.top - (za + zb) / 2, pts = [], n = PLOT_LOOK.hopSegments;
+      for (let s = 0; s <= n; s++) { const t = s / n; pts.push(new THREE.Vector3(h.a.x + (h.b.x - h.a.x) * t, h.a.y + (h.b.y - h.a.y) * t, za + (zb - za) * t + k2 * 4 * t * (1 - t))); }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineDashedMaterial({ color: PLOT_LOOK.hopColour, dashSize: PLOT_LOOK.hopDashIn, gapSize: PLOT_LOOK.hopGapIn, transparent: true, opacity: PLOT_LOOK.hopOpacity }));
+      line.computeLineDistances();
+      line.name = `Hop · ${pen.name}`;
+      group.add(line);
+    }
+  }
+  const marks = steepMarkPositions(steepSpots(draped), widthMmOf, showZ);
+  if (marks.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(marks, 3));
+    const dots = new THREE.Points(g, new THREE.PointsMaterial({ color: PLOT_LOOK.steepColour, size: PLOT_LOOK.steepDotPx, sizeAttenuation: false }));
+    dots.name = 'Steep marks';
+    dots.renderOrder = 7;
+    dots.visible = !!opt.steepMarks;
+    group.add(dots);
+  }
+  return group;
+}
+
+/** Frees a plotOverlayGroup's geometries and materials. */
+export function disposePlotGroup(group) {
+  if (!group) return;
+  for (const ch of group.children) { ch.geometry?.dispose(); ch.material?.dispose(); }
+}

@@ -36,6 +36,8 @@ export const SECTION_THEMES = Object.freeze({
   // between Texture 175 and View 195, and clear of the UI's blues (--cad-accent 216, --cad-accent-blue 199)
   lattice: { hue: 185 },
   height: { hue: 280 },
+  // a PLOT (Draw on relief, 2026-12-30): ink blue -- the only hue 45+ from every other stack kind's (Lattice 185, Pixel 280)
+  plot: { hue: 232 },
 });
 
 /** Fred 2026-10-16 (the job timeline's chips: icon-on-colour, no text): one declared icon per SECTION_THEMES id,
@@ -50,6 +52,7 @@ export const SECTION_ICONS = Object.freeze({
   stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', plant: '🌿', brick: '🧱', stamp: '📐',
   band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
+  plot: '🖊️', // a Plot's text fallback (its feature icon is the Lucide pen, main/feature-icons.js)
 });
 
 /** A section's icon as plain text: its emoji (the fallback of a library-icon entry). */

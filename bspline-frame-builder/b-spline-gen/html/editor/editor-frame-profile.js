@@ -67,6 +67,8 @@ export const EDITOR_TAB_FOCUS = Object.freeze({
   height: Object.freeze({ drawing: 1, art: ART_FADE_OPACITY, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: 1 }),
   // the editor layer stack's STL row (no 2D view yet): the board as context, nothing in focus
   stl: Object.freeze({ drawing: 1, art: ART_FADE_OPACITY, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: INACTIVE_LAYER_OPACITY }),
+  // a Plot (main/plot-controller.js): its place -- the board as context (as the Mesh row), the drawing in full
+  plot: Object.freeze({ drawing: 1, art: ART_FADE_OPACITY, frameProfile: INACTIVE_LAYER_OPACITY, heightPatches: INACTIVE_LAYER_OPACITY }),
 });
 /** The focus of `editor`'s current tab (before any setEditorFocus: its frame / artwork mode; a tab not declared reads
  *  as Artwork). */
