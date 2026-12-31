@@ -1138,9 +1138,34 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prim
       && Math.abs(((b.x - a.x) * arm.a.ux + (b.y - a.y) * arm.a.uy) - Math.hypot(b.x - a.x, b.y - a.y)) < 1e-6));
     if (!side) return 0; // the arm runs onto a curve at once: no room
     const far = Math.hypot(side.p0.x - k.o.x, side.p0.y - k.o.y) < 1e-3 ? side.p1 : side.p0, len = Math.hypot(far.x - k.o.x, far.y - k.o.y);
-    return isStoneAt(far) ? (len - 2 * arm.reach - gapIn) / 2 - J : len - arm.reach - J;
+    if (isStoneAt(far)) return (len - 2 * arm.reach - gapIn) / 2 - J;
+    // a side running on into a straight bar at an angle (a gable down to its jamb): Fred's "every bar-to-bar joint mitred" --
+    // the room ends a joint short of that hip's bisector mitre across the band stack, so the bars still meet on the mitre
+    // (MEASURED T11 9x12 at 1.5: run to the hip's point, the 3rd stone crossed the mitre and the jamb tops were cut square to
+    // the gable, 45 deg tips at both hips). A stone of depth d covers 0..d across its run: its far end must clear the mitre
+    // over 0..min(d, stack); deeper than the stack (a long stone, in the wall) only the jamb's own strip.
+    const at = (P) => Math.hypot(P.x - far.x, P.y - far.y) < 1e-3;
+    const next = prims.find((pr) => pr !== side && pr.type === 'line' && (at(pr.p0) || at(pr.p1)));
+    if (!next) return len - arm.reach - J; // on into a curve (or nothing): the side itself
+    const to = at(next.p0) ? next.p1 : next.p0, e2 = Math.hypot(to.x - far.x, to.y - far.y) || 1, d2 = { x: (to.x - far.x) / e2, y: (to.y - far.y) / e2 };
+    const a = arm.a, nn = arm.n;
+    if (d2.x * -a.ux + d2.y * -a.uy < -1 + 1e-6) return len - arm.reach - J; // straight on (no hip)
+    const bx = d2.x - a.ux, by = d2.y - a.uy, be = Math.hypot(bx, by);
+    // the mitre's normal toward the arm's own side, and the jamb's inward normal
+    const unit = (x, y, toward) => { const sg = x * toward.x + y * toward.y >= 0 ? 1 : -1; return { x: x * sg, y: y * sg }; };
+    const m = unit(-by / be, bx / be, { x: -a.ux, y: -a.uy }), n2 = unit(-d2.y, d2.x, { x: -a.ux, y: -a.uy });
+    // the farthest the stone's end (along the arm, from the corner) may reach at depth w and still be c off a line of normal q
+    const bound = (q, w, c) => { const aq = a.ux * q.x + a.uy * q.y, nq = nn.ux * q.x + nn.uy * q.y;
+      return aq < -1e-9 ? len + (c - w * nq) / aq : (w * nq >= c - 1e-9 || aq > 1e-9 ? Infinity : -Infinity); };
+    return (d) => {
+      const w = Math.min(d, stackDepth);
+      let end = Math.min(bound(m, 0, J), bound(m, w, J));
+      if (d > stackDepth + 1e-9) end = Math.min(end, Math.max(bound(m, d, J), bound(n2, d, stackDepth + J)));
+      return end - arm.reach - J;
+    };
   };
-  const fits = (room) => { let used = -J, n = 0; for (const st of chain) { used += st.alongIn + J; if (used > room + 1e-9) break; n++; } return n; };
+  // room: a length, or by the stone's depth (a hip's mitre leans across the run)
+  const fits = (room) => { let used = -J, n = 0; for (const st of chain) { used += st.alongIn + J; if (used > (typeof room === 'function' ? room(st.depthIn || 0) : room) + 1e-9) break; n++; } return n; };
   const capOf = (k) => (caps && caps.has(k.c) ? caps.get(k.c) : Infinity);
   const own = (k) => Math.min(capOf(k), chain.length, ...k.arms.map((arm) => fits(roomOf(k, arm))));
   // the twin: the corner mirrored across the frame's middle (the laid bricks' extent), at the same height
