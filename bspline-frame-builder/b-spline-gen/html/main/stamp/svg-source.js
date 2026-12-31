@@ -4,6 +4,7 @@
  * editor-modal Cancel-snapshot.
  */
 import { P } from '../../core/state.js';
+import { startEditorSessionBaseline } from '../../core/history.js';
 import { openingMode } from '../../editor/editor-ui.js';
 import { SvgEditorSnapshot, editorRestoreSvg, editorSessionFingerprint } from '../app-init.js';
 import { addLayer, setActiveLayer, setLayerVisible } from '../../editor/layers.js';
@@ -54,6 +55,7 @@ export function openEditorSession() {
     SvgEditorSnapshot.brickSettings = P.brickSettings ? JSON.parse(JSON.stringify(P.brickSettings)) : null;
     SvgEditorSnapshot.frame = P.frame ? JSON.parse(JSON.stringify(P.frame)) : null; // audit B9: Cancel restores it
     SvgEditorSnapshot.fingerprint = editorSessionFingerprint(); // F35 item 25: [3D] closes unchanged sessions
+    startEditorSessionBaseline(); // no session baseline yet (core/history.js: a board size edit inside the editor takes it)
   });
   if (window.svgEditor) runStep('editor open', 'document', () => {
     // Restore the unified editor document (P.editorSvg), NOT currentLayer.svg:

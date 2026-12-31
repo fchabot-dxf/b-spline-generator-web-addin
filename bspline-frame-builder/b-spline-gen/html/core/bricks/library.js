@@ -1279,6 +1279,29 @@ export const BAND_MOTIFS = Object.freeze({
 });
 
 /**
+ * Board size "Scale to fit" (Fred 2026-12-27; core/board-scale.js): the factor the inches a preset DECLARES are laid at --
+ * a band's widthIn (FRAME_PRESETS / BRUSH_PRESETS) and an arch's stones (arch-surround.js ARCH_SPECS, archSpecAt). ONE
+ * stored value, brickSettings.presetScale; absent (every board saved before it existed) = 1, the lay byte-identical
+ * (tests/board-scale-preset-scale-pin.test.js). Scale to fit multiplies it by the step's s, as it does every brick size.
+ */
+export const PRESET_SCALE_DEFAULT = 1;
+export function presetScaleOf(settings) {
+  const v = settings && Number(settings.presetScale);
+  return Number.isFinite(v) && v > 0 ? v : PRESET_SCALE_DEFAULT;
+}
+/** A preset's band list at factor `k`: each band's widthIn times k (a new list; its non-enumerable riders -- arch,
+ *  bestSize, cornerScale -- carried over as they were). k = 1 = the list itself. */
+export function bandsAtPresetScale(bands, k = PRESET_SCALE_DEFAULT) {
+  if (!Array.isArray(bands) || !(k > 0) || k === PRESET_SCALE_DEFAULT) return bands;
+  const out = bands.map((b) => (b && Number.isFinite(b.widthIn) ? { ...b, widthIn: b.widthIn * k } : b));
+  for (const key of Object.getOwnPropertyNames(bands)) {
+    if (key === 'length' || /^\d+$/.test(key)) continue;
+    Object.defineProperty(out, key, Object.getOwnPropertyDescriptor(bands, key));
+  }
+  return out;
+}
+
+/**
  * T86 item 7 (Fred: "add brick orientation and patterns for brush", refined by the advisor: "a
  * brush line can have a few brick patterns, maybe 2 and 3 bricks wide" -- "the brush = the SAME
  * band list as the frame ... laid along an OPEN path instead of a closed contour, rows offset
