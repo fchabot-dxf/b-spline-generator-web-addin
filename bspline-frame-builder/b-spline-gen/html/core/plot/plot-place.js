@@ -10,7 +10,7 @@
  *   scale  1 = 1 mm is 1 mm; the box's corners scale it (uniform). A pen's FILLS are made at that size (core/plot/plot-ink.js:
  *          spacing stays in mm); the imported lines are scaled with it; a pen's line width never scales
  *   show   its preview on / off (the 3D view and the editor's board)
- *   steep  mark the steep spots (a spring pen may skid there) in red in the 3D view
+ *   steep  mark the steep spots (a spring pen may skid there) in the 3D view: a yellow band under the line
  *   sheet  the imported file's sheet (mm); source: the file's name ('' = none yet)
  * PLACEMENT IS THE FEATURE'S (advisor 2026-12-30): one move / turn for all its pens, so the colours never drift apart.
  *

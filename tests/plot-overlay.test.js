@@ -1,7 +1,8 @@
 /**
  * "Draw on relief" phase 2 (Fred 2026-12-30): the plot drawing in the 3D view (core/preview/plot-overlay.js, through the real
  * TerrainPreview.setPlotDrawing / _rebuildPlotOverlay on a mock preview, as tests/drape-mesh.test.js does). Each pen is a ribbon
- * at its REAL width in its colour, on (never under) the relief; steep runs are red (kept, never dropped); the pen-up hops are
+ * at its REAL width in its colour, on (never under) the relief; steep runs get a yellow band UNDER the line, the line whole in its
+ * own colour on top (advisor 2026-12-30: a red repaint read as a red pen); the pen-up hops are
  * dashed lines; the lines stop at the panel's trim; a long drawing drapes behind the 'plotDrape' card, the stage on screen
  * before the work.
  */
@@ -79,19 +80,35 @@ describe('the drawing in the 3D view', () => {
     expect(draped.map((p) => p.draped.length)).toEqual([2, 1]);
   });
 
-  it('a steep run turns red and stays (never dropped)', async () => {
+  it('a steep run: a wide see-through band UNDER the line; the line stays whole in its own colour (never repainted, never dropped)', async () => {
     // a 45 deg ramp across x in (-0.5, 0.5), flat elsewhere
     const pv = mockPreview(heightsOf((x) => 1.0 + Math.max(-0.5, Math.min(0.5, x))));
-    await pv.setPlotDrawing([PENS[0]]);
+    await pv.setPlotDrawing([{ ...PENS[0], colour: '#e02020' }]); // a RED pen: its steep spots must still read apart from it
     const g = pv.added[0], steep = g.children.find((c) => c.name === 'Steep · Blue'), ink = g.children.find((c) => c.name === 'Pen · Blue');
-    expect(steep.material.color).toBe(PLOT_LOOK.steepColour);
+    expect(ink.material.color).toBe(0xe02020);
+    // the band: never the pen's colour, see-through, drawn before (under) the pen's ribbon
+    expect(steep.material.color).not.toBe(ink.material.color);
+    expect(steep.material).toMatchObject({ transparent: true, depthWrite: false });
+    expect(steep.material.opacity).toBeLessThan(1);
+    expect(steep.renderOrder).toBeLessThan(ink.renderOrder);
+    expect(g.children.indexOf(steep)).toBeLessThan(g.children.indexOf(ink));
+    // only over the ramp, and wider than the line on both sides
     const xs = xyz(steep.geometry.attributes.position).map((p) => p[0]);
     expect(Math.min(...xs)).toBeGreaterThan(-0.6);
     expect(Math.max(...xs)).toBeLessThan(0.6);
-    // ink + steep together still cover the whole line, end to end
-    const all = [...xyz(ink.geometry.attributes.position), ...xyz(steep.geometry.attributes.position)].map((p) => p[0]);
-    expect(Math.min(...all)).toBeCloseTo(-1.5, 2);
-    expect(Math.max(...all)).toBeCloseTo(1.5, 2);
+    const across = (m) => { const p = xyz(m.geometry.attributes.position); return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) * MM_PER_IN; };
+    expect(across(steep)).toBeCloseTo(0.5 + 2 * PLOT_LOOK.steepHaloMm, 4);
+    expect(across(ink)).toBeCloseTo(0.5, 6);
+    // the pen's own ribbon alone covers the whole line, end to end
+    const inkXs = xyz(ink.geometry.attributes.position).map((p) => p[0]);
+    expect(Math.min(...inkXs)).toBeCloseTo(-1.5, 2);
+    expect(Math.max(...inkXs)).toBeCloseTo(1.5, 2);
+  });
+
+  it("a Plot whose steep marking is off: no band, the line as it is", async () => {
+    const pv = mockPreview(heightsOf((x) => 1.0 + Math.max(-0.5, Math.min(0.5, x))));
+    await pv.setPlotDrawing([{ ...PENS[0], markSteep: false }]);
+    expect(pv.added[0].children.map((c) => c.name).filter((n) => !n.startsWith('Hop'))).toEqual(['Pen · Blue']);
   });
 
   it('the lines stop at the panel trim (the frame outline)', async () => {
