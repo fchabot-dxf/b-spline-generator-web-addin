@@ -40,7 +40,14 @@ export const CANDIDATES = Object.freeze([
 ]);
 
 /** The candidates as recipes (placed: at / sizeIn written in). */
+/** A dev tool (the weekly 12 carry the random content now): the candidates pin their own content, so no random content draw,
+ *  and every feature they compare is on. */
+export function sampleRules(rules) {
+  const F = (rules && rules.features) || {};
+  return { ...rules, content: null, features: { ...F, never: [], only: [], on: { ...(F.on || {}), lattice: true } } };
+}
 export function candidateRecipes(rules) {
+  rules = sampleRules(rules);
   return CANDIDATES.map(([label, seed, over, items, features], i) => {
     const r = randomRecipe(seed, { rules, name: `content sample ${String(i + 1).padStart(2, '0')}` });
     const { noiseType, ...rest } = over;

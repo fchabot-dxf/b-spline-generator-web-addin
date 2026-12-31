@@ -20,13 +20,30 @@ export const PLACEMENT = Object.freeze({
   coarseStepIn: 0.1,    // the circle search's grid, then a fine pass round the best point
   fineStepIn: 0.01,
   roundIn: 0.05,        // sizes are written rounded to this
-  spots: Object.freeze(['centre', 'upper', 'lower']),
+  // a spot = the half-planes it keeps (its centre at least that far from each line): +y upper, -y lower, -x left, +x right
+  spots: Object.freeze(['centre', 'upper', 'lower', 'left', 'right', 'upperLeft', 'upperRight', 'lowerLeft', 'lowerRight']),
 });
+const SPOT_SIDES = Object.freeze({ centre: [], upper: ['y+'], lower: ['y-'], left: ['x-'], right: ['x+'],
+  upperLeft: ['y+', 'x-'], upperRight: ['y+', 'x+'], lowerLeft: ['y-', 'x-'], lowerRight: ['y-', 'x+'] });
+const SIDE_DIST = Object.freeze({ 'y+': (x, y) => y, 'y-': (x, y) => -y, 'x+': (x) => x, 'x-': (x) => -x });
 
 /** The opening inside the frame bars as a polygon of board points [X, Y] (inches from the board centre, +Y up -- the Pixel
  *  feature's own frame, core/height/layer.js), or null (no template / the frame does not fit the board). */
+export const openingErrors = new Map(); // "template WxH" -> the app solver's message (a template it cannot lay at that size)
+const _openings = new Map(); // template + board -> polygon (the same week asks for the same boards many times)
 export function openingPolygon(templateId, board, params = {}) {
-  const prof = frameInnerProfile(FRAME_DEFS, { templateId, params }, board);
+  const key = `${templateId}|${board.widthIn}|${board.heightIn}|${JSON.stringify(params)}`;
+  if (!_openings.has(key)) _openings.set(key, openingPolygonOf(templateId, board, params));
+  return _openings.get(key);
+}
+function openingPolygonOf(templateId, board, params) {
+  // the app's own solver can refuse a template at a board size (it throws): no opening, so nothing is placed there (the
+  // build reports the frame itself); the week's other boards go on
+  let prof;
+  try { prof = frameInnerProfile(FRAME_DEFS, { templateId, params }, board); } catch (e) {
+    openingErrors.set(`${templateId} ${board.widthIn}x${board.heightIn}`, String((e && e.message) || e));
+    return null;
+  }
   if (!prof) return null;
   const real = prof.primitives.filter((p) => !p.collapsed);
   if (real.length < 2) return null;
@@ -53,26 +70,41 @@ function inside(poly, x, y) {
   }
   return c;
 }
-function edgeDist(poly, x, y) {
-  let d = Infinity;
+function edgeDist(poly, x, y, floor = -Infinity) {
+  let d = Infinity; // stops once d <= floor (the point cannot beat the best circle so far)
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [ax, ay] = poly[j], [bx, by] = poly[i], ex = bx - ax, ey = by - ay, L = ex * ex + ey * ey;
     const t = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L)) : 0;
     d = Math.min(d, Math.hypot(x - (ax + t * ex), y - (ay + t * ey)));
+    if (d <= floor) return d;
   }
   return d;
 }
 
 /** The largest circle inside `poly` (and inside the spot's half), as { at: [X, Y], r } (r before any inset), or null. */
+const _circles = new WeakMap(); // polygon -> spot -> circle
 export function largestCircle(poly, spot = 'centre') {
   if (!poly || poly.length < 3) return null;
-  const band = spot === 'upper' ? (y) => y : spot === 'lower' ? (y) => -y : () => Infinity; // distance to the half's edge
-  const radius = (x, y) => (inside(poly, x, y) ? Math.min(edgeDist(poly, x, y), band(y)) : -1);
+  const memo = _circles.get(poly) || new Map();
+  _circles.set(poly, memo);
+  if (!memo.has(spot)) memo.set(spot, largestCircleOf(poly, spot));
+  return memo.get(spot);
+}
+function largestCircleOf(poly, spot) {
+  const sides = (SPOT_SIDES[spot] || []).map((k) => SIDE_DIST[k]);
+  const band = (x, y) => sides.reduce((m, f) => Math.min(m, f(x, y)), Infinity); // distance to the spot's lines
+  // the radius at (x, y), or anything <= floor when it cannot beat floor (pruned: the same best, found much faster)
+  const radius = (x, y, floor) => {
+    const b = band(x, y);
+    if (b <= floor) return b;
+    const d = edgeDist(poly, x, y, floor); // pruned first: most points stop near an edge, before the inside test
+    return d <= floor ? d : inside(poly, x, y) ? Math.min(d, b) : -1;
+  };
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   let best = { x: 0, y: 0, r: -1 };
   const scan = (x0, x1, y0, y1, step) => {
     for (let y = y0; y <= y1 + 1e-9; y += step) for (let x = x0; x <= x1 + 1e-9; x += step) {
-      const r = radius(x, y);
+      const r = radius(x, y, best.r - 2e-9);
       // ties: the point nearer the board's centre line (symmetric templates give a centred spot)
       if (r > best.r + 1e-9 || (Math.abs(r - best.r) <= 1e-9 && Math.abs(x) < Math.abs(best.x))) best = { x, y, r };
     }

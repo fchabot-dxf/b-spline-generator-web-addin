@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { CONTENT, CONTENT_KINDS, CONTENT_THEMES, CONTENT_SHAPES, describeContent, describeRecipe, recipeProblems, placedContent,
   randomRecipe, randomRecipes, recipeSummary, emojiName, DEFAULT_RULES } from '../tools/weekly-boards/recipes.js';
 import { openingPolygon, largestCircle, placeItem, brickBandIn, PLACEMENT } from '../tools/weekly-boards/placement.js';
-import { candidateRecipes } from '../tools/weekly-boards/samples.mjs';
+import { candidateRecipes, sampleRules } from '../tools/weekly-boards/samples.mjs';
 import { NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 
 const inside = (poly, [x, y]) => {
@@ -27,6 +27,8 @@ const edgeDist = (poly, [x, y]) => Math.min(...poly.map((b, i) => {
   const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / L)) : 0;
   return Math.hypot(x - a[0] - t * ex, y - a[1] - t * ey);
 }));
+// the rules without the content rule: what every recipe was before it (the seed rules.json carries one)
+const NO_CONTENT = { ...DEFAULT_RULES, content: null };
 const corners = (p) => { const w = p.widthIn / 2, h = p.sizeIn / 2; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([dx, dy]) => [p.at[0] + dx, p.at[1] + dy]); };
 
 describe('weekly boards content: placement inside the frame opening', () => {
@@ -73,9 +75,8 @@ describe('weekly boards content: the declared table', () => {
       if (row.available !== false) expect(appliers, row.id).toContain(row.apply);
       else expect(row.why).toBeTruthy();
     }
-    // both kinds the rule needs are usable today; Mesh is declared, not usable headless (no bundled model)
-    expect(CONTENT.some((r) => r.kind === 'vector' && r.available !== false)).toBe(true);
-    expect(CONTENT.some((r) => r.kind === 'pixel' && r.available !== false)).toBe(true);
+    // all three kinds the rule names are usable (Mesh: a library model, picked and downloaded by mesh-pick.js)
+    for (const kind of Object.keys(CONTENT_KINDS)) expect(CONTENT.some((r) => r.kind === kind && r.available !== false), kind).toBe(true);
   });
 
   it('every themed emoji is in the app\'s emoji index, every theme a real filter', () => {
@@ -90,23 +91,28 @@ describe('weekly boards content: the declared table', () => {
     expect(describeContent({ content: 'vector-shape', shape: 'star' })).toBe('a star in Vector');
     expect(describeContent({ content: 'pixel-text', text: 'OAK' })).toBe('the word OAK in Pixel');
     expect(describeContent({ content: 'vector-emoji', emoji: '🦉' })).toBe('an owl emoji in Vector');
-    const r = { ...randomRecipe(7), content: [{ content: 'pixel-emoji', emoji: '🐈', at: [0, 0], sizeIn: 1 }] };
+    const r = { ...randomRecipe(7, { rules: NO_CONTENT }), content: [{ content: 'pixel-emoji', emoji: '🐈', at: [0, 0], sizeIn: 1 }] };
     delete r.params.anatomy; delete r.params.plant;
-    expect(describeRecipe(r)).toMatch(/ with a cat emoji in Pixel, /);
+    expect(describeRecipe(r)).toMatch(/ with a cat emoji in Pixel(, | and )/);
+    expect(describeContent({ content: 'mesh-library', model: { title: 'French Army canteen' } })).toBe('the model "French Army canteen" in Mesh');
   });
 
-  it('recipeProblems catches an unknown content, a missing place, an emoji not in the index, the Mesh row', () => {
-    const r = randomRecipe(11);
+  it('recipeProblems catches an unknown content, a missing place, an emoji not in the index, a Mesh model that is not open', () => {
+    const r = randomRecipe(11, { rules: NO_CONTENT });
     const ok = { ...r, content: [placedContent(r, { content: 'vector-shape', shape: CONTENT_SHAPES[0] })] };
     expect(recipeProblems(ok)).toEqual([]);
     expect(recipeProblems({ ...r, content: [{ content: 'nope' }] }).join()).toMatch(/unknown content nope/);
     expect(recipeProblems({ ...r, content: [{ content: 'pixel-emoji', emoji: '🐟' }] }).join()).toMatch(/at \[X, Y\] missing/);
     expect(recipeProblems({ ...r, content: [{ content: 'pixel-emoji', emoji: 'x', at: [0, 0], sizeIn: 1 }] }).join()).toMatch(/not in the app's emoji index/);
-    expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', at: [0, 0], sizeIn: 1 }] }).join()).toMatch(/not available/);
+    expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', at: [0, 0], sizeIn: 1 }] }).join()).toMatch(/model missing/);
+    expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', model: null, modelSeed: 5, at: [0, 0], sizeIn: 1 }] })).toEqual([]);
+    const model = { source: 'smithsonian', id: 'x', title: 'T', url: 'https://3d-api.si.edu/x.glb', tile: { id: 'x' } };
+    expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', model: { ...model, licence: 'CC BY-NC 4.0' }, at: [0, 0], sizeIn: 1 }] }).join()).toMatch(/not CC0 \/ public domain/);
+    expect(recipeProblems({ ...r, content: [{ content: 'mesh-library', model: { ...model, licence: 'CC0 (Smithsonian Open Access)' }, at: [0, 0], sizeIn: 1 }] })).toEqual([]);
   });
 
   it('a recipe without content is exactly what it was (the 2026-12-31 week, hash of origin/main c2143cf9)', () => {
-    const rs = randomRecipes(12, 20261231, { date: '2026-12-31' });
+    const rs = randomRecipes(12, 20261231, { date: '2026-12-31', rules: NO_CONTENT });
     for (const r of rs) expect('content' in r).toBe(false);
     const h = createHash('sha256').update(JSON.stringify(rs.map((r) => ({ r, sum: recipeSummary(r) })))).digest('hex').slice(0, 16);
     expect(h).toBe('60577f18364ddc50');
@@ -114,11 +120,11 @@ describe('weekly boards content: the declared table', () => {
 });
 
 describe('weekly boards content: the candidates sheet', () => {
-  const recipes = candidateRecipes(DEFAULT_RULES);
+  const recipes = candidateRecipes(DEFAULT_RULES), rules = sampleRules(DEFAULT_RULES);
   it('9 placed, valid recipes covering Vector and Pixel, a combination and an extra feature', () => {
     expect(recipes).toHaveLength(9);
     for (const r of recipes) {
-      expect(recipeProblems(r), r.name).toEqual([]);
+      expect(recipeProblems(r, rules), r.name).toEqual([]);
       for (const it of r.content) expect(it.sizeIn, `${r.name} ${it.content}`).toBeGreaterThanOrEqual(0.5);
     }
     const kinds = new Set(recipes.flatMap((r) => r.content.map((it) => CONTENT.find((c) => c.id === it.content).kind)));

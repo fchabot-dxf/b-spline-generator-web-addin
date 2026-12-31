@@ -66,11 +66,19 @@ export function normalizeRules(raw = {}) {
   const range = (o) => ({ min: Number(o && o.min), max: Number(o && o.max) });
   const b = (raw && raw.board) || {};
   const t = (raw && raw.thicknessIn) || {};
+  const f = (raw && raw.features) || {};
+  const c = raw && raw.content;
+  const onOff = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v !== false])) : {});
   return { frames: lists(raw && raw.frames), board: { widthIn: range(b.widthIn), heightIn: range(b.heightIn) },
-    thicknessIn: { max: t.max === undefined || t.max === null ? NaN : Number(t.max) } };
+    thicknessIn: { max: t.max === undefined || t.max === null ? NaN : Number(t.max) },
+    // the feature types (FEATURE_IDS): only / prefer / never lists + an on / off map (absent = the type's declared default)
+    features: { ...lists(f), on: onOff(f.on) },
+    // Fred's content rule (2026-12-30); ABSENT = no content picked (an old rules file makes the same recipes)
+    content: c && typeof c === 'object' ? {
+      needOneOf: Array.isArray(c.needOneOf) ? c.needOneOf.filter((k) => k in CONTENT_KINDS) : Object.keys(CONTENT_KINDS),
+      combinations: c.combinations !== false, noneChance: c.noneChance ?? 'rare', bricks: c.bricks ?? 'free', on: onOff(c.on),
+    } : null };
 }
-/** The repo's rules (rules.json), the default of every function below. */
-export const DEFAULT_RULES = Object.freeze(loadRules());
 
 /** Detection only: what is wrong with a rules object (unknown ids, a field with nothing left, a bad range). */
 export function rulesProblems(rules) {
@@ -83,6 +91,14 @@ export function rulesProblems(rules) {
   }
   if (!(r.board.heightIn.max > r.board.widthIn.min)) out.push('board: no portrait size fits the ranges');
   if (!Number.isNaN(r.thicknessIn.max) && !(r.thicknessIn.max > 0)) out.push('thicknessIn.max: needs a number > 0');
+  for (const k of RULE_KINDS) for (const id of r.features[k]) if (!(featureIdOf(id) in FEATURE_IDS)) out.push(`features.${k}: unknown feature ${id}`);
+  for (const id of Object.keys(r.features.on)) if (!(featureIdOf(id) in FEATURE_IDS)) out.push(`features.on: unknown feature ${id}`);
+  if (r.content) {
+    for (const id of Object.keys(r.content.on)) if (!contentById(id)) out.push(`content.on: unknown content ${id}`);
+    const nc = r.content.noneChance;
+    if (!(typeof nc === 'number' ? nc >= 0 && nc <= 1 : nc in CONTENT_PICK.noneChance)) out.push(`content.noneChance: ${nc} (a number 0..1 or ${Object.keys(CONTENT_PICK.noneChance).join(' / ')})`);
+    if (!contentRows(r).length) out.push('content: the rules leave no content row (rows on, their feature types on)');
+  }
   return out;
 }
 
@@ -161,6 +177,14 @@ function randomFrame(rng, rules) {
 /** One random recipe from the table under `rules` (default rules.json); `seed` makes it reproducible. */
 export function randomRecipe(seed, { name = null, rules = DEFAULT_RULES } = {}) {
   rules = normalizeRules(rules);
+  name = name || `${WEEKLY_PREFIX}idea ${seed}`; // a redraw keeps the name
+  let r = drawRecipe(seed, name, rules);
+  // Fred's content rule: a board whose opening holds no content (a slim template on a narrow board) is drawn again from seeds
+  // of its own (so a week's other slots stay what they were; with no content rule nothing is redrawn)
+  for (let k = 1; r.contentNoRoom && k <= CONTENT_PICK.redraws; k++) r = drawRecipe(((seed ^ Math.imul(k, 0x9e3779b1)) >>> 0) % 2147483646 + 1, name, rules);
+  return r;
+}
+function drawRecipe(seed, name, rules) {
   const bad = rulesProblems(rules);
   if (bad.length) throw new Error(`rules: ${bad.join('; ')}`);
   const rng = rngFrom(seed), V = VARIETY, T = V.terrain;
@@ -184,7 +208,19 @@ export function randomRecipe(seed, { name = null, rules = DEFAULT_RULES } = {}) 
     bricks = { wall, framePreset, size: { wall: size, frame: size }, finish: pickOf(rng, B.finishes),
       corners: framePreset === 'none' ? null : pickOf(rng, B.corners), seed: Math.floor(rng() * 1000000) };
   }
+  if (bricks && !featureOn(rules, 'brick')) bricks = null; // drawn first, so the other picks do not move
   const recipe = { name: name || `${WEEKLY_PREFIX}idea ${seed}`, description: '', base: 'new', seed: Math.floor(rng() * 2147483646) + 1, board, frame, params, bricks };
+  // content (Fred's rule, rules.content): its OWN random stream, so every pick above is what it was without the rule
+  if (rules.content) {
+    let c = pickContent(seed, recipe, rules);
+    // Fred: content is required, bricks are free -- a brick frame whose bands leave no room loses the frame (a wall stays)
+    if (c.contentNoRoom && recipe.bricks && recipe.bricks.framePreset && recipe.bricks.framePreset !== 'none') {
+      recipe.bricks = recipe.bricks.wall === 'none' ? null : { ...recipe.bricks, framePreset: 'none', corners: null };
+      recipe.contentDroppedBrickFrame = true;
+      c = pickContent(seed, recipe, rules);
+    }
+    Object.assign(recipe, c);
+  }
   recipe.description = describeRecipe(recipe);
   return recipe;
 }
@@ -220,32 +256,120 @@ export const CONTENT_SHAPES = Object.freeze(STAMP_SHAPES.filter((s) => s !== 'ro
  *   pick     what the item names ('emoji' | 'shape' | 'text'), and where its choices come from
  *   aspect   the item's box width / height for placement.js (a word is wide: per letter)
  *   how      the app path it goes through (the review / design doc reads it)
+ *   on       picked by default (Fred's rules content.on overrides it per row: { "<row id>": true | false })
  *   available false = declared but not usable headless / offline yet (`why`): never picked
  * An item in a recipe: { content: <row id>, emoji | shape | text, font?, spot?, scale?, at: [X, Y], sizeIn, seat?, brush? }
  * (at / sizeIn: placement.js, written into the recipe so an edit is a changed number; seat: the card's Sits on the board chip,
  * core/stamp/pass-fields.js SEAT_CHIPS; brush: the Stamp's brush for this one stamp).
  */
 export const CONTENT = Object.freeze([
-  Object.freeze({ id: 'pixel-emoji', kind: 'pixel', apply: 'pixelIcon', pick: 'emoji', aspect: () => 1,
+  Object.freeze({ id: 'pixel-emoji', kind: 'pixel', apply: 'pixelIcon', pick: 'emoji', aspect: () => 1, on: true,
     how: 'the icon library pick (main/height-panel.js placeHeightIcon -> editor-emoji-burn.js burnLibraryIcon): the Noto picture from the asset site, its brightness as height' }),
-  Object.freeze({ id: 'pixel-stamp', kind: 'pixel', apply: 'pixelStamp', pick: 'shape', aspect: () => 1,
+  Object.freeze({ id: 'pixel-stamp', kind: 'pixel', apply: 'pixelStamp', pick: 'shape', aspect: () => 1, on: true,
     how: "'+ Pixel' then the Stamp tool (main/height-panel.js stampHeight): one dab of a BRUSH_TIPS stamp shape" }),
-  Object.freeze({ id: 'pixel-text', kind: 'pixel', apply: 'pixelText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length,
+  Object.freeze({ id: 'pixel-text', kind: 'pixel', apply: 'pixelText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length, on: false,
     how: "the Pixel Text tool's bake (main/height-panel.js placeHeightText -> editor-pixel-text.js bakePixelText)" }),
-  Object.freeze({ id: 'vector-shape', kind: 'vector', apply: 'vectorShape', pick: 'shape', aspect: () => 1,
+  Object.freeze({ id: 'vector-shape', kind: 'vector', apply: 'vectorShape', pick: 'shape', aspect: () => 1, on: true,
     how: "'+ Vector' then the SVG import (main/stamp/svg-source.js importSvgIntoLayer) of the stamp shape's declared outline (BRUSH_TIPS rings)" }),
-  Object.freeze({ id: 'vector-emoji', kind: 'vector', apply: 'vectorEmoji', pick: 'emoji', aspect: () => 1,
+  Object.freeze({ id: 'vector-emoji', kind: 'vector', apply: 'vectorEmoji', pick: 'emoji', aspect: () => 1, on: true,
     how: "'+ Vector', an emoji text, then 'Burn in as Vector' with the Noto look (editor-emoji-burn.js burnEmojiText): the picture's shapes as Vector, carved as their silhouette" }),
-  Object.freeze({ id: 'vector-text', kind: 'vector', apply: 'vectorText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length,
+  Object.freeze({ id: 'vector-text', kind: 'vector', apply: 'vectorText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length, on: false,
     how: "'+ Vector' then the SVG import of a <text> in one of the editor's fonts (FONT_MAP)" }),
-  Object.freeze({ id: 'mesh-library', kind: 'mesh', apply: 'meshLibrary', pick: 'model', aspect: () => 1, available: false,
-    why: 'the Mesh libraries (core/stl/libraries.js: Smithsonian, SMK) are online downloads and the repo bundles no model',
-    how: "'+ Mesh' then a library model (main/stl-panel.js)" }),
+  Object.freeze({ id: 'mesh-library', kind: 'mesh', apply: 'meshLibrary', pick: 'model', aspect: () => 1, on: true,
+    how: "the library sheet's Insert (main/stl-panel.js addStlFromLibrary) of a CC0 / public-domain model the app's own library code lists (mesh-pick.js: picked and downloaded in Node, served to the page)" }),
 ]);
 export const contentById = (id) => CONTENT.find((c) => c.id === id) || null;
 /** The other feature types a recipe may add (`features: [{ type }]`, '+ <type>' with the app's own defaults): not content
  *  under Fred's rule, part of "everything the app can do" (main/layer-stack.js FEATURE_TYPES). */
 export const EXTRA_FEATURES = Object.freeze(['lattice']);
+
+/** The feature types as Fred's rules name them (features.only / prefer / never / on) -> the layer stack's type
+ *  (main/layer-stack.js FEATURE_ADD_TYPES), and whether each is on when the rules say nothing. Plot: not in the app yet (Fred:
+ *  never on weekly boards). 'bricks' is read as 'brick'. */
+export const FEATURE_IDS = Object.freeze({ vector: 'draw', pixel: 'height', mesh: 'stl', lattice: 'lattice', brick: 'brick', plot: 'plot' });
+export const FEATURE_DEFAULT_ON = Object.freeze({ vector: true, pixel: true, mesh: true, brick: true, lattice: false, plot: false });
+export const FEATURE_ID_OF_TYPE = Object.freeze(Object.fromEntries(Object.entries(FEATURE_IDS).map(([id, t]) => [t, id])));
+const featureIdOf = (id) => (id === 'bricks' ? 'brick' : id);
+/** Is feature type `id` (FEATURE_IDS key) allowed under the rules: not in never, inside only (when given), its on / off
+ *  (absent: FEATURE_DEFAULT_ON). */
+export function featureOn(rules, id) {
+  const F = normalizeRules(rules).features, k = featureIdOf(id), named = (list) => list.some((x) => featureIdOf(x) === k);
+  if (named(F.never)) return false;
+  if (F.only.length && !named(F.only)) return false;
+  const on = Object.fromEntries(Object.entries(F.on).map(([x, v]) => [featureIdOf(x), v]));
+  return k in on ? on[k] : !!FEATURE_DEFAULT_ON[k];
+}
+/** The licences a weekly board may carry (mesh-pick.js reads it too): CC0 / public domain only. */
+export const OPEN_LICENCE = /\b(CC0|public domain|PDM)\b/i;
+
+/** THE content pick's numbers (declared once): how often a board has no content ('rare' about 1 in 12), how many items
+ *  (combinations: different kinds each), their spots per count (two = the two halves, three = top + the bottom's two corners),
+ *  their size share, the seat each sits in (the card's Sits on the board chips: Smooth or Flat emboss; Textured blends into the
+ *  grain and is left out), the stamp's own brush, the themed words (rows off by default), and the salt of its own stream. */
+export const CONTENT_PICK = Object.freeze({
+  noneChance: Object.freeze({ rare: 1 / 12, never: 0, sometimes: 0.25 }),
+  counts: Object.freeze([0.7, 0.22, 0.08]), // 1, 2, 3 items (combinations on)
+  layouts: Object.freeze([Object.freeze(['centre']), Object.freeze(['upper', 'lower']), Object.freeze(['upper', 'lowerLeft', 'lowerRight'])]),
+  scale: Object.freeze([0.85, 0.8, 0.8]),
+  seats: Object.freeze(['smooth', 'flat']),
+  stampBrush: Object.freeze({ amountIn: 0.25, hardness: 0.9 }),
+  latticeChance: 0.25, // when the rules turn the Lattice on
+  salt: 0x5eed,
+  minSizeIn: 0.75,     // an item smaller than this is not worth carving: it moves to the centre alone, else the brick frame goes
+  redraws: 8,          // randomRecipes: a board with no room for content is drawn again, up to this many times
+});
+export const CONTENT_WORDS = Object.freeze({
+  any: Object.freeze(['OAK', 'SEA', 'MOON', 'HOME', 'WILD', 'STONE']),
+  reef: Object.freeze(['SEA', 'TIDE', 'REEF']), glacier: Object.freeze(['ICE', 'NORTH']), moon: Object.freeze(['MOON', 'LUNA']),
+  dunes: Object.freeze(['SAND', 'WIND']), simplex: Object.freeze(['OAK', 'HILL']), stone: Object.freeze(['STONE', 'ROCK']),
+});
+const noneChanceOf = (v) => (typeof v === 'number' ? v : CONTENT_PICK.noneChance[v] ?? CONTENT_PICK.noneChance.rare);
+const rowOn = (C, row) => (row.id in C.on ? C.on[row.id] : row.on !== false);
+/** The content rows the rules allow (kind in needOneOf, its feature type on, the row on, usable). */
+export function contentRows(rules) {
+  const R = normalizeRules(rules), C = R.content;
+  if (!C) return [];
+  return CONTENT.filter((r) => r.available !== false && C.needOneOf.includes(r.kind) && featureOn(R, r.kind) && rowOn(C, r));
+}
+
+/** One item's own choices for `row` on `recipe` (its hills theme the emoji / words). */
+function itemChoices(row, rng, recipe) {
+  const theme = (recipe.params && recipe.params.noiseType) || 'any';
+  if (row.pick === 'emoji') return { emoji: pickOf(rng, CONTENT_THEMES[theme] || CONTENT_THEMES.any) };
+  if (row.pick === 'shape') return { shape: pickOf(rng, CONTENT_SHAPES), ...(row.id === 'pixel-stamp' ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) };
+  if (row.pick === 'text') return { text: pickOf(rng, CONTENT_WORDS[theme] || CONTENT_WORDS.any), ...(row.kind === 'vector' ? { font: pickOf(rng, TEXT_FONTS) } : {}) };
+  // a Mesh: the model is picked from the libraries by generate.mjs (mesh-pick.js resolveMeshModels: async, the app's library code)
+  return { model: null, modelSeed: Math.floor(rng() * 2147483646) + 1 };
+}
+
+/**
+ * The content of `recipe` under rules.content, from its own stream (seed ^ salt): { content: [items], contentNone? , features? }.
+ * Rarely none (contentNone: true, so the build check knows); else 1-3 items of DIFFERENT kinds (combinations), each placed
+ * (placement.js) in its layout spot. An item under minSizeIn there is dropped; when none is left the first goes to the centre
+ * alone; when even that is under minSizeIn: contentNoRoom (randomRecipe then drops the brick frame and asks again).
+ */
+export function pickContent(seed, recipe, rules) {
+  const R = normalizeRules(rules), C = R.content, rng = rngFrom((Number(seed) ^ CONTENT_PICK.salt) >>> 0);
+  const out = {};
+  if (featureOn(R, 'lattice') && rng() < CONTENT_PICK.latticeChance) out.features = [{ type: 'lattice' }];
+  const rows = contentRows(R);
+  if (!rows.length || rng() < noneChanceOf(C.noneChance)) return { ...out, content: [], contentNone: true };
+  const kinds = uniq(rows.map((r) => r.kind));
+  let n = 1;
+  if (C.combinations) { const x = rng(); n = x < CONTENT_PICK.counts[0] ? 1 : x < CONTENT_PICK.counts[0] + CONTENT_PICK.counts[1] ? 2 : 3; }
+  n = Math.min(n, kinds.length);
+  const order = kinds.map((k) => ({ k, r: rng() })).sort((a, b) => a.r - b.r).map((x) => x.k).slice(0, n);
+  const items = order.map((kind, i) => {
+    const row = pickOf(rng, rows.filter((r) => r.kind === kind));
+    const seat = pickOf(rng, CONTENT_PICK.seats);
+    return { content: row.id, ...itemChoices(row, rng, recipe), spot: CONTENT_PICK.layouts[n - 1][i], scale: CONTENT_PICK.scale[n - 1], ...(row.kind !== 'mesh' ? { seat } : {}) };
+  });
+  const big = (p) => p && p.sizeIn >= CONTENT_PICK.minSizeIn;
+  let placed = items.map((it) => placedContent(recipe, it)).filter(big);
+  if (!placed.length) { const first = placedContent(recipe, { ...items[0], spot: 'centre', scale: CONTENT_PICK.scale[0] }); placed = big(first) ? [first] : []; }
+  // no room (the opening, less the brick bands, holds nothing of minSizeIn): randomRecipe makes room by dropping the brick frame
+  return { ...out, content: placed, ...(placed.length ? {} : { contentNoRoom: true }) };
+}
 
 /** Carving-friendly emoji by hills (a strong silhouette, one subject, no faces / flags / ZWJ joins), each a NoiseList id. A
  *  filter missing here draws from `any`. Names come from the app's emoji index (CLDR), so a caption reads "a fish emoji". */
@@ -286,7 +410,7 @@ export function describeContent(item) {
   const where = row.kind === 'vector' ? 'Vector' : row.kind === 'pixel' ? 'Pixel' : 'Mesh';
   const what = row.pick === 'emoji' ? an(`${emojiName(item.emoji) || 'emoji'} emoji`)
     : row.pick === 'shape' ? an(String(item.shape || 'shape'))
-      : row.pick === 'text' ? `the word ${item.text}` : an(String(item.name || 'model'));
+      : row.pick === 'text' ? `the word ${item.text}` : item.model && item.model.title ? `the model "${item.model.title}"` : 'a library model';
   return `${what} in ${where}`;
 }
 
@@ -298,6 +422,15 @@ export function contentProblems(item) {
   if (row.pick === 'shape' && !CONTENT_SHAPES.includes(item.shape)) out.push(`unknown shape ${item.shape}`);
   if (row.pick === 'emoji' && !emojiName(item.emoji)) out.push(`emoji ${item.emoji} is not in the app's emoji index`);
   if (row.pick === 'text' && !(typeof item.text === 'string' && item.text.trim())) out.push('text missing');
+  if (row.pick === 'model') {
+    const m = item.model;
+    // unresolved (model null + modelSeed) until generate.mjs picks it from the libraries; resolved: a CC0 / public-domain model
+    if (!m) { if (!Number.isFinite(item.modelSeed)) out.push('model missing (no modelSeed to pick it with)'); }
+    else {
+      if (!(m.source && m.id && m.url && m.tile)) out.push('model needs source, id, url and the library tile');
+      if (!OPEN_LICENCE.test(String(m.licence || ''))) out.push(`model licence "${m.licence || ''}" is not CC0 / public domain`);
+    }
+  }
   if (row.id === 'vector-text' && item.font && !TEXT_FONTS.includes(item.font)) out.push(`unknown font ${item.font}`);
   if (item.spot && !PLACEMENT.spots.includes(item.spot)) out.push(`unknown spot ${item.spot}`);
   if (!(Array.isArray(item.at) && item.at.length === 2 && item.at.every(Number.isFinite))) out.push('at [X, Y] missing');
@@ -378,13 +511,29 @@ export function recipeProblems(r, rules = DEFAULT_RULES) {
   }
   if (r.content !== undefined && !Array.isArray(r.content)) out.push('content must be a list');
   for (const [i, it] of (Array.isArray(r.content) ? r.content : []).entries()) for (const p of contentProblems(it)) out.push(`content ${i + 1}: ${p}`);
+  // Fred's rule: a board under rules.content has content unless it drew none (contentNone); every item a kind the rules allow
+  if (R.content) {
+    const items = Array.isArray(r.content) ? r.content : [];
+    if (!items.length && r.contentNone !== true) out.push(r.contentNoRoom ? `no room for ${R.content.needOneOf.join(' / ')} content in the ${r.frame} opening on ${r.board && r.board.widthIn}x${r.board && r.board.heightIn} (none of ${CONTENT_PICK.minSizeIn} in fits)` : `no ${R.content.needOneOf.join(' / ')} content (Fred's content rule) and the recipe did not draw "none"`);
+    for (const [i, it] of items.entries()) { const row = contentById(it && it.content); if (row && !featureOn(R, row.kind)) out.push(`content ${i + 1}: ${row.kind} is turned off by the rules`); }
+  }
+  for (const f of Array.isArray(r.features) ? r.features : []) if (f && EXTRA_FEATURES.includes(f.type) && !featureOn(R, f.type)) out.push(`feature ${f.type} is turned off by the rules`);
   for (const f of Array.isArray(r.features) ? r.features : []) if (!EXTRA_FEATURES.includes(f && f.type)) out.push(`unknown extra feature ${f && f.type}`);
   return out;
 }
 
 /** The rules checked on the BUILT board (facts measured from the real build, not the recipe): [] = fine. */
-export function builtRuleViolations(facts, rules = DEFAULT_RULES) {
+export function builtRuleViolations(facts, rules = DEFAULT_RULES, recipe = null) {
   const R = normalizeRules(rules), out = [];
+  // the content, as built: every item changed the board (a 0-cell item = it is not there), Fred's rule (at least one Vector /
+  // Pixel / Mesh feature unless the recipe drew none), no feature type the rules turn off
+  for (const m of (facts && facts.contentMeasures) || []) if (m.error || !(m.gridCells > 0)) out.push(`content ${m.i + 1} ${m.content}${m.what ? ` (${m.what})` : ''} is not on the board${m.error ? `: ${m.error}` : ' (it changed nothing)'}`);
+  const built = (facts && facts.features) || {};
+  if (R.content && facts && facts.features && !(recipe && recipe.contentNone === true)) {
+    const want = R.content.needOneOf.map((k) => CONTENT_KINDS[k]);
+    if (!want.some((t) => built[t] > 0)) out.push(`no ${R.content.needOneOf.join(' / ')} feature (Fred's content rule)`);
+  }
+  for (const [type, n] of Object.entries(built)) if (n > 0 && !featureOn(R, FEATURE_ID_OF_TYPE[type] || type)) out.push(`a ${FEATURE_ID_OF_TYPE[type] || type} feature, which the rules turn off`);
   const s = (facts && facts.settings) || {};
   if (!s.frameTemplate || !s.frameBars) out.push('no frame bars');
   if (s.frameTemplate && !allowedFrames(R).includes(s.frameTemplate)) out.push(`frame ${s.frameTemplate} is not allowed by the rules`);
@@ -399,3 +548,6 @@ export const QUALITIES = Object.freeze({
   preview: Object.freeze({ spacing: 0.1, shot3d: [600, 450], shot2d: 360, writeProject: false }),
   full: Object.freeze({ spacing: null, shot3d: [1200, 900], shot2d: 900, writeProject: true }),
 });
+
+/** The repo's rules (rules.json), the default of every function above (read last: normalizeRules reads the content tables). */
+export const DEFAULT_RULES = Object.freeze(loadRules());

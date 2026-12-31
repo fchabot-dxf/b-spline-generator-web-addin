@@ -5,5 +5,9 @@
     "widthIn": { "min": 4, "max": 9 },
     "heightIn": { "min": 6, "max": 12 }
   },
-  "thicknessIn": { "max": 1.25 }
+  "thicknessIn": { "max": 1.25 },
+  "features": { "only": [], "prefer": [], "never": ["plot"], "on": {} },
+  "_features_note": "Feature types: vector, pixel, mesh, lattice, brick, plot. never / only lists, and on: { \"<type>\": true | false } (absent = the default: vector, pixel, mesh, brick on; lattice, plot off).",
+  "content": { "needOneOf": ["vector", "pixel", "mesh"], "combinations": true, "noneChance": "rare", "bricks": "free", "on": {} },
+  "_content_note": "Each board gets a Vector, Pixel or Mesh feature (combinations of different kinds sometimes, rarely none: noneChance rare = about 1 in 12). on: { \"<content id>\": true | false } per row of tools/weekly-boards/recipes.js CONTENT (default on: pixel-emoji, pixel-stamp, vector-shape, vector-emoji, mesh-library; off: pixel-text, vector-text). Remove the content field = no content (the boards as before)."
 }

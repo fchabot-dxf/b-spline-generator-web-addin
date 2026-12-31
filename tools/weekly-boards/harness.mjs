@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
 import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT } from './recipes.js';
+import { MESH_PICK, cachedGet, meshFulfil } from './mesh-pick.js';
 
 /** content id -> its page applier (recipes.js CONTENT apply), handed to the page's plan. */
 const APPLY_OF = Object.fromEntries(CONTENT.map((c) => [c.id, c.apply]));
@@ -120,6 +121,24 @@ const PAGE_LIB = String.raw`(() => {
       if (!r || !r.ok) throw new Error('burnEmojiText: ' + (r && r.reason));
       return made;
     },
+    // the library sheet's Insert (main/stl-panel.js addStlFromLibrary) with the tile the app's own library code listed (Node
+    // picked it: mesh-pick.js; its downloads are served from Node by the harness's request interception), then the Mesh's own
+    // place / size fields (setStlField: the insert fits the model's longest side to half the board's short side) and its
+    // 'Fit to carve depth' (the board's thickness rule)
+    meshLibrary: async (it) => {
+      const [sp, libs] = await Promise.all([imp('main/stl-panel.js'), imp('core/stl/libraries.js')]);
+      if (!it.model) throw new Error('the Mesh model is not resolved (generate.mjs resolveMeshModels picks it)');
+      const lib = libs.libraryById(it.model.source);
+      if (!lib) throw new Error('unknown Mesh library ' + (it.model && it.model.source));
+      const rec = await sp.addStlFromLibrary(it.model.tile, lib);
+      if (!rec) throw new Error('addStlFromLibrary made nothing: ' + ((W.toasts[W.toasts.length - 1] || {}).text || (document.getElementById('stlStatus') || {}).textContent || 'no reason shown'));
+      const P = W.st.P, half = 0.5 * Math.min(P.widthIn, P.heightIn);
+      sp.setStlField('posX', it.at[0], rec.id);
+      sp.setStlField('posY', it.at[1], rec.id);
+      sp.setStlField('scale', +(it.sizeIn / half).toFixed(3), rec.id);
+      return { type: 'stl', key: 'stl:' + rec.id, id: rec.id }; // 'Fit to carve depth' is its own step, once this is built
+
+    },
     // '+ Vector' then the SVG import of a <text> in one of the editor's fonts (centred: about 0.35 em under the middle)
     vectorText: async (it) => {
       const svgSrc = await imp('main/stamp/svg-source.js');
@@ -140,6 +159,7 @@ const PAGE_LIB = String.raw`(() => {
     const spec = ls.FEATURE_TYPES[item.type].rows[rowId];
     if (!spec || !spec.set) throw new Error(item.type + ' has no card row ' + rowId);
     await spec.set(item, value);
+    return spec.get ? String(spec.get(ls.stackItems().find((i) => i.key === item.key) || item)) : null; // read back: what the row now shows
   };
   // the MEASURE (design question: does the noise swamp the content?): the heights just before an item and once the app has
   // settled after it; the cells it changed (|delta| > 0.01 in) are its real footprint, wherever it landed
@@ -150,31 +170,52 @@ const PAGE_LIB = String.raw`(() => {
     if (!_pending) return;
     const p = _pending; _pending = null;
     const r = W.st.lastResult, P = W.st.P;
-    if (!p.before || !r || !r.heights || r.heights.length !== p.before.length) { W.measures.push({ i: p.i, content: p.it.content, error: 'no comparable heights' }); return; }
+    if (!p.before || !r || !r.heights || r.heights.length !== p.before.length) { W.measures.push({ i: p.i, content: p.it.content, error: 'no comparable heights', diag: p.diag || null }); return; }
     const nx = r.nx, nz = r.nz, cells = [];
     for (let k = 0; k < r.heights.length; k++) { const d = r.heights[k] - p.before[k]; if (Math.abs(d) > 0.01) cells.push(k); }
     const q = (arr, f) => { if (!arr.length) return null; const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
     const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
-    const out = { i: p.i, content: p.it.content, what: p.it.emoji || p.it.shape || p.it.text || null, seat: p.it.seat || null, at: p.it.at, sizeIn: p.it.sizeIn,
-      gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)) };
-    if (!cells.length) { out.signalIn = 0; W.measures.push(out); return; }
+    const out = { i: p.i, content: p.it.content, what: p.it.emoji || p.it.shape || p.it.text || (p.it.model && p.it.model.title) || null, seat: p.it.seat || null,
+      seatRead: p.seatRead ?? null, at: p.it.at, sizeIn: p.it.sizeIn, gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)) };
+    // an item that changed nothing: what the app says about it (its pass errors, its record, the editor's state), for the review
+    if (!cells.length) { out.signalIn = 0; out.diag = p.diag || null; W.measures.push(out); return; }
     const xOf = (k) => -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), yOf = (k) => -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
+    // the best plane through z over the cells: its tilt and what is left round it (the grain)
+    const plane = (z) => {
+      let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; const n = cells.length;
+      for (const k of cells) { const x = xOf(k), y = yOf(k), v = z[k]; sx += x; sy += y; sz += v; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * v; syz += y * v; }
+      const mx = sx / n, my = sy / n, mz = sz / n, cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my, cxz = sxz / n - mx * mz, cyz = syz / n - my * mz;
+      const det = cxx * cyy - cxy * cxy, b = Math.abs(det) > 1e-12 ? (cxz * cyy - cyz * cxy) / det : 0, c = Math.abs(det) > 1e-12 ? (cyz * cxx - cxz * cxy) / det : 0;
+      const resid = cells.map((k) => z[k] - (mz + b * (xOf(k) - mx) + c * (yOf(k) - my)));
+      return { tilt: Math.hypot(b, c), grain: q(resid, 0.95) - q(resid, 0.05) };
+    };
     const delta = cells.map((k) => Math.abs(r.heights[k] - p.before[k])), before = cells.map((k) => p.before[k]);
-    // the hills under it, as they were: their range, and the grain left after the best plane (the tilt a flat emboss removes)
-    let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; const n = cells.length;
-    for (const k of cells) { const x = xOf(k), y = yOf(k), z = p.before[k]; sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; }
-    const mx = sx / n, my = sy / n, mz = sz / n, cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my, cxz = sxz / n - mx * mz, cyz = syz / n - my * mz;
-    const det = cxx * cyy - cxy * cxy, b = Math.abs(det) > 1e-12 ? (cxz * cyy - cyz * cxy) / det : 0, c = Math.abs(det) > 1e-12 ? (cyz * cxx - cxz * cxy) / det : 0;
-    const resid = cells.map((k) => p.before[k] - (mz + b * (xOf(k) - mx) + c * (yOf(k) - my)));
+    const pb = plane(p.before), pa = plane(r.heights), n = cells.length;
     Object.assign(out, {
       centroid: [r4(cells.reduce((s, k) => s + xOf(k), 0) / n), r4(cells.reduce((s, k) => s + yOf(k), 0) / n)],
       areaIn2: r4(n * (P.widthIn / (nx - 1)) * (P.heightIn / (nz - 1))),
       signalIn: r4(q(delta, 0.95)), signalMedianIn: r4(q(delta, 0.5)),
-      hillsRangeIn: r4(q(before, 0.95) - q(before, 0.05)), grainRangeIn: r4(q(resid, 0.95) - q(resid, 0.05)), tiltInPerIn: r4(Math.hypot(b, c)),
+      // the hills under it, as they were: their range, the grain left after the best plane, their tilt
+      hillsRangeIn: r4(q(before, 0.95) - q(before, 0.05)), grainRangeIn: r4(pb.grain), tiltInPerIn: r4(pb.tilt),
+      // the same plane fit AFTER: a Flat emboss levels it (tilt -> 0); Smooth / Textured keep the hills' tilt
+      afterTiltInPerIn: r4(pa.tilt), afterGrainRangeIn: r4(pa.grain),
     });
     out.signalOverHills = out.hillsRangeIn > 0 ? r4(out.signalIn / out.hillsRangeIn) : null;
     out.signalOverGrain = out.grainRangeIn > 0 ? r4(out.signalIn / out.grainRangeIn) : null;
     W.measures.push(out);
+  };
+  /** What the app says about the item just made (stored with its measure; read when it changed nothing): its pass errors, its
+   *  record, whether the editor is open, the stack order. */
+  W.diagOf = async (made) => {
+    const [ls, hl, sl] = await Promise.all([imp('main/layer-stack.js'), imp('core/height/layer.js'), imp('core/stl/layer.js').catch(() => null)]);
+    const P = W.st.P, hist = await imp('core/history.js');
+    const rec = made && made.type === 'height' ? (P.heightLayers || []).find((x) => x && 'height:' + x.id === made.key)
+      : made && made.type === 'stl' ? (P.stlLayers || []).find((x) => x && 'stl:' + x.id === made.key) : null;
+    const brief = rec ? { enabled: rec.enabled, visible: rec.visible, blend: rec.blend, raise: rec.raise, position: rec.position, sizeIn: rec.sizeIn, scale: rec.scale,
+      layers: Array.isArray(rec.layers) ? rec.layers.map((l) => ({ kind: l.kind, visible: l.visible, opacity: l.opacity })) : null } : null;
+    return { made, record: brief, heightErrors: hl.getHeightErrors ? hl.getHeightErrors() : null, stlErrors: sl && sl.getStlErrors ? sl.getStlErrors() : null,
+      editorOpen: !!hist.isEditorOpen(), stack: ls.stackItems().map((i) => i.key), layerOrder: P.layerOrder || null,
+      toasts: W.toasts.slice(-3) };
   };
   imp('core/state.js').then((st) => { W.st = st; });
   /** The applier names by content id (recipes.js CONTENT), set by the plan. */
@@ -228,14 +269,28 @@ const PAGE_LIB = String.raw`(() => {
     }
     // the extra feature types ('+ Lattice'...: the type's own add, its own defaults), then the content items (recipes.js
     // CONTENT, one applier each), each one settled and measured (W.measureContent: what it changed in the heights)
-    for (const f of recipe.features || []) steps.push(['+ ' + f.type, async () => { W.finishMeasure(); await (await imp('main/layer-stack.js')).FEATURE_TYPES[f.type].add(); }]);
+    // '+ Lattice' opens the 2D editor on its row (layer-stack.js openEditorTab); Fred then taps Apply to come back: the same here
+    // (editor-text-session.js endEditorSession commit), so what follows is built on the main board, not inside an open session
+    for (const f of recipe.features || []) steps.push(['+ ' + f.type, async () => {
+      W.finishMeasure();
+      await (await imp('main/layer-stack.js')).FEATURE_TYPES[f.type].add();
+      if ((await imp('core/history.js')).isEditorOpen() && window.svgEditor) await (await imp('editor/editor-text-session.js')).endEditorSession(window.svgEditor, { commit: true });
+    }]);
     for (const [i, it] of (recipe.content || []).entries()) {
       steps.push(['content ' + (i + 1) + ' ' + it.content, async () => {
         const run = W.CONTENT_APPLIERS[W.applyOf[it.content]];
         if (!run) throw new Error('no applier for content ' + it.content);
         W.startMeasure(i, it);
         const made = await run(it);
-        if (it.seat) await W.setRow(made, 'seat', it.seat);
+        if (it.seat) _pending.seatRead = await W.setRow(made, 'seat', it.seat);
+        _pending.diag = await W.diagOf(made);
+        W._made = made;
+      }]);
+      // a Mesh: the app's 'Fit to carve depth' (main/stl-panel.js fitStlToCarveDepth reads the BUILT surface under it, so it runs
+      // once the insert has settled): its top at the stock top, never over the board's thickness
+      if (W.applyOf[it.content] === 'meshLibrary' && it.fitDepth !== false) steps.push(['content ' + (i + 1) + ' fit depth', async () => {
+        const ok = (await imp('main/stl-panel.js')).fitStlToCarveDepth(W._made && W._made.id);
+        if (_pending) _pending.fitDepth = ok;
       }]);
     }
     // the board / frame / param writes go in one go (each is a plain applier call; the app coalesces their rebuild), the app
@@ -365,7 +420,7 @@ export function projectDiff(a, b) {
 }
 
 /** Start the server + Chrome; returns the harness. `log` gets one line per event. */
-export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9590 } = {}) {
+export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9590, cacheDir = null } = {}) {
   const hp = await freePort(httpPort), cp = await freePort(cdpPort);
   const profile = mkdtempSync(path.join(os.tmpdir(), 'weekly-boards-chrome-'));
   const serverLog = openSync(path.join(profile, '..', `weekly-boards-serve-${hp}.log`), 'a');
@@ -389,9 +444,26 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
   const ws = new WebSocket(wsUrl);
   await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
   let id = 0; const pend = new Map(); const pageErrors = [];
+  // the Mesh libraries' requests (every STL_LIBRARIES host: mesh-pick.js MESH_PICK.hosts) are served from NODE: downloaded once
+  // with the tool's own user agent, cached under the run's out folder, handed to the page as the answer (the Smithsonian
+  // probes' fixture pattern) -- the app's own Mesh import runs unchanged. `served` = this board's downloads (its facts).
+  const meshDir = cacheDir || path.join(profile, 'mesh-cache');
+  const served = [];
+  const servePaused = async (params) => {
+    try {
+      const f = await meshFulfil(params.requestId, params.request, (url) => cachedGet(url, meshDir));
+      if (f.served) { served.push(f.served); log(`  mesh ${f.served.status} ${f.served.cached ? 'cache' : 'download'} ${(f.served.bytes / 1e6).toFixed(2)} MB ${f.served.url}`); }
+      ws.send(JSON.stringify({ id: ++id, method: 'Fetch.fulfillRequest', params: f.params }));
+    } catch (e) {
+      served.push({ url: params.request.url, error: (e && e.message) || String(e) });
+      log(`  mesh FAILED ${params.request.url}: ${(e && e.message) || e}`);
+      ws.send(JSON.stringify({ id: ++id, method: 'Fetch.failRequest', params: { requestId: params.requestId, errorReason: 'Failed' } }));
+    }
+  };
   ws.addEventListener('message', (ev) => {
     const m = JSON.parse(ev.data);
     if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); return; }
+    if (m.method === 'Fetch.requestPaused') { servePaused(m.params); return; }
     if (m.method === 'Page.javascriptDialogOpening') ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } }));
     else if (m.method === 'Runtime.exceptionThrown') pageErrors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text || '').split('\n')[0]);
   });
@@ -402,6 +474,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     return r.result?.result?.value;
   };
   await send('Runtime.enable'); await send('Page.enable');
+  await send('Fetch.enable', { patterns: MESH_PICK.hosts.map((h) => ({ urlPattern: `https://${h}/*`, requestStage: 'Request' })) });
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   /** Wait until the app is idle: no loading stage, no rebuild scheduled or held, the build count steady twice. */
@@ -426,6 +499,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     const s = (Number(seed) >>> 0) % 2147483646 + 1;
     seedScript = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{let s=${s};Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};})()` })).result.identifier;
     pageErrors.length = 0;
+    served.length = 0;
     await send('Page.navigate', { url });
     for (let i = 0; i < 240; i++) {
       await sleep(250);
@@ -481,6 +555,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     }
     if (thicknessFit.length) recipe = { ...recipe, params: { ...recipe.params, carveZ: Number(facts.thickness.carveZ) } }; // the recipe that builds THIS board
     t.built = Date.now();
+    const downloads = served.slice(); // this build's Mesh downloads (a round trip's fresh page starts its own list)
     const hash = await ev('window.__weekly.hash()');
     const project = await ev('window.__weekly.project()');
     const files = {};
@@ -508,7 +583,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     }
     const timings = { bootMs: t.booted - t.start, buildMs: t.built - t.booted, renderMs: t.rendered - t.built, verifyMs: t.verified ? t.verified - t.rendered : null, totalMs: Date.now() - t.start, stepMs };
     const out_ = { name: recipe.name, description: recipe.description || '', quality, recipe, rules: { file: rulesFile, ...normalizeRules(rules) }, files, ...facts,
-      ruleViolations: builtRuleViolations(facts, rules), thicknessFit, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), timings };
+      ruleViolations: builtRuleViolations(facts, rules, recipe), thicknessFit, hash, roundTrip, pageErrors: pageErrors.slice(0, 10), downloads, timings };
     files.facts = `${stem}.facts.json`;
     writeFileSync(path.join(out, files.facts), JSON.stringify(out_, null, 1));
     return out_;

@@ -15,11 +15,12 @@
 //   --contact  also write <out>/contact.png: the 3D previews in one image (tools/grid_composite.py)
 // Writes per board: <name>.preview3d.png, <name>.preview2d.png, <name>.facts.json (+ <name>.project.json at full quality),
 // and <out>/batch.json (every board's facts, in order). Exit 1 when a board failed or a round trip differed.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomRecipes, describeRecipe, loadRules, rulesProblems, RULES_FILE } from './recipes.js';
+import { randomRecipes, describeRecipe, placedContent, loadRules, rulesProblems, RULES_FILE } from './recipes.js';
 import { openHarness } from './harness.mjs';
+import { resolveMeshModels } from './mesh-pick.js';
 import { writeReviewSheet, contactManifest } from './sheet.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -42,6 +43,8 @@ export function parseArgs(argv) {
 /** The recipe with frame template `id` (its description re-written when it was the generated one). */
 export function withFrame(recipe, id) {
   const out = { ...recipe, frame: id };
+  // the content sits in the frame's opening: placed again in the new one (same spot / scale); an item it no longer holds is dropped
+  if (Array.isArray(recipe.content) && recipe.content.length) out.content = recipe.content.map((it) => placedContent(out, it)).filter(Boolean);
   if (!recipe.description || recipe.description === describeRecipe(recipe)) out.description = describeRecipe(out);
   return out;
 }
@@ -53,11 +56,23 @@ export function recipesOf(json) {
   return [json];
 }
 
+/** The python that draws the contact sheet (tools/grid_composite.py needs Pillow): WEEKLY_PYTHON, else the repo's .venv, else
+ *  'python' on the PATH -- checked for Pillow first, so a PC without it gets a clear line instead of a traceback. */
+export function contactPython(env = process.env, root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), run = spawnSync) {
+  const venv = path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+  const exe = env.WEEKLY_PYTHON || (existsSync(venv) ? venv : 'python');
+  const r = run(exe, ['-c', 'import PIL'], { encoding: 'utf8', windowsHide: true });
+  if (r.error || r.status !== 0) return { ok: false, exe, why: `${exe} ${r.error ? 'could not start' : 'has no Pillow'}: pip install pillow there, or set WEEKLY_PYTHON to a python that has it (the previews and review.html are written either way)` };
+  return { ok: true, exe };
+}
+
 /** Build `recipes` into `out`; returns the per-board results ({ ok, facts } | { ok: false, error }). */
 export async function generateBoards(recipes, { out, quality = 'full', verify = null, sheet = false, contact = false, rulesFile = fileURLToPath(RULES_FILE), log = console.log } = {}) {
   const rules = loadRules(rulesFile);
   mkdirSync(out, { recursive: true });
-  const h = await openHarness({ log });
+  // a Mesh item's model from the app's libraries (mesh-pick.js; a recipe already resolved is kept as it is)
+  recipes = await resolveMeshModels(recipes, { log, describe: describeRecipe });
+  const h = await openHarness({ log, cacheDir: path.join(out, 'mesh-cache') }); // Mesh downloads: cached with the run, never in the repo
   const results = [];
   try {
     for (const [i, r] of recipes.entries()) {
@@ -78,9 +93,13 @@ export async function generateBoards(recipes, { out, quality = 'full', verify = 
   if (contact && results.some((r) => r.ok)) {
     // one PNG of the 3D previews through the repo's compositor (tools/grid_composite.py)
     writeFileSync(path.join(out, 'contact.json'), JSON.stringify(contactManifest(results), null, 1));
-    const py = spawnSync('python', [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../grid_composite.py'), path.join(out, 'contact.json'), out, path.join(out, 'contact.png'),
-      '--row-label', ' ', '--col-label', ' ', '--cell-label', 'label={}', '--cell-label', 'build={}'], { encoding: 'utf8', windowsHide: true });
-    log(py.status === 0 ? `contact sheet: ${path.join(out, 'contact.png')}` : `contact sheet failed: ${py.stderr}`);
+    const python = contactPython();
+    if (!python.ok) log(`contact sheet skipped: ${python.why}`);
+    else {
+      const py = spawnSync(python.exe, [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../grid_composite.py'), path.join(out, 'contact.json'), out, path.join(out, 'contact.png'),
+        '--row-label', ' ', '--col-label', ' ', '--wrap', '--cell-label', 'label={}', '--cell-label', 'build={}'], { encoding: 'utf8', windowsHide: true });
+      log(py.status === 0 ? `contact sheet: ${path.join(out, 'contact.png')}` : `contact sheet failed (${python.exe}): ${py.stderr}`);
+    }
   }
   return results;
 }
@@ -96,6 +115,7 @@ if (isMain) {
   let recipes;
   if (opt.random) {
     recipes = randomRecipes(Number(opt.random), Number(opt.weekSeed || Date.now() % 2147483646), { date: opt.date || null, rules });
+    recipes = await resolveMeshModels(recipes, { log: console.log, describe: describeRecipe }); // so recipes.json names each model
     mkdirSync(opt.out, { recursive: true });
     writeFileSync(path.join(opt.out, 'recipes.json'), JSON.stringify(recipes, null, 1));
   } else {

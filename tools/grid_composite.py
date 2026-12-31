@@ -14,6 +14,8 @@ Usage:
 <outPath>      Output PNG path.
 --row-label / --col-label   One Python format string applied to the row/col's own raw value
                              (e.g. 'spacing={:.3f}"'); defaults to str(value).
+--wrap         Each --cell-label on its own line(s), words wrapped to the cell width (the caption
+               band grows to fit the longest one). Without it: one line per cell, as before.
 --cell-label   Repeatable: 'key=format' pairs rendered under each cell, reading that key off the
                cell's own JSON object (e.g. 'rebuildMs={:.0f}ms' 'pointCount={:,} pts').
 """
@@ -39,6 +41,7 @@ def main():
     report_path, cell_dir, out_path = args[0], Path(args[1]), args[2]
     row_fmt = col_fmt = '{}'
     cell_fmts = []
+    wrap = False
     i = 3
     while i < len(args):
         if args[i] == '--row-label':
@@ -47,6 +50,8 @@ def main():
             col_fmt = args[i + 1]; i += 2
         elif args[i] == '--cell-label':
             cell_fmts.append(args[i + 1]); i += 2
+        elif args[i] == '--wrap':
+            wrap = True; i += 1
         else:
             i += 1
 
@@ -56,9 +61,37 @@ def main():
 
     sample = Image.open(cell_dir / cells[0]['file'])
     cw, ch = sample.size
+    scratch = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+
+    def caption_lines(cell):
+        lines = []
+        for fmt in cell_fmts:
+            key, _, f = fmt.partition('=')
+            try:
+                lines.append(f.format(cell.get(key)))
+            except (KeyError, ValueError, TypeError):
+                lines.append(f'{key}=?')
+        if not wrap:
+            return ['  '.join(lines)]
+        # --wrap: each label on its own line(s), words wrapped to the cell width
+        out = []
+        for text in lines:
+            cur = ''
+            for word in str(text).split(' '):
+                trial = f'{cur} {word}' if cur else word
+                if cur and scratch.textlength(trial, font=FONT_SMALL) > cw - 8:
+                    out.append(cur); cur = word
+                else:
+                    cur = trial
+            out.append(cur)
+        return out
+
+    caption_h = CAPTION_H
+    if wrap:
+        caption_h = max(CAPTION_H, 8 + 15 * max(len(caption_lines(c)) for c in cells))
 
     grid_w = ROW_LABEL_W + len(cols) * cw
-    grid_h = COL_LABEL_H + len(rows) * (ch + CAPTION_H)
+    grid_h = COL_LABEL_H + len(rows) * (ch + caption_h)
     canvas = Image.new('RGB', (grid_w + MARGIN * 2, grid_h + MARGIN * 2), 'white')
     draw = ImageDraw.Draw(canvas)
 
@@ -68,7 +101,7 @@ def main():
         draw.text((x + cw / 2, MARGIN + COL_LABEL_H / 2), label, fill='black', font=FONT, anchor='mm')
 
     for ri, rowval in enumerate(rows):
-        y_img = MARGIN + COL_LABEL_H + ri * (ch + CAPTION_H)
+        y_img = MARGIN + COL_LABEL_H + ri * (ch + caption_h)
         draw.text((MARGIN + ROW_LABEL_W / 2, y_img + ch / 2), row_fmt.format(rowval),
                    fill='black', font=FONT, anchor='mm')
         for ci, colval in enumerate(cols):
@@ -80,15 +113,8 @@ def main():
             img = Image.open(cell_dir / cell['file'])
             canvas.paste(img, (x, y_img))
             draw.rectangle([x, y_img, x + cw, y_img + ch], outline='#cccccc')
-            lines = []
-            for fmt in cell_fmts:
-                key, _, f = fmt.partition('=')
-                try:
-                    lines.append(f.format(cell.get(key)))
-                except (KeyError, ValueError, TypeError):
-                    lines.append(f'{key}=?')
-            caption = '  '.join(lines)
-            draw.text((x + 4, y_img + ch + 4), caption, fill='black', font=FONT_SMALL)
+            for li, line in enumerate(caption_lines(cell)):
+                draw.text((x + 4, y_img + ch + 4 + 15 * li), line, fill='black', font=FONT_SMALL)
 
     canvas.save(out_path)
     print(f'wrote {out_path} ({canvas.size[0]}x{canvas.size[1]})')

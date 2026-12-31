@@ -113,3 +113,23 @@ Not built on RenderRanchy (Fred). The harness code for content is new and untest
 2. For an emoji: Pixel, Vector, or both kinds in rotation? (A vs D)
 3. Words (G, H): on or off?
 4. Lattice (I): on, or off for now?
+
+## 7. Since the sheet (2026-12-30)
+
+- **No separate sheet (Fred):** the content is drawn inside the weekly 12 (`generate.mjs --random 12`) under `rules.content`;
+  samples.mjs stays as a dev tool only (its own rules: no random draw, Lattice on).
+- **Mesh on (Fred: option B):** a library model picked by mesh-pick.js through the app's own code (the Smithsonian catalog's
+  Shape filter = Flat, SMK's live search), seeded per item, CC0 / public domain only, a titled model when there is one;
+  downloaded in Node with `bspline-weekly-boards/1 (+github.com/fchabot-dxf)`, cached under `<out>/mesh-cache`, served to
+  the page by CDP Fetch interception, so the app's Insert path runs unchanged. A library that fails is passed over for the
+  rest of the run (named in the item's `tried`); the Smithsonian rows carry no per-row licence, so its declared library
+  licence (CC0, Smithsonian Open Access) is the one recorded.
+- **Room:** an item under 0.75 in (`CONTENT_PICK.minSizeIn`) is not worth carving: it moves to the centre alone; when even
+  that is too small, the board's brick frame goes (bricks are free, content is required), and a slim template on a narrow
+  board is drawn again from a seed of its own (`CONTENT_PICK.redraws`). Over 30 weeks of Fred's rules: 0 boards left without
+  room, ~9% drew none (rule: rare = 1 in 12), ~32% keep a brick frame, the smallest 10% of items >= 0.8 in.
+- **Build check:** a content item that changed nothing (0 cells) or failed, a board without any Vector / Pixel / Mesh
+  feature (unless it drew none), or a feature type the rules turn off = a failed board (generate / finalize exit 1).
+- **Ally defects (454322a9):** the Lattice editor session is now applied after '+ Lattice' (the owl's 0 cells: suspected
+  open editor; to confirm on the node); the contact sheet uses WEEKLY_PYTHON / the repo .venv / python with a Pillow check,
+  else says so; captions wrap (grid_composite.py --wrap).
