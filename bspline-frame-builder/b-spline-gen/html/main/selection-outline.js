@@ -35,6 +35,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 export const SELECTION_OUTLINE = Object.freeze({
   colour: APP_HANDLE_STROKE,
   ringPx: 2, glowPx: 4, glowAlpha: 0.75, // screen px
+  trimCellIn: 0.02, // the 2D clip's sampling of the panel outline's curves (in)
   brickCloseIn: 0.04, // closes the mortar joints (~0.034 in) so a brick region outlines as ONE region
   dash: Object.freeze({ onPx: 5, periodPx: 9 }), // a hidden part's dashes (2D)
   groupId: 'selectionOutline2d',
@@ -195,9 +196,15 @@ function ringFilter(defs, id, { close, glow }) {
   return f;
 }
 /** The panel's outline as a clip (none = the board rectangle). */
+/** The panel's outline as the 2D clip, sampled at SELECTION_OUTLINE.trimCellIn (panelTrimOutline's own sampling, the one the 3D
+ *  trim reads): a 2 x 2 grid made its cell the whole board, so every arc came out as one chord (a frame's arch cut off flat). */
+export function selectionTrimLoop(ctx) {
+  const n = Math.ceil(Math.max(P.widthIn, P.heightIn) / SELECTION_OUTLINE.trimCellIn) + 1;
+  return panelTrimOutline(ctx, n, n, P.widthIn, P.heightIn);
+}
 function trimClip(defs, id, ed) {
   let loop = null;
-  try { loop = panelTrimOutline(frameContext(ed), 2, 2, P.widthIn, P.heightIn); } catch (_) { loop = null; }
+  try { loop = selectionTrimLoop(frameContext(ed)); } catch (_) { loop = null; }
   const cp = el('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, defs);
   if (loop) el('polygon', { points: loop.map((p) => `${fmt(p.x)},${fmt(p.y)}`).join(' ') }, cp);
   else el('rect', { x: 0, y: 0, width: P.widthIn, height: P.heightIn }, cp);
