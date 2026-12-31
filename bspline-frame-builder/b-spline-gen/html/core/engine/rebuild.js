@@ -160,7 +160,7 @@ function _copyBuilt(b) {
     const c = (a) => { if (!ArrayBuffer.isView(a)) return a; if (!seen.has(a)) seen.set(a, a.slice()); return seen.get(a); };
     const generated = {};
     for (const [k, v] of Object.entries(b.generated)) generated[k] = c(v);
-    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, stlUnder: b.stlUnder, heightStock: b.heightStock, seats: b.seats, ...(b.backDelta ? { backDelta: c(b.backDelta) } : {}) };
+    return { heights: c(b.heights), cleanHeights: c(b.cleanHeights), baseHeights: c(b.baseHeights), generated, backBase: c(b.backBase), stlStock: b.stlStock, stlUnder: b.stlUnder, heightStock: b.heightStock, seats: b.seats, brickShown: b.brickShown, ...(b.backDelta ? { backDelta: c(b.backDelta) } : {}) };
 }
 function buildHeightsReusing(nx, nz) {
     const digest = heightsInputDigest(nx, nz);
@@ -247,7 +247,7 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
         _lastBuiltDigest = null; // a build that throws leaves no digest: the next one runs
         await withLoadingStage('rebuild', async () => {
             await yieldToMain();
-            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, stlUnder, heightStock, seats } = perfStage('build:heights', () => buildHeightsReusing(nx, nz));
+            const { heights, cleanHeights, baseHeights, generated, backBase, backDelta, stlStock, stlUnder, heightStock, seats, brickShown } = perfStage('build:heights', () => buildHeightsReusing(nx, nz));
             setStlStockReport(stlStock, stlUnder); // STL-RELIEF: each STL against the stock (detection only; main/stl-panel.js shows it)
             setHeightStockReport(heightStock); // HEIGHT-PAINTER slice 5: each height patch and the whole board (main/height-panel.js)
             setSeatReport(seats); // the 100 % Flat layers' tops against the ground under them (the card's Z offset line)
@@ -270,7 +270,9 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
             }));
             // ONE publish, heights + their back together (brick-matrix stl-export, 2026-12-27): published before this step's
             // yield, a reader in that gap (the STL download) took the new heights with NO thickenData -- a flat back at 0
-            setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz, thickenData: thicken.data });
+            // + where the bricks still show (brickShown, below): the drape paints their colour only there
+            const coverMoved = !sameBrickShown(lastResult && lastResult.brickShown, brickShown);
+            setLastResult({ ...generated, heights, cleanHeights, baseHeights, nx, nz, thickenData: thicken.data, brickShown });
 
             await yieldToMain();
             applySculptNotices(generated.heights, thicken, nx, nz);
@@ -295,6 +297,8 @@ export async function rebuild(preview, refreshStampMask, updatePreviewSculptMode
             if (isFusionMode) sendFusionMeshPreview(preview);
 
             if (statusBar) updateStatusBar(statusBar, thicken, nx, nz);
+            // the drape's brick colours follow a Cover feature that moved over / off the bricks (main/app-init.js repaints it)
+            if (coverMoved && typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(DRAPE_COVER_CHANGED));
         }, { spacing: P.spacing });
         _lastBuiltDigest = digest;
     } finally {
@@ -423,12 +427,14 @@ function buildHeights(nx, nz) {
     // the surface each STL stamps on (terrain + every pass before it: bricks, art, earlier Meshes; a Cover Mesh: the terrain where it
     // covers): its Fit to carve depth measures THAT, not the bare terrain (a copy per STL pass, only the STL's own pass is looked at)
     const stlUnder = {};
+    const shown = new Map();
     const onBefore = (layer, surfaceOf) => { if (layer.kind === STAMP_PASS_KIND.stl && typeof layer.id === 'string') stlUnder[layer.id.slice(4)] = surfaceOf(); };
     const defaults = {
         stampDepth:            P.stampDepth,
         stampEdgeFilletRadius: P.stampEdgeFilletRadius,
         ...shapeFor(passes, tParams, nx, nz),
         onBefore,
+        shown, // what of each pass still shows past the later Cover passes (read only: the heights never change by it)
     };
     const artDelta = late.length ? new Float32Array(nx * nz) : null;
     let surfaceHeights = perfStage('heights:stamps', () => applyStampLayers(stampBase, early, nx, nz, late.length ? { ...defaults, artDelta } : defaults));
@@ -459,8 +465,40 @@ function buildHeights(nx, nz) {
     // FLAT EMBOSS READOUT (seating review 2026-12-27): each 100 % Flat layer's top against the highest terrain under it (the
     // card's Z offset line; detection only). No such layer: an empty report, one pass over nothing.
     const seats = perfStage('heights:seats', () => seatReport(topPasses, heights, cleanHeights, nx, nz, nx > 1 ? P.widthIn / (nx - 1) : 0));
+    const brickShown = brickShownOf(shown);
 
-    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats, ...(backDelta ? { backDelta } : {}) };
+    return { heights, cleanHeights, baseHeights: generated.heights, generated, backBase, stlStock, stlUnder, heightStock, seats, brickShown, ...(backDelta ? { backDelta } : {}) };
+}
+
+/** The page event a build sends when where the bricks still show (lastResult.brickShown) changed: main/app-init.js repaints
+ *  the drape on it (a Cover Mesh / Pixel moved over or off the bricks changes no drawing, so no commit repaints it). */
+export const DRAPE_COVER_CHANGED = 'drapeCoverChanged';
+/** A layer's BRICKS pass id (_collectStampPasses): distinct from its art pass's (the layer's own id). */
+export const brickPassId = (layerId) => `${layerId}#bricks`;
+/** BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL (Fred 2026-12-31: "joints painted only when they're real, same with the actual
+ *  bricks too"): from applyStampLayers' `shown` map, the brick passes' grids by EDITOR LAYER id -- { [layerId]: Float32Array(n) of
+ *  0..1, how much of that layer's bricks (and joints) still shows past the later Cover passes } -- only the layers with something
+ *  hidden; {} on a board where no Cover feature lies over the bricks. The drape (main/app-init.js refreshDrape -> core/preview/
+ *  drape-svg.js buildDrapeSvg `cover`) paints their colour through it. */
+function brickShownOf(shown) {
+    const out = {};
+    const layers = (typeof window !== 'undefined' && window.svgEditor && Array.isArray(window.svgEditor._layers)) ? window.svgEditor._layers : [];
+    for (const l of layers) {
+        const s = l && l.id != null ? shown.get(brickPassId(l.id)) : null;
+        if (s) out[l.id] = s;
+    }
+    return out;
+}
+/** Two brickShown records paint the same drape: the same layers, the same values bit for bit (absent = {}). */
+function sameBrickShown(a, b) {
+    const ka = Object.keys(a || {}), kb = Object.keys(b || {});
+    if (ka.length !== kb.length) return false;
+    for (const id of ka) {
+        const x = a[id], y = b && b[id];
+        if (!y || x.length !== y.length) return false;
+        for (let k = 0; k < x.length; k++) if (!Object.is(x[k], y[k])) return false;
+    }
+    return true;
 }
 
 /** TEXTURE below 100 % (core/stamp/pass-fields.js surfaceFollowOf): `{ shape }` = the terrain's SHAPE under the sculpt (the
@@ -533,7 +571,7 @@ export function _collectStampPasses(nx, nz) {
             // (layer-level), never its art depth/profile. A distinct id, so applyStampLayers' editor-layer join
             // never lends it the art layer's tooling.
             const brickPass = layer._brickMask ? {
-                id: `${layer.id}#bricks`,
+                id: brickPassId(layer.id),
                 kind: STAMP_PASS_KIND.bricks, // item 44: a Flat brick fits its plane under the art passes' delta
                 name: layer.name,
                 enabled: true,

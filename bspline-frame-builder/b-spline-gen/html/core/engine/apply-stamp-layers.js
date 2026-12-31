@@ -180,11 +180,18 @@ export function seatReport(passes, heights, ground, nx, nz, cellIn) {
  * Neither is passed by a single call: it is exactly as before.
  *   shape      FOLLOW TEXTURE off (rebuild.js shapeFor): the terrain's shape, a Float32Array(nx * nz) aligned with `reference`
  *              -- read only by a pass with its Organic <-> Flat fields and surfaceTexture below 1 (surfaceBase).
+ *   shown      WHAT STILL SHOWS (Fred 2026-12-31: "joints painted only when they're real, same with the actual bricks too"):
+ *              a Map the pass fills -- per pass id, how much of what that pass stamped still shows at each point once the
+ *              later Cover passes put their points back on the terrain: a Float32Array(nx * nz) of 0..1 (the product of
+ *              1 - w over the later Cover passes, w = the SAME weight the Cover step below hides by), or null where nothing
+ *              of it is hidden. Shared by both calls of a split stamp. Read only, never written into the heights: a call
+ *              with it stamps byte for byte as one without (rebuild.js publishes the brick passes' grids for the drape).
  */
 export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
   const { stampDepth = 0, stampEdgeFilletRadius = 0 } = defaults;
   const reference = defaults.reference && defaults.reference.length === cleanHeights.length ? defaults.reference : cleanHeights;
   const shape = defaults.shape && defaults.shape.length === cleanHeights.length ? defaults.shape : null;
+  const shown = defaults.shown instanceof Map ? defaults.shown : null;
   const stampedHeights = new Float32Array(cleanHeights);
   if (!Array.isArray(layers)) return stampedHeights;
   // F35 item 44 (Fred: "if there's a carving in art, the bricks don't work"): what the ART passes so far added to each
@@ -274,6 +281,8 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     const covers = layer.cover === true;
     const surf = follows && !flatTop ? surfaceBase(layer, stampedHeights, reference, shape, m, body, fillet, isStamped, nx, nz, covers) : null;
     const coverage = covers && !surf ? coverageOf(layer, m, isStamped, nx, nz, layer.coverCellIn) : null;
+    // `shown` (above): how much this Cover pass hides at each point -- written by the loops below where they hide, the same weight
+    const hid = shown && covers ? new Float32Array(nx * nz) : null;
     // a look at the surface THIS pass stamps on (rebuild.js: what an STL's Fit measures), a fresh copy built only when asked: the
     // heights so far, a Cover pass's covered points back on the terrain (`reference`, weighted as the loop below weights them)
     if (defaults.onBefore) defaults.onBefore(layer, () => (covers && !surf ? stampedHeights.map((v, k) => {
@@ -323,6 +332,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
         const s = flatAt ? planeZ[k] : under[k] + c * (coverRef[k] - under[k]);
         const z = s + artDelta[k] * keep + body[k] * layerDepth + (fillet ? fillet[k] * filletAmplitude : 0);
         if (keep !== 1) artDelta[k] *= keep;
+        if (hid) hid[k] = 1 - keep;
         brickDelta[k] += z - stampedHeights[k];
         stampedHeights[k] = z;
       }
@@ -335,6 +345,7 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
         // (Cover: on its terrain-fitted plane alone -- the features below are not added back, and no longer show here)
         stampedHeights[k] = planeZ[k] + (covers ? 0 : artDelta[k]) + bodyVal * layerDepth + filletVal * filletAmplitude;
         if (covers) artDelta[k] = 0;
+        if (hid) hid[k] = 1;
         if (ownZ !== 0 && (isStamped ? isStamped[k] : bodyVal > 1e-6)) stampedHeights[k] += ownZ;
         continue;
       }
@@ -349,9 +360,11 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
       if (ws > 0) {
         stampedHeights[k] = surf.base[k]; // its surface (Cover, texture, plane: surfaceBase)
         if (covers && !isArt) artDelta[k] *= 1 - ws;
+        if (hid) hid[k] = ws;
       } else if (cover > 0) {
         stampedHeights[k] += cover * (coverRef[k] - stampedHeights[k]); // back to the terrain: what is below stops showing
         if (!isArt) artDelta[k] *= 1 - cover; // (an art pass's own delta below takes the drop in)
+        if (hid) hid[k] = cover;
       }
       if (suppressStrength > 0) {
         stampedHeights[k] = (stampedHeights[k] * (1 - suppressStrength))
@@ -389,6 +402,14 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // inside the outline are never a target, so nothing inside changes
     const edgeSource = !isArt && m.edgeSource && m.edgeSource.length === nx * nz ? m.edgeSource : null;
     if (edgeSource) for (let k = 0; k < nx * nz; k++) if (edgeSource[k] >= 0) stampedHeights[k] = stampedHeights[edgeSource[k]];
+    if (shown) { // what this pass hid of each pass before it; then this pass itself, all shown so far
+      if (hid) for (const [id, s] of shown) {
+        let out = s;
+        for (let k = 0; k < nx * nz; k++) if (hid[k] > 0) { if (!out) out = new Float32Array(nx * nz).fill(1); out[k] *= 1 - hid[k]; }
+        if (out !== s) shown.set(id, out);
+      }
+      if (!shown.has(layer.id)) shown.set(layer.id, null);
+    }
   });
 
   // NaN guard — fall back to the clean baseline (or 0).

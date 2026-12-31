@@ -1,0 +1,31 @@
+﻿
+ ❯ tests/brick-colour-real.test.js (7 tests | 7 failed) 171ms
+     × (a) under the Cover Mesh the bricks' mask is 0 (heights there = the mesh alone); bricks outside it keep 255; 
+the heights are main's 58ms
+     × the joint (grout) is masked with the bricks; the layer's own art stroke is not (bricks + joints only) 18ms
+     × a Pixel feature on Cover over the bricks: the same -- 0 under it 24ms
+     × (b) a Max and an Add Mesh over the bricks (beside a Cover one): 255 under them, 0 under the Cover one 16ms
+     × (b) only a Max Mesh over the bricks: nothing hidden, the drape SVG is exactly today's; heights are main's 14ms
+     × (c) no covering layer: the rebuild reports nothing hidden and the drape SVG is byte for byte today's 13ms
+     × a build that changes where the bricks show sends DRAPE_COVER_CHANGED once; the same build again, none 26ms
+ ❯ tests/drape-keep.test.js (6 tests | 1 failed) 70ms
+     ✓ the same drape SVG again: no new raster, the shown texture set again; a new colour: drawn again 4ms
+     ✓ text, an image or an outside url(): drawn every time (a font or a load can change the raster) 2ms
+     × the drape gets the last build's brickShown as its cover; a drape with the cover mask image is kept 6ms
+     ✓ one colour pick = one drape apply: the same drape twice -> one raster, one new texture set 1ms
+     ✓ an older refresh finishing last never sets its texture over the newer one (and disposes it) 54ms
+     ✓ the drape canvas readback runs only where its line is read (the add-in, or the DRAPE debug category) 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: the bricks are drawn through a mask: expected null not to be null
+AssertionError: expected false to be true // Object.is equality
+AssertionError: expected null not to be null
+AssertionError: expected null not to be null
+AssertionError: expected undefined to deeply equal {}
+AssertionError: expected undefined to deeply equal {}
+AssertionError: expected +0 to be 1 // Object.is equality
+AssertionError: expected undefined to deeply equal { shown: { …(1) }, nx: 3, nz: 4 }
+ Test Files  2 failed (2)
+      Tests  8 failed | 5 passed (13)
+   Duration  2.33s (transform 1.99s, setup 84ms, import 2.73s, tests 241ms, environment 373ms)
+
+

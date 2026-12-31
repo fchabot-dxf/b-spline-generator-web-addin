@@ -1,0 +1,48 @@
+ ✓ tests/placement-all-layers.test.js (5 tests) 156ms
+ ✓ tests/layer-strength.test.js (17 tests) 179ms
+ ✓ tests/stl-level-drape.test.js (17 tests) 135ms
+ ✓ tests/stl-after-back.test.js (9 tests) 256ms
+ ✓ tests/drape-svg.test.js (28 tests) 68ms
+ ✓ tests/stl-fit-under.test.js (3 tests) 580ms
+ ✓ tests/drape-mesh.test.js (18 tests) 46ms
+ ✓ tests/brick-mask-edge.test.js (7 tests) 53ms
+ ✓ tests/brick-colour-real.test.js (7 tests) 320ms
+ ✓ tests/bricks-speed-caches.test.js (11 tests) 385ms
+ ✓ tests/brick-colour-skip-identity.test.js (2 tests) 232ms
+ ✓ tests/brick-top-flat.test.js (10 tests) 71ms
+ ✓ tests/snapshot-manager.test.js (26 tests) 127ms
+ ✓ tests/height-layers-absent.test.js (5 tests) 34ms
+ ✓ tests/drape-keep.test.js (6 tests) 73ms
+ ✓ tests/apply-stamp-layers.test.js (4 tests) 10ms
+ ✓ tests/decal-png.test.js (9 tests) 34ms
+ ✓ tests/stl-layers-absent.test.js (7 tests) 17ms
+ ✓ tests/palette-drape-once.test.js (1 test) 34ms
+ ✓ tests/cover-all-types.test.js (12 tests) 388ms
+ ✓ tests/brick-palette.test.js (7 tests) 23ms
+ ✓ tests/send-stamped-relief.test.js (9 tests) 668ms
+     ✓ only a Pixel pass: Clean + Stamped; Stamped's grid is the heights  317ms
+ ✓ tests/back-features.test.js (24 tests) 679ms
+ ✓ tests/pixel-cover.test.js (11 tests) 856ms
+ ✓ tests/brick-colour-ui.test.js (7 tests) 1149ms
+     ✓ General’s switch sets the look, repaints the 2D rules and asks the 3D drape to repaint  459ms
+ ✓ tests/layer-surface-follow.test.js (18 tests) 1346ms
+     ✓ 100 % Flat still lays ONE level top; Texture 0 % the same clean shape as on Cover  682ms
+ ✓ tests/layer-seat.test.js (14 tests) 2294ms
+     ✓ Easy: Relief, Sits on the board; the sliders, Z offset (owner 2026-12-27 "Ok": the rest Full), Soften edges Full; a one-layer Vector has no Strength row  375ms
+     ✓ a several-layer Vector keeps Strength, as "Overall %" (Full)  306ms
+     ✓ Vector: a chip writes BOTH fields on the layer, ONE undo step; the chip lit follows; its hint line under it  318ms
+     ✓ Pixel: a chip writes the record's two fields in ONE step  455ms
+ ✓ tests/heights-inert-keys.test.js (44 tests) 2371ms
+ ✓ tests/texture-cover-choice.test.js (12 tests) 2589ms
+     ✓ where a feature is, the height = the textured terrain + the feature's relief: the texture runs over it (Anatomy, Plant)  409ms
+     ✓ a SAVED board (Anatomy + Plant, a Vector, bricks; no Over field) builds as before the choice; Cover written = the same bytes  579ms
+     ✓ a raised V-bit stroke (Anatomy): on the slope max(textured, clean + relief); flat top = clean + relief above the texture; off = textured  339ms
+     ✓ Plant on Intersect, Anatomy on Cover: only the leaf is met, the body still rides the features  339ms
+ ✓ tests/brick-height-stand.test.js (15 tests) 3806ms
+     ✓ no wear: each brick top is its set's own shape (the crown); wear adds inches of its own; neither scales with the Height  343ms
+     ✓ Height moves the whole wall: every brick and joint point rises by the Height change, nothing else moves  586ms
+     ✓ Wall sits Smooth: each brick top far closer to a plane than Follow terrain on the same hills; Flat tiles: planes  395ms
+       ✓ two seeds (same bricks, other photo samples) carve different heights when worn; at Wear 0, no grain: the same  317ms
+       ✓ a set's crown at Wear 0: White rocks domed, otherwise than red brick and than Grey stone; as declared (one shape), only worn  917ms
+ Test Files  30 passed (30)
+      Tests  365 passed (365)

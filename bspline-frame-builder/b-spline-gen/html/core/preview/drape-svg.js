@@ -21,6 +21,7 @@
  */
 import { showsColor } from '../../editor/layers.js';
 import { BACK_VIEW } from '../stamp/placement.js';
+import { BRICK_GEN_ATTR } from '../../editor/editor-brick-tool.js';
 
 /** The drape's two SIDES (Fred 2026-12-28): the top's paint (every layer but the back features) and the back's (the back
  *  features only: carved in the back, drawn as the back is seen -- core/preview/index.js setBackDrape mirrors it on). */
@@ -47,11 +48,13 @@ function elementColor(el) {
 /**
  * @param {Array<{id:*, visible?:boolean, carve?:boolean, showColor?:boolean}>} editorLayers
  * @param {string} sketchSvg - editor.save()'s full SVG document string.
+ * @param {object} [opts] - css: the brick palette's rules; side: 'top' | 'back'; cover: where the bricks still show
+ *   ({ shown, nx, nz }, coverMasks below; absent / nothing hidden = the drape exactly as before).
  * @returns {string} a board-sized SVG string of only the qualifying,
  *   coloured elements, or "" when nothing qualifies (caller treats that
  *   as "no drape" — the model looks exactly as today).
  */
-export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', side = 'top' } = {}) {
+export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', side = 'top', cover = null } = {}) {
   if (!sketchSvg) return '';
 
   let doc;
@@ -85,9 +88,67 @@ export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', side = 'top' 
   const width = root.getAttribute('width') || '1';
   const height = root.getAttribute('height') || '1';
   const serializer = new XMLSerializer();
+  // BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL: a layer's brick + joint nodes drawn through its `cover` mask (coverMasks)
+  const masks = coverMasks(cover, viewBox, kept);
+  const maskOf = (el) => (masks && el.getAttribute(BRICK_GEN_ATTR) === '1' ? masks.idOf.get(String(el.getAttribute('data-layer'))) || null : null);
+  let body = '';
+  for (let i = 0; i < kept.length;) { // a run of one layer's masked nodes in one group: the drawing order is kept
+    const id = maskOf(kept[i]);
+    let j = i + 1;
+    while (j < kept.length && maskOf(kept[j]) === id) j++;
+    const run = kept.slice(i, j).map(el => serializer.serializeToString(el)).join('');
+    body += id ? `<g mask="url(#${id})">${run}</g>` : run;
+    i = j;
+  }
   // the brick palette (core/bricks/palette.js paletteCss, the Colour look): the same rules as the 2D view's, in this SVG
-  const inner = (css ? `<style>${css}</style>` : '') + kept.map(el => serializer.serializeToString(el)).join('');
+  const inner = (css ? `<style>${css}</style>` : '') + (masks ? masks.defs : '') + body;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}" preserveAspectRatio="none">${inner}</svg>`;
+}
+
+/**
+ * BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL (Fred 2026-12-31: "joints painted only when they're real, same with the actual
+ * bricks too"). `cover` = { shown: { [layerId]: Float32Array(nx * nz) }, nx, nz } -- the rebuild's lastResult.brickShown
+ * (core/engine/rebuild.js brickShownOf: per layer, how much of its bricks still shows past the later Cover features, the Cover
+ * rule's own weight) and its grid. Each such layer that has brick nodes in the drape gets a luminance <mask>: its grid as an
+ * nx x nz grey image (255 = shown, 0 = covered), each pixel centred on its grid point's board position (column i -> x, row j
+ * -> y flipped: row 0 = the board's bottom, core/coords.js gridRowToRasterPx), smoothed between them by the renderer -- so a
+ * covered point shows what is under the bricks in the drape (the terrain's own colour where nothing is), blended by the
+ * weight at a soft edge. -> { defs, idOf: Map(layerId -> mask id) }, or null (nothing hidden: the drape exactly as before).
+ */
+function coverMasks(cover, viewBox, kept) {
+  if (!cover || !cover.shown || !(cover.nx > 1) || !(cover.nz > 1)) return null;
+  const { nx, nz } = cover;
+  const withBricks = new Set(kept.filter((el) => el.getAttribute(BRICK_GEN_ATTR) === '1').map((el) => String(el.getAttribute('data-layer'))));
+  const [vx, vy, vw, vh] = viewBox.split(/[\s,]+/).map(Number);
+  if (![vx, vy, vw, vh].every(Number.isFinite)) return null;
+  const dx = vw / (nx - 1), dy = vh / (nz - 1);
+  const idOf = new Map();
+  let defs = '';
+  for (const [lid, grid] of Object.entries(cover.shown)) {
+    if (!withBricks.has(String(lid)) || !grid || grid.length !== nx * nz) continue;
+    const id = `drape-cover-${idOf.size}`;
+    idOf.set(String(lid), id);
+    // the region: the board and a board's width / height around it all shown (white), the image over the board
+    defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx - vw}" y="${vy - vh}" width="${3 * vw}" height="${3 * vh}" color-interpolation="sRGB">`
+      + `<rect x="${vx - vw}" y="${vy - vh}" width="${3 * vw}" height="${3 * vh}" fill="#fff"/>`
+      + `<image data-drape-cover="1" x="${vx - dx / 2}" y="${vy - dy / 2}" width="${vw + dx}" height="${vh + dy}" preserveAspectRatio="none" href="data:image/bmp;base64,${greyBmpBase64(grid, nx, nz)}"/></mask>`;
+  }
+  return idOf.size ? { defs: `<defs>${defs}</defs>`, idOf } : null;
+}
+
+/** An nx x nz 8-bit grey BMP of `grid` (0..1 -> 0..255), base64. BMP rows are stored bottom-up: stored row j = grid row j
+ *  (row 0 = the board's bottom, the image's last row). */
+function greyBmpBase64(grid, nx, nz) {
+  const stride = Math.ceil(nx / 4) * 4, pal = 256 * 4, off = 14 + 40 + pal, size = off + stride * nz;
+  const b = new Uint8Array(size), v = new DataView(b.buffer);
+  b[0] = 0x42; b[1] = 0x4d; v.setUint32(2, size, true); v.setUint32(10, off, true);
+  v.setUint32(14, 40, true); v.setInt32(18, nx, true); v.setInt32(22, nz, true); v.setUint16(26, 1, true); v.setUint16(28, 8, true);
+  v.setUint32(34, stride * nz, true); v.setUint32(46, 256, true);
+  for (let i = 0; i < 256; i++) { b[54 + i * 4] = i; b[55 + i * 4] = i; b[56 + i * 4] = i; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) b[off + j * stride + i] = Math.round(grid[j * nx + i] * 255);
+  let s = '';
+  for (let k = 0; k < size; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000));
+  return btoa(s);
 }
 
 /**

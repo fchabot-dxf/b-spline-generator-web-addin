@@ -1,4 +1,4 @@
-import { P, DEFAULT, loadLastSession, saveLastSession, markBootRestoreComplete } from '../core/state.js';
+import { P, DEFAULT, loadLastSession, saveLastSession, markBootRestoreComplete, lastResult } from '../core/state.js';
 import { encodeLayersAttr, decodeLayersAttr } from '../editor/layers-attr.js';
 import { reopenKeepingLocks } from '../editor/layers.js';
 import { jobProjectOf, deriveJobSteps, normalizeJobTimeline } from '../core/job-timeline.js';
@@ -7,6 +7,7 @@ import { syncUItoParam, updateSpacingLabels } from '../core/ui-utils.js';
 import { resolveGrid } from '../core/terrain.js';
 import { stripOriginalAttrs } from '../core/svg-utils.js';
 import { rebuild, whenRebuildIdle } from '../core/engine.js';
+import { DRAPE_COVER_CHANGED } from '../core/engine/rebuild.js';
 import { beginLoadingSequence, withLoadingStage } from '../core/loading-signal.js';
 import { openRebuildHold, joinRebuildHold, isRebuildHeld, deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
@@ -1191,12 +1192,20 @@ export function runMigrations(p = P) {
   }
 }
 
+let _coverListener = null; // initApp's DRAPE_COVER_CHANGED listener
 export async function initApp(preview, wireGlobalEvents) {
   AppState.isInitializing = true;
   // bricks speed (2026-12-29; MEASURED, phone rig CPU x4: a colour pick rasterized the drape TWICE, the same SVG -- here at
   // once, then the commit's change pipeline after the masks): a palette change (brick-panel.js _paletteChanged, the only
   // sender of BRICK_PALETTE_CHANGED) commits first, and that commit's remask repaints the drape -- after the masks, with
   // their greys. Nothing here listens for it any more.
+  // BRICK COLOUR ONLY WHERE THE BRICKS ARE REAL (Fred 2026-12-31): a build whose Cover features hide another part of the bricks
+  // (core/engine/rebuild.js DRAPE_COVER_CHANGED; a moved Mesh / Pixel changes no drawing, so no commit repaints) repaints the drape
+  if (typeof document !== 'undefined') {
+    if (_coverListener) document.removeEventListener(DRAPE_COVER_CHANGED, _coverListener); // a second initApp: one listener
+    _coverListener = () => refreshDrape(preview);
+    document.addEventListener(DRAPE_COVER_CHANGED, _coverListener);
+  }
   const restored = loadLastSession();
   runMigrations();
   if (restored) announceBrickSettingsRestored(); // audit v2 N2: the brick panel was built before this restore
@@ -1278,7 +1287,7 @@ function _drapeLog(msg) {
 // a project load, not undo/redo) can refresh the drape after loading the
 // new document into the live editor, the same way this file's own
 // Apply/Cancel/boot-restore call sites already do below.
-const DRAPE_KEEP_REFUSES = /<text|<image|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept
+const DRAPE_KEEP_REFUSES = /<text|<image(?! data-drape-cover="1")|url\(\s*['"]?(?!#)/i; // a font / an outside load: its raster can change, never kept (the bricks' cover mask: an inline grid, kept)
 // the drape key of each texture this file made (2026-12-29: on the texture itself, userData.drapeKey, it was never written --
 // the app's three.js CanvasTexture has no userData -- so the keep above never kept anything in the app)
 const _drapeKeys = new WeakMap();
@@ -1293,7 +1302,9 @@ export async function refreshDrape(preview) {
     const layers = window.svgEditor._layers || [];
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
     await syncBackDrape(preview, layers, svg); // BACK FEATURES: the back's own paint (a board without back features: nothing)
-    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings) }); // the Colour look's palette (3D = 2D)
+    // + the bricks' colour only where they are carved: the last build's brickShown (core/engine/rebuild.js; {} = nothing hidden)
+    const cover = lastResult && lastResult.brickShown ? { shown: lastResult.brickShown, nx: lastResult.nx, nz: lastResult.nz } : null;
+    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), cover }); // the Colour look's palette (3D = 2D)
     _drapeLog(`buildDrapeSvg returned length=${drapeSvg.length}`);
     if (!drapeSvg) {
         _drapeLog('no qualifying/coloured elements - clearing drape texture');
