@@ -1,0 +1,123 @@
+{
+  "facts": {
+    "board": {
+      "W": 7,
+      "H": 9,
+      "nx": 141,
+      "nz": 181,
+      "zMin": 0.3349766135215759,
+      "zMax": 1.402013897895813
+    },
+    "measureMs": 7535,
+    "stretch": {
+      "hatch45": {
+        "points": 122860,
+        "gapOnSurface_mm_for_1mm_flat": {
+          "p50": 1.017,
+          "p90": 1.1,
+          "p99": 1.232,
+          "p999": 1.308,
+          "max": 1.397
+        },
+        "mean_mm": 1.0364,
+        "pctArea_over": {
+          "1.05mm": 23.72,
+          "1.2mm": 1.93,
+          "1.5mm": 0,
+          "2mm": 0,
+          "3mm": 0
+        },
+        "worstAt_in": [
+          -2.388,
+          -1.006
+        ],
+        "worstSlopeDeg": 47.2,
+        "surfaceSpacedLineLengthRatio": 1.0364
+      },
+      "hatch0": {
+        "points": 122860,
+        "gapOnSurface_mm_for_1mm_flat": {
+          "p50": 1.015,
+          "p90": 1.131,
+          "p99": 1.3,
+          "p999": 1.425,
+          "max": 1.465
+        },
+        "mean_mm": 1.0442,
+        "pctArea_over": {
+          "1.05mm": 26.4,
+          "1.2mm": 4.87,
+          "1.5mm": 0,
+          "2mm": 0,
+          "3mm": 0
+        },
+        "worstAt_in": [
+          -0.4,
+          0.431
+        ],
+        "worstSlopeDeg": 48.5,
+        "surfaceSpacedLineLengthRatio": 1.0442
+      },
+      "hatch90": {
+        "points": 122860,
+        "gapOnSurface_mm_for_1mm_flat": {
+          "p50": 1.01,
+          "p90": 1.077,
+          "p99": 1.242,
+          "p999": 1.372,
+          "max": 1.471
+        },
+        "mean_mm": 1.0273,
+        "pctArea_over": {
+          "1.05mm": 17.05,
+          "1.2mm": 1.52,
+          "1.5mm": 0,
+          "2mm": 0,
+          "3mm": 0
+        },
+        "worstAt_in": [
+          -1.738,
+          -3.467
+        ],
+        "worstSlopeDeg": 49.2,
+        "surfaceSpacedLineLengthRatio": 1.0273
+      }
+    },
+    "picture": {
+      "box_mm": {
+        "x0": 6,
+        "x1": 62,
+        "y0": 168,
+        "y1": 222
+      },
+      "spacing_mm": 1,
+      "flat": {
+        "lines": 77,
+        "planLength_mm": 2964,
+        "surfaceGap_mm": {
+          "pairs": 1463,
+          "p01": 1.003,
+          "p50": 1.04,
+          "p99": 1.295,
+          "max": 1.335
+        }
+      },
+      "surfaceSpaced": {
+        "lines": 82,
+        "planLength_mm": 3175,
+        "surfaceGap_mm": {
+          "pairs": 1553,
+          "p01": 1,
+          "p50": 1,
+          "p99": 1,
+          "max": 1
+        }
+      }
+    },
+    "boxCentre_in": [
+      -2.1614173228346454,
+      -3.1771653543307092
+    ]
+  },
+  "errors": []
+}
