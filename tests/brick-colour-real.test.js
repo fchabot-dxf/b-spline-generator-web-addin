@@ -18,6 +18,7 @@ import { createStlLayer, stlPass, _resetStlCachesForTests } from '../bspline-fra
 import { encodeRaster, _resetRasterCacheForTests } from '../bspline-frame-builder/b-spline-gen/html/core/height/raster.js';
 import { heightPass, _resetHeightCachesForTests } from '../bspline-frame-builder/b-spline-gen/html/core/height/layer.js';
 import { buildDrapeSvg } from '../bspline-frame-builder/b-spline-gen/html/core/preview/drape-svg.js';
+import { decalDrapeSvg } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/decal-png.js';
 
 const W = 5, H = 6, SP = 0.1;
 const sha = (a) => createHash('sha256').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex').slice(0, 16);
@@ -186,5 +187,26 @@ describe('the drape follows a Cover feature that moves over / off the bricks', (
       await build([wall()]);
       expect(sent - plain).toBe(3); // it went
     } finally { document.removeEventListener(DRAPE_COVER_CHANGED, on); }
+  }, 60000);
+});
+
+describe('the Fusion decal: the same rule (Fred 2026-12-31, "painted only when they\'re real")', () => {
+  it('a Cover Mesh over the bricks: the decal\'s brick + grout nodes are masked (0 under it, no palette); no Cover: the decal SVG is byte for byte today\'s', async () => {
+    const cov = mesh('mc', -0.6, 'cover');
+    const under = footprint(cov);
+    const heights = await build([wall()], { stl: [cov] });
+    expect(sha(heights)).toBe(COVER_MESH_HEIGHTS);
+    const decal = decalDrapeSvg([wall()], sketch());
+    expect(decal).not.toContain('<style>'); // still no palette
+    const doc = new DOMParser().parseFromString(decal, 'image/svg+xml');
+    const masked = (el) => !!(el.parentNode && el.parentNode.getAttribute && el.parentNode.getAttribute('mask'));
+    expect([...doc.querySelectorAll('[data-brick-gen="1"]')].every(masked)).toBe(true);
+    expect(masked(doc.querySelector('line'))).toBe(false);
+    const read = maskReader(decal);
+    const ks = brickPoints().filter((k) => under[k]);
+    expect(ks.length).toBeGreaterThan(20);
+    for (const k of ks) expect(read(k)).toBe(0);
+    await build([wall()]); // no Cover feature: exactly today's decal
+    expect(decalDrapeSvg([wall()], sketch())).toBe(buildDrapeSvg([wall()], sketch()));
   }, 60000);
 });

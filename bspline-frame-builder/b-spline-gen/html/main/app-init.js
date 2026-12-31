@@ -21,7 +21,7 @@ let _serializeSeq = 0;
 import { refreshAllStampMasks, updateStampMasks } from './stamp-mask-manager.js';
 import { perfStage } from '../core/perf-stage.js';
 import { VectorEditor } from '../editor/index.js';
-import { buildDrapeSvg, nextPow2, hasBackLayers } from '../core/preview/drape-svg.js';
+import { buildDrapeSvg, nextPow2, hasBackLayers, drapeCoverOf } from '../core/preview/drape-svg.js';
 import { dbg, isDebugEnabled } from '../core/debug.js';
 import { fusLog } from '../core/fusion-bridge.js';
 import { buildSketchManifest } from '../editor/editor-sketch-manifest.js';
@@ -1303,8 +1303,7 @@ export async function refreshDrape(preview) {
     _drapeLog(`called: layers=${layers.length} savedSvgLen=${svg ? svg.length : 0}`);
     await syncBackDrape(preview, layers, svg); // BACK FEATURES: the back's own paint (a board without back features: nothing)
     // + the bricks' colour only where they are carved: the last build's brickShown (core/engine/rebuild.js; {} = nothing hidden)
-    const cover = lastResult && lastResult.brickShown ? { shown: lastResult.brickShown, nx: lastResult.nx, nz: lastResult.nz } : null;
-    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), cover }); // the Colour look's palette (3D = 2D)
+    const drapeSvg = buildDrapeSvg(layers, svg, { css: paletteCss(P.brickSettings), cover: drapeCoverOf(lastResult) }); // the Colour look's palette (3D = 2D)
     _drapeLog(`buildDrapeSvg returned length=${drapeSvg.length}`);
     if (!drapeSvg) {
         _drapeLog('no qualifying/coloured elements - clearing drape texture');

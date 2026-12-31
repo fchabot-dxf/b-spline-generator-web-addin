@@ -115,6 +115,10 @@ export function buildDrapeSvg(editorLayers, sketchSvg, { css = '', side = 'top',
  * covered point shows what is under the bricks in the drape (the terrain's own colour where nothing is), blended by the
  * weight at a soft edge. -> { defs, idOf: Map(layerId -> mask id) }, or null (nothing hidden: the drape exactly as before).
  */
+/** The `cover` a build's result gives the drape (main/app-init.js refreshDrape, core/stamp/decal-png.js decalDrapeSvg): its
+ *  brickShown and grid, or null (no build yet / a result without the field). */
+export const drapeCoverOf = (result) => (result && result.brickShown ? { shown: result.brickShown, nx: result.nx, nz: result.nz } : null);
+
 function coverMasks(cover, viewBox, kept) {
   if (!cover || !cover.shown || !(cover.nx > 1) || !(cover.nz > 1)) return null;
   const { nx, nz } = cover;
