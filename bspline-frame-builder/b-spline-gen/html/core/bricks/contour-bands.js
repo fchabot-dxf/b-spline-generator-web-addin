@@ -131,7 +131,9 @@ function sillBlocksOf(primitives, open) {
     const th = fromStart ? prim.theta1 + dt : prim.theta2 - dt;
     return { x: prim.cx + prim.r * Math.cos(th), y: prim.cy + prim.r * Math.sin(th) };
   };
-  return n ? [{ id: 'sill-start', ...along(primitives[last], true, SILL_POINT_IN) }, { id: 'sill-end', ...along(primitives[first], false, SILL_POINT_IN) }] : [];
+  // (each with its `foot`: the open run's flush cut on the bottom edge -- the block reaches it, frame-blocks.js footBlockPolygon)
+  const sill = (id, p, line) => ({ id, ...p, foot: { line, keep: p } });
+  return n ? [sill('sill-start', along(primitives[last], true, SILL_POINT_IN), open.cutEnds.start), sill('sill-end', along(primitives[first], false, SILL_POINT_IN), open.cutEnds.end)] : [];
 }
 // (an open run's gap -- arch-surround.js's Arch head runs -- may hold ARCS: an arc moves out the same way, its radius by `depth`
 // on its outward side (radialSign: + = the inside toward its centre), so its depth-`depth` boundary is the arc itself)

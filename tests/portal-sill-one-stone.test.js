@@ -70,3 +70,22 @@ describe('only the arch portal\'s sill changes', { timeout: HEAVY_TEST_MS }, () 
     expect(band.frameBricks.filter((b) => /^sill-/.test(String(b.frameBlock || ''))).length).toBe(2);
   });
 });
+
+/* sills-portal (Fred 2026-12-31, "why doesn't it do sills", template_17's shape: Soldier + Stretcher at 0.6 in, Bottom edge off,
+ * Sills ticked, no sill at either foot): a side that is an ARC meeting the bottom edge at a slant -- the sill's wedge ended on its
+ * radial line, short of the end piece cut level on the edge, so the piece lay under 98% inside it and frame-blocks.js skipped
+ * both sills 'too near a corner'. The sill now reaches the edge's line and is cut on it (contour-bands.js sillBlocksOf `foot`,
+ * frame-blocks.js footBlockPolygon). FAILS on origin/main 904fae36: template_16 / 17 lay no sill. Every template with a bottom
+ * edge lays both (template_23 has none: its ring cannot open, so no portal and no sill there). */
+describe('ticking Sills lays a sill at each foot of every portal', { timeout: HEAVY_TEST_MS }, () => {
+  const WITH_EDGE = Array.from({ length: 22 }, (_, i) => `template_${i + 1}`); // template_23: no bottom edge
+  it.each([['template_17', 8, 10], ['template_16', 8, 10], ['template_17', 6, 9]])('%s %sx%s (an arc foot), Soldier + Stretcher 0.6 in: two sills, nothing over them', (templateId, W, H) => {
+    const feet = sillFoot(layBoard(settingsOf('soldier_stretcher', 0.6), { templateId, W, H }));
+    expect(feet).toHaveLength(2);
+    for (const f of feet) { expect(f.over).toEqual([]); expect(f.cutSill).toEqual([]); }
+  });
+  it('every template with a bottom edge, Soldier + Stretcher 0.6 in on 8 x 10: two sills each', () => {
+    const missing = WITH_EDGE.filter((templateId) => sillFoot(layBoard(settingsOf('soldier_stretcher', 0.6), { templateId, W: 8, H: 10 })).length !== 2);
+    expect(missing).toEqual([]);
+  });
+});
