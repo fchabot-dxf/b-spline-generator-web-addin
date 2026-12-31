@@ -16,7 +16,7 @@
  * & short chain's short stones) and `chain` ({ corner, arm, k }, carried on the piece as `quoinChain`); it never lays over a
  * corner stone or an inner band's L round it ('meets a corner stone'). A block without them is laid exactly as before.
  */
-import { polygonIntersection, signedArea } from './geometry.js';
+import { polygonIntersection, signedArea, clipToHalfPlane } from './geometry.js';
 
 // minSpanShare: a run whose pieces around the point span less than this share of the quoin unit (a corner fillet's short arc:
 // MEASURED T1 7x10 1.25 in, 0.24 sq in blocks) places nothing -- 'run too short'; a block that would meet a block placed
@@ -144,7 +144,9 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
       const depth = Math.max(ownDepth, rowDepth);
       if (win.exact) {
         if (prim.type === 'arc' && !(prim.r - prim.radialSign * depth > FRAME_BLOCK.arcStepIn)) { why = 'arc too tight'; continue; }
-        const polygon = blockPolygon(prim, win.exact[0], win.exact[1], depth);
+        // a chain's first stone at a corner that is not square: cut along the corner stone's face, a joint out (contour-bands.js
+        // quoinChainBlocks `face`) -- square to its run it would leave a wedge to the stone, or cross it
+        const polygon = blk.face ? clipToHalfPlane(blockPolygon(prim, win.exact[0], win.exact[1], depth), blk.face.line, blk.face.keep) : blockPolygon(prim, win.exact[0], win.exact[1], depth);
         if (added.some((o) => area(polygonIntersection(o.brick.polygon, polygon)) > 1e-6)) { why = 'meets another block'; continue; }
         if (quoinPolys.some((q) => area(polygonIntersection(q, polygon)) > 1e-6)) { why = 'meets a corner stone'; continue; }
         // the run pieces wholly under it go with it; the others it overlaps stay, to be cut at its faces

@@ -73,12 +73,12 @@
   {
    "preset": "dentil_cornice",
    "on": false,
-   "frameBricks": 121,
+   "frameBricks": 126,
    "curveEndStones": 0,
    "curveEndAreas": [],
    "chainArms": {
-    "2p": 3,
-    "2c": 3
+    "2p": 2,
+    "2c": 2
    },
    "thinnest": 0.216,
    "bandsReduced": "2/3"
@@ -86,7 +86,7 @@
   {
    "preset": "dentil_cornice",
    "on": true,
-   "frameBricks": 108,
+   "frameBricks": 113,
    "curveEndStones": 4,
    "curveEndAreas": [
     0.772,
@@ -95,8 +95,8 @@
     0.772
    ],
    "chainArms": {
-    "2p": 3,
-    "2c": 3
+    "2p": 2,
+    "2c": 2
    },
    "thinnest": 0.216,
    "bandsReduced": "2/3"

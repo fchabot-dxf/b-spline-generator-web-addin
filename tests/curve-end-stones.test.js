@@ -103,11 +103,11 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
   });
 });
 
-// Off (absent / 'off', every saved board): byte-identical to quoin-layout 22bed4a1 -- digests from that commit's lay, the
+// Off (absent / 'off', every saved board): byte-identical to quoin-layout 652303bf (its T11 hip fix included) -- digests from that commit's lay, the
 // all-around arches included (their stones moved to stone-slabs.js unchanged)
 const BASE = {
-  'dentil_cornice|null': '157/0:a66805af2cb52c63:97d170e1550eee4a', 'dentil_cornice|"long_short"': '121/0:d2768e334ba00322:97d170e1550eee4a',
-  'dentil_cornice|"rusticated"': '122/0:ad0edbb04c17acf6:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:54238b498bf6ef98:97d170e1550eee4a',
+  'dentil_cornice|null': '157/0:a66805af2cb52c63:97d170e1550eee4a', 'dentil_cornice|"long_short"': '126/0:5984546949fad78e:97d170e1550eee4a',
+  'dentil_cornice|"rusticated"': '129/0:1821be5bccef4d59:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:54238b498bf6ef98:97d170e1550eee4a',
   'three_band|null': '103/0:738c68e6c7d36213:97d170e1550eee4a', 'three_band|"long_short"': '77/0:d025a289a69f8812:97d170e1550eee4a',
   'three_band|"rusticated"': '75/0:26e070ea9b18eff1:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
   'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
