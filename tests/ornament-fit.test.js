@@ -107,8 +107,8 @@ describe('PIN: a plain rectangle lays exactly as phase 1 (taken on e2e2eef9, bef
     expect(rect.length).toBeGreaterThan(8);
     expect(other.length).toBeGreaterThan(5);
     const rows = rect.map((b) => [b.id, motifOf(b), ...samples(b.polygon, 9).map((p) => +heightOf(b, p.x, p.y).toFixed(6))]);
-    expect(rows.length).toBe(11);
-    expect(sha(rows)).toBe('790eb481a41867a2');
+    expect(rows.length).toBe(19); // (Fred 2026-12-31, keep every band: all 3 bands on the Arched Head, it laid 1 -- re-pinned, owner: saved boards may change)
+    expect(sha(rows)).toBe('c3f0883af9cdf86d');
   });
 });
 
@@ -124,8 +124,10 @@ describe('the whole-cell rule reads the fit: a cut-down fixed tile lays plain', 
 });
 
 describe('fixed: a radial tile keeps its proportions on a slanted or arched stone', () => {
+  // (Fred 2026-12-31, keep every band: the Arched Head at 1 in now lays all three bands, and corner stones of 1.25 x that stack
+  // no longer fit its corners -- MEASURED none from 0.75 in on 9x12; the Arched Head cases run at 0.5 in, the full stack + stones)
   // the Trapezoid's corner stones are slanted (its sides lean), the Arched Head's springer stones follow the arch
-  for (const [name, tpl, preset, size] of [['Trapezoid', 'template_20', 'ornamental_band_bold', 1.25], ['Arched Head', 'template_18', 'ornamental_band', 1]]) {
+  for (const [name, tpl, preset, size] of [['Trapezoid', 'template_20', 'ornamental_band_bold', 1.25], ['Arched Head', 'template_18', 'ornamental_band', 0.5]]) {
     it(`${name}: the Bold rosette is as wide as it is tall (never stretched to the stone's box) and its rim runs along every edge`, () => {
       const r = layBoard(settingsOf(preset, size, 'rosette'), { templateId: tpl, W: 9, H: 12 });
       const stones = r.frameBricks.filter((b) => b.quoinLook && b.quoinLook.face === 'motif' && !isRect(b.polygon));
@@ -154,7 +156,7 @@ describe('fixed: a radial tile keeps its proportions on a slanted or arched ston
 
 describe('follow: a strip on a curved band runs along the curve', () => {
   it('Arched Head: every curved Bead piece carries whole beads along its own mid line, the ground at both of its long edges', () => {
-    const r = layBoard(settingsOf('ornamental_band', 1, null), { templateId: 'template_18', W: 9, H: 12 });
+    const r = layBoard(settingsOf('ornamental_band', 0.5, null), { templateId: 'template_18', W: 9, H: 12 });
     const curved = r.frameBricks.filter((b) => b.ornament && ORNAMENT_MOTIFS[b.ornament.id].kind === 'strip' && b.polygon.length > 4);
     expect(curved.length).toBeGreaterThan(4);
     let checked = 0;
@@ -176,7 +178,7 @@ describe('follow: a strip on a curved band runs along the curve', () => {
 });
 
 describe('outline: the Bead border runs inside every edge of the stone, slanted and curved ones too', () => {
-  for (const [name, tpl, preset, size] of [['Trapezoid', 'template_20', 'ornamental_band_bold', 1.25], ['Arched Head', 'template_18', 'ornamental_band', 1], ['rectangle', null, 'ornamental_band', 1]]) {
+  for (const [name, tpl, preset, size] of [['Trapezoid', 'template_20', 'ornamental_band_bold', 1.25], ['Arched Head', 'template_18', 'ornamental_band', 0.5], ['rectangle', null, 'ornamental_band', 1]]) {
     it(`${name}: a string of beads at one distance from every edge, in a channel; the margin and the field at the face`, () => {
       const r = layBoard(settingsOf(preset, size, custom('bead_border')), { templateId: tpl, W: 9, H: 12 });
       const stones = r.frameBricks.filter((b) => b.quoinLook && b.quoinLook.face === 'motif');
@@ -200,23 +202,15 @@ describe('outline: the Bead border runs inside every edge of the stone, slanted 
 });
 
 describe('the corner note reads the band stack the frame LAYS (detection only)', () => {
-  it('template_18\'s narrow neck lays 1 of 3 bands: a size 1 Bold rosette corner is a small stone, and the note says so', () => {
+  // Fred 2026-12-31 ("i want to keep the band in any size"): no band is dropped any more, so the laid stack IS the declared one
+  // on every board -- template_18's narrow neck (it laid 1 of 3 bands before) lays all three, and the note reads the declared
+  // stack (frameLaidStackDepthFor: null, as on the plain rectangle)
+  it('template_18\'s narrow neck lays all 3 bands: no laid depth of its own, the note reads the declared stack', () => {
     const W = 12, H = 16, tpl = 'template_18', s = settingsOf('ornamental_band', 1, custom('bold_rosette', { size: 1 }));
     const editor = { _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
-    const laid = TOOL.frameLaidStackDepthFor && TOOL.frameLaidStackDepthFor(editor, s, { primitives: boardPrimitives(tpl, W, H), templateId: tpl });
-    const declared = TOOL.frameQuoinRiskCtx(s).stackDepth;
-    expect(laid).toBeGreaterThan(0);
-    expect(laid).toBeLessThan(0.6 * declared);
-    // the corner stones really lay at the corner size x the LAID stack (the note reads what is laid)
+    expect(TOOL.frameLaidStackDepthFor(editor, s, { primitives: boardPrimitives(tpl, W, H), templateId: tpl })).toBeNull();
     const r = layBoard(s, { templateId: tpl, W, H });
-    const stones = r.frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain);
-    expect(stones.length).toBeGreaterThan(0);
-    const side = (b) => Math.min(Math.max(...b.polygon.map((p) => p.x)) - Math.min(...b.polygon.map((p) => p.x)), Math.max(...b.polygon.map((p) => p.y)) - Math.min(...b.polygon.map((p) => p.y)));
-    expect(Math.min(...stones.map(side))).toBeLessThan(1.25 * laid);
-    expect(Math.min(...stones.map(side))).toBeLessThan(ORNAMENT_MOTIFS.bold_rosette.minIn.raised.rounded);
-    // the note the Corners card shows for this board names the Bold rosette's minimum (never a clamp: the stones still lay)
-    expect(TOOL.frameQuoinRisksFor(s, laid).join(' ')).toMatch(/Bold rosette needs a 0\.875 in corner/);
-    // a board that lays the declared stack (the plain rectangle) reads no laid depth: the note as before
+    expect(new Set(r.frameBricks.map((b) => b.bandIndex)).size).toBe(3);
     expect(TOOL.frameLaidStackDepthFor(editor, s, { primitives: boardPrimitives(null, W, H), templateId: null })).toBeNull();
   });
 });

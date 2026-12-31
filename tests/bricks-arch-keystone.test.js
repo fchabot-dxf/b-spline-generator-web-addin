@@ -159,7 +159,7 @@ describe('the editor sends the arch only with the Frame element', () => {
   const geom = (bands) => ({ primitives: rectPrims(7, 10), bands, insetRect: null });
   it('arch_keystone (no bands of its own) -> input.arch; no Frame element (frameGeomForLay says so) or another preset -> absent', () => {
     const settings = { frameBandPreset: 'arch_keystone', seed: 1, setId: 1, brickLengthIn: 1 };
-    expect(brickLayInput(editor, settings, geom([...FRAME_PRESETS.arch_keystone])).arch).toEqual({ spec: 'rowlock_keystone' });
+    expect(brickLayInput(editor, settings, geom([...FRAME_PRESETS.arch_keystone])).arch).toEqual({ spec: 'rowlock_keystone', keepRows: true }); // keepRows: every arch row at any size (Fred 2026-12-31)
     expect(brickLayInput(editor, settings, { ...geom([]), noFrameElement: true }).arch).toBeUndefined();
     expect(brickLayInput(editor, { ...settings, frameBandPreset: 'single_soldier' }, geom([...FRAME_PRESETS.single_soldier])).arch).toBeUndefined();
   });

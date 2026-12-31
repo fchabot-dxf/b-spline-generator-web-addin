@@ -87,7 +87,7 @@ for (const { size, count } of runs) {
       const rr=row.getBoundingClientRect(), btns=[...row.querySelectorAll('button, input')].map((b)=>{ const q=b.getBoundingClientRect(); return { tag: b.tagName, text: (b.textContent||b.value||'').trim(), w: Math.round(q.width), h: Math.round(q.height) }; });
       const top=document.getElementById('brickFrameOptionsRow')?.getBoundingClientRect()?.top ?? rr.top - 120;
       return JSON.stringify({ clip: { x: 0, y: Math.max(0, Math.min(top, rr.top - 140)), width: ${VW}, height: Math.min(${VH}, rr.height + 300) }, row: { shown: row.style.display !== 'none', w: Math.round(rr.width), h: Math.round(rr.height) }, btns }); })()`) || 'null');
-    if (r) { out[tag].ui = { row: r.row, btns: r.btns }; await shot(`${tag}_ui390`, r.clip); }
+    if (r) { out[tag].ui = { row: r.row, btns: r.btns }; await shot(`${tag}_ui390`); } // (the whole 390 px viewport: the row sits in the scrolled panel)
   }
   await ev(`(async()=>{ (${BP}).selectBrickRegion(null); return 1; })()`); await sleep(700);
   const br = JSON.parse(await boardRect());

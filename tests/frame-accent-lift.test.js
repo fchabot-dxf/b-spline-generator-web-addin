@@ -125,7 +125,9 @@ describe('the row shows exactly for the frames that lay an accent (declared data
         const laid = new Set(frameOf(r).map((b) => b.relief).filter((lv) => lv === 'raised' || lv === 'recessed'));
         const declared = new Set([...frameReliefLevels(s)].filter((lv) => lv === 'raised' || lv === 'recessed'));
         // a band the fit rule dropped on this board (r.bandsReduced: Florentine architrave's raised soldier) lays less than declared
-        const ok = [...laid].sort().join() === [...declared].sort().join() || (r.bandsReduced && [...laid].every((lv) => declared.has(lv)));
+        // (a frame that lays fewer pieces than it declares -- bands reduced, or since Fred 2026-12-31 kept but crowded (bandsCrowded:
+      // its corner stones, sized by the full stack, may not fit) -- lays a subset of its levels)
+      const ok = [...laid].sort().join() === [...declared].sort().join() || ((r.bandsReduced || r.bandsCrowded) && [...laid].every((lv) => declared.has(lv)));
         if (!ok) wrong.push(`${id}${q ? `+${q.type}` : ''}: laid ${[...laid]} declared ${[...declared]}`);
         if (frameLaysAccents(s)) shown++; else hidden++;
       }
@@ -142,7 +144,9 @@ describe('the row shows exactly for the frames that lay an accent (declared data
       const r = layBoard(s, PIN_BOARD);
       const laid = new Set(frameOf(r).map((b) => b.relief).filter((lv) => lv === 'raised' || lv === 'recessed'));
       const declared = new Set([...frameReliefLevels(s)].filter((lv) => lv === 'raised' || lv === 'recessed'));
-      const ok = [...laid].sort().join() === [...declared].sort().join() || (r.bandsReduced && [...laid].every((lv) => declared.has(lv)));
+      // (a frame that lays fewer pieces than it declares -- bands reduced, or since Fred 2026-12-31 kept but crowded (bandsCrowded:
+      // its corner stones, sized by the full stack, may not fit) -- lays a subset of its levels)
+      const ok = [...laid].sort().join() === [...declared].sort().join() || ((r.bandsReduced || r.bandsCrowded) && [...laid].every((lv) => declared.has(lv)));
       if (!ok) wrong.push(`${id}: laid ${[...laid]} declared ${[...declared]}`);
     }
     expect(wrong).toEqual([]);
@@ -150,7 +154,7 @@ describe('the row shows exactly for the frames that lay an accent (declared data
   it('the arch frames, the motif bands and a raised corner show it; plain bands, None and the Rosette corner do not', () => {
     for (const id of ['arch_banded', 'arch_bead', 'arch_keystone', 'arch_head', 'dogtooth_band', 'bullnose_band', 'dentil_cornice']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(true);
     expect(frameLaysAccents(pinBoard('single_soldier', 'ratio', { frameQuoin: { type: 'raised' } }))).toBe(true);
-    for (const id of ['none', 'single_soldier', 'plain_stretcher_2', 'ornamental_band']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(false);
+    for (const id of ['none', 'single_soldier', 'plain_stretcher_1', 'ornamental_band']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(false);
     expect(frameLaysAccents(pinBoard('single_soldier', 'ratio', { frameQuoin: { type: 'rosette' } }))).toBe(false);
   });
   it("today's step per rule: ratio 0.2 x Max Height, share 0.5 x, absolute 1/8 in -- the row's value while the field is absent", () => {

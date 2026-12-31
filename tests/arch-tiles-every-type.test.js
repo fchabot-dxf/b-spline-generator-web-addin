@@ -34,10 +34,10 @@ const OFFERED = { arch_keystone: ALL_TYPES, arch_head: [1, 3, 4], arch_gauged: [
   arch_keystone_all: ALL_TYPES, arch_head_all: ALL_TYPES, arch_alt_all: ALL_TYPES, arch_gauged_all: ALL_TYPES,
   arch_banded_all: ALL_TYPES, arch_stepped_all: ALL_TYPES, arch_bead_all: ALL_TYPES };
 const HEADS_ALL = ['arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all'];
-const T1_STONE_GAP = HEADS_ALL.map((id) => `${id} 5`); // Grey stone: the six head all-around tiles on template_1 (see the header)
+// Fred 2026-12-31 (keep every band and arch row at any size: layArch keepRows): the six head all-around tiles now lay their
+// arch with Grey stone on template_1 too (the full rung kept, its crowding flagged) -- no longer a gap there
 const ARCH_GAP = { // offered, no arch on that board (see the header)
-  'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6', ...T1_STONE_GAP],
-  'template_1 9x12': T1_STONE_GAP,
+  'template_1 7x9': ['arch_alt 6', 'arch_banded 6', 'arch_bead 6'],
 };
 const CURVE_PARTS = new Set(['keystone', 'ring', 'hood', 'springer', 'voussoirShort', 'step']);
 const ARCH_PRESETS = FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset)).filter((id) => FRAME_PRESETS[id] && FRAME_PRESETS[id].arch);
@@ -50,7 +50,7 @@ function lay(templateId, W, H, preset, setId) {
   if (setId === ROCKS) s.frameBandPatterns = frameBandsOf(s).map(() => 'fieldstone'); // White rocks: the frame turns rock (selectSet)
   const r = generateBricks(brickLayInput(editor, s, { primitives, bands: frameBandsOf(s) }));
   return { pieces: [...r.frameBricks, ...(r.archBricks || [])], arch: (r.archBricks || []).length,
-    curve: (r.archBricks || []).filter((b) => CURVE_PARTS.has(b.part)).length, fit: r.archFit || null };
+    curve: (r.archBricks || []).filter((b) => CURVE_PARTS.has(b.part)).length, fit: r.archFit || null, crowded: !!r.archCrowded };
 }
 
 describe('every arch tile lays with every Brick type it offers', () => {
@@ -67,7 +67,10 @@ describe('every arch tile lays with every Brick type it offers', () => {
         expect(() => { res = lay(templateId, W, H, preset, setId); }, `${preset} x ${setId}`).not.toThrow();
         for (const b of res.pieces) for (const p of b.polygon) expect(Number.isFinite(p.x) && Number.isFinite(p.y), `${preset} x ${setId}`).toBe(true);
         if (!res.pieces.length) expect(['archTooNarrow', 'archNoJambs'], `${preset} x ${setId}: nothing laid, no reason`).toContain(res.fit);
-        if (!OFFERED[preset].includes(setId)) { expect(res.arch, `${preset} x ${setId}: hidden, lays no arch`).toBe(0); continue; }
+        // a hidden type lays no arch -- or, since every arch row is kept at any size (Fred 2026-12-31), a crowded one the lay
+        // says is crowded (archCrowded, detection only): the type stays hidden there (MEASURED: every hidden combination that
+        // lays now is crowded -- template_10 7x10 and template_1 9x12 Grey stone / Grey ashlar on the head tiles)
+        if (!OFFERED[preset].includes(setId)) { if (res.arch) expect(res.crowded, `${preset} x ${setId}: hidden, lays no arch or a crowded one`).toBe(true); continue; }
         if (!res.arch || !res.curve) gap.push(`${preset} ${setId}`);
       }
       expect(gap).toEqual(ARCH_GAP[`${templateId} ${W}x${H}`] || []);
