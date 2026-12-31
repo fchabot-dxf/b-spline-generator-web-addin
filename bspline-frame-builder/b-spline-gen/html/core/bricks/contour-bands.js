@@ -1003,10 +1003,10 @@ export function narrowestGap(board, source = board.map((_, k) => k)) {
   return Number.isFinite(best) ? best : plain;
 }
 
-/** The band-fit modes a lay names (opts.bandFit; brickSettings.frameBandFit on the app side): 'fit' = the FIT RULE above
- *  (fitBandStack + narrowSingleBand: a board saved before 2026-12-31 keeps it); 'keep' = every band as requested, at any
- *  brick size (Fred 2026-12-31: "i want neither a or b, i want to keep the band in any size.."); false = an icon's
- *  schematic (as requested, no note). */
+/** The band-fit modes a lay names (opts.bandFit): 'fit' (absent) = the FIT RULE above (fitBandStack + narrowSingleBand;
+ *  the app no longer asks for it); 'keep' = every band as requested, at any brick size -- the app's frame lay, every board
+ *  (Fred 2026-12-31: "i want neither a or b, i want to keep the band in any size.."; "saved boards, I don't care");
+ *  false = an icon's schematic (as requested, no note). */
 export const BAND_FIT_MODES = Object.freeze(['fit', 'keep']);
 /** Detection only ('keep'): the stack's requested depth when it is deeper than half the board's narrowest gap -- the two
  *  sides' bands then meet across the gap (the wall inside has no room there). Nothing is changed. null = it fits. */
@@ -1280,10 +1280,9 @@ export function bricksContourBands(primitives, bands, opts) {
   const fitBoard = closed && !opts.centered ? tessellate(primitives, BOARD_CLIP_ARC_STEPS) : null;
   const fitBoardSource = fitBoard ? primitives.flatMap((prim, k) => (prim.type === 'arc' ? Array(BOARD_CLIP_ARC_STEPS).fill(k) : [k])) : null;
   // opts.bandFit === false: a schematic on a tiny board (the band-preset / corner icons), drawn as requested.
-  // opts.bandFit === 'keep' (Fred 2026-12-31, BAND_FIT_MODES below: "i want to keep the band in any size"): a NEW board's
+  // opts.bandFit === 'keep' (Fred 2026-12-31, BAND_FIT_MODES below: "i want to keep the band in any size"): the app's frame
   // stack, laid as requested at any brick size -- no band dropped or narrowed; only DETECTED when it is deeper than half the
-  // board's narrowest gap (bandsCrowded: the two sides' bands then meet / overlap across it). Absent = the fit rule (a board
-  // saved before, main/app-init.js MIGRATIONS 'frame-band-fit-legacy').
+  // board's narrowest gap (bandsCrowded: the two sides' bands then meet across it). Absent = the fit rule.
   const keepAll = opts.bandFit === 'keep';
   const fitting = opts.bandFit !== false && !keepAll;
   const fit = fitBoard && fitting ? fitBandStack(bands, plannedBands, narrowestGapCached(fitBoard, fitBoardSource), L, H) : null;

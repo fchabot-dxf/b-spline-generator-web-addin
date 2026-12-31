@@ -2300,7 +2300,7 @@ export function bandsReducedText(note) {
   if ((note.steps || []).some((s) => s.step === 'narrow')) parts.push('bricks cut to the row depth');
   return parts.join('; ') + '.';
 }
-/** Fred 2026-12-31 (frameBandFit 'keep', detection only): the bands laid as requested are deeper than half the board's
+/** Fred 2026-12-31 (bandFit 'keep', detection only): the bands laid as requested are deeper than half the board's
  *  narrowest gap -- the two sides' bands meet / overlap across it. */
 export function bandsCrowdedText(note) {
   if (!note) return '';
@@ -2337,7 +2337,7 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   // Fred 2026-12-28 (the Remove tool): removal records the layout no longer matches -- said, never dropped or moved (the Remove
   // tool's row offers Clear removals)
   { id: 'removalsStale', live: true, text: () => `${removalsStaleText(staleRemovalCount())} (Remove tool: Clear removals).`, when: () => staleRemovalCount() > 0 },
-  // Fred 2026-12-31 ("i want to keep the band in any size.."): a new board lays every band / arch row as requested (frameBandFit
+  // Fred 2026-12-31 ("i want to keep the band in any size.."): every board lays every band / arch row as requested (bandFit
   // 'keep'), so nothing is reduced; where they crowd the board it is SAID -- detection only, nothing changed or clamped
   { id: 'bandsCrowded', where: 'frame', text: (c) => bandsCrowdedText(c.bandsCrowded), when: (c) => !!c.bandsCrowded },
   { id: 'archCrowded', where: 'frame', text: ARCH_CROWDED_NOTE, when: (c) => !!c.archCrowded },

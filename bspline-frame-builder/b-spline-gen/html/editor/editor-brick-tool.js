@@ -824,11 +824,7 @@ export function frameCornerOf(settings) {
 // routed quoin_corners on the arched family to a soldier_quoin arch with no bands; Fred chose the curved quoin there,
 // tests/frame-preset-saved-boards-pin.test.js). A wood-frame family only SUGGESTS presets (core/bricks/frame-families.js).
 export const frameArchOf = (settings) => (FRAME_PRESETS[settings && settings.frameBandPreset] || {}).arch || null;
-/** Fred 2026-12-31 (the band-fit ruling, "i want to keep the band in any size.."): how the Brick frame's stack meets a board
- *  too narrow for it -- brickSettings.frameBandFit: 'keep' = every band (every arch row) as requested at any brick size, the
- *  crowding only detected (a NEW board, core/state.js); 'fit' = the fit rule that drops / narrows bands and steps an arch down
- *  its ladder (a board saved before: MIGRATIONS 'frame-band-fit-legacy' writes it). Anything else reads 'fit' (the engine's default). */
-export const frameBandFitOf = (settings) => (settings && settings.frameBandFit === 'keep' ? 'keep' : 'fit');
+
 /** Brick frame redo (Fred 2026-12-26): the Frame card's "Edit bands" courses -- `frameBandRows[i]`, a whole number of
  *  courses for band i (absent / 0 = the band's own: its declared `rows`, else its widthIn snap), merged the way tileFactor is. */
 export const frameBandRowsOf = (settings, i) => {
@@ -2106,14 +2102,14 @@ function _layInput(editor, settings, frameGeom) {
   const arch = frameArchOf(settings);
   if (arch && frameGeom && frameGeom.primitives && !frameGeom.noFrameElement) {
     input.arch = { spec: arch };
-    // Fred 2026-12-31: a new board keeps every arch row at any brick size (frameBandFit 'keep': no ladder step down), and the
-    // Bands count sets how many rows (both sent only when on / set: a saved board's arch lays byte-identically)
-    if (frameBandFitOf(settings) === 'keep') input.arch.keepRows = true;
+    // Fred 2026-12-31 ("i want to keep the band in any size.."): every arch row at any brick size (keepRows: no ladder step
+    // down, the crowding detected), every board (Fred: "saved boards, I don't care"); the Bands count sets how many rows
+    input.arch.keepRows = true;
     if (frameBandCountOf(settings)) input.arch.rowCount = frameBandCountOf(settings);
   }
-  // Fred 2026-12-31 ("i want to keep the band in any size"): a new board's frame stack lays every band as requested
-  // (contour-bands.js bandFit 'keep'); a board saved before reads 'fit' (MIGRATIONS 'frame-band-fit-legacy'): unsent, the fit rule
-  if (frameBandFitOf(settings) === 'keep') input.bandFit = 'keep';
+  // Fred 2026-12-31 ("i want neither a or b, i want to keep the band in any size.."): the frame stack lays every band as
+  // requested at the brick size picked (contour-bands.js bandFit 'keep': the fit rule is never asked for), every board
+  input.bandFit = 'keep';
   // the engine applies ONE `scale` (the Wall's) to the frame's set too -- so the frame's set goes in pre-scaled
   // by its own scale over the Wall's (the engine's own scaledSet): its bricks / stones keep the global size
   if (frameGeom) input.frame = { ...frameGeom, set: scaledSet(resolvedSetFor(frameSettings), scaleFor(frameSettings) / input.scale) };
@@ -2326,7 +2322,7 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   const wallCount = !lays('wall') ? 0 : areas.length ? areaLays.reduce((n, l) => n + l.bricks.length, 0) : bricks.length;
   return { wallCount, frameCount: lays('frame') ? frameBricks.length : 0,
     bandsReduced: lays('frame') ? (result.bandsReduced || null) : null, ...(lays('frame') && result.archFit ? { archFit: result.archFit } : {}),
-    // Fred 2026-12-31 (frameBandFit 'keep'): detection only -- the stack / the arch rows laid as requested crowd the board
+    // Fred 2026-12-31 (bandFit 'keep'): detection only -- the stack / the arch rows laid as requested crowd the board
     ...(lays('frame') && result.bandsCrowded ? { bandsCrowded: result.bandsCrowded } : {}),
     ...(lays('frame') && result.archCrowded ? { archCrowded: true } : {}), ...(lays('frame') && result.archKeepFailed ? { archKeepFailed: true } : {}),
     ...(lays('frame') && result.blocksSkipped ? { blocksSkipped: result.blocksSkipped } : {}) }; // mid-course blocks that placed nothing

@@ -227,10 +227,6 @@ export const DEFAULT = {
       // Brick frame redo: the Frame card's "Edit bands" courses, one entry per band INDEX (frameBandPatterns' convention) --
       // a missing / 0 index = the band's own (editor-brick-tool.js frameBandRowsOf). A saved board without it: none
       frameBandRows: [],
-      // Fred 2026-12-31 ("i want neither a or b, i want to keep the band in any size.."): a NEW board lays every frame band and
-      // every arch row at the brick size picked, whatever the board (editor-brick-tool.js frameBandFitOf 'keep'); a board saved
-      // before has no key and keeps the fit rule exactly (main/app-init.js MIGRATIONS 'frame-band-fit-legacy' writes 'fit')
-      frameBandFit: 'keep',
       // Fred 2026-12-31 ("i also want to decide how many band there are myself"): the Brick frame's Bands count; null = the
       // preset's own (editor-brick-tool.js frameBandCountOf) -- absent on every saved board, which lays as before
       frameBandCount: null,
