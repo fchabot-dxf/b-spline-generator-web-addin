@@ -37,7 +37,7 @@ import { NoiseList } from '../../bspline-frame-builder/b-spline-gen/html/core/no
 import { ANATOMY_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { PLANT_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
 import { TEXTURE_SYMMETRY } from '../../bspline-frame-builder/b-spline-gen/html/core/fold.js';
-import { STAMP_SHAPES } from '../../bspline-frame-builder/b-spline-gen/html/core/height/brush.js';
+import { STAMP_SHAPES, BRUSH_TIPS } from '../../bspline-frame-builder/b-spline-gen/html/core/height/brush.js';
 import { FONT_MAP } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-fonts.js';
 import { OPENVERSE_API } from '../../bspline-frame-builder/b-spline-gen/html/core/icon-library.js';
 import { placeItem, PLACEMENT, frameBarsBuild, frameArchFits } from './placement.js';
@@ -251,6 +251,31 @@ export const CONTENT_KINDS = Object.freeze({ vector: 'draw', pixel: 'height', me
 export const TEXT_FONTS = Object.freeze(Object.keys(FONT_MAP).filter((f) => !/^(Marlett|Symbol|Webdings|Wingdings|Segoe)/.test(f)));
 /** The Stamp shapes worth a carving on their own (core/height/brush.js STAMP_SHAPES without the plain round / square dot). */
 export const CONTENT_SHAPES = Object.freeze(STAMP_SHAPES.filter((s) => s !== 'round' && s !== 'square'));
+/** How BOLD a shape's silhouette is: its largest inscribed circle's radius over its circumradius, from the app's own outline
+ *  (BRUSH_TIPS rings; a grid search, even-odd inside). A Vector is cut with a V-bit by default (editor/layers.js
+ *  TOOLING_DEFAULTS profile 'vbit', 90 degrees: core/stamp/profiles/vbit.js caps the height at the inscribed radius), so a
+ *  thin-armed shape never reaches its height: the Ally cross read x0.85 at every Height (2026-12-30). */
+export function shapeBoldness(shape) {
+  const tip = BRUSH_TIPS[shape];
+  if (!tip || !Array.isArray(tip.rings)) return 0;
+  const rings = tip.rings, R = tip.circumR || 1;
+  const inside = (x, y) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const seg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+  let best = 0;
+  for (let gx = -50; gx <= 50; gx++) for (let gy = -50; gy <= 50; gy++) {
+    const x = gx * R / 50, y = gy * R / 50;
+    if (!inside(x, y)) continue;
+    let d = Infinity;
+    for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) d = Math.min(d, seg(x, y, r[j], r[i]));
+    if (d > best) best = d;
+  }
+  return +(best / R).toFixed(3);
+}
+/** The shapes the content pick and the tuning swap draw from: one bold silhouette that reads at small size (boldness at least
+ *  BOLD_MIN: lozenge, triangle, hexagon, heart; not the star, cross, donut or crescent). CONTENT_SHAPES stays what a recipe may
+ *  name (a saved recipe with a star is still valid). */
+export const BOLD_MIN = 0.45;
+export const BOLD_SHAPES = Object.freeze(CONTENT_SHAPES.filter((s) => shapeBoldness(s) >= BOLD_MIN));
 
 /**
  * THE content table: every way a weekly board gets a Vector / Pixel / Mesh feature, ONE row each, applied in the app by ONE
@@ -345,7 +370,7 @@ function itemChoices(row, rng, recipe) {
   // a photo of the hills' subject: the themed emoji's CLDR name is the search word (one subject); the photo itself is picked by
   // generate.mjs (photo-pick.js resolvePhotos: async, the app's Openverse search)
   if (row.pick === 'photo') { const emoji = pickOf(rng, CONTENT_THEMES[theme] || CONTENT_THEMES.any); return { emoji, query: emojiName(emoji), photo: null, photoSeed: Math.floor(rng() * 2147483646) + 1 }; }
-  if (row.pick === 'shape') return { shape: pickOf(rng, CONTENT_SHAPES), ...(row.id === 'pixel-stamp' ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) };
+  if (row.pick === 'shape') return { shape: pickOf(rng, BOLD_SHAPES), ...(row.id === 'pixel-stamp' ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) };
   if (row.pick === 'text') return { text: pickOf(rng, CONTENT_WORDS[theme] || CONTENT_WORDS.any), ...(row.kind === 'vector' ? { font: pickOf(rng, TEXT_FONTS) } : {}) };
   // a Mesh: the model is picked from the libraries by generate.mjs (mesh-pick.js resolveMeshModels: async, the app's library code)
   return { model: null, modelSeed: Math.floor(rng() * 2147483646) + 1 };
@@ -574,143 +599,167 @@ export function builtRuleViolations(facts, rules = DEFAULT_RULES, recipe = null)
   // with Thicken off, under the stock bottom. Either way the board has a hole there: a failed board, not a note
   const th = facts && facts.thinSpots;
   if (th && th.through > 0) out.push(`${th.through} through spot${th.through === 1 ? '' : 's'}: the carved top reaches the board's back (${s.backMode && s.backMode !== 'none' ? `the ${s.backMode} back` : 'the stock bottom'}), a hole through the board`);
-  // the 0.75 in minimum holds on the SHORT side of what an item changed too (Ally 2026-12-30: a goat 1.20 x 0.09 in)
-  for (const m of (facts && facts.contentMeasures) || []) if (m && m.gridCells > 0 && sliverOf(m)) out.push(`content ${m.i + 1} ${m.content}${m.what ? ` (${m.what})` : ''} is ${m.extentIn.join(' x ')} in: under ${CONTENT_PICK.minSizeIn} in on its short side`);
+  // the size rule on what an item really changed (Ally 2026-12-30: a goat 1.20 x 0.09 in; Branta: a diagonal sliver of 19
+  // cells inside a fair box): its area at least a minSizeIn square's, its short side (oriented, not the axis box) minSizeIn
+  for (const m of (facts && facts.contentMeasures) || []) {
+    const small = m && m.gridCells > 0 ? smallOf(m) : null;
+    if (small) out.push(`content ${m.i + 1} ${m.content}${m.what ? ` (${m.what})` : ''} is too small to read: ${small}`);
+  }
   return out;
 }
 
-// ── CONTENT TUNING (coordinator for Fred 2026-12-30, the Ally run of 8b1a7aa8) ─────────────────────────────────────────────
-/** THE tuning numbers (declared once). An item that does not read (under CONTENT_PICK.readOverHills x the hills under it, after
- *  the Flat emboss re-seat) or is a sliver (its footprint under minSizeIn on its short side) goes, one step per rebuild:
- *  1. grown to its room (placement.js at scale 1), 2. its own height raised (Pixel picture: White height; Pixel stamp: the
- *  brush amount; Vector: the layer's Height) -- the thickness fit keeps the board within thicknessIn.max, 3. swapped for another
- *  subject (emoji / shape / photo / Mesh model). Only what is still weak after that is reported. An item holding a THROUGH spot
- *  gets its Soften edges raised (the card's own row: a softer wall does not fold the shell). */
+// ── CONTENT TUNING (coordinator for Fred 2026-12-30; simplified after the Ally run of d9ab6f64) ───────────────────────────────
+/** THE tuning numbers (declared once). Readability first: an item is judged by its own shape, never chased with knobs. An item
+ *  that does not read (under CONTENT_PICK.readOverHills x the hills under it, after the Flat emboss re-seat) or is too small
+ *  (smallOf) is 1. grown to its room (placement.js at scale 1), then 2. swapped for another subject (at most `swaps`), each
+ *  swap placed at ITS room (its own grow) and measured; a swap is kept only when it measures better than the best the item
+ *  had, else the item goes back to that best. Soften edges is NOT a readability tool: only the cure for a THROUGH spot (a
+ *  hole) in an item's footprint, once, at softenCureIn; a hole that stays means a swap. Each step is a rebuild from the tuned
+ *  recipe at the recipe's own carve depth (a fit lowered for an abandoned step is never carried over). */
 export const CONTENT_TUNE = Object.freeze({
-  rounds: 4,                 // rebuilds of one board at most after its first build (each a fresh page: the recipe saved is the one that built it)
-  reliefDefaultIn: 0.25,     // an item's height as made (core/height/compose.js IMAGE_MAPPING_DEFAULTS.whiteIn, CONTENT_PICK.stampBrush.amountIn, editor/layers.js depth)
-  reliefMaxIn: 0.75,         // raised at most to this
-  reliefAim: 1.15,           // the raise aims 15 % past the read line (the measure is one board's, the next build may differ a little)
-  reliefStepIn: 0.05,        // written to this step
-  softenIn: Object.freeze([0.05, 0.1, 0.2]), // Soften edges, step by step, for an item with a through spot in its footprint
-  swaps: 2,                  // another subject at most this many times
-  spotMarginIn: 0.15,        // a through spot this close to an item's footprint box is that item's
-  growMin: 1.02,             // growing less than 2 % is not a step
+  rounds: 4,             // rebuilds of one board at most after its first build (then the best-measured state is kept: harness)
+  softenCureIn: 0.05,    // Soften edges for an item with a through spot in its footprint (once; still a hole = swap)
+  swaps: 2,              // another subject at most this many times
+  spotMarginIn: 0.15,    // a through spot this close to an item's footprint box is that item's
+  growMin: 1.02,         // growing less than 2 % is not a step
+  better: 0.02,          // a swap must measure at least this much better (item score) to be kept
 });
-/** Kinds whose own height is raised by the tuning (a Mesh is already fitted to the carve depth: no height to add). */
-export const RELIEF_KINDS = Object.freeze(['pixel', 'vector']);
-const sliverOf = (m) => Array.isArray(m.extentIn) && m.extentIn.every(Number.isFinite) && Math.min(...m.extentIn) < CONTENT_PICK.minSizeIn - 1e-6;
+/** Why item measure m is too small to read (null = big enough): its changed cells' AREA under a minSizeIn square's, or its
+ *  SHORT side -- the cells' extent across their main axis (W.finishMeasure orientedIn), the axis box when not measured --
+ *  under minSizeIn. */
+export function smallOf(m, minIn = CONTENT_PICK.minSizeIn) {
+  if (!m) return null;
+  const sides = Array.isArray(m.orientedIn) && m.orientedIn.every(Number.isFinite) ? m.orientedIn
+    : Array.isArray(m.extentIn) && m.extentIn.every(Number.isFinite) ? m.extentIn : null;
+  const why = [];
+  if (Number.isFinite(m.areaIn2) && m.areaIn2 < minIn * minIn - 1e-6) why.push(`${m.areaIn2} sq in, under a ${minIn} in square's ${+(minIn * minIn).toFixed(4)}`);
+  if (sides && Math.min(...sides) < minIn - 1e-6) why.push(`${sides.join(' x ')} in, under ${minIn} in across`);
+  return why.length ? why.join('; ') : null;
+}
 const weakOf = (m, over) => Number.isFinite(m.signalOverHills) && m.signalOverHills < over;
 /** The last measure of item i (W.finishMeasure: one per item; a re-seat replaces its first). */
 const measureOf = (facts, i) => { const ms = ((facts && facts.contentMeasures) || []).filter((m) => m && m.i === i); return ms[ms.length - 1] || null; };
-/** The through spots of the built board in item i's footprint box (its centroid +- half its extent, plus spotMarginIn). */
+/** The through spots of the built board in item m's footprint box (its centroid +- half its extent, plus spotMarginIn). */
 export function throughSpotsOf(facts, m) {
   const at = (facts && facts.thinSpots && facts.thinSpots.throughAt) || [];
   if (!m || !Array.isArray(m.centroid) || !Array.isArray(m.extentIn)) return [];
   const g = CONTENT_TUNE.spotMarginIn;
   return at.filter((p) => Math.abs(p.x - m.centroid[0]) <= m.extentIn[0] / 2 + g && Math.abs(p.y - m.centroid[1]) <= m.extentIn[1] / 2 + g);
 }
-/** What the built board says about each content item: [{ i, measure, sliver, weak, through: [spots] }] + the through spots no
- *  item holds (a frame / brick wall: reported, the tuning has no lever there). */
+/** One item's score as built (higher = reads better): not on the board = -Infinity; each hole -10; too small -5; then its
+ *  signal over the hills, capped at the read line (every item that reads scores the same there). */
+export function itemScore(m, holes = 0, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
+  if (!m || m.error || !(m.gridCells > 0)) return -Infinity;
+  return -10 * holes + (smallOf(m) ? -5 : 0) + Math.min(Number(m.signalOverHills) || 0, readOverHills);
+}
+/** What the built board says about each content item: [{ i, measure, small, weak, through: [spots], score }] + the through
+ *  spots no item holds (a frame / brick wall: reported, the tuning has no lever there). */
 export function contentIssues(recipe, facts, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
   const items = (recipe && Array.isArray(recipe.content)) ? recipe.content : [];
   const per = items.map((it, i) => {
     const m = measureOf(facts, i);
     const ok = m && !m.error && m.gridCells > 0;
-    return { i, measure: m, sliver: !!(ok && sliverOf(m)), weak: !!(ok && weakOf(m, readOverHills)), through: ok ? throughSpotsOf(facts, m) : [] };
+    const through = ok ? throughSpotsOf(facts, m) : [];
+    return { i, measure: m, small: ok ? smallOf(m) : null, weak: !!(ok && weakOf(m, readOverHills)), through, score: itemScore(m, through.length, { readOverHills }) };
   });
   const all = (facts && facts.thinSpots && facts.thinSpots.throughAt) || [];
   const loose = all.filter((p) => !per.some((x) => x.through.includes(p)));
   return { items: per, looseThrough: loose };
 }
+/** The board's score as built (the harness keeps the best-measured state): its items' scores, -10 per hole outside them, -100
+ *  over the thickness rule, -20 x the share of the recipe's carve depth a fit took away (flat hills are a worse board). */
+export function boardScore(recipe, facts, { rules = DEFAULT_RULES, carveZ = null } = {}) {
+  const R = normalizeRules(rules), { items, looseThrough } = contentIssues(recipe, facts);
+  let s = items.reduce((a, x) => a + x.score, 0) - 10 * looseThrough.length;
+  const maxT = R.thicknessIn && R.thicknessIn.max, t = facts && facts.thickness;
+  if (Number.isFinite(maxT) && !(t && t.measuredIn <= maxT + 1e-4)) s -= 100;
+  const z0 = Number(carveZ), z1 = Number(t && t.carveZ);
+  if (z0 > 0 && Number.isFinite(z1) && z1 < z0) s -= 20 * (z0 - z1) / z0;
+  return s;
+}
+/** The state to keep of a board's builds ([{ round, recipe, score }], in order): the best score; an equal one keeps the earlier
+ *  (fewer changes). The harness builds it again when it is not the last. */
+export function bestState(states) {
+  return (states || []).reduce((a, b) => (!a || b.score > a.score + 1e-9 ? b : a), null);
+}
 /** A deterministic stream for item i's swap n on `recipe` (a rebuild picks the same swap). */
 const swapRng = (recipe, i, n) => rngFrom(((Number(recipe.seed) || 1) * 31 + i * 7919 + n * 104729) >>> 0 || 1);
-/** Another subject for item `it` (its row's own pick; never one it already had, `tried`): the new item, or null (none left). */
+/** The shapes the pick and the swap use: one bold silhouette (BOLD_SHAPES). */
+const pickShapes = () => BOLD_SHAPES;
+/** Another subject for item `it` (its row's own pick; never one it already had, `tried`), placed at its room: the new item, or
+ *  null (none left). */
 function swappedItem(recipe, it, i) {
   const row = contentById(it.content), tune = it.tune || {}, n = (tune.swaps || 0) + 1, rng = swapRng(recipe, i, n);
   const theme = (recipe.params && recipe.params.noiseType) || 'any';
-  const was = row.pick === 'model' ? (it.model && it.model.title) : row.pick === 'shape' ? it.shape : it.emoji;
+  const was = row.pick === 'model' ? (it.model && it.model.title) : row.pick === 'shape' ? it.shape : row.pick === 'text' ? it.text : it.emoji;
   const tried = uniq([...(tune.tried || []), ...(was ? [was] : [])]);
   const fresh = (list) => list.filter((x) => !tried.includes(x));
-  const base = { ...it, tune: { ...tune, swaps: n, tried, grown: false } };
-  delete base.reliefIn; delete base.softenIn; // the new subject starts as made
-  if (base.tune.reliefFrom !== undefined) delete base.tune.reliefFrom;
+  const { softenIn, ...plain } = it; // the new subject starts as made (no cure: it has no hole yet)
+  const base = { ...plain, tune: { ...tune, swaps: n, tried } };
+  let s = null;
   if (row.pick === 'emoji' || row.pick === 'photo') {
     const list = fresh(CONTENT_THEMES[theme] || CONTENT_THEMES.any).length ? fresh(CONTENT_THEMES[theme] || CONTENT_THEMES.any) : fresh(CONTENT_THEMES.any);
-    if (!list.length) return null;
-    const emoji = pickOf(rng, list);
-    return row.pick === 'photo' ? { ...base, emoji, query: emojiName(emoji), photo: null, photoSeed: Math.floor(rng() * 2147483646) + 1 } : { ...base, emoji };
-  }
-  if (row.pick === 'shape') { const list = fresh(CONTENT_SHAPES); return list.length ? { ...base, shape: pickOf(rng, list), ...(it.brush ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) } : null; }
-  if (row.pick === 'model') return { ...base, model: null, modelSeed: Math.floor(rng() * 2147483646) + 1 }; // mesh-pick.js resolveMeshModels avoids `tried`
-  if (row.pick === 'text') { const list = fresh(CONTENT_WORDS[theme] || CONTENT_WORDS.any); return list.length ? { ...base, text: pickOf(rng, list) } : null; }
-  return null;
+    if (list.length) { const emoji = pickOf(rng, list); s = row.pick === 'photo' ? { ...base, emoji, query: emojiName(emoji), photo: null, photoSeed: Math.floor(rng() * 2147483646) + 1 } : { ...base, emoji }; }
+  } else if (row.pick === 'shape') { const list = fresh(pickShapes()); if (list.length) s = { ...base, shape: pickOf(rng, list), ...(it.brush ? { brush: { ...CONTENT_PICK.stampBrush } } : {}) }; }
+  else if (row.pick === 'model') s = { ...base, model: null, modelSeed: Math.floor(rng() * 2147483646) + 1 }; // mesh-pick.js resolveMeshModels avoids `tried`
+  else if (row.pick === 'text') { const list = fresh(CONTENT_WORDS[theme] || CONTENT_WORDS.any); if (list.length) s = { ...base, text: pickOf(rng, list) }; }
+  if (!s) return null;
+  // its own grow: the swap is placed at its room (scale 1), so it is measured at its best size
+  const placed = placedContent(recipe, { ...s, scale: 1 }) || placedContent(recipe, s) || s;
+  return { ...placed, tune: { ...s.tune, grown: true } };
 }
-const stepUp = (v) => Math.ceil(v / CONTENT_TUNE.reliefStepIn - 1e-6) * CONTENT_TUNE.reliefStepIn;
+/** An item without its tuning state (what `best` keeps). */
+const bare = (it) => { const { tune, ...rest } = it; return rest; };
 /**
  * The next recipe to build after `facts` (a built board), or null when there is nothing left to try:
  *   { recipe | null, actions: [what changes, per item], unresolved: [what stays wrong: the review reads it] }.
  * Pure (the harness rebuilds the board from the returned recipe; a swapped Mesh / photo is resolved by the caller first).
+ * Each item keeps its best-measured version (tune.best: { item, score }); a swap that measured worse goes back to it.
  */
-export function tuneRecipe(recipe, facts, { rules = DEFAULT_RULES, readOverHills = CONTENT_PICK.readOverHills } = {}) {
-  const R = normalizeRules(rules), T = CONTENT_TUNE, actions = [], unresolved = [];
+export function tuneRecipe(recipe, facts, { readOverHills = CONTENT_PICK.readOverHills } = {}) {
+  const T = CONTENT_TUNE, actions = [], unresolved = [];
   const { items: issues, looseThrough } = contentIssues(recipe, facts, { readOverHills });
   if (looseThrough.length) unresolved.push(`${looseThrough.length} through spot${looseThrough.length === 1 ? '' : 's'} outside the content (at ${looseThrough.map((p) => `${p.x}, ${p.y}`).join('; ')}): no content lever there`);
-  const maxT = R.thicknessIn && R.thicknessIn.max, overT = Number.isFinite(maxT) && facts && facts.thickness && facts.thickness.measuredIn > maxT + 1e-4;
   const content = (recipe.content || []).map((it, i) => {
-    const x = issues[i], m = x.measure, row = contentById(it.content), tune = it.tune || {};
+    const x = issues[i], m = x.measure, tune = it.tune || {};
     const label = `content ${i + 1} ${it.content}${m && m.what ? ` (${m.what})` : ''}`;
-    let next = it;
-    // a raise that left the board over the thickness rule (the fit could not bring it back): the raise is undone, no more raises
-    if (overT && tune.reliefFrom !== undefined) {
-      next = { ...next, tune: { ...tune, reliefDone: true } };
-      if (tune.reliefFrom === null) delete next.reliefIn; else next.reliefIn = tune.reliefFrom;
-      delete next.tune.reliefFrom;
-      actions.push(`${label}: height back to ${tune.reliefFrom ?? 'as made'} (the raise put the board over ${maxT} in)`);
-      return next;
+    if (!m || m.error || !(m.gridCells > 0)) return it; // not on the board: the build check fails it (no lever here)
+    // its best version so far (this one when it is at least as good)
+    const best = tune.best && tune.best.score > x.score ? tune.best : { item: bare(it), score: x.score };
+    const keep = (extra = {}) => ({ ...it, tune: { ...tune, ...extra, best } });
+    const holes = x.through.length;
+    if (!holes && !x.weak && !x.small) return tune.best || tune.swaps ? keep() : it;
+    const why = [holes ? `${holes} through spot${holes === 1 ? '' : 's'} in it` : null, x.small ? `too small: ${x.small}` : null,
+      x.weak ? `x${m.signalOverHills} the hills, under ${readOverHills}` : null].filter(Boolean).join('; ');
+    if (tune.done) { unresolved.push(`${label}: still ${why}`); return it; }
+    // a hole: Soften edges once (the cure), only when that is all that is wrong
+    if (holes && !(Number(it.softenIn) >= T.softenCureIn - 1e-9) && !x.weak && !x.small) {
+      actions.push(`${label}: Soften edges ${T.softenCureIn} in (${why})`);
+      return { ...keep(), softenIn: T.softenCureIn };
     }
-    if (tune.reliefFrom !== undefined) { next = { ...next, tune: { ...tune } }; delete next.tune.reliefFrom; } // the raise held
-    if (!m || m.error || !(m.gridCells > 0)) return next; // not on the board: the build check fails it (no lever here)
-    // a through spot in its footprint: Soften edges, one step up
-    if (x.through.length) {
-      const level = T.softenIn.find((v) => v > (Number(it.softenIn) || 0) + 1e-9);
-      if (level !== undefined) { next = { ...next, softenIn: level }; actions.push(`${label}: Soften edges ${level} in (${x.through.length} through spot${x.through.length === 1 ? '' : 's'} in it)`); }
-      else unresolved.push(`${label}: ${x.through.length} through spot${x.through.length === 1 ? '' : 's'} left at Soften edges ${it.softenIn} in`);
-    }
-    if (!x.weak && !x.sliver) return next;
-    const why = [x.sliver ? `${m.extentIn.join(' x ')} in, under ${CONTENT_PICK.minSizeIn} in` : null, x.weak ? `x${m.signalOverHills} the hills, under ${readOverHills}` : null].filter(Boolean).join('; ');
-    // 1. grown to its room
-    if (!tune.grown) {
+    // 1. grown to its room (not for a hole: size does not cure it)
+    if (!holes && !tune.grown) {
       const room = placedContent(recipe, { ...it, scale: 1 });
-      next = { ...next, tune: { ...(next.tune || tune), grown: true } };
       if (room && room.sizeIn > it.sizeIn * T.growMin) {
-        next = { ...next, at: room.at, sizeIn: room.sizeIn };
         actions.push(`${label}: grown ${it.sizeIn} -> ${room.sizeIn} in, its room (${why})`);
-        return next;
+        return { ...keep({ grown: true }), at: room.at, sizeIn: room.sizeIn };
       }
     }
-    // 2. its own height raised (a weak Pixel / Vector, not a sliver: height does not widen it)
-    const t2 = next.tune || tune;
-    if (x.weak && !x.sliver && RELIEF_KINDS.includes(row.kind) && !t2.reliefDone) {
-      const cur = Number.isFinite(m.reliefIn) ? m.reliefIn : Number.isFinite(it.reliefIn) ? it.reliefIn : T.reliefDefaultIn;
-      const want = Math.min(T.reliefMaxIn, stepUp(cur + Math.max(0, readOverHills * m.hillsRangeIn - m.signalIn) * T.reliefAim));
-      if (want > cur + 1e-6) {
-        next = { ...next, reliefIn: +want.toFixed(3), tune: { ...t2, reliefFrom: Number.isFinite(it.reliefIn) ? it.reliefIn : null } };
-        actions.push(`${label}: height ${cur} -> ${+want.toFixed(3)} in (${why})`);
-        return next;
-      }
-    }
-    // 3. another subject
-    if ((t2.swaps || 0) < T.swaps) {
-      const s = swappedItem(recipe, { ...next, tune: t2 }, i);
+    // 2. another subject, at its room
+    if ((tune.swaps || 0) < T.swaps) {
+      const s = swappedItem(recipe, { ...it, tune: { ...tune, grown: true } }, i);
       if (s) {
-        const placed = placedContent(recipe, { ...s, scale: it.scale }) || s;
-        actions.push(`${label}: swapped for ${describeContent(placed)} (${why})`);
-        return { ...placed, tune: s.tune };
+        actions.push(`${label}: swapped for ${describeContent(s)} at ${s.sizeIn} in (${why})`);
+        return { ...s, tune: { ...s.tune, best } };
       }
     }
-    unresolved.push(`${label}: still ${why} after ${[t2.grown ? 'growing' : null, t2.reliefDone || Number.isFinite(it.reliefIn) ? 'raising' : null, t2.swaps ? `${t2.swaps} swap${t2.swaps === 1 ? '' : 's'}` : null].filter(Boolean).join(', ') || 'no step'}`);
-    return next;
+    // nothing left: the best version it had (a swap that measured worse is undone), then reported
+    if (best.score > x.score + T.better) {
+      actions.push(`${label}: back to its best (${describeContent(best.item)}, score ${+best.score.toFixed(3)} > ${+x.score.toFixed(3)})`);
+      return { ...best.item, tune: { ...tune, best, done: true } };
+    }
+    unresolved.push(`${label}: still ${why} after ${[tune.grown ? 'growing' : null, tune.swaps ? `${tune.swaps} swap${tune.swaps === 1 ? '' : 's'}` : null, Number(it.softenIn) > 0 ? `Soften edges ${it.softenIn} in` : null].filter(Boolean).join(', ') || 'no step'}`);
+    return keep({ done: true });
   });
   if (!actions.length) return { recipe: null, actions, unresolved };
   const wasGenerated = !recipe.description || recipe.description === describeRecipe(recipe);

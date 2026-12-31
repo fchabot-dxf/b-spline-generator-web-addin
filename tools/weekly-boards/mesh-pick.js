@@ -23,11 +23,14 @@ import { rngFrom, OPEN_LICENCE } from './recipes.js';
 /** The user agent of every Node request: the tool's own name and where it lives (Fred: never spoof a browser). */
 export const MESH_USER_AGENT = 'bspline-weekly-boards/1'; // the tool's name only: no account, no URL (privacy)
 export { OPEN_LICENCE };
-/** The pick's declared defaults: the Shape filter's Flat (a plate reads as a relief on a board) at the sheet's own ratio, the
- *  live search's deepest page, and the hosts whose requests the harness serves from Node (every library's own host). */
+/** The pick's declared defaults: the Shape filter's Flat (a plate reads as a relief on a board) at the sheet's own ratio, then
+ *  COMPACT among those (its box's middle side at least `compact` x its long side: lying flat it is not a thin strip -- reads at
+ *  small size; Ally 2026-12-30: slivers), read from the catalog's box sides before any download; the live search's deepest
+ *  page, and the hosts whose requests the harness serves from Node (every library's own host). */
 export const MESH_PICK = Object.freeze({
   shape: 'flat',
   ratio: CATALOG_FILTER.ratio,
+  compact: 0.6,
   maxPage: 15,
   hosts: Object.freeze(STL_LIBRARIES.map((l) => l.host)),
 });
@@ -46,11 +49,15 @@ const APP = new URL('../../bspline-frame-builder/b-spline-gen/html/', import.met
 /** A library's shipped catalog (its catalogPath, relative to the app root). */
 export const readCatalog = (lib) => JSON.parse(readFileSync(new URL(lib.catalogPath, APP), 'utf8'));
 
+/** A catalog box's compactness lying flat (d = [small, mid, large]): mid / large; no box = 0. */
+export const compactOf = (d) => (Array.isArray(d) && d.length >= 3 && d[2] > 0 ? d[1] / d[2] : 0);
 /** One library's candidate tiles for `q` / `shape`: the catalog's Shape filter, or a seeded page of its live search. */
-async function tilesOf(lib, { q, shape, ratio, maxPage }, rng, fetchImpl, catalogOf) {
+async function tilesOf(lib, { q, shape, ratio, compact, maxPage }, rng, fetchImpl, catalogOf) {
   if (lib.shape && lib.catalogPath && shape && shape !== 'any') {
     const cat = catalogOf(lib);
-    return catalogTiles(cat, filterCatalog(cat, { q, shape, ratio }), lib);
+    const models = filterCatalog(cat, { q, shape, ratio });
+    const tight = compact > 0 ? models.filter((m) => compactOf(m.d) >= compact) : models; // none compact: the flat ones
+    return catalogTiles(cat, tight.length ? tight : models, lib);
   }
   const opts = opsOf(lib).queries({ q })[0];
   const first = await fetchLibraryPage(lib, opts, 0, fetchImpl);
@@ -63,7 +70,7 @@ async function tilesOf(lib, { q, shape, ratio, maxPage }, rng, fetchImpl, catalo
  * The model for `seed`: { source, id, title, licence, url, tile, query, shape, tried } -- `tile` is the app's own tile (what the
  * sheet hands its Insert), `tried` the libraries passed over and why. Throws when no library gives an open model.
  */
-export async function pickMeshModel(seed, { q = '', shape = MESH_PICK.shape, ratio = MESH_PICK.ratio, maxPage = MESH_PICK.maxPage,
+export async function pickMeshModel(seed, { q = '', shape = MESH_PICK.shape, ratio = MESH_PICK.ratio, compact = MESH_PICK.compact, maxPage = MESH_PICK.maxPage,
   libraries = STL_LIBRARIES, fetchImpl = nodeFetch, catalogOf = readCatalog, unreachable = null, avoid = null } = {}) {
   const rng = rngFrom(seed);
   const order = libraries.map((lib) => ({ lib, k: rng() })).sort((a, b) => a.k - b.k).map((x) => x.lib);
@@ -73,7 +80,7 @@ export async function pickMeshModel(seed, { q = '', shape = MESH_PICK.shape, rat
     // take ~20 s to time out)
     if (unreachable && unreachable.has(lib.id)) { tried.push({ library: lib.id, why: unreachable.get(lib.id) }); continue; }
     let tiles;
-    try { tiles = await tilesOf(lib, { q, shape, ratio, maxPage }, rng, fetchImpl, catalogOf); } catch (e) {
+    try { tiles = await tilesOf(lib, { q, shape, ratio, compact, maxPage }, rng, fetchImpl, catalogOf); } catch (e) {
       const why = (e && e.message) || String(e);
       if (unreachable) unreachable.set(lib.id, why);
       tried.push({ library: lib.id, why }); continue;

@@ -141,21 +141,29 @@ Not built on RenderRanchy (Fred). The harness code for content is new and untest
   failed search (2026-12-30: the worker answers 429, Openverse "please register ... available in 50633 seconds", i.e. it
   calls anonymously) falls back to the same subject's Noto emoji in Pixel (`photoFallback` names why).
 
-## 8. Content tuning (Ally rerun of 8b1a7aa8, 2026-12-30)
+## 8. Content tuning (Ally runs of 8b1a7aa8 and d9ab6f64, 2026-12-30)
 
-- **Through spots = holes.** A "through" spot (core/engine/build-thicken-data.js) is a cell where the carved top is at or past
-  the back it is built on: with Thicken on (the weekly boards' shell back) the top offset along its normal by the shell
-  thickness; a near-vertical content wall folds the shell through itself. With Thicken off, a top under the stock bottom.
-  Either way the board has a hole there. The build check now FAILS a board with any through spot, and facts record where
-  each one is (thinSpots.throughAt). Cause on the Ally boards: the steep walls of content (#5 the Mesh leaf, #1 the Pixel
-  emoji). Fix: the item whose footprint holds the spot gets its Soften edges raised (the card's own row), 0.05 / 0.1 / 0.2 in,
-  one step per rebuild; a spot outside every item (frame, bricks) is reported, there is no content lever there.
-- **Slivers.** The 0.75 in minimum holds on the short side of what an item changed (a build-check rule). A Mesh is laid in its
-  best pose first (as inserted or the app's Lay flat, whichever footprint is less slender), sized so the long side is its
-  size, then grown up to its room when the short side is still under 0.75 in; a model that cannot reach it is swapped.
-- **Weak items** (under 2x the hills after the Flat emboss; Mesh included now): 1. grown to their room (placement at scale
-  1), 2. their own height raised (Pixel picture: White height; stamp: brush amount; Vector: layer Height), aimed 15 % past the
-  2x line, at most 0.75 in, undone if the board ends over 1.25 in, 3. swapped for another subject (at most 2). Only a board
-  still under 2x after that is reported (review note "still: ..."), not failed.
-- Each step is a full rebuild from the tuned recipe on the same seeded page (at most 4 after the first build), so the recipe
-  saved is the one that built the board. Numbers: recipes.js CONTENT_TUNE.
+d9ab6f64 chased weak items with knobs (grow, raise height, soften) and it hurt the boards: a camel softened into a lump, a
+raised star lowered the carve depth for good (#3 0.66 in, #9 stuck at 1.13), swaps that ended worse were kept. Simplified:
+
+- **Readability first.** An item is judged by its own shape. A weak item (under 2x the hills after the Flat emboss, Mesh too)
+  or a too-small one is 1. grown to its room (placement at scale 1), then 2. swapped for another subject (at most 2); every
+  swap is placed at ITS room (its own grow) and measured, and is kept only when it measures better than the best the item
+  had, else the item goes back to that best. No height raise. Only what stays weak is reported ("still: ..."), not failed.
+- **Holes.** A "through" spot (core/engine/build-thicken-data.js) is the carved top at or past the board's back: with the
+  shell back, the top offset along its normal by the shell thickness (a near-vertical content wall folds the shell through
+  itself); with Thicken off, under the stock bottom. A hole: the board fails. Soften edges is used ONLY to cure one, once,
+  0.05 in, on the item whose footprint holds it; a hole that stays means a swap. A hole outside the content is reported.
+- **Size by area.** What an item changed must cover a 0.75 in square's area AND be at least 0.75 in across its own main axis
+  (the principal axes of the changed cells, not the axis box: a diagonal sliver fails). A build-check rule.
+- **Carve depth.** Every rebuild starts from the recipe's own carve depth; a fit lowered for a step that is then abandoned is
+  never carried over. The board kept is the best-measured state seen (boardScore: holes, items, thickness, carve depth taken
+  away), built again when it was not the last.
+- **Up front.** Stamp shapes are picked bold (inscribed / circumradius >= 0.45 from the app's outlines: lozenge, triangle,
+  hexagon, heart); Mesh models are picked flat AND compact (box middle / long side >= 0.6, from the catalog, before any
+  download) and laid in their best pose (as inserted or Lay flat).
+- **The Vector height write (#2 cross, x0.85 at every Height).** Most likely it landed (the d9ab6f64 facts' measure reliefIn is the height READ BACK from the layer: 0.6 / 0.75 there = written; not re-run here, no browser builds on this PC): a Vector is cut with a 90-degree V-bit by default
+  (editor/layers.js TOOLING_DEFAULTS profile 'vbit'), whose height is capped at the shape's inscribed radius
+  (core/stamp/profiles/vbit.js, the app's "Depth capped" note); a cross under about 1.2 in has arms whose inscribed radius is under 0.25 in, so every Height reads the same. Hence the
+  bold-shape pick, and no height step.
+- Numbers: recipes.js CONTENT_TUNE, BOLD_MIN; mesh-pick.js MESH_PICK.compact.

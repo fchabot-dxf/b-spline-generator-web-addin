@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openHarness } from '../tools/weekly-boards/harness.mjs';
-import { placedContent, CONTENT_PICK } from '../tools/weekly-boards/recipes.js';
+import { placedContent, CONTENT_PICK, smallOf } from '../tools/weekly-boards/recipes.js';
 import { resolveMeshModels } from '../tools/weekly-boards/mesh-pick.js';
 
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -101,8 +101,8 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
       expect(f.thickness.measuredIn).toBeLessThanOrEqual(1.25);
       const m = f.contentMeasures[0];
       expect(m.gridCells).toBeGreaterThan(0);
-      // the minimum on the SHORT side too (Ally rerun 2026-12-30: a goat 1.20 x 0.09 in), the model in its best pose
-      expect(Math.min(...m.extentIn), JSON.stringify(m)).toBeGreaterThanOrEqual(CONTENT_PICK.minSizeIn);
+      // big enough to read (Ally 2026-12-30: a goat 1.20 x 0.09 in, a diagonal Branta): area and short side across its axis; best pose
+      expect(smallOf(m), JSON.stringify(m)).toBe(null);
       expect(['inserted', 'layFlat']).toContain(m.footprint.pose);
       expect(f.thinSpots.through).toBe(0);
       expect(f.ruleViolations).toEqual([]);
