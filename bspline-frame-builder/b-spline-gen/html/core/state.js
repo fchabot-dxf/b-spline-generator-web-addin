@@ -168,6 +168,9 @@ export const DEFAULT = {
       // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
       // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
       setShapes: 2,
+      // Fred 2026-12-31 (library.js FREE_EDGE_GROUT): a NEW board carves joints only between bricks -- no grout strip past a free
+      // edge (a frame band with no wall beside it); a saved board has none (MIGRATIONS 'free-edge-grout-strip' writes 'strip')
+      freeEdgeGrout: 'none',
       // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
       // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
       surfaceStyle: 'clean',
