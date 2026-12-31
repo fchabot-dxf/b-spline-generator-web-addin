@@ -35,8 +35,9 @@ export const CURVE_END_STONE_IN = waistAlongOf({ waistAlong: WAIST_STONE }, { ke
  *  all-around arches' curve-end springers and waist stones (arch-surround.js) and the Corners pick's stones at curve ends
  *  (contour-bands.js). A rule is { ref: 'depth', scale }: `scale` x the depth the stone spans there (the band's full depth),
  *  so it follows the band and the brick size. `legacy` (null) = the lengths every board laid before: a springer
- *  springerAlongL brick lengths, a waist end WAIST_STONE (both measured on the outer edge, so the 1.2 x keystone read about
- *  1.02 x the keystone's outer face), the Corners pick's CURVE_END_STONE_IN. brickSettings.curveEndStone names the rule
+ *  springerAlongL brick lengths (MEASURED claude 64 all around: 0.5 L on the outer edge, 0.69 in at frame 1.375, 0.275 in at
+ *  4.5 x 6.5 -- not the 1.2 x keystone, which only a waist end reads, WAIST_STONE, and on the outer edge, about 1.02 x the
+ *  keystone's own outer face), the Corners pick's CURVE_END_STONE_IN. brickSettings.curveEndStone names the rule
  *  (core/state.js: a new board 'band'; MIGRATIONS 'curve-end-wider': a saved board laying curve-end stones keeps 'legacy');
  *  the engine reads opts.curveEndStones, absent = legacy (every lay before, byte-identical). */
 export const CURVE_END_STONE_RULES = Object.freeze({
@@ -50,7 +51,10 @@ export const CURVE_END_STONE_RULES = Object.freeze({
   // fullDepth: it always spans the band's full depth (stone-slabs.js curveEndStoneSpan): on a curve tighter than the band its
   // faces -- square to the contour -- would meet inside it, so it takes more of its length on the straight (up to half), and
   // only past that is it shorter
-  band: Object.freeze({ ref: 'depth', scale: 1, lead: 0.25, fullDepth: true, joinClear: true }),
+  // motifUp: which way a stone's face motif points (Fred 2026-12-31, claude 13: "the ornements should face inward") --
+  // 'inward': every corner and curve-end stone's motif turns, in quarter turns, to face the opening (motifUpOf); absent = up
+  // the board, as every board laid before (height-profile.js QUOIN_MOTIF_UP)
+  band: Object.freeze({ ref: 'depth', scale: 1, lead: 0.25, fullDepth: true, joinClear: true, motifUp: 'inward' }),
 });
 /** The legacy rule's id, a new board's (core/state.js DEFAULT.brickSettings.curveEndStone), and a board's own: its
  *  brickSettings.curveEndStone when a declared rule, else legacy (absent: a board saved before the rule -- MIGRATIONS
@@ -72,6 +76,25 @@ export const curveEndSpanOf = (rule, r, len, t, into, leadIn = null) => {
   if (lead == null || !t || !into) return [r - len / 2, r + len / 2];
   return t.x * into.x + t.y * into.y >= 0 ? [r - lead * len, r + (1 - lead) * len] : [r - (1 - lead) * len, r + lead * len];
 };
+/** Whether `rule` turns the stones' motifs to face the opening (CURVE_END_STONE_RULES motifUp 'inward'; legacy: up the board). */
+export const motifFacesInward = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].motifUp === 'inward');
+/** Pure: the 'up' a stone's motif takes facing the opening `inside` (a closed polyline, board inches, y down): the board axis
+ *  nearest the direction from the stone's centroid to the nearest point of `inside` (quarter turns only, so a square stone's
+ *  motif keeps its full size; a diagonal -- a corner stone -- the vertical axis). Null without an opening. */
+export function motifUpOf(polygon, inside) {
+  if (!polygon || polygon.length < 3 || !inside || inside.length < 3) return null;
+  const c = polygon.reduce((a, p) => ({ x: a.x + p.x / polygon.length, y: a.y + p.y / polygon.length }), { x: 0, y: 0 });
+  let best = null, bd = Infinity;
+  for (let i = 0; i < inside.length; i++) {
+    const a = inside[i], b = inside[(i + 1) % inside.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l2)), q = { x: a.x + t * dx, y: a.y + t * dy };
+    const d = Math.hypot(q.x - c.x, q.y - c.y);
+    if (d < bd) { bd = d; best = q; }
+  }
+  const dx = best.x - c.x, dy = best.y - c.y;
+  if (Math.hypot(dx, dy) < 1e-9) return null;
+  return Math.abs(dy) >= Math.abs(dx) - 1e-9 ? { x: 0, y: Math.sign(dy) } : { x: Math.sign(dx), y: 0 };
+}
 /** A curve-end stone's length along the band under `rule` (a CURVE_END_STONE_RULES id): `depth` = the depth the stone spans
  *  there; `legacyLen` = the lay before's length (an unknown or absent rule: that). */
 export const curveEndAlongOf = (rule, depth, legacyLen) => {

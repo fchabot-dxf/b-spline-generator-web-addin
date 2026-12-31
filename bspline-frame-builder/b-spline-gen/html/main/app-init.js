@@ -40,8 +40,7 @@ import { renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { endEditorSession } from '../editor/editor-text-session.js';
 import { brickSetById, FRAME_PRESETS, QUOIN_LEGACY, NEW_BRICK_HEIGHTS } from '../core/bricks/library.js';
 import { QUOIN_LEGACY_WRAP } from '../core/bricks/quoin-types.js';
-import { ARCH_SPECS, SURROUND_MODES } from '../core/bricks/arch-surround.js';
-import { CURVE_END_STONE_LEGACY, CURVE_END_STONE_NEW } from '../core/bricks/stone-slabs.js';
+import { CURVE_END_STONE_LEGACY } from '../core/bricks/stone-slabs.js'; // MIGRATIONS 'curve-end-wider'
 import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
 import { accentPanelFor, clampAccentLevel } from '../editor/brick-accents.js';
@@ -1130,18 +1129,13 @@ export const MIGRATIONS = [
     // Fred 2026-12-31 ("stone at curve end, can we make stones wider", his red outline on claude 64): a curve-end stone runs
     // along the band as far as the band is deep (core/state.js curveEndStone 'band', core/bricks/stone-slabs.js
     // CURVE_END_STONE_RULES) -- the all-around arches' curve-end springers and waist stones, and the Corners pick's stones at
-    // curve ends. A board saved before has no key (a load replaces brickSettings whole): one that LAYS curve-end stones (a
-    // frame preset whose arch surrounds all around -- arch-surround.js SURROUND_MODES springers 'curveEnds' -- or a Corners
-    // pick with Stones at curve ends on) keeps the lengths it laid ('legacy': half a brick for a springer, 1.2 x the keystone
-    // for a waist stone, 0.768 in for the Corners pick's); any other lays no curve-end stone, so it takes the new rule
-    // ('band') and its lay is unchanged. Pinned: tests/curve-end-wider.test.js (saved boards byte-identical, the new length).
+    // curve ends; and (the same rule, Fred 2026-12-31 claude 13) every corner / curve-end stone's motif faces the opening. A
+    // board saved before has no key (a load replaces brickSettings whole): it keeps every stone as it laid and carved
+    // ('legacy': half a brick for a springer, 1.2 x the keystone for a waist stone, 0.768 in -- at the board's preset factor --
+    // for the Corners pick's; motifs up the board). A new board holds 'band' (DEFAULT). Pinned: tests/curve-end-wider.test.js
+    // (saved boards byte-identical, the new length).
     when: (p) => p.brickSettings && p.brickSettings.curveEndStone == null,
-    apply: (p) => {
-      const b = p.brickSettings, preset = FRAME_PRESETS[b.frameBandPreset], spec = preset && preset.arch ? ARCH_SPECS[preset.arch] : null;
-      const allAround = !!(spec && (SURROUND_MODES[spec.surround || 'head'] || {}).springers === 'curveEnds');
-      const q = b.frameQuoin, cornersPick = !!(q && typeof q === 'object' && q.curveEnds === 'on');
-      b.curveEndStone = allAround || cornersPick ? CURVE_END_STONE_LEGACY : CURVE_END_STONE_NEW;
-    },
+    apply: (p) => { p.brickSettings.curveEndStone = CURVE_END_STONE_LEGACY; },
   },
   {
     id: 'job-timeline',

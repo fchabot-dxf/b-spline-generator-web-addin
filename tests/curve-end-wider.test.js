@@ -176,18 +176,37 @@ describe('curve-end-wider: a NEW board lays a curve-end stone as long as the ban
   }
 });
 
+describe('curve-end-wider: a NEW board turns every stone motif to face the opening (Fred: "the ornements should face inward")', () => {
+  for (const size of Object.keys(SIZES)) for (const [name, over] of CASES) {
+    it(`claude 64 ${size}: ${name}`, () => {
+      const motifs = (s) => { const r = lay(size, s).r; return [...r.frameBricks, ...(r.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif'); };
+      const now = motifs(fresh(size, over)), c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 };
+      expect(now.length).toBeGreaterThanOrEqual(4);
+      for (const b of now) {
+        const u = b.quoinLook.motifUp, at = `${b.id} ${JSON.stringify(u)}`;
+        expect(u, at).toBeTruthy();
+        expect(Math.abs(u.x) + Math.abs(u.y), at).toBe(1); // a quarter turn: a board axis
+        const m = b.polygon.reduce((a, p) => ({ x: a.x + p.x / b.polygon.length, y: a.y + p.y / b.polygon.length }), { x: 0, y: 0 });
+        expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), at).toBeGreaterThan(0); // toward the inside
+      }
+      // a saved board's motifs stay up the board (no motifUp: height-profile.js QUOIN_MOTIF_UP)
+      expect(motifs(saved(size, over)).filter((b) => b.quoinLook.motifUp)).toEqual([]);
+    });
+  }
+});
+
 describe("curve-end-wider: a SAVED board keeps its curve-end stones (MIGRATIONS 'curve-end-wider')", () => {
   it('is declared once, after the Corners pick migrations', () => {
     const ids = MIGRATIONS.map((m) => m.id);
     expect(ids.filter((id) => id === 'curve-end-wider')).toHaveLength(1);
     expect(ids.indexOf('curve-end-wider')).toBeGreaterThan(ids.indexOf('quoin-layout'));
   });
-  it('a new board takes the band rule; a saved board that lays curve-end stones keeps the legacy one; any other takes the band rule', () => {
+  it('a new board takes the band rule; every saved board keeps the legacy one', () => {
     expect(DEFAULT.brickSettings.curveEndStone).toBe('band');
     expect(saved('10x14', {}).curveEndStone).toBe('legacy'); // all-around arch
     expect(saved('10x14', { frameBandPreset: 'three_band' }).curveEndStone).toBe('legacy'); // Corners pick, curve ends on
-    expect(saved('10x14', { frameBandPreset: 'three_band', frameQuoin: { type: 'rosette', curveEnds: 'off' } }).curveEndStone).toBe('band');
-    expect(saved('10x14', { frameBandPreset: 'arch_keystone', frameQuoin: null }).curveEndStone).toBe('band'); // head arch: no curve-end stone
+    expect(saved('10x14', { frameBandPreset: 'three_band', frameQuoin: { type: 'rosette', curveEnds: 'off' } }).curveEndStone).toBe('legacy'); // motif corners
+    expect(saved('10x14', { frameBandPreset: 'arch_keystone', frameQuoin: null }).curveEndStone).toBe('legacy');
     const kept = { brickSettings: { ...settingsAt('10x14'), curveEndStone: 'band' } };
     runMigrations(kept);
     expect(kept.brickSettings.curveEndStone).toBe('band'); // a value already there is never rewritten

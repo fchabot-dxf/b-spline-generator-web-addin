@@ -20,6 +20,7 @@ import { brickTopHeight } from './height-profile.js';
 import { suppressBricks } from './suppression.js';
 import { laySurround } from './inset-surround.js';
 import { layArch } from './arch-surround.js';
+import { motifFacesInward, motifUpOf } from './stone-slabs.js'; // curve-end-wider: a stone's motif faces the opening
 import { bareTips } from './tip-fill.js';
 import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
@@ -299,6 +300,20 @@ export function generateBricks(input) {
     if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
     if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
     if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
+  }
+  // curve-end-wider (Fred 2026-12-31, claude 13: "the ornements should face inward"): under a stone rule whose motifs face the
+  // opening (stone-slabs.js CURVE_END_STONE_RULES motifUp; input.frame.curveEndStones), every corner / curve-end stone with a
+  // motif face carries its quarter-turned 'up' toward the opening -- the arch's own when it laid, else the frame's inner
+  // outline (height-profile.js quoinTopHeight reads quoinLook.motifUp). Absent / legacy = no call, laid as before
+  if (input.frame && motifFacesInward(input.frame.curveEndStones)) {
+    const inside = arch && Array.isArray(arch.opening) && arch.opening.length >= 3 && Number.isFinite(arch.opening[0].x) ? arch.opening : interiorOutline;
+    const facing = (list) => list.map((b) => {
+      if (!b.quoinLook || b.quoinLook.face !== 'motif') return b;
+      const up = motifUpOf(b.polygon, inside);
+      return up ? { ...b, quoinLook: { ...b.quoinLook, motifUp: up } } : b;
+    });
+    frameBricks = facing(frameBricks);
+    if (archBricks) archBricks = facing(archBricks);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),
