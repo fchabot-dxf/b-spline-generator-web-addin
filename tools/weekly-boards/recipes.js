@@ -37,6 +37,9 @@ import { NoiseList } from '../../bspline-frame-builder/b-spline-gen/html/core/no
 import { ANATOMY_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { PLANT_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
 import { TEXTURE_SYMMETRY } from '../../bspline-frame-builder/b-spline-gen/html/core/fold.js';
+import { STAMP_SHAPES } from '../../bspline-frame-builder/b-spline-gen/html/core/height/brush.js';
+import { FONT_MAP } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-fonts.js';
+import { placeItem, PLACEMENT } from './placement.js';
 
 const uniq = (a) => [...new Set(a)];
 /** The shape symmetry choices: the texture's own list without its 'shape' (= follow the shape) entry. */
@@ -198,6 +201,109 @@ const noiseLabel = (id) => NoiseList.find((n) => n.id === id)?.label || id;
 const pickerLabel = (presetId) => FRAME_PICKER.find((e) => e.options.some((o) => o.preset === presetId))?.label || presetId;
 
 const an = (words) => `${/^[aeiou]/i.test(words) ? 'an' : 'a'} ${words}`;
+
+// ── CONTENT (Fred 2026-12-30: "each one needs to have either a Vector, Pixel or Mesh, or a combination, rarely none; bricks are
+// up to you") ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** The content kinds Fred's rule counts, as the app names them on screen (AGENTS.md glossary: Vector = draw, Pixel = height,
+ *  Mesh = stl) -> the layer stack's feature type (main/layer-stack.js FEATURE_TYPES). */
+export const CONTENT_KINDS = Object.freeze({ vector: 'draw', pixel: 'height', mesh: 'stl' });
+/** The fonts a Vector text may use: the editor's own font list (editor/editor-fonts.js FONT_MAP) without its symbol / icon
+ *  fonts (Marlett, Webdings... draw pictures, not the word). */
+export const TEXT_FONTS = Object.freeze(Object.keys(FONT_MAP).filter((f) => !/^(Marlett|Symbol|Webdings|Wingdings|Segoe)/.test(f)));
+/** The Stamp shapes worth a carving on their own (core/height/brush.js STAMP_SHAPES without the plain round / square dot). */
+export const CONTENT_SHAPES = Object.freeze(STAMP_SHAPES.filter((s) => s !== 'round' && s !== 'square'));
+
+/**
+ * THE content table: every way a weekly board gets a Vector / Pixel / Mesh feature, ONE row each, applied in the app by ONE
+ * page-side mechanism (harness.mjs CONTENT_APPLIERS, keyed by `apply`) through the app's own code paths:
+ *   kind     the rule's kind (CONTENT_KINDS)          apply    the harness applier
+ *   pick     what the item names ('emoji' | 'shape' | 'text'), and where its choices come from
+ *   aspect   the item's box width / height for placement.js (a word is wide: per letter)
+ *   how      the app path it goes through (the review / design doc reads it)
+ *   available false = declared but not usable headless / offline yet (`why`): never picked
+ * An item in a recipe: { content: <row id>, emoji | shape | text, font?, spot?, scale?, at: [X, Y], sizeIn, seat?, brush? }
+ * (at / sizeIn: placement.js, written into the recipe so an edit is a changed number; seat: the card's Sits on the board chip,
+ * core/stamp/pass-fields.js SEAT_CHIPS; brush: the Stamp's brush for this one stamp).
+ */
+export const CONTENT = Object.freeze([
+  Object.freeze({ id: 'pixel-emoji', kind: 'pixel', apply: 'pixelIcon', pick: 'emoji', aspect: () => 1,
+    how: 'the icon library pick (main/height-panel.js placeHeightIcon -> editor-emoji-burn.js burnLibraryIcon): the Noto picture from the asset site, its brightness as height' }),
+  Object.freeze({ id: 'pixel-stamp', kind: 'pixel', apply: 'pixelStamp', pick: 'shape', aspect: () => 1,
+    how: "'+ Pixel' then the Stamp tool (main/height-panel.js stampHeight): one dab of a BRUSH_TIPS stamp shape" }),
+  Object.freeze({ id: 'pixel-text', kind: 'pixel', apply: 'pixelText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length,
+    how: "the Pixel Text tool's bake (main/height-panel.js placeHeightText -> editor-pixel-text.js bakePixelText)" }),
+  Object.freeze({ id: 'vector-shape', kind: 'vector', apply: 'vectorShape', pick: 'shape', aspect: () => 1,
+    how: "'+ Vector' then the SVG import (main/stamp/svg-source.js importSvgIntoLayer) of the stamp shape's declared outline (BRUSH_TIPS rings)" }),
+  Object.freeze({ id: 'vector-emoji', kind: 'vector', apply: 'vectorEmoji', pick: 'emoji', aspect: () => 1,
+    how: "'+ Vector', an emoji text, then 'Burn in as Vector' with the Noto look (editor-emoji-burn.js burnEmojiText): the picture's shapes as Vector, carved as their silhouette" }),
+  Object.freeze({ id: 'vector-text', kind: 'vector', apply: 'vectorText', pick: 'text', aspect: (it) => 0.62 * String(it.text || '').length,
+    how: "'+ Vector' then the SVG import of a <text> in one of the editor's fonts (FONT_MAP)" }),
+  Object.freeze({ id: 'mesh-library', kind: 'mesh', apply: 'meshLibrary', pick: 'model', aspect: () => 1, available: false,
+    why: 'the Mesh libraries (core/stl/libraries.js: Smithsonian, SMK) are online downloads and the repo bundles no model',
+    how: "'+ Mesh' then a library model (main/stl-panel.js)" }),
+]);
+export const contentById = (id) => CONTENT.find((c) => c.id === id) || null;
+/** The other feature types a recipe may add (`features: [{ type }]`, '+ <type>' with the app's own defaults): not content
+ *  under Fred's rule, part of "everything the app can do" (main/layer-stack.js FEATURE_TYPES). */
+export const EXTRA_FEATURES = Object.freeze(['lattice']);
+
+/** Carving-friendly emoji by hills (a strong silhouette, one subject, no faces / flags / ZWJ joins), each a NoiseList id. A
+ *  filter missing here draws from `any`. Names come from the app's emoji index (CLDR), so a caption reads "a fish emoji". */
+export const CONTENT_THEMES = Object.freeze({
+  any: Object.freeze(['🦉', '🐈', '🍁', '🌙', '⭐', '🐟', '🦋', '🌲', '🐌', '⚓']),
+  reef: Object.freeze(['🐟', '🐠', '🐙', '🦀', '🐚', '🐬']),
+  glacier: Object.freeze(['🐧', '❄️', '🐋', '🦭']),
+  moon: Object.freeze(['🚀', '🌙', '⭐', '🪐']), mars: Object.freeze(['🚀', '🪐', '⭐']), venus: Object.freeze(['🪐', '🌙', '⭐']),
+  dunes: Object.freeze(['🐪', '🦂', '🌵']), sandstone: Object.freeze(['🐪', '🦎', '🌵']),
+  stone: Object.freeze(['🦎', '🐌', '🍄', '🦉']), wornRock: Object.freeze(['🦎', '🐌', '🐞']), crackedRock: Object.freeze(['🦎', '🌵', '🦂']),
+  simplex: Object.freeze(['🦉', '🦌', '🍁', '🌲', '🐈']), eroded: Object.freeze(['🦌', '🐻', '🌲']), ridges: Object.freeze(['🦅', '🐐', '🌲']),
+  mycelium: Object.freeze(['🍄', '🐌', '🍂']), scales: Object.freeze(['🐉', '🦎', '🐍']), magma: Object.freeze(['🔥', '🐉']),
+  microscopic: Object.freeze(['🦠', '🐞', '🦋']), sculptural: Object.freeze(['🗝️', '⚓', '🦉']),
+});
+
+let _emojiNames = null;
+/** The app's emoji index (data/emoji-index.json, CLDR names): emoji -> name. */
+export function emojiName(emoji) {
+  if (!_emojiNames) {
+    const json = JSON.parse(readFileSync(new URL('../../bspline-frame-builder/b-spline-gen/html/data/emoji-index.json', import.meta.url), 'utf8'));
+    _emojiNames = new Map(json.items.map(([e, name]) => [e.replace(/\uFE0F/g, ''), name]));
+  }
+  return _emojiNames.get(String(emoji || '').replace(/\uFE0F/g, '')) || null;
+}
+
+/** An item placed on `recipe`'s board (placement.js: at / sizeIn written in), or null when nothing fits there. */
+export function placedContent(recipe, item) {
+  const row = contentById(item.content);
+  if (!row) throw new Error(`unknown content ${item.content}`);
+  const p = placeItem(recipe, { spot: item.spot, scale: item.scale, aspect: row.aspect(item) });
+  return p ? { ...item, at: p.at, sizeIn: p.sizeIn } : null;
+}
+
+/** The caption words of one item ("a fish emoji in Pixel", "a star in Vector", "the word OAK in Vector"). */
+export function describeContent(item) {
+  const row = contentById(item && item.content);
+  if (!row) return '';
+  const where = row.kind === 'vector' ? 'Vector' : row.kind === 'pixel' ? 'Pixel' : 'Mesh';
+  const what = row.pick === 'emoji' ? an(`${emojiName(item.emoji) || 'emoji'} emoji`)
+    : row.pick === 'shape' ? an(String(item.shape || 'shape'))
+      : row.pick === 'text' ? `the word ${item.text}` : an(String(item.name || 'model'));
+  return `${what} in ${where}`;
+}
+
+/** Detection only: what is wrong with one content item. */
+export function contentProblems(item) {
+  const row = contentById(item && item.content), out = [];
+  if (!row) return [`unknown content ${item && item.content}`];
+  if (row.available === false) out.push(`${row.id} is not available: ${row.why}`);
+  if (row.pick === 'shape' && !CONTENT_SHAPES.includes(item.shape)) out.push(`unknown shape ${item.shape}`);
+  if (row.pick === 'emoji' && !emojiName(item.emoji)) out.push(`emoji ${item.emoji} is not in the app's emoji index`);
+  if (row.pick === 'text' && !(typeof item.text === 'string' && item.text.trim())) out.push('text missing');
+  if (row.id === 'vector-text' && item.font && !TEXT_FONTS.includes(item.font)) out.push(`unknown font ${item.font}`);
+  if (item.spot && !PLACEMENT.spots.includes(item.spot)) out.push(`unknown spot ${item.spot}`);
+  if (!(Array.isArray(item.at) && item.at.length === 2 && item.at.every(Number.isFinite))) out.push('at [X, Y] missing');
+  if (!(Number(item.sizeIn) > 0)) out.push('sizeIn missing');
+  return out;
+}
 const ANATOMY_WORDS = Object.freeze({ gaunt: 'a gaunt body', back: 'a back', elder: 'an old body' });
 
 /** The GENERAL idea of a board, a short phrase (Fred 2026-12-29: "Hourglass with an owl and a stone frame", not a settings
@@ -205,6 +311,9 @@ const ANATOMY_WORDS = Object.freeze({ gaunt: 'a gaunt body', back: 'a back', eld
 export function describeRecipe(r) {
   const p = r.params || {}, b = r.bricks, withs = [];
   const shape = templateName(r.frame) || 'Board';
+  // the content first (Fred 2026-12-30: "with a cat emoji in Pixel"); a recipe without content reads exactly as before
+  for (const it of Array.isArray(r.content) ? r.content : []) { const w = describeContent(it); if (w) withs.push(w); }
+  for (const f of Array.isArray(r.features) ? r.features : []) if (f && f.type) withs.push(an(f.type === 'lattice' ? 'Lattice' : f.type));
   if (p.anatomy && p.anatomy !== 'none') withs.push(ANATOMY_WORDS[p.anatomy] || `a ${p.anatomy} body`);
   if (p.plant && p.plant !== 'none') withs.push(an(`${p.plant.replace(/^leaf-/, '')} leaf`));
   if (p.noiseType) withs.push(`${noiseLabel(p.noiseType).toLowerCase().replace(/\s*hills$/, '')} hills`);
@@ -222,6 +331,8 @@ export function recipeSummary(r) {
     `board ${r.board ? `${r.board.widthIn} x ${r.board.heightIn} in` : 'as base'} · frame ${r.frame || 'none'}`,
     `texture ${p.noiseType || 'as base'}${keys.length ? ` (${keys.map((k) => `${k} ${p[k]}`).join(', ')})` : ''}`,
     b ? `bricks: wall ${b.wall || '-'}, frame ${b.framePreset || '-'}, finish ${b.finish || '-'}, corners ${b.corners || 'none'}${b.size ? `, ${b.size.wall ?? '-'} / ${b.size.frame ?? '-'} in` : ''}` : 'bricks: none',
+    ...(Array.isArray(r.content) && r.content.length ? [`content: ${r.content.map((it) => `${it.content} ${it.emoji || it.shape || it.text || ''} ${it.sizeIn} in at ${(it.at || []).join(', ')}${it.seat ? `, ${it.seat}` : ''}`).join(' · ')}`] : []),
+    ...(Array.isArray(r.features) && r.features.length ? [`features: ${r.features.map((f) => f.type).join(', ')}`] : []),
   ];
 }
 
@@ -265,6 +376,9 @@ export function recipeProblems(r, rules = DEFAULT_RULES) {
       else if (!brickTypesFor(kind, { pattern: b.wall, frameBandPreset: b.framePreset }, BRICK_SETS).includes(id)) out.push(`brick type ${id} cannot lay the ${kind} here`);
     }
   }
+  if (r.content !== undefined && !Array.isArray(r.content)) out.push('content must be a list');
+  for (const [i, it] of (Array.isArray(r.content) ? r.content : []).entries()) for (const p of contentProblems(it)) out.push(`content ${i + 1}: ${p}`);
+  for (const f of Array.isArray(r.features) ? r.features : []) if (!EXTRA_FEATURES.includes(f && f.type)) out.push(`unknown extra feature ${f && f.type}`);
   return out;
 }
 

@@ -1,0 +1,102 @@
+// Weekly boards: WHERE a content item (a Vector / Pixel / Mesh feature) goes on a board, and how big -- computed in Node from
+// the app's own frame geometry, so a recipe stays plain JSON with the place written in it (an edit is a changed number).
+//
+// The frame OPENING is the app's own inner edge of the wood bars (editor/editor-frame-profile.js frameInnerProfile: the true
+// inward offset of the cut profile by frame_thickness, the same edge the 3D bars and the SVG download draw), sampled by the
+// app's own sampleOutline (core/preview/frame-mesh.js). A Brick frame lays its bands inside that edge, so the opening left for
+// content is that edge moved in by the bands' width (FRAME_PRESETS bands, scaled by the frame brick size) plus a margin.
+//
+// SPOTS: the largest circle that fits the opening ('centre'), or only its upper / lower half ('upper' / 'lower': an
+// hourglass's two chambers, a flask's belly). An item's size = `scale` x that circle's diameter, so it never touches the bars
+// or the brick bands whatever the template, board size or bricks. Pure (no DOM), deterministic.
+import FRAME_DEFS from '../../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
+import { frameInnerProfile } from '../../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
+import { sampleOutline } from '../../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
+import { FRAME_PRESETS, BRICK_PATTERN_DEFAULTS } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+
+/** The placement numbers (declared once). */
+export const PLACEMENT = Object.freeze({
+  marginIn: 0.15,       // clear of the bars / brick bands, all round
+  coarseStepIn: 0.1,    // the circle search's grid, then a fine pass round the best point
+  fineStepIn: 0.01,
+  roundIn: 0.05,        // sizes are written rounded to this
+  spots: Object.freeze(['centre', 'upper', 'lower']),
+});
+
+/** The opening inside the frame bars as a polygon of board points [X, Y] (inches from the board centre, +Y up -- the Pixel
+ *  feature's own frame, core/height/layer.js), or null (no template / the frame does not fit the board). */
+export function openingPolygon(templateId, board, params = {}) {
+  const prof = frameInnerProfile(FRAME_DEFS, { templateId, params }, board);
+  if (!prof) return null;
+  const real = prof.primitives.filter((p) => !p.collapsed);
+  if (real.length < 2) return null;
+  // editor frame: origin top-left, y down (editor-frame-profile.js) -> board frame
+  return sampleOutline(real).map((p) => [p.x - board.widthIn / 2, board.heightIn / 2 - p.y]);
+}
+
+/** The Brick frame's band depth inside the bars (inches): the preset's bands' widths, scaled up when the frame bricks are
+ *  bigger than the new-board size. 0 with no brick frame. */
+export function brickBandIn(bricks) {
+  if (!bricks || !bricks.framePreset || bricks.framePreset === 'none') return 0;
+  const bands = FRAME_PRESETS[bricks.framePreset];
+  if (!Array.isArray(bands)) return 0;
+  const sum = bands.reduce((s, b) => s + (Number(b && b.widthIn) || 0), 0);
+  const size = Number(bricks.size && bricks.size.frame) || BRICK_PATTERN_DEFAULTS.sizeIn;
+  return sum * Math.max(1, size / BRICK_PATTERN_DEFAULTS.sizeIn);
+}
+
+function inside(poly, x, y) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function edgeDist(poly, x, y) {
+  let d = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[j], [bx, by] = poly[i], ex = bx - ax, ey = by - ay, L = ex * ex + ey * ey;
+    const t = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L)) : 0;
+    d = Math.min(d, Math.hypot(x - (ax + t * ex), y - (ay + t * ey)));
+  }
+  return d;
+}
+
+/** The largest circle inside `poly` (and inside the spot's half), as { at: [X, Y], r } (r before any inset), or null. */
+export function largestCircle(poly, spot = 'centre') {
+  if (!poly || poly.length < 3) return null;
+  const band = spot === 'upper' ? (y) => y : spot === 'lower' ? (y) => -y : () => Infinity; // distance to the half's edge
+  const radius = (x, y) => (inside(poly, x, y) ? Math.min(edgeDist(poly, x, y), band(y)) : -1);
+  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  let best = { x: 0, y: 0, r: -1 };
+  const scan = (x0, x1, y0, y1, step) => {
+    for (let y = y0; y <= y1 + 1e-9; y += step) for (let x = x0; x <= x1 + 1e-9; x += step) {
+      const r = radius(x, y);
+      // ties: the point nearer the board's centre line (symmetric templates give a centred spot)
+      if (r > best.r + 1e-9 || (Math.abs(r - best.r) <= 1e-9 && Math.abs(x) < Math.abs(best.x))) best = { x, y, r };
+    }
+  };
+  const S = PLACEMENT.coarseStepIn, F = PLACEMENT.fineStepIn;
+  scan(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), S);
+  if (best.r <= 0) return null;
+  const c = { ...best };
+  scan(c.x - S, c.x + S, c.y - S, c.y + S, F);
+  const r4 = (v) => +v.toFixed(4);
+  return { at: [r4(best.x), r4(best.y)], r: r4(best.r) };
+}
+
+/** Where an item goes on `recipe`'s board: { at: [X, Y], sizeIn, widthIn, fitIn } or null when nothing fits. fitIn = the free
+ *  circle's diameter there (after the margin and the brick bands); the item's box (`aspect` = width / height, default 1 = a
+ *  square picture; a word is wide) has its DIAGONAL = `scale` x fitIn (default 0.85), so the box stays inside the circle.
+ *  sizeIn = the box height (a picture's side, a text's font size), widthIn = its width. `item.spot`: PLACEMENT.spots. */
+export function placeItem(recipe, item) {
+  const poly = openingPolygon(recipe.frame, recipe.board);
+  const c = largestCircle(poly, item.spot || 'centre');
+  if (!c) return null;
+  const free = c.r - PLACEMENT.marginIn - brickBandIn(recipe.bricks);
+  if (!(free > 0)) return null;
+  const q = PLACEMENT.roundIn, fitIn = +(2 * free).toFixed(4), aspect = item.aspect || 1;
+  const h = Math.max(q, Math.floor((fitIn * (item.scale ?? 0.85)) / Math.hypot(aspect, 1) / q + 1e-9) * q);
+  return { at: [+c.at[0].toFixed(2), +c.at[1].toFixed(2)], sizeIn: +h.toFixed(2), widthIn: +(h * aspect).toFixed(2), fitIn };
+}

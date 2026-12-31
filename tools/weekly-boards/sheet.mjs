@@ -19,6 +19,8 @@ export function reviewSheetHtml(results, { title = 'Weekly boards', quality = 'p
       ...(f.warnings || []).map((w) => w.text || w.id),
       f.roundTrip && !f.roundTrip.ok ? 'round trip differs' : null,
       ...(f.ruleViolations || []).map((v) => `rules: ${v}`),
+      // each content item's measure (harness.mjs W.finishMeasure): its height signal against the hills / grain under it
+      ...(f.contentMeasures || []).map((m) => (m.error ? `${m.content}: ${m.error}` : `${m.content}${m.seat ? ` (${m.seat})` : ''}: ${m.signalIn} in, x${m.signalOverGrain ?? '-'} grain, x${m.signalOverHills ?? '-'} hills`)),
     ].filter(Boolean) : [];
     return `<figure class="card" id="board-${i + 1}">
   <div class="num">${i + 1}</div>${img}
@@ -66,6 +68,7 @@ export function contactManifest(results, cols = 3) {
     cols: Array.from({ length: Math.min(cols, built.length) }, (_, i) => `col ${i + 1}`),
     cells: built.map(({ r, n }, k) => ({ row: Math.floor(k / cols), col: k % cols, file: r.facts.files.preview3d,
       label: `#${n}  ${r.facts.recipe.description || describeRecipe(r.facts.recipe)}`,
-      build: `${(r.facts.timings.totalMs / 1000).toFixed(0)} s, ${r.facts.thinSpots ? r.facts.thinSpots.total : 0} thin spots${r.facts.roundTrip ? `, round trip ${r.facts.roundTrip.ok ? 'ok' : 'DIFFERS'}` : ''}` })),
+      build: `${(r.facts.timings.totalMs / 1000).toFixed(0)} s, ${r.facts.thinSpots ? r.facts.thinSpots.total : 0} thin spots${r.facts.roundTrip ? `, round trip ${r.facts.roundTrip.ok ? 'ok' : 'DIFFERS'}` : ''}`
+        + (r.facts.contentMeasures || []).map((m) => `, ${m.content} ${m.error ? 'ERROR' : `x${m.signalOverGrain ?? '-'} grain`}`).join('') })),
   };
 }

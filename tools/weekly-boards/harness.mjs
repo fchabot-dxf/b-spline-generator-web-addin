@@ -16,7 +16,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { portBusy } from '../brick-matrix/ports.mjs';
-import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations } from './recipes.js';
+import { QUALITIES, recipeProblems, DEFAULT_RULES, normalizeRules, builtRuleViolations, CONTENT } from './recipes.js';
+
+/** content id -> its page applier (recipes.js CONTENT apply), handed to the page's plan. */
+const APPLY_OF = Object.fromEntries(CONTENT.map((c) => [c.id, c.apply]));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -57,8 +60,129 @@ const PAGE_LIB = String.raw`(() => {
     if (n.nodeType === 1 && n.parentElement && n.parentElement.id === 'cpmToastHost') W.toasts.push({ text: n.textContent, colour: n.style.background });
   } }).observe(document.documentElement, { childList: true, subtree: true });
 
+  // ── CONTENT (recipes.js CONTENT: one applier per row's apply, each through the app's own code) ───────────────────────────
+  // An item's at = [X, Y] board inches from the centre, +Y up (the Pixel feature's frame); the editor's frame is inches from
+  // the top-left, y down (editor-emoji-burn.js boxPlacement), so ed(X, Y) converts. Each applier returns the stack item it
+  // made ({ type, key }), for the card rows (W.setRow).
+  const edPt = async ([X, Y]) => { const st = await imp('core/state.js'); return { x: X + st.P.widthIn / 2, y: st.P.heightIn / 2 - Y }; };
+  const newVector = async () => {
+    const ls = await imp('main/layer-stack.js');
+    const key = await ls.FEATURE_TYPES.draw.add();
+    if (!key) throw new Error('+ Vector made nothing');
+    return { type: 'draw', key, layerId: key.replace(/^layer:/, '') };
+  };
+  const svgNum = (v) => +v.toFixed(4);
+  W.CONTENT_APPLIERS = {
+    // the icon library's pick: the Noto picture -> a Pixel image layer (a new Pixel feature: no Pixel is selected yet)
+    pixelIcon: async (it) => {
+      const [hp, noto] = await Promise.all([imp('main/height-panel.js'), imp('core/noto-emoji.js')]);
+      const url = noto.notoEmojiSrc(it.emoji);
+      const r = await hp.placeHeightIcon({ url, name: it.name || it.emoji, source: { library: 'noto', id: it.emoji, url, name: it.name || it.emoji } },
+        { at: { x: it.at[0], y: it.at[1] }, sizeIn: it.sizeIn });
+      if (!r || !r.ok) throw new Error('placeHeightIcon: ' + (r && r.reason));
+      return { type: 'height', key: 'height:' + r.patch.id };
+    },
+    // '+ Pixel' then ONE stamp of a declared shape (the Stamp tool's own dab); 'brush' = this stamp's brush (height, hardness)
+    pixelStamp: async (it) => {
+      const [ls, hp] = await Promise.all([imp('main/layer-stack.js'), imp('main/height-panel.js')]);
+      const key = await ls.FEATURE_TYPES.height.add();
+      if (!key) throw new Error('+ Pixel made nothing');
+      await hp.stampHeight(it.at, { shape: it.shape, sizeIn: it.sizeIn, rotation: it.rotation || 0 }, it.brush || {});
+      await hp.whenHeightIdle();
+      return { type: 'height', key };
+    },
+    // the Pixel Text tool's bake: the words in this device's font, a new Pixel feature
+    pixelText: async (it) => {
+      const hp = await imp('main/height-panel.js');
+      const r = await hp.placeHeightText(it.text, it.at, { sizeIn: it.sizeIn, rotation: it.rotation || 0 });
+      if (!r || !r.ok) throw new Error('placeHeightText: ' + (r && r.reason));
+      return { type: 'height', key: 'height:' + r.patch.id };
+    },
+    // '+ Vector' then the SVG import of the stamp shape's declared outline (BRUSH_TIPS rings: circumradius 1, v up)
+    vectorShape: async (it) => {
+      const [brush, svgSrc] = await Promise.all([imp('core/height/brush.js'), imp('main/stamp/svg-source.js')]);
+      const tip = brush.BRUSH_TIPS[it.shape];
+      if (!tip || !tip.rings) throw new Error('no outline for shape ' + it.shape);
+      const made = await newVector(), c = await edPt(it.at), s = it.sizeIn / 2 / (tip.circumR || 1);
+      const d = tip.rings.map((ring) => 'M' + ring.map(([u, v]) => svgNum(c.x + u * s) + ' ' + svgNum(c.y - v * s)).join('L') + 'Z').join('');
+      const ok = svgSrc.importSvgIntoLayer(window.svgEditor, '<svg xmlns="http://www.w3.org/2000/svg"><path d="' + d + '" fill="#000000" fill-rule="evenodd"/></svg>');
+      if (!ok) throw new Error('importSvgIntoLayer refused the shape');
+      return made;
+    },
+    // '+ Vector', an emoji text (the Text tool's element: editor-text-session.js startTextAt), then 'Burn in as Vector' (Noto)
+    vectorEmoji: async (it) => {
+      const burn = await imp('editor/editor-emoji-burn.js');
+      const made = await newVector(), c = await edPt(it.at), ed = window.svgEditor, F = it.sizeIn;
+      // the Noto cell is F square, its top EMOJI_FIT.ascentEm x F above the baseline: the cell's centre lands on the point
+      const el = ed._sketchLayer.text(it.emoji).font({ family: 'Arial', size: F, anchor: 'middle' }).fill('#000000')
+        .attr({ 'data-layer': made.layerId, x: c.x, y: c.y + (burn.EMOJI_FIT.ascentEm - burn.EMOJI_FIT.sizeEm / 2) * F });
+      const r = await burn.burnEmojiText(ed, el, { target: 'vector', look: 'noto' });
+      if (!r || !r.ok) throw new Error('burnEmojiText: ' + (r && r.reason));
+      return made;
+    },
+    // '+ Vector' then the SVG import of a <text> in one of the editor's fonts (centred: about 0.35 em under the middle)
+    vectorText: async (it) => {
+      const svgSrc = await imp('main/stamp/svg-source.js');
+      const made = await newVector(), c = await edPt(it.at), F = it.sizeIn;
+      const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      const ok = svgSrc.importSvgIntoLayer(window.svgEditor, '<svg xmlns="http://www.w3.org/2000/svg"><text x="' + svgNum(c.x) + '" y="' + svgNum(c.y + 0.35 * F)
+        + '" font-family="' + esc(it.font || 'Georgia') + '" font-size="' + svgNum(F) + '" text-anchor="middle" fill="#000000">' + esc(it.text) + '</text></svg>');
+      if (!ok) throw new Error('importSvgIntoLayer refused the text');
+      return made;
+    },
+  };
+  /** A card row of the stack item 'made' (main/layer-stack.js FEATURE_CARD_ROWS: 'seat', 'relief', 'soften'...) through its
+   *  type's own setter -- what a tap on the open card does. */
+  W.setRow = async (made, rowId, value) => {
+    const ls = await imp('main/layer-stack.js');
+    const item = ls.stackItems().find((i) => i.key === made.key || (made.layerId && i.type === made.type && (i.layers || []).some((l) => String(l.id) === String(made.layerId))));
+    if (!item) throw new Error('no stack item for ' + made.key);
+    const spec = ls.FEATURE_TYPES[item.type].rows[rowId];
+    if (!spec || !spec.set) throw new Error(item.type + ' has no card row ' + rowId);
+    await spec.set(item, value);
+  };
+  // the MEASURE (design question: does the noise swamp the content?): the heights just before an item and once the app has
+  // settled after it; the cells it changed (|delta| > 0.01 in) are its real footprint, wherever it landed
+  W.measures = [];
+  let _pending = null;
+  W.startMeasure = (i, it) => { W.finishMeasure(); const r = W.st && W.st.lastResult; _pending = r && r.heights ? { i, it, before: Float32Array.from(r.heights), nx: r.nx, nz: r.nz, gen: W.st.lastResultGeneration } : { i, it, before: null }; };
+  W.finishMeasure = () => {
+    if (!_pending) return;
+    const p = _pending; _pending = null;
+    const r = W.st.lastResult, P = W.st.P;
+    if (!p.before || !r || !r.heights || r.heights.length !== p.before.length) { W.measures.push({ i: p.i, content: p.it.content, error: 'no comparable heights' }); return; }
+    const nx = r.nx, nz = r.nz, cells = [];
+    for (let k = 0; k < r.heights.length; k++) { const d = r.heights[k] - p.before[k]; if (Math.abs(d) > 0.01) cells.push(k); }
+    const q = (arr, f) => { if (!arr.length) return null; const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
+    const r4 = (v) => (v == null || !Number.isFinite(v) ? null : +v.toFixed(4));
+    const out = { i: p.i, content: p.it.content, what: p.it.emoji || p.it.shape || p.it.text || null, seat: p.it.seat || null, at: p.it.at, sizeIn: p.it.sizeIn,
+      gridCells: cells.length, cellIn: r4(P.widthIn / (nx - 1)) };
+    if (!cells.length) { out.signalIn = 0; W.measures.push(out); return; }
+    const xOf = (k) => -P.widthIn / 2 + (k % nx) * P.widthIn / (nx - 1), yOf = (k) => -P.heightIn / 2 + Math.floor(k / nx) * P.heightIn / (nz - 1);
+    const delta = cells.map((k) => Math.abs(r.heights[k] - p.before[k])), before = cells.map((k) => p.before[k]);
+    // the hills under it, as they were: their range, and the grain left after the best plane (the tilt a flat emboss removes)
+    let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; const n = cells.length;
+    for (const k of cells) { const x = xOf(k), y = yOf(k), z = p.before[k]; sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; }
+    const mx = sx / n, my = sy / n, mz = sz / n, cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my, cxz = sxz / n - mx * mz, cyz = syz / n - my * mz;
+    const det = cxx * cyy - cxy * cxy, b = Math.abs(det) > 1e-12 ? (cxz * cyy - cyz * cxy) / det : 0, c = Math.abs(det) > 1e-12 ? (cyz * cxx - cxz * cxy) / det : 0;
+    const resid = cells.map((k) => p.before[k] - (mz + b * (xOf(k) - mx) + c * (yOf(k) - my)));
+    Object.assign(out, {
+      centroid: [r4(cells.reduce((s, k) => s + xOf(k), 0) / n), r4(cells.reduce((s, k) => s + yOf(k), 0) / n)],
+      areaIn2: r4(n * (P.widthIn / (nx - 1)) * (P.heightIn / (nz - 1))),
+      signalIn: r4(q(delta, 0.95)), signalMedianIn: r4(q(delta, 0.5)),
+      hillsRangeIn: r4(q(before, 0.95) - q(before, 0.05)), grainRangeIn: r4(q(resid, 0.95) - q(resid, 0.05)), tiltInPerIn: r4(Math.hypot(b, c)),
+    });
+    out.signalOverHills = out.hillsRangeIn > 0 ? r4(out.signalIn / out.hillsRangeIn) : null;
+    out.signalOverGrain = out.grainRangeIn > 0 ? r4(out.signalIn / out.grainRangeIn) : null;
+    W.measures.push(out);
+  };
+  imp('core/state.js').then((st) => { W.st = st; });
+  /** The applier names by content id (recipes.js CONTENT), set by the plan. */
+  W.applyOf = {};
+
   /** The recipe as a list of steps, each one app action (the harness waits for idle between them). */
-  W.plan = (recipe, quality, baseSnap) => {
+  W.plan = (recipe, quality, baseSnap, applyOf = {}) => {
+    W.applyOf = applyOf;
     const steps = [];
     steps.push(['base', async () => {
       const [cpm, dirty] = await Promise.all([imp('main/cloud-project-manager.js'), imp('core/dirty.js')]);
@@ -102,9 +226,22 @@ const PAGE_LIB = String.raw`(() => {
       if (b.finish) steps.push(['finish ' + b.finish, async () => (await bp()).setFinish(b.finish)]);
       if ('corners' in b) steps.push(['corners', async () => (await bp()).setFrameQuoin(b.corners || null)]);
     }
+    // the extra feature types ('+ Lattice'...: the type's own add, its own defaults), then the content items (recipes.js
+    // CONTENT, one applier each), each one settled and measured (W.measureContent: what it changed in the heights)
+    for (const f of recipe.features || []) steps.push(['+ ' + f.type, async () => { W.finishMeasure(); await (await imp('main/layer-stack.js')).FEATURE_TYPES[f.type].add(); }]);
+    for (const [i, it] of (recipe.content || []).entries()) {
+      steps.push(['content ' + (i + 1) + ' ' + it.content, async () => {
+        const run = W.CONTENT_APPLIERS[W.applyOf[it.content]];
+        if (!run) throw new Error('no applier for content ' + it.content);
+        W.startMeasure(i, it);
+        const made = await run(it);
+        if (it.seat) await W.setRow(made, 'seat', it.seat);
+      }]);
+    }
     // the board / frame / param writes go in one go (each is a plain applier call; the app coalesces their rebuild), the app
-    // settles once after the last of them; '+ Brick' and every brick setter (each one commits a re-lay) settle one by one
-    const firstBrick = steps.findIndex((s) => s[0] === '+ Brick');
+    // settles once after the last of them; '+ Brick', every brick setter (each one commits a re-lay), every extra feature and
+    // every content item settle one by one
+    const firstBrick = steps.findIndex((s) => s[0] === '+ Brick' || /^(content |\+ )/.test(s[0]));
     const lastPlain = (firstBrick < 0 ? steps.length : firstBrick) - 1;
     W.steps = steps;
     W.applyKey = applyKey;
@@ -132,7 +269,11 @@ const PAGE_LIB = String.raw`(() => {
   };
   /** What the review needs to know: the settings, the carve range, the app's own warnings and thin spots. */
   W.facts = async () => {
-    const [st, bp, fr] = await Promise.all([imp('core/state.js'), imp('main/brick-panel.js'), imp('core/frame-record.js')]);
+    const [st, bp, fr, ls] = await Promise.all([imp('core/state.js'), imp('main/brick-panel.js'), imp('core/frame-record.js'), imp('main/layer-stack.js')]);
+    W.finishMeasure(); // the last content item's measure (the app has settled since)
+    // the board's features by type (the layer stack's own items): what Fred's content rule is checked on
+    const features = {};
+    for (const it of ls.stackItems()) features[it.type] = (features[it.type] || 0) + 1;
     const P = st.P, r = st.lastResult;
     let lo = Infinity, hi = -Infinity;
     if (r && r.heights) for (const v of r.heights) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -154,6 +295,7 @@ const PAGE_LIB = String.raw`(() => {
       carve: { minIn: Number.isFinite(lo) ? +lo.toFixed(4) : null, maxIn: Number.isFinite(hi) ? +hi.toFixed(4) : null, carveZ: P.carveZ },
       thickness: W.thickness(P),
       thinSpots: { total: spots.length, through: spots.filter((p) => p && p.kind === 'through').length, thin: spots.filter((p) => !p || p.kind !== 'through').length },
+      features, contentMeasures: W.measures.slice(),
       warnings, bandsReduced: bp.lastBandsReduced ? bp.lastBandsReduced() : null,
       toasts: W.toasts.slice(),
     };
@@ -308,7 +450,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     const baseSnap = recipe.base && recipe.base.project ? JSON.parse(readFileSync(path.resolve(recipe.base.project), 'utf8')) : null;
     await freshPage(recipe.seed ?? 1);
     t.booted = Date.now();
-    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)})`);
+    const names = await ev(`window.__weekly.plan(${JSON.stringify(recipe)}, ${JSON.stringify(Q)}, ${JSON.stringify(baseSnap)}, ${JSON.stringify(APPLY_OF)})`);
     const stepMs = {};
     let s0 = Date.now(), group = [];
     for (let i = 0; i < names.length; i++) {
