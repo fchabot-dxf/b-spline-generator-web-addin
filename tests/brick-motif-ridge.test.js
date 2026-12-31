@@ -116,6 +116,8 @@ describe('the height mask: flat plateaus, one ridge', () => {
       for (let j = 0; j < m.nz; j++) for (let i = 0; i < m.nx; i++) {
         const { x, y } = pt(m, i, j);
         if (at(x, y)) continue;
+        // a joint is a gap BETWEEN bricks (2026-12-31: past a free edge nothing is carved): a brick each side on one axis
+        if (!((at(x + reach, y) && at(x - reach, y)) || (at(x, y + reach) && at(x, y - reach)))) continue;
         const hits = [[x + reach, y], [x - reach, y], [x, y + reach], [x, y - reach]]
           .map(([px, py]) => at(px, py)).filter(Boolean);
         if (!hits.length) continue;
@@ -138,11 +140,12 @@ describe('the height mask: flat plateaus, one ridge', () => {
 
 describe('every other motif is byte-identical', () => {
   // golden hashes taken on the tree before the ridge (origin/main 63a41f5's code): the lay's polygons + offsets, and the mask
+  // (masks re-pinned 2026-12-31: no grout past a free edge -- editor-brick-height-mask.js betweenBricksOnly; the lays unchanged)
   const GOLDEN = {
-    dentil_corbel: { lay: '27b4b921916da540', mask: 'e6d16efd7ce56d01' },
+    dentil_corbel: { lay: '27b4b921916da540', mask: 'b261bd5aae07f29e' },
     recessed_panel: { lay: '6865febcdf3653b6', mask: '2d22abdaf8c27097' },
-    soldier_string: { lay: '5d2e3cd1a461e5bd', mask: 'a48816ff4e42e988' },
-    dentil_cornice: { lay: '86be0f14e8111957', mask: '3af60aeab6a295a6' },
+    soldier_string: { lay: '5d2e3cd1a461e5bd', mask: '956975c255e3f0ea' },
+    dentil_cornice: { lay: '86be0f14e8111957', mask: '9798f143b6a7736d' },
   };
   const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
   it.each(OTHERS)('%s', async (preset) => {

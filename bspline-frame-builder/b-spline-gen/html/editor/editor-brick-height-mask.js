@@ -71,7 +71,7 @@ export function standSet(set, roundIn, wearIn) {
  *  grout width of a brick a joint, so a free edge of the brickwork (a frame band with no wall beside it) carried a flat grout
  *  strip outside its bricks (claude 64: 0.094 in, its frame joint width). Here every joint point (stamped, not a brick of this
  *  layer) outside the GAPS BETWEEN BRICKS goes back to the ground (body 0, not stamped). The gaps: the footprint of this
- *  layer's bricks + the other layers' (`others`, outlines) closed across two grout widths (core/stamp/soften.js
+ *  layer's bricks + the other layers' (`others`, outlines) closed across two grout widths and a cell (core/stamp/soften.js
  *  closeFootprint) -- every joint between two bricks lies in it, a free edge's outside does not. Writes `body` / `isStamped`
  *  in place. */
 function betweenBricksOnly(body, isStamped, ownBrick, others, { nx, nz, widthIn, heightIn, reach }) {
@@ -93,7 +93,10 @@ function betweenBricksOnly(body, isStamped, ownBrick, others, { nx, nz, widthIn,
       }
     }
   }
-  const gaps = closeFootprint(all, nx, nz, widthIn / iSpan, 2 * reach);
+  // (closed across two grout widths + a cell each side: a crossing of joints, sampled at the grid's points, is a cell wider
+  // than its joints -- MEASURED on the zigzag band, tests/brick-motif-ridge.test.js: radius reach/cell left 9 crossings bare)
+  const cellIn = widthIn / iSpan;
+  const gaps = closeFootprint(all, nx, nz, cellIn, 2 * reach + 2 * cellIn);
   if (!gaps) return;
   for (let k = 0; k < nx * nz; k++) if (isStamped[k] && !ownBrick[k] && !gaps[k]) { body[k] = 0; isStamped[k] = 0; }
 }

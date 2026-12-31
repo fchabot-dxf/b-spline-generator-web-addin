@@ -45,6 +45,9 @@ describe('a field the save predates reads its OLD behaviour', () => {
     const brick = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
     for (const [k, v] of [['points', '1,1 3,1 3,2 1,2'], ['data-layer', 'L'], ['data-brick-gen', '1'], ['data-brick-set', '1'], ['data-brick-seed', '1'], ['data-brick-relief', '0.125'], ['data-brick', 'wall']]) brick.setAttribute(k, v);
     root.appendChild(brick);
+    const next = brick.cloneNode(); // a neighbour a joint away (a joint is a gap between bricks, 2026-12-31)
+    next.setAttribute('points', '3.1,1 3.9,1 3.9,2 3.1,2');
+    root.appendChild(next);
     document.body.appendChild(root);
     const legacy = {}; // what a pre-field save passes: topMode / groutProfile undefined
     const m = await rasterizeBrickHeightMask({ _sketchLayer: { node: root } }, { id: 'L', depth: 0.125 }, 41, 21, 4, 3, legacy);
