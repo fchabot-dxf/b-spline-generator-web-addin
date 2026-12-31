@@ -134,13 +134,14 @@ if (PART === 'sillsize') {
     let area=0, n=0; for (const e of (window.svgEditor?._sketchLayer?.node?.querySelectorAll('[data-brick="frame"]')||[])) { if (!/block-sill-/.test(e.getAttribute('data-brick-id')||'')) continue; const b=e.getBBox(); area+=b.width*b.height; n++; }
     return JSON.stringify({ shown: !!row && row.offsetParent!==null, value: S.P.brickSettings.frameSillSizeIn, min: sl?+sl.min:null, max: sl?+sl.max:null, slider: sl?+sl.value:null, box: box?+box.value:null,
       line: rr?{ w:+rr.width.toFixed(1), h:+rr.height.toFixed(1), x1:+rr.right.toFixed(1) }:null, cardX1: card?+card.right.toFixed(1):null, overflow: line?line.scrollWidth>line.clientWidth:null,
-      oneLine: kids.length>1 && kids.every((k)=>Math.abs(k.y0-kids[0].y0)<12), kids, steppers, sliderH: sl?+r(sl).height.toFixed(1):null, boxH: box?+r(box).height.toFixed(1):null, sills: n, area:+area.toFixed(3), vw: innerWidth }); })()`);
+      oneLine: kids.length>1 && kids.every((k)=>Math.abs((k.y0+k.h/2)-(kids[0].y0+kids[0].h/2))<4), kids, steppers, sliderH: sl?+r(sl).height.toFixed(1):null, boxH: box?+r(box).height.toFixed(1):null, sills: n, area:+area.toFixed(3), vw: innerWidth }); })()`);
   await ev(`(async()=>{ (${BP}).selectBrickRegion(null); document.activeElement?.blur?.(); return 1; })()`); await sleep(700);
   facts.sill2dDefault = JSON.parse(await sill());
   await shot('t5_three_band_sill_size_default_2d');
   await clickEl('editorApply', 3000); await settle();
   await viewport(390, 844, true); await sleep(1200);
   console.log('card', await toFrameCard('brickFrameSillsRow')); await sleep(800);
+  await ev(`(async()=>{ document.getElementById('brickFrameSillSizeRow')?.scrollIntoView({ block: 'center' }); await new Promise((r)=>setTimeout(r,700)); return 1; })()`);
   facts.sillRow390 = JSON.parse(await sill());
   console.log('row 390', JSON.stringify(facts.sillRow390));
   await shot('t5_three_band_sill_size_row_390');
