@@ -18,7 +18,7 @@ import { perfStage } from '../core/perf-stage.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { brickPassFieldsOf } from '../core/stamp/pass-fields.js';
 import { softenBody } from '../core/stamp/soften.js';
-import { heightModelOf, wallSitsOf, setShapesOf, freeEdgeGroutOf } from '../core/bricks/library.js';
+import { heightModelOf, wallSitsOf, setShapesOf } from '../core/bricks/library.js';
 import { noteLayerFootprint, dropLayerFootprint, keepLayerFootprints, announceFootprints } from '../core/stamp/footprint-store.js';
 
 // Monotonic counter incremented on every refresh. Each in-flight
@@ -68,8 +68,6 @@ export function brickMaskOptions(bs) {
     // saved board: 'legacy', neither read), and the surface the bricks sit on (Smooth: its sigma; else nothing added)
     ...(heightModelOf(bs) === 'stand' ? { heightModel: 'stand', topRoundIn: bs.topRoundIn, wearIn: bs.wearIn } : {}),
     ...(wallSitsOf(bs).smoothIn > 0 ? { smoothIn: wallSitsOf(bs).smoothIn } : {}),
-    // Fred 2026-12-31 (library.js FREE_EDGE_GROUT): joints only between bricks; 'strip' (a saved board) sends nothing, as before
-    ...(freeEdgeGroutOf(bs) === 'none' ? { freeEdgeGrout: 'none' } : {}),
     setShapes: setShapesOf(bs) }; // owner 2026-12-28: the sets' shape version (library.js SET_SHAPES; a saved board 1)
 }
 

@@ -1041,14 +1041,6 @@ export const MIGRATIONS = [
     apply: (p) => { p.brickSettings.setShapes = 1; },
   },
   {
-    id: 'free-edge-grout-strip',
-    // Fred 2026-12-31 (claude 64, core/bricks/library.js FREE_EDGE_GROUT): a NEW board carves joints only between bricks (no grout
-    // strip past a frame band's free edge); a board saved before has no freeEdgeGrout and keeps every joint within one grout width
-    // of a brick, the strip included (tests/brick-free-edge-grout.test.js).
-    when: (p) => p.brickSettings && p.brickSettings.freeEdgeGrout == null,
-    apply: (p) => { p.brickSettings.freeEdgeGrout = 'strip'; },
-  },
-  {
     id: 'one-accent-lift',
     // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout": the owner's override of AGENTS.md rule 3, as
     // 'new-brick-heights'): ONE Accent lift (brickSettings.accentLiftIn) replaces the frame's frameAccentLiftIn and each accent's

@@ -2,6 +2,8 @@
 // loaded through applySnapshot (as a Project Manager load; never the real worker -- loopback runs with the cloud off), its views
 // shot as saved (MIGRATIONS 'free-edge-grout-strip': 'strip'), then brickSettings.freeEdgeGrout 'none' through the app's own
 // 'surface' commit and the same views again; the heights diff printed.
+// HISTORICAL: it made .evidence/frame-band-under at cade3196, where the rule was a setting. Since the owner ruling (every board,
+// no setting) the rule is always on: the toggle below is a no-op, both passes show the new carve; check out cade3196 to re-run.
 // Usage (under tools/heavy-run.sh): node tools/repro/frame_band_free_edge_shots.mjs <board.json> <outdir> [http port] [cdp port]
 // Serves bspline-frame-builder/ itself (tools/brick-matrix/serve.py), headless Chrome, fresh storage, Math.random seeded.
 import { spawn } from 'node:child_process';

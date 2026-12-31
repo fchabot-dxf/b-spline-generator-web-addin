@@ -1,13 +1,11 @@
 /**
- * GROUT PAST A FREE EDGE (Fred 2026-12-31 on claude 64: "its the grout joint width that extends out", "the grout should not be
- * there if theres no wall", "when there a wall it makes sense that its there", "the brick should go up to the frame line").
- * core/bricks/library.js FREE_EDGE_GROUT, read by editor/editor-brick-height-mask.js:
- *   'strip' (a saved board, MIGRATIONS 'free-edge-grout-strip'): every non-brick point within one grout width of a brick is a
- *           joint, so the frame band's edge with no wall beside it carries a flat grout strip outside its bricks -- MEASURED on
- *           claude 64's save: the strip between the arch's inner bricks and the frame joint region's edge is 0.088 - 0.111 in
- *           (median 0.094 = its frame joint width);
- *   'none'  (a NEW board, core/state.js DEFAULT): only the gaps between bricks are joints; past a free edge nothing is carved,
- *           a wall on its own layer beside the band keeps the joint between them.
+ * NO GROUT PAST A FREE EDGE (Fred 2026-12-31 on claude 64: "its the grout joint width that extends out", "the grout should not
+ * be there if theres no wall", "when there a wall it makes sense that its there", "the brick should go up to the frame line";
+ * every board, saved ones too: "saved boards, I don't care"). editor/editor-brick-height-mask.js betweenBricksOnly: the joint
+ * rule made every non-brick point within one grout width of a brick (along an axis) a joint, so the frame band's edge with no
+ * wall beside it carried a flat grout strip outside its bricks -- MEASURED on claude 64's save: 0.088 - 0.111 in between the
+ * arch's inner bricks and the frame joint region's edge (median 0.094 = its frame joint width). Now only the gaps between
+ * bricks are joints; a wall on its own layer beside the band keeps the joint between them.
  * Laid on claude 64's own drawing (tests/fixtures/claude64-frame-band.json: its Frame layer pieces as saved, its frame joint
  * region, its saved brickSettings) through the app's own options (stamp-mask-manager.js brickMaskOptions, brickDepth).
  */
@@ -20,8 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
   sampleDetailAtFor: vi.fn(() => (x, y) => Math.sin(x * 37.1) * Math.cos(y * 41.3)),
 }));
 
-import { runMigrations, MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
-import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { brickDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
@@ -50,6 +47,7 @@ const J = elementGroutWidth(saved(), 'frame'); // claude 64: 0.094 (its frame ov
 // bricks away from both edges (a brick within one joint each side along x or along y)
 const cls = (() => {
   const freeEdge = [], between = [], brick = [];
+  const near = (p) => { for (let d = SPACING / 2; d <= J; d += SPACING / 2) if (inBrick({ x: p.x + d, y: p.y }) || inBrick({ x: p.x - d, y: p.y }) || inBrick({ x: p.x, y: p.y + d }) || inBrick({ x: p.x, y: p.y - d })) return true; return false; };
   const two = (p) => (inBrick({ x: p.x + J, y: p.y }) && inBrick({ x: p.x - J, y: p.y })) || (inBrick({ x: p.x, y: p.y + J }) && inBrick({ x: p.x, y: p.y - J }));
   for (let k = 0; k < g.nx * g.nz; k++) {
     const p = pointOf(k);
@@ -57,7 +55,7 @@ const cls = (() => {
     if (inBrick(p)) { if (k % 7 === 0) brick.push(k); continue; }
     const dh = inside(p, hole) ? -1 : loopDist(p, hole);
     if (dh < 0) continue;
-    if (dh < J / 2 && !two(p)) freeEdge.push(k);
+    if (dh < J / 2 && !two(p) && near(p)) freeEdge.push(k); // the strip the old rule carved: a brick within one joint on an axis
     else if (dh > J && loopDist(p, outer) > J && two(p)) between.push(k);
   }
   return { freeEdge, between, brick };
@@ -79,42 +77,26 @@ function drawBoard(extra = []) {
 const maskOf = async (s, extra) => rasterizeBrickHeightMask(drawBoard(extra), { id: C64.pieces[0]['data-layer'], depth: brickDepth(s) }, g.nx, g.nz, W, H, brickMaskOptions(s));
 const share = (mask, ks) => ks.filter((k) => mask.isStamped[k]).length / ks.length;
 
-describe('the free edge grout (claude 64, its arch band with no wall beside it)', () => {
-  it('a saved board keeps the strip (MIGRATIONS free-edge-grout-strip); a new board has none', () => {
-    expect(C64.brickSettings.freeEdgeGrout).toBeUndefined();
-    expect(saved().freeEdgeGrout).toBe('strip');
-    expect(DEFAULT.brickSettings.freeEdgeGrout).toBe('none');
-    const ids = MIGRATIONS.map((m) => m.id);
-    expect(ids).toContain('free-edge-grout-strip');
-    const own = { brickSettings: { freeEdgeGrout: 'none' } };
-    MIGRATIONS.find((m) => m.id === 'free-edge-grout-strip').when(own) && MIGRATIONS.find((m) => m.id === 'free-edge-grout-strip').apply(own);
-    expect(own.brickSettings.freeEdgeGrout).toBe('none'); // a board that has the key keeps it
-  });
-
-  it("'none': no grout past the band's free edge; the joints between its bricks and the bricks themselves carve as before", async () => {
+describe('no grout past a free edge (claude 64, its arch band with no wall beside it)', () => {
+  it('the saved board as it loads: no grout past the free edge; the joints between its bricks and the bricks carve', async () => {
+    expect(cls.freeEdge.length).toBeGreaterThan(400);
     expect(cls.between.length).toBeGreaterThan(400);
-    const before = await maskOf(saved());
-    const after = await maskOf({ ...saved(), freeEdgeGrout: 'none' });
-    // the strip today: the free edge's points carved as a joint (those within one joint of a brick along an axis)
-    const strip = cls.freeEdge.filter((k) => before.isStamped[k]);
-    expect(strip.length).toBeGreaterThan(400);
-    // 'none': gone -- the ground there, untouched
-    expect(share(after, strip)).toBeLessThan(0.02);
-    for (const k of strip) if (!after.isStamped[k]) expect(after.body[k]).toBe(0);
-    // the joints between bricks stay, at the same height; every brick point is the same
-    expect(share(after, cls.between)).toBe(share(before, cls.between));
-    expect(share(after, cls.between)).toBeGreaterThan(0.98);
-    for (const k of [...cls.between, ...cls.brick]) expect(after.body[k]).toBe(before.body[k]);
+    const mask = await maskOf(saved());
+    // the strip (the old rule carved it, a brick within one joint along an axis): the ground there, untouched
+    expect(share(mask, cls.freeEdge)).toBeLessThan(0.02);
+    for (const k of cls.freeEdge) if (!mask.isStamped[k]) expect(mask.body[k]).toBe(0);
+    // the joints between bricks stay, below the faces; every brick point is a brick
+    expect(share(mask, cls.between)).toBeGreaterThan(0.98);
+    expect(share(mask, cls.brick)).toBe(1);
+    const face = Math.min(...cls.brick.map((k) => mask.body[k]));
+    for (const k of cls.between) if (mask.isStamped[k]) expect(mask.body[k]).toBeLessThan(face);
   });
 
-  it("'none' with a wall beside the band (its own layer): the joint between them stays", async () => {
+  it('a wall beside the band (its own layer): the joint between them stays', async () => {
     // a wall piece filling the opening right to the joint region's edge (the wall lays a joint off the band, as it does)
     const wall = { points: hole.map((p) => `${p.x},${p.y}`).join(' '), 'data-layer': 'W', 'data-brick-gen': '1', 'data-brick': 'wall',
       'data-brick-set': '1', 'data-brick-seed': '1', 'data-brick-id': 'wall0' };
-    const before = await maskOf(saved(), [wall]);
-    const after = await maskOf({ ...saved(), freeEdgeGrout: 'none' }, [wall]);
-    const strip = cls.freeEdge.filter((k) => before.isStamped[k]);
-    expect(strip.length).toBeGreaterThan(400);
-    expect(share(after, strip)).toBeGreaterThan(0.98);
+    const mask = await maskOf(saved(), [wall]);
+    expect(share(mask, cls.freeEdge)).toBeGreaterThan(0.9);
   });
 });

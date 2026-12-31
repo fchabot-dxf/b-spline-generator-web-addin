@@ -1114,17 +1114,6 @@ export const SET_SHAPES = Object.freeze({
     5: Object.freeze({ crown: 0.08, edgeRadiusIn: 0.02, crownReachIn: 0.04, tiltIn: 0.05 }),
   }),
 });
-/** GROUT PAST A FREE EDGE (Fred 2026-12-31, claude 64: "the grout should not be there if theres no wall", "when there a wall
- *  it makes sense that its there", "the brick should go up to the frame line"): brickSettings.freeEdgeGrout, read by the height
- *  mask (editor/editor-brick-height-mask.js) only.
- *    'strip' -- every non-brick point within one grout width of a brick (along an axis) is joint: a free edge of the
- *                 brickwork (the frame band's edge where no wall bricks sit, measured on claude 64: 0.094 in wide, the frame
- *                 joint width) carries a flat grout strip outside its bricks. A saved board (MIGRATIONS 'free-edge-grout-strip').
- *    'none'  -- only a gap BETWEEN bricks (of any brick layer) is joint: the bricks' footprint closed across two grout widths
- *                 (core/stamp/soften.js closeFootprint); past a free edge nothing is carved, the joints between the edge's
- *                 bricks run out to it at their depth. A NEW board (core/state.js DEFAULT). */
-export const FREE_EDGE_GROUT = Object.freeze(['strip', 'none']);
-export const freeEdgeGroutOf = (settings) => (settings && settings.freeEdgeGrout === 'none' ? 'none' : 'strip');
 /** The shape version a board's settings carve with: absent (a saved board, before its migration) = 1. */
 export const setShapesOf = (settings) => (settings && SET_SHAPES[settings.setShapes] ? settings.setShapes : 1);
 /** `set` in the shape version `version` (the one resolver: the height mask, the shoulder a board starts from). The set
