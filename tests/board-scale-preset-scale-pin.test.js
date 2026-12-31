@@ -29,7 +29,7 @@ const round = (pieces) => pieces.map((b) => [b.part || '', b.setId ?? '', +(b.he
 const BOARDS = [
   ['T3 7x9 stepped arch + rosette 1.25in (Fred)', 'template_3', 7, 9, { frameBandPreset: 'arch_stepped', frameQuoin: 'rosette', brickLengthIn: 1.25 }],
   ['T11 7x9 stepped arch all around + long & short', 'template_11', 7, 9, { frameBandPreset: 'arch_stepped_all', frameQuoin: 'long_short' }],
-  ['T2 9x12 keystone portal + sills 1in', 'template_2', 9, 12, { frameBandPreset: 'arch_keystone', brickLengthIn: 1, frameBottomEdge: false, frameSills: true }],
+  // (the Keystone portal + sills row is dropped: its arch sill is one stone now on every board -- Fred 2026-12-31, "saved boards, I don't care"; tests/portal-sill-one-stone.test.js)
   ['T2 9x12 keystone 1in', 'template_2', 9, 12, { frameBandPreset: 'arch_keystone', brickLengthIn: 1 }],
   ['T2 7x9 gauged arch 1in', 'template_2', 7, 9, { frameBandPreset: 'arch_gauged', brickLengthIn: 1 }],
   ['T3 7x9 three band', 'template_3', 7, 9, { frameBandPreset: 'three_band' }],

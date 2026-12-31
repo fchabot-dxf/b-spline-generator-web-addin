@@ -845,12 +845,6 @@ export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBotto
 /** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
  *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
 export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
-/** corners-row-curve-ends (Fred 2026-12-31, "see how sills have the brick band show through"): how an arch portal's sill lays
- *  (brickSettings.frameSillLay) -- 'stone' (a new board): the arch's own sill stone only, the band cleared off it
- *  (arch-surround.js layArch opts.sills); anything else (absent: every board saved before, MIGRATIONS portal-sill-one-stone)
- *  'band-block': the band lay's own frame sill block too, cut by the stone into a band piece beside it, as it laid. */
-export const FRAME_SILL_LAYS = Object.freeze(['stone', 'band-block']);
-export const frameSillLayOf = (settings) => (settings && settings.frameSillLay === 'stone' ? 'stone' : 'band-block');
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Corners pick's full parameter bundle -- the board's
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
@@ -2089,8 +2083,6 @@ function _layInput(editor, settings, frameGeom) {
   if (frameGeom && !frameGeom.noFrameElement && !frameBottomEdgeOf(settings)) {
     input.frame.openBottom = true;
     if (frameSillsOf(settings)) input.frame.sills = true; // + a sill block at the foot of each side (sent only when on)
-    // (a saved board's arch sill: the band's own block too -- sent only then; a new board's 'stone' = unsent)
-    if (frameSillsOf(settings) && frameSillLayOf(settings) === 'band-block') input.frame.sillBandBlock = true;
   }
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
