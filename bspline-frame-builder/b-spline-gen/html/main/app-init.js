@@ -9,7 +9,7 @@ import { rebuild, whenRebuildIdle } from '../core/engine.js';
 import { beginLoadingSequence, withLoadingStage } from '../core/loading-signal.js';
 import { openRebuildHold, joinRebuildHold, isRebuildHeld, deferToHold } from '../core/engine/scheduler.js';
 import { updatePreviewSculptMode } from '../core/sculpt-interaction.js';
-import { updateGlobalButtons, takeSnapshot, globalHistoryLog, setUndoRestoring, isEditorOpen, ensureUndoBaseline, editorApplyBaseline } from '../core/history.js';
+import { updateGlobalButtons, takeSnapshot, globalHistoryLog, setUndoRestoring, isEditorOpen, ensureUndoBaseline, editorApplyBaseline, editorCancelBaseline } from '../core/history.js';
 import { AppState } from './app-state.js';
 import { markDirty } from '../core/dirty.js';
 import { showToast } from '../core/toast.js';
@@ -1513,6 +1513,15 @@ export function initSvgEditor(preview) {
         // — neither depends on the modal's visibility, checked by reading
         // both, so this is safe regardless of exactly when the modal
         // hides relative to this call.
+        // a board edit inside the session (a Scale to fit size edit): the board before it comes back first, through the
+        // undo restore and its declared restores (the drawing, the frame), so Cancel never leaves the scaled size under
+        // the drawing as opened (core/history.js editorCancelBaseline)
+        const boardBack = editorCancelBaseline();
+        if (boardBack) {
+          const { applySnapshot } = await import('./snapshot-manager.js');
+          await applySnapshot(boardBack, preview, { source: 'undo',
+            restore: { editorSvg: SvgEditorSnapshot.editorSvg ?? '', ...(SvgEditorSnapshot.frame ? { frame: SvgEditorSnapshot.frame } : {}) } });
+        }
         restoreEditorSnapshotState();
         saveLastSession();
         reopenKeepingLocks(window.svgEditor, editorRestoreSvg(), P.widthIn, P.heightIn); // a layer lock survives Cancel (Fred 2026-10-18)

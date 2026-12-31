@@ -40,7 +40,7 @@ import { applyBoardSize, bindBoardScale } from '../bspline-frame-builder/b-splin
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { bind } from '../bspline-frame-builder/b-spline-gen/html/core/ui-utils.js';
 import * as H from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
-import { getFrameRecord, normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+import { getFrameRecord, setFrameRecord, normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 const { startHistoryAt, unifiedUndo, ensureUndoBaseline, takeSnapshot } = H;
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -100,5 +100,44 @@ describe('Scale to fit inside the open 2D editor, then Apply, then the main Undo
     expect({ widthIn: P.widthIn, drawingViewBox: viewBoxOf(P.editorSvg) }).toEqual({ widthIn: 7, drawingViewBox: '0 0 7 9' });
     // ... and so do the frame and the scale reference (one step: nothing left at the edit's scale)
     expect({ ref: P.boardScaleRef ?? null, thickness: getFrameRecord().params.frame_thickness }).toEqual({ ref: null, thickness: frameBefore.params.frame_thickness });
+  });
+  // Cancel (main/app-init.js onCommit's Cancel branch) after the same size edit: measured live before the fix (probe case
+  // 'cancel'), the drawing, bricks and frame came back as opened and the board kept the scaled size -- a mixed board.
+  // Its calls are replayed with the real core/history.js + snapshot-manager.js, as app-init.js makes them (main:
+  // restoreEditorSnapshotState only; the fix: editorCancelBaseline -> the undo restore, then restoreEditorSnapshotState).
+  it('Cancel after Scale to fit inside the editor puts back the board size, the sizes, the frame and the drawing together', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = BODY;
+    window.svgEditor = null;
+    Object.assign(P, { widthIn: 7, heightIn: 9, boardResizeMode: 'fit', boardScaleRef: null, editorSvg: SVG, stlLayers: [], heightLayers: [],
+      frame: normalizeFrameRecord({ templateId: 'template_3', params: { frame_thickness: 0.75 } }) });
+    startHistoryAt('Loaded project');
+    for (const id of ['widthIn', 'heightIn']) bind(id, 'number', (v) => applyBoardSize(id, v));
+    bindBoardScale({});
+    const stepsBefore = H.globalHistoryLog.length;
+
+    const modal = document.getElementById('svgEditorModal');
+    modal.style.display = 'flex';
+    const svgWhenOpened = P.editorSvg;
+    const sessionFrame = JSON.parse(JSON.stringify(P.frame));
+    if (H.startEditorSessionBaseline) H.startEditorSessionBaseline();
+
+    const w = document.getElementById('widthIn');
+    w.value = '3.5'; w.dispatchEvent(new Event('input')); w.dispatchEvent(new Event('change'));
+    vi.advanceTimersByTime(1000);
+    expect(P.widthIn).toBe(3.5);
+    expect(getFrameRecord().params.frame_thickness).toBeCloseTo(0.375, 9);
+
+    // Cancel
+    const boardBack = H.editorCancelBaseline ? H.editorCancelBaseline() : null;
+    if (boardBack) await applySnapshot(boardBack, null, { source: 'undo', restore: { editorSvg: svgWhenOpened, frame: sessionFrame } });
+    P.editorSvg = svgWhenOpened; // restoreEditorSnapshotState: the drawing, then the frame as opened
+    if (JSON.stringify(sessionFrame) !== JSON.stringify(P.frame ?? null)) setFrameRecord(sessionFrame);
+    modal.style.display = 'none';
+
+    expect({ widthIn: P.widthIn, heightIn: P.heightIn, drawingViewBox: viewBoxOf(P.editorSvg) }).toEqual({ widthIn: 7, heightIn: 9, drawingViewBox: '0 0 7 9' });
+    expect({ ref: P.boardScaleRef ?? null, thickness: getFrameRecord().params.frame_thickness }).toEqual({ ref: null, thickness: 0.75 });
+    // nothing of the cancelled session is left to undo
+    expect(H.globalHistoryLog.length).toBe(stepsBefore);
   });
 });
