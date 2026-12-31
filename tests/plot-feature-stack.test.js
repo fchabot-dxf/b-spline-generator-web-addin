@@ -175,20 +175,18 @@ describe('its card', () => {
     return vi.waitFor(() => {
       expect(activePlot().id).toBe('p1');
       const c = $('layerStackCard');
-      expect([...c.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(['plotShow', 'plotSteep']);
+      expect([...c.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(['plotShow']); // its steep spots: the 3D view's pill
       expect(c.querySelector('#layerStackCardStamp')).toBe(null);
       expect(c.textContent).toContain('2 pens · 2 lines');
     });
   });
 
-  it('Preview Off / Steep spots Off: the Plot\'s own switches, written to its record', async () => {
+  it('Preview Off: the Plot\'s own switch, written to its record', async () => {
     mount();
     openLayerStackItem('plot:p2');
     $(cardRowId('plotShow', 'plot:p2') + '_off').click();
     await vi.waitFor(() => expect(P.plotLayers[1].show).toBe(false));
-    $(cardRowId('plotSteep', 'plot:p2') + '_off').click();
-    await vi.waitFor(() => expect(P.plotLayers[1].steep).toBe(false));
-    expect(P.plotLayers[0]).toMatchObject({ show: true, steep: true });
+    expect(P.plotLayers[0]).toMatchObject({ show: true });
   });
 });
 

@@ -139,7 +139,27 @@ const drape = async () => JSON.parse(await ev(`(async()=>{ const p = window.__pr
 await sleep(1500);
 const drape1 = await drape();
 console.log('drape', JSON.stringify(drape1));
-await shot(`${MODE}_6_3d_pens`, JSON.parse(await cam([0.5, 0, 0], BH * (MODE === 'desktop' ? 0.9 : 1.2), 0, 0)));
+await cam([0.5, 0, 0], BH * (MODE === 'desktop' ? 0.9 : 1.2), 0, 0); // let the orbit settle, then the shot's view
+const view3d = JSON.parse(await cam([0.5, 0, 0], BH * (MODE === 'desktop' ? 0.9 : 1.2), 0, 0));
+await shot(`${MODE}_6_3d_pens`, view3d); // the default: the pen lines only
+// the steep-spot pill (bottom-right, above the thin-spot pill): its count; a REAL tap shows the marks, a second tap hides them
+const pillFacts = async () => JSON.parse(await ev(`(()=>{ const b=document.querySelector('.steep-spot-badge'), c=b&&b.querySelector('.steep-spot-count'); if(!c) return 'null';
+  const r=c.getBoundingClientRect(), g=window.__preview._plotGroup, m=g&&g.children.find((k)=>k.name==='Steep marks');
+  return JSON.stringify({ shown: b.style.display, text: c.textContent, pressed: c.getAttribute('aria-pressed'), size: [Math.round(r.width), Math.round(r.height)],
+    marksVisible: m ? m.visible : null, dots: m ? m.geometry.attributes.position.count : 0, inkChildren: g ? g.children.filter((k)=>k.visible!==false).map((k)=>k.name) : [] }); })()`));
+const steep0 = await pillFacts();
+console.log('steep pill', JSON.stringify(steep0));
+let steep1 = null, steep2 = null;
+if (steep0 && steep0.shown === 'flex') {
+  await tap('.steep-spot-badge .steep-spot-count');
+  await ev(`(async()=>{ window.__preview._needsRender = true; await new Promise(r=>setTimeout(r,1500)); return 1; })()`);
+  steep1 = await pillFacts();
+  console.log('steep pill on', JSON.stringify(steep1));
+  await shot(`${MODE}_6_3d_steep_pill_on`, view3d);
+  await tap('.steep-spot-badge .steep-spot-count');
+  steep2 = await pillFacts();
+  console.log('steep pill off again', JSON.stringify(steep2));
+}
 
 // ── 6. the editor's Plot tab (the card's Edit in 2D): the same block in its panel; a REAL corner drag resizes the Plot ──────
 const door = await ev(`(async()=>(${LS}).cardDoorId('plot:p1'))()`);
@@ -190,6 +210,6 @@ console.log('2d ink', JSON.stringify(ink2d));
 await ev(`(async()=>{ (${PC}).setPenVisible('p1', 'pen3', false); await new Promise(r=>setTimeout(r,800)); return 1; })()`);
 const star = JSON.parse(await ev(`(()=>{ const g = document.querySelector('#plotDrawing g[data-plot-pen-id="pen1"]'); const r = g.getBoundingClientRect(); return JSON.stringify({ x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, ${VW} - Math.max(0, r.x)), height: Math.min(r.height * 0.55, ${VH} - Math.max(0, r.y)) }); })()`));
 await send('Page.captureScreenshot', { format: 'png', clip: { ...star, scale: 2 } }).then((r) => { writeFileSync(`${OUT}/${MODE}_9_black_pen_zoom.png`, Buffer.from(r.result.data, 'base64')); console.log('shot zoom'); });
-writeFileSync(`${OUT}/facts.json`, JSON.stringify({ picked, sideToggles, sideToggles2, edToggles, ink2d, card1, card2, card3, afterPens, drape1, editorPanel, afterResize, spacing, plotsEnd: await plots(), errors }, null, 2));
+writeFileSync(`${OUT}/facts.json`, JSON.stringify({ picked, sideToggles, sideToggles2, edToggles, ink2d, card1, card2, card3, afterPens, drape1, steep0, steep1, steep2, editorPanel, afterResize, spacing, plotsEnd: await plots(), errors }, null, 2));
 ws.close(); chrome.kill();
 process.exit(0);

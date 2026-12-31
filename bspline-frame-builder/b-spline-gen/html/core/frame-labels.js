@@ -97,8 +97,6 @@ export const UI_LABELS = Object.freeze({
   plotScope: 'applies to all its pens',
   plotPreview: 'Preview',
   plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
-  plotSteep: 'Steep spots',
-  plotSteepHelp: 'A yellow band under the line where the relief is steeper than 35°: a spring pen may skid there. The line keeps its own colour.',
   plotEditorTitle: 'Plot',
   plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).',
   // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js PLOT_PEN_SETTINGS): the pen plotter's

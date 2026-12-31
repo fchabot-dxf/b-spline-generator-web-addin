@@ -51,7 +51,7 @@ import { ViewCube } from './view-cube.js';
 import { shaderChecksOn } from '../render-debug.js';
 import { GroundGrid } from './ground-grid.js';
 import { viewDirOf } from './z-scale.js';
-import { LeaderLineOverlay } from './leader-lines.js';
+import { LeaderLineOverlay, SteepSpotPill } from './leader-lines.js';
 import { applyFrameToPanel, frameLoopsWorld, pointInPolygon, recolourFrameEdges } from './frame-mesh.js';
 import { ADAPTIVE_DISPLAY, adaptiveGridIndices } from './adaptive-mesh.js';
 import { OrbitController, HOME_BUTTON_TITLE } from './orbit-controller.js';
@@ -115,7 +115,7 @@ import {
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
 import { OUTLINE_3D, bandIndex, bandGeometry, disposeBandGeometry, outlineMaterial, outlineTexture } from './selection-outline.js';
-import { plotSamplers, drapeForView, drapeNeedsCard, plotOverlayGroup, disposePlotGroup } from './plot-overlay.js';
+import { plotSamplers, drapeForView, drapeNeedsCard, plotOverlayGroup, disposePlotGroup, steepSpots } from './plot-overlay.js';
 import { withLoadingStageShownFirst } from '../loading-signal.js';
 
 /** A geometry change of preview `p` (update(), refreshFrame()): its count goes up and its hook hears it (the ESP board's
@@ -247,6 +247,9 @@ export class TerrainPreview {
     // Sub-controllers.
     this._groundGrid = new GroundGrid(this._scene);
     this._leaders    = new LeaderLineOverlay(canvas.parentElement || document.body);
+    // the Plot drawing's steep spots (core/preview/leader-lines.js STEEP_SPOT_BADGE): counted on a pill beside the thin-spot
+    // one; their marks show only while it is on (Fred 2026-12-30: the 3D view shows only the pen lines by default)
+    this._steepPill  = new SteepSpotPill(canvas.parentElement || document.body, (on) => this._showSteepMarks(on));
 
     this._orbit = new OrbitController({
       camera: this._camera,
@@ -407,6 +410,13 @@ export class TerrainPreview {
     return this._rebuildPlotOverlay();
   }
 
+  /** The steep-spot pill's tap: the drawing's steep marks shown / hidden (no re-drape). */
+  _showSteepMarks(on) {
+    const m = this._plotGroup && this._plotGroup.children.find((c) => c.name === 'Steep marks');
+    if (m) m.visible = !!on;
+    this._needsRender = true;
+  }
+
   _clearPlotOverlay() {
     if (this._plotGroup) { this._scene.remove(this._plotGroup); disposePlotGroup(this._plotGroup); this._plotGroup = null; }
   }
@@ -415,14 +425,15 @@ export class TerrainPreview {
     const rev = (this._plotRev = (this._plotRev || 0) + 1);
     this._clearPlotOverlay();
     const g = this._lastGrid, pens = this._plotPens;
-    if (!pens || !g || !this._lastHeights) { this._plotDraped = null; this._needsRender = true; return Promise.resolve(null); }
+    if (!pens || !g || !this._lastHeights) { this._plotDraped = null; if (this._steepPill) this._steepPill.setCount(0); this._needsRender = true; return Promise.resolve(null); }
     const grid = { heights: this._lastHeights, nx: g.nx, nz: g.nz, W: g.W, H: g.H }, trim = this._trimPoly;
     const draw = () => {
       if (rev !== this._plotRev) return null; // a newer drawing / relief came first
       const draped = drapeForView(pens, grid, trim);
-      this._plotGroup = plotOverlayGroup(this._THREE, draped, plotSamplers(grid).showZ);
+      this._plotGroup = plotOverlayGroup(this._THREE, draped, plotSamplers(grid).showZ, { steepMarks: !!(this._steepPill && this._steepPill.on) });
       this._scene.add(this._plotGroup);
       this._plotDraped = draped;
+      if (this._steepPill) this._steepPill.setCount(steepSpots(draped).length);
       this._needsRender = true;
       return draped;
     };

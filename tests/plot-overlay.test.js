@@ -1,14 +1,15 @@
 /**
  * "Draw on relief" phase 2 (Fred 2026-12-30): the plot drawing in the 3D view (core/preview/plot-overlay.js, through the real
  * TerrainPreview.setPlotDrawing / _rebuildPlotOverlay on a mock preview, as tests/drape-mesh.test.js does). Each pen is a ribbon
- * at its REAL width in its colour, on (never under) the relief; steep runs get a yellow band UNDER the line, the line whole in its
- * own colour on top (advisor 2026-12-30: a red repaint read as a red pen); the pen-up hops are
+ * at its REAL width in its colour, on (never under) the relief, and nothing else on the ink: the steep spots are counted on the
+ * 3D view's steep-spot pill and marked (dark dots beside the line) only while it is on (Fred 2026-12-30); the pen-up hops are
  * dashed lines; the lines stop at the panel's trim; a long drawing drapes behind the 'plotDrape' card, the stage on screen
  * before the work.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
-import { PLOT_LOOK, plotSamplers } from '../bspline-frame-builder/b-spline-gen/html/core/preview/plot-overlay.js';
+import { PLOT_LOOK, plotSamplers, steepSpots } from '../bspline-frame-builder/b-spline-gen/html/core/preview/plot-overlay.js';
+import { SteepSpotPill, STEEP_SPOT_BADGE, THIN_SPOT_BADGE, LeaderLineOverlay } from '../bspline-frame-builder/b-spline-gen/html/core/preview/leader-lines.js';
 import { PLOT_DRAPE, MM_PER_IN, reliefSampler } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { LOADING_STAGES, setPaintScheduler, currentLoadingStage, resetLoadingSignal } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 
@@ -30,6 +31,8 @@ function mockTHREE() {
     LineDashedMaterial: Mat,
     Mesh: class { constructor(g, m) { this.geometry = g; this.material = m; } },
     Line: class { constructor(g, m) { this.geometry = g; this.material = m; } computeLineDistances() { this.dashed = true; } },
+    Points: class { constructor(g, m) { this.geometry = g; this.material = m; this.isPoints = true; this.visible = true; } },
+    PointsMaterial: Mat,
     Vector3: class { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } },
   };
 }
@@ -80,35 +83,81 @@ describe('the drawing in the 3D view', () => {
     expect(draped.map((p) => p.draped.length)).toEqual([2, 1]);
   });
 
-  it('a steep run: a wide see-through band UNDER the line; the line stays whole in its own colour (never repainted, never dropped)', async () => {
+  it('by default the 3D view shows ONLY the pen lines: no band, no repaint; the steep marks are there but hidden', async () => {
     // a 45 deg ramp across x in (-0.5, 0.5), flat elsewhere
     const pv = mockPreview(heightsOf((x) => 1.0 + Math.max(-0.5, Math.min(0.5, x))));
-    await pv.setPlotDrawing([{ ...PENS[0], colour: '#e02020' }]); // a RED pen: its steep spots must still read apart from it
-    const g = pv.added[0], steep = g.children.find((c) => c.name === 'Steep · Blue'), ink = g.children.find((c) => c.name === 'Pen · Blue');
+    await pv.setPlotDrawing([{ ...PENS[0], colour: '#e02020' }]);
+    const g = pv.added[0];
+    const shown = g.children.filter((c) => c.visible !== false).map((c) => c.name);
+    expect(shown).toEqual(['Pen · Blue', 'Hop · Blue']);
+    const ink = g.children.find((c) => c.name === 'Pen · Blue');
     expect(ink.material.color).toBe(0xe02020);
-    // the band: never the pen's colour, see-through, drawn before (under) the pen's ribbon
-    expect(steep.material.color).not.toBe(ink.material.color);
-    expect(steep.material).toMatchObject({ transparent: true, depthWrite: false });
-    expect(steep.material.opacity).toBeLessThan(1);
-    expect(steep.renderOrder).toBeLessThan(ink.renderOrder);
-    expect(g.children.indexOf(steep)).toBeLessThan(g.children.indexOf(ink));
-    // only over the ramp, and wider than the line on both sides
-    const xs = xyz(steep.geometry.attributes.position).map((p) => p[0]);
-    expect(Math.min(...xs)).toBeGreaterThan(-0.6);
-    expect(Math.max(...xs)).toBeLessThan(0.6);
+    expect(ink.material.vertexColors).toBeFalsy();
     const across = (m) => { const p = xyz(m.geometry.attributes.position); return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) * MM_PER_IN; };
-    expect(across(steep)).toBeCloseTo(0.5 + 2 * PLOT_LOOK.steepHaloMm, 4);
     expect(across(ink)).toBeCloseTo(0.5, 6);
-    // the pen's own ribbon alone covers the whole line, end to end
     const inkXs = xyz(ink.geometry.attributes.position).map((p) => p[0]);
     expect(Math.min(...inkXs)).toBeCloseTo(-1.5, 2);
     expect(Math.max(...inkXs)).toBeCloseTo(1.5, 2);
+    const marks = g.children.find((c) => c.name === 'Steep marks');
+    expect(marks.isPoints).toBe(true);
+    expect(marks.visible).toBe(false);
   });
 
-  it("a Plot whose steep marking is off: no band, the line as it is", async () => {
+  it('the steep marks: small dark dots BESIDE the line over the steep run only (never on the ink)', async () => {
     const pv = mockPreview(heightsOf((x) => 1.0 + Math.max(-0.5, Math.min(0.5, x))));
-    await pv.setPlotDrawing([{ ...PENS[0], markSteep: false }]);
-    expect(pv.added[0].children.map((c) => c.name).filter((n) => !n.startsWith('Hop'))).toEqual(['Pen · Blue']);
+    const draped = await pv.setPlotDrawing([PENS[0]]);
+    expect(steepSpots(draped).length).toBe(2); // one run on each of the two lines
+    const marks = pv.added[0].children.find((c) => c.name === 'Steep marks');
+    expect(marks.material).toMatchObject({ color: PLOT_LOOK.steepColour, size: PLOT_LOOK.steepDotPx, sizeAttenuation: false });
+    const pts = xyz(marks.geometry.attributes.position);
+    expect(pts.length).toBeGreaterThanOrEqual(2);
+    const off = (0.5 / 2 + PLOT_LOOK.steepGapMm) / MM_PER_IN;
+    for (const [x, y] of pts) {
+      expect(Math.abs(x)).toBeLessThan(0.6);
+      // beside one of the two lines (y = -1, y = 1), past the ink's edge
+      const d = Math.min(Math.abs(y + 1), Math.abs(y - 1));
+      expect(d).toBeCloseTo(off, 4);
+      expect(d).toBeGreaterThan(0.25 / MM_PER_IN);
+    }
+  });
+
+  it('the steep-spot pill: counts the spots, a tap shows / hides the marks, kept across a re-drape; the thin pill\'s look', async () => {
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const pv = mockPreview(heightsOf(() => 1.0));
+    pv._showSteepMarks = TerrainPreview.prototype._showSteepMarks;
+    pv._steepPill = new SteepSpotPill(parent, (on) => pv._showSteepMarks(on));
+    const bar = parent.querySelector('.steep-spot-badge'), btn = bar.querySelector('.steep-spot-count');
+    await pv.setPlotDrawing([PENS[0]]); // flat: no steep spot
+    expect(bar.style.display).toBe('none');
+    const ramp = heightsOf((x) => 1.0 + Math.max(-0.5, Math.min(0.5, x)));
+    pv._lastHeights = ramp;
+    await pv.setPlotDrawing([PENS[0]]);
+    expect(bar.style.display).toBe('flex');
+    expect(btn.textContent).toBe('2 steep spots');
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    const marks = () => pv._plotGroup.children.find((c) => c.name === 'Steep marks');
+    expect(marks().visible).toBe(false);
+    btn.click();
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(marks().visible).toBe(true);
+    await pv.setPlotDrawing([PENS[0]]); // a re-drape keeps the pill's state
+    expect(marks().visible).toBe(true);
+    btn.click();
+    expect(marks().visible).toBe(false);
+    // the same look as the thin-spot pill, stacked liftPx above it in the same corner
+    const thin = new LeaderLineOverlay(parent);
+    const tbar = parent.querySelector('.thin-spot-badge'), tbtn = tbar.querySelector('.thin-spot-count');
+    for (const k of ['borderRadius', 'border', 'background', 'right']) expect(bar.style[k]).toBe(tbar.style[k]);
+    expect(btn.style.minHeight).toBe(tbtn.style.minHeight);
+    expect(btn.style.minHeight).toBe('32px');
+    expect(parseFloat(bar.style.bottom) - parseFloat(tbar.style.bottom)).toBe(STEEP_SPOT_BADGE.position.liftPx);
+    expect(THIN_SPOT_BADGE.position.corner).toBe(STEEP_SPOT_BADGE.position.corner);
+    void thin;
+    // no steep spots any more: the pill hides
+    pv._lastHeights = heightsOf(() => 1.0);
+    await pv.setPlotDrawing([PENS[0]]);
+    expect(bar.style.display).toBe('none');
   });
 
   it('the lines stop at the panel trim (the frame outline)', async () => {

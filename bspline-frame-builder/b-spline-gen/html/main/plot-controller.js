@@ -122,11 +122,11 @@ export function openPlotImport(onDone = null) {
   _picker.click();
   return _picker;
 }
-/** A Plot's own switch: 'show' (its preview) or 'steep' (the steep marking) -- one step. */
+/** A Plot's own switch: 'show' (its preview) -- one step. (Its steep spots: the 3D view's steep-spot pill, Fred 2026-12-30.) */
 export function setPlotFlag(id, field, on) {
   const rec = plotById(id);
-  if (!rec || !['show', 'steep'].includes(field) || (rec[field] !== false) === !!on) return false;
-  plotStep(field === 'show' ? (on ? 'Show Plot' : 'Hide Plot') : (on ? 'Mark steep spots' : 'Stop marking steep spots'), () => replacePlot(id, (r) => ({ ...r, [field]: !!on })));
+  if (!rec || field !== 'show' || (rec[field] !== false) === !!on) return false;
+  plotStep(on ? 'Show Plot' : 'Hide Plot', () => replacePlot(id, (r) => ({ ...r, [field]: !!on })));
   return true;
 }
 /** Rename Plot `id` (one step). */

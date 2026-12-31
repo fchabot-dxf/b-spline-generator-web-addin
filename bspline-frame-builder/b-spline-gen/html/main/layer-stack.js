@@ -293,10 +293,10 @@ const STL_ROWS = Object.freeze({
     set: (item, pct) => setStlStampField(item.ref.id, 'suppression', pct > 0 ? pct / 100 : undefined) }),
   over: Object.freeze({ get: (item) => normaliseStlLayer(item.ref).blend, set: (item, v) => setStlField('blend', v, item.ref.id) }),
 });
-/** A Plot's card rows (main/plot-controller.js setPlotFlag: one step each): its preview on / off, its steep marking. */
+/** A Plot's card row (main/plot-controller.js setPlotFlag: one step): its preview on / off. (Its steep spots: the 3D view's
+ *  steep-spot pill, core/preview/leader-lines.js STEEP_SPOT_BADGE -- Fred 2026-12-30, one place only.) */
 const PLOT_ROWS = Object.freeze({
   plotShow: Object.freeze({ get: (item) => (item.ref.show === false ? 'off' : 'on'), set: (item, v) => setPlotFlag(item.ref.id, 'show', v !== 'off') }),
-  plotSteep: Object.freeze({ get: (item) => (item.ref.steep === false ? 'off' : 'on'), set: (item, v) => setPlotFlag(item.ref.id, 'steep', v !== 'off') }),
 });
 
 /** A generated Lattice's kind layers (editor-lattice-pattern.js _ensureKindLayers: the owner's pattern.layers, kind -> id):
@@ -764,9 +764,8 @@ export const FEATURE_CARD_ROWS = Object.freeze([
   // the Bricks and the Mesh (a Vector / Lattice / Pixel: Organic <-> Flat above, Fred 2026-12-27)
   Object.freeze({ id: 'ground', label: 'Ground under it', kind: 'slider', min: 0, max: 100, step: 1, unit: '%', tier: STAMP_CARD_FULL, byType: BRICK_WORDS(UI_LABELS.brickSmoothGround),
     help: 'First blends the terrain under the layer toward a smoothed copy: 0 % = the terrain as it is.' }),
-  // a Plot's (2026-12-30): its preview and its steep marking -- the card holds them, the rows carry no eye of their own
+  // a Plot's (2026-12-30): its preview -- the card holds it, the rows carry no eye of their own
   Object.freeze({ id: 'plotShow', label: UI_LABELS.plotPreview, kind: 'choice', options: Object.freeze([['on', 'On'], ['off', 'Off']]), help: UI_LABELS.plotPreviewHelp }),
-  Object.freeze({ id: 'plotSteep', label: UI_LABELS.plotSteep, kind: 'choice', options: Object.freeze([['on', 'Marked'], ['off', 'Off']]), help: UI_LABELS.plotSteepHelp }),
 ]);
 /** A card row's label on a type's card: its `byType` words, else its own -- a slider's with its unit, "Height (in)". */
 export function cardRowLabel(row, type) {

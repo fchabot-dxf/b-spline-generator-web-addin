@@ -141,11 +141,11 @@ describe('its switches and pen layers', () => {
     expect(P.plotLayers.map((r) => r.id)).toEqual(['p1']);
   });
 
-  it('Steep spots off: its pens reach the 3D view with the marking off', () => {
+  it("the steep spots are the 3D view's pill, not a Plot switch: no 'steep' flag is written (Fred 2026-12-30, one place only)", () => {
     const a = importPlotFile(SVG, 'rose.svg');
-    expect(lastPens().every((p) => p.markSteep === true)).toBe(true);
-    setPlotFlag(a.id, 'steep', false);
-    expect(lastPens().every((p) => p.markSteep === false)).toBe(true);
+    expect(setPlotFlag(a.id, 'steep', false)).toBe(false);
+    expect(P.plotLayers[0].steep).toBe(true); // as imported
+    expect(lastPens().every((p) => !('markSteep' in p))).toBe(true);
   });
 
   it("a pen's eye: hidden from the 3D view and the board, the Plot's box unchanged; rename / move a pen", () => {

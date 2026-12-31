@@ -67,9 +67,9 @@ describe('plotOnBoard: the visible pens in board inches', () => {
     close(blue.lines[0][1], [1.5 - 50 * k, -2 + 50 * k]);
     close(green.lines[0][1], [1.5, -2]); // the box centre
   });
-  it('keeps each pen its real width (0.5, 0.8 mm), whatever the scale; carries the steep marking', () => {
-    const r = { ...imported(), scale: 2, steep: false };
-    expect(plotOnBoard(r).map((p) => [p.widthMm, p.markSteep])).toEqual([[0.5, false], [0.8, false]]);
+  it('keeps each pen its real width (0.5, 0.8 mm), whatever the scale', () => {
+    const r = { ...imported(), scale: 2 };
+    expect(plotOnBoard(r).map((p) => p.widthMm)).toEqual([0.5, 0.8]);
     expect(plotOnBoard(r)[0].lines[0][0][0]).toBeCloseTo(-100 / MM_PER_IN, 9);
   });
   it('a hidden pen leaves the drawing; the others stay where they were (the box is every pen\'s)', () => {

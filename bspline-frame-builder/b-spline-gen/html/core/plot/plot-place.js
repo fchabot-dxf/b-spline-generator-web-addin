@@ -10,7 +10,8 @@
  *   scale  1 = 1 mm is 1 mm; the box's corners scale it (uniform). A pen's FILLS are made at that size (core/plot/plot-ink.js:
  *          spacing stays in mm); the imported lines are scaled with it; a pen's line width never scales
  *   show   its preview on / off (the 3D view and the editor's board)
- *   steep  mark the steep spots (a spring pen may skid there) in the 3D view: a yellow band under the line
+ *   steep  kept as saved (default true); the 3D view no longer reads it -- its steep spots are the view's steep-spot pill
+ *          (core/preview/leader-lines.js STEEP_SPOT_BADGE, Fred 2026-12-30)
  *   sheet  the imported file's sheet (mm); source: the file's name ('' = none yet)
  * PLACEMENT IS THE FEATURE'S (advisor 2026-12-30): one move / turn for all its pens, so the colours never drift apart.
  *
@@ -115,16 +116,16 @@ export function plotInkLocal(rec, fills) {
   const toLocal = ([x, y]) => [(x - cx) * s, (y - cy) * s];
   return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills) }));
 }
-/** The VISIBLE pens on the board: [{ name, colour, widthMm, showWidth, markSteep, waiting, lines: [[[X, Y], ...]] }] in board
+/** The VISIBLE pens on the board: [{ name, colour, widthMm, showWidth, waiting, lines: [[[X, Y], ...]] }] in board
  *  inches (+Y up): each pen's ink (plotInkLocal) turned ccw by `turn` about the box centre and moved to `at`. A pen's widthMm is
- *  its own (never scaled); markSteep is the Plot's steep marking; waiting = its fill waits for the shared fills to load. */
+ *  its own (never scaled); waiting = its fill waits for the shared fills to load. */
 export function plotOnBoard(rec, fills) {
   const r = plotRecordOf(rec);
   if (!r) return [];
   const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
   const to = ([x, y]) => { const u = x / MM_PER_IN, v = -y / MM_PER_IN; return [r.at[0] + u * cs - v * sn, r.at[1] + u * sn + v * cs]; };
   return plotInkLocal(r, fills).map(({ pen, lines, waiting }) => ({ name: pen.name, colour: pen.colour, widthMm: penWidth(pen), showWidth: penShowsWidth(pen),
-    markSteep: r.steep, waiting, lines: lines.map((l) => l.map(to)) }));
+    waiting, lines: lines.map((l) => l.map(to)) }));
 }
 
 /** A NEW pen for Plot `rec` (Add pen): the next free id / 'Pen N', the next colour, the declared width; no lines of its own -- it

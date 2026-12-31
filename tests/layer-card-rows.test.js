@@ -183,9 +183,9 @@ describe('the card rows in each type\'s open card', () => {
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
   it('declared once, in order; every type declares all five; each open card shows the five rows in that order', () => {
-    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over', 'ground', 'plotShow', 'plotSteep']);
+    expect(FEATURE_CARD_ROWS.map((r) => r.id)).toEqual(['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over', 'ground', 'plotShow']);
     // a Plot (2026-12-30): never carved -- its card holds only its Preview and its Steep spots
-    expect(Object.keys(FEATURE_TYPES.plot.rows)).toEqual(['plotShow', 'plotSteep']);
+    expect(Object.keys(FEATURE_TYPES.plot.rows)).toEqual(['plotShow']); // its steep spots: the 3D view's pill (Fred 2026-12-30)
     // Fred 2026-12-27: a Vector / Lattice / Pixel has Sits on the board + Organic <-> Flat + Texture (they replaced its Surface
     // toggle and Ground under it); the Bricks and a Mesh keep Ground under it
     const FOLLOWS = ['relief', 'strength', 'seat', 'follow', 'texture', 'zOffset', 'soften', 'over']; // the mocks' order: Layer, Sits on the board, Z offset, Edge, Over
