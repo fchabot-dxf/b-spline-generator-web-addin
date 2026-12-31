@@ -311,7 +311,7 @@ describe('owner 2026-11-28: the editor rows keep NO fields -- the shared fields 
     document.dispatchEvent(new CustomEvent('editorModeChanged'));
     side('layer:0').querySelector('.layer-card-name').click();
     const below = $('layerStackCard').querySelector('[data-card-key="layer:0"]'); // its card, under the list
-    expect([...below.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id).filter((id) => id !== 'ground' && id !== 'strength')); // a one-layer Vector: no Ground (Organic <-> Flat + Texture, Fred 2026-12-27), no Strength (seating review)
+    expect([...below.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap)).toEqual(FEATURE_CARD_ROWS.map((r) => r.id).filter((id) => id !== 'ground' && id !== 'strength' && id !== 'plotShow')); // a one-layer Vector: no Ground (Organic <-> Flat + Texture, Fred 2026-12-27), no Strength (seating review), no Plot preview (a Plot's own row, 2026-12-30)
     expect(below.contains($('stampReliefToggle'))).toBe(true);
     expect(twin('stampReliefToggle').getAttribute('data-card-superseded')).toBe('relief');
     expect(document.querySelectorAll('#editorLayerStackList [data-card-row-wrap]').length).toBe(0);

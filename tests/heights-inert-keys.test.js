@@ -17,6 +17,7 @@ import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/stat
 import { rebuild, HEIGHTS_INERT_KEYS, REBUILD_INERT_KEYS, heightsInputDigest, _forgetHeights } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { lastResult } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { PREVIEW_PLOT_METHODS } from './helpers/preview-this.js';
 
 const HTML = 'bspline-frame-builder/b-spline-gen/html';
 const read = (rel) => readFileSync(path.join(HTML, rel), 'utf8');
@@ -157,6 +158,7 @@ const THREE = new Proxy({}, {
 function mockPreview() {
   const scene = [];
   return {
+    ...PREVIEW_PLOT_METHODS,
     _THREE: THREE, _dispose() {}, _groundGrid: { update() {}, setZExtent() {} }, _syncZScale() {}, _sculpt: { getConfig: () => null, reapplySelection() {} },
     _scene: { add: (o) => scene.push(o) }, _orbit: { setTargetZ() {}, fitToStock() {} }, _resize() {}, _leaders: { setData() {} },
     _applyFrame() { this.frameGrid = this._lastGrid; }, _visibleWorstPts() { return this._worstPts; }, _rebuildDrapeMesh() {},
