@@ -5,6 +5,7 @@ import { jobProjectOf, deriveJobSteps, normalizeJobTimeline } from '../core/job-
 import { NoiseModes, NoiseLabels, REMOVED_FILTERS } from '../core/noise/index.js';
 import { syncUItoParam, updateSpacingLabels } from '../core/ui-utils.js';
 import { resolveGrid } from '../core/terrain.js';
+import { stripOriginalAttrs } from '../core/svg-utils.js';
 import { rebuild, whenRebuildIdle } from '../core/engine.js';
 import { beginLoadingSequence, withLoadingStage } from '../core/loading-signal.js';
 import { openRebuildHold, joinRebuildHold, isRebuildHeld, deferToHold } from '../core/engine/scheduler.js';
@@ -578,12 +579,18 @@ export const MIGRATIONS = [
       // One loop over every legacy layer with content, not a .find() —
       // a multi-layer legacy save must land each layer's drawing under
       // its own data-layer group, not just the first.
+      const failed = new Set();
       layers.forEach((layer, idx) => {
         if (!layer || !layer.svg) return;
         try {
-          const parsed = new DOMParser().parseFromString(layer.svg, 'image/svg+xml');
+          // Strict parse first (a save that parses keeps its re-edit attrs byte for byte). An older save whose
+          // data-original-svg holds raw markup (invalid XML) parses again with those attrs stripped, as the rasterizer
+          // does (core/svg-utils.js stripOriginalAttrs). Still unreadable: the layer keeps its svg (below), never dropped.
+          const isSvg = (d) => !!d.documentElement && d.documentElement.nodeName.toLowerCase() === 'svg' && !d.querySelector('parsererror');
+          let parsed = new DOMParser().parseFromString(layer.svg, 'image/svg+xml');
+          if (!isSvg(parsed)) parsed = new DOMParser().parseFromString(stripOriginalAttrs(layer.svg), 'image/svg+xml');
+          if (!isSvg(parsed)) { failed.add(idx); return; }
           const root = parsed.documentElement;
-          if (!root || root.nodeName.toLowerCase() !== 'svg') return;
           const metadata = root.querySelector('.editor-metadata');
           if (metadata) metadata.remove();
           Array.from(root.children).forEach((ch) => {
@@ -594,6 +601,9 @@ export const MIGRATIONS = [
           console.warn(`[migration] legacy-stamp-svg: layer ${idx} failed to parse:`, e);
         }
       });
+
+      // Nothing readable at all: the save is left exactly as it was (no editorSvg written), so a later fix can still read it.
+      if (failed.size && !bodies.length) { console.warn(`[migration] legacy-stamp-svg: ${failed.size} layer drawing(s) could not be read; save left untouched`); return; }
 
       // Roster entry per P.stampLayers position (not just the ones with
       // content) so editor._layers stays position-aligned with
@@ -615,8 +625,9 @@ export const MIGRATIONS = [
 
       p.editorSvg = `<svg xmlns="http://www.w3.org/2000/svg" data-editor-layers="${layersAttr}">${bodies.join('')}</svg>`;
 
-      layers.forEach((layer) => {
-        if (!layer) return;
+      if (failed.size) console.warn(`[migration] legacy-stamp-svg: ${failed.size} layer drawing(s) could not be read; kept on the save`);
+      layers.forEach((layer, idx) => {
+        if (!layer || failed.has(idx)) return; // an unreadable drawing stays where it was saved
         delete layer.svg;
         delete layer.mask;
       });

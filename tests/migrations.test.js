@@ -17,7 +17,7 @@
  *     the first).
  *  3. Running migrations twice is a no-op (idempotent on the new shape).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
 function svgWith(inner) {
@@ -132,6 +132,51 @@ describe('runMigrations: legacy-stamp-svg', () => {
     expect(P.stampLayers[0].svg).toBeTruthy(); // untouched — when() gated on !editorSvg
   });
 });
+// A save from "8.0625x13second" (cloud): its drawing sits in stampLayers[0].svg with no editorSvg, and an Expanded path
+// carries data-original-svg="<path ...>" -- a raw '<' in an attribute is invalid XML, so the strict parse threw the whole
+// drawing away (editorSvg held no paths, the board carved flat) while the migration still deleted layer.svg.
+describe('runMigrations: legacy-stamp-svg on a drawing with raw markup in data-original-svg', () => {
+  const raw = '<path d="M 1,1 L 2,2" stroke="#000"></path>'.replace(/"/g, '&quot;');
+  const malformed = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 13">'
+    + '<path d="M 3,9 L 4,9" data-layer="0" stroke="#000"/>'
+    + `<path d="M 5,5 L 6,6" data-layer="2" data-original-svg="${raw}" class="svg-selected"/>`
+    + '</svg>';
+
+  it('the fixture really is invalid XML (so it fails the strict parse)', () => {
+    const d = new DOMParser().parseFromString(malformed, 'image/svg+xml');
+    expect(d.querySelector('parsererror')).not.toBeNull();
+  });
+
+  it('keeps the drawing: editorSvg holds both paths under data-layer groups', () => {
+    const P = { editorSvg: null, stampLayers: [{ id: 'l0', name: 'Layer 1', svg: malformed, depth: 0.25 }, { id: 'l1', svg: null }, { id: 'l2', svg: null }] };
+    runMigrations(P);
+    const root = new DOMParser().parseFromString(P.editorSvg, 'image/svg+xml').documentElement;
+    const paths = Array.from(root.querySelectorAll('path'));
+    expect(paths.map((p) => p.getAttribute('d'))).toEqual(['M 3,9 L 4,9', 'M 5,5 L 6,6']);
+    expect(paths.every((p) => p.getAttribute('data-layer') === '0')).toBe(true); // regrouped under the legacy layer's position
+    expect(P.stampLayers[0].svg).toBeUndefined();
+  });
+
+  it('an svg that parses keeps its data-original-svg attribute byte for byte (not stripped)', () => {
+    const ok = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M 1,1 L 2,2" data-original-svg="PHBhdGgvPg==" stroke="#000"/></svg>';
+    const P = { editorSvg: null, stampLayers: [{ id: 'l0', svg: ok }] };
+    runMigrations(P);
+    expect(P.editorSvg).toContain('data-original-svg="PHBhdGgvPg=="');
+  });
+
+  it('a drawing that still cannot be read is NOT deleted and nothing is written (one warning)', () => {
+    const broken = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M 1,1"></svg>';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const P = { editorSvg: null, stampLayers: [{ id: 'l0', svg: broken, mask: 'm' }] };
+    runMigrations(P);
+    expect(P.stampLayers[0].svg).toBe(broken);
+    expect(P.stampLayers[0].mask).toBe('m');
+    expect(P.editorSvg).toBeNull();
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('legacy-stamp-svg'))).toHaveLength(1);
+    warn.mockRestore();
+  });
+});
+
 
 /**
  * SE10 AMEND — layer-carve-flag. Before SE10, `visible === false` ALSO
