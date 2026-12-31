@@ -14,7 +14,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
-import { pascalLike, layBoard } from './brick-legacy-board-helpers.js';
+import { pascalLike, layBoard, boardPrimitives } from './brick-legacy-board-helpers.js';
 import { quoinParamsOf, quoinLayOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -168,4 +168,34 @@ describe('a chain arm running into a straight bar (template_11 9 x 12, the gable
     expect(mitred.some((b) => b.polygon.every((v) => v.x < mid)), 'left hip mitred').toBe(true);
     expect(mitred.some((b) => b.polygon.every((v) => v.x > mid)), 'right hip mitred').toBe(true);
   });
+});
+
+// Fred 2026-12-30 (t11_hip_zoom.png, the top-right hip: "can these be filled?"): no bare band beside a chain stone -- every band
+// piece reaches to one joint from it. MEASURED 652303bf: a row's piece longer than the stone, past both its faces, went with
+// it and lost its far end (T11's right hip, 0.1 in, on one side only: the run's direction; T7's bottom-left, 0.3 in above the
+// stone, where its row turns onto the arc). Sampled every 0.01 in: band (inside the outline, outside the wall's) under no piece
+// and farther than 1.25 joints from every piece -- a bare patch wider than a joint, more than where joints cross.
+describe('no bare band beside a chain stone (9 x 12 Cornice dentil + Long & short at 1.5)', () => {
+  const J = 0.034, h = 0.01;
+  const tess = (prims) => prims.flatMap((p) => { if (p.type === 'line') return [p.p0];
+    const n = Math.max(4, Math.ceil(Math.abs(p.theta2 - p.theta1) * p.r / 0.02)); return Array.from({ length: n }, (_, k) => { const t = p.theta1 + (p.theta2 - p.theta1) * k / n; return { x: p.cx + p.r * Math.cos(t), y: p.cy + p.r * Math.sin(t) }; }); });
+  const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const segD = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L)) : 0; return Math.hypot(x - a.x - t * dx, y - a.y - t * dy); };
+  const bareSqIn = (templateId, [x0, y0, x1, y1]) => {
+    const r = layBoard(board('dentil_cornice', { type: 'long_short', size: 1.5 }), { templateId, W: 9, H: 12 });
+    const outer = tess(boardPrimitives(templateId, 9, 12)), inner = r.interiorOutline || [];
+    const pieces = [...r.frameBricks, ...(r.archBricks || [])].map((b) => b.polygon).filter((P) => { const [a0, a1, b0, b1] = bbox(P); return a1 > x0 - 0.2 && a0 < x1 + 0.2 && b1 > y0 - 0.2 && b0 < y1 + 0.2; });
+    let n = 0;
+    for (let x = x0 + h / 2; x < x1; x += h) for (let y = y0 + h / 2; y < y1; y += h) {
+      if (!inside(outer, x, y) || inside(inner, x, y) || pieces.some((P) => inside(P, x, y))) continue;
+      if (pieces.every((P) => P.every((a, k) => segD(x, y, a, P[(k + 1) % P.length]) > 1.25 * J))) n++;
+    }
+    return n * h * h;
+  };
+  for (const [templateId, where, box] of [['template_11', 'top-left hip', [1.0, 1.6, 4.2, 4.8]], ['template_11', 'top-right hip', [4.8, 1.6, 8.0, 4.8]],
+    ['template_7', 'bottom-left corner', [0.2, 8.6, 2.0, 10.4]], ['template_7', 'bottom-right corner', [7.0, 8.6, 8.8, 10.4]]]) {
+    it(`${templateId} ${where}: no bare band wider than a joint`, () => {
+      expect(bareSqIn(templateId, box)).toBeLessThan(0.0005);
+    });
+  }
 });
