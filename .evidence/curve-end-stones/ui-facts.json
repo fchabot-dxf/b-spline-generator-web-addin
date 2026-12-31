@@ -1,0 +1,63 @@
+{
+  "facts": {
+    "frame2dOn": {
+      "pieces": 216,
+      "quoin": "{\"type\":\"long_short\",\"curveEnds\":\"on\"}"
+    },
+    "on390": {
+      "quoin": {
+        "type": "long_short",
+        "curveEnds": "on"
+      },
+      "buttons": [
+        {
+          "text": "Off",
+          "active": false,
+          "w": 159,
+          "h": 28,
+          "right": 203
+        },
+        {
+          "text": "On",
+          "active": true,
+          "w": 160,
+          "h": 28,
+          "right": 362
+        }
+      ],
+      "label": "Stones at curve ends",
+      "rowsShown": [
+        "brickFrameQuoinParam_size",
+        "brickFrameQuoinParam_curveEnds"
+      ]
+    },
+    "off390": {
+      "quoin": {
+        "type": "long_short",
+        "curveEnds": "off"
+      },
+      "buttons": [
+        {
+          "text": "Off",
+          "active": true,
+          "w": 159,
+          "h": 28,
+          "right": 203
+        },
+        {
+          "text": "On",
+          "active": false,
+          "w": 160,
+          "h": 28,
+          "right": 362
+        }
+      ],
+      "label": "Stones at curve ends",
+      "rowsShown": [
+        "brickFrameQuoinParam_size",
+        "brickFrameQuoinParam_curveEnds"
+      ]
+    }
+  },
+  "errors": []
+}
