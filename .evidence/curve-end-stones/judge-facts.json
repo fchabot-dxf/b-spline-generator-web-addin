@@ -1,0 +1,409 @@
+{
+  "facts": {
+    "main_off": {
+      "quoin": "{\"type\":\"long_short\",\"size\":1.5}",
+      "stackIn": 1.684,
+      "ends": [
+        [
+          7.135,
+          5.628
+        ],
+        [
+          8.75,
+          9.655
+        ],
+        [
+          0.25,
+          9.655
+        ],
+        [
+          1.865,
+          5.628
+        ]
+      ],
+      "bends": [
+        {
+          "at": [
+            8.75,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.172,
+            "widthIn": 0.03,
+            "at": [
+              8.31,
+              9.73
+            ]
+          },
+          "bandSqIn": 1.192,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.172,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.172,
+          "wallPtsCentroid": null
+        },
+        {
+          "at": [
+            0.25,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.17,
+            "widthIn": 0.03,
+            "at": [
+              0.7,
+              9.73
+            ]
+          },
+          "bandSqIn": 1.176,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.171,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.171,
+          "wallPtsCentroid": null
+        }
+      ],
+      "underCrescent": [
+        {
+          "tag": "polygon",
+          "brick": "frame",
+          "id": "frame-123",
+          "role": "field",
+          "lift": "-0.024999999999999994",
+          "cls": "",
+          "fill": "#a5a5a5",
+          "op": null
+        },
+        {
+          "tag": "image",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": "1"
+        },
+        {
+          "tag": "svg",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "mode-brickElementSelect",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "canvas-grid",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        }
+      ],
+      "frameRoles": {
+        "motif": 228,
+        "field": 8
+      }
+    },
+    "branch_off": {
+      "quoin": "{\"type\":\"long_short\",\"size\":1.5}",
+      "stackIn": 1.4,
+      "ends": [
+        [
+          7.135,
+          5.628
+        ],
+        [
+          8.75,
+          9.655
+        ],
+        [
+          0.25,
+          9.655
+        ],
+        [
+          1.865,
+          5.628
+        ]
+      ],
+      "bends": [
+        {
+          "at": [
+            8.75,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.163,
+            "widthIn": 0.03,
+            "at": [
+              8.31,
+              9.72
+            ]
+          },
+          "bandSqIn": 1.192,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.163,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.163,
+          "wallPtsCentroid": null
+        },
+        {
+          "at": [
+            0.25,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.161,
+            "widthIn": 0.03,
+            "at": [
+              0.69,
+              9.72
+            ]
+          },
+          "bandSqIn": 1.176,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.162,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.162,
+          "wallPtsCentroid": null
+        }
+      ],
+      "underCrescent": [
+        {
+          "tag": "polygon",
+          "brick": "frame",
+          "id": "frame-123",
+          "role": "field",
+          "lift": "-0.024999999999999994",
+          "cls": "",
+          "fill": "#a5a5a5",
+          "op": null
+        },
+        {
+          "tag": "image",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": "1"
+        },
+        {
+          "tag": "svg",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "mode-brickElementSelect",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "canvas-grid",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        }
+      ],
+      "frameRoles": {
+        "motif": 234,
+        "field": 8
+      }
+    },
+    "branch_on": {
+      "quoin": "{\"type\":\"long_short\",\"size\":1.5,\"curveEnds\":\"on\"}",
+      "stackIn": 1.4,
+      "ends": [
+        [
+          7.135,
+          5.628
+        ],
+        [
+          8.75,
+          9.655
+        ],
+        [
+          0.25,
+          9.655
+        ],
+        [
+          1.865,
+          5.628
+        ]
+      ],
+      "bends": [
+        {
+          "at": [
+            8.75,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.039,
+            "widthIn": 0.03,
+            "at": [
+              8.25,
+              9.41
+            ]
+          },
+          "bandSqIn": 1.192,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.083,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.083,
+          "wallPtsCentroid": null,
+          "stone": {
+            "id": "quoin-curve-end-3",
+            "vertices": 9,
+            "outerVertices": 7,
+            "outerEdges": 6,
+            "outerFaceMaxOffContourIn": 0.0011
+          }
+        },
+        {
+          "at": [
+            0.25,
+            9.655
+          ],
+          "widestBareBlob": {
+            "sqIn": 0.054,
+            "widthIn": 0.03,
+            "at": [
+              0.8,
+              9.32
+            ]
+          },
+          "bandSqIn": 1.176,
+          "wallInBandSqIn": 0,
+          "bareSqIn": 0.079,
+          "wallDeepInBandSqIn": 0,
+          "bareDeepSqIn": 0.079,
+          "wallPtsCentroid": null,
+          "stone": {
+            "id": "quoin-curve-end-0",
+            "vertices": 9,
+            "outerVertices": 7,
+            "outerEdges": 6,
+            "outerFaceMaxOffContourIn": 0.0011
+          }
+        }
+      ],
+      "underCrescent": [
+        {
+          "tag": "polygon",
+          "brick": "frame",
+          "id": "frame-123",
+          "role": "field",
+          "lift": "-0.024999999999999994",
+          "cls": "",
+          "fill": "#a5a5a5",
+          "op": null
+        },
+        {
+          "tag": "image",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": "1"
+        },
+        {
+          "tag": "svg",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "mode-brickElementSelect",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "canvas-grid",
+          "fill": null,
+          "op": null
+        },
+        {
+          "tag": "DIV",
+          "brick": null,
+          "id": null,
+          "role": null,
+          "lift": null,
+          "cls": "",
+          "fill": null,
+          "op": null
+        }
+      ],
+      "frameRoles": {
+        "motif": 212,
+        "field": 4
+      }
+    }
+  },
+  "errors": []
+}
