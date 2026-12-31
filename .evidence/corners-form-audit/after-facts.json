@@ -1,0 +1,173 @@
+{
+  "facts": {
+    "arch_banded_all_390": {
+      "quoin": {
+        "type": "custom",
+        "size": 1.25,
+        "shape": "oblong",
+        "longShare": 2,
+        "longArm": "vertical",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "curveEnds": "off",
+        "relief": "raised",
+        "edge": "chamfer",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "palmette",
+        "motifProfile": null,
+        "motifRelief": null
+      },
+      "preset": "arch_banded_all",
+      "rows": [
+        "relief",
+        "edge",
+        "edgeIn",
+        "face",
+        "motif",
+        "motifProfile",
+        "motifRelief"
+      ],
+      "headings": [
+        "Surface"
+      ],
+      "note": "",
+      "cardH": 411,
+      "under28": []
+    },
+    "arch_banded_all_desktop": {
+      "quoin": {
+        "type": "custom",
+        "size": 1.25,
+        "shape": "oblong",
+        "longShare": 2,
+        "longArm": "vertical",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "curveEnds": "off",
+        "relief": "raised",
+        "edge": "chamfer",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "palmette",
+        "motifProfile": null,
+        "motifRelief": null
+      },
+      "preset": "arch_banded_all",
+      "rows": [
+        "relief",
+        "edge",
+        "edgeIn",
+        "face",
+        "motif",
+        "motifProfile",
+        "motifRelief"
+      ],
+      "headings": [
+        "Surface"
+      ],
+      "note": "",
+      "cardH": 411,
+      "under28": []
+    },
+    "plain_soldier_1_390": {
+      "quoin": {
+        "type": "custom",
+        "size": 1.25,
+        "shape": "oblong",
+        "longShare": 2,
+        "longArm": "vertical",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "curveEnds": "off",
+        "relief": "raised",
+        "edge": "chamfer",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "palmette",
+        "motifProfile": null,
+        "motifRelief": null
+      },
+      "preset": "plain_soldier_1",
+      "rows": [
+        "size",
+        "shape",
+        "longShare",
+        "longArm",
+        "stones",
+        "curveEnds",
+        "relief",
+        "edge",
+        "edgeIn",
+        "face",
+        "motif",
+        "motifProfile",
+        "motifRelief"
+      ],
+      "headings": [
+        "Shape",
+        "Stones",
+        "Surface"
+      ],
+      "note": "No corner of this frame has room for this stone (its sides are shorter): the corners stay mitred. A smaller size, or Square, lays it.",
+      "cardH": 816,
+      "under28": []
+    },
+    "plain_soldier_1_desktop": {
+      "quoin": {
+        "type": "custom",
+        "size": 1.25,
+        "shape": "oblong",
+        "longShare": 2,
+        "longArm": "vertical",
+        "stones": 0,
+        "course": 1,
+        "alternation": "none",
+        "ratio": 2,
+        "wrap": "none",
+        "curveEnds": "off",
+        "relief": "raised",
+        "edge": "chamfer",
+        "edgeIn": 0.04,
+        "face": "motif",
+        "motif": "palmette",
+        "motifProfile": null,
+        "motifRelief": null
+      },
+      "preset": "plain_soldier_1",
+      "rows": [
+        "size",
+        "shape",
+        "longShare",
+        "longArm",
+        "stones",
+        "curveEnds",
+        "relief",
+        "edge",
+        "edgeIn",
+        "face",
+        "motif",
+        "motifProfile",
+        "motifRelief"
+      ],
+      "headings": [
+        "Shape",
+        "Stones",
+        "Surface"
+      ],
+      "note": "No corner of this frame has room for this stone (its sides are shorter): the corners stay mitred. A smaller size, or Square, lays it.",
+      "cardH": 831,
+      "under28": []
+    }
+  },
+  "errors": []
+}
