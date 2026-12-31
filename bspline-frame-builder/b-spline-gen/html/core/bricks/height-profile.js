@@ -115,7 +115,55 @@ export const QUOIN_FACE = Object.freeze({ marginIn: 0.07, toolPitchIn: 0.07, too
 export const faceTopIn = (brick, set) => Math.min((set.reliefIn ?? 0.125) + (brick.heightOffset || 0), set.reliefMaxIn ?? 0.25);
 /** A quoin stone's motif faces up the board (board inches grow down) -- the frame band's pieces face outward instead. */
 export const QUOIN_MOTIF_UP = Object.freeze({ x: 0, y: -1 });
-export function quoinTopHeight(x, y, brick, set, seed) {
+/** ORNAMENT WEAR (Fred 2026-12-31, "can ornament also get weathered"; then "more irregular, bite deeper while other places are
+ *  left cleaner ... even the surface beside the ornament"): a piece with a face look (a band tile's ornament, a quoin's Plain /
+ *  Tooled / Rock / Pillow / Diamond / Motif face; curve-end stones are quoins) is flat-faced, so the plain brick's shoulder /
+ *  chips / photo texture never reached it. The Wear (the style's edgeNoiseIn, 0 at Wear 0 and on Clean: nothing changes) now takes
+ *  inches OFF the finished piece, PATCHILY: one seeded low-frequency mask over the WHOLE piece (field, border, motif alike)
+ *  decides where it bites -- Wear sets how much area is bitten and how deep (up to ~2.5x the even wear at Wear 1), the rest
+ *  stays nearly clean. In a bitten patch the edge rounds wider and ragged, a seeded chip dips a corner, the brick photo texture
+ *  pits the face and a finer noise erodes irregular bites. No bite goes below the ground (the piece's own height, `baseIn`).
+ *  Returns inches <= 0 to ADD to the piece's height. */
+export const ORNAMENT_WEAR_FULL_NOISE_IN = 0.04; // the style's edgeNoiseIn at Wear 1 (brick-surface-styles.js weathered.wear)
+export const ORNAMENT_WEAR_PATCH_IN = 0.45; // the patch mask's feature size (inches)
+const smooth01 = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+export function ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, topIn, baseIn) {
+  const hp = set.heightProfile || {};
+  const edgeNoiseIn = hp.edgeNoiseIn ?? 0;
+  if (!(edgeNoiseIn > 0)) return 0;
+  const wear = Math.min(1, edgeNoiseIn / ORNAMENT_WEAR_FULL_NOISE_IN);
+  const reliefIn = set.reliefIn ?? 0.125, depth = Math.max(0, topIn);
+  const cap = Math.max(0, Number.isFinite(baseIn) ? baseIn : depth);
+  const cell = hashId(brick.id);
+  // the patch mask: where (and how hard) this piece is bitten; Wear widens the bitten area (thresh 0.9 -> 0.5) and deepens it
+  const patch = valueNoise2(seedFor(seed, 'orn-wear-patch', cell), x / ORNAMENT_WEAR_PATCH_IN, y / ORNAMENT_WEAR_PATCH_IN);
+  const bite = smooth01((patch - (0.9 - 0.4 * wear)) / 0.2);
+  const k = wear * (0.12 + 2.4 * bite);
+  const dist = distanceToNearestEdge(x, y, brick.polygon);
+  let dip = 0;
+  const radius = (hp.edgeRadiusIn ?? 0) * (1 + bite), scale = hp.edgeNoiseScaleIn ?? 0;
+  if (radius > 1e-6) {
+    const d = scale > 0 ? Math.max(0, dist + edgeNoiseIn * (valueNoise2(seedFor(seed, 'edge-wear', 0), x / scale, y / scale) * 2 - 1)) : dist;
+    dip += k * Math.min(depth, reliefIn) * (1 - sineEase(d / radius));
+  }
+  const chipRate = hp.chipRate ?? 0, chipSizeIn = hp.chipSizeIn ?? 0;
+  if (chipRate > 0 && chipSizeIn > 0) {
+    const corner = chipCornerOf(brick, seed, chipRate);
+    if (corner) {
+      const dCorner = Math.hypot(x - corner.x, y - corner.y);
+      if (dCorner < chipSizeIn * (1 + bite)) dip += k * depth * (1 - sineEase(dCorner / (chipSizeIn * (1 + bite))));
+    }
+  }
+  const share = Math.max(0, Math.min(1, hp.surfaceShare ?? 0));
+  if (sampleDetailAt && share > 0) dip += k * 0.6 * reliefIn * share * (1 - Math.max(-1, Math.min(1, sampleDetailAt(x, y, brick)))) / 2;
+  if (bite > 0) { // irregular bites: a finer noise, only its high lobes, eating into the bitten patch
+    const f = valueNoise2(seedFor(seed, 'orn-wear-pit', cell), x / (ORNAMENT_WEAR_PATCH_IN / 4), y / (ORNAMENT_WEAR_PATCH_IN / 4));
+    dip += wear * bite * smooth01((f - 0.45) / 0.35) * 0.5 * reliefIn;
+  }
+  return -Math.min(dip, cap);
+}
+
+export function quoinTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   const L = brick.quoinLook, P = brick.polygon, F = QUOIN_FACE;
   const top = faceTopIn(brick, set);
   const d = distanceToNearestEdge(x, y, P), m = maxInteriorDistanceOf(P), w = L.edgeIn > 0 ? L.edgeIn : 0.04;
@@ -143,7 +191,8 @@ export function quoinTopHeight(x, y, brick, set, seed) {
   else if (L.edge === 'vjoint') cut = top * Math.max(0, 1 - d / w);
   else if (L.edge === 'bevel') cut = 0.5 * Math.max(0, 3 * w - d);
   else if (L.edge === 'round') { const t = Math.max(0, Math.min(1, d / w)); cut = w * (1 - Math.sqrt(1 - (1 - t) * (1 - t))); }
-  return Math.min(h, top - cut);
+  const out = Math.min(h, top - cut);
+  return out + ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, top, out); // every face look weathers (Fred 2026-12-31)
 }
 
 /** A brick's own TILT (heightProfile.tiltIn, a split stone's face): a seeded direction and amount (0.5-1 x tiltIn), as
@@ -210,10 +259,13 @@ export function decodeTopAxis(text) {
  */
 export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   // the quoin system (Fred 2026-12-28): a quoin piece of a Corners pick with a declared look (quoin-types.js quoinLookOf)
-  if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed);
+  if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed, sampleDetailAt);
   // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): a band piece carrying an ornament is a flat face (no
   // shoulder, crown, photo detail or chips) with its motif cut DOWN from it -- the same rule as a quoin's motif face
-  if (brick.ornament) return faceTopIn(brick, set) + ornamentCutIn(brick.ornament, brick.polygon, x, y);
+  if (brick.ornament) {
+    const top = faceTopIn(brick, set), base = top + ornamentCutIn(brick.ornament, brick.polygon, x, y);
+    return base + ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, top, base);
+  }
   // 2026-10-11 (Fred: a motif's raised pieces read as plateaus): a `topFlat` piece is flat at the relief -- no shoulder,
   // crown, photo detail or chips; its heightOffset still lifts it (as every brick's, below)
   if (brick.topFlat) return (set.reliefIn ?? 0.125) + (brick.heightOffset || 0);
