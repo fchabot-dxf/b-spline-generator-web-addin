@@ -758,6 +758,7 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
     board.event({ id: 'editorLayerStackAddGrid', kind: 'value', value: 'editorLayerStackAdd_brick', final: true });
     await tick(CHANGE_WAIT);
     expect(window.svgEditor._layers.some((l) => l.brickKind === 'wall')).toBe(true);
+    await board.until(() => board.value(LIST).rows.some((r) => r.label === 'Bricks')); // the rows' pictures are drawn first (client 1.05), so the set lands later than CHANGE_WAIT
     expect(board.value(LIST).rows.map((r) => r.label)).toContain('Bricks');
   });
 
