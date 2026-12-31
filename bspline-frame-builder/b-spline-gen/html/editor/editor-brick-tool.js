@@ -845,6 +845,12 @@ export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBotto
 /** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
  *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
 export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
+/** corners-row-curve-ends (Fred 2026-12-31, "see how sills have the brick band show through"): how an arch portal's sill lays
+ *  (brickSettings.frameSillLay) -- 'stone' (a new board): the arch's own sill stone only, the band cleared off it
+ *  (arch-surround.js layArch opts.sills); anything else (absent: every board saved before, MIGRATIONS portal-sill-one-stone)
+ *  'band-block': the band lay's own frame sill block too, cut by the stone into a band piece beside it, as it laid. */
+export const FRAME_SILL_LAYS = Object.freeze(['stone', 'band-block']);
+export const frameSillLayOf = (settings) => (settings && settings.frameSillLay === 'stone' ? 'stone' : 'band-block');
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Corners pick's full parameter bundle -- the board's
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
@@ -1340,8 +1346,10 @@ export function quoinIconSvg(typeId, heightPx = 30) {
 }
 /** The quoin system: whether this frame has a corner that takes a stone -- the engine's own count (contour-bands.js
  *  cornerCutsOnly, as frameCornerEffect counts the Corners effect) with every band's corner a block at the pick's size (none:
- *  the frame corner slot's default). The Corners row shows only then (hidden, not greyed: round / oval / cup templates and
- *  tangent joins have none). null with no frame contour to lay along. */
+ *  the frame corner slot's default) -- or a curve end the bands run through (the same plan's `curveEnds`: where "Stones at
+ *  curve ends" lays; corners-row-curve-ends, Fred 2026-12-31: a portal whose square corners went with its bottom edge kept
+ *  only curve ends, and the whole row was hidden). The Corners row shows only then (hidden, not greyed: round / oval / cup
+ *  templates and tangent joins have none). null with no frame contour to lay along. */
 export function frameTakesQuoinFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const arch = ARCH_SPECS[frameArchOf(settings)];
@@ -1351,7 +1359,8 @@ export function frameTakesQuoinFor(editor, settings, frameGeom) {
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
   const bands = own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
   const { frame, seed, scale, bandFit } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
-  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) }).cornerCuts > 0;
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  return plan.cornerCuts > 0 || plan.curveEnds > 0;
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
  *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
@@ -2080,6 +2089,8 @@ function _layInput(editor, settings, frameGeom) {
   if (frameGeom && !frameGeom.noFrameElement && !frameBottomEdgeOf(settings)) {
     input.frame.openBottom = true;
     if (frameSillsOf(settings)) input.frame.sills = true; // + a sill block at the foot of each side (sent only when on)
+    // (a saved board's arch sill: the band's own block too -- sent only then; a new board's 'stone' = unsent)
+    if (frameSillsOf(settings) && frameSillLayOf(settings) === 'band-block') input.frame.sillBandBlock = true;
   }
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none

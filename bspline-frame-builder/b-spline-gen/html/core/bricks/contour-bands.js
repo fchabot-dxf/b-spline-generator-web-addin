@@ -1448,7 +1448,14 @@ export function bricksContourBands(primitives, bands, opts) {
     }
     depthSoFar += naturalWidth * rows;
   });
-  if (opts.cornerCutsOnly) return { cornerCuts, fanCorners };
+  // corners-row-curve-ends (Fred 2026-12-31, "why is corner brick check box gone?"): + the curve ends the rows run through --
+  // where the Corners pick's "Stones at curve ends" lays (withCurveEnds, below: contourJoints 'curveEnd'); a portal's open
+  // bottom edge has no row, so a curve end on it is not one. A frame whose only stones are at curve ends still takes the pick
+  if (opts.cornerCutsOnly) {
+    const runs = (k) => !open || (!open.edge.has(k) && !open.edge.has((k + 1) % primitives.length));
+    const curveEnds = closed && plannedBands.length ? contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd' && runs(jt.k)).length : 0;
+    return { cornerCuts, fanCorners, curveEnds };
+  }
   if (QUOIN_INNER_WRAP === 'L' && quoinRibbons.length > 1) {
     wrapInnerQuoins(bricks, quoinRibbons, set.grout.widthIn);
     // an inner L that cannot fit (it still meets another quoin: two corners closer than its arms, a notch's short
