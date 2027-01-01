@@ -258,7 +258,12 @@ async function runBlindBudget() {
       const budget = row.budgetMs ?? B.budgetMs, name = `No blind freeze (phone, CPU x${B.cpu}): ${row.name} -- under ${budget} ms before its card`;
       if (row.closeEditor) { await tap('#editorApply'); await sleep(4000); }
       if (row.sidebar) {
-        if (!(await js(`!!document.getElementById('sidebarTab_${row.sidebar}')?.closest('.sidebar-branch')?.classList.contains('open')`))) await tap('#sidebarTab_' + row.sidebar); // a title tap TOGGLES: open only when closed
+        // the ONE shared tab UI shows one section at a time (2026-12-31): reveal the section that holds the row's own control
+        // (its act target, else its first setup control), else the row's branch's first section -- the same revealSidebarSection the other groups use
+        const target = row.act.tap || row.act.set || row.act.drag || (row.pre || [])[0] || '';
+        await js(`(async () => { const m = await import('./main/sidebar-tabs.js'); const t = m.SIDEBAR_TABS.find((x) => x.id === ${JSON.stringify(row.sidebar)});
+          const el = document.getElementById(${JSON.stringify(target)}); const keys = m.SIDEBAR_TABS.flatMap((x) => m.branchSections(x)); let p = el; while (p && !keys.some((c) => p.classList && p.classList.contains(c))) p = p.parentElement; const k = p && keys.find((c) => p.classList.contains(c)); // a hosted body (the Brick card's) sits in a nested panel: climb to the declared section
+          m.revealSidebarSection(k || t.sections[0]); return 1; })()`);
         await sleep(800);
         await js(`(async () => { const root = document.querySelector('.cad-sidebar'); if (!root) return 0; for (const h of root.querySelectorAll('.panel-header.collapsed')) { if (h.getClientRects().length) { h.click(); await new Promise((r) => setTimeout(r, 150)); } } return 1; })()`);
       }
