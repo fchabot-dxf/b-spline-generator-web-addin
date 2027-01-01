@@ -254,3 +254,38 @@ def test_a_flat_backs_reach_is_measured_over_the_sends_own_bodies(fake_adsk):
     own = types.SimpleNamespace(boundingBox=types.SimpleNamespace(minPoint=P(0, 0, -1), maxPoint=P(1, 1, 4)))
     assert _engine(design, reach=[own])._cut_reach_cm(PLANE_Z0) == pytest.approx(4)
     assert _engine(design)._cut_reach_cm(PLANE_Z0) == pytest.approx(50)  # unknown scope: every body, as before
+
+
+# ------------------------------------------------------------------ the extruder: a pre-cut bar EXTENDS the underside
+BARS = [f for f in COMMON_FRAME_FEATURES if f["id"] == "bars"][0]
+
+
+def _bar_chained(fake_adsk, monkeypatch, **kw):
+    """The isChained a bar's to-face extent is created with, through the real extrude_profiles + _extrude_one_profile."""
+    seen = []
+    monkeypatch.setattr(fake_adsk.fusion, "ToEntityExtentDefinition", types.SimpleNamespace(
+        create=lambda face, chained, off: seen.append((face, chained)) or ("toEntity", off)), raising=False)
+    e = extrusion_engine.ExtrusionEngine.__new__(extrusion_engine.ExtrusionEngine)
+    e.log = types.SimpleNamespace(log=lambda *a, **k: None)
+    e.design = None
+    e._collect_declared = lambda sketch, frame, start: [(PLANE_Z0, dp.extrude_plan(BARS, "frame_right", start), 1)]
+    comp = types.SimpleNamespace(name="Frame_1", features=types.SimpleNamespace(extrudeFeatures=_Extrudes()))
+    sketch = types.SimpleNamespace(name="sk", profiles=types.SimpleNamespace(count=1))
+    e.extrude_profiles(comp, sketch, "t1", "FACE", "frame_height_offset", "0 in", declared={"features": []}, **kw)
+    assert e.failed == [] and len(seen) == 1 and seen[0][0] == "FACE"
+    return seen[0][1]
+
+
+def test_a_pre_cut_bar_extends_the_underside_face_instead_of_chaining_to_the_panels_walls(fake_adsk, monkeypatch):
+    """Live 2027-01-01 (main 11d9bcdd, T1 hourglass 7 x 9 with bricks, fixture in the fix's notes): the pre-cut panel's
+    edge IS the bar profile's outer edge, to ~0.002 mm (the STEP's cut is a fitted curve, the sketch's an arc). Chained,
+    the profile's hairline past the panel found no face: frame_right / frame_left refused, EXTRUDE_CREATION_FAIL_ERROR
+    'The extrusion profile falls outside the boundary of the selected body', ~10 s each. Not chained (Fusion extends
+    the underside face) both built in 0.6 s; frame_top / frame_bottom came out identical either way (volume, faces)."""
+    assert _bar_chained(fake_adsk, monkeypatch, cut=False) is False
+    assert fpc.TO_FACE_CHAINED_BY_PRE_CUT == {False: True, True: False}
+
+
+def test_a_bar_on_a_panel_the_add_in_cuts_is_chained_as_before(fake_adsk, monkeypatch):
+    assert _bar_chained(fake_adsk, monkeypatch) is True
+    assert _bar_chained(fake_adsk, monkeypatch, cut=True) is True
