@@ -130,8 +130,10 @@ describe('a line shows only when the laid frame has that family', () => {
     const counts = ornamentRoleCounts([...r.frameBricks, ...(r.archBricks || [])]);
     const drawn = frameOrnamentRolesFor(ed);
     expect(drawn).toEqual(counts.roles);
-    expect($('brickOrnFamily_blocksHint').textContent).toBe(`corner stones, springers (${counts.families.blocks})`);
-    expect($('brickOrnFamily_curveHint').textContent).toBe(`keystone, arch stones (${counts.families.curve})`);
+    // (curve-end-wider: this board's tight curve ends lay the mitred pair -- the straight stone a Blocks 'curve-end stone' -- where
+    // main laid one springer)
+    expect($('brickOrnFamily_blocksHint').textContent).toBe(`corner stones, curve-end stones (${counts.families.blocks})`);
+    expect($('brickOrnFamily_curveHint').textContent).toBe(`keystone, arch stones, curve-end stones (${counts.families.curve})`); // (the pair's curve stone: Curve stones)
     expect($('brickOrnFamily_bandsHint').textContent).toBe(`arch courses (${counts.families.bands})`);
   });
   it('a plain rectangle with corners: Blocks + Bands', () => {

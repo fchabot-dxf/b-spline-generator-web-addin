@@ -97,9 +97,10 @@ describe("the edge note reads the stone the frame lays (Fred's 0.04 in chamfer o
     expect(stoneIn).toBeGreaterThan(0.25);
     expect(frameQuoinRisksFor(s, null, board)).not.toContain(EDGE_NOTE);
   });
-  it('a really wide edge still says so (0.12 in each side on that stone)', () => {
-    const wide = boardSettings(FRED_ALL.preset, { ...FRED_Q, edgeIn: 0.12 });
-    expect(2 * 0.12).toBeGreaterThan(0.6 * stoneIn);
+  it('a really wide edge still says so (0.2 in each side on that stone)', () => {
+    // (curve-end-wider: the least stone this board lays is a mitred curve-end stone, about 0.52 in across -- main's springer was 0.38)
+    const wide = boardSettings(FRED_ALL.preset, { ...FRED_Q, edgeIn: 0.2 });
+    expect(2 * 0.2).toBeGreaterThan(0.6 * stoneIn);
     expect(frameQuoinRisksFor(wide, null, board)).toContain(EDGE_NOTE);
   });
 });
