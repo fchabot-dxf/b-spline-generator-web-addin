@@ -165,3 +165,37 @@ describe('item 7: Brick frame on None shows only its picker', () => {
     expect(shownStyled('brickSizeBlock')).toBe(true); // a shared row in the Wall's block: never hidden by the frame's None
   });
 });
+
+describe('item 8: colour swatches only for the roles the layer lays', () => {
+  const swatches = () => [...$('brickColourRow').querySelectorAll('[id^=brickColour_]')].map((b) => b.id.replace('brickColour_', ''));
+  const piece = (kind, attrs) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    n.setAttribute('data-brick-gen', '1'); n.setAttribute('data-brick', kind); n.setAttribute('points', '0,0 1,0 1,0.5 0,0.5');
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    window.svgEditor._sketchLayer.node.appendChild(n);
+    return n;
+  };
+  it('a Wall of plain bricks: Field only (no Accent swatch: nothing is accented)', () => {
+    load(NEW());
+    BP.selectBrickRegion('wall');
+    expect(swatches()).toEqual(['field']);
+  });
+  it('live: an accented piece laid brings its swatch; a frame lists the roles its pieces carry (motif / stone), in table order', () => {
+    const acc = piece('wall', { 'data-brick-accent': '1', 'data-brick-role': 'field' });
+    BP.renderColourRow();
+    expect(swatches()).toEqual(['field', 'accent']);
+    acc.remove();
+    const f = [piece('frame', { 'data-brick-role': 'stone' }), piece('frame', { 'data-brick-role': 'field' })];
+    load({ ...NEW(), frameBandPreset: 'plain_soldier_1' });
+    BP.selectBrickRegion('frame');
+    expect(swatches()).toEqual(['field', 'stone']); // (a Plain frame listed Motif, Accent and Stone whatever it laid)
+    f.forEach((n) => n.remove());
+    BP.selectBrickRegion('wall');
+  });
+  it('a colour saved for a role not laid stays in the board (a hidden swatch drops nothing)', () => {
+    const s = { ...NEW(), colourByElement: { wall: { accent: '#112233' }, frame: {}, brush: {} } }, was = clone(s);
+    load(s);
+    expect(swatches()).toEqual(['field']);
+    expect(P.brickSettings).toEqual(was);
+  });
+});

@@ -40,7 +40,7 @@ import {
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
-  presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor,
+  presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor, brickColourRolesFor,
   boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
@@ -1808,6 +1808,15 @@ export function setElementColour(kind, role, hex) {
   _paletteChanged();
   return true;
 }
+/** bricks-ui-cleanup item 8 (2027-01-01): the roles element `kind`'s swatches list -- the ones its pieces can carry
+ *  (ROLES_FOR_KIND) that its DRAWN pieces carry (editor-brick-tool.js brickColourRolesFor, the drawn pieces the ornament lines
+ *  read too); with none drawn, every role it can carry. Each saved colour stays (a swatch hidden is not a colour dropped). */
+export function colourRolesShown(kind, editor = typeof window !== 'undefined' ? window.svgEditor : null) {
+  const can = ROLES_FOR_KIND[kind] || ROLES_FOR_KIND.wall;
+  let drawn = null;
+  try { drawn = brickColourRolesFor(editor, kind); } catch (_) { drawn = null; }
+  return drawn ? can.filter((r) => drawn.has(r)) : [...can];
+}
 export function renderColourRow() {
   const host = typeof document !== 'undefined' ? document.getElementById('brickColourRow') : null;
   if (!host) return;
@@ -1815,7 +1824,7 @@ export function renderColourRow() {
   const pal = paletteOf(P.brickSettings, kind);
   const own = (P.brickSettings.colourByElement && P.brickSettings.colourByElement[kind]) || {};
   host.innerHTML = '';
-  for (const role of ROLES_FOR_KIND[kind] || ROLES_FOR_KIND.wall) {
+  for (const role of colourRolesShown(kind)) {
     const row = document.createElement('div');
     row.className = 'brick-colour-role';
     row.style.cssText = 'display:flex; align-items:center; gap:6px; margin-bottom:4px;';
@@ -2344,6 +2353,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
       syncFrameBandPatternButtons();
     }
   }
+  renderColourRow(); // bricks-ui-cleanup item 8: the swatches follow the roles the layer now lays
   if (_selectedElement) showElementSelection(editor, _selectedElement.id); // item 22: the re-laid bricks keep the outline
   renderRemoveRow(); // the Remove tool's count, stale note and marks follow the lay
   syncControlRequires(); // audit v2 N5: the board now has bricks -- the sidebar controls apply

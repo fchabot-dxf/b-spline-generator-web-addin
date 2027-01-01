@@ -899,6 +899,18 @@ export function frameOrnamentRolesFor(editor) {
   });
   return roles;
 }
+/** bricks-ui-cleanup item 8 (2027-01-01): the colour roles element `kind`'s DRAWN pieces are painted with (the role each
+ *  carries, as the 2D rules, the drape and svg-export.js read it: an accent flag, else its data-brick-role, else field) -- the
+ *  same drawn pieces the ornament lines read (frameOrnamentRolesFor). null when none of that kind is drawn. */
+export function brickColourRolesFor(editor, kind) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return null;
+  const drawn = node.querySelectorAll(`[${BRICK_ATTR}="${kind}"][${BRICK_GEN_ATTR}="1"]`);
+  if (!drawn.length) return null;
+  const roles = new Set();
+  drawn.forEach((n) => roles.add(n.getAttribute(ACCENT_FLAG_ATTR) === '1' ? 'accent' : (n.getAttribute(BRICK_ROLE_ATTR) || 'field')));
+  return roles;
+}
 /** frame-accent-lift (Fred 2026-12-29): the relief levels the Brick frame lays ('raised' / 'flush' / 'recessed'), read from
  *  the declared data the engine lays from: each band's motif (BAND_MOTIFS), the Corners pick's relief on a frame with bands,
  *  the arch's own (arch-surround.js archReliefLevels: rows, keystone, voussoirs, springers). (The window surround, laid only
