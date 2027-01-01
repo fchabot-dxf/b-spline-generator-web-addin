@@ -1,6 +1,6 @@
 /**
  * Item 9 (T86 item 29's engine keys, the app side): what a lay asks the engine for --
- *  - Crumble top bias: one board-wide value, absent reads 0.8 (Fred: every board, new and old) -- the lay unchanged;
+ *  - Crumble top bias: absent reads 0.8; inert since bricks-ui-cleanup item 10 (always 0.8, with Missing bricks 0 and Clumping 0.3);
  *  - "Crumble frame too": suppressFrame + frameSuppression never sent (inert since bricks-ui-cleanup item 10, 2027-01-01);
  *  - the Window surround: insetSurround { rect, preset, corner } only with the inset window on, a preset other than
  *    None, and a Frame element (it is part of the Frame) -- its pieces come back as surroundBricks.
@@ -25,13 +25,17 @@ const geom = (s, insetRect = null) => ({ primitives: buildRibbonPrimitives(rectT
 const piecesKey = (r) => JSON.stringify([r.bricks, r.frameBricks, r.surroundBricks || null]);
 
 describe('item 9: Crumble top bias', () => {
-  it('an absent field reads 0.8 (pinned), a stored value is sent as is', () => {
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01, the advisor: no control sets them any more): Missing bricks, Clumping and
+  // the top bias are INERT -- the lay always sends the new-board values, whatever a saved board holds (kept, never rewritten)
+  it('an absent field reads 0.8 (pinned); a stored value is not sent -- the lay sends 0.8, Missing bricks 0, Clumping 0.3', () => {
     const s = base();
     delete s.topBias;
     expect(TOP_BIAS_DEFAULT).toBe(0.8);
     expect(topBiasOf(s)).toBe(0.8);
     expect(brickLayInput(editor, s, geom(s)).topBias).toBe(0.8);
-    expect(brickLayInput(editor, { ...s, topBias: 0.1 }, geom(s)).topBias).toBe(0.1);
+    const saved = { ...s, topBias: 0.1, suppression: 0.4, clumping: 0.9 };
+    expect(brickLayInput(editor, saved, geom(s))).toMatchObject({ topBias: 0.8, suppression: 0, clumping: 0.3 });
+    expect(saved).toMatchObject({ topBias: 0.1, suppression: 0.4, clumping: 0.9 }); // (kept on the board)
   });
   it('sending the default lays exactly what the engine laid without the field (old boards unchanged)', () => {
     const s = base();
@@ -41,11 +45,12 @@ describe('item 9: Crumble top bias', () => {
     expect(topBias).toBe(0.8);
     expect(piecesKey(generateBricks(input))).toBe(piecesKey(generateBricks(without)));
   });
-  it('the top bias moves the wall crumble', () => {
+  it('a saved crumble (Missing bricks, Clumping, top bias) lays the wall byte-identical to never having had it', () => {
     const s = base();
-    const a = generateBricks(brickLayInput(editor, s, geom(s)));
-    const b = generateBricks(brickLayInput(editor, { ...s, topBias: 0 }, geom(s)));
-    expect(JSON.stringify(b.bricks)).not.toBe(JSON.stringify(a.bricks));
+    const a = generateBricks(brickLayInput(editor, { ...s, suppression: 0, clumping: 0.3, topBias: undefined }, geom(s)));
+    const b = generateBricks(brickLayInput(editor, { ...s, suppression: 0.4, clumping: 0.9, topBias: 0 }, geom(s)));
+    expect(a.bricks.length).toBeGreaterThan(0);
+    expect(JSON.stringify(b.bricks)).toBe(JSON.stringify(a.bricks));
   });
 });
 

@@ -594,12 +594,16 @@ export function scaleFor(settings) {
   return settings.brickLengthIn && base.brickLengthIn ? settings.brickLengthIn / base.brickLengthIn : 1;
 }
 
+/** bricks-ui-cleanup item 10 (2027-01-01): the retired crumble's lay values -- a new board's (core/state.js DEFAULT.brickSettings
+ *  suppression 0, clumping 0.3), sent whatever a saved board holds: nothing removes a brick. */
+export const RETIRED_CRUMBLE = Object.freeze({ suppression: 0, clumping: 0.3 });
 function toBrickOpts(settings) {
   return {
     set: resolvedSetFor(settings),
     scale: scaleFor(settings),
-    suppression: settings.suppression,
-    clumping: settings.clumping,
+    // Missing bricks / Clumping are not read: bricks-ui-cleanup item 10 (2027-01-01, the advisor: no control sets them any more, so
+    // a hidden saved value must not keep crumbling the carve) -- the new-board values, always
+    ...RETIRED_CRUMBLE,
     seed: settings.seed,
     // F35 item 3: a Stripe run cycles this (settingsVariantForCycle below);
     // every pre-existing call site has no `profile` field at all, so this
@@ -2259,9 +2263,9 @@ function _layInput(editor, settings, frameGeom) {
     boardOutline: boardPolygon(editor),
     set: resolvedSetFor(wallSettings),
     scale: scaleFor(wallSettings),
-    suppression: settings.suppression,
-    topBias: topBiasOf(settings), // item 9: absent = 0.8, the engine's own default (the lay unchanged)
-    clumping: settings.clumping,
+    // Missing bricks / Clumping / Crumble top bias are not read: bricks-ui-cleanup item 10 (2027-01-01, the advisor: no control sets
+    // them any more, so a hidden saved value must not keep crumbling the carve) -- the new-board values, always
+    ...RETIRED_CRUMBLE, topBias: TOP_BIAS_DEFAULT,
     seed: settings.seed,
   };
   // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on

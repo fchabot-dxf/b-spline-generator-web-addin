@@ -7,6 +7,9 @@
  * Soldier frame, and every frame preset on T1 and T6 (the existing frame pin covers the arched family and the plain board).
  * general-size (Fred 2027-01-01, re-pinned): the board's ONE joint is the Wall's type's -- under a stone wall (fieldstone,
  * coursed_rubble 0.08 in, coursed_ashlar 0.05 in) the Soldier frame now lays with that joint (it had Red's 0.034 in).
+ * bricks-ui-cleanup item 10 follow-up (2027-01-01): Missing bricks / Clumping / Crumble top bias are inert at read time; the pins
+ * that moved were re-taken after measuring that each equals the old code's lay of the same board with those keys at the new-board
+ * values (suppression 0, clumping 0.3, top bias 0.8) -- 266 boards, every one equal.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

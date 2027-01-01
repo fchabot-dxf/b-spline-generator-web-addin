@@ -6,6 +6,9 @@
  * general-size (Fred 2027-01-01, re-pinned): the per-element values now fold into the board's ONE size and joint (the Wall's,
  * else the frame's) -- sets0's Wall takes the frame's 0.05 in joint (it had Red's 0.034 in); 'none arch_keystone sets1' lays the
  * arch at the Wall's 0.75 in (Brick 2's length; it was White rocks' 1.1 in). sets1's other boards lay no wall: unchanged.
+ * bricks-ui-cleanup item 10 follow-up (2027-01-01): Missing bricks / Clumping / Crumble top bias are inert at read time; the pins
+ * that moved were re-taken after measuring that each equals the old code's lay of the same board with those keys at the new-board
+ * values (suppression 0, clumping 0.3, top bias 0.8) -- 32 boards, every one equal.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

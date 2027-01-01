@@ -63,7 +63,8 @@ const SIDEBAR_BRICK_CONTROLS = ['brickBtnTopOrganic', 'brickBtnTopFlat', 'brickB
 /* (RETIRED ROWS A SAVED BOARD STILL USED -- the 2D look, Missing bricks + Clumping + Crumble top bias, Crumble frame too, the
  * Wall's Lift, Edge rounding, and the Bricks card's Overall % / Soften outline / Lift / Smooth ground -- are gone for good,
  * bricks-ui-cleanup 2027-01-01, the owner's 2026-12-31 ruling: a saved board may change. Their stored values stay on a saved
- * board, never rewritten; item 10 made the frame crumble, the Wall's Lift, Overall %, Soften outline and Lift inert (not read).) */
+ * board, never rewritten; item 10 made the crumble (Missing bricks, Clumping, top bias, the frame's), the Wall's Lift, Overall %, Soften outline and Lift
+ * inert (not read).) */
 export const BRICK_CONTROL_REQUIRES = [
   // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)
   { controls: ['brickSeedRow', 'brickGenerate'], requires: { fact: SEED_USED_FACT }, hides: true, why: SEED_NOT_READ },

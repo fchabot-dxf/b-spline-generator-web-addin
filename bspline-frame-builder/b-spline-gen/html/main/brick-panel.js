@@ -5120,7 +5120,7 @@ export function initBrickPanel() {
   // F35 item 21: a LAYOUT setting -- the editor marks it pending (Generate)
   bindSlider('brickLargeStonesSlider', 'brickLargeStones', 'largeStones', (v) => Math.max(0, Math.min(1, parseFloat(v))));
   // item 9: the window surround (Frame tab). (Missing bricks, Clumping, Crumble top bias and Crumble frame too went 2027-01-01,
-  // bricks-ui-cleanup: a saved board's crumble still lays, nothing edits it)
+  // bricks-ui-cleanup: a saved board's crumble is kept, inert since item 10, nothing edits it)
   renderWindowSurround();
   onPageEvent('windowSurround', 'frameRecordChanged', () => syncWindowSurround());
   const settleSeed = settleAfterTyping('generate'); // item 27: a typed seed re-lays once the typing pauses

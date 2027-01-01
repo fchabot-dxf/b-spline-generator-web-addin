@@ -40,8 +40,9 @@ describe('item 1: the lay reports whether it read its seed', () => {
       expect(lay(over, t).seedUsed, JSON.stringify(over)).toBe(false);
     }
   });
-  it('Uneven lengths, a stone pattern, the random heights (uniform off), Missing bricks read it', () => {
-    for (const over of [{ unevenLengths: 0.5 }, { pattern: 'fieldstone' }, { uniformBricks: false }, { suppression: 0.3 }]) {
+  // (Missing bricks: inert since item 10's follow-up -- a saved 0.3 reads no seed any more)
+  it('Uneven lengths, a stone pattern, the random heights (uniform off) read it', () => {
+    for (const over of [{ unevenLengths: 0.5 }, { pattern: 'fieldstone' }, { uniformBricks: false }]) {
       expect(lay(over).seedUsed, JSON.stringify(over)).toBe(true);
       expect(layDigest(lay({ ...over, seed: 1 })), JSON.stringify(over)).not.toBe(layDigest(lay({ ...over, seed: 2 }))); // and it is real
     }

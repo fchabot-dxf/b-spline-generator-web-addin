@@ -145,7 +145,7 @@ const UNWRITTEN = Object.freeze({
   // bricks-ui-cleanup (2027-01-01, the owner's "one setting, one place" via the advisor): rows removed for good -- a saved board
   // keeps its value (it still carves), nothing edits it
   edgeByElement: 'Edge rounding (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s own shoulder, kept',
-  suppression: 'Missing bricks (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s crumble, kept (it still lays)',
+  suppression: 'Missing bricks (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s crumble, kept, inert (item 10)',
   clumping: 'Clumping (with Missing bricks: gone 2027-01-01)', topBias: 'Crumble top bias (with Missing bricks: gone 2027-01-01)',
   suppressFrame: 'Crumble frame too (gone 2027-01-01): a saved board\'s, kept, inert (item 10)', frameSuppression: 'its amount (gone 2027-01-01)',
   lookMode: 'the 2D look (retired 2026-12-28, its row gone 2027-01-01): a saved Height grey board\'s; a colour pick sets Colour',
