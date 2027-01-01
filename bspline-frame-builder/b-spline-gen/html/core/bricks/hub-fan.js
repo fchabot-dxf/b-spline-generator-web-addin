@@ -27,6 +27,7 @@ export const HUB_FAN = Object.freeze({
   maxRings: 8, // rings round the hub, at most (a ring shrinks the hub to about 0.4 of its reach: 8 is never reached)
   samples: 48, // the rays a region's reach / outer length is read on
   dustArea: 1e-5, // sq in: a cut's leftover smaller than this is not a piece
+  spoiledShare: 0.5, // a fan piece the later cuts leave under this share of itself (or drop): the fan is laid as slices instead (contour-bands.js)
   halvesOverRad: (170 * Math.PI) / 180, // a fan turning past this is cleared of its two runs half by half (clearOfRuns)
 });
 

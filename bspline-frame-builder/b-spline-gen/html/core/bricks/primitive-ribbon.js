@@ -760,14 +760,15 @@ function hubFanPatch(boundary, q, qPrev, qCur, count, pitch, nominalJoint, nomin
   const dir = Math.sign(angles[last] - angles[0]) || 1, rising = angles.map((a) => a * dir);
   const lo = rising.indexOf(Math.min(...rising)), hi = rising.lastIndexOf(Math.max(...rising));
   if (!(lo < hi)) return null;
-  return hubFan([...boundary.slice(lo, hi + 1), q], q, angles[lo], angles[hi],
+  const laid = hubFan([...boundary.slice(lo, hi + 1), q], q, angles[lo], angles[hi],
     [lo === 0 ? { p: boundary[0], t: qPrev } : null, hi === last ? { p: boundary[last], t: qCur } : null], count,
     { ...fan, joint: nominalJoint, pitch, nominalArea });
+  return laid && { ...laid, centre: { x: q.x, y: q.y } };
 }
 /** A hub shares more ground than this (sq in) with a corner stone: the stone stands on it (ribbonJoints). */
 const HUB_UNDER_STONE_SQIN = 1e-4;
 /** A joint's fan fields from a patch: the old slices (an array) or the hub fan's { polygons, hubIndex }. */
-const fanOf = (patch) => (Array.isArray(patch) ? { kiteFan: patch } : { kiteFan: patch.polygons, kiteHub: patch.hubIndex });
+const fanOf = (patch) => (Array.isArray(patch) ? { kiteFan: patch } : { kiteFan: patch.polygons, kiteHub: patch.hubIndex, kiteCentre: patch.centre });
 
 function buildNotchPatch(d0Near, d0Far, apex, pitch, nominalJoint, width, sequence, forcedFStart, fan = null) {
   const boundary = [d0Near, d0Far];
@@ -823,7 +824,7 @@ function buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, 
     while (turn < -Math.PI) turn += 2 * Math.PI;
     const hub = hubFan(len0 >= len1 ? [d0Near, d0Far, d1Far, d1Near] : [d1Near, d1Far, d0Far, d0Near], meet, a0, a0 + turn,
       [{ p: d0Near, t: d1Near }, { p: d0Far, t: d1Far }], lengths.length, { ...fan, joint: nominalJoint, pitch, nominalArea: pitch * width });
-    if (hub) return hub;
+    if (hub) return { ...hub, centre: { x: meet.x, y: meet.y } };
   }
   return jointedSlices(spans, totalLen, jointWidth, nominalJoint, pitch * width,
     (sA, sB) => sliceAt(clampS(sA), clampS(sB)), (sv) => [pointAtFrac(d0Near, d0Far, clampS(sv) / totalLen), pointAtFrac(d1Near, d1Far, clampS(sv) / totalLen)]);
@@ -1414,6 +1415,10 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
       if (stones.some((stone) => Math.abs(signedArea(polygonIntersection(hub, stone)) || 0) > HUB_UNDER_STONE_SQIN)) joints[k] = jointAt(liveIndices[k], k, null);
     });
   }
+  // ... and a fan the caller found spoiled once laid (`slicesAt`: those fans' centres) keeps the slices to the centre too
+  if (fanOpt && fanOpt.slicesAt) joints.forEach((j, k) => {
+    if (j && j.kiteCentre && fanOpt.slicesAt.some((p) => Math.hypot(p.x - j.kiteCentre.x, p.y - j.kiteCentre.y) < 1e-6)) joints[k] = jointAt(liveIndices[k], k, null);
+  });
   return { liveIndices, joints };
 }
 
@@ -1526,7 +1531,7 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
         const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
         // T86 item 16e: a corner fan's slice declares the apex its fan converges on (fan-centre.js groups by it; additive)
         pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset, ...(rawJointEnd.q ? { fanApex: { x: rawJointEnd.q.x, y: rawJointEnd.q.y } } : {}),
-          ...(slot === rawJointEnd.kiteHub ? { fanHub: true } : {}) }); // (the hub fan's hub piece, hub-fan.js; additive)
+          ...(rawJointEnd.kiteCentre ? { hubFanAt: rawJointEnd.kiteCentre } : {}), ...(slot === rawJointEnd.kiteHub ? { fanHub: true } : {}) }); // (the hub fan's hub piece, hub-fan.js; additive)
         sources.push(-1);
         fanSides.push([idx, liveIndices[(k + 1) % m]]);
         nextId++;

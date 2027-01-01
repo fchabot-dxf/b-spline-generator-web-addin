@@ -37,6 +37,7 @@ import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, poin
 import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, centredRibbon, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
 import { withCentredRuns } from './piece-plan.js';
+import { HUB_FAN } from './hub-fan.js';
 import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // the smallest face (the hub fan's wedge end, opts.hubFan)
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
@@ -1558,6 +1559,15 @@ export function frameHasFan(primitives, bands, opts) {
 }
 
 export function bricksContourBands(primitives, bands, opts) {
+  const laid = layContourBands(primitives, bands, opts);
+  if (!laid.hubFanSpoiled) return laid;
+  // a hub fan the runs beside it cut into (a wedge lost, or most of one: HUB_FAN.spoiledShare) is laid again as the slices
+  // to the centre, which the runs cut as they always did (MEASURED template_8 7x9 1.25 in, template_11 7x9 1.5 in: bare
+  // ground where a wedge went)
+  const { hubFanSpoiled, ...again } = layContourBands(primitives, bands, { ...opts, hubFanSlicesAt: laid.hubFanSpoiled });
+  return again;
+}
+function layContourBands(primitives, bands, opts) {
   const { seed } = opts;
   const requestedBands = bands; // as passed (the fit rule below may reduce `bands`): a second lay starts from these
   const closed = opts.closed !== false;
@@ -1584,7 +1594,7 @@ export function bricksContourBands(primitives, bands, opts) {
   let plannedBands = planBands(bands, L, H, set, closed);
   // Fred 2027-01-01 (fan option A, "hub piece"): opts.hubFan -- the frame's and an arch's corner fans are even wedges round one
   // hub piece (hub-fan.js), stopped square at the smallest face. Absent (a wall ring, a stroke) = the slices to the apex.
-  const fanRule = opts.hubFan ? { minFace: FAN_MIN_TIP_OF_HEIGHT * H, brickArea: L * H } : null;
+  const fanRule = opts.hubFan ? { minFace: FAN_MIN_TIP_OF_HEIGHT * H, brickArea: L * H, ...(opts.hubFanSlicesAt ? { slicesAt: opts.hubFanSlicesAt } : {}) } : null;
   // T86 item 28: a closed, outer stack (the frame) obeys the fit rule; centred and open ones (brush ribbons) have no board
   const fitBoard = closed && !opts.centered ? tessellate(primitives, BOARD_CLIP_ARC_STEPS) : null;
   const fitBoardSource = fitBoard ? primitives.flatMap((prim, k) => (prim.type === 'arc' ? Array(BOARD_CLIP_ARC_STEPS).fill(k) : [k])) : null;
@@ -1974,6 +1984,7 @@ export function bricksContourBands(primitives, bands, opts) {
     const kept = bricks.map((b, k) => [b, origins[k]]).filter(([b]) => quoinIds.has(b.id)), o = [...kept.map(([, x]) => x), ...list.map((b) => origins[b._o])];
     bricks.length = 0; bricks.push(...kept.map(([b]) => b), ...list.map(({ rowKey, _o, ...b }) => b)); origins.length = 0; origins.push(...o);
   }
+  const hubFansLaid = fanRule && !opts.hubFanSlicesAt ? bricks.filter((b, k) => origins[k].src === FAN && b.hubFanAt).map((b) => ({ id: b.id, apex: b.hubFanAt, sqIn: Math.abs(signedArea(b.polygon)) })) : [];
   const yielded = depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
   const split = yielded === bricks ? bricks : splitSharedSideFans(yielded, new Map(bricks.map((b, k) => [b.id, origins[k]])), enriched, set);
   const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea, opts.centredRuns ? set.grout.widthIn : 0, (b) => quoinIds.has(b.id)) : bricks; // (the frame's own lay: a remnant joins the piece across its joint)
@@ -1984,7 +1995,9 @@ export function bricksContourBands(primitives, bands, opts) {
   // ornamental tiles: a piece the cuts above left shorter than a whole cell (beside a corner stone, at the board's clip) lays
   // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
   const laid = quoined.some((b) => b.ornament) ? quoined.map((b) => (b.ornament && !ornamentFits(b.polygon, b.ornament.id, b.ornament.up) ? withoutOrnament(b) : b)) : quoined;
-  return { bricks: laid, innerPath, ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
+  const finalSqIn = new Map(laid.map((b) => [b.id, Math.abs(signedArea(b.polygon))]));
+  const hubFanSpoiled = hubFansLaid.filter((f) => !((finalSqIn.get(f.id) || 0) >= HUB_FAN.spoiledShare * f.sqIn)).map((f) => f.apex);
+  return { bricks: laid, innerPath, ...(hubFanSpoiled.length ? { hubFanSpoiled } : {}), ...(narrowNote ? { bandsReduced: narrowNote } : fit ? { bandsReduced: fit.note } : {}),
     // the wall region's depth (innerPath's), additive (Concentric wall: its rings start there, wall-rings.js)
     ...(closed ? { wallDepthIn: wallDepth } : {}),
     // the board's own outline as the band clip reads it (fine tessellation), additive: the engine clips the wall to it
