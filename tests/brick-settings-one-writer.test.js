@@ -76,10 +76,9 @@ function declaredPaths(el, kind) {
 /* ---- the allowlists (each a decision or a named, known overlap; settings-overlap 2026-12-29) ---- */
 /** A row's writes beyond its declaration: row id -> { path prefix: why }. */
 const SIDE_WRITES = Object.freeze({
-  // Finish (Fred 2026-12-29 via the advisor, "Finish writes only what it shows"): its Surface + the surface / wear pair
-  // (the Wear writes both, owner 2026-12-28 "merge wear into one slider"). Nothing else: no joint profile, no crumble.
-  brickFinishRow: { surfaceStyle: 'the Finish itself (the Surface row retired 2026-12-29)', surfaceWear: 'the surface / wear pair', wearIn: 'the surface / wear pair' },
-  brickSurfaceWearRow: { wearIn: 'one Wear slider writes the pair (owner 2026-12-28, "merge wear into one slider")' },
+  // the one Wear (wear-general, Fred 2027-01-01; the Finish row removed): it drops a saved board's older wear fields
+  // (surfaceStyle, wearIn: folded into the one Wear, editor/brick-surface-styles.js)
+  brickSurfaceWearRow: { surfaceStyle: 'drops a saved board\'s older wear field', wearIn: 'drops a saved board\'s older wear field' },
   brickReliefHeightRow: { reliefIn: 'the Height (Easy-visible: BRICK_SETTING_OF lists only rows Easy\'s "N changed" counts)' },
   // the pickers' side writes (audit overlaps.md #18, pre-existing, detection only -- not decided)
   brickWallPatternRow: { pattern: 'the picker itself', 'setIds.wall': 'the type follows the pick (_typeFollowsPick)', accent: 'a pattern that cannot take the accent drops it',
@@ -120,8 +119,6 @@ const SHARED = Object.freeze({
   sizeByElement: 'the size box, and a preset pick freezing the frame\'s (FRAME_PRESET_KEEPS)', groutByElement: 'the joint width, and a type change / preset pick keeping it',
   groutDepthByElement: 'the joint depth, and a preset pick keeping it', groutProfileByElement: 'the joint profile, and a preset pick keeping it',
   edgeByElement: 'the Edge taper, and a preset pick keeping the frame\'s', colourByElement: 'the colours, and a preset pick keeping the frame\'s',
-  surfaceWear: 'the Wear slider, and the Finish that sets the surface / wear pair',
-  wearIn: 'the Wear slider and the Finish (the pair), and the retired Wear depth row (shown only on a saved board off the line)',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
   accent: 'the Raised pattern, and its builder (Custom...)', pattern: 'the Wall pattern, and a custom bond the builder saves',
   lookMode: 'the 2D look, and a colour option (audit overlaps.md #18)',

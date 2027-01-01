@@ -178,7 +178,7 @@ export function generateBricks(input) {
   // turn: T5's dip, MEASURED) by the quoin rule -- a joint off, every cut piece kept (fill-shape.js bricksClearOf)
   const openingWall = arch && !input.skipWallFill ? bricksClearOf(bricksFillShape(arch.opening, null, {
     set, seed, scale, suppression: input.suppression ?? 0, topBias: input.topBias ?? 0.8, clumping: input.clumping ?? 0.3,
-    rotationDeg: input.rotationDeg, rustic: input.rustic, customBond: input.customBond, exclusions: input.exclusions,
+    rotationDeg: input.rotationDeg, rustic: input.rustic, customBond: input.customBond, exclusions: wallExclusions, // (frame-stress-fixes: the window surround's outer rect too, as the fill above)
   }).bricks, arch.pieces.map((b) => ({ polygon: b.polygon })), scaledSet(set, scale)) : [];
   if (openingWall.length) laidWall = [...laidWall, ...openingWall];
   // the wall is never laid off the board (seat E, 2026-10-08, the gap sweep): its region is clipped to the board

@@ -41,7 +41,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
-  setBrickTopMode, setFinish, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+  setBrickTopMode, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
@@ -70,7 +70,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -289,7 +288,7 @@ describe("F35 item 18: brick top Flat | Organic is a 3D-only ('surface') setting
   });
 });
 
-describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('surface') setting", () => {
+describe("F35 item 18 (2) / wear-general: the board's one Wear is a 3D-only ('surface') setting", () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -297,25 +296,17 @@ describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('one button per declared style, Clean active by default', () => {
-    expect($('brickFinish_new')).not.toBeNull();
-    expect($('brickFinish_weathered')).not.toBeNull();
-    expect($('brickFinish_new').classList.contains('active')).toBe(true);
+  it('no Finish row (Fred 2027-01-01: ONE Wear slider); a saved Clean board reads Wear 0', () => {
+    expect($('brickFinishRow')).toBeNull();
+    expect(document.querySelectorAll('[id^="brickFinish"]')).toHaveLength(0);
+    expect($('brickSurfaceWear').value).toBe('0');
   });
-  it('Weathered: saved, toggles, re-masks at once, never re-lays, never pending', () => {
-    setFinish('weathered', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
-    expect($('brickFinish_weathered').classList.contains('active')).toBe(true);
-    expect($('brickFinish_new').classList.contains('active')).toBe(false);
+  it('Wear 0.5: saved, re-masks at once, never re-lays, never pending', () => {
+    fire('brickSurfaceWearSlider', 0.5, 'change');
+    expect(P.brickSettings.surfaceWear).toBe(0.5);
     expect(notify).toHaveBeenCalledWith('commit');
     expect(runBricks).not.toHaveBeenCalled();
     expect(pending()).toBe(false);
-  });
-  it('an unknown Finish id changes nothing', () => {
-    setFinish('weathered', 'surface');
-    setFinish('bogus', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
-    expect(runBricks).not.toHaveBeenCalled();
   });
 });
 
@@ -327,16 +318,16 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
     setup('wall');
   });
   it('nothing to restore: Weathered stores no "before", Clean keeps Recessed', () => {
-    setFinish('weathered', 'surface');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect(prof()).toBe('recessed');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
-    setFinish('new', 'surface');
+    fire('brickSurfaceWearSlider', 0, 'change');
     expect(prof()).toBe('recessed');
     expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // Recessed shows its depth
   });
 });
 
-describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): Weathered no longer touches the joints', () => {
+describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): the Wear never touches the joints', () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -346,11 +337,11 @@ describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows")
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('Weathered keeps a Flush joint Flush (the switch to Recessed of turn 183 retired); New keeps it; one re-mask each, never pending', () => {
-    setFinish('weathered', 'surface');
+  it('Wear 0.5 keeps a Flush joint Flush (the switch to Recessed of turn 183 retired); Wear 0 keeps it; one re-mask each, never pending', () => {
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect(prof()).toBe('flush');
     expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
-    setFinish('new', 'surface');
+    fire('brickSurfaceWearSlider', 0, 'change');
     expect(prof()).toBe('flush');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     expect(notify).toHaveBeenCalledTimes(2);
@@ -620,7 +611,7 @@ describe('F35 item 16 + 66: the band contour (the retired Offset-from-frame is a
   });
 });
 
-describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on drag, re-masks on release", () => {
+describe("turn 189 (Fred): the Wear slider saves on drag, re-masks on release (wear-general 2027-01-01: always shown)", () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -629,16 +620,17 @@ describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on dr
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('hidden for Clean, shown (at the saved value) for Weathered, hidden again for Clean', () => {
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
-    setFinish('weathered', 'surface');
+  it('shown at Wear 0 (a saved Clean board) and when worn alike, at the board\'s one Wear', () => {
+    expect($('brickSurfaceWearRow').style.display).toBe('');
+    expect($('brickSurfaceWear').value).toBe('0');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect($('brickSurfaceWearRow').style.display).toBe('');
     expect($('brickSurfaceWear').value).toBe('0.5');
-    setFinish('new', 'surface');
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
+    fire('brickSurfaceWearSlider', 0, 'change');
+    expect([$('brickSurfaceWearRow').style.display, $('brickSurfaceWear').value]).toEqual(['', '0']);
   });
   it('drag ticks only save; release re-masks once; never re-lays, never pending', () => {
-    setFinish('weathered', 'surface');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     notify.mockClear();
     fire('brickSurfaceWearSlider', 0.8, 'input');
     fire('brickSurfaceWearSlider', 0.9, 'input');

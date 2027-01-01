@@ -161,20 +161,17 @@ export const DEFAULT = {
       // 'organic'; a saved board keeps its own (absent = organic)
       brickTopMode: 'smooth',
       // Owner 2026-12-27 (the bricks' height model, library.js HEIGHT_MODELS): a NEW board stands its bricks and grout Height
-      // above the surface, its tops rounded topRoundIn, worn wearIn (inches, never scaled by the Height); a saved board has no
-      // heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
+      // above the surface, its tops rounded topRoundIn (inches, never scaled by the Height; its wear is the ONE Wear below); a saved
+      // board has no heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
       heightModel: 'stand',
       topRoundIn: 0.01,
-      wearIn: 0,
       // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
       // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
       setShapes: 2,
-      // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
-      // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
-      surfaceStyle: 'clean',
-      // F35 item 18: the Wear slider (0..1) of a style that declares `wear` (Weathered); 0.5 = the
-      // declared default (edge wear 0.02 in, pit gain 2.5). Read by the height mask only.
-      surfaceWear: 0.5,
+      // WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to everything"): the board's ONE Wear, 0..1 --
+      // every brick, stone, ornament and quoin face of every brick layer (editor/brick-surface-styles.js boardWearOf). A new board
+      // is New: Wear 0. (A saved board's surfaceStyle / wearIn are folded into it on read, never written again.)
+      surfaceWear: 0,
       // F35 item 21: the fieldstone wall's share of LARGE stones, 0..1 (d3's engine option, T86 item 17).
       // A layout setting (it is in the laid key). A saved session without it reads 0.5.
       largeStones: 0.5,

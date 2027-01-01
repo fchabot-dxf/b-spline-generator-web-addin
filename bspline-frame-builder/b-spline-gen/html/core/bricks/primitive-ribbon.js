@@ -1349,7 +1349,7 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  */
 export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null) {
   const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
-  if (liveIndices.length === 0) return { pieces: [], nextId: startId };
+  if (liveIndices.length === 0) return { pieces: [], nextId: startId, sources: [], fanSides: [] }; // no live primitive (a run too short for this row): an empty row, the shape every caller reads
   const m = liveIndices.length;
 
   const halfWidth = (d1 - d0) / 2;

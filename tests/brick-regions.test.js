@@ -384,7 +384,7 @@ describe('point 5 (Main app): the region row\'s card mirrors the editor\'s panel
     expect(titles()).toEqual(BRICK_TAB_SECTIONS.general.sections.map((s) => s.title));
     expect(openOnes()).toEqual(['general_top', 'general_bricks', 'general_surface']);
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
-    expect(card().contains($('brickFinishToggle'))).toBe(true);
+    expect(card().contains($('brickSurfaceWearRow'))).toBe(true); // (the one Wear; the Finish row removed 2027-01-01)
   });
   it('the lay notes ("no room for the wall", "Bands reduced") show in the Wall and Frame cards, above the groups; the Strokes card has none', async () => {
     // (matrix lay group, ASUS on 95c2de6f: the note stayed in the hidden brick panel body, so the Frame card never said it)

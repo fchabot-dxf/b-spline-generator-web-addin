@@ -14,6 +14,9 @@
  * "levelIn":0.0625 twice; the base SVG with those keys taken out is byte-identical to the branch's (measured, all 4 boards).
  * ornament-families (2026-12-31): each frame / arch piece carries its editor-only data-brick-ornament-role and the record a
  * frameOrnaments (null); the branch's SVG with those taken out matched the old digests on all 4 boards (measured), re-taken.
+ * wear-general (Fred 2027-01-01): DEFAULT's wear fields changed (surfaceStyle / wearIn gone, surfaceWear 0.5 -> 0) and the
+ * data-brick-settings record carries DEFAULT's keys, so the record's text changed (seen in the drawn SVG); no lay code changed
+ * on that branch, re-taken.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -109,7 +109,7 @@ describe('a new board: White rocks round river rocks, Grey stone a leaning split
 
   it('at Wear 0, White rocks and Grey stone carve differently on the same stones', async () => {
     const rocks = fresh(3), stone = fresh(5);
-    expect(rocks.wearIn).toBe(0);
+    expect(rocks.surfaceWear).toBe(0); // (wear-general: the board's one Wear)
     const bricks = wallOf(rocks);
     expect(digest((await maskOf(stone, bricks, 5)).body)).not.toBe(digest((await maskOf(rocks, bricks, 3)).body));
   });

@@ -1,7 +1,7 @@
 /**
  * The Bricks regroup (owner 2026-12-28, the audit mock; main/brick-tab-sections.js): every brick card -- the Bricks row, Wall,
  * Brick frame, Strokes -- and the editor's Bricks panel read ONE table of five sections (Brick top, Bricks, Grout, On the
- * surface, More). Easy gets "Finish: New / Weathered / Ruin" (editor/brick-surface-styles.js BRICK_FINISHES), the set is picked
+ * surface, More). Brick top is the one Wear (its Finish row removed 2027-01-01, Fred: one Wear slider), the set is picked
  * in one place, one Height, the dependent rows grey through the declared requirements (main/brick-control-requires.js).
  * Measured before retiring (owner "Don't remove important ones"): only Overall % went (the Height gives nearly the same); Soften
  * outline, Recessed / Flush, both Lifts, Rustic and Smooth ground keep their own effect and stay, under More. A saved board keeps
@@ -52,7 +52,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
   it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
-    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
+    for (const [row, sec] of [['brickSurfaceWearRow', 'top'], ['brickReliefHeightRow', 'bricks'],
       ['brickSuppressionRow', 'bricks'], ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
@@ -74,7 +74,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   });
 });
 
-describe('Finish: New / Weathered / Ruin -- declared presets over the existing fields', () => {
+describe('Brick top is the one Wear (the Finish row removed, Fred 2027-01-01: "ONE Wear slider")', () => {
   let saved;
   beforeAll(() => {
     saved = P.brickSettings;
@@ -87,26 +87,18 @@ describe('Finish: New / Weathered / Ruin -- declared presets over the existing f
   });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; });
 
-  it('the three finishes are declared, and a new board reads as New (no default changed)', () => {
-    expect(SURF.BRICK_FINISHES.map((f) => f.id)).toEqual(['new', 'weathered', 'ruin']);
-    expect(BP.finishOf(DEFAULT.brickSettings).id).toBe('new');
-    expect(BP.finishOf(P.brickSettings).id).toBe('new');
-    expect($('brickFinish_new').classList.contains('active')).toBe(true);
+  it('no Finish row and no Finish API: the Brick top section is the Wear alone; a new board reads Wear 0', () => {
+    expect($('brickFinishRow')).toBeNull();
+    expect(SURF.BRICK_FINISHES).toBeUndefined();
+    expect(BP.setFinish).toBeUndefined();
+    expect(BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'top').rows).toEqual(['brickSurfaceWearRow']);
+    expect($('brickSurfaceWear').value).toBe('0');
   });
-  it('Ruin writes the weathered surface, full wear, a wear depth and a 30 % crumble; New puts back what it shows (settings-overlap C4)', () => {
-    BP.setFinish('ruin', 'settings');
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
-    expect(BP.finishOf(P.brickSettings).id).toBe('ruin');
-    expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
-    BP.setFinish('new', 'settings');
-    // settings-overlap C4 (Fred 2026-12-29, "Finish writes only the fields it shows"): New writes its surface + wear; the crumble
-    // is the Feature's own row (brickSuppressionRow) and keeps its value
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'clean', wearIn: 0, suppression: 0.3 });
-    expect(BP.finishOf(P.brickSettings).id).toBe('new');
-  });
-  it('honest names: Clean + a wear depth is not New -- it reads Custom (no finish lit)', () => {
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, wearIn: 0.05 })).toBeNull();
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceStyle: 'weathered' })).toBeNull();
+  it('a saved Ruin board (its Finish fields) loads: Wear 1, its 30 % crumble kept, nothing rewritten', () => {
+    const ruin = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 };
+    P.brickSettings = JSON.parse(JSON.stringify(ruin)); document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect($('brickSurfaceWear').value).toBe('1');
+    expect(P.brickSettings).toEqual(ruin);
   });
 });
 

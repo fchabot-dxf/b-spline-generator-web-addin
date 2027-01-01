@@ -36,6 +36,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { boardWearOf } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 
 const FIXTURE = `
   <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
@@ -57,7 +58,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -269,17 +269,18 @@ describe('the sidebar quick Brick colour row', () => {
 // 3D-only ('surface') and next-stroke ('settings') commits none. Every released brick commit is now ONE step of its own.
 describe('B1: every committed brick setting is its own main-app undo step that Redo restores', () => {
   afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
-  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', snap.P.brickSettings.surfaceStyle, snap.P.brickSettings.brickTopMode];
+  // (wear-general: the Wear slider writes the board's one Wear -- read as the app does, a saved board's surface style folded in)
+  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', boardWearOf(snap.P.brickSettings) > 0 ? 'weathered' : 'clean', snap.P.brickSettings.brickTopMode];
 
-  it('Relief Carved, Surface Weathered, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
+  it('Relief Carved, Wear 0.5, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
     P.brickSettings.invert = false; P.brickSettings.surfaceStyle = 'clean'; P.brickSettings.brickTopMode = 'organic';
     setup();
     resetHistory();
     const tap = (id) => { const b = $(id); b.disabled = false; b.click(); }; // the fixture has no laid bricks (requires greys them); not under test
     tap('brickBtnReliefCarved');
-    tap('brickFinish_weathered');
+    const w = $('brickSurfaceWearSlider'); w.value = '0.5'; w.dispatchEvent(new Event('change')); // (the Finish row removed: the one Wear)
     tap('brickBtnTopFlat');
-    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: Finish Weathered', 'Bricks: setting']);
+    expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: setting', 'Bricks: setting']);
     const seen = [];
     for (let i = 0; i < 3; i++) unifiedUndo((snap) => seen.push(look(snap)));
     for (let i = 0; i < 3; i++) unifiedRedo((snap) => seen.push(look(snap)));
@@ -290,13 +291,13 @@ describe('B1: every committed brick setting is its own main-app undo step that R
   });
 
   it('tapping the ACTIVE choice again (nothing changed) is no step', () => {
-    P.brickSettings.surfaceStyle = 'clean';
+    P.brickSettings.brickTopMode = 'organic';
     setup();
     resetHistory();
     const tap = (id) => { const b = $(id); b.disabled = false; b.click(); };
-    tap('brickFinish_weathered');
-    tap('brickFinish_weathered');
-    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: Finish Weathered']);
+    tap('brickBtnTopFlat');
+    tap('brickBtnTopFlat');
+    expect(globalHistoryLog.map((x) => x.label)).toEqual(['Initial', 'Bricks: setting']); // (Finish Weathered was this test's choice; the Finish row is gone)
   });
 
   it('a slider makes ONE step per drag (the release), none per input tick', () => {

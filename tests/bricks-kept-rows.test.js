@@ -2,7 +2,7 @@
  * Retired brick rows a SAVED board still uses (owner 2026-12-28, the Overall % precedent; main/brick-control-requires.js KEPT_FACT):
  *  - the 2D look (#brickLookModeRow, Colour | Height grey): a new board's 2D preview is always Colour;
  *  - Missing bricks (#brickSuppressionRow) + Clumping + Crumble top bias, and the frame's "Crumble frame too" (+ its amount);
- *  - the Finish's Ruin chip (editor/brick-surface-styles.js BRICK_FINISHES `retired`): Finish is New / Weathered;
+ *  - (the Finish's Ruin chip went with the Finish row, 2027-01-01: a saved Ruin board reads its Wear 1 on the one Wear slider);
  *  - (the advisor's call, same day: the same rule as the rows above) Soften outline (the Bricks card's 'soften' row, softness),
  *    the Wall's Lift (#brickLevelRow_wall, elementLevelIn.wall) and Edge rounding (#brickEdgeTaperRow, edgeByElement) -- their
  *    lays / masks stay pinned in tests/bricks-three-retired.test.js.
@@ -80,11 +80,10 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
   });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); _resetLayerStackForTests(); document.body.innerHTML = ''; });
 
-  it('a new board: no 2D look, no Missing bricks / Clumping / Crumble top bias, no Crumble frame too; Finish is New | Weathered', () => {
+  it('a new board: no 2D look, no Missing bricks / Clumping / Crumble top bias, no Crumble frame too; no Finish row (one Wear)', () => {
     load(NEW());
     for (const id of KEPT_ROWS) expect(shown(id), id).toBe(false);
-    const chips = [...$('brickFinishToggle').querySelectorAll('button')].filter((b) => b.style.display !== 'none').map((b) => b.textContent);
-    expect(chips).toEqual(['New', 'Weathered']);
+    expect($('brickFinishToggle')).toBeNull(); // (the Finish row removed, Fred 2027-01-01: ONE Wear slider)
     expect(softenRow()).toBeNull(); // no Soften outline in the Bricks card
   });
   it('a saved board with a Soften outline: the Bricks card shows the row with its value; nothing rewritten', () => {
@@ -143,23 +142,18 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
     expect(shown('brickClumpingRow')).toBe(true);
     expect(P.brickSettings).toEqual(was);
   });
-  it('a saved Ruin board: the Ruin chip shows, lit; Missing bricks shows its 0.3', () => {
+  it('a saved Ruin board: it loads, its Wear reads its 1 (the one Wear); Missing bricks shows its 0.3', () => {
     const s = RUIN(), was = clone(s);
     load(s);
-    const ruin = $('brickFinish_ruin');
-    expect(ruin.style.display).not.toBe('none');
-    expect(ruin.classList.contains('active')).toBe(true);
+    expect($('brickSurfaceWear').value).toBe('1');
     expect(Number($('brickSuppression').value)).toBe(0.3);
     expect(P.brickSettings).toEqual(was);
   });
-  it('set back to the new-board value, the row goes (the Overall % rule); a Finish tap never brings Ruin back', () => {
+  it('set back to the new-board value, the row goes (the Overall % rule)', () => {
     load(CRUMBLE());
     const e = $('brickSuppression'); e.value = '0'; e.dispatchEvent(new Event('change', { bubbles: true }));
     expect(P.brickSettings.suppression).toBe(0);
     expect(shown('brickSuppressionRow')).toBe(false);
-    load(RUIN());
-    $('brickFinish_new').click();
-    expect($('brickFinish_ruin').style.display).toBe('none');
   });
 });
 

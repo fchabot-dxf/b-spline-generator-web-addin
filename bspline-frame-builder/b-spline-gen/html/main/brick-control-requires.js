@@ -64,7 +64,7 @@ const CRUMBLE_ON = Object.freeze({ anyOf: Object.freeze([
   Object.freeze({ control: 'brickSuppression', satisfied: Object.freeze({ gt: 0 }) }),
   Object.freeze({ control: 'brickSuppressFrame', satisfied: Object.freeze({ checked: true }) })]) });
 const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
-  'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
+  'brickTopRound', 'brickTopRoundSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 
 /** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, the Overall % precedent): gone from new boards, shown only while
@@ -126,8 +126,8 @@ export const BRICK_CONTROL_REQUIRES = [
   { controls: ['brickTool_groutCut'], requires: { engineOption: 'groutCut' }, hides: true,
     why: 'The Grout cut tool cuts joints with the engine\'s bricksGroutCut (seat B, T86 item 10) -- hidden until it exists' },
   // (brick regions, Fred 2026-12-25: the quick card's board-wide rows are General's; the regroup, 2026-12-28: in three hosts, + the
-  // Finish and Over-features-below pairs)
-  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickFinishToggle', 'brickCoverToggle'],
+  // Over-features-below pair; the Finish row removed 2027-01-01, one Wear slider)
+  { controls: SIDEBAR_BRICK_CONTROLS, within: ['brickCoverToggle'],
     requires: { fact: 'bricksLaid' },
     why: 'No bricks on this board yet -- lay a Wall, a Frame or a Brush stroke in the editor\'s Brick tab first' },
   // F35 item 63: the sidebar's Frame bands pick lays the frame along its contour -- none for an outline that can't carry one
