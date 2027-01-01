@@ -25,7 +25,9 @@ const END_SHARE = 0.25; // a piece's end toward the centre: its corners within t
 // [title, template, W, H, preset, frame size (null = the board's own), the fans it lays]
 const BOARDS = [
   ['case 4: template 18, three bands with corner stones at 0.5 in', 'template_18', 4.5, 6.5, 'three_band_quoin', 0.5, 2],
-  ['template 3, Greek key mosaic (the band fills the shape)', 'template_3', 4.5, 6.5, 'greek_key_mosaic', null, 4],
+  // was the Greek key mosaic, which this board narrowed to ONE deep course of bricks (fans with hubs); it now keeps its tile rows
+  // (contour-bands.js NARROW_RULES) and turns its corners as the 9 x 12 mosaic does -- the single soldier is the course here
+  ['template 3, single soldier (the band fills the shape)', 'template_3', 4.5, 6.5, 'single_soldier', null, 4],
   ['template 19, single soldier (the band fills the shape)', 'template_19', 4.5, 6.5, 'single_soldier', null, 1],
   ['template 22, single soldier (the band fills the shape)', 'template_22', 4.5, 6.5, 'single_soldier', null, 1],
   ['template 1, 9 x 12, single soldier', 'template_1', 9, 12, 'single_soldier', null, 4],

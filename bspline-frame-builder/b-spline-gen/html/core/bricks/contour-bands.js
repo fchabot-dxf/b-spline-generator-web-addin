@@ -1485,6 +1485,10 @@ function fitBandStack(bands, planned, gap, L, H) {
  *  narrowestGap would have narrowed 201 of the 456 (when it still read T7 as 0.007 in -- item 31). Returns the narrowed
  *  band + its note step, or null when the band lays as requested. */
 const NARROW_BISECT_STEPS = 24;
+/** How a lone band too deep for a feature is narrowed (layContourBands): `rows` 'whole' -- a band of several declared rows keeps
+ *  the whole rows that fit ('one': one row of the narrowed depth, the rule before); `rowSlackIn` -- a row this much deeper than
+ *  the room still fits (rounding). */
+export const NARROW_RULES = Object.freeze({ rows: 'whole', rowSlackIn: 1e-6 });
 /** the arc trigger (longArcDropsAt) acts only on a band at least this deep (a plain threshold, advisor: not keyed to a preset). MEASURED
  *  (seat E, 2026-10-08): on every band depth it also caught corner arcs at 0.75 - 1.5 in -- 196 of 1,368 lays changed at
  *  Fred's sizes, where the corner fans already cover them -- and no length / turn tells the two apart (T18 7x9's dome is
@@ -1742,10 +1746,21 @@ function layContourBands(primitives, bands, opts) {
   if (closed && !opts.centered && opts.bandFit !== false && bands.length === 1 && !plannedBands[0].isAreaBand) {
     const narrowed = narrowSingleBand(enriched, bands[0], plannedBands[0], set.grout.widthIn / 2, set.grout.widthIn);
     if (narrowed) {
-      bands = [narrowed.band]; plannedBands = planBands(bands, L, H, set, closed); narrowWallDepth = narrowed.wallDepthIn;
+      // general-size (Fred 2027-01-01, one board-wide Brick size): a band that DECLARES its rows (a motif's lattice, a preset's
+      // courses) keeps the whole rows that fit the narrowed depth -- NARROW_RULES.rows 'whole'. It was laid as ONE row of the
+      // narrowed depth with its motif gone (planBands, `narrowedTo`): MEASURED greek_key_mosaic at 1.25 in, a 3 in band of 12
+      // tile rows narrowed to 1.7 - 2.3 in became one course of bricks 2 in deep -- template_18 4.5x6.5 1.8 sq in bare,
+      // template_21 9x12 13.6 sq in. No whole row fits: the one row of that depth, plain, as before. The wall then starts at
+      // the band's own edge (the rows end short of the narrowed depth; the wall takes what is left).
+      const plan = plannedBands[0], rowsFit = Math.floor((narrowed.step.toIn + NARROW_RULES.rowSlackIn) / plan.naturalWidth);
+      const byRows = NARROW_RULES.rows === 'whole' && plan.rows > 1 && rowsFit >= 1;
+      const step = byRows ? { band: 0, step: 'row', rows: Math.min(rowsFit, plan.rows), of: plan.rows, toFeature: true } : narrowed.step;
+      bands = [byRows ? { ...bands[0], rows: step.rows, widthIn: step.rows * plan.naturalWidth } : narrowed.band];
+      plannedBands = planBands(bands, L, H, set, closed); narrowWallDepth = byRows ? 0 : narrowed.wallDepthIn;
+      const depthIn = byRows ? step.rows * plan.naturalWidth : narrowed.step.toIn;
       narrowNote = fit
-        ? { ...fit.note, steps: [...fit.note.steps, narrowed.step], depthIn: narrowed.step.toIn, fits: true }
-        : { requested: 1, kept: 1, steps: [narrowed.step], requestedDepthIn: narrowed.requestedDepthIn, depthIn: narrowed.step.toIn, fits: true };
+        ? { ...fit.note, steps: [...fit.note.steps, step], depthIn, fits: true }
+        : { requested: 1, kept: 1, steps: [step], requestedDepthIn: narrowed.requestedDepthIn, depthIn, fits: true };
     }
   }
   // Concentric wall (core/bricks/wall-rings.js): opts.startDepthIn -- a closed stack laid from this depth in, not the board

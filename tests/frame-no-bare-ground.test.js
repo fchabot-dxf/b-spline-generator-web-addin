@@ -1,7 +1,7 @@
 /**
  * No bare ground inside the frame band, and the pieces follow the outline (Fred 2027-01-01). The health scan: every template
- * of FRAME_DEFS on a 4.5 x 6.5 and a 9 x 12 board under eight frame presets (368 lays), a new board's settings, laid through
- * the app's own path.
+ * of FRAME_DEFS on a 4.5 x 6.5 and a 9 x 12 board under eight frame presets and the fifteen motif presets (1058 lays), a new
+ * board's settings, laid through the app's own path.
  *
  * What it caught: a new board's frame is laid at the board-wide Brick size (1.25 in), so on a 4.5 x 6.5 board a full-size
  * corner stone (CORNER_STONE_RULES fit 'full') stands over pieces of several runs. MEASURED before the change, Single soldier
@@ -12,6 +12,13 @@
  *    passed on only its own first part;
  *  - template_2 / template_13: a 0.004 sq in crumb at each top stone's inner corner, the outline 0.07 in off.
  * Now the ground a stone's cut leaves goes to a piece (contour-bands.js coverLostGround).
+ *
+ * And the Greek key: at the board-wide Brick size the Greek key mosaic asks for a
+ * 3 in band of 12 tile rows; where that is too deep for a feature of the board the lone band was narrowed to ONE row of the
+ * narrowed depth, its motif gone (contour-bands.js narrowSingleBand + planBands `narrowedTo`): one course of bricks 1.5 - 2.3 in
+ * deep. MEASURED before the change: 28 of the 46 Greek key lays were laid that way, template_18 4.5x6.5 0.88 sq in in one bare
+ * patch, template_21 9x12 6.9 sq in and no piece within an inch of the outline's lower half. Now the band keeps the whole
+ * rows that fit (NARROW_RULES.rows 'whole': 6 - 9 of the 12), a mosaic again: the largest patch on those 28 lays is 0.003 sq in.
  */
 import { describe, it, expect } from 'vitest';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -20,6 +27,9 @@ import { layBoard, boardPrimitives } from './brick-legacy-board-helpers.js';
 import { tess, bareGround, GRID_IN } from './bare-ground.js';
 
 const PRESETS = ['single_soldier', 'three_band_quoin', 'greek_key_mosaic', 'plain_soldier_1', 'plain_soldier_1_quoin', 'three_band', 'dentil_cornice', 'florentine_architrave'];
+// + the motif presets (the Greek key above; the lattices, the chequer, the dogtooth and bullnose bands, the short bricks, the tiles)
+const MOTIF_PRESETS = ['zigzag_band', 'diaper_lattice', 'checker_tile_runner', 'chequer_band', 'dogtooth_band', 'bullnose_band', 'half_running_bond', 'half_stack_bond',
+  'third_stepped_bond', 'half_slim_third', 'short_alternating', 'half_soldier_course', 'ornamental_band', 'ornamental_band_bold', 'ornamental_band_beveled'];
 const BOARDS = [[4.5, 6.5], [9, 12]];
 const TEMPLATES = FRAME_DEFS.templates.map((t) => t.id).filter((id) => /^template_\d+$/.test(id));
 
@@ -43,22 +53,9 @@ const GAP_TOLERANCE_IN = 0.005, SAMPLES = 60;
 // A lay with fewer frame pieces than this laid no frame to speak of (the checks would pass on nothing).
 const MIN_FRAME_PIECES = 5;
 
-/** The lays allowed more, each `{ bare: largest patch sq in, gap: in }` at today's measure, rounded up.
- *  Greek key mosaic at the board-wide 1.25 in Brick size asks for a 3 in band: on these boards the fit rule narrows it to one
- *  band 1.7 - 2.3 in deep (bandsReduced, step 'narrow') and the lay breaks -- bare ground and pieces off the outline. The same
- *  boards at the preset's own 0.75 in are clean (0.000 - 0.003 sq in). Not a corner-stone cut: it is the same without the
- *  corner-stone chain, and it waits on the owner's decision (which size the Greek key takes on a small board). */
-const KNOWN = Object.freeze({
-  'template_4 4.5x6.5 greek_key_mosaic': { bare: 0.13, gap: 0.22 },
-  'template_7 4.5x6.5 greek_key_mosaic': { bare: 0.05, gap: 0.13 },
-  'template_8 4.5x6.5 greek_key_mosaic': { bare: 0.03, gap: 0.14 },
-  'template_11 9x12 greek_key_mosaic': { bare: 0.03, gap: 0.08 },
-  'template_16 4.5x6.5 greek_key_mosaic': { bare: 0.09, gap: 0.27 },
-  'template_17 4.5x6.5 greek_key_mosaic': { bare: 0.09, gap: 0.27 },
-  'template_18 4.5x6.5 greek_key_mosaic': { bare: 0.9, gap: 0.55 },
-  'template_19 4.5x6.5 greek_key_mosaic': { bare: 0.3, gap: 0 },
-  'template_21 9x12 greek_key_mosaic': { bare: 6.8, gap: 9 }, // (no frame piece within an inch of the outline's lower half: the gap reads the scan's "none near", 9)
-});
+/** The lays allowed more, each `{ bare: largest patch sq in, gap: in }`: none today. A lay listed here that is clean again must
+ *  leave the list (the scan says so). */
+const KNOWN = Object.freeze({});
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const segDist = (p, a, b) => {
@@ -105,12 +102,21 @@ describe('no bare ground inside the frame band, and the pieces follow the outlin
   it('the scan reads real shapes: 23 templates, and its grid is finer than the patch it allows', () => {
     expect(TEMPLATES.length).toBe(23);
     expect(GRID_IN * GRID_IN).toBeLessThan(BARE_PATCH_MAX_SQIN / 5);
-    for (const key of Object.keys(KNOWN)) expect(key).toMatch(/greek_key_mosaic$/); // the known list holds the one explained cause
+  });
+  it('a Greek key band too deep for the board keeps the whole tile rows that fit -- a mosaic, with one note', () => {
+    const s = clone(DEFAULT.brickSettings);
+    s.frameBandPreset = 'greek_key_mosaic';
+    s.frameOffset = { on: true, distance: 0 };
+    const r = layBoard(s, { templateId: 'template_18', W: 4.5, H: 6.5 }), note = r.bandsReduced;
+    expect(note).toMatchObject({ requested: 1, kept: 1, fits: true });
+    expect(note.steps).toEqual([{ band: 0, step: 'row', rows: 8, of: 12, toFeature: true }]); // was one 'narrow' step: one course, no motif
+    expect(note.depthIn).toBeLessThan(note.requestedDepthIn);
+    expect(r.frameBricks.length).toBeGreaterThan(200); // tiles (MEASURED 297), not the 60 deep bricks of one course
   });
   for (const tpl of TEMPLATES) {
-    it(`${tpl}: no bare patch, no piece off the outline (8 presets, 2 boards)`, () => {
+    it(`${tpl}: no bare patch, no piece off the outline (23 presets, 2 boards)`, () => {
       const bad = [], stale = [];
-      for (const [W, H] of BOARDS) for (const preset of PRESETS) {
+      for (const [W, H] of BOARDS) for (const preset of [...PRESETS, ...MOTIF_PRESETS]) {
         const key = `${tpl} ${W}x${H} ${preset}`, h = health(tpl, W, H, preset), known = KNOWN[key];
         expect(h.pieces, key).toBeGreaterThanOrEqual(MIN_FRAME_PIECES);
         if (h.bare > (known ? known.bare : BARE_PATCH_MAX_SQIN)) bad.push(`${key}: bare patch ${h.bare.toFixed(3)} sq in`);

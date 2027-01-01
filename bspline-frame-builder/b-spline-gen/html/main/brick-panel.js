@@ -2174,9 +2174,10 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   // F35 item 35: no longer when the frame stack was reduced and now FITS (the note below says it instead) -- unless a
   // band was NARROWED (T86 item 30): that fit is to a feature, not the board, and can leave no wall (T9 7x9 1.5 in: the
   // band fills the web) -- the Brick tab said nothing about the empty wall (brick-matrix lay row, the stack gate)
+  // 2027-01-01: the same for a lone motif band cut to the whole rows that fit a feature (contour-bands.js NARROW_RULES: `toFeature`)
   { id: 'wallEmpty', text: 'The frame bands cover the whole board -- no room for the wall: fewer bands or smaller bricks.',
     when: (c, kinds, s) => kinds.includes('wall') && s.pattern !== 'none' && c.frameCount > 0 && c.wallCount === 0
-      && !(c.bandsReduced && c.bandsReduced.fits && !(c.bandsReduced.steps || []).some((st) => st.step === 'narrow')) },
+      && !(c.bandsReduced && c.bandsReduced.fits && !(c.bandsReduced.steps || []).some((st) => st.step === 'narrow' || st.toFeature)) },
   // bricks-ui-cleanup item 5 (2027-01-01, the owner's "one setting, one place"): said ONCE, where the band count is picked --
   // the Options note (renderFrameOptions reads the last frame lay's _bandsReduced); no note line lists 'bands' (it showed
   // three times: the lay notes, the Frame note line and the Options note). The lay's toast stays.
