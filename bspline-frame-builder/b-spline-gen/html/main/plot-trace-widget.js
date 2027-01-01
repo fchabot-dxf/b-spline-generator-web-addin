@@ -184,7 +184,7 @@ export async function openPlotTrace(file, start = null) {
         el('span', { class: 'plot-trace-pen-name', text: S.res.paper === e.hex ? `${e.hex} · ${UI_LABELS.plotTracePaper}` : e.hex }),
         el('span', { class: 'plot-trace-pen-share', text: `${Math.round(e.share)} %` })]);
     })));
-    rows.push(el('div', { class: 'photo-layer-note', text: UI_LABELS.plotTraceNote }));
+    rows.push(el('div', { class: 'photo-layer-note', text: S.p.mode === 'line' ? UI_LABELS.plotTraceLineNote : UI_LABELS.plotTraceNote }));
     side.replaceChildren(...rows);
   }
   function render() {

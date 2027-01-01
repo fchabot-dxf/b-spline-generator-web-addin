@@ -162,6 +162,7 @@ export const UI_LABELS = Object.freeze({
   plotTracePensHead: 'Layers to draw',
   plotTracePaper: 'paper',
   plotTraceNote: 'Each colour kept becomes one layer: its outline, and its shapes filled. The paper colour is skipped. The drawing is fitted to the board.',
+  plotTraceLineNote: 'One line down the middle of each stroke: a single layer of lines, no fill. The drawing is fitted to the board.',
   plotTracePicture: 'Picture',
   plotTraceTraced: 'Traced',
   plotTraceCancel: 'Cancel',
