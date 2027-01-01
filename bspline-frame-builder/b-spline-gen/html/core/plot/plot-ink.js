@@ -30,7 +30,7 @@ export { OUTLINE_STYLES };
 
 /** A pen's width: Sketch declares it in its app (apps/penplotter/src/fields.js PEN_WIDTH: 0.05..5 mm, default 0.5), not in the
  *  shared plot/ package, so it is declared ONCE here with the same range (PLAN.md 3g) until Sketch moves it into plot/. */
-export const PEN_WIDTH = Object.freeze({ key: 'widthMm', label: 'Pen width', type: 'number', default: 0.5, min: 0.05, max: 5, step: 0.05, unit: 'mm' });
+export const PEN_WIDTH = Object.freeze({ key: 'widthMm', label: 'Line width', type: 'number', default: 0.5, min: 0.05, max: 5, step: 0.05, unit: 'mm' });
 /** Pen Plotter's "Draw outline" switch (tp.drawOutline; on for an outline toolpath): off = only the fill draws. */
 export const OUTLINE_DRAW = Object.freeze({ key: 'draw', label: 'Draw outline', default: true });
 /** No fill: a UI concern in Sketch ("none" is not a FILL_PATTERNS entry: core/plot/shared/fills/index.js header). */

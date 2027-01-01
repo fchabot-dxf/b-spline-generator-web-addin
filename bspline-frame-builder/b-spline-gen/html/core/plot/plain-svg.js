@@ -275,7 +275,7 @@ export function parsePlainSvg(text) {
     if (!selfClose) { stack.push(cur); cur = next; }
   }
   return {
-    widthMm: sheet.widthMm, heightMm: sheet.heightMm,
+    widthMm: sheet.widthMm, heightMm: sheet.heightMm, plain: true, // an ordinary SVG: its shapes become Plot layers (core/plot/plot-place.js)
     pens: pens.map((p) => (p.regions.length ? { ...p, fill: { ...PLAIN_SVG.fill } } : (({ regions, ...rest }) => rest)(p))),
   };
 }

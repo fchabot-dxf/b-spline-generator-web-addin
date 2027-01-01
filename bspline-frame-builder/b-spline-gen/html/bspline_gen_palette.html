@@ -589,9 +589,9 @@
       onerror="this.style.display='none';">
     <span id="app-splash-name">B-SPLINE GENERATOR</span>
     <div id="app-splash-spinner"></div>
-    <!-- Same 'v1.1.0' fallback literal as Settings > Version (build-badge)
-         -- keep both bumped together with package.json for the web build. -->
-    <span id="app-splash-version">v1.1.0</span>
+    <!-- Same neutral 'v-' fallback as Settings > Version (build-badge); main/build-badge.js loadSiteVersion
+         replaces it from html/version.json (written by the merge gate). -->
+    <span id="app-splash-version">v—</span>
   </div>
 
   <!-- Navigation Header -->
@@ -1827,7 +1827,7 @@
                main.js 'build_info' wiring -- see that comment's original
                note, moved here unchanged. -->
           <div>
-            <span id="build-badge" class="cad-nav-version" title="">v1.1.0</span>
+            <span id="build-badge" class="cad-nav-version" title="">v—</span>
           </div>
         </div>
       </div>
@@ -2865,7 +2865,7 @@
             <div id="editorPlotName" style="font-weight:700;"></div>
             <div id="editorPlotPlace"></div>
             <div id="editorPlotScaleNote" class="plot-warn" hidden></div>
-            <button type="button" class="cad-btn cad-btn-secondary" id="editorPlotFit" title="Scale the drawing to fit the board, centred (the board stays as it is)" style="align-self:flex-start; display:inline-flex; gap:6px; align-items:center;"><span data-ui-icon="plot-fit"></span><span data-ui-label="plotFit">Fit to board</span></button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="cad-btn cad-btn-secondary" id="editorPlotFit" title="Scale the drawing to fit the board, centred (the board stays as it is)" style="display:inline-flex; gap:6px; align-items:center;"><span data-ui-icon="plot-fit"></span><span data-ui-label="plotFit">Fit to board</span></button><button type="button" class="cad-btn cad-btn-secondary" id="editorPlotRetrace" data-ui-label="plotRetrace" hidden>Re-trace…</button></div>
             <div id="editorPlotHint" style="color:#666;" data-ui-label="plotEditorHint">Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).</div>
             <div id="plotPenSettings" class="plot-pen-settings"></div>
           </div>

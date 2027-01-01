@@ -130,10 +130,10 @@ export const UI_LABELS = Object.freeze({
   plotPenGroup: 'Pen',
   plotPenColour: 'Colour',
   plotPenColourHelp: 'The ink colour: drawn in this colour in the 3D view and on the 2D board.',
-  plotPenWidthHelp: 'The pen tip: the line width drawn in the previews. Resizing the Plot never changes it.',
-  plotShowWidth: 'Show pen width',
-  plotShowWidthOn: 'Pen width shown: tap for a hairline (thin lines, to see the paths themselves)', // the pen row's toggle
-  plotShowWidthOff: 'Hairline: tap to draw the lines at the pen width',
+  plotPenWidthHelp: 'The line width drawn in the previews. Resizing the Plot never changes it.',
+  plotShowWidth: 'Show line width',
+  plotShowWidthOn: 'Line width shown: tap for a hairline (thin lines, to see the paths themselves)', // the pen row's toggle
+  plotShowWidthOff: 'Hairline: tap to draw the lines at their width',
   plotShapesFrom: 'Shapes from',
   plotShapesOwn: 'Its own lines',
   plotShapesFromHelp: 'The shapes this pen outlines and fills: its own lines, or another pen\'s (a fill in a second colour inside the first pen\'s shapes).',
@@ -166,6 +166,17 @@ export const UI_LABELS = Object.freeze({
   plotTraceCancel: 'Cancel',
   plotTraceAdd: 'Add to board',
   plotRetrace: 'Re-trace…',
+  plotLayerGroup: 'Layer',
+  plotLayerType: 'Draws',
+  plotLayerNew: '+ New layer',
+  plotLayerShapes: 'Shapes',
+  plotLayerChange: 'Change shapes',
+  plotLayerDuplicate: 'Duplicate',
+  plotPickNew: 'New layer: choose its shapes',
+  plotPickFor: 'Choose the shapes of',
+  plotPickHint: 'Tap a shape on the board to add or remove it. A shape can be in several layers.',
+  plotPickDone: 'Done',
+  plotPickCancel: 'Cancel',
   plotRetraceTip: 'Open the trace window again on this Plot\'s picture, with the settings it was traced with',
 });
 

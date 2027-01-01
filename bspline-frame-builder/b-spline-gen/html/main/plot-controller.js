@@ -22,7 +22,7 @@
  * 'plotLayers' undo part), outside it one global step (core/history.js recordStep).
  */
 import { P, scheduleSessionSave } from '../core/state.js';
-import { plotFills, loadPlotFills, PEN_WIDTH, OUTLINE_DRAW, penOutline, penFill, penShowsWidth, penWidth } from '../core/plot/plot-ink.js';
+import { plotFills, loadPlotFills, PEN_WIDTH, PEN_COLOURS, OUTLINE_DRAW, penOutline, penFill, penShowsWidth, penWidth } from '../core/plot/plot-ink.js';
 import { coerceParam } from '../core/plot/shared/params.js';
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
@@ -30,7 +30,7 @@ import { MM_PER_IN } from '../core/plot/relief-drape.js';
 import { readPlotDrawing } from '../core/plot/plain-svg.js';
 import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -45,6 +45,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const byId = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
 const editor = () => (typeof window !== 'undefined' ? window.svgEditor : null);
 const fmt = (n) => String(Math.round(n * 1e6) / 1e6);
+const PICK_TOL_PX = 10; // how near a line a tap picks its shape (choosing a layer's shapes)
 const DRAG_START_PX = 4; // the Pixel layer box's (main/height-panel.js)
 
 // ── the records ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -201,7 +202,7 @@ export function renamePen(id, penId, name) {
   const v = String(name || '').trim();
   const p = plotPen(id, penId);
   if (!v || !p || p.name === v) return false;
-  plotStep('Rename pen', () => replacePen(id, penId, (q) => ({ ...q, name: v })));
+  plotStep('Rename pen', () => replacePen(id, penId, (q) => ({ ...q, name: v, ...(isShapeLayer(q) ? { named: true } : {}) }))); // a layer named by hand keeps its name
   return true;
 }
 /** The pen layer can move one place `dir` (+1 up = drawn later) within its Plot. */
@@ -238,7 +239,7 @@ export function setActivePen(id, penId) {
 export function setPenColour(id, penId, colour) {
   const p = plotPen(id, penId), v = String(colour || '').toLowerCase();
   if (!p || !/^#[0-9a-f]{6}$/.test(v) || String(p.colour || '').toLowerCase() === v) return false;
-  plotStep('Pen colour', () => replacePen(id, penId, (q) => ({ ...q, colour: v })));
+  plotStep('Pen colour', () => replacePen(id, penId, (q) => defaultNamed(plotById(id), { ...q, colour: v })));
   return true;
 }
 /** A pen's width (mm; its declared range, core/plot/plot-ink.js PEN_WIDTH: the value kept as Sketch's own field keeps it). */
@@ -247,7 +248,7 @@ export function setPenWidth(id, penId, mm) {
   if (!p || !Number.isFinite(+mm)) return false;
   const v = coerceParam(PEN_WIDTH, mm);
   if (v === penWidth(p)) return false;
-  plotStep('Pen width', () => replacePen(id, penId, (q) => ({ ...q, widthMm: v })));
+  plotStep('Line width', () => replacePen(id, penId, (q) => ({ ...q, widthMm: v })));
   return true;
 }
 /** The pen draws at its real width in the previews, or as a hairline (one step). */
@@ -313,6 +314,96 @@ export function removePen(id, penId) {
   return true;
 }
 
+// ── layers of shapes (core/plot/plot-place.js LAYER_TYPES) ──────────────────────────────────────────────────────────────
+/** Shape layer `pen` under its DEFAULT name (colour + type), unless it was named by hand. */
+function defaultNamed(rec, pen) {
+  if (!isShapeLayer(pen) || pen.named) return pen;
+  return { ...pen, name: layerName(pen.colour, layerType(pen).id, takenNames(rec && rec.pens, pen.id)) };
+}
+/** A layer's TYPE (Fill + outline / Fill / Outline; one step). Its default name follows. */
+export function setLayerType(id, penId, type) {
+  const p = plotPen(id, penId);
+  if (!isShapeLayer(p) || !LAYER_TYPES.some((t) => t.id === type) || layerType(p).id === type) return false;
+  plotStep('Layer type', () => replacePen(id, penId, (q) => defaultNamed(plotById(id), { ...q, type })));
+  return true;
+}
+/** A layer's SHAPES (ids of the Plot's shapes; one step). An empty list is kept: the layer stays, drawing nothing. */
+export function setLayerShapes(id, penId, shapeIds) {
+  const rec = plotById(id), p = plotPen(id, penId);
+  if (!isShapeLayer(p)) return false;
+  const known = new Set((rec.shapes || []).map((s) => String(s.id))), next = [...new Set((shapeIds || []).map(String))].filter((x) => known.has(x));
+  if (next.length === p.shapes.length && next.every((x, i) => x === String(p.shapes[i]))) return false;
+  plotStep('Layer shapes', () => replacePen(id, penId, (q) => ({ ...q, shapes: next })));
+  return true;
+}
+/** A NEW layer of `type` and `colour` holding `shapeIds`, on top (one step), the active one. Null when the Plot has no shapes. */
+export function addLayer(id, { type = 'fill', colour = null, shapes = [] } = {}) {
+  const rec = plotById(id);
+  if (!rec || !Array.isArray(rec.shapes)) return null;
+  const pen = newLayer(rec, type, colour || PEN_COLOURS[rec.pens.length % PEN_COLOURS.length], shapes);
+  plotStep('New layer', () => replacePlot(id, (r) => ({ ...r, pens: [...r.pens, pen] })));
+  _activePen = { plot: String(id), pen: pen.id };
+  syncPlot();
+  return plotPen(id, pen.id);
+}
+/** A copy of layer `penId` right above it (one step): the same shapes, type and settings, its own default name. */
+export function duplicateLayer(id, penId) {
+  const rec = plotById(id), p = plotPen(id, penId);
+  if (!isShapeLayer(p)) return null;
+  const base = newLayer(rec, layerType(p).id, p.colour, p.shapes), copy = { ...p, id: base.id, name: base.name, shapes: [...p.shapes] };
+  delete copy.named;
+  plotStep('Duplicate layer', () => replacePlot(id, (r) => { const i = r.pens.findIndex((q) => String(q.id) === String(penId)); return { ...r, pens: [...r.pens.slice(0, i + 1), copy, ...r.pens.slice(i + 1)] }; }));
+  _activePen = { plot: String(id), pen: copy.id };
+  syncPlot();
+  return plotPen(id, copy.id);
+}
+
+// CHOOSING SHAPES on the editor's board (Fred: "create new layer, select the type fill or outline, and choose shape"): while a
+// pick is open, a tap on the active Plot toggles the shape under it (core/plot/plot-place.js shapeAt); Done writes ONE step.
+let _pick = null; // { plot, pen (null = a new layer), type, ids: Set }
+/** The open shape pick: { plot, pen, type, ids: [shape ids] }, or null. */
+export const shapePick = () => (_pick ? { plot: _pick.plot, pen: _pick.pen, type: _pick.type, ids: [..._pick.ids] } : null);
+/** Start choosing shapes for Plot `id`: layer `penId`'s (its list as it stands), or a NEW layer's of `type` (penId null). */
+export function startShapePick(id, penId = null, type = 'fill') {
+  const rec = plotById(id), p = penId != null ? plotPen(id, penId) : null;
+  if (!rec || !Array.isArray(rec.shapes) || (penId != null && !isShapeLayer(p))) return false;
+  _pick = { plot: String(id), pen: p ? String(p.id) : null, type: p ? layerType(p).id : (LAYER_TYPES.some((t) => t.id === type) ? type : 'fill'), ids: new Set(p ? p.shapes.map(String) : []) };
+  _active = String(id);
+  _inkKeys.delete(String(id));
+  syncPlot();
+  return true;
+}
+/** The type of the NEW layer being picked for (no effect on an existing layer's pick). */
+export function setShapePickType(type) {
+  if (!_pick || _pick.pen != null || !LAYER_TYPES.some((t) => t.id === type) || _pick.type === type) return false;
+  _pick.type = type;
+  syncPlot();
+  return true;
+}
+/** Add / remove shape `shapeId` in the open pick. */
+export function toggleShapePick(shapeId) {
+  const rec = _pick && plotById(_pick.plot), k = String(shapeId);
+  if (!rec || !(rec.shapes || []).some((s) => String(s.id) === k)) return false;
+  if (_pick.ids.has(k)) _pick.ids.delete(k); else _pick.ids.add(k);
+  _inkKeys.delete(_pick.plot);
+  syncPlot();
+  return true;
+}
+/** Close the pick. `keep`: write it (ONE step) -- the layer's new list, or the new layer (of the pick's type, in its first
+ *  shape's colour); returns that layer. Not kept, or a new layer with no shape picked: nothing changes (null). */
+export function endShapePick(keep) {
+  const pk = _pick;
+  if (!pk) return null;
+  _pick = null;
+  _inkKeys.delete(pk.plot);
+  const rec = plotById(pk.plot), ids = rec ? (rec.shapes || []).map((s) => String(s.id)).filter((x) => pk.ids.has(x)) : [];
+  let out = null;
+  if (keep && rec && pk.pen != null) { setLayerShapes(rec.id, pk.pen, ids); out = plotPen(rec.id, pk.pen); }
+  else if (keep && rec && ids.length) out = addLayer(rec.id, { type: pk.type, colour: rec.shapes.find((s) => String(s.id) === ids[0]).colour, shapes: ids });
+  syncPlot();
+  return out;
+}
+
 /** The placement as said under the scale: 'X 0.00 in · Y 0.00 in · turned 0° · 100 %'. */
 export function plotPlaceText(rec) {
   const r = plotRecordOf(rec);
@@ -325,6 +416,8 @@ export function plotSizeText(rec) {
   return b ? `${((b.x1 - b.x0) * r.scale).toFixed(0)} x ${((b.y1 - b.y0) * r.scale).toFixed(0)} mm` : '';
 }
 
+/** The Re-trace button at the top of the editor's Plot panel (the palette markup), beside Fit to board. */
+export const PLOT_RETRACE_EDITOR_ID = 'editorPlotRetrace';
 function syncEditorPanel() {
   const name = byId('editorPlotName'), place = byId('editorPlotPlace'), note = byId('editorPlotScaleNote');
   if (!name) return;
@@ -335,6 +428,8 @@ function syncEditorPanel() {
   const t = has ? plotScaleNote(rec.scale) : '';
   note.textContent = t;
   note.hidden = !t;
+  const again = byId(PLOT_RETRACE_EDITOR_ID); // beside Fit to board, at the top of the panel: in reach on the phone's sheet
+  if (again) again.hidden = !(rec && canRetrace(rec.id));
 }
 
 /** A pen's fill waits for the shared fills: load them (once), then draw everything again. */
@@ -415,6 +510,22 @@ function drawInk(ink, rec) {
     const g = svgEl('g', { fill: 'none', stroke: pen.colour || '#202020', 'stroke-width': String(w / MM_PER_IN), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-pen': pen.name, 'data-plot-pen-id': pen.id }, ink);
     for (const l of lines) svgEl('polyline', { points: l.map(([x, y]) => `${fmt(x / MM_PER_IN)},${fmt(y / MM_PER_IN)}`).join(' ') }, g);
   }
+  if (_pick && String(rec.id) === _pick.plot) drawPick(ink, rec);
+}
+/** The pick's look: the picked shapes in orange (apart from any ink colour's blue box and handles), the others a faint grey line. */
+const PICK_LOOK = Object.freeze({ on: '#ff7a00', fill: 'rgba(255,122,0,0.38)', off: 'rgba(60,60,60,0.45)' });
+/** The shapes of the open pick over the Plot's ink: every shape faint (what can be tapped), the picked ones lit. */
+function drawPick(ink, rec) {
+  const r = plotRecordOf(rec), b = r && pensBox(r.pens);
+  if (!b || !Array.isArray(rec.shapes)) return;
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, s = r.scale, w = 1.5 * cssPx();
+  const g = svgEl('g', { class: 'plot-pick', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ink);
+  for (const sh of rec.shapes) {
+    const on = _pick.ids.has(String(sh.id));
+    const d = sh.lines.map((l) => `M${l.map(([x, y]) => `${fmt(((x - cx) * s) / MM_PER_IN)} ${fmt(((y - cy) * s) / MM_PER_IN)}`).join('L')}`).join('');
+    svgEl('path', { d, 'data-plot-shape': sh.id, 'data-picked': on ? '1' : '0', 'fill-rule': 'evenodd', fill: on && sh.filled ? PICK_LOOK.fill : 'none',
+      stroke: on ? PICK_LOOK.on : PICK_LOOK.off, 'stroke-width': String(on ? 2.4 * w : 0.7 * w) }, g);
+  }
 }
 
 /** Draw every Plot on the editor's board (a hidden one only on the plot tab, faint), with the active one's box on the plot tab. */
@@ -446,7 +557,7 @@ export function syncPlotOverlay() {
     ink.setAttribute('opacity', rec.show !== false ? '1' : '0.35');
   }
   let box = _g.querySelector('#plotBox');
-  const q = inTab && a ? placeOf(a) : null;
+  const q = inTab && a && !(_pick && _pick.plot === String(a.id)) ? placeOf(a) : null; // (no box while its shapes are chosen: it cannot move, and its handles would cover shapes)
   if (!q) { if (box) box.setAttribute('display', 'none'); return; }
   if (!box) box = svgEl('g', { id: 'plotBox' }, _g);
   if (box !== _g.lastChild) _g.appendChild(box); // over every Plot's ink
@@ -467,6 +578,11 @@ function start(pt) {
   const ed = editor(), at = (ed && ed._pressFinger) || pt; // an existing thing is grabbed at the FINGER (the editor's rule)
   const a = getEditorTab() === 'plot' ? activePlot() : null, q = a && plotPlace(a);
   if (!q) return false;
+  if (_pick && String(a.id) === _pick.plot) { // choosing shapes: the tap toggles the shape under it; the Plot does not move
+    const hit = shapeAt(a, toBoard(at), PICK_TOL_PX * cssPx());
+    if (hit != null) toggleShapePick(hit);
+    return true;
+  }
   const h = hitTestHandle(boxHandles(q).records, at);
   const [X, Y] = toBoard(at);
   const kind = h ? h.kind : insidePlace(q, X, Y) ? 'move' : null;
@@ -526,7 +642,7 @@ export function initPlotController() {
   if (_bound || typeof document === 'undefined') return;
   _bound = true;
   document.addEventListener('editorTabChanged', onTabChanged);
-  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#editorPlotFit')) fitPlotToBoard(); }); // the panel's Fit to board button
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#editorPlotFit')) fitPlotToBoard(); else if (e.target && e.target.closest && e.target.closest(`#${PLOT_RETRACE_EDITOR_ID}`)) retracePlot().catch((err) => console.warn('[plot] the Re-trace did not open:', err)); }); // the panel's Fit to board button
   for (const ev of ['editorBoardResized', 'editorViewChanged', 'editorTopViewUpdated']) document.addEventListener(ev, () => syncPlotOverlay());
   document.addEventListener('stockSizeChanged', () => syncPlot()); // Scale to fit moved the Plots (core/board-scale.js 'plotLayers')
   syncPlot();

@@ -139,7 +139,7 @@ describe('a picture opens the tracing widget', () => {
     expect(rec.pens.length).toBe(3);
     for (const c of [ORANGE, DARK, PINK]) expect(rec.pens.some((p) => near(p.colour, c))).toBe(true);
     expect(rec.pens.some((p) => near(p.colour, WHITE))).toBe(false);
-    expect(rec.pens.map((p) => [p.name === p.colour, p.fill, p.regions.length > 0])).toEqual([[true, { pattern: 'hatch' }, true], [true, { pattern: 'hatch' }, true], [true, { pattern: 'hatch' }, true]]);
+    expect(rec.pens.map((p) => [p.type, p.fill, p.shapes.length > 0 && p.shapes.every((id) => rec.shapes.find((s) => s.id === id).filled)])).toEqual([['both', { pattern: 'hatch' }, true], ['both', { pattern: 'hatch' }, true], ['both', { pattern: 'hatch' }, true]]);
     expect(rec.at).toEqual([0, 0]); // fitted to the board, centred
     expect(done).toHaveBeenCalledWith(expect.objectContaining({ id: rec.id }));
   });

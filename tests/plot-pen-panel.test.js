@@ -76,7 +76,7 @@ describe('declared', () => {
 
   it('the pen plotter\'s groups and controls, the options read from the shared copy', async () => {
     expect(PLOT_PEN_SETTINGS.map((g) => [g.id, g.rows.map((r) => r.id)])).toEqual([
-      ['pen', ['colour', 'width', 'shapesFrom']], ['outline', ['draw', 'style', 'outlineParams']], ['fill', ['pattern', 'fillParams']]]);
+      ['pen', ['colour', 'width', 'type', 'shapesFrom']], ['outline', ['draw', 'style', 'outlineParams']], ['fill', ['pattern', 'fillParams']]]);
     const fills = await loadPlotFills();
     const row = (g, id) => PLOT_PEN_SETTINGS.find((x) => x.id === g).rows.find((r) => r.id === id);
     expect(row('outline', 'style').options().map(([v]) => v)).toEqual(OUTLINE_STYLES.map((s) => s.id));
