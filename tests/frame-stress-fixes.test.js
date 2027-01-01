@@ -56,3 +56,35 @@ describe('frame stress fixes: the wall stays out of the window on an Arch preset
     expect(pairs).toBe(0);
   });
 });
+
+describe('frame stress fixes: a surround\'s corner Block is cut at the window opening', () => {
+  const inOpening = (r, g) => { const hole = rectPoly(g.insetRect, 0.02); return r.surroundBricks.filter((b) => overlap(b.polygon, hole) > 1e-3); };
+  const boxOf = (P) => ({ x0: Math.min(...P.map((p) => p.x)), x1: Math.max(...P.map((p) => p.x)), y0: Math.min(...P.map((p) => p.y)), y1: Math.max(...P.map((p) => p.y)) });
+  // the sweep's case: no template, 9x12, plain_soldier_1, window small, surround plain_soldier_1 / block -- the 4 corner
+  // stones (the 1.1 in unit, deeper than the soldier band) lay 0.35 in into the opening
+  it('plain_soldier_1 / block: no surround piece in the opening; each corner stone keeps its full size, as an L round the opening', () => {
+    const { r, g } = lay({ W: 9, H: 12, preset: 'plain_soldier_1', win: SMALL_WINDOW, surround: { preset: 'plain_soldier_1', corner: 'block' } });
+    expect(inOpening(r, g).length).toBe(0);
+    const all = boxOf(r.surroundBricks.flatMap((b) => b.polygon));
+    for (const [cx, cy] of [[all.x0, all.y0], [all.x1, all.y0], [all.x1, all.y1], [all.x0, all.y1]]) {
+      const stone = r.surroundBricks.find((b) => b.polygon.some((p) => Math.hypot(p.x - cx, p.y - cy) < 1e-6));
+      expect(stone, `a stone at ${cx},${cy}`).toBeTruthy();
+      const bb = boxOf(stone.polygon);
+      expect(bb.x1 - bb.x0).toBeGreaterThan(1.05); // not shrunk: the unit stone's own reach, both ways
+      expect(bb.y1 - bb.y0).toBeGreaterThan(1.05);
+      expect(stone.polygon.length).toBe(6); // the square less the opening's corner
+      expect(areaOf(stone.polygon)).toBeLessThan((bb.x1 - bb.x0) * (bb.y1 - bb.y0) - 0.05);
+    }
+  });
+  it('a multi-band surround (three_band, plain_stretcher_3) / block: no piece in the opening, no surround piece on another', () => {
+    for (const sp of ['three_band', 'plain_stretcher_3']) {
+      const { r, g } = lay({ W: 9, H: 12, preset: 'plain_soldier_1', win: SMALL_WINDOW, surround: { preset: sp, corner: 'block' } });
+      expect(r.surroundBricks.length, sp).toBeGreaterThan(20);
+      expect(inOpening(r, g).length, sp).toBe(0);
+      let pairs = 0;
+      const S = r.surroundBricks;
+      for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (overlap(S[i].polygon, S[j].polygon) > 1e-4) pairs++;
+      expect(pairs, sp).toBe(0);
+    }
+  });
+});
