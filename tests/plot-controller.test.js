@@ -35,7 +35,7 @@ import { getModeHandler } from '../bspline-frame-builder/b-spline-gen/html/edito
 import { SNAP_POLICY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-grid.js';
 import { takeUndoParts, restoreUndoParts } from '../bspline-frame-builder/b-spline-gen/html/editor/undo-parts.js';
 import { MM_PER_IN } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
-import { plotOnBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
+import { plotOnBoard, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import {
   initPlotController, importPlotFile as importFitted, fitPlotToBoard, openPlotImport, setPlotFlag, removePlot, renamePlot, setPenVisible, movePen, canMovePen, reorderPlots,
   syncPlot, plotBox, setActivePlot, activePlot,
@@ -114,13 +114,14 @@ describe('importing', () => {
     const { loadPlotFills } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js');
     await loadPlotFills();
     const rec = importFitted(readFileSync('tests/fixtures/trace-3colour-px.svg', 'utf8'), 'trace.svg');
-    expect(rec.pens.map((p) => [p.name, p.colour, p.fill])).toEqual([
-      ['#c82828', '#c82828', { pattern: 'hatch' }], ['#28a03c', '#28a03c', { pattern: 'hatch' }], ['#1e3cc8', '#1e3cc8', { pattern: 'hatch' }]]);
+    // one LAYER per colour, Fill + outline, named by its colour's word (Fred 2027-01-01)
+    expect(rec.pens.map((p) => [p.name, p.colour, p.type, p.fill])).toEqual([
+      ['Red', '#c82828', 'both', { pattern: 'hatch' }], ['Green', '#28a03c', 'both', { pattern: 'hatch' }], ['Blue', '#1e3cc8', 'both', { pattern: 'hatch' }]]);
     expect(rec.at).toEqual([0, 0]);
     expect(rec.scale).toBeGreaterThan(5); // a 32 x 24 mm drawing fitted to the 7 x 9 in board
     const pens = lastPens();
     expect(pens.map((p) => p.colour)).toEqual(['#c82828', '#28a03c', '#1e3cc8']);
-    expect(pens.map((p) => p.lines.length > rec.pens.find((q) => q.colour === p.colour).lines.length)).toEqual([true, true, true]); // outlines + hatch
+    expect(pens.map((p) => p.lines.length > plotRecordOf(rec).pens.find((q) => q.colour === p.colour).lines.length)).toEqual([true, true, true]); // outlines + hatch
     expect(pens).toEqual(plotOnBoard(rec, (await loadPlotFills())));
   });
 

@@ -1,8 +1,8 @@
 """
 Fred 2026-12-31 ("the problem is aligning the two together, which fusion does well"): the palette's 'send_plot' action
 (main/plot-send.js) puts the Plots' pen lines in the carving body's own component -- the PROJECT's board's Stamped
-component, found in the design as it stands -- as one sketch per pen (fb_engine/plot_curves.py), replaces the pen sketches
-of an earlier send, runs the ray-cast check and reports send_plot_result {ok, pens, curves, failed, check, error}.
+component, found in the design as it stands -- as one sketch per row, named as the row is, in the sketch groups Plot > Fill / Outline
+(fb_engine/plot_curves.py), replaces the Plot sketches of an earlier send, runs the ray-cast check and reports send_plot_result {ok, pens, curves, failed, check, error}.
 A long message arrives through the Send's chunked transfer, named by generate_start's `action`.
 """
 import json
@@ -22,7 +22,11 @@ from fb_engine import plot_curves  # noqa: E402
 import pytest  # noqa: E402
 
 PAYLOAD = {'version': 1, 'units': 'in', 'orientation': 'z-up', 'board': {'id': 'kabc0001'},
-           'pens': [{'name': 'Blue', 'colour': '#1f4fd8', 'widthMm': 0.5, 'curves': [[0, 0, 0.5, 1, 0, 0.5, 2, 0, 0.5, 3, 0, 0.5]]}]}
+           'pens': [{'name': 'Blue fill', 'group': 'Fill', 'colour': '#1f4fd8', 'widthMm': 0.5,
+                     'curves': [[0, 0, 0.5, 1, 0, 0.5, 2, 0, 0.5, 3, 0, 0.5]]},
+                    {'name': 'Blue outline', 'colour': '#1f4fd8', 'widthMm': 0.5, 'curves': [[0, 1, 0.5, 1, 1, 0.5]]}]}
+NAMES = ['Blue fill', 'Blue outline']   # the sketch names = the rows' names as sent; GROUPS: a row with no `group` is an Outline
+GROUPS = ['Fill', 'Outline']
 
 
 class _Pal:
@@ -62,6 +66,7 @@ def env(monkeypatch):
 
     def fake_build(comp, rows, core, log=None):
         calls['order'].append(('build', comp, [n for n, _, _ in rows]))
+        calls['groups'] = [plot_curves.plot_group(pen) for _, pen, _ in rows]
         return [{'name': n, 'sketch': object(), 'splines': len(c), 'lines': 0, 'points': 4, 'failed': 0} for n, _, c in rows]
     monkeypatch.setattr(plot_curves, 'build_plot_sketches', fake_build)
 
@@ -83,11 +88,12 @@ def test_the_pens_go_into_the_projects_boards_stamped_component_and_the_check_is
     _notify('send_plot', PAYLOAD)
     assert env.calls['resolved'] == (env.design, 'replace', {'id': 'kabc0001', 'name': 'Board'})
     assert env.calls['carved_for'] == (env.design, 'the-project-board')
-    assert env.calls['order'] == [('remove', env.carved), ('build', env.carved, ['Plot \u00b7 Blue']),
+    assert env.calls['order'] == [('remove', env.carved), ('build', env.carved, NAMES),
                                   ('check', env.carved, (0.0, 0.0, 1.0))]
     action, r = env.pal.sent[-1]
     assert action == 'send_plot_result'
-    assert r['ok'] is True and r['pens'] == ['Plot \u00b7 Blue'] and r['curves'] == 1 and r['failed'] == 0 and r['error'] is None
+    assert env.calls['groups'] == GROUPS
+    assert r['ok'] is True and r['pens'] == NAMES and r['curves'] == 2 and r['failed'] == 0 and r['error'] is None
     assert r['check']['maxMm'] == 0.012 and r['check']['misses'] == 0
 
 
@@ -126,7 +132,7 @@ def test_a_failed_check_still_reports_the_built_curves(env, monkeypatch):
     monkeypatch.setattr(plot_curves, 'check_on_body', boom)
     _notify('send_plot', PAYLOAD)
     r = env.pal.sent[-1][1]
-    assert r['ok'] is True and r['curves'] == 1 and r['check'] is None
+    assert r['ok'] is True and r['curves'] == 2 and r['check'] is None
 
 
 def test_a_chunked_message_named_send_plot_reaches_the_same_handler_and_never_the_send(env, monkeypatch):
@@ -139,7 +145,7 @@ def test_a_chunked_message_named_send_plot_reaches_the_same_handler_and_never_th
     _notify('generate_finish', {})
     assert generated == []
     assert env.pal.sent[-1][0] == 'send_plot_result' and env.pal.sent[-1][1]['ok'] is True
-    assert env.calls['order'][1] == ('build', env.carved, ['Plot \u00b7 Blue'])
+    assert env.calls['order'][1] == ('build', env.carved, NAMES)
 
 
 def test_a_chunked_message_with_no_action_is_still_the_send(env, monkeypatch):

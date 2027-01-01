@@ -23,11 +23,12 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/main/app-init.js', () => ({
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => ({ ...(await importOriginal()), renderLayersPanel: vi.fn() }));
 
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
 import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot, PLOT_RETRACE_EDITOR_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -123,9 +124,11 @@ describe('Line drawing in the widget', () => {
       expect(overlay().querySelector('[data-plot-trace-pane="traced"] svg path').getAttribute('fill')).toBe('none');
     });
     expect(rec.pens.length).toBe(1);
-    expect(rec.pens[0].regions || []).toEqual([]);
-    expect(rec.pens[0].lines.length).toBe(2);
-    for (const l of rec.pens[0].lines) expect(Math.hypot(l[0][0] - l[l.length - 1][0], l[0][1] - l[l.length - 1][1])).toBeGreaterThan(5); // open
+    expect([rec.pens[0].type, rec.pens[0].name]).toEqual(['outline', 'Black outline']); // a Line drawing: an Outline layer
+    const drawn = plotRecordOf(rec).pens[0];
+    expect(drawn.regions || []).toEqual([]);
+    expect(drawn.lines.length).toBe(2);
+    for (const l of drawn.lines) expect(Math.hypot(l[0][0] - l[l.length - 1][0], l[0][1] - l[l.length - 1][1])).toBeGreaterThan(5); // open
     expect(rec.trace.params.mode).toBe('line');
   });
 });
@@ -160,17 +163,21 @@ describe('a traced Plot keeps its picture and settings', () => {
 });
 
 describe('Re-trace', () => {
-  const button = () => $(PLOT_RETRACE_ID);
+  const button = () => $(PLOT_RETRACE_EDITOR_ID);
 
-  it("the Plot's settings show Re-trace for a traced Plot, none for an SVG's Plot", async () => {
+  it("the editor's Plot panel shows Re-trace at its top, beside Fit to board, for a traced Plot; none for an SVG's Plot", async () => {
     const rec = await traced();
     setActivePlot(rec.id); renderPlotPenSettings($(PLOT_PEN_BLOCK), { force: true });
-    expect(button()).toBeTruthy();
+    expect(button().hidden).toBe(false);
     expect(button().textContent).toBe(UI_LABELS.plotRetrace);
     expect(UI_LABELS.plotRetrace).toBe('Re-trace…');
+    // in reach on the phone's sheet: the same row as Fit to board, above the layer settings; not a second one inside them
+    expect(button().parentElement).toBe($('editorPlotFit').parentElement);
+    expect(button().compareDocumentPosition($(PLOT_PEN_BLOCK)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect($(PLOT_RETRACE_ID)).toBeNull();
     const svg = importPlotFile(SVG, 'a.svg');
     setActivePlot(svg.id); renderPlotPenSettings($(PLOT_PEN_BLOCK), { force: true });
-    expect(button()).toBeNull();
+    expect(button().hidden).toBe(true);
     expect(await retracePlot(svg.id)).toBe(false);
     expect(overlay()).toBeNull();
   });
@@ -208,8 +215,9 @@ describe('Re-trace', () => {
     const after = plots()[0];
     expect(plots().length).toBe(1);
     expect([after.id, after.name, after.turn, after.scale]).toEqual([before.id, before.name, 30, before.scale]);
-    expect(after.pens.length).toBe(2);
-    expect(after.pens).not.toEqual(before.pens);
+    // the layers stay (Fred 2027-01-01): the three colours' layers, and one more for the new trace's other colour
+    expect(after.pens.slice(0, 3).map((p) => [p.id, p.type])).toEqual(before.pens.map((p) => [p.id, p.type]));
+    expect(after.shapes).not.toEqual(before.shapes);
     expect(after.pens.find((p) => near(p.colour, ORANGE))).toMatchObject({ widthMm: 1.2, name: 'Face' });
     expect(after.trace.params.pens).toBe(3);
     expect(after.trace.picture).toBe(KEEP);
@@ -224,12 +232,13 @@ describe('Re-trace', () => {
     await done;
     expect(plots()[0].at[0]).toBeCloseTo(1.25, 9);
     expect(plots()[0].at[1]).toBeCloseTo(-0.5, 9);
-    expect(plots()[0].pens.map((p) => p.lines)).toEqual(rec.pens.map((p) => p.lines));
+    expect(plots()[0].pens).toEqual(rec.pens); // every shape matched: the same layers, the same shape ids
+    expect(plotRecordOf(plots()[0]).pens.map((p) => p.lines)).toEqual(plotRecordOf(rec).pens.map((p) => p.lines));
   });
 
   it('a shape left out moves the box, not the picture: what stays stands where it stood', async () => {
     // the face picture less its orange square: only the eyes and the mouth stay; their points must not move on the board
-    const rec = await traced();
+    const rec = plotRecordOf(await traced());
     const eye0 = rec.pens.find((p) => near(p.colour, DARK));
     const place = (r, pen) => { const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
       for (const p of r.pens) for (const l of p.lines) for (const [x, y] of l) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }
@@ -240,8 +249,8 @@ describe('Re-trace', () => {
     penRows().find((r) => near(r.dataset.plotTracePen, ORANGE)).click();
     $(PLOT_TRACE_IDS.add).click();
     await done;
-    const now = plots()[0], eye1 = now.pens.find((p) => near(p.colour, DARK));
-    expect(now.pens.length).toBe(2);
+    const now = plotRecordOf(plots()[0]), eye1 = now.pens.find((p) => near(p.colour, DARK));
+    expect(now.pens.map((p) => p.lines.length > 0)).toEqual(rec.pens.map((p) => !near(p.colour, ORANGE))); // the orange layer stays, empty
     expect(eye1.lines[0][0]).toEqual(eye0.lines[0][0]);
     const is = place(now, eye1);
     expect(is[0]).toBeCloseTo(was[0], 9);

@@ -21,7 +21,7 @@ import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/co
 import { COORD_SYSTEM } from '../bspline-frame-builder/b-spline-gen/html/core/coords.js';
 import { MM_PER_IN, reliefSampler, drapePens, parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { readPlotDrawing, isPlotFile } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
-import { newPlotFeature, withDrawing, fitRecordToBoard, plotOnBoard, plotKey } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
+import { newPlotFeature, withDrawing, fitRecordToBoard, plotOnBoard, plotKey, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { loadPlotFills } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js';
 import { PLOT_SEND, splitAtCorners, plotInkOnBoard, plotCurvesPayload, plotSvgText } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-send.js';
 import { sendPlotsToFusion, plotSendStatus, onSendPlotResult, plotFeatureSvg } from '../bspline-frame-builder/b-spline-gen/html/main/plot-send.js';
@@ -150,8 +150,15 @@ describe('plotCurvesPayload: the send_plot message', () => {
     const fills = await loadPlotFills();
     const trace = plotOf(TRACE);
     const p = plotCurvesPayload({ records: [trace], fills, sample });
-    expect(p.pens.map((q) => q.colour)).toEqual(['#c82828', '#28a03c', '#1e3cc8']);
-    const outlineOnly = plotCurvesPayload({ records: [{ ...trace, pens: trace.pens.map((q) => ({ ...q, fill: { pattern: 'none' } })) }], fills, sample });
+    // a Fill + outline layer is TWO sketches: '<name> fill' in Fill, '<name> outline' in Outline (Fred 2027-01-01)
+    expect(p.pens.map((q) => [q.name, q.group, q.colour])).toEqual([
+      ['Red fill', 'Fill', '#c82828'], ['Red outline', 'Outline', '#c82828'],
+      ['Green fill', 'Fill', '#28a03c'], ['Green outline', 'Outline', '#28a03c'],
+      ['Blue fill', 'Fill', '#1e3cc8'], ['Blue outline', 'Outline', '#1e3cc8']]);
+    const outlineOnly = plotCurvesPayload({ records: [{ ...trace, pens: trace.pens.map((q) => ({ ...q, type: 'outline' })) }], fills, sample });
+    expect(outlineOnly.pens.map((q) => q.group)).toEqual(['Outline', 'Outline', 'Outline']);
+    // the two sketches of a layer hold, together, exactly what the Outline-only layer and the fill add up to
+    expect(p.pens[1].curves).toEqual(outlineOnly.pens[0].curves);
     expect(p.stats.curves).toBeGreaterThan(outlineOnly.stats.curves + 10); // the hatch lines ride along
     let worst = 0;
     for (const pen of p.pens) for (const c of pen.curves) for (const [x, y, z] of triples(c)) worst = Math.max(worst, Math.abs(z - sample(x, y).z));
@@ -205,7 +212,7 @@ describe('the plot file: Download on a Plot row', () => {
     expect(back.pens.map((p) => p.colour)).toEqual(['#c82828', '#28a03c', '#1e3cc8']);
     const drawn = plotOnBoard(trace, fills);
     expect(back.pens.map((p) => p.lines.length)).toEqual(drawn.map((p) => p.lines.length));
-    expect(back.pens[0].lines.length).toBeGreaterThan(trace.pens[0].lines.length); // outlines + hatch
+    expect(back.pens[0].lines.length).toBeGreaterThan(plotRecordOf(trace).pens[0].lines.length); // outlines + hatch
   });
 
   describe('the row\'s Download (FEATURE_DOWNLOADS.plot)', () => {

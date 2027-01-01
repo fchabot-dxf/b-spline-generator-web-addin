@@ -19,7 +19,7 @@
  */
 import { COORD_SYSTEM } from '../coords.js';
 import { MM_PER_IN, drapePens } from './relief-drape.js';
-import { plotRecordOf, plotOnBoard } from './plot-place.js';
+import { plotRecordOf, plotOnBoard, recordForSend, SEND_GROUPS } from './plot-place.js';
 import { renderPlotSvg } from './shared/svg/index.js';
 
 /** The Plot send's declared values. `action` / `reply` / `key` / `version` = fb_engine/plot_curves.py's own literals (its test
@@ -61,8 +61,9 @@ export function splitAtCorners(pts, cornerDeg = PLOT_SEND.cornerDeg) {
  *  plotOnBoard's rows plus `plot` (its Plot's name) and `label` (the pen's name; with several Plots, '<Plot> <pen>', so two
  *  Plots' Blue pens stay apart). A Plot's Preview switch only hides it in the app: its pens are still its ink. `waiting` on a
  *  row = its fill needs the shared fills (core/plot/plot-ink.js loadPlotFills) first. */
-export function plotInkOnBoard(records, fills) {
-  const recs = (records || []).map(plotRecordOf).filter(Boolean);
+export function plotInkOnBoard(records, fills, { sketches = false } = {}) {
+  // `sketches`: one row per FUSION SKETCH (a Fill + outline layer gives two, each with its group); else one row per layer
+  const recs = (records || []).map((r) => plotRecordOf(sketches ? recordForSend(r) : r)).filter(Boolean);
   return recs.flatMap((r) => plotOnBoard(r, fills).map((pen) => ({ ...pen, plot: r.name || '', label: recs.length > 1 && r.name ? `${r.name} ${pen.name}` : pen.name })));
 }
 
@@ -73,7 +74,7 @@ export function plotInkOnBoard(records, fills) {
  * line is cut where it leaves the panel, as in the 3D view. A pen with no line on the panel is left out.
  */
 export function plotCurvesPayload({ records, fills = null, sample, inside = null, orientation = 'z-up', board = null }) {
-  const ink = plotInkOnBoard(records, fills);
+  const ink = plotInkOnBoard(records, fills, { sketches: true });
   const draped = drapePens(ink, sample, { inside });
   const pens = [];
   let curves = 0, points = 0;
@@ -86,7 +87,7 @@ export function plotCurvesPayload({ records, fills = null, sample, inside = null
     }
     if (!rows.length) return;
     curves += rows.length;
-    pens.push({ name: ink[i].label, plot: ink[i].plot, pen: d.name, colour: d.colour, widthMm: d.widthMm, curves: rows });
+    pens.push({ name: ink[i].label, plot: ink[i].plot, pen: d.name, colour: d.colour, widthMm: d.widthMm, group: ink[i].group || SEND_GROUPS.outline, curves: rows });
   });
   return { version: PLOT_SEND.version, units: 'in', orientation, board: board || { id: '' }, [PLOT_SEND.key]: pens, stats: { pens: pens.length, curves, points } };
 }
