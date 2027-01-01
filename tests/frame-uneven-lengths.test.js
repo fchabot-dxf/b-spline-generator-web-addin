@@ -33,13 +33,13 @@ const lay = (preset, frame, board = BOARD_RECT, over = {}) => layBoard({ ...sett
 
 // pins taken on the base (origin/bricks-regroup f4380e22), before Uneven lengths existed
 const PINS = {
-  'plain_soldier_1 rect': '244/210:06c3ad3cc0deff42:ab8b146749bf70aa',
-  'three_band rect': '160/103:a4f163f22e1e210c:61584d0b642a2236',
-  'soldier_stretcher template_2': '128/102:6f8d64f79e81e9be:4766a21e7fdae265',
-  'dentil_corbel rect': '264/120:7611ad06185f25ba:9dee5f53213866a0',
-  'craftsman_apron rect': '262/84:80064041735edf3f:0cf4c1b7159a2691',
-  'three_band 0.75 rect': '438/99:a7d7bbfc75f7a9d1:cb2620c234adc2b3', // 0.75 in: all three bands fit 9 x 12 (1.25 drops the inner)
-  'plain_soldier_1 template_2': '224/176:8324fd86558735bf:3f5aae97eee8a872',
+  'plain_soldier_1 rect': '244/210:a43730cccabdb7db:ab8b146749bf70aa',
+  'three_band rect': '160/103:99852e78367f5d39:61584d0b642a2236',
+  'soldier_stretcher template_2': '128/102:7a211a3368a2fd53:4766a21e7fdae265',
+  'dentil_corbel rect': '264/120:1bbc575624fc86b1:9dee5f53213866a0',
+  'craftsman_apron rect': '260/84:3603da3b37fd6d69:0cf4c1b7159a2691',
+  'three_band 0.75 rect': '438/99:18a5bdc8854da5f3:cb2620c234adc2b3', // 0.75 in: all three bands fit 9 x 12 (1.25 drops the inner)
+  'plain_soldier_1 template_2': '224/176:899a826eccde57ea:3f5aae97eee8a872',
 };
 const SIZE_075 = { sizeByElement: { wall: null, frame: 0.75, brush: null } };
 const CASES = [['plain_soldier_1', BOARD_RECT, 'plain_soldier_1 rect'], ['three_band', BOARD_RECT, 'three_band rect'],

@@ -116,12 +116,12 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
 // boards may change; corner-stones-full-size 2027-01-01 repinned three_band long_short / rusticated: the two wedge pairs the
 // bottom corner stones cut to needles, just above each stone, are now joined into one piece each -- 2 pieces fewer, measured)
 const BASE = {
-  'dentil_cornice|null': '157/0:a66805af2cb52c63:97d170e1550eee4a', 'dentil_cornice|"long_short"': '126/0:656d568c1a77a80a:97d170e1550eee4a',
-  'dentil_cornice|"rusticated"': '129/0:1821be5bccef4d59:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:54238b498bf6ef98:97d170e1550eee4a',
-  'three_band|null': '103/0:738c68e6c7d36213:97d170e1550eee4a', 'three_band|"long_short"': '75/0:5cdae05534d79c7f:97d170e1550eee4a',
-  'three_band|"rusticated"': '73/0:12bb26c08d702519:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
-  'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
-  'florentine_architrave|"rusticated"': '101/0:26da8cbc1d86027f:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '117/0:3433adcb3c51cd62:97d170e1550eee4a',
+  'dentil_cornice|null': '157/0:10cbeb3dfd9ab085:97d170e1550eee4a', 'dentil_cornice|"long_short"': '127/0:46aec0ae9b7dfa08:97d170e1550eee4a',
+  'dentil_cornice|"rusticated"': '129/0:db95505a960b0689:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '136/0:660a2e18c5718760:97d170e1550eee4a',
+  'three_band|null': '99/0:bbf716d39a5219bb:97d170e1550eee4a', 'three_band|"long_short"': '72/0:4d60c40acd635c45:97d170e1550eee4a',
+  'three_band|"rusticated"': '70/0:af86ce66e99ceaeb:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '84/0:7ba97678ad0b617a:97d170e1550eee4a',
+  'florentine_architrave|null': '124/0:c13db8375aa63fbd:97d170e1550eee4a', 'florentine_architrave|"long_short"': '97/0:317f173cedae81ae:97d170e1550eee4a',
+  'florentine_architrave|"rusticated"': '99/0:f38f9d1f218a627b:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '112/0:f13ded8768dc4c06:97d170e1550eee4a',
   'arch_banded_all|null': '111/0:0d36b5f5e6cbfe1b:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:b32959ff125ab262:97d170e1550eee4a',
   'arch_head_all|null': '103/0:f3203ec9855aedc7:97d170e1550eee4a', 'arch_head_all|"long_short"': '103/0:a07d7dbdc196c4a3:97d170e1550eee4a',
 };

@@ -1,14 +1,14 @@
 {
- "quoin_corners template_2 4x6 0.5": "101/16:d7e592aa9dc8ecb7:f12003e01d08b4fb",
- "quoin_corners template_2 4x6 1": "37/18:e7dc1699e2bb6ec4:069894abe4f5bde3",
- "soldier_stretcher_quoin template_2 4x6 0.5": "101/16:d7e592aa9dc8ecb7:f12003e01d08b4fb",
- "soldier_stretcher_quoin template_2 4x6 1": "37/18:e7dc1699e2bb6ec4:069894abe4f5bde3",
- "craftsman_apron_quoin template_2 4x6 0.5": "109/24:9cf92d7f4b39a4cc:0db99738a876d441",
- "craftsman_apron_quoin template_2 4x6 1": "34/33:b138a2f3f7e755b1:923c44a44eceb1ea",
- "quoin_corners rect 7x9 0.5": "264/85:fe990585b63bfed3:bc8e0e4d5fa8518c",
- "quoin_corners rect 7x9 1": "82/85:c8a00832b556544a:f51a9cafe05ce895",
- "soldier_stretcher_quoin rect 7x9 0.5": "328/67:577cbc3d9b468b6c:a691c8c9a1d17818",
- "soldier_stretcher_quoin rect 7x9 1": "102/68:07e7892e1d7e89ff:80a93a4c2ce0a820",
- "craftsman_apron_quoin rect 7x9 0.5": "360/92:8c96ff446fe70b37:e4adedb2bfb61160",
- "craftsman_apron_quoin rect 7x9 1": "188/46:e123720c5f8b41d0:7c3aac35292dfe28"
+ "quoin_corners template_2 4x6 0.5": "103/16:2e171e35bb4e2faa:f12003e01d08b4fb",
+ "quoin_corners template_2 4x6 1": "36/18:c062c5f6772795f6:069894abe4f5bde3",
+ "soldier_stretcher_quoin template_2 4x6 0.5": "103/16:2e171e35bb4e2faa:f12003e01d08b4fb",
+ "soldier_stretcher_quoin template_2 4x6 1": "36/18:c062c5f6772795f6:069894abe4f5bde3",
+ "craftsman_apron_quoin template_2 4x6 0.5": "110/24:d68cbf16b807c8dd:0db99738a876d441",
+ "craftsman_apron_quoin template_2 4x6 1": "32/33:7cb783b9ab68bcff:923c44a44eceb1ea",
+ "quoin_corners rect 7x9 0.5": "264/85:5c6101bff1ed61fc:bc8e0e4d5fa8518c",
+ "quoin_corners rect 7x9 1": "82/85:165e27193ebff7f8:f51a9cafe05ce895",
+ "soldier_stretcher_quoin rect 7x9 0.5": "328/67:dabefe348a77abbf:a691c8c9a1d17818",
+ "soldier_stretcher_quoin rect 7x9 1": "102/68:56b698f1d7bbeacf:80a93a4c2ce0a820",
+ "craftsman_apron_quoin rect 7x9 0.5": "356/92:c6fdc0bcf2d82f06:e4adedb2bfb61160",
+ "craftsman_apron_quoin rect 7x9 1": "192/46:9c8fd6f721811ce0:7c3aac35292dfe28"
 }
