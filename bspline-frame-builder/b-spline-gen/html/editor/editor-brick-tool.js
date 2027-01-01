@@ -857,20 +857,18 @@ export const frameSillsOf = (settings) => !!(settings && settings.frameSills ===
 export const frameSillSizeOf = (settings) => (settings && Number.isFinite(settings.frameSillSizeIn) && settings.frameSillSizeIn > 0 ? settings.frameSillSizeIn : null);
 /** The Sill size the row shows with no value of its own (DEFAULT.brickSettings.frameSillSizeIn: the 1.1 in quoin unit). */
 export const SILL_SIZE_DEFAULT = 1.1;
-/** The Sill size row's range (sill-size, the advisor's brief: "from about one brick to the full stack depth"): min = one
- *  brick of the frame's own set and size (its length), max = the depth of the band stack the frame lays (`laidStackIn`, when
- *  the fit rule reduced it, else the declared stack) -- or, with no bands (an arch preset: its sill is a stone up the side),
+/** The Sill size row's range (sill-size, the advisor's brief: "from about one brick to the full stack depth"; bricks-ui-cleanup
+ *  item 13, 2027-01-01: min = 0 = no sill, the Sills box merged into the size), max = the depth of the band stack the
+ *  frame lays (`laidStackIn`, when the fit rule reduced it, else the declared stack) -- or, with no bands (an arch preset: its sill is a stone up the side),
  *  twice the default. Never below the value shown, so the row reaches it; both ends on the 0.05 step's grid. The slider's ends
  *  only: typing is never clamped. */
 export function frameSillRangeFor(settings, laidStackIn = null) {
   const fs = elementSettings(settings || {}, 'frame'), set = resolvedSetFor(fs), scale = scaleFor(fs);
-  const brick = scaledSet(set, scale).brickLengthIn;
   const stack = laidStackIn > 0 ? laidStackIn : openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
   const shown = frameSillSizeOf(settings) || SILL_SIZE_DEFAULT, step = 0.05;
-  // the ends on the step's grid (a range input snaps to min + k x step: an off-grid max is out of reach) -- min down, max up
-  const down = (v) => Math.floor(v / step + 1e-6) * step, up = (v) => Math.ceil(v / step - 1e-6) * step, tidy = (v) => Math.round(v * 1e6) / 1e6;
-  const min = tidy(down(Math.min(brick > 0 ? brick : shown, shown)));
-  return { min, max: tidy(up(Math.max(stack > 0 ? stack : 2 * SILL_SIZE_DEFAULT, shown, min))), step };
+  // the max on the step's grid (a range input snaps to min + k x step: an off-grid max is out of reach), rounded up
+  const up = (v) => Math.ceil(v / step - 1e-6) * step, tidy = (v) => Math.round(v * 1e6) / 1e6;
+  return { min: 0, max: tidy(up(Math.max(stack > 0 ? stack : 2 * SILL_SIZE_DEFAULT, shown))), step };
 }
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Corners pick's full parameter bundle -- the board's
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /

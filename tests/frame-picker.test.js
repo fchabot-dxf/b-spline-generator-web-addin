@@ -120,7 +120,7 @@ const FIXTURE = `
   <div id="brickFramePresetRow"><div id="brickFramePresetList"></div></div>
   <div id="brickFrameOptionsRow"><div id="brickFrameOptionsList"></div></div>
   <div id="brickFrameQuoinRow" style="display:none;"><div id="brickFrameQuoinList"></div><div id="brickFrameQuoinParams"></div></div>
-  <div id="brickFrameBottomEdgeRow" style="display:none;"><div class="relief-toggle"><button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on">On</button><button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off">Off</button></div><div id="brickFrameSillsRow" style="display:none;"><input type="checkbox" id="brickFrameSills"></div></div>
+  <div id="brickFrameBottomEdgeRow" style="display:none;"><div class="relief-toggle"><button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on">On</button><button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off">Off</button></div><div id="brickFrameSillsRow" style="display:none;"><div id="brickFrameSillSizeRow" style="display:none;"><input type="range" id="brickFrameSillSizeSlider" min="0" max="2.2" step="0.05"><input type="number" id="brickFrameSillSize"></div></div></div>
   <label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
   <label id="brickFrameBandPatternLabel">Edit bands</label><div id="brickFrameBandPatternList"></div>
   <div id="brickBrushPresetList"></div><div id="brickPatternList"></div><div id="brickSetRow"></div><div id="brickSizePresetList"></div>
@@ -317,18 +317,21 @@ describe('the Frame card', () => {
     $('brickFrameBottomEdge_on').click();
     expect(P.brickSettings.frameBottomEdge).toBe(true);
   });
-  it('Sills (Fred 2026-12-27, "Add sills as checkbox to portal"): shown only while the bottom edge is off, writes frameSills', () => {
+  it('Sill size (Fred 2026-12-27 sills, bricks-ui-cleanup item 13: ONE Sill size, 0 = no sill): shown only while the bottom edge is off', () => {
     setup('plain_soldier_1');
     expect($('brickFrameSillsRow').style.display).toBe('none');
+    expect($('brickFrameSills')).toBeNull(); // (the Sills box merged into the size)
     $('brickFrameBottomEdge_off').click();
     expect($('brickFrameSillsRow').style.display).toBe('');
-    expect($('brickFrameSills').checked).toBe(false);
-    $('brickFrameSills').checked = true;
-    $('brickFrameSills').dispatchEvent(new Event('change'));
+    expect($('brickFrameSillSizeRow').style.display).toBe('');
+    expect($('brickFrameSillSize').value).toBe('0'); // a new board: no sill
+    $('brickFrameSillSize').value = '1.3';
+    $('brickFrameSillSize').dispatchEvent(new Event('change'));
     expect(P.brickSettings.frameSills).toBe(true);
+    expect(P.brickSettings.frameSillSizeIn).toBe(1.3);
     $('brickFramePreset_arch').click();
     expect($('brickFrameSillsRow').style.display).toBe('');
-    expect($('brickFrameSills').checked).toBe(true);
+    expect($('brickFrameSillSize').value).toBe('1.3');
     $('brickFrameBottomEdge_on').click();
     expect($('brickFrameSillsRow').style.display).toBe('none');
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
@@ -342,7 +345,8 @@ describe('the Frame card', () => {
     expect(bricks.rows).not.toContain('brickFrameAccentLiftRow');
     expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
-    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSills', 'brickAccentLiftRow', 'brickAccentLift']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSillSize', 'brickAccentLiftRow', 'brickAccentLift']) expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain('id="brickFrameAccentLiftRow"');
+    expect(html).not.toContain('id="brickFrameSills"'); // bricks-ui-cleanup item 13: merged into the Sill size
   });
 });

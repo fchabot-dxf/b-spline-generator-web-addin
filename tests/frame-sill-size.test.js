@@ -66,11 +66,11 @@ describe('the Sill size field', () => {
     expect('sillSizeIn' in input({ frameSillSizeIn: 1.4, frameSills: false })).toBe(false);
     expect('sillSizeIn' in input({ frameSillSizeIn: 1.4, frameBottomEdge: true })).toBe(false);
   });
-  it('the row\'s range: one brick of the frame .. the band stack, on the step\'s grid so the slider reaches both ends', () => {
+  it('the row\'s range: 0 (no sill: bricks-ui-cleanup item 13, the Sills box merged in) .. the band stack, on the step\'s grid', () => {
     for (const [preset, size] of [['three_band', 0.75], ['three_band', 1.25], ['double_soldier', 0.48214], ['arch_keystone', 0.48214]]) {
       const s = settingsOf(preset, size), r = frameSillRangeFor(s), stack = stackOf(s), k = (v) => Math.abs(v / r.step - Math.round(v / r.step)) < 1e-6;
       expect(k(r.min) && k(r.max), `${preset} ${size}: ${r.min}..${r.max} on the grid`).toBe(true);
-      expect(r.min).toBeLessThanOrEqual(1.1);
+      expect(r.min).toBe(0);
       expect(r.max).toBeGreaterThanOrEqual(Math.max(stack, 1.1));
       expect(r.max - Math.max(stack, preset === 'arch_keystone' ? 2.2 : 1.1)).toBeLessThan(r.step);
     }

@@ -106,3 +106,37 @@ describe('items 11 / 12 / 2: Strokes shows only what the stroke reads', () => {
     BP.selectBrickRegion('wall');
   });
 });
+
+describe('item 13: one Sill size, 0 = no sill (the Sills box merged in)', () => {
+  const portal = (over = {}) => ({ ...NEW(), frameBandPreset: 'plain_soldier_1', frameBottomEdge: false, ...over });
+  /** on screen once the editor's Brick panel is open (closed here) */
+  const inPanel = (id) => { for (let e = $(id); e && e.id !== 'editorBrickPanel'; e = e.parentElement) if (e.style.display === 'none') return false; return !!$(id); };
+  const typeSize = (v) => { $('brickFrameSillSize').value = String(v); $('brickFrameSillSize').dispatchEvent(new Event('change')); };
+  it('no Sills box; the Sill size shows while the bottom edge is off, from 0', () => {
+    load(portal());
+    BP.selectBrickRegion('frame');
+    expect($('brickFrameSills')).toBeNull();
+    expect(inPanel('brickFrameSillSizeRow')).toBe(true);
+    expect($('brickFrameSillSizeSlider').min).toBe('0');
+    expect($('brickFrameSillSize').value).toBe('0'); // a new board lays no sill
+  });
+  it('a size lays sills (frameSills on, as the box did); 0 takes them off', () => {
+    typeSize(1.2);
+    expect(P.brickSettings.frameSills).toBe(true);
+    expect(P.brickSettings.frameSillSizeIn).toBe(1.2);
+    typeSize(0);
+    expect(P.brickSettings.frameSills).toBe(false);
+  });
+  it('saved boards load as they were, nothing rewritten: Sills on with no size shows the default; Sills off shows 0', () => {
+    const on = portal({ frameSills: true }); delete on.frameSillSizeIn;
+    const wasOn = clone(on);
+    load(on);
+    expect($('brickFrameSillSize').value).toBe('1.1');
+    expect(P.brickSettings).toEqual(wasOn);
+    const off = portal({ frameSills: false, frameSillSizeIn: 1.4 }), wasOff = clone(off);
+    load(off);
+    expect($('brickFrameSillSize').value).toBe('0');
+    expect(P.brickSettings).toEqual(wasOff);
+    BP.selectBrickRegion('wall');
+  });
+});

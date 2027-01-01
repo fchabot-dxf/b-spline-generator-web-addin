@@ -205,11 +205,10 @@ async function runFrameUi() {
   await runCardSuits();
 }
 
-// ---- sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size row under
-// Sills (portal only) -- hidden until Sills is ticked, then shows the board's size (a new board, or a board saved before the
-// row: 1.1 in) inside its range
-// (editor-brick-tool.js frameSillRangeFor: one brick .. the laid band stack); the slider's two ends re-lay the sills, the
-// bigger end bigger; unticking Sills hides it again. SILL_SIZE_BOARD: straight sides, a three-band stack deeper than 1.1 in.
+// ---- sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that") -> bricks-ui-cleanup item 13
+// (2027-01-01): ONE Sill size, 0 = no sill (the Sills box merged in) -- shown while the bottom edge is off, at 0 on a new board
+// (editor-brick-tool.js frameSillRangeFor: 0 .. the laid band stack); a size lays the sills, the bigger size bigger; 0 takes
+// them off. SILL_SIZE_BOARD: straight sides, a three-band stack deeper than 1.1 in.
 export const SILL_SIZE_BOARD = { templateId: 'template_5', widthIn: 9, heightIn: 12, preset: 'three_band' };
 const SILL_STATE = `(async()=>{ const { P }=await import('./core/state.js'); const row=document.getElementById('brickFrameSillSizeRow');
   const sl=document.getElementById('brickFrameSillSizeSlider'), box=document.getElementById('brickFrameSillSize');
@@ -226,22 +225,20 @@ async function runSillSize() {
   await click(`brickFramePreset_${B.preset}`, 2000);
   await click('brickFrameBottomEdge_off', 2000);
   const off = await jsJSON(SILL_STATE);
-  await click('brickFrameSills', 2500);
-  const on = await jsJSON(SILL_STATE);
-  checkRow('frame-ui', 'Sill size: hidden until Sills is ticked, then shows 1.1 in inside its range (one brick .. the laid stack)',
-    !off.shown && on.shown && (on.value === 1.1 || on.value === null) && on.slider === 1.1 && on.box === 1.1 && on.min <= 1.1 && on.max >= 1.1 && on.max > on.min && on.sills > 0,
-    `Sills off: row ${off.shown ? 'SHOWN' : 'hidden'}; on: row ${on.shown ? 'shown' : 'HIDDEN'}, value ${on.value}, slider ${on.slider}, box ${on.box}, range ${on.min}..${on.max}, ${on.sills} sill nodes`);
-  await setValue('brickFrameSillSizeSlider', on.min, 'change'); await sleep(2500);
+  checkRow('frame-ui', 'Sill size: shown with the bottom edge off, at 0 (no sill) on a new board, range 0 .. the laid stack',
+    off.shown && off.slider === 0 && off.box === 0 && off.min === 0 && off.max >= 1.1 && off.sills === 0,
+    `row ${off.shown ? 'shown' : 'HIDDEN'}, slider ${off.slider}, box ${off.box}, range ${off.min}..${off.max}, ${off.sills} sill nodes`);
+  await setValue('brickFrameSillSizeSlider', 0.8, 'change'); await sleep(2500);
   const lo = await jsJSON(SILL_STATE);
-  await setValue('brickFrameSillSizeSlider', on.max, 'change'); await sleep(2500);
+  await setValue('brickFrameSillSizeSlider', off.max, 'change'); await sleep(2500);
   const hi = await jsJSON(SILL_STATE);
-  checkRow('frame-ui', 'Sill size: the slider\'s ends re-lay the sills, the bigger end bigger (the box follows)',
-    lo.value === on.min && hi.value === on.max && hi.box === on.max && lo.sills > 0 && hi.sills > 0 && hi.area > lo.area,
-    `min ${on.min}: value ${lo.value}, sill area ${lo.area}; max ${on.max}: value ${hi.value}, box ${hi.box}, sill area ${hi.area}`);
-  await click('brickFrameSills', 2500);
+  checkRow('frame-ui', 'Sill size: a size lays the sills, the bigger size bigger (the box follows)',
+    lo.value === 0.8 && hi.value === off.max && hi.box === off.max && lo.sills > 0 && hi.sills > 0 && hi.area > lo.area,
+    `0.8: value ${lo.value}, sill area ${lo.area}; max ${off.max}: value ${hi.value}, box ${hi.box}, sill area ${hi.area}`);
+  await setValue('brickFrameSillSizeSlider', 0, 'change'); await sleep(2500);
   const gone = await jsJSON(SILL_STATE);
-  checkRow('frame-ui', 'Sill size: unticking Sills hides the row again (the board keeps its size)', !gone.shown && gone.sills === 0 && gone.value === on.max,
-    `row ${gone.shown ? 'SHOWN' : 'hidden'}, ${gone.sills} sill nodes, value ${gone.value}`);
+  checkRow('frame-ui', 'Sill size: 0 takes the sills off (the row stays)', gone.shown && gone.sills === 0 && gone.value === 0,
+    `row ${gone.shown ? 'shown' : 'HIDDEN'}, ${gone.sills} sill nodes, value ${gone.value}`);
   await click('brickFrameBottomEdge_on', 2000);
   if (await editorOpen()) await apply();
 }

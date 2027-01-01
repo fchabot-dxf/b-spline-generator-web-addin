@@ -3341,13 +3341,6 @@ export function syncFrameQuoinRow() {
  *  reaching it (brickSettings.frameBottomEdge; editor-brick-tool.js frameBottomEdgeOf, core/bricks contour-bands.js
  *  openBottom). Shown while the preset lays bands or an arch (Fred 2026-12-27, "open the arch too": the arch's rings run
  *  down both sides to the edge, no sill -- arch-surround.js layArch opts.openBottom); None hides it. */
-/** Fred 2026-12-27 ("Add sills as checkbox to portal"): a portal's sides end on a sill block at the bottom edge
- *  (brickSettings.frameSills; editor-brick-tool.js frameSillsOf). Read only while the bottom edge is off. */
-export function setFrameSills(on, commit = 'generate') {
-  P.brickSettings.frameSills = !!on;
-  syncFrameBottomEdge();
-  commitBrickSetting(commit);
-}
 export function setFrameBottomEdge(on, commit = 'generate') {
   P.brickSettings.frameBottomEdge = !!on;
   syncFrameBottomEdge();
@@ -3358,20 +3351,22 @@ function syncFrameBottomEdge() {
   if (!row) return;
   row.style.display = frameBandsOf(P.brickSettings).length || frameArchOf(P.brickSettings) ? '' : 'none';
   const on = frameBottomEdgeOf(P.brickSettings);
-  // Fred 2026-12-27 ("Add sills as checkbox to portal"): the Sills box shows while the bottom edge is off
-  const sills = document.getElementById('brickFrameSillsRow'), box = document.getElementById('brickFrameSills');
+  // Fred 2026-12-27 ("Add sills as checkbox to portal") -> bricks-ui-cleanup item 13: the ONE Sill size (0 = no sill)
+  // shows while the bottom edge is off
+  const sills = document.getElementById('brickFrameSillsRow');
   if (sills) sills.style.display = on ? 'none' : '';
-  if (box) box.checked = frameSillsOf(P.brickSettings);
-  syncFrameSillSizeRow(!on && frameSillsOf(P.brickSettings));
+  syncFrameSillSizeRow(!on);
   for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
     const btn = document.getElementById(id);
     if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
   }
 }
 
-/** sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size row -- shown only
- *  while Sills is on (`shown`); the slider's ends = editor-brick-tool.js frameSillRangeFor (one brick .. the laid band stack);
- *  the boxes show the board's value, else the default. Writes nothing (bindSlider writes brickSettings.frameSillSizeIn). */
+/** sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that") -> bricks-ui-cleanup item 13
+ *  (2027-01-01, the owner's "one setting, one place"): the ONE Sill size row, 0 = no sill (the Sills box merged in) -- shown
+ *  while the bottom edge is off (`shown`); the slider's ends = editor-brick-tool.js frameSillRangeFor (0 .. the laid band
+ *  stack); the boxes show 0 with no sill, else the board's size (or the default). Writes nothing (bindSlider writes
+ *  brickSettings.frameSillSizeIn and, declared with it, frameSills = size > 0: the lay reads the two as before). */
 function syncFrameSillSizeRow(shown) {
   const row = document.getElementById('brickFrameSillSizeRow');
   if (!row) return;
@@ -3381,7 +3376,7 @@ function syncFrameSillSizeRow(shown) {
   const now = _frameGeomNow();
   try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; }
   const range = frameSillRangeFor(P.brickSettings, laidStackIn);
-  const value = String(frameSillSizeOf(P.brickSettings) || SILL_SIZE_DEFAULT);
+  const value = frameSillsOf(P.brickSettings) ? String(frameSillSizeOf(P.brickSettings) || SILL_SIZE_DEFAULT) : '0';
   for (const id of ['brickFrameSillSizeSlider', 'brickFrameSillSize']) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -5217,9 +5212,9 @@ export function initBrickPanel() {
   renderFramePresetList(document.getElementById('brickFramePresetList'));
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
-  document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));
   // sill-size (Fred 2026-12-31): the Sill size -- a slider + number pair through the one binder (drag re-lays live, release is one step)
-  bindSlider('brickFrameSillSizeSlider', 'brickFrameSillSize', 'frameSillSizeIn', parseFloat, 'generate');
+  // bricks-ui-cleanup item 13: one Sill size, 0 = no sill -- the size and its on/off written together (frameSills = size > 0)
+  bindSlider('brickFrameSillSizeSlider', 'brickFrameSillSize', 'frameSillSizeIn', parseFloat, 'generate', (v) => ({ frameSills: v > 0 }));
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();

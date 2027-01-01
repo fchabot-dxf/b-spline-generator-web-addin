@@ -28,8 +28,8 @@ export const FRAME_LABELS = Object.freeze({
  *   brickBoardSection / brickSeedSection   General's two Bricks sections (main/brick-tab-sections.js; advisor 2026-12-27):
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
- *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
- *   frameSillSize   its Sill size row (Fred 2026-12-31, "the sill simply needs a slider for size")
+ *   frameSillSize   its Sill size row (Fred 2026-12-31, "the sill simply needs a slider for size"); 0 = no sill (bricks-ui-cleanup
+ *                    item 13, 2027-01-01: the Sills box merged in)
  *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
  *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
  */
@@ -59,7 +59,6 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdge: 'Bottom edge',
   frameBottomEdgeOn: 'On',
   frameBottomEdgeOff: 'Off · portal',
-  frameSills: 'Sills',
   frameSillSize: 'Sill size (in)',
   // ornament-families (Fred 2026-12-31, the approved mockup; core/bricks/ornament-families.js ORNAMENT_FAMILIES / ORNAMENT_ROLES
   // name these keys): the Brick frame's Ornaments section -- one line per stone family, shown only when the frame lays it

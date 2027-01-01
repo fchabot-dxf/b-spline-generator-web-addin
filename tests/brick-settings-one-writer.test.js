@@ -100,7 +100,7 @@ const SIDE_WRITES = Object.freeze({
   brickBrushAccentRow: { brushAccent: 'the strokes\' accent pick (preset / clicks: no level)', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickGroutPaintRow: { groutPaintByElement: 'the layer\'s grout colour', groutPaint: 'the board\'s, with no layer' },
   brickFrameQuoinRow: { frameQuoin: 'the Corners pick and its params', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
-  brickFrameBottomEdgeRow: { frameBottomEdge: 'its toggle', frameSills: 'its Sills box' },
+  brickFrameBottomEdgeRow: { frameBottomEdge: 'its toggle', frameSills: 'its Sill size: 0 = no sill (bricks-ui-cleanup item 13, the Sills box merged in)' },
   brickTopModeRow: { brickTopMode: 'its own' },
   // rows with no data-brick-setting of their own (Easy's "N changed" does not count them): their own field
   brickSizeBlock: { reliefIn: 'HEIGHT_FOLLOWS_SIZE, Fred 2026-12-27 (audit overlaps.md #8, not re-decided)', sizeByElement: 'its own' },
@@ -140,7 +140,7 @@ const UNWRITTEN = Object.freeze({
   setShapes: 'MIGRATIONS set-shapes-v1 (a new board is 2)', windowSurround: 'Window surround (Full, More): its picker', frameFanCentre: 'Fan centre (Full, More)',
   frameOffset: 'Offset (Full, More)',  largeStones: 'Large stones (fieldstone only)',
    cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
-  patternParams: 'a pattern\'s own params', frameSills: 'Sills (portal only)',
+  patternParams: 'a pattern\'s own params', frameSills: 'the Sill size > 0 (portal only: bricks-ui-cleanup item 13)',
   wallStoneSetId: 'a fieldstone wall\'s stone type (Brick type, on a stone pattern only: this board is brick)',
   groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',
   frameOrnamentProfile: 'the Ornaments preset\'s own options (Options row, on that preset only)', frameOrnamentRelief: 'the Ornaments preset\'s own options',
