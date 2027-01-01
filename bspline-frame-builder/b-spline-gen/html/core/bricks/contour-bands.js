@@ -973,6 +973,8 @@ export const BAND_FIT_STEPS = Object.freeze(['row', 'course', 'drop']);
  *     notch lip read down the board's side to the next edge 0.05-0.35 (T1 T3 T4 T5 T8 T10-T13).
  *  `source[k]` = the primitive that boundary vertex k (and edge k -> k+1) belongs to; omitted, every edge is its own. */
 export const WAIST_CLEARANCE_SHARE = 0.9;
+/** The halvings that find where a curve's ray changes the primitive it meets (narrowestGap): 2^-30 of an arc step. */
+export const GAP_CHANGE_BISECTIONS = 30;
 /** narrowestGap, remembered per exact board (the outline's coordinates and sources, keyed by content). It is a pure
  *  O(n^2) function of the board, and every lay AND each of the panel's corner / fan checks recomputed it for the same
  *  board -- MEASURED 2026-10-08 (phone, 4x CPU): 300 ms of a 470-620 ms Brick-tap lay, 81-90 ms of its checks. */
@@ -994,7 +996,9 @@ export function narrowestGap(board, source = board.map((_, k) => k)) {
   // on the left of each edge: (-dy, dx)
   const inward = signedArea(board) < 0 ? 1 : -1;
   const neighbours = (p, q) => p !== q && ((p + 1) % m === q || (q + 1) % m === p);
-  const firstHit = (ox, oy, nx, ny, from, skip) => {
+  // (-> { t, src, raw, edge }: the ray's reading -- Infinity when its first hit is a neighbour's, or nothing -- the primitive
+  // it met first, the distance to that hit whoever's it is, and its edge; `probe`: a refining ray, which leaves the no-ray-qualifies reading `plain` alone)
+  const firstHitOf = (ox, oy, nx, ny, from, skip, probe = false) => {
     let t0 = Infinity, hit = -1;
     for (let j = 0; j < n; j++) {
       if (skip.includes(j)) continue;
@@ -1006,8 +1010,8 @@ export function narrowestGap(board, source = board.map((_, k) => k)) {
       const u = ((c.x - ox) * ny - (c.y - oy) * nx) / den; // along edge j
       if (t > 1e-6 && u >= 0 && u <= 1 && t < t0) { t0 = t; hit = j; }
     }
-    if (hit >= 0) plain = Math.min(plain, t0);
-    return hit >= 0 && !from.some((p) => neighbours(p, source[hit])) ? t0 : Infinity;
+    if (hit >= 0 && !probe) plain = Math.min(plain, t0);
+    return { t: hit >= 0 && !from.some((p) => neighbours(p, source[hit])) ? t0 : Infinity, src: hit >= 0 ? source[hit] : -1, raw: t0, edge: hit };
   };
   let plain = Infinity; // every first hit, filter or not: the reading when no ray qualifies (a lens, a triangle -- every
   // primitive the others' neighbour)
@@ -1025,11 +1029,42 @@ export function narrowestGap(board, source = board.map((_, k) => k)) {
     return c;
   };
   let best = Infinity;
+  const rays = new Array(n).fill(null); // per edge: its middle's ray { nrm, t, src }
   for (let i = 0; i < n; i++) {
     const nrm = edgeNormal(i);
     if (!nrm) continue;
     const a = board[i], b = board[(i + 1) % n];
-    best = Math.min(best, firstHit((a.x + b.x) / 2, (a.y + b.y) / 2, nrm.x, nrm.y, [source[i]], [i]));
+    rays[i] = { nrm, ...firstHitOf((a.x + b.x) / 2, (a.y + b.y) / 2, nrm.x, nrm.y, [source[i]], [i]) };
+    best = Math.min(best, rays[i].t);
+  }
+  // Frame stress sweep (2027-01-01): along a CURVE the ray's first hit changes primitive somewhere between two of its
+  // edges' middles (a neighbour's wedge gives way to the far side, or one far side to another), and the reading jumps
+  // there: the shortest reading is AT that change, not at the first edge middle past it. MEASURED (template_21, the spade,
+  // 9x12): that first middle read 4.48 - 4.80 in as the board grew by 0.1 in, a saw-tooth of one arc step (128 per arc) on
+  // a grazing ray, and the fit rule kept 1, all, 1, 1, 1, all ... bands. So between two adjoining edges of one curve whose
+  // rays meet different primitives the change is found by bisection (the point along the two half edges, the normal turned
+  // evenly from one edge's to the other's) and read from both of its sides.
+  // ... and where the change is the ray passing the JUNCTION of the two primitives it meets, that junction is a point of
+  // both: the reading to it counts when either of them is no neighbour (MEASURED, the spade: the ray leaves the neighbouring
+  // lobe at its junction with the far one, which it then meets at a graze -- on the far side's first chord, or 0.04 in
+  // further when that chord leans away, by the arc steps again; the junction itself reads the same either way)
+  const adjoins = (edge, src) => edge >= 0 && (source[(edge + 1) % n] === src || source[(edge - 1 + n) % n] === src);
+  const atJunction = (near, far, from) => (far.src >= 0 && far.src !== from && !neighbours(from, far.src) && adjoins(near.edge, far.src) ? near.raw : Infinity);
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n, A = rays[i], B = rays[k];
+    if (!A || !B || source[i] !== source[k] || A.src === B.src) continue;
+    const a = board[i], v = board[k], b = board[(k + 1) % n], m0 = { x: (a.x + v.x) / 2, y: (a.y + v.y) / 2 }, m1 = { x: (v.x + b.x) / 2, y: (v.y + b.y) / 2 };
+    const at = (s) => {
+      const p = s < 0.5 ? { x: m0.x + (v.x - m0.x) * 2 * s, y: m0.y + (v.y - m0.y) * 2 * s } : { x: v.x + (m1.x - v.x) * (2 * s - 1), y: v.y + (m1.y - v.y) * (2 * s - 1) };
+      const nx = A.nrm.x + (B.nrm.x - A.nrm.x) * s, ny = A.nrm.y + (B.nrm.y - A.nrm.y) * s, l = Math.hypot(nx, ny) || 1;
+      return firstHitOf(p.x, p.y, nx / l, ny / l, [source[i]], [i, k], true);
+    };
+    let lo = 0, hi = 1, L = A, R = B;
+    for (let it = 0; it < GAP_CHANGE_BISECTIONS; it++) {
+      const mid = (lo + hi) / 2, r = at(mid);
+      if (r.src === A.src) { lo = mid; L = r; } else { hi = mid; R = r; }
+    }
+    best = Math.min(best, L.t, R.t, atJunction(L, R, source[i]), atJunction(R, L, source[i]));
   }
   for (let v = 0; v < n; v++) {
     const pv = (v - 1 + n) % n;

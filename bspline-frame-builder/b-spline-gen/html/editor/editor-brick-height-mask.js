@@ -501,5 +501,8 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
   const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  // jointCells (Flat tiles on a 'stand' board): the joint's reach in grid steps -- the compositor stands each joint point on
+  // the planes of the tiles that near (core/engine/apply-stamp-layers.js flatBrickPlaneHeights `joints`)
+  const jointCells = flat && stand && widthIn > 0 ? reach * Math.max(1, nx - 1) / widthIn : 0;
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}), ...(jointCells > 0 ? { jointCells } : {}) };
 }

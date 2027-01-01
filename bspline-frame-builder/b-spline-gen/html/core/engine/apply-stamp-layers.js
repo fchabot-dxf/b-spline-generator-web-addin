@@ -61,7 +61,7 @@ export function _forgetSmoothMemo() { _smoothMemo.length = 0; }
  * in grid units centred on the brick (well conditioned at any resolution); a brick covering fewer
  * than 3 non-collinear points falls back to fitPlane's level plane at its mean height.
  */
-export function flatBrickPlaneHeights(heights, brickOf, count, nx) {
+export function flatBrickPlaneHeights(heights, brickOf, count, nx, joints = null) {
   const out = new Float32Array(heights.length).fill(NaN);
   if (!brickOf || !(count > 0)) return out;
   const members = Array.from({ length: count }, () => []);
@@ -69,13 +69,44 @@ export function flatBrickPlaneHeights(heights, brickOf, count, nx) {
     const b = brickOf[k];
     if (b >= 0 && b < count) members[b].push(k);
   }
-  for (const ks of members) {
-    if (!ks.length) continue;
+  const planes = joints ? new Array(count).fill(null) : null;
+  members.forEach((ks, b) => {
+    if (!ks.length) return;
     let mi = 0, mj = 0;
     for (const k of ks) { mi += k % nx; mj += Math.floor(k / nx); }
     mi /= ks.length; mj /= ks.length;
     const plane = fitPlane(ks.map((k) => ({ x: (k % nx) - mi, y: Math.floor(k / nx) - mj, z: heights[k] })));
     for (const k of ks) out[k] = plane.eval((k % nx) - mi, Math.floor(k / nx) - mj);
+    if (planes) planes[b] = { plane, mi, mj };
+  });
+  // Fred 2027-01-01 ("i dont understand why grout is sticking out here"; his board: two 1 in stones on a curved slope, the
+  // joint between them a ridge above both): `joints` = { isStamped, cells } -- a JOINT point (stamped, no brick) within
+  // `cells` grid steps of a brick stands on the LOWEST plane of the bricks that near, carried out to the point, not on the
+  // draped surface. A big flat stone leaves the ground under it by more than the joint's depth where the ground curves
+  // (MEASURED on his pieces, a 0.15 in/in2 bowl: the draped joint 0.057 in above the stone beside it), and the joint is
+  // declared from the tops: its depth below them. The lowest, as a flush joint takes the lowest face it touches
+  // (editor-brick-height-mask.js). A point with no brick that near stays NaN (draped), as before; no `joints` = as before.
+  if (joints && joints.isStamped && joints.cells > 0) {
+    const nz = Math.floor(heights.length / nx), r = Math.max(1, Math.ceil(joints.cells));
+    for (let k = 0; k < brickOf.length; k++) {
+      if (brickOf[k] >= 0 || !joints.isStamped[k]) continue;
+      const i = k % nx, j = Math.floor(k / nx);
+      let low = Infinity, seenA = -1, seenB = -1;
+      for (let dj = -r; dj <= r; dj++) {
+        const jj = j + dj;
+        if (jj < 0 || jj >= nz) continue;
+        for (let di = -r; di <= r; di++) {
+          const ii = i + di;
+          if (ii < 0 || ii >= nx || di * di + dj * dj > r * r) continue;
+          const b = brickOf[jj * nx + ii];
+          if (b < 0 || b >= count || b === seenA || b === seenB || !planes[b]) continue;
+          seenB = seenA; seenA = b; // (the last two bricks met: a window mostly sees the same one or two again)
+          const pl = planes[b], z = pl.plane.eval(i - pl.mi, j - pl.mj);
+          if (z < low) low = z;
+        }
+      }
+      if (low < Infinity) out[k] = low;
+    }
   }
   return out;
 }
@@ -303,7 +334,10 @@ export function applyStampLayers(cleanHeights, layers, nx, nz, defaults = {}) {
     // Flat tiles' planes: fitted to the surface the pass sits on -- Cover: the terrain (coverRef); stand: `under`; else the
     // heights below without the art
     const base = flatTop && covers ? coverRef : stand ? under : (flatTop && anyArt ? stampedHeights.map((v, k) => v - artDelta[k]) : stampedHeights);
-    const planeZ = flatTop ? perfStage('stamps:planes', () => flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx)) : null;
+    // (stand: the joints beside the tiles stand on their planes too -- flatBrickPlaneHeights `joints`; a mask without its
+    // jointCells, or the legacy model, keeps the joints draped as before)
+    const planeZ = flatTop ? perfStage('stamps:planes', () => flatBrickPlaneHeights(base, flatTop.brickOf, flatTop.count, nx,
+      stand && isStamped && m.jointCells > 0 ? { isStamped, cells: m.jointCells } : null)) : null;
     // STL-RELIEF: Carved (read only by the two STL branches below); a pass without the flag falls back to its depth's sign
     const stlCarves = layer.carve === true || (layer.carve === undefined && effectiveDepth < 0);
     // STL-RELIEF 'Level' (Fred 2026-11-22, core/stl/layer.js STL_SURFACES): ONE rigid object whose base is the clean terrain
