@@ -66,6 +66,7 @@ const SIZES = Object.freeze({
   't8 10 large': { W: 10, H: 14, record: { templateId: 'template_8' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
   't19 10 large': { W: 10, H: 14, record: { templateId: 'template_19' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
   't10 9 small': { W: 9, H: 12, record: { templateId: 'template_10' }, k: (0.1225 * 9 * 0.75) / 0.55125 },
+  't2 9': { W: 9, H: 12, record: { templateId: 'template_2' }, k: (0.1225 * 9) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -499,6 +500,16 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     for (const e of top) expect(pieces.filter((b) => b.mitreStone && dp(b.polygon, e.p) < 2).length, `mitred stones at (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`).toBe(0);
     expect(pairs.length).toBe(4); // (the other four ends keep their pairs)
     for (const x of pairs) { expect(x.q, x.at).toBeGreaterThanOrEqual(0.5); expect(x.q, x.at).toBeLessThanOrEqual(2); }
+  });
+  it('template_2 9x12, Three band: the fan beside each curve stone starts on the stone\'s own face -- no wedge brick along it', () => {
+    // (MEASURED before: a 0.09 sq in brick 1.1 in long running to 0.01 in along the right curve stone's face, 8.4 x under the
+    // short grain, and a 0.11 one on the left, 6.2 x: the stone's face is moved off its arc's centre, the fan started on the
+    // edge's normal)
+    const size = 't2 9', set = settingsAt(size, { frameBandPreset: 'three_band' }), { r } = lay(size, set), bs = brickSetById(set.setIds.frame);
+    const minW = (set.sizeByElement.frame * bs.brickHeightIn) / bs.brickLengthIn * FAN_MIN_TIP_OF_HEIGHT;
+    const outer = r.frameBricks.filter((b) => b.bandIndex === 0 && !b.mitreStone && !b.curveEnd && b.polygon.every((v) => v.y > 2 && v.y < 4));
+    expect(outer.length).toBeGreaterThan(4);
+    for (const b of outer) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(3);
   });
   it('template_3 9x12, large bricks, Arch head all around: the waist\'s mirrored pairs are the same size', () => {
     // (MEASURED before: 1.70 / 3.73 on the right, 2.24 / 2.24 on the left)

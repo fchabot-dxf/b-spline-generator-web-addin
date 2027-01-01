@@ -152,7 +152,7 @@ export function fanStretchOf(mitre, jt, Po) {
  *  as many pieces as its own laid ones' pitch makes, even along Po, each face Po's normal (fanSlabOf: radial on the arc).
  *  `outer`: the band's outer edge polygon (the rows are its inward offsets); `others`: pieces of other lists; a row whose new
  *  pieces fail, or cross a piece or stone left, keeps its pieces. New array. */
-export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J, others: more = [] }) {
+export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J, others: more = [], onFace: faceToo = false }) {
   if (!st || !pieces.length || !inner || inner.length < 3) return pieces;
   const A = (q) => Math.abs(signedArea(q)), wr = (x) => { while (x > Po.per / 2) x -= Po.per; while (x <= -Po.per / 2) x += Po.per; return x; };
   const off = (v) => wr(Po.nearest(v) - st.s) * st.dir, dist = (v) => { const q = Po.at(Po.nearest(v)).p; return Math.hypot(q.x - v.x, q.y - v.y); };
@@ -191,25 +191,67 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
     // (each piece: the band between its two faces, less every other piece and stone a joint round -- the row's own bounds, as
     // laid -- the part over the row's old pieces)
     const taken = idx.map((i) => pieces[i].polygon), nb = [...stones, ...more, ...out.filter(({ i }) => !idx.includes(i)).map(({ b }) => b.polygon)].map(grow);
-    const made = [];
-    for (let k = 0; k < n; k++) {
-      const sa = sOf(k * (w + J)), sb = sOf(k * (w + J) + w), dl = wr(sb - sa), lo = Po.wrap(dl >= 0 ? sa : sb), hi = lo + Math.abs(dl), path = Po.sub(lo, hi);
-      const e0 = fanEndOf(Po, outer, lo, 3 * depth), e1 = fanEndOf(Po, outer, hi, 3 * depth), X = segmentCross(e0.p, e0.f, e1.p, e1.f);
-      let parts = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], outer); parts = parts.length >= 3 ? polygonDifference(parts, inner) : [];
-      for (const g of nb) parts = parts.flatMap((q) => (q.length >= 3 ? polygonDifference(q, g) : []));
-      const over = (q) => taken.reduce((t, o) => { const x = polygonIntersection(q, o); return t + (x.length >= 3 ? A(x) : 0); }, 0);
-      const best = parts.filter((q) => q && q.length >= 3).map((q) => [q, over(q)]).sort((u, v) => v[1] - u[1])[0];
-      made.push(best && best[1] > 0.5 * A(best[0]) ? best[0] : null);
+    // (each row as first built -- every piece from the edge's normal -- and, only where that is turned down and the caller asks
+    // -- `onFace`, the Corners pick: the arch's own rows keep theirs, MEASURED 2 ends a strip 2 - 6 x short grain -- again with its first
+    // piece starting on the curve stone's own face: that face is moved off the arc's centre -- endClear -- and the normal leaves
+    // a wedge between them, MEASURED template_2 9x12 three band, 1 x bricks: a 0.09 sq in brick 1.1 in long, 0.01 in at its tip.
+    // The first piece's stretch then reaches back under the stone, which is cut off it a joint round; a joint's worth more of
+    // slack for that joint along the stone's face; a hairline the cuts leave is dropped)
+    const was = taken.reduce((t, q) => t + A(q), 0), expect = was + (idx.length - n) * J * (d1 - d0);
+    const over = (q) => taken.reduce((t, o) => { const x = polygonIntersection(q, o); return t + (x.length >= 3 ? A(x) : 0); }, 0);
+    let made = null;
+    for (const onFace of faceToo ? [false, true] : [false]) {
+      const tryMade = [];
+      for (let k = 0; k < n; k++) {
+        const back = onFace && k === 0 ? depth / 2 : 0;
+        const sa = sOf(k * (w + J)), sb = sOf(k * (w + J) + w), dl = wr(sb - sa), lo = Po.wrap((dl >= 0 ? sa : sb) - (dl >= 0 ? back : 0)), hi = lo + Math.abs(dl) + back, path = Po.sub(lo, hi);
+        const e0 = fanEndOf(Po, outer, lo, 3 * depth), e1 = fanEndOf(Po, outer, hi, 3 * depth), X = segmentCross(e0.p, e0.f, e1.p, e1.f);
+        let parts = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], outer); parts = parts.length >= 3 ? polygonDifference(parts, inner) : [];
+        for (const g of nb) parts = parts.flatMap((q) => (q.length >= 3 ? polygonDifference(q, g) : []));
+        const best = parts.filter((q) => q && q.length >= 3).map((q) => [q, over(q)]).sort((u, v) => v[1] - u[1])[0];
+        tryMade.push(best && best[1] > 0.5 * A(best[0]) ? (onFace ? dropHairlines(best[0], depth / 100) : best[0]) : null);
+      }
+      const now = tryMade.reduce((t, q) => t + (q ? A(q) : 0), 0);
+      // (it covers what its old pieces covered -- their area, give or take a joint each for the count's change: no bare ground --
+      // and evenly, or it keeps its pieces: a row past a tight arc's centre -- the Corners pick's inner bands -- maps unevenly)
+      if (tryMade.some((q) => !q) || Math.abs(now - expect) > 0.02 * was + (onFace ? J * (d1 - d0) : 0) || Math.min(...tryMade.map(A)) < 0.75 * Math.max(...tryMade.map(A))) continue;
+      // (and the on-face row has no pointed piece of its own -- two long sides closing under SHARP_DEG -- and its first piece is
+      // about as compact as the row's others (a row of one: as its old pieces' best), no strip hanging off it: MEASURED 6 ends of the 1170 sweep where the reach under
+      // the stone left a 2 - 6 x short-grain tip, template_2 4.5x6.5 dentil, template_3 9x12 keystone)
+      if (onFace && (tryMade.some((q) => pointed(q, depth / 10)) || compact(tryMade[0]) < FACE_COMPACT * (n > 1 ? Math.min(...tryMade.slice(1).map(compact)) : Math.max(...taken.map(compact))))) continue;
+      made = tryMade; break;
     }
-    const was = taken.reduce((t, q) => t + A(q), 0), now = made.reduce((t, q) => t + (q ? A(q) : 0), 0);
-    // (it covers what its old pieces covered -- their area, give or take a joint each for the count's change: no bare ground --
-    // and evenly, or it keeps its pieces: a row past a tight arc's centre -- the Corners pick's inner bands -- maps unevenly)
-    const expect = was + (idx.length - n) * J * (d1 - d0);
-    if (made.some((q) => !q) || Math.abs(now - expect) > 0.02 * was || Math.min(...made.map(A)) < 0.75 * Math.max(...made.map(A))) continue;
+    if (!made) continue;
     const first = pieces[idx[0]];
     out = [...out.filter(({ i }) => !idx.includes(i)), ...made.map((polygon, k) => ({ b: { ...first, id: `${first.id}~f${k}`, polygon }, i: -1 }))];
   }
   return out.map(({ b }) => b);
+}
+const SHARP_DEG = 35;
+const FACE_COMPACT = 0.8;
+/** Pure: how compact `q` is -- its area over its perimeter squared (a disc: 1). */
+const compact = (q) => { let per = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; per += Math.hypot(b.x - a.x, b.y - a.y); } return (4 * Math.PI * Math.abs(signedArea(q))) / (per * per || 1); };
+/** Pure: whether `q` has a pointed corner -- two sides each over `long` closing under SHARP_DEG. */
+const pointed = (q, long) => q.some((v, i) => {
+  const p = q[(i + q.length - 1) % q.length], n = q[(i + 1) % q.length], ax = p.x - v.x, ay = p.y - v.y, bx = n.x - v.x, by = n.y - v.y, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+  return la > long && lb > long && (ax * bx + ay * by) / (la * lb) > Math.cos((SHARP_DEG * Math.PI) / 180);
+});
+/** Pure: `polygon` less its hairlines -- a tip of one or two vertices (two: under `hair` apart) whose sides double back on
+ *  each other, each over 4 x `hair` long: the crack two cuts leave along a face. */
+export function dropHairlines(polygon, hair) {
+  const un = (u, w) => { const l = Math.hypot(w.x - u.x, w.y - u.y); return l > 4 * hair ? { x: (w.x - u.x) / l, y: (w.y - u.y) / l } : null; };
+  for (let pass = 0; pass < 6 && polygon.length > 4; pass++) {
+    const n = polygon.length; let drop = null;
+    for (let i = 0; i < n && !drop; i++) {
+      const p0 = polygon[(i + n - 1) % n], va = polygon[i], vb = polygon[(i + 1) % n], p1 = polygon[(i + 2) % n], u = un(p0, va);
+      const one = u && un(va, vb), two = u && Math.hypot(vb.x - va.x, vb.y - va.y) < hair && un(vb, p1);
+      if (one && u.x * one.x + u.y * one.y < -0.9995) drop = [i];
+      else if (two && u.x * two.x + u.y * two.y < -0.9995) drop = [i, (i + 1) % n];
+    }
+    if (!drop) break;
+    polygon = polygon.filter((_, k) => !drop.includes(k));
+  }
+  return polygon;
 }
 const wr2 = (v, per) => { while (v > per / 2) v -= per; while (v <= -per / 2) v += per; return v; };
 /** Pure (curve-end-wider): a lone mitred pair's slab `polygon` cut at its `mitre` (splitAtMitre) -- and, where its curve stone
@@ -739,18 +781,7 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
     // (and a hairline left along one of its faces -- the crack between two cuts of the opening, its two sides doubling back within
     // a hundredth of the depth: MEASURED template_4 10x14 alternating all around, large bricks, 1.2 in long and 0.006 in wide on the
     // curve stone -- is dropped: the tip's one or two vertices)
-    const hair = depth / 100, un = (u, w) => { const l = Math.hypot(w.x - u.x, w.y - u.y); return l > 4 * hair ? { x: (w.x - u.x) / l, y: (w.y - u.y) / l } : null; };
-    for (let pass = 0; pass < 6 && polygon.length > 4; pass++) {
-      const n = polygon.length; let drop = null;
-      for (let i = 0; i < n && !drop; i++) {
-        const p0 = polygon[(i + n - 1) % n], va = polygon[i], vb = polygon[(i + 1) % n], p1 = polygon[(i + 2) % n], u = un(p0, va);
-        const one = u && un(va, vb), two = u && Math.hypot(vb.x - va.x, vb.y - va.y) < hair && un(vb, p1);
-        if (one && u.x * one.x + u.y * one.y < -0.9995) drop = [i];
-        else if (two && u.x * two.x + u.y * two.y < -0.9995) drop = [i, (i + 1) % n];
-      }
-      if (!drop) break;
-      polygon = polygon.filter((_, k) => !drop.includes(k));
-    }
+    polygon = dropHairlines(polygon, depth / 100);
   }
   const a = Math.abs(signedArea(polygon));
   return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;

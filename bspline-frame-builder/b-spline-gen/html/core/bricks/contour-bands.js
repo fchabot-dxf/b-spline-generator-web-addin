@@ -1610,7 +1610,7 @@ export function bricksContourBands(primitives, bands, opts) {
   if (ceFan) {
     const Po = { ...polyParam(ceFan.outer), trueTan: true }, qs = bricks.filter((b) => quoinIds.has(b.id)).map((b) => b.polygon);
     let list = bricks.map((b, k) => ({ ...b, rowKey: `${b.bandIndex}:${b.rowIndex || 0}`, _o: k })).filter((b) => !quoinIds.has(b.id));
-    for (const f of ceFan.fans) list = relayFanStretch(list, qs, f, { Po, outer: ceFan.outer, inner: ceFan.inner, depth: ceFan.depth, J: ceFan.J });
+    for (const f of ceFan.fans) list = relayFanStretch(list, qs, f, { Po, outer: ceFan.outer, inner: ceFan.inner, depth: ceFan.depth, J: ceFan.J, onFace: true });
     const kept = bricks.map((b, k) => [b, origins[k]]).filter(([b]) => quoinIds.has(b.id)), o = [...kept.map(([, x]) => x), ...list.map((b) => origins[b._o])];
     bricks.length = 0; bricks.push(...kept.map(([b]) => b), ...list.map(({ rowKey, _o, ...b }) => b)); origins.length = 0; origins.push(...o);
   }
