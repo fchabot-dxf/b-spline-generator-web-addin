@@ -144,6 +144,30 @@ export function generateStep(heights, params) {
  * Absent / null: the file is exactly what it was before the cut existed. A Send that passes it marks its frame payload
  * `bodiesPreCut`, and the Fusion add-in then skips its own cut (fb_engine/frame_pre_cut.py) -- never cut twice.
  */
+/**
+ * The Clean bodies' top on the ONE shared back (Fred via advisor 2027-01-01). Both solids share `offsetPts` -- the back built
+ * from the Stamped top: the frame bars extrude to the Clean panel's underside and CAM machines the Stamped body, so the two
+ * undersides must stay one. Where a stamp RAISES the surface (bricks standing above the terrain) by more than the thickness,
+ * the terrain (the Clean top) lay under that back: a self-crossing Clean solid. Here the Clean top is lifted, only there, to
+ * `thickness` past the back, and never past the Stamped top (the Stamped body, the back, the carving and the preview are not
+ * touched). The back's side is read per point (below the Stamped top: Thicken down, Flat, Rim; above it: Thicken up). No back
+ * or nothing to lift: `clean` itself (the file of before, byte for byte).
+ */
+export function cleanTopOnBack(clean, stamped, offsetPts, thickness) {
+  if (!clean || !stamped || !offsetPts || clean === stamped || offsetPts.length < clean.length * 3) return clean;
+  const t = Number(thickness) > 0 ? Number(thickness) : 0;
+  let out = null;
+  for (let k = 0, n = clean.length; k < n; k++) {
+    const c = clean[k], s = stamped[k], b = offsetPts[k * 3 + 2];
+    const v = b <= s ? Math.max(c, Math.min(s, b + t)) : Math.min(c, Math.max(s, b - t));
+    if (v !== c && v === v) { // eslint-disable-line no-self-compare
+      if (!out) out = Float32Array.from(clean);
+      out[k] = v;
+    }
+  }
+  return out || clean;
+}
+
 export function generateThickenedStep(heights, offsetPts, params, unstampedHeights) {
   const b = new StepBuilder();
   const { widthIn, heightIn, nx, nz, orientation = 'z-up', name = 'Terrain', options = {} } = params;
@@ -176,7 +200,7 @@ export function generateThickenedStep(heights, offsetPts, params, unstampedHeigh
   };  const bodies = [];
   // Use a local copy to avoid any side-effect issues
   const currentStamped = heights;
-  const currentClean   = unstampedHeights || heights;
+  const currentClean   = cleanTopOnBack(unstampedHeights || heights, heights, offsetPts, params.thickness); // never under the shared back
 
   // Body 'label' is the FUSION BODY NAME ('panel' or 'surface') -- it is
   // baked into MANIFOLD_SOLID_BREP / SHELL_BASED_SURFACE_MODEL names below.
