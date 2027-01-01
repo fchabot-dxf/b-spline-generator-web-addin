@@ -83,12 +83,13 @@ async function runFrameUi() {
     if (id === 'plain') checkRow('frame-ui', 'Corners: the corner stones wear the frame’s height greys', s2.notGrey === 0, `${s2.notGrey} of ${s2.frames} frame bricks neither their layer's greys nor neutral`);
   }
   await click('brickFrameQuoin_none', 1500);
-  // 3. a board with an explicit (legacy) corner: a preset pick drops it -- the preset's own corner from then on
+  // 3. a board with an explicit (legacy) corner: a preset pick keeps it (Fred 2026-12-31: a preset is the band layout only)
   await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = 'butt'; return 1; })()`);
   await click('brickFramePreset_three_band', 2000);
   const s4 = await frameUiRead();
-  checkRow('frame-ui', 'Presets: a preset pick drops a legacy explicit corner', s4.pick === null && s4.ownCorner === s4.presetCorners.three_band,
-    `pick ${s4.pick}, corner ${s4.ownCorner} (preset's own ${s4.presetCorners.three_band})`);
+  checkRow('frame-ui', 'Presets: a preset pick keeps a legacy explicit corner (layout only)', s4.pick === 'butt' && s4.preset === 'three_band',
+    `pick ${s4.pick}, preset ${s4.preset}, corner ${s4.ownCorner}`);
+  await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = null; return 1; })()`); // back to the preset's own for the rows below
   await click('brickFramePreset_plain', 2000);
   await click('brickFrameBandPattern_0_fieldstone', 2000);
   // 5. per-element accents (ed618f3): a band's own accent marks only that band; its level moves the relief

@@ -62,7 +62,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf, patternDefaultsOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -1921,19 +1921,25 @@ function syncGroutPaintRow() {
   if (scope) scope.textContent = target ? `this ${ELEMENT_LABELS[target] || target}` : 'every element';
 }
 
-/** An element whose SET changed (the Set picker, the quick Set, a Fieldstone pick making it rock) drops its own
- *  joint: it lays with the new set's declared one. Watched here, in the one commit entry point, so every path
- *  that changes a set is covered without each one remembering to. */
-let _jointSets = null;
+/** An element whose SET changed (the Set picker, the quick Set, a Fieldstone pick making it rock) KEEPS its joint (Fred 2026-12-31:
+ *  "joint size either" -- the joint is not part of the brick type): its joint width as it was under the old set is written into its own
+ *  override, so the new set's declared joint no longer takes over. (Depth and profile never came from the set.) Watched here, in the
+ *  one commit entry point, so every path that changes a set is covered without each one remembering to. The baseline (_jointSets +
+ *  _jointWidths) is reset on init and on a loaded board, so a load never writes. */
+let _jointSets = null, _jointWidths = null;
 const _currentJointSets = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementSetId(P.brickSettings, k)]));
+const _currentJointWidths = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementGroutWidth(P.brickSettings, k)]));
+function _jointBaseline() { _jointSets = _currentJointSets(); _jointWidths = _currentJointWidths(); }
 function _resetJointsOnSetChange() {
   const now = _currentJointSets();
-  if (_jointSets) {
+  if (_jointSets && _jointWidths) {
     for (const k of JOINT_ELEMENTS) {
-      if (now[k] !== _jointSets[k]) P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [k]: null };
+      if (now[k] === _jointSets[k]) continue;
+      const own = elementOverride(P.brickSettings, ELEMENT_LOOK_MAPS.groutWidth, k);
+      if (own == null) P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [k]: _jointWidths[k] };
     }
   }
-  _jointSets = now;
+  _jointBaseline();
   syncElementLook();
   syncEdgeTaperRow(); // an untouched taper follows the new set's own
 }
@@ -3263,22 +3269,47 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
 // Brick frame redo (Fred 2026-12-26): + the bands' own style and courses (Edit bands) -- a "monk" on band 1 no longer lands on
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
 // ornamental tiles: a new preset lays its own ornament style (the Beveled preset is Beveled) -- the user's override goes with the pick
-export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [],
-  frameBandRidgeAngle: () => [],
+// Fred 2026-12-31 ("these presets are only the geometric layout of bricks"): a preset PICK resets only the band LAYOUT fields.
+export const FRAME_PRESET_LAYOUT_RESETS = Object.freeze({ frameBandPatterns: () => [], frameBandRows: () => [], frameBandRidgeAngle: () => [] });
+/** What a NEW BRICK BOARD starts without (layNewBrickBoard): the layout resets + the corner, accents and ornament picks. A preset pick
+ *  no longer drops the latter (FRAME_PRESET_LAYOUT_RESETS only); accents stay keyed by band number, an absent band is just unused. */
+export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], ...FRAME_PRESET_LAYOUT_RESETS,
   frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
+/** What a preset pick must NOT move (Fred 2026-12-31): the element's EFFECTIVE value is written into the board's own override
+ *  field BEFORE the switch, so the preset's own size / joint / colours (patternDefaultsOf) no longer show through. One row per
+ *  value: the override map, and how to read the effective value under the current preset. Colours: see _frozenFrameColours. */
+export const FRAME_PRESET_KEEPS = Object.freeze([
+  { map: ELEMENT_LOOK_MAPS.size, read: (s) => elementSize(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutWidth, read: (s) => elementGroutWidth(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutDepth, read: (s) => elementGroutDepth(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutProfile, read: (s) => elementGroutProfile(s, 'frame') },
+  { map: 'edgeByElement', read: (s) => elementEdgeRadius(s, 'frame') }, // the brick TOP's edge rounding: the one top value with its own override field (Fred 2026-12-31: the top is not part of the type)
+]);
+/** The colour roles either preset brings its own colours for (FRAME_PRESET_DEFAULTS), frozen at their effective value. */
+function _frozenFrameColours(toId) {
+  const roles = new Set([...Object.keys(patternDefaultsOf('frame', P.brickSettings.frameBandPreset).colours || {}), ...Object.keys(patternDefaultsOf('frame', toId).colours || {})]);
+  if (!roles.size) return null;
+  const pal = paletteOf(P.brickSettings, 'frame');
+  const own = { ...((P.brickSettings.colourByElement || {}).frame || {}) };
+  for (const r of roles) if (!own[r]) own[r] = pal[r];
+  return own;
+}
+function _freezeFrameLook(toId) {
+  const s = P.brickSettings, frozen = FRAME_PRESET_KEEPS.map((k) => [k.map, k.read(s)]), colours = _frozenFrameColours(toId);
+  for (const [map, v] of frozen) s[map] = { ...(s[map] || {}), frame: (s[map] || {}).frame ?? v };
+  if (colours) s.colourByElement = { ...(s.colourByElement || {}), frame: colours };
+}
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
+  _freezeFrameLook(presetId); // size / joint / colours stay as they looked (FRAME_PRESET_KEEPS)
   P.brickSettings.frameBandPreset = presetId;
-  for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
-  // the quoin system (Fred 2026-12-28): the Corners pick stays with the board across frame picks (any frame takes one), except a
-  // preset that suggests its own (library.js withDefaultQuoin, e.g. Dogtooth: Plain) -- on this fresh pick only, never on load
-  const suggested = (FRAME_PRESETS[presetId] || {}).defaultQuoin;
-  if (suggested) P.brickSettings.frameQuoin = suggested;
+  for (const [key, fresh] of Object.entries(FRAME_PRESET_LAYOUT_RESETS)) P.brickSettings[key] = fresh();
+  // Fred 2026-12-31: the Corners pick (frameQuoin, frameCorner) and a preset's defaultQuoin no longer move on a pick
   // an older board's L wrap (MIGRATIONS 'quoin-picker') belongs to the lay it saved: a new frame pick lays its stone as a new
   // board does (Fred 2026-12-28, option B: one stone over every band) -- this pick only, a load keeps it
   const q = P.brickSettings.frameQuoin;
-  if (!suggested && q && typeof q === 'object' && q.wrap === QUOIN_LEGACY_WRAP) { const { wrap: _legacy, ...rest } = q; P.brickSettings.frameQuoin = rest; }
+  if (q && typeof q === 'object' && q.wrap === QUOIN_LEGACY_WRAP) { const { wrap: _legacy, ...rest } = q; P.brickSettings.frameQuoin = rest; }
   if (_accentClickArmed && _accentClickTarget.kind === 'frameBand') _disarmAccentClick(); // its band's pick is gone
   // a rock frame stays rock with another band count: every band of the new preset fieldstone
   if (wasRock) P.brickSettings.frameBandPatterns = (FRAME_PRESETS[presetId] || []).map(() => 'fieldstone');
@@ -4972,7 +5003,7 @@ export function initBrickPanel() {
   // the Remove row + the stale-records note follow every canvas change (a stroke's redraw, Undo / Redo, a restored board)
   onPageEvent('removeRowCommit', 'editorCommit', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
   onPageEvent('removeRowRestored', 'brickSettingsRestored', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
-  _jointSets = _currentJointSets(); // grout per element: the sets at init are the baseline, not a set change
+  _jointBaseline(); // grout per element: the sets at init are the baseline, not a set change
   onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
   // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick
   // event) -- the panel edits that region ('bricks' = General); the editor's own row pick does it there
@@ -5149,7 +5180,7 @@ export function initBrickPanel() {
   // app-init.js announceBrickSettingsRestored). A load swaps in a NEW object: an armed Brush keeps
   // reading the editor's own reference, so it is re-pointed too.
   onPageEvent('settingsRestored', 'brickSettingsRestored', () => {
-    _jointSets = _currentJointSets(); // a replaced P.brickSettings: its sets are the new baseline, not a set change
+    _jointBaseline(); // a replaced P.brickSettings: its sets are the new baseline, not a set change
     const editor = typeof window !== 'undefined' ? window.svgEditor : null;
     if (editor && editor._brickSettings) editor._brickSettings = P.brickSettings;
     // the Area brush width (its own undo step, seat D 2026-10-09): the brush's live width and its chips follow too

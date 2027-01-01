@@ -122,18 +122,18 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
       for (const other of Object.keys(older)) if (other !== id) expect($(`brickFramePreset_${other}`), other).toBeNull();
     }
   });
-  it('a board saved with an explicit corner: a preset pick drops it and re-lays at once (the preset’s own corner)', () => {
+  it('a board saved with an explicit corner: a preset pick keeps it (layout only) and re-lays at once', () => {
     P.brickSettings.frameCorner = 'block'; // the retired row's pick, still read (tests/frame-corner-legacy-pin.test.js)
     setup('frame');
     runBricks.mockClear();
     $('brickFramePreset_apron').click();
     expect(P.brickSettings.frameBandPreset).toBe('craftsman_apron');
-    expect(P.brickSettings.frameCorner).toBeNull();
+    expect(P.brickSettings.frameCorner).toBe('block'); // Fred 2026-12-31: a preset is the band layout only
     expect(runBricks).toHaveBeenCalled();
   });
   // F35 item 58 follow-up (advisor, item 33's precedent): band accents are stored by band NUMBER, so a new preset
   // drops them; a pattern change on one band keeps that band's accent
-  it('a band accent survives its band’s pattern change and is dropped by a new preset', () => {
+  it('a band accent survives its band’s pattern change and a new preset (accents are separate)', () => {
     P.brickSettings.frameBandAccents = [];
     setup('frame');
     $('brickAccent_band0_checker').click();
@@ -144,8 +144,7 @@ describe('Fred 2026-10-11: a frame preset bundles its corner (the Corners row is
     $('brickFrameBandPattern_0_header').click();
     expect(P.brickSettings.frameBandAccents[0]).toMatchObject({ preset: 'checker' });
     $('brickFramePreset_plain').click();
-    expect(P.brickSettings.frameBandAccents).toEqual([]);
-    expect($('brickAccent_band0_none').classList.contains('active')).toBe(true);
+    expect(P.brickSettings.frameBandAccents[0]).toMatchObject({ preset: 'checker' }); // kept, keyed by band number
   });
   it('audit N10: the preset buttons and every band’s pattern buttons carry their name as the tooltip', () => {
     setup('frame');

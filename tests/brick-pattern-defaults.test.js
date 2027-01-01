@@ -145,10 +145,11 @@ describe('Size & joint: each element on its pattern\u2019s defaults unless overr
     expect(resetShown('brickLookReset_size')).toBe(false);
   });
 
-  it('picking another frame preset: no override -> the new preset\u2019s default; an override stays (Fred\u2019s rule)', () => {
+  it('picking another frame preset keeps the size as it was (Fred 2026-12-31: a preset is layout only); an override stays', () => {
     setup();
+    const before = elementSize(P.brickSettings, 'frame');
     setFrameBandPreset(bestId);
-    expect(elementSize(P.brickSettings, 'frame')).toBe(bestBands.bestSize);
+    expect(elementSize(P.brickSettings, 'frame')).toBe(before);
     setBrickSize(8, 'generate', 'frame');
     setFrameBandPreset('single_soldier');
     expect(elementSize(P.brickSettings, 'frame')).toBe(8);
