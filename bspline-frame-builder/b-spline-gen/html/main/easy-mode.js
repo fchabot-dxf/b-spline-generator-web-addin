@@ -93,7 +93,7 @@ export const EASY_TIER = Object.freeze({
   // feature block hosts (#stlGlobal, rendered at run time) reads easy there through the card (layerStackPane), as it did here ──
   stlLayerBody: 'easy', // its rows declare their own tier (main/stl-panel.js STL_GROUPS / STL_CONTROLS / STL_ACTIONS)
   // ── Output > View ──
-  envMap: 'easy', showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
+  showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
   // ── Output > Export ──
   stlUnits: 'easy', exportOrientation: 'full', carveDirection: 'full',
   // ── Output > Resolution ──
