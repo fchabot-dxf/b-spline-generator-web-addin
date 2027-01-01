@@ -22,11 +22,10 @@ const BOARDS = [[4.5, 6.5], [9, 12]];
 const MARGIN_IN = 0.25; // the templates' own margin on these boards
 // The same piece: the centroid within 0.02 in, the area within 1 % (of a square inch for a piece under one) -- the mirror rule's.
 const CENTROID_TOL_IN = 0.02, AREA_TOL = 0.01, CRUMB_SQIN = 1e-4;
-// The lays that still differ, each with the most pieces it may leave unmatched over the four re-listings (MEASURED
-// 2027-01-01; the three-band corner-stone lay at a small board: a stone's neighbours are cut in the contour's order).
-const KNOWN = Object.freeze({
-  'template_4 4.5x6.5 three_band_quoin': 3,
-});
+// The lays that still differ, each with the most pieces it may leave unmatched over the four re-listings (none on these
+// outlines. MEASURED 2027-01-01 on the SYMMETRIC templates, outside this test: template_13 and template_7 4.5x6.5
+// three_band_quoin still move 3 - 6 crumbs beside their jointed top stones with the start point).
+const KNOWN = Object.freeze({});
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const line = (a, b, c, d) => ({ type: 'line', p0: { x: a, y: b }, p1: { x: c, y: d } });

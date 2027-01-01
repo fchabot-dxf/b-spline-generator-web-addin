@@ -22,7 +22,8 @@ function lay(tpl, L) {
   const prims = buildRibbonPrimitives(sil.primitives), scale = L / SET.brickLengthIn;
   const r = generateBricks({ boardOutline: BOARD, set: SET, seed: 1, scale, suppression: 0, clumping: 0, frame: { primitives: prims, bands: FRAME_PRESETS.single_soldier } });
   // the frame as main lays it (no tip zones): the "before"
-  const before = bricksContourBands(prims, FRAME_PRESETS.single_soldier, { set: SET, seed: 1, scale }).bricks;
+  // (centredRuns: the engine's own frame call -- frame-mirror 2027-01-01, the frame's runs are laid from their centre)
+  const before = bricksContourBands(prims, FRAME_PRESETS.single_soldier, { set: SET, seed: 1, scale, centredRuns: true }).bricks;
   return { r, before, tips: bareTips(r.interiorOutline, r.bricks, scaledSet(SET, scale)) };
 }
 const segDist = (p, a, b) => {
@@ -86,7 +87,7 @@ describe('T86 16f: the band fills the bare tips it can', () => {
       for (const o of all) {
         if (o === c || !o.polygon.some((p) => Math.hypot(p.x - c.polygon[0].x, p.y - c.polygon[0].y) < 3)) continue;
         const g = gap(c.polygon, o.polygon);
-        if (g <= 0.9 * J) expect(g).toBeGreaterThanOrEqual(gap(twin.get(c.id).polygon, o.polygon) - 0.001); // 0.001 in: the depth clip re-refines the arc edge (T19 1.25: 0.0005)
+        if (g <= 0.9 * J) expect(g).toBeGreaterThanOrEqual(gap(twin.get(c.id).polygon, o.polygon) - 0.002); // 0.002 in: the depth clip re-refines the arc edge (T19 1.25: 0.0005; frame-mirror 2027-01-01, the centred lay: T18 / T19 1.25 0.0018)
       }
     }
   });

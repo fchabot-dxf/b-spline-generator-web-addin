@@ -1456,7 +1456,7 @@ function frameCornerPlanFor(editor, settings, frameGeom, pick = null) {
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
   const bands = pick ? bandsWithQuoin(own, pick) : own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
   const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
-  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}),
+  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, centredRuns: true, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}),
     ...(pick ? { quoin: pick, ...(presetScale ? { presetScale } : {}) } : {}) });
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
@@ -2274,7 +2274,7 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const s = { ...settings, frameBandPreset: presetId, frameBandPatterns: [], frameBandRows: [], frameCorner: null };
   const bands = frameBandsOf(s);
   const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, s, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, centredRuns: true, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
   if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
@@ -2287,7 +2287,7 @@ export function frameLaidStackDepthFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const bands = frameBandsOf(settings);
   const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, settings, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, centredRuns: true, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   return plan.bandsReduced && plan.bandsReduced.depthIn > 0 ? plan.bandsReduced.depthIn : null;
 }
 /** Brick frame redo (Edit bands): band `i`'s courses as the Frame card shows them -- the user's frameBandRows[i], else
