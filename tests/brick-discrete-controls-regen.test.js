@@ -930,7 +930,7 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
     expect($('brickAccent_zigzag').querySelector('svg')).not.toBeNull();
     expect($('brickAccent_zigzag').textContent.trim()).toBe('');
     expect($('brickAccent_none').classList.contains('active')).toBe(true);
-    expect($('brickAccentLiftRow').style.display).toBe('none');
+    expect($('brickAccentLiftRow').style.display).toBe(''); // accent-lift-only (Fred 2027-01-01): the one Accent lift is always shown
   });
   it('a preset pick is 3D-only (saved, re-masked, never re-laid or pending); it shows the ONE Accent lift, which writes accentLiftIn', () => {
     const notify = vi.fn();

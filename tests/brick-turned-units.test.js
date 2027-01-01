@@ -77,7 +77,7 @@ async function maskOf(s, r) {
 describe('declared data', () => {
   it('two top profiles, one plain quoin type, two band motifs, two picker tiles, one wall panel', () => {
     expect(Object.fromEntries(Object.entries(TOP_PROFILES).map(([k, v]) => [k, v.section]))).toEqual({ turned: 'ridge', bullnose: 'round' });
-    expect(QUOIN_TYPES.plain).toEqual({ relief: 'flush', top: null });
+    expect(QUOIN_TYPES.plain).toEqual({ relief: 'raised', top: null }); // accent-lift-only (Fred 2027-01-01): a corner block is an accent stone
     expect([BAND_MOTIFS.dogtooth.top, BAND_MOTIFS.dogtooth.topAxis, BAND_MOTIFS.bullnose.top, BAND_MOTIFS.bullnose.topAxis]).toEqual(['turned', 'across', 'bullnose', 'along']);
     expect(FRAME_PICKER.filter((e) => ['dogtooth', 'bullnose'].includes(e.id)).map((e) => e.options.map((o) => o.preset))).toEqual([['dogtooth_band'], ['bullnose_band']]);
     expect(accentPresetsForPattern('stretcher').map((p) => p.id)).toContain('dogtoothPanel');
@@ -119,7 +119,7 @@ describe('Dogtooth band', () => {
     expect(mid.top.axis.ax).toBeCloseTo(box(mid).cx, 6);
   });
 
-  it('a plain quoin on each corner: one flush square block across the band, the units stop one joint off it', () => {
+  it('a plain quoin on each corner: one square block across the band (an accent: accent-lift-only), the units stop one joint off it', () => {
     const { band, rows } = dogtoothTopRun(r);
     const quoins = band.filter((b) => !b.top);
     expect(quoins.length).toBe(4);
@@ -129,7 +129,7 @@ describe('Dogtooth band', () => {
       expect(isRect(q)).toBe(true);
       expect(k.x1 - k.x0).toBeCloseTo(k.y1 - k.y0, 6);
       expect(k.x1 - k.x0).toBeCloseTo(depth, 6);
-      expect(q.relief).toBe('flush');
+      expect(q.relief).toBe('raised'); // accent-lift-only: a stone stands the Accent lift (was flush)
     }
     const nw = quoins.find((q) => box(q).cx < W / 2 && box(q).cy < H / 2);
     // each course's first unit along the top run (the same course line), next to the NW quoin
@@ -161,7 +161,10 @@ describe('Dogtooth band', () => {
     const { rows } = dogtoothTopRun(r);
     const u = box(rows[0][4]), half = (u.x1 - u.x0) / 2;
     const arris = at(u.cx, u.cy);
-    expect(arris).toBeCloseTo(max, 2); // the arris reaches the board's Max Height
+    // the arris reaches the board's Max Height (accent-lift-only: the corner blocks are accents now -- their flat crowned top,
+    // not an arris, is the mask's highest point, so Max Height is read off the board)
+    expect(arris).toBeCloseTo(s.reliefIn, 2);
+    expect(max).toBeGreaterThanOrEqual(arris);
     const floor = at(u.x1 + J / 2, u.cy); // the joint between two units: the valley runs on through it
     expect(arris - floor).toBeCloseTo(half, 2); // 90 deg: the valley half a unit's width below the arris
     for (const side of [1, -1]) expect((at(u.cx + side * 0.25 * half, u.cy) - at(u.cx + side * 0.75 * half, u.cy)) / (0.5 * half)).toBeCloseTo(1, 1); // 45 deg faces
@@ -177,9 +180,9 @@ describe('the Ridge angle is per element: a flatter band, a flatter panel', () =
     const r = lay(s);
     const { rows } = dogtoothTopRun(r);
     expect(rows[0][4].top.angleDeg).toBe(20);
-    const { at, max } = await maskOf(s, r);
+    const { at } = await maskOf(s, r);
     const u = box(rows[0][4]), half = (u.x1 - u.x0) / 2;
-    expect(at(u.cx, u.cy)).toBeCloseTo(max, 2);
+    expect(at(u.cx, u.cy)).toBeCloseTo(s.reliefIn, 2); // (accent-lift-only: Max Height off the board, as above)
     expect((at(u.cx, u.cy) - at(u.cx + half / 2, u.cy)) / (half / 2)).toBeCloseTo(Math.tan((10 * Math.PI) / 180), 1);
   });
   it('a panel at 20 deg (accent.params.dogtoothPanel.ridgeAngle); absent = 90', () => {

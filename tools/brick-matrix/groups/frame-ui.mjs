@@ -117,6 +117,12 @@ async function runFrameUi() {
   const gNamed = await groutOf();
   await click('brickFrameQuoin_custom', 1500);
   const gCustom = await groutOf();
+  // accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): Custom has no Relief row (a
+  // stone is an accent: the one Accent lift raises or sinks it), and the Accent lift row is never hidden
+  const lift = await jsJSON(`JSON.stringify({ reliefRow: !!document.getElementById('brickFrameQuoinParam_relief'),
+    liftHidden: (document.getElementById('brickAccentLiftRow')||{style:{display:'none'}}).style.display === 'none' })`);
+  checkRow('frame-ui', 'Corners: Custom has no Relief row; the one Accent lift row is not hidden', !lift.reliefRow && !lift.liftHidden,
+    `Relief row ${lift.reliefRow ? 'STILL THERE' : 'gone'}, Accent lift row ${lift.liftHidden ? 'HIDDEN' : 'shown'}`);
   const groutOk = (g) => g.sec && g.depth && g.width && g.paint && g.size && g.where === 'brickSec_frame_grout,brickSec_frame_grout,brickSec_frame_grout' && g.sizeIn === 'brickSec_frame_bricks';
   checkRow('frame-ui', 'Corners: Custom keeps the Frame layer\'s Grout section (joint depth, width, colour) and its Size row on screen', groutOk(gNamed) && groutOk(gCustom),
     `named ${JSON.stringify(gNamed)} / custom ${JSON.stringify(gCustom)}`);

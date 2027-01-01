@@ -41,7 +41,7 @@ import {
   quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor,
-  boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
+  accentLiftOf,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
 import { ORNAMENT_FAMILIES, ORNAMENT_ROLES, ORNAMENT_FILL_PARAMS, ORNAMENT_NONE, ORNAMENT_FROM_PRESET, ornamentFamilyMotifs, ornamentPickOf } from '../core/bricks/ornament-families.js'; // ornament-families (Fred 2026-12-31)
@@ -2981,7 +2981,10 @@ export function quoinChipName(settings = P.brickSettings) {
 }
 /** The Corners pick, set: requests the frame lay and commits (one undo step, as every Frame card pick). */
 export function setFrameQuoin(pick, commit = 'generate') {
-  P.brickSettings.frameQuoin = pick == null || pick === 'none' ? null : pick;
+  // accent-lift-only (Fred 2027-01-01): a pick stores no relief -- every stone is an accent (quoin-types.js QUOIN_RELIEF, which
+  // quoinParamsOf adds to each bundle it resolves; a Custom / Generate pick spreads one)
+  const { relief: _accent, ...stored } = pick && typeof pick === 'object' ? pick : {};
+  P.brickSettings.frameQuoin = pick == null || pick === 'none' ? null : typeof pick === 'object' ? stored : pick;
   requestLay('frame');
   syncFrameQuoinRow();
   syncFrameOrnamentsRow(); // (the Blocks line: a Corners pick lays corner stones)
@@ -3451,7 +3454,7 @@ function syncFrameSillSizeRow(shown) {
 
 /** frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable") -> settings-overlap (Fred
  *  2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT -- how far every accent stands above its plain
- *  bricks (brickSettings.accentLiftIn, inches, + raises, - sinks): the frame's raised pieces (the recessed ones mirror it,
+ *  bricks (brickSettings.accentLiftIn, inches, + raises, - sinks): the frame's accent pieces (raised or recessed, all by the same signed lift,
  *  core/bricks/band-motif.js liftAccents), a raised panel's units, the Wall's / a band's / the strokes' accent bricks. A
  *  board-wide value, so its row is General's (Feature · Bricks, under the Height). In the laid key: a change re-lays the frame
  *  and re-masks. Typing is never clamped (the stepper's buttons stop at ACCENT_LEVEL_RANGE). */
@@ -3463,10 +3466,10 @@ export function setAccentLift(liftIn, commit = 'generate') {
   commitBrickSetting(commit);
 }
 let _shownSunk = null; // the raised / sunk drawing the accent icons were last drawn with (syncAccentLiftRow redraws them on a sign change)
-/** The Accent lift row: shown only while the board lays an accent (editor-brick-tool.js boardLaysAccents: the frame's relief
- *  pieces, the Wall's Raised pattern, a band's or the strokes' accent -- hidden, never greyed: a board keeps its value); the
- *  box shows the board's own value, else the step its relief rule lays today (accentLiftOf), so an untouched row reads where
- *  the accents stand and writes nothing. */
+/** The Accent lift row: ALWAYS shown on the Brick tab's General (accent-lift-only, Fred 2027-01-01: "remove the toggle then
+ *  only keep the accent lift slider" -- with no Raised / Flush / Recessed pick left, nothing else would ever bring it up; it
+ *  hid while the board laid no accent before). The box shows the board's own value, else the step its relief rule lays today
+ *  (accentLiftOf), so an untouched row reads where the accents stand and writes nothing. */
 export function syncAccentLiftRow() {
   if (typeof document === 'undefined') return;
   // the accent icons follow the lift's sign (raised <-> sunk) whether or not this page has the row (an editor panel without it)
@@ -3475,9 +3478,7 @@ export function syncAccentLiftRow() {
   _shownSunk = sunk;
   const row = document.getElementById('brickAccentLiftRow');
   if (!row) return;
-  // corners-form-audit: the frame's accent read off its LAID pieces when the canvas has this session's lay (frameLaidAccentsOf)
-  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
-  row.style.display = boardLaysAccents(P.brickSettings, frameLaidAccentsOf(editor)) ? '' : 'none';
+  row.style.display = '';
   const box = document.getElementById('brickAccentLift'), slider = document.getElementById('brickAccentLiftSlider');
   const shown = String(+accentLiftOf(P.brickSettings).liftIn.toFixed(6)); // the board's own value, else the rule's step (0.2 x Height)
   if (box) {

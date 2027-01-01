@@ -24,7 +24,7 @@ const r5 = (v) => +(+v || 0).toFixed(5);
 const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });
 /** Fred's shot's Custom quoin. */
 const FRED_Q = Object.freeze({ ...quoinParamsOf('plain'), type: 'custom', size: 1.25, shape: 'oblong', longShare: 2, longArm: 'vertical', stones: 0, curveEnds: 'off',
-  relief: 'raised', edge: 'chamfer', edgeIn: 0.04, face: 'motif', motif: 'palmette', motifProfile: null, motifRelief: null });
+  edge: 'chamfer', edgeIn: 0.04, face: 'motif', motif: 'palmette', motifProfile: null, motifRelief: null });
 /** A new board (core/state.js DEFAULT) with the frame at 0.6 in and the Bottom edge off, on `preset`, holding `q`. */
 const boardSettings = (preset, q) => ({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameBandPreset: preset,
   sizeByElement: { wall: null, frame: 0.6, brush: null }, frameBottomEdge: false, frameQuoin: q });
@@ -74,7 +74,7 @@ describe('the guard: every Corners row shown acts, every row hidden does nothing
     const board = frameQuoinBoardFor(editorOf(6, 9), s, geomOf(FRED_ALL.board, s));
     expect(board).toEqual({ slots: ['springer'], curveEnds: true });
     const shown = Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && quoinRowShown(k, q, board));
-    expect(shown).toEqual(['relief', 'edge', 'edgeIn', 'face']); // (ornament-families retired the motif rows: the Ornaments' Blocks pick)
+    expect(shown).toEqual(['edge', 'edgeIn', 'face']); // (ornament-families retired the motif rows; accent-lift-only the Relief row)
     expect(shown.every((k) => QUOIN_SLOTS.springer.uses.includes(k))).toBe(true);
     // the same quoin on a plain band round the same Narrow Neck: the frame corner slot reads every row
     const band = boardSettings('plain_soldier_1', FRED_Q), bandBoard = frameQuoinBoardFor(editorOf(6, 9), band, geomOf(FRED_ALL.board, band));
