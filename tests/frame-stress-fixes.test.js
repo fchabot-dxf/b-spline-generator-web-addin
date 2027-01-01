@@ -11,6 +11,7 @@ import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { insetWindowOuterRect, rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
 import { polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
+import { bricksContourBands } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 
 const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });
 const areaOf = (P) => { if (!P || P.length < 3) return 0; let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p.x * q.y - q.x * p.y; } return Math.abs(a / 2); };
@@ -86,5 +87,25 @@ describe('frame stress fixes: a surround\'s corner Block is cut at the window op
       for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (overlap(S[i].polygon, S[j].polygon) > 1e-4) pairs++;
       expect(pairs, sp).toBe(0);
     }
+  });
+});
+
+describe('frame stress fixes: the fit rule does not flap as the board grows (template_21, the spade)', () => {
+  // the sweep's case: template_21, 9x12, soldier_stretcher_quoin -- across W = 8.875 to 9.2 in the bands kept went
+  // 1, all, 1, 1, 1, all ...: the narrowest-gap reading saw-toothed (4.52, 4.63, 4.72, then back to 4.48) with the arc steps
+  const planAt = (preset, W) => {
+    const { input } = inputOf({ tpl: 'template_21', W, H: 12, preset });
+    const plan = bricksContourBands(input.frame.primitives, input.frame.bands, { set: input.frame.set || input.set, seed: input.seed, scale: input.scale, bandFit: input.bandFit, planOnly: true });
+    return { kept: plan.bandsReduced ? plan.bandsReduced.kept : input.frame.bands.length, gap: plan.bandsReduced ? plan.bandsReduced.gapIn : null };
+  };
+  const widths = Array.from({ length: 14 }, (_, k) => 8.875 + 0.025 * k);
+  for (const preset of ['soldier_stretcher_quoin', 'three_band']) it(`${preset}: the bands kept change at most once from W 8.875 to 9.2; the gap reading grows evenly`, () => {
+    const rows = widths.map((W) => planAt(preset, W));
+    const kept = rows.map((r) => r.kept);
+    expect(kept.slice(1).filter((v, i) => v !== kept[i]).length, kept.join(' ')).toBeLessThanOrEqual(1);
+    for (let i = 1; i < kept.length; i++) expect(kept[i], kept.join(' ')).toBeGreaterThanOrEqual(kept[i - 1]); // a wider board never keeps fewer
+    const gaps = rows.map((r) => r.gap).filter((g) => g != null);
+    expect(gaps.length).toBeGreaterThan(8); // the stack is reduced here, so the reading is reported
+    for (let i = 1; i < gaps.length; i++) { expect(gaps[i] - gaps[i - 1], gaps.map((g) => g.toFixed(3)).join(' ')).toBeGreaterThan(-1e-6); expect(gaps[i] - gaps[i - 1]).toBeLessThan(0.02); }
   });
 });
