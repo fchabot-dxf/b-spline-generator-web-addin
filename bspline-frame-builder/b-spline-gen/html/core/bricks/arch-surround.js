@@ -23,7 +23,7 @@ import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: a 
 import { quoinBlock, springerQuoinOf, slotQuoinOf, quoinLookOf, quoinParamsOf } from './quoin-types.js';
 import { motifReliefs } from './band-motif.js';
 // the stones across the band (curve-end-stones, 2026-12-30): shared with the Corners pick's curve-end stones (contour-bands.js)
-import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, curveEndMitreOf, curveEndKey, pairSettleOf, settlePiecesOf, turnMitreOf, abutPairsOf, mitreSidesOf, mitredSidesOf, splitJoined, splitAtJoin, curveEndLays, curveEndFallbackOf, pairHalvesOf, curveEndPairOf, fanStretchOf, relayFanStretch, curveEndSliverW, discFits, meetPlanOf, curveEndCurveMin, splitAtMitre, mitreShiftOf, curveEndMitreMin, curveEndMitres, contourTurnsOf, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
+import { narrowEndOf, NEEDLE_END, OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, curveEndMitreOf, curveEndKey, pairSettleOf, settlePiecesOf, turnMitreOf, abutPairsOf, mitreSidesOf, mitredSidesOf, splitJoined, splitAtJoin, curveEndLays, curveEndFallbackOf, pairHalvesOf, curveEndPairOf, fanStretchOf, relayFanStretch, curveEndSliverW, discFits, meetPlanOf, curveEndCurveMin, splitAtMitre, mitreShiftOf, curveEndMitreMin, curveEndMitres, contourTurnsOf, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
 export { contourJoints, waistAlongOf } from './stone-slabs.js';
 import { hullOf, polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
@@ -1221,7 +1221,11 @@ function absorbFragments(pieces, stones, floor, J, clear = null, sliverW = 0) {
   if (sliverW > 0) for (const b of pieces) { const a = Math.abs(signedArea(b.polygon)), t = rowW.get(b.bandIndex); if (!t || a > t.a) rowW.set(b.bandIndex, { a, q: b.polygon }); }
   for (const [k, { a, q }] of rowW) { const hp = q.reduce((m, p, i) => m + Math.hypot(q[(i + 1) % q.length].x - p.x, q[(i + 1) % q.length].y - p.y), 0) / 2; rowW.set(k, { a, w: Math.min(sliverW, 0.6 * (hp - Math.sqrt(Math.max(0, hp * hp - 4 * a))) / 2) }); }
   const sliverOf = (b) => { const r = rowW.get(b.bandIndex); return !discFits(b.polygon, r.w) || (r.w < sliverW && Math.abs(signedArea(b.polygon)) < 0.5 * r.a && !discFits(b.polygon, sliverW)); };
-  const list = pieces.slice(), small = (b) => Math.abs(signedArea(b.polygon)) < floorOf(b) || (sliverW > 0 && !b.quoinPart && sliverOf(b));
+  // (and a piece a cut left under half its row's whole brick with a narrow end -- a wedge over NEEDLE_END x the short grain long
+  // past the last place the disc fits: MEASURED the sweep, template_8's head, ring pieces of 0.06 - 0.1 sq in beside the stones,
+  // 1.5 - 3.2 x -- is a bit too: Fred's rule, no needle under the short grain)
+  const needleOf = (b) => { const r = rowW.get(b.bandIndex), a = Math.abs(signedArea(b.polygon)); return a < 0.5 * r.a && narrowEndOf(b.polygon, sliverW) > NEEDLE_END; };
+  const list = pieces.slice(), small = (b) => Math.abs(signedArea(b.polygon)) < floorOf(b) || (sliverW > 0 && !b.quoinPart && (sliverOf(b) || needleOf(b)));
   // `clear` (curve-end-wider, CURVE_END_STONE_RULES joinClear: the other list's polygons; null = as before): a join kept a
   // joint off every other piece and stone -- what it laps is cut off it (the lapped one grown a joint), the largest part
   // kept; a join that still laps one is not made (the bit stays)

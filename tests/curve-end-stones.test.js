@@ -121,7 +121,7 @@ const BASE = {
   'three_band|"rusticated"': '75/0:26e070ea9b18eff1:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
   'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
   'florentine_architrave|"rusticated"': '101/0:26da8cbc1d86027f:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '117/0:3433adcb3c51cd62:97d170e1550eee4a',
-  'arch_banded_all|null': '112/0:b4083249049385e0:97d170e1550eee4a', 'arch_banded_all|"long_short"': '112/0:35eb5ac58b1f7af9:97d170e1550eee4a',
+  'arch_banded_all|null': '111/0:0d36b5f5e6cbfe1b:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:b32959ff125ab262:97d170e1550eee4a',
   'arch_head_all|null': '103/0:f3203ec9855aedc7:97d170e1550eee4a', 'arch_head_all|"long_short"': '103/0:a07d7dbdc196c4a3:97d170e1550eee4a',
 };
 describe('Off = the lay before (template_11 9 x 12)', () => {

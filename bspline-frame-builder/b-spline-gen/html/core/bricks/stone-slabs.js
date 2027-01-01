@@ -565,6 +565,19 @@ export function discFits(poly, w) {
   }
   return false;
 }
+/** A piece's narrow end over this many short grains (narrowEndOf) is a needle: the sweep's own flag (1.5). */
+export const NEEDLE_END = 1.5;
+/** Pure: how far `poly`'s farthest corner is from the nearest place a disc `w` wide fits inside it, in `w`s -- its narrowest
+ *  end (1: a corner of a piece `w` wide; a wedge running to a point reads its tip's length); Infinity: the disc fits nowhere. */
+export function narrowEndOf(poly, w) {
+  if (!poly || poly.length < 3 || !(w > 0)) return 0;
+  const xs = poly.map((v) => v.x), ys = poly.map((v) => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const st = Math.max(w / 8, Math.sqrt(((x1 - x0) * (y1 - y0)) / 30000)), centres = [];
+  const edgeDist = (x, y) => { let d = Infinity; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)); d = Math.min(d, Math.hypot(x - a.x - t * dx, y - a.y - t * dy)); } return d; };
+  for (let x = x0 + st / 2; x < x1; x += st) for (let y = y0 + st / 2; y < y1; y += st) if (pointInPolygon(x, y, poly) && edgeDist(x, y) >= w / 2) centres.push({ x, y });
+  if (!centres.length) return Infinity;
+  return Math.max(...poly.map((v) => Math.min(...centres.map((c) => Math.hypot(c.x - v.x, c.y - v.y))))) / w;
+}
 export const curveEndNoMerge = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].noMerge);
 export const curveEndMinAlongL = (rule) => (CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].minAlongL) || 0;
 /** Whether `rule` snaps a curve-end stone's ends to the courses' joints (CURVE_END_STONE_RULES snap). */

@@ -525,6 +525,15 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const full = Math.max(...soldiers.map((b) => A(b.polygon)));
     for (const b of soldiers) expect(A(b.polygon) / full, `${b.id} share of a whole soldier`).toBeGreaterThan(0.5);
   });
+  it('template_4 9x12, large bricks, Arch keystone all around: no ring piece cut to a needle beside the stones', () => {
+    // (MEASURED before: a ring piece of 0.097 sq in beside the right curve stone, its narrow end 3.2 x the short grain -- over
+    // the absorb floor, so it stayed; a cut piece under half its row's whole brick with a needle end is a bit now)
+    const size = 't4 9 large', set = settingsAt(size, { frameBandPreset: 'arch_keystone_all' }), { r } = lay(size, set), bs = brickSetById(set.setIds.frame);
+    const minW = (set.sizeByElement.frame * bs.brickHeightIn) / bs.brickLengthIn * FAN_MIN_TIP_OF_HEIGHT;
+    const rings = (r.archBricks || []).filter((b) => b.part === 'ring');
+    expect(rings.length).toBeGreaterThan(20);
+    for (const b of rings) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(2.5);
+  });
   it('template_3 9x12, large bricks, Arch head all around: the waist\'s mirrored pairs are the same size', () => {
     // (MEASURED before: 1.70 / 3.73 on the right, 2.24 / 2.24 on the left)
     const { pairs } = pairsOf('t3 9 large', 'arch_head_all'), up = pairs.filter((x) => x.at.includes(', 4.74)'));
