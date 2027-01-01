@@ -20,11 +20,12 @@ mechanism next to it. Existing ones to reuse:
 - sidebar: `main/sidebar-tabs.js` `SIDEBAR_TABS` + `SECTION_THEMES`. A new sidebar panel MUST be declared there.
 - labels: `core/frame-labels.js`. Loading stages: `withLoadingStage` / `PARAM_STAGES`.
 
-## 3. Saved boards must not change
+## 3. Saved boards may change (owner ruling 2026-12-31)
 
-A saved project must lay, carve and look exactly as before. Any change to a default or to how a preset lays
-ships with a declared entry in `MIGRATIONS` and a hash pin test. Never rewrite a loaded board's settings in an
-event handler.
+The owner: "saved boards, I don't care, stop trying to save them... let them break, I'll save them again".
+New behaviour applies to saved boards too. Don't add `MIGRATIONS` legacy entries or saved-board hash pins for
+a new look or a changed default. A saved board must still LOAD without errors. Existing `MIGRATIONS` entries
+stay until someone removes them on purpose. Never rewrite a loaded board's settings in an event handler.
 
 ## 4. Tests
 
