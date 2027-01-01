@@ -61,6 +61,10 @@ bspline-frame-builder/bspline-frame-builder.zip
 !tests/fixtures/noto/*.svg
 # the icon library's test fixture: a real Fluent Emoji Flat picture (MIT; tests/icon-library.test.js)
 !tests/fixtures/fluent/*.svg
+# the plain-SVG Plot import's test fixtures: a Trace export (px, mm) and shapes with transforms (tests/plot-plain-svg.test.js)
+!tests/fixtures/trace-3colour-*.svg
+!tests/fixtures/svg-shapes-transform.svg
+!tests/fixtures/plot-file-pens.svg
 *.pdf
 *.docx
 tmp_*

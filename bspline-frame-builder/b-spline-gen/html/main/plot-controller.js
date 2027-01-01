@@ -26,7 +26,8 @@ import { plotFills, loadPlotFills, PEN_WIDTH, OUTLINE_DRAW, penOutline, penFill,
 import { coerceParam } from '../core/plot/shared/params.js';
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
-import { parsePlotSvg, MM_PER_IN } from '../core/plot/relief-drape.js';
+import { MM_PER_IN } from '../core/plot/relief-drape.js';
+import { readPlotDrawing } from '../core/plot/plain-svg.js';
 import {
   PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
@@ -86,11 +87,12 @@ registerUndoPart('plotLayers', {
   },
 });
 
-/** A plot file's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
- *  the active one. Throws the reader's reason (nothing written). Returns its record. */
+/** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
+ *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
+ *  hatched (core/plot/plain-svg.js readPlotDrawing, Fred 2026-12-31). Throws the reader's reason (nothing written). Returns its record. */
 export function importPlotFile(text, name = '') {
   const base = newPlotFeature(plots());
-  const rec = fitRecordToBoard(withDrawing(base, parsePlotSvg(text), name), P.widthIn, P.heightIn); // fitted to the board, centred (Fred 2026-12-31)
+  const rec = fitRecordToBoard(withDrawing(base, readPlotDrawing(text), name), P.widthIn, P.heightIn); // fitted to the board, centred (Fred 2026-12-31)
   plotStep('Import plot drawing', () => { P.plotLayers = [...plots(), rec]; });
   _active = rec.id;
   syncPlot();

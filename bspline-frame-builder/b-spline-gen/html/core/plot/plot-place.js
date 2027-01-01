@@ -18,7 +18,8 @@
  * A PEN LAYER holds its drawing, how it shows and its toolpaths -- whatever its source (a plot SVG today; a Vector or Pixel layer
  * sent to a Plot later):
  *   { id, name, colour, widthMm, lines: [[[x, y], ...], ...] (mm, Y down, the sheet's frame), visible,
- *     showWidth?, outline?, fill?, shapesFrom? }   (core/plot/plot-ink.js: absent = the lines as imported, at the pen's width)
+ *     showWidth?, outline?, fill?, shapesFrom?, regions? }   (core/plot/plot-ink.js: absent = the lines as imported, at the pen's width;
+ *     regions = an ordinary SVG's filled shapes, [{ lines: [index into lines, ...], rule }], core/plot/plain-svg.js)
  * Their order is the array's (the file's pen order, bottom first) = the plotting order.
  *
  * The place is said in core/height/layer-place.js's own terms ({ at, sizeIn, scale, turn, rot }), so the editor's box runs through
@@ -63,6 +64,9 @@ export function newPlotFeature(records = []) {
 export function pensFromDrawing(drawing) {
   return ((drawing && drawing.pens) || []).filter((p) => p.lines && p.lines.length).map((p, i) => ({
     id: `pen${i + 1}`, name: p.name || `Pen ${i + 1}`, colour: p.colour || '#202020', widthMm: p.widthMm, lines: p.lines, visible: true,
+    // an ordinary SVG's pen (core/plot/plain-svg.js): its filled shapes and its Fill toolpath (a plot file's pens have neither)
+    ...(Array.isArray(p.regions) && p.regions.length ? { regions: p.regions } : {}),
+    ...(p.fill ? { fill: { ...p.fill } } : {}),
   }));
 }
 
@@ -123,11 +127,18 @@ export function recordAtPlace(rec, q) {
   return { ...rec, at: [q.at[0], q.at[1]], turn: normTurn(q.turn), scale: q.scale.x };
 }
 
+/** The pen whose lines pen `pen`'s shapes come from: itself, or (shapesFrom) another pen of the same Plot (null: that pen is gone). */
+const shapePenOf = (rec, pen) => (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id) ? pen
+  : (rec.pens || []).find((p) => String(p.id) === String(pen.shapesFrom)) || null);
 /** The lines pen `pen`'s shapes come from: its own, or (shapesFrom) another pen's of the same Plot. */
 export function shapeLinesOf(rec, pen) {
-  if (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id)) return pen.lines || [];
-  const src = (rec.pens || []).find((p) => String(p.id) === String(pen.shapesFrom));
+  const src = shapePenOf(rec, pen);
   return src ? src.lines || [] : [];
+}
+/** Those lines' filled shapes (an ordinary SVG's pen: core/plot/plain-svg.js regions), or null (each closed line is a shape). */
+export function shapeRegionsOf(rec, pen) {
+  const src = shapePenOf(rec, pen);
+  return src && Array.isArray(src.regions) ? src.regions : null;
 }
 /** What each VISIBLE pen of Plot `rec` draws, in the Plot's LOCAL frame: mm from the box centre of all its pens, Y down, at its
  *  scale (core/plot/plot-ink.js penInk: the toolpaths run at that size). [{ pen, lines, waiting }]; [] = no pen line yet. */
@@ -136,7 +147,7 @@ export function plotInkLocal(rec, fills) {
   if (!b) return [];
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, s = r.scale;
   const toLocal = ([x, y]) => [(x - cx) * s, (y - cy) * s];
-  return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills) }));
+  return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills, shapeRegionsOf(r, pen)) }));
 }
 /** The VISIBLE pens on the board: [{ name, colour, widthMm, showWidth, waiting, lines: [[[X, Y], ...]] }] in board
  *  inches (+Y up): each pen's ink (plotInkLocal) turned ccw by `turn` about the box centre and moved to `at`. A pen's widthMm is
