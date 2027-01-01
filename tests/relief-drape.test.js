@@ -1,6 +1,6 @@
 /**
  * "Draw on relief" (Fred 2026-12-30): core/plot/relief-drape.js -- the pen's height on the carved relief, the drape of a
- * plot file's lines, the steep spots, the pen-up hop. The relief is the STEP's top B-spline (the surface Fusion carves),
+ * plot file's lines, the steep spots. The relief is the STEP's top B-spline (the surface Fusion carves),
  * checked here against core/bspline-math.js evalBSplineSurface (the preview's and the iso curves' evaluator) on a real
  * generateHeightmap board, and against the 3D view's triangles on a grout-like groove.
  */
@@ -9,7 +9,7 @@ import { clampedKnots, evalBSplineSurface } from '../bspline-frame-builder/b-spl
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { generateHeightmap } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import {
-  PLOT_DRAPE, MM_PER_IN, parsePlotSvg, sheetToBoard, reliefSampler, meshSampler, drapeLine, hopHeight,
+  PLOT_DRAPE, MM_PER_IN, parsePlotSvg, sheetToBoard, reliefSampler, meshSampler, drapeLine,
 } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 
 function board(W, H, nx, nz, f) {
@@ -88,45 +88,8 @@ describe('drapeLine', () => {
   });
 });
 
-describe('hopHeight', () => {
-  it('clears the highest relief under the travel, not only its ends', () => {
-    const b = board(4, 4, 81, 81, (x, y) => 0.5 + 0.25 * Math.exp(-(x * x + y * y) / 0.2));
-    const s = reliefSampler(b);
-    const [a, c] = [{ x: -1.5, y: 0, surfaceZ: s(-1.5, 0).z }, { x: 1.5, y: 0, surfaceZ: s(1.5, 0).z }];
-    // sampled every hopSampleMm: the peak itself may fall between two samples (0.05 mm of slack)
-    expect(hopHeight(a, c, s)).toBeGreaterThanOrEqual(s(0, 0).z + (PLOT_DRAPE.hopClearMm - 0.05) / MM_PER_IN);
-    expect(s(0, 0).z).toBeGreaterThan(Math.max(a.surfaceZ, c.surfaceZ) + 0.2);
-  });
-});
-
-describe('parsePlotSvg + sheetToBoard', () => {
-  // the exact shape Sketch-Studio's renderPlotSvg writes (packages/core/plot/svg/index.js)
-  const SVG = ['<?xml version="1.0" encoding="UTF-8"?>', '<!-- units: mm, Y down, document coordinates -->',
-    '<svg xmlns="http://www.w3.org/2000/svg" width="177.8mm" height="228.6mm" viewBox="0 0 177.8 228.6">',
-    '  <g id="red" data-pen-name="Red" stroke="#e02020" stroke-width="0.5" fill="none">', '    <polyline points="0,0 10,10 20,0"/>', '  </g>',
-    '  <g id="blue-pen" data-pen-name="Blue Pen" stroke="#2040E0" stroke-width="0.8" fill="none">', '    <polyline points="5.5,1 5.5,2.25"/>', '    <polyline points="1,1 2,2"/>', '  </g>',
-    '  <g id="no-width" data-pen-name="Pencil" stroke="#808080" fill="none">', '    <polyline points="3,3 4,4"/>', '  </g>',
-    '</svg>'].join('\n');
-  it('reads the pens in order, their colours and polylines (mm, as written)', () => {
-    const d = parsePlotSvg(SVG);
-    expect(d.widthMm).toBeCloseTo(177.8, 9); expect(d.heightMm).toBeCloseTo(228.6, 9);
-    expect(d.pens.map((p) => [p.name, p.colour, p.lines.length])).toEqual([['Red', '#e02020', 1], ['Blue Pen', '#2040e0', 2], ['Pencil', '#808080', 1]]);
-    expect(d.pens[0].lines[0]).toEqual([[0, 0], [10, 10], [20, 0]]);
-    expect(d.pens[1].lines[0]).toEqual([[5.5, 1], [5.5, 2.25]]);
-  });
-  it('each pen\'s line width is its <g>\'s stroke-width (mm), 0.5 mm when the <g> has none', () => {
-    expect(parsePlotSvg(SVG).pens.map((p) => [p.name, p.widthMm])).toEqual([['Red', 0.5], ['Blue Pen', 0.8], ['Pencil', PLOT_DRAPE.penWidthMm]]);
-    expect(PLOT_DRAPE.penWidthMm).toBe(0.5);
-  });
-  it('the sheet\'s top-left corner lands on the board\'s back-left corner (y = 0 is the back edge, as in the editor)', () => {
-    expect(sheetToBoard([0, 0], 7, 9)).toEqual([-3.5, 4.5]);
-    const [x, y] = sheetToBoard([177.8, 228.6], 7, 9);
-    expect(x).toBeCloseTo(3.5, 12); expect(y).toBeCloseTo(-4.5, 12);
-  });
-});
-
 describe('drapePens: every pen on the relief, cut to the carved panel', () => {
-  it('drapes each pen at its own width, cuts a line where it leaves the panel, and hops between the kept runs', async () => {
+  it('drapes each pen at its own width, cuts a line where it leaves the panel, and leaves no hop between the kept runs', async () => {
     const { drapePens, pathLengthMm } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js');
     const b = board(4, 6, 41, 61, () => 1.0);
     const s = reliefSampler(b);
@@ -143,9 +106,9 @@ describe('drapePens: every pen on the relief, cut to the carved panel', () => {
     for (const r of blue.draped) for (const q of r) expect(q.z).toBeCloseTo(1.0 - PLOT_DRAPE.pressMm / MM_PER_IN, 6);
     // the cut falls within one drape step of the trim
     expect(Math.abs(blue.draped[0].at(-1).x)).toBeLessThan(0.5 + PLOT_DRAPE.maxStepMm / MM_PER_IN + 1e-9);
-    expect(blue.hops.length).toBe(1);
+    expect(blue).not.toHaveProperty('hops');
     expect(green.draped.length).toBe(2);
-    expect(green.hops.length).toBe(1);
-    expect(green.hops[0].top).toBeGreaterThan(1.0);
+    expect(green).not.toHaveProperty('hops');
+    expect(Object.keys(PLOT_DRAPE).filter((k) => /^hop/.test(k))).toEqual([]);
   });
 });

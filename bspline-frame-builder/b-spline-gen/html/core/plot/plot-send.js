@@ -10,7 +10,7 @@
  *       function core/stepWriter.js maps the carving body's control points with. The add-in only turns inches into cm.
  *     - z is the carved surface itself (core/plot/relief-drape.js reliefSampler: the STEP's top B-spline), NOT the pen's pressed
  *       height: the press is the Trace's axial offset, set in CAM.
- *     - Only the ink: a pen's hops (drapePens' `hops`, its pen-up arcs) are never sent -- Fusion's Trace links lift the pen.
+ *     - Only the ink: no pen-up travel is computed or sent -- Fusion's Trace links lift the pen.
  *     - Each draped line is cut where its plan direction turns more than PLOT_SEND.cornerDeg, so a letter's corner stays sharp
  *       (a fitted spline would round it); the two pieces share the corner point.
  *  2. plotSvgText: the same ink as a Pen Plotter plot file (core/plot/shared/svg renderPlotSvg, the pinned copy): the sheet is the

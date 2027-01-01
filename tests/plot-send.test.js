@@ -114,12 +114,11 @@ describe('plotCurvesPayload: the send_plot message', () => {
 
   it('the pen-up hops are not sent: only the ink lines\' own points, and no hop field', () => {
     const draped = drapePens(plotOnBoard(rec, null), sample);
-    expect(draped[1].hops).toHaveLength(1); // Green lifts once between its two strokes
+    expect(draped[1].draped.length).toBeGreaterThan(1); // Green has two strokes, and no hop is computed between them
+    expect(draped[1]).not.toHaveProperty('hops');
     const inkPoints = draped.reduce((n, d) => n + d.draped.reduce((m, l) => m + l.length, 0), 0);
     expect(payload.stats.points).toBe(inkPoints + 1); // + the L's corner, in both of its curves
     expect(JSON.stringify(payload)).not.toMatch(/hop/i);
-    const top = draped[1].hops[0].top; // the hop's height is above every point sent
-    for (const c of payload.pens[1].curves) for (const [, , z] of triples(c)) expect(z).toBeLessThan(top);
   });
 
   it('a hidden pen is skipped; a Plot with its Preview off still sends its pens', () => {
