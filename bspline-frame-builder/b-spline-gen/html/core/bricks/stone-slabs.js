@@ -218,6 +218,9 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
       // (and the on-face row has no pointed piece of its own -- two long sides closing under SHARP_DEG -- and its first piece is
       // about as compact as the row's others (a row of one: as its old pieces' best), no strip hanging off it: MEASURED 6 ends of the 1170 sweep where the reach under
       // the stone left a 2 - 6 x short-grain tip, template_2 4.5x6.5 dentil, template_3 9x12 keystone)
+      // (nor is its least compact piece less so than the least of the pieces it replaces: a sound row turned down keeps its
+      // pieces -- MEASURED template_12 10x14 three band, 1 x bricks, a 1.2 tip before and a 0.17 sq in strip 3.1 x after)
+      if (onFace && Math.min(...tryMade.map(compact)) < Math.min(...taken.map(compact))) continue;
       if (onFace && (tryMade.some((q) => pointed(q, depth / 10)) || compact(tryMade[0]) < FACE_COMPACT * (n > 1 ? Math.min(...tryMade.slice(1).map(compact)) : Math.max(...taken.map(compact))))) continue;
       made = tryMade; break;
     }
