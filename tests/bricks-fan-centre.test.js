@@ -36,20 +36,22 @@ function endWidth(P, apex) {
 }
 // fan boards: [template, size, preset, fans, the narrowest square end as a share of MIN_TIP_WIDTH (measured: the slices
 // beside a run are clipped a joint off its end line, so at the median's radius they are narrower -- T18 1.25 in 0.36)]
-// (frame-mirror 2027-01-01, the runs laid from their centre: T1 0.75 in soldier_stretcher re-measured 0.41, was 0.84)
-const FAN_BOARDS = [['template_18', 1.25, 'single_soldier', 4, 0.36], ['template_1', 1, 'single_soldier', 4, 0.9], ['template_1', 0.75, 'soldier_stretcher', 4, 0.4], ['template_2', 1, 'single_soldier', 2, 0.62]];
+// (fan-hub-seam 2027-01-01, Fred's fan option A: a hub fan's wedges end square at the smallest face by construction, the
+// first and the last included -- re-measured 0.93 - 1.00; they were 0.36 / 0.9 / 0.41 / 0.62 on the slices to the apex)
+const FAN_BOARDS = [['template_18', 1.25, 'single_soldier', 4, 0.9], ['template_1', 1, 'single_soldier', 4, 0.97], ['template_1', 0.75, 'soldier_stretcher', 4, 0.97], ['template_2', 1, 'single_soldier', 2, 0.97]];
 
 describe('T86 16e: the fan centre choice is declared once', () => {
   it('needle | eye | stone, needle the default, MIN_TIP_WIDTH a third of the brick height, an engine option', () => {
     expect(FAN_CENTRES.map((s) => s.id)).toEqual(['needle', 'eye', 'stone']);
+    expect(FAN_CENTRES[0].label).toBe('Hub'); // (fan-hub-seam: the first choice lays the hub piece; its id is kept)
     expect(FAN_CENTRE_DEFAULT).toBe('needle');
     expect(FAN_MIN_TIP_OF_HEIGHT).toBeCloseTo(1 / 3, 12);
     expect(ENGINE_OPTIONS).toContain('fanCentre');
     for (const s of FAN_CENTRES) expect(s.label && s.title).toBeTruthy();
   });
-  it('every fan slice declares the apex its fan converges on (T18 1.25: fans of 4, 12, 12, 4)', () => {
+  it('every fan piece declares the apex its fan turns about (T18 1.25: fans of 5, 14, 14, 5 -- wedges, a ring, the hub)', () => {
     const g = fanGroups(lay('template_18', 1.25).frameBricks).map((x) => x.slices.length).sort((a, b) => a - b);
-    expect(g).toEqual([4, 4, 12, 12]); // (frame-mirror 2027-01-01: the two shoulder fans are mirror images, was 11 and 12)
+    expect(g).toEqual([5, 5, 14, 14]); // (fan-hub-seam 2027-01-01: hub fans; the slices to the apex were 4, 4, 12, 12)
   });
 });
 

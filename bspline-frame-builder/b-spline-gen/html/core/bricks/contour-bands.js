@@ -37,6 +37,7 @@ import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, poin
 import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, centredRibbon, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
 import { withCentredRuns } from './piece-plan.js';
+import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // the smallest face (the hub fan's wedge end, opts.hubFan)
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
@@ -1466,6 +1467,9 @@ export function bricksContourBands(primitives, bands, opts) {
   const quoinRibbons = []; // per ribbon (band row) that laid quoins: [{ at, square }] (QUOIN_INNER_WRAP)
   const L = set.brickLengthIn, H = set.brickHeightIn;
   let plannedBands = planBands(bands, L, H, set, closed);
+  // Fred 2027-01-01 (fan option A, "hub piece"): opts.hubFan -- the frame's and an arch's corner fans are even wedges round one
+  // hub piece (hub-fan.js), stopped square at the smallest face. Absent (a wall ring, a stroke) = the slices to the apex.
+  const fanRule = opts.hubFan ? { minFace: FAN_MIN_TIP_OF_HEIGHT * H, brickArea: L * H } : null;
   // T86 item 28: a closed, outer stack (the frame) obeys the fit rule; centred and open ones (brush ribbons) have no board
   const fitBoard = closed && !opts.centered ? tessellate(primitives, BOARD_CLIP_ARC_STEPS) : null;
   const fitBoardSource = fitBoard ? primitives.flatMap((prim, k) => (prim.type === 'arc' ? Array(BOARD_CLIP_ARC_STEPS).fill(k) : [k])) : null;
@@ -1599,7 +1603,7 @@ export function bricksContourBands(primitives, bands, opts) {
       const rowBlockIn = oneStoneRow ? shrinkBlockIn(blockInOf(band), d0 - rowDepths(depthSoFar, depthSoFar + naturalWidth)[0]) : null;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = withCentredRuns(!!opts.centredRuns && centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band)));
+        const { joints } = withCentredRuns(!!opts.centredRuns && centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band), fanRule));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         // (+ the corners the lay stands a stone on with no block joint -- missedCorners: the count is held to the lay)
         if (cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9) cornerCuts += missedCorners(new Set(joints.filter((j) => j && j.isBlock).map((j) => j.curIdx)), d1, typedBlockIn || blockInOf(band), null).length;
@@ -1612,6 +1616,16 @@ export function bricksContourBands(primitives, bands, opts) {
       const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map(), purpose: opts.unevenPurpose || 'frame-uneven', stroke: !!opts.unevenStroke } : null;
       // (frame-mirror: a row of the FRAME's own lay (opts.centredRuns: the engine's frame call -- not an arch, an arch head, a
       // window surround, a wall ring or a stroke) with no run rule and no motif cut lays its runs from the centre -- centredRibbon)
+      // The hub fan, less the corners this row stands a full-size corner stone on with no block joint (missedCorners, below): a
+      // fan under a stone is mostly cleared away, and its slices' remnants join the runs beside the stone (cutUnderQuoins) -- a
+      // hub there was left as an L round the stone's inner corner (MEASURED template_5 9x12 three_band_quoin, 0.12 sq in, no
+      // room for the short grain, and not the same L at the two top corners)
+      let rowFan = fanRule;
+      if (fanRule && cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9) {
+        const { joints } = withCentredRuns(!!opts.centredRuns && centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, rowBlockOff, typedBlockIn || rowBlockIn || blockInOf(band)));
+        const stood = missedCorners(new Set(joints.filter((j) => j && j.isBlock).map((j) => j.curIdx)), d1, typedBlockIn || blockInOf(band), rowBlockOff);
+        if (stood.length) rowFan = { ...fanRule, skipCorners: new Set(stood.map((c) => c.k)) };
+      }
       const laidRow = withCentredRuns(!!opts.centredRuns && centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonPieces(
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
@@ -1621,6 +1635,7 @@ export function bricksContourBands(primitives, bands, opts) {
         uneven, // Uneven lengths (null = as before)
         band.runRule || null, // Concentric wall: each straight run's start rule (primitive-ribbon.js bondedRunSpans); none = as before
         motifPlan && motifPlan.runFit ? motifPlan.runFit : null, // brick-turned-units: whole units fitted to each straight run
+        rowFan, // the hub fan (opts.hubFan; null = the slices to the apex, as before)
       ));
       if (uneven) unevenBelow = uneven.joints;
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)

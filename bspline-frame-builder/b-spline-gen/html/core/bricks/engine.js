@@ -212,7 +212,7 @@ export function generateBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, centredRuns: true, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, centredRuns: true, hubFan: true, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
       ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}), // Fred 2026-12-28: Uneven lengths (absent = as before)
       ...(frame.quoin ? { quoin: frame.quoin } : {}), // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)

@@ -9,8 +9,9 @@ import { clipToHalfPlane, polygonDifference, polygonIntersection, offsetPathInwa
 /** The fan centre styles, in picker order. `cut`: each slice is cut square where it first reaches MIN_TIP_WIDTH (one
  *  radius per fan, below), leaving a round mortar EYE; `stone`: the eye holds a centre stone, a joint off everything. */
 export const FAN_CENTRES = Object.freeze([
-  Object.freeze({ id: 'needle', label: 'Needle', title: 'Needle: the fan slices run to a point at the centre', cut: false, stone: false }),
-  Object.freeze({ id: 'eye', label: 'Eye', title: 'Eye: each slice is cut square, leaving a round mortar eye', cut: true, stone: false }),
+  // (Fred 2027-01-01, fan option A: the first choice lays the hub piece; its id stays 'needle' -- a saved pick still reads)
+  Object.freeze({ id: 'needle', label: 'Hub', title: 'Hub: even wedges round one hub piece at the centre', cut: false, stone: false }),
+  Object.freeze({ id: 'eye', label: 'Eye', title: 'Eye: the wedges end square round a mortar eye, no hub piece', cut: true, stone: false }),
   Object.freeze({ id: 'stone', label: 'Stone', title: 'Stone: the eye holds a round centre stone', cut: true, stone: true }),
 ]);
 export const FAN_CENTRE_DEFAULT = 'needle';
@@ -51,7 +52,8 @@ function widthAt(P, q, u, r) {
 }
 
 /**
- * The frame laid with `style`'s fan centre. Each fan: its slices cut square to their own axis at ONE radius R -- where
+ * The frame laid with `style`'s fan centre. A hub fan: its hub left out (Eye) or a round stone in its place (Stone), below.
+ * A fan of slices to the apex (one too thin for a ring of wedges, or beside a corner stone): its slices cut square to their own axis at ONE radius R -- where
  * the median slice first reaches MIN_TIP_WIDTH (FAN_MIN_TIP_OF_HEIGHT x the brick height); a stone (style.stone) is a
  * circle of R - one joint round the apex, cut a joint off every other piece and off the wall's region (round where it
  * meets nothing). A stone the polygon booleans cannot make cleanly is left out (the eye stays).
@@ -68,6 +70,18 @@ export function applyFanCentre(bricks, styleId, opts) {
   const out = bricks.map((b) => ({ ...b })), stones = [];
   const groups = fanGroups(bricks);
   for (const g of groups) {
+    // Fred 2027-01-01 (fan option A): a HUB fan (hub-fan.js) already ends its wedges square at the smallest face, round one
+    // hub piece. Its Eye is that hub left out (the wedges as laid); its Stone a round stone in the hub's place.
+    const hubs = g.slices.filter((i) => bricks[i].fanHub);
+    if (hubs.length) {
+      const R = Math.max(...hubs.flatMap((i) => bricks[i].polygon.map((p) => Math.hypot(p.x - g.apex.x, p.y - g.apex.y)))) + J;
+      const wedges = g.slices.filter((i) => !bricks[i].fanHub);
+      const hubAxes = hubs.map((i) => { const c = centroidOf(bricks[i].polygon), l = Math.hypot(c.x - g.apex.x, c.y - g.apex.y) || 1; return { x: (c.x - g.apex.x) / l, y: (c.y - g.apex.y) / l }; });
+      for (const i of hubs) out[i].polygon = [];
+      const stone = style.stone ? centreStone({ ...g, slices: wedges }, R, hubAxes, out, region, J) : null;
+      if (stone) { const { fan, fanHub, ...like } = bricks[hubs[0]]; stones.push({ ...like, id: `frame-centre-${stones.length}`, polygon: stone, fanCentre: true }); }
+      continue;
+    }
     const axes = g.slices.map((i) => { const c = centroidOf(out[i].polygon), l = Math.hypot(c.x - g.apex.x, c.y - g.apex.y) || 1; return { x: (c.x - g.apex.x) / l, y: (c.y - g.apex.y) / l }; });
     const reach = g.slices.map((i, k) => { const P = out[i].polygon; let r = 0; const far = Math.max(...P.map((p) => Math.hypot(p.x - g.apex.x, p.y - g.apex.y))); for (; r < far; r += RADIUS_STEP_IN) if (widthAt(P, g.apex, axes[k], r) >= minW) break; return r; }).sort((a, b) => a - b);
     const R = reach[Math.floor(reach.length / 2)];
