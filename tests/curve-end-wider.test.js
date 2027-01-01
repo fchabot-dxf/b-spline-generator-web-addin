@@ -20,7 +20,7 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
-import { contourJoints, CURVE_END_STONE_RULES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
+import { contourJoints, CURVE_END_STONE_RULES, pairSettleOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
 import { FAN_MIN_TIP_OF_HEIGHT } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/fan-centre.js';
 import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { signedArea, pointInPolygon, polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
@@ -63,6 +63,9 @@ const SIZES = Object.freeze({
   't1 10 large': { W: 10, H: 14, record: { templateId: 'template_1' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
   't4 9 large': { W: 9, H: 12, record: { templateId: 'template_4' }, k: (0.1225 * 9 * 1.35) / 0.55125 },
   't4 10 large': { W: 10, H: 14, record: { templateId: 'template_4' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
+  't8 10 large': { W: 10, H: 14, record: { templateId: 'template_8' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
+  't19 10 large': { W: 10, H: 14, record: { templateId: 'template_19' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
+  't10 9 small': { W: 9, H: 12, record: { templateId: 'template_10' }, k: (0.1225 * 9 * 0.75) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -451,6 +454,72 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const { pieces } = laid('t4 9 large', 'three_band'), curves = pieces.filter((b) => b.mitreStone === 'curve');
     expect(curves.length).toBe(4);
     for (const b of curves) expect(Math.abs(signedArea(b.polygon)), `${b.id} sq in`).toBeLessThan(2);
+  });
+  // (the advisor's round, 2027-01-01 -- Fred's same-size rule where the pair's own sizing could not reach it: a straight over
+  // 2 x its curve stone is cut in two by a square joint; one with room grows to the stone beside it; a curve stone is sized
+  // to its straight as joined)
+  const pairsOf = (size, preset) => {
+    const { r, ends, pieces } = laid(size, preset), out = [], k = SIZES[size].W / 4.5; // (a pair is at its curve end: the reach at the board's scale)
+    for (const e of ends) {
+      const near = (kind) => pieces.filter((b) => b.mitreStone === kind).sort((a, b) => dp(a.polygon, e.p) - dp(b.polygon, e.p))[0];
+      const st = near('straight'), cv = near('curve');
+      if (st && cv && dp(st.polygon, e.p) < 0.2 * k && dp(cv.polygon, e.p) < 0.65 * k) out.push({ at: `end (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`, st, cv, q: area(st.polygon) / area(cv.polygon) });
+    }
+    return { r, pairs: out, pieces, ends };
+  };
+  it.each([
+    ['t8 10 large', 'arch_keystone_all', 3], // (MEASURED before: 2.16 -- a 2.29 sq in straight beside a 1.06 curve stone, joined to the corner stone; the 4th end: main's stone)
+    ['t4 9 large', 'arch_keystone_all', 4], // (0.34 -- the straight shortened for a whole brick over the sill block, 0.40 beside 1.15)
+    ['t4 9 large', 'arch_alt_all', 4], // (2.50 -- the straight joined to the stone above)
+    ['t4 4.5 large', 'three_band', 4], // (0.30 and 2.45 -- the Corners pick)
+    ['t3 9 large', 'arch_head_all', 4], // (0.46 -- a waist springer's slab laid 0.32 in off its stretch)
+    ['t10 9 small', 'dentil_cornice', 4], // (2.69 -- a curve stone sized for the straight before it was joined to the corner stone)
+  ])('%s, %s: every pair laid is within 0.5 - 2 x (%i pairs)', (size, preset, n) => {
+    const { r, pairs } = pairsOf(size, preset);
+    expect(r.archFit).toBeUndefined();
+    expect(pairs.length).toBe(n);
+    for (const x of pairs) { expect(x.q, `${x.at} straight / curve area`).toBeGreaterThanOrEqual(0.5); expect(x.q, `${x.at} straight / curve area`).toBeLessThanOrEqual(2); }
+  });
+  it('template_8 10x14, large bricks, Arch keystone all around: the long straight beside the corner stone is two stones, cut square', () => {
+    const { pairs, pieces } = pairsOf('t8 10 large', 'arch_keystone_all'), top = pairs.filter((x) => x.at.includes(', 0.31)'));
+    expect(top.length).toBe(1);
+    const x = top[0], xs = x.st.polygon.map((v) => v.x), ys = x.st.polygon.map((v) => v.y);
+    // (the far stone: a plain springer on the same course, a joint off the straight's square face)
+    const far = pieces.filter((b) => b.part === 'springer' && !b.mitreStone && Math.abs(Math.min(...b.polygon.map((v) => v.y)) - Math.min(...ys)) < 1e-6 && Math.abs(Math.max(...b.polygon.map((v) => v.y)) - Math.max(...ys)) < 1e-6);
+    expect(far.length).toBe(1);
+    const fx = far[0].polygon.map((v) => v.x), g = Math.min(Math.abs(Math.min(...fx) - Math.max(...xs)), Math.abs(Math.min(...xs) - Math.max(...fx)));
+    expect(g, 'one joint between the two').toBeGreaterThan(0.5 * 0.0285); expect(g).toBeLessThan(0.06);
+    expect(area(far[0].polygon) / area(x.st.polygon), 'the two halves about the same').toBeGreaterThan(0.8);
+    expect(area(far[0].polygon) / area(x.st.polygon)).toBeLessThan(1.25);
+  });
+  it('template_19 10x14, large bricks, Three band: the head\'s top ends, no square cut on their straight run bringing the pair in, fan as main\'s', () => {
+    // (MEASURED before: 2.05 and 2.18 sq in straights, each round most of its turn, beside 0.73 curve stones meeting at the top)
+    const { pairs, pieces, ends } = pairsOf('t19 10 large', 'three_band'), top = ends.filter((e) => e.p.y < 2);
+    expect(top.length).toBe(2);
+    for (const e of top) expect(pieces.filter((b) => b.mitreStone && dp(b.polygon, e.p) < 2).length, `mitred stones at (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`).toBe(0);
+    expect(pairs.length).toBe(4); // (the other four ends keep their pairs)
+    for (const x of pairs) { expect(x.q, x.at).toBeGreaterThanOrEqual(0.5); expect(x.q, x.at).toBeLessThanOrEqual(2); }
+  });
+  it('template_3 9x12, large bricks, Arch head all around: the waist\'s mirrored pairs are the same size', () => {
+    // (MEASURED before: 1.70 / 3.73 on the right, 2.24 / 2.24 on the left)
+    const { pairs } = pairsOf('t3 9 large', 'arch_head_all'), up = pairs.filter((x) => x.at.includes(', 4.74)'));
+    expect(up.length).toBe(2);
+    expect(area(up[0].st.polygon)).toBeCloseTo(area(up[1].st.polygon), 2);
+    expect(area(up[0].cv.polygon)).toBeCloseTo(area(up[1].cv.polygon), 2);
+  });
+  it('pairSettleOf: within the rule as laid; a straight over 2 x its curve stone cut square in two; one under half sent back', () => {
+    const jt = { p: { x: 0, y: 0 }, into: { x: 0, y: 1 } }, rect = (y0, y1) => [{ x: 0, y: y0 }, { x: 1, y: y0 }, { x: 1, y: y1 }, { x: 0, y: y1 }];
+    const curve = (a) => [{ x: 0, y: 0.1 }, { x: 1, y: 0.1 }, { x: 1, y: 0.1 + a }, { x: 0, y: 0.1 + a }], o = { J: 0.02, depth: 1, minW: 0.1, minAlong: 0.25 };
+    expect(pairSettleOf('band', rect(-1, 0), [curve(0.8)], jt, o)).toBeNull();
+    const v = pairSettleOf('band', rect(-2, 0), [curve(0.8)], jt, o);
+    expect(v.fallback).toBeUndefined();
+    expect(Math.max(...v.near.map((q) => q.y))).toBeCloseTo(0, 9); // (near: the one on the curve's side)
+    expect(Math.min(...v.far.map((q) => q.y))).toBeCloseTo(-2, 9);
+    expect(Math.min(...v.near.map((q) => q.y)) - Math.max(...v.far.map((q) => q.y))).toBeCloseTo(0.02, 6); // (a joint, square to the run)
+    expect(area(v.near)).toBeCloseTo(0.99, 2); expect(area(v.far)).toBeCloseTo(0.99, 2);
+    expect(pairSettleOf('band', rect(-0.3, 0), [curve(0.8)], jt, o)).toEqual({ fallback: true });
+    expect(pairSettleOf('band', rect(-2, 0), [curve(0.8)], jt, { ...o, minAlong: 1.2 })).toEqual({ fallback: true }); // (no room for two stones)
+    expect(pairSettleOf(null, rect(-2, 0), [curve(0.8)], jt, o)).toBeNull(); // (no rule: as before)
   });
   it('template_8 4.5x6.5, Arch head all around: the tight end beside the keystone, no room for its curve stone, keeps main\'s stone', () => {
     const { r, ends, stones } = laid('t8 4.5', 'arch_head_all');

@@ -23,7 +23,7 @@ import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: a 
 import { quoinBlock, springerQuoinOf, slotQuoinOf, quoinLookOf, quoinParamsOf } from './quoin-types.js';
 import { motifReliefs } from './band-motif.js';
 // the stones across the band (curve-end-stones, 2026-12-30): shared with the Corners pick's curve-end stones (contour-bands.js)
-import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, curveEndMitreOf, turnMitreOf, abutPairsOf, mitreSidesOf, mitredSidesOf, splitJoined, splitAtJoin, curveEndLays, curveEndFallbackOf, pairHalvesOf, curveEndPairOf, fanStretchOf, relayFanStretch, curveEndSliverW, discFits, meetPlanOf, curveEndCurveMin, splitAtMitre, mitreShiftOf, curveEndMitreMin, curveEndMitres, contourTurnsOf, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
+import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, curveEndMitreOf, curveEndKey, pairSettleOf, settlePiecesOf, turnMitreOf, abutPairsOf, mitreSidesOf, mitredSidesOf, splitJoined, splitAtJoin, curveEndLays, curveEndFallbackOf, pairHalvesOf, curveEndPairOf, fanStretchOf, relayFanStretch, curveEndSliverW, discFits, meetPlanOf, curveEndCurveMin, splitAtMitre, mitreShiftOf, curveEndMitreMin, curveEndMitres, contourTurnsOf, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
 export { contourJoints, waistAlongOf } from './stone-slabs.js';
 import { hullOf, polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
@@ -395,7 +395,7 @@ function widenRings(spec, by, maxTf) {
   return over ? null : { ...spec, ladder };
 }
 
-function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null }) {
+function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = null, seed, quoin = null, plainEnds = null }) {
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   const hood = { ...row('stretcher', spec.hoodDepthH * H), motif: spec.hoodRelief }, ring = row('soldier', spec.ringDepthL * L);
   const head = [...fb, ...(rung.hood ? [hood] : [])];
@@ -500,7 +500,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
         if (c1 > total - J) { c1 = total - J; fix.fixHi = true; }
         for (const v of kept) if (c1 > v.r0 - J && c0 < v.r1 + J) { if (pm.mt < v.r0) { c1 = v.r0 - J; fix.fixHi = true; } else if (pm.mt > v.r1) { c0 = v.r1 + J; fix.fixLo = true; } }
         const least = c1 - pm.mt >= (pm.mmHi != null ? pm.mmHi : pm.mm) - 1e-9 && pm.mt - c0 >= (pm.mmLo != null ? pm.mmLo : pm.mm) - 1e-9;
-        if (!least) {
+        if (!least || (plainEnds && plainEnds.has(curveEndKey(jt)))) { // (plainEnds: a pair laid out of the same-size rule -- settle, below)
           const re = rel(so0), hb = isWaist(jt.p) ? waistAlongOf(aMode, spec, 2 * hsBefore) / 2 : hsBefore, [p0, p1] = [re - hb, re + hb];
           if (!(p0 < J || p1 > total - J || kept.some((v) => p1 > v.r0 - J && p0 < v.r1 + J))) cands.push({ r0: p0, r1: p1, at: null, side: 0, part: 'springer', ce: true, ceAt: re });
           continue;
@@ -525,21 +525,39 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     const abut = abutPairsOf(fitted, { slabOf: (a, b) => { const sl = fanSlabOf(Po, band, openingEdge, depth, Po.wrap(oS + (a + b) / 2), b - a); return sl && sl.polygon; },
       turnOf: (r, rRef) => turnMitreOf(Po, Pi, Po.wrap(oS + r), Po.wrap(oS + rRef)), mitreOf: (g) => { const jp = g.parts.find((c) => c.jt); return jp ? curveEndMitreOf(ceRule, jp.jt, Po, band, openingEdge, depth) : null; },
       joinOf: (g, q) => { const jp = g.parts.find((c) => c.jt); return jp ? splitAtJoin(q, { Po, toS: (x) => Po.wrap(oS + x), joinAt: g.joinAt, pairHi: (jp.mt != null ? jp.mt : jp.r0) > g.joinAt, J, depth }) : null; }, J, depth });
+    // (curve-end-wider, the same-size rule's last resort -- stone-slabs.js pairSettleOf: a straight over pairMax x its curve
+    // stone is cut in two, square; one under 1 / pairMax, or with no room for the cut, sends its end back to the lay before:
+    // the plain stone above, `plainEnds`, this rung laid again)
+    const unfit = [], settle = (straight, curves, jt) => {
+      const v = pairSettleOf(ceRule, straight, curves, jt, { J, depth, minW: FAN_MIN_TIP_OF_HEIGHT * H, minAlong: curveEndMinAlongL(ceRule) * L });
+      if (v && v.fallback) unfit.push(curveEndKey(jt));
+      return v && v.near ? [{ polygon: v.far, part: 'springer' }, { polygon: v.near, part: 'springer', mitre: 'straight' }] : [{ polygon: straight, part: 'springer', mitre: 'straight' }];
+    };
     for (const g of fitted) {
       if (g.parts.length === 1 && g.polygon) { laid.push({ polygon: g.polygon, part: g.part }); continue; }
       const ab = abut.get(g);
-      if (ab) { for (const { polygon, mitre, corner } of ab.pieces) laid.push({ polygon, part: corner ? partOf(g.parts.filter((c) => !c.jt)) : 'springer', ...(mitre ? { mitre } : {}) }); continue; }
+      if (ab) {
+        const jp0 = g.parts.find((c) => c.jt), sv = jp0 ? settlePiecesOf(ceRule, ab.pieces, jp0.jt, { J, depth, minW: FAN_MIN_TIP_OF_HEIGHT * H, minAlong: curveEndMinAlongL(ceRule) * L }) : ab;
+        if (sv.fallback) unfit.push(curveEndKey(jp0.jt));
+        for (const { polygon, mitre, corner } of sv.pieces) laid.push({ polygon, part: corner ? partOf(g.parts.filter((c) => !c.jt)) : 'springer', ...(mitre ? { mitre } : {}) });
+        continue;
+      }
       const sl = fanSlabOf(Po, band, openingEdge, depth, Po.wrap(oS + (g.r0 + g.r1) / 2), g.r1 - g.r0);
       if (!sl) return null; // a stone that cannot stand in the band: not this rung
       // (curve-end-wider, fitStones' join: a fillet pair and the stone it meets -- cut at their joint, the pair at its mitre)
       const jp = g.joinAt != null && g.parts.find((c) => c.jt), jn = jp && splitJoined(sl.polygon, { Po, toS: (x) => Po.wrap(oS + x), joinAt: g.joinAt, pairHi: (jp.mt != null ? jp.mt : jp.r0) > g.joinAt, mitre: curveEndMitreOf(ceRule, jp.jt, Po, band, openingEdge, depth), J, depth });
-      if (jn) { for (const { polygon, mitre, corner } of jn) laid.push({ polygon, part: corner ? partOf(g.parts.filter((c) => c !== jp)) : 'springer', ...(mitre ? { mitre } : {}) }); continue; }
+      if (jn) { for (const { polygon, mitre, corner } of jn) laid.push(...(mitre === 'straight' ? settle(polygon, [jn[2].polygon], jp.jt) : [{ polygon, part: corner ? partOf(g.parts.filter((c) => c !== jp)) : 'springer', ...(mitre ? { mitre } : {}) }])); continue; }
       // (curve-end-wider, the rule's mitre: a lone curve-end stone is two, the straight's and the curve's)
       const gm = g.parts.length === 1 && g.parts[0].jt ? curveEndMitreOf(ceRule, g.parts[0].jt, Po, band, openingEdge, depth) : null, two = gm ? curveEndPairOf(ceRule, sl.polygon, gm, J, depth) : null;
       if (two && gm.E) fans.push(fanStretchOf(gm, g.parts[0].jt, Po)); // (the gentle arc beyond: relaid below, relayFanStretch)
-      if (two) two.forEach((polygon, k) => laid.push({ polygon, part: 'springer', mitre: k ? 'curve' : 'straight' }));
+      // (a pair ending a joint off a sill block -- fixLo / fixHi -- has its straight cut by that block's own face: the block's end
+      // is not square to the outer edge where the inner one is nearer the curve, MEASURED template_4 9x12 keystone all around,
+      // 1.35 bricks: the two overlapped and the rung was dropped)
+      if (two && (g.parts[0].fixLo || g.parts[0].fixHi)) for (const v of kept) { const d = polygonDifference(two[0], grownBy(v.polygon, J)); if (!d.holeIgnored && d.length && !(d.length === 1 && d[0] === two[0])) two[0] = d.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m)); }
+      if (two) two.forEach((polygon, k) => laid.push(...(k ? [{ polygon, part: 'springer', mitre: 'curve' }] : settle(polygon, two.slice(1), g.parts[0].jt))));
       else laid.push({ polygon: sl.polygon, part: partOf(g.parts) });
     }
+    if (unfit.length) return tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, quoin, plainEnds: new Set([...(plainEnds || []), ...unfit]) });
     stones.splice(0, stones.length, ...stones.filter((x) => x.s0 == null), ...laid);
     if (anyOverlap(stones.map((x) => x.polygon))) return null;
   }
@@ -730,7 +748,11 @@ function nearestOnPrimitive(pr, p) {
  * jamb's level cut to the keystone's face; the side course as one open run (two with the bottom edge open) between the
  * springers' feet; the keystone and the two springers. null when this rung does not fit (the ladder tries the next).
  */
-function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick = spec.springerQuoin }) {
+function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick = spec.springerQuoin, plainEnds = null }) {
+  // (curve-end-wider, the same-size rule's last resort -- stone-slabs.js pairSettleOf, as tryStack's: a straight over pairMax x
+  // its curve stone is cut in two, square; an end it cannot settle lays as the lay before did, `plainEnds`, this rung laid again)
+  const unfit = [], isPlain = (jt) => !!(plainEnds && jt && plainEnds.has(curveEndKey(jt)));
+  const again = () => tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs, seed, springerPick, plainEnds: new Set([...(plainEnds || []), ...unfit]) });
   const L = s.brickLengthIn, H = s.brickHeightIn, J = s.grout.widthIn;
   // the head's rows, outer -> inner (rungRows: a rung's declared rows, or the hood + rings it always laid)
   const { bands: rows, roles } = rungRows(spec, rung, L, H);
@@ -821,7 +843,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // (not over the keystone); fitted along each side of the keystone (fitStones: room for a whole brick between two, the
   // corner stones shrinking to make it, or one stone)
   let aStones = null, aCut = null, aParam = null, sStones = [];
-  const sHalves = new Map(); // (a waist springer's mitred halves, curve-end-wider)
+  const sHalves = new Map(), sFar = new Map(); // (a waist springer's mitred halves, curve-end-wider; sFar: its straight's far stone, pairSettleOf)
   if (allAround) {
     const pA = Po.nearest({ x: sides[0].jb.x, y: sides[0].jb.yTop }), pZ = Po.nearest({ x: sides[1].jb.x, y: sides[1].jb.yTop }), pT = Po.nearest(tb.topPoint);
     const dir = loopSpan(pA, pT, Po.per) <= loopSpan(pA, pZ, Po.per) ? 1 : -1;
@@ -843,7 +865,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     };
     const lowSpan = (r0, id, jt) => { const r = r0 + mitreAt(jt); return curveEndStoneSpan(layOpts.curveEndStones, { r, len: 2 * hs, t: { x: 1, y: 0 }, into: { x: id === 'A' ? 1 : -1, y: 0 }, toS: aParam, Po, archOuter, depth, J, mitre: jt ? curveEndMitreOf(layOpts.curveEndStones, jt, Po, archOuter, openingEdge, depth) : null, openingEdge }); };
     const jtAt = (jb) => joints.find((j) => j.kind === 'curveEnd' && Math.hypot(j.p.x - jb.x, j.p.y - jb.yTop) < 2 * J) || null;
-    const lowOf = (sd, r, id) => (cornerAt(sd.jb) ? { r0: r - rowsDepth, r1: r + rowsDepth, at: r, low: id, side: id } : { r0: lowSpan(r, id, jtAt(sd.jb))[0], r1: lowSpan(r, id, jtAt(sd.jb))[1], at: null, low: id, side: id, ce: true, ceAt: r, jt: jtAt(sd.jb), ...hMitreOf(r + mitreAt(jtAt(sd.jb)), id === 'A' ? 1 : -1, jtAt(sd.jb)) });
+    const lowOf = (sd, r, id) => (cornerAt(sd.jb) ? { r0: r - rowsDepth, r1: r + rowsDepth, at: r, low: id, side: id } : isPlain(jtAt(sd.jb)) ? { r0: r - springerBefore / 2, r1: r + springerBefore / 2, at: null, low: id, side: id } : { r0: lowSpan(r, id, jtAt(sd.jb))[0], r1: lowSpan(r, id, jtAt(sd.jb))[1], at: null, low: id, side: id, ce: true, ceAt: r, jt: jtAt(sd.jb), ...hMitreOf(r + mitreAt(jtAt(sd.jb)), id === 'A' ? 1 : -1, jtAt(sd.jb)) });
     const cands = [lowOf(sides[0], 0, 'A'), lowOf(sides[1], total, 'Z')];
     const noMergeJoin = curveEndNoMerge(layOpts.curveEndStones) && curveEndMitres(layOpts.curveEndStones); // (fitStones' join: below)
     for (const jt of joints) {
@@ -867,7 +889,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       // 4.5x6.5 bare, its curve-end springers gone and the head on its next rung)
       const least = !hm || hm.mt == null || c1 - hm.mt >= (hm.mmHi != null ? hm.mmHi : 0) && hm.mt - c0 >= (hm.mmLo != null ? hm.mmLo : 0);
       const lowHit = (a0, a1, pair) => cands.slice(0, 2).some((c) => a1 > c.r0 - J && a0 < c.r1 + J && !(pair && mtHere != null && ((c.mt == null && c.at != null && noMergeJoin) || (c.mt != null && Math.abs(mtHere - c.mt) >= 2 * mmHere + J))));
-      if ((hm && !least) || lowHit(c0, c1, true) || (c1 > rT - kh && c0 < rT + kh)) {
+      if ((hm && !least) || (hm && hm.mt != null && isPlain(jt)) || lowHit(c0, c1, true) || (c1 > rT - kh && c0 < rT + kh)) {
         // (a tight curve end whose pair has no room -- its curve stone under its least beside the keystone, MEASURED template_8
         // 4.5x6.5 head all around, 0.216 of 0.25 in -- keeps the stone of the lay before: plain, centred on the curve end, as main)
         if (hm && hm.mt != null) {
@@ -895,6 +917,17 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
     const joinedOf = (m, polygon) => { const jp = m.joinAt != null && m.parts.find((c) => c.jt); return jp ? splitJoined(polygon, { Po, toS: aParam, joinAt: m.joinAt, pairHi: (jp.mt != null ? jp.mt : jp.r0) > m.joinAt, mitre: curveEndMitreOf(layOpts.curveEndStones, jp.jt, Po, archOuter, openingEdge, depth), J, depth }) : null; };
     aStones = merged.map((m) => { if (abut.has(m)) return { ...m, ...abut.get(m) }; const sl = fanSlab(aParam((m.r0 + m.r1) / 2), m.r1 - m.r0); if (!sl) return null; const jn = joinedOf(m, sl.polygon); return jn ? { ...m, polygon: sl.polygon, pieces: jn } : { ...m, polygon: sl.polygon, halves: halvesOf(m, sl.polygon) }; });
     if (aStones.some((x) => !x)) return null;
+    const settle = (straight, curves, jt) => { const v = pairSettleOf(layOpts.curveEndStones, straight, curves, jt, { J, depth, minW: FAN_MIN_TIP_OF_HEIGHT * H, minAlong: curveEndMinAlongL(layOpts.curveEndStones) * L }); if (v && v.fallback) unfit.push(curveEndKey(jt)); return v && v.near ? v : null; };
+    for (const st of aStones) {
+      const jps = st.parts.filter((c) => c.jt);
+      if (jps.length !== 1) continue; // (an S-bend's met pairs: abutPairsOf's)
+      if (st.pieces) {
+        const sv = settlePiecesOf(layOpts.curveEndStones, st.pieces, jps[0].jt, { J, depth, minW: FAN_MIN_TIP_OF_HEIGHT * H, minAlong: curveEndMinAlongL(layOpts.curveEndStones) * L });
+        if (sv.fallback) unfit.push(curveEndKey(jps[0].jt));
+        st.pieces = sv.pieces;
+      } else if (st.halves) { const v = settle(st.halves[0], st.halves.slice(1), jps[0].jt); if (v) { st.halves = [v.near, ...st.halves.slice(1)]; st.far = v.far; } }
+    }
+    if (unfit.length) return again();
     // a run's cut: a stone's face (the outer edge's normal at r) moved a joint off it, parallel (away = -1: the run on the
     // lower-r side, +1 the higher) -- a joint all along it however tight the curve, as the keystone's faces
     aCut = (name, r, away) => {
@@ -919,10 +952,15 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
         if (jt.kind !== 'curveEnd') continue;
         const so0 = Po.nearest(jt.p), r = rel(so0);
         if (r > 0 && r < total) continue; // the head's (above)
+        if (isPlain(jt)) { // (its pair out of the same-size rule: the springer of the lay before, centred on the curve end, where it stands clear)
+          const pl = fanSlabOf(Po, archOuter, sideEdge, depth, so0, waistAlongOf(mode, spec, springerBefore));
+          if (pl && !anyOverlap([pl.polygon, ...aStones.map((x) => x.polygon), ...sStones])) sStones.push(pl.polygon);
+          continue;
+        }
         const so = Po.wrap(so0 + mitreShiftOf(curveEndMitreOf(layOpts.curveEndStones, jt, Po, archOuter, sideEdge, depth), Po, so0)); // (its mitre's outer point: curve-end-wider)
         // (centred on the curve end, or -- curve-end-wider, the band rule -- from it into the curve)
         const [w0, w1] = curveEndStoneSpan(layOpts.curveEndStones, { r: so, len: waistLen, t: Po.at(so).t, into: jt.into, toS: Po.wrap, Po, archOuter, depth, J, mitre: curveEndMitreOf(layOpts.curveEndStones, jt, Po, archOuter, sideEdge, depth), openingEdge: sideEdge });
-        const wLen = w1 - w0, wc = w0 === so - waistLen / 2 ? so : Po.wrap(w0 + wLen / 2);
+        const wLen = w1 - w0, wc = !curveEndMitres(layOpts.curveEndStones) && w0 === so - waistLen / 2 ? so : Po.wrap(w0 + wLen / 2); // (centred, as before -- never a mitred pair: one whose straight is waistLen / 2 long read as centred, MEASURED template_3 9x12 head all around, its slab 0.32 in off its stretch)
         const sl = fanSlabOf(Po, archOuter, sideEdge, depth, wc, wLen);
         if (!sl) return null; // a curve end its band cannot hold a springer at: not this rung
         if (anyOverlap([sl.polygon, ...aStones.map((x) => x.polygon), ...sStones])) {
@@ -942,8 +980,12 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
           continue;
         }
         sStones.push(sl.polygon);
-        sHalves.set(sl.polygon, splitAtMitre(sl.polygon, curveEndMitreOf(layOpts.curveEndStones, jt, Po, archOuter, sideEdge, depth), J, depth));
+        const sh = splitAtMitre(sl.polygon, curveEndMitreOf(layOpts.curveEndStones, jt, Po, archOuter, sideEdge, depth), J, depth), sv = sh && pairSettleOf(layOpts.curveEndStones, sh[0], sh.slice(1), jt, { J, depth, minW: FAN_MIN_TIP_OF_HEIGHT * H, minAlong: curveEndMinAlongL(layOpts.curveEndStones) * L });
+        if (sv && sv.fallback) unfit.push(curveEndKey(jt));
+        sHalves.set(sl.polygon, sv && sv.near ? [sv.near, ...sh.slice(1)] : sh);
+        if (sv && sv.near) sFar.set(sl.polygon, sv.far);
       }
+      if (unfit.length) return again();
     }
   }
   // which face is the left jamb's: the nearer one along the contour's own reach (Euclidean, from the jamb's cut)
@@ -1043,9 +1085,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // (all around: every stone round the head -- the springers on the jambs' ends, a corner's stone, a curve end's springer,
   // the merged ones over a short straight -- a cornerStone when it holds a corner)
   const stones = [{ polygon: keystone, part: 'keystone' }, ...(allAround
-    ? [...aStones.flatMap((st) => (st.pieces ? st.pieces.map(({ polygon, mitre, corner }) => ({ polygon, part: corner ? 'cornerStone' : 'springer', look: aLook, relief: aRelief, mitre })) : st.halves ? st.halves.map((polygon, k) => ({ polygon, part: 'springer', look: aLook, relief: aRelief, mitre: k ? 'curve' : 'straight' }))
+    ? [...aStones.flatMap((st) => (st.pieces ? st.pieces.map(({ polygon, mitre, corner }) => ({ polygon, part: corner ? 'cornerStone' : 'springer', look: aLook, relief: aRelief, mitre })) : st.halves ? [...st.halves.map((polygon, k) => ({ polygon, part: 'springer', look: aLook, relief: aRelief, mitre: k ? 'curve' : 'straight' })), ...(st.far ? [{ polygon: st.far, part: 'springer', look: aLook, relief: aRelief }] : [])]
         : [{ polygon: st.polygon, part: st.corner ? 'cornerStone' : 'springer', look: aLook, relief: aRelief }])),
-      ...sStones.flatMap((polygon) => (sHalves.get(polygon) ? sHalves.get(polygon).map((q, k) => ({ polygon: q, part: 'springer', look: aLook, relief: aRelief, mitre: k ? 'curve' : 'straight' }))
+      ...sStones.flatMap((polygon) => (sHalves.get(polygon) ? [...sHalves.get(polygon).map((q, k) => ({ polygon: q, part: 'springer', look: aLook, relief: aRelief, mitre: k ? 'curve' : 'straight' })), ...(sFar.get(polygon) ? [{ polygon: sFar.get(polygon), part: 'springer', look: aLook, relief: aRelief }] : [])]
         : [{ polygon, part: 'springer', look: aLook, relief: aRelief }]))]
     : sides.map((sd) => ({ polygon: sd.springer, part: 'springer', look: sd.springerLook, relief: sd.springerRelief })))];
   // (a safety net: a run's inner rows can reach past its cut where the curve's inner edge folds -- a convex curve tighter

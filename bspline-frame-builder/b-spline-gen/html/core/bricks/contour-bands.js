@@ -1570,7 +1570,7 @@ export function bricksContourBands(primitives, bands, opts) {
     const Jg = set.grout.widthIn, outer = wallRegionAtDepth(enriched, 0), wallAt = wallRegionAtDepth(enriched, depthSoFar + halfJoint);
     const fixed = quoinRibbons.flat().map((q) => bricks[q.at].polygon);
     const stones = outer.length >= 3 && wallAt.length >= 3 ? planCurveEndStones({ primitives, outer, openingEdge: offsetPathInward(wallAt, Jg, -inwardSignFor(wallAt)),
-      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones, brickH: ((plannedBands[0].scaledL || set.brickLengthIn) * set.brickHeightIn) / set.brickLengthIn,
+      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, lenBefore: curveEndStoneIn, rule: opts.curveEndStones, brickH: ((plannedBands[0].scaledL || set.brickLengthIn) * set.brickHeightIn) / set.brickLengthIn,
       ...(curveEndSnaps(opts.curveEndStones) ? { runs: bricks.filter((b) => b.bandIndex === 0 && !(b.rowIndex > 0) && !quoinRibbons.flat().some((q) => bricks[q.at] === b)).map((b) => b.polygon) } : {}) }) : [];
     if (stones.fans && stones.fans.length) ceFan = { fans: stones.fans, outer, inner: offsetPathInward(wallAt, Jg / 2, -inwardSignFor(wallAt)), depth: stackDepth, J: Jg };
     stones.forEach((st, ci) => {
