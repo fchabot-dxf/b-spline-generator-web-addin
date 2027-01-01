@@ -34,7 +34,7 @@ export const FRAME_LABELS = Object.freeze({
  */
 export const UI_LABELS = Object.freeze({
   brickHeight: 'Height (in)',
-  brickTop: 'Wall sits', // owner 2026-12-27: Flat tiles | Smooth | Follow terrain (core/bricks/library.js WALL_SITS)
+  brickTop: 'Bricks sit', // owner 2026-12-31 renamed from 'Wall sits' (it lays the frame too); 2026-12-27: Flat tiles | Smooth | Follow terrain (core/bricks/library.js WALL_SITS)
   brickTopFlat: 'Flat tiles',
   brickTopSmooth: 'Smooth',
   brickTopFollow: 'Follow terrain',
