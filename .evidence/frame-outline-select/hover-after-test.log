@@ -1,0 +1,10 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/frame-outline-select
+
+ ✓ tests/piece-hover-outline.test.js (4 tests) 9ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  17:19:09
+   Duration  1.50s (transform 912ms, setup 41ms, import 1.16s, tests 9ms, environment 195ms)
+

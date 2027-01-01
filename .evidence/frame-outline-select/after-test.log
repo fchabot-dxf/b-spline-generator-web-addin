@@ -1,0 +1,14 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/frame-outline-select
+
+ ✓ tests/selection-outline.test.js (17 tests) 3785ms
+     ✓ a brick region: its bricks, the joints closed (a closing in the filter); the whole Vector: both layers  412ms
+     ✓ template_16: the clip's points stay within 0.03 in of the frame outline, the arch top included  689ms
+     ✓ template_10: the clip's points stay within 0.03 in of the frame outline, the arch top included  722ms
+     ✓ template_18: the clip's points stay within 0.03 in of the frame outline, the arch top included  531ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  16:50:18
+   Duration  8.00s (transform 3.09s, setup 77ms, import 3.68s, tests 3.78s, environment 310ms)
+
