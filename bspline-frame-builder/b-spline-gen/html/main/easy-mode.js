@@ -196,7 +196,15 @@ export function stampTiers(doc = document, only = null, table = EASY_TIER) {
     for (const e of root.querySelectorAll(`[${AUTO_ATTR}]`)) { e.removeAttribute(TIER_ATTR); e.removeAttribute(AUTO_ATTR); }
     const ctrls = [...root.querySelectorAll(CONTROL_SELECTOR)];
     const tier = new Map(ctrls.map((c) => [c, tierOf(c, root, table)]));
-    const allFull = (el) => [...el.querySelectorAll(CONTROL_SELECTOR)].every((c) => (tier.get(c) || tierOf(c, root, table)) === 'full');
+    // an element holds only full controls unless one of its controls is not full: those controls' ancestors, marked once (one
+    // walk up per control). It was a querySelectorAll per ancestor per unit -- 2 s on a brick card, every rebuild, Full too
+    // (measured 2027-01-01, a fold tap on a brick board: stampTiers 2.5 s of a 2.6 s tap)
+    const mixed = new Set();
+    for (const c of ctrls) {
+      if (tier.get(c) === 'full') continue;
+      for (let a = c; a && a !== root && !mixed.has(a); a = a.parentElement) mixed.add(a);
+    }
+    const allFull = (el) => !mixed.has(el);
     // every full control, and every element named full (a container the app fills later may hold no control yet)
     const units = [...ctrls.filter((c) => tier.get(c) === 'full'),
       ...[...root.querySelectorAll('[id]')].filter((e) => table[e.id] === 'full')];

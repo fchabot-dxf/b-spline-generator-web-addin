@@ -64,6 +64,7 @@ import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { uiIconSvg, uiIconEl } from '../core/icons.js';
+import { setFoldInPlace, foldTitle, foldCaretSvg } from './fold-toggle.js';
 import { featureIconSvg } from './feature-icons.js';
 import { libIcons } from '../core/lib-icons.js';
 import { drawingThumbnail, pixelThumbnail } from './layer-thumbnails.js';
@@ -1096,7 +1097,7 @@ function mirrorRegion(body, spec, region = featureRegionOf(spec.item, spec.sub),
     const grp = el('div', { class: `layer-card-group${folded ? ' is-folded' : ''}`, 'data-card-group': g, ...(tier ? { [TIER_ATTR]: tier } : {}) });
     const head = el('button', { type: 'button', class: 'layer-card-group-head', 'aria-expanded': String(!folded), 'data-card-group-toggle': `${spec.type}:${g}` },
       [el('span', { class: 'layer-card-group-caret', 'aria-hidden': 'true' }), el('span', { class: 'layer-card-group-title', text: G.title(region) })]);
-    const caretSvg = uiIconSvg(folded ? 'row-folded' : 'row-open');
+    const caretSvg = foldCaretSvg('cardGroup', folded);
     if (caretSvg) head.firstChild.innerHTML = caretSvg;
     const gbody = el('div', { class: 'layer-card-group-body' });
     grp.append(head, gbody);
@@ -1549,7 +1550,7 @@ function hostBlocks(spec, body, section, { placed }) {
 function cardSection({ cls, headId, kind, name, nameCls, sub = null, stamp = null, folded, spec, icon = null }) {
   const sec = el('div', { class: `panel layer-card-section ${cls}${folded ? ' collapsed' : ''}` });
   const head = el('div', { class: 'panel-header layer-card-detail-head layer-card-section-head', role: 'button', tabindex: '0', 'aria-expanded': String(!folded), id: headId,
-    title: folded ? 'Show the settings' : 'Fold the settings' }, [
+    title: foldTitle('cardSection', folded) }, [
     icon,
     el('span', { class: 'layer-card-section-kind', text: kind }), // (V2 "Stripe", Fred 2026-12-28: the word as a quiet tag, no dot)
     el('span', { class: nameCls, text: name }),
@@ -1695,7 +1696,7 @@ function buildPlainCard(V, spec, host) {
   const card = el('div', { class: `panel layer-card layer-card-detail${(V.cardLook || []).map((c) => ` ${c}`).join('')}${_cardFolded ? ' collapsed' : ''}`, 'data-card-key': spec.key });
   themeSectionEl(card, spec.theme);
   const head = el('div', { class: 'panel-header layer-card-detail-head', role: 'button', tabindex: '0', 'aria-expanded': String(!_cardFolded), id: 'layerStackCardHead',
-    title: _cardFolded ? 'Show the settings' : 'Fold the settings' }, [el('span', { class: 'layer-card-detail-name', text: spec.name })]);
+    title: foldTitle('cardSection', _cardFolded) }, [el('span', { class: 'layer-card-detail-name', text: spec.name })]);
   const body = el('div', { class: 'panel-body layer-card-body', ...(spec.key === THICKEN_LINE_KEY ? { id: 'layerStackThickenBody' } : {}) });
   if (spec.item) fillBody(spec.item, body);
   card.append(head, body);
@@ -1974,10 +1975,31 @@ export function openStackKey() {
   return sidebarSelection().key;
 }
 /** The card's head tapped: its body folds / unfolds (a Mesh: its panel's open card follows, syncStlOpen); a feature card's
- *  LAYER section head (`layer`): that section's. */
+ *  LAYER section head (`layer`): that section's. In place (foldCardInPlace): the section's class and head, nothing rebuilt. */
 function toggleCardFold(layer = false) {
-  if (layer) _layerFolded = !_layerFolded; else _cardFolded = !_cardFolded;
-  refreshLayerStack();
+  foldCardInPlace(() => { if (layer) _layerFolded = !_layerFolded; else _cardFolded = !_cardFolded; }, () => {
+    const head = byId(layer ? 'layerStackCardLayerHead' : 'layerStackCardHead');
+    return !!head && setFoldInPlace('cardSection', head.parentElement, layer ? _layerFolded : _cardFolded, { head });
+  });
+}
+/** A card group's head tapped (a FEATURE_PANEL_REGIONS mirror's fold, key `type:group`): it folds / unfolds in place. */
+function toggleCardGroup(head) {
+  const k = head.dataset.cardGroupToggle, grp = head.closest('[data-card-group]');
+  foldCardInPlace(() => { if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); },
+    () => !!grp && setFoldInPlace('cardGroup', grp, !grp.classList.contains('is-folded'), { head, caret: head.querySelector('.layer-card-group-caret') }));
+}
+/** A FOLD TAP ON THE CARD, IN PLACE (coordinator for Fred 2027-01-01, "clicks don't take": every fold tap rebuilt the card
+ *  through refreshLayerStack, ~2 s a tap on a brick board): `flip` changes the fold's state (the same maps the builders read,
+ *  so a later rebuild agrees), `apply` shows it on the card on screen (main/fold-toggle.js). The card's signature then says what
+ *  a rebuild would draw, so the next refresh syncs in place. The full refresh only when the card on screen is not the one the
+ *  state describes (something else changed first) or the fold is not on screen. */
+function foldCardInPlace(flip, apply) {
+  const V = STACK_VIEWS.sidebar, items = viewItems(V), spec = cardSpec(sidebarSelection(items), items);
+  const onScreen = cardSigOf(spec) === _cardSig;
+  flip();
+  if (!onScreen || !apply()) { refreshLayerStack(); return; }
+  _cardSig = cardSigOf(spec);
+  syncStlOpen(spec); // a Mesh's open card follows its fold
 }
 /** The card's Stamp box: the row's own 3D switch (cardSpec stamp), written through its own path, then the list re-reads. */
 function setCardStamp(on) {
@@ -3653,7 +3675,7 @@ export function initLayerStack(hooks = {}) {
       const door = e.target.closest('[data-stack-door]');
       if (door) { openStackRowInEditor(door.dataset.stackDoor, door.dataset.stackDoorSub != null ? door.dataset.stackDoorSub : null); return; }
       const fold = e.target.closest('[data-card-group-toggle]'); // a region group's fold (FEATURE_PANEL_REGIONS mirror)
-      if (fold) { const k = fold.dataset.cardGroupToggle; if (_groupFolded.has(k)) _groupFolded.delete(k); else _groupFolded.add(k); refreshLayerStack(); return; }
+      if (fold) { toggleCardGroup(fold); return; }
       if (e.target.closest('.layer-card-detail-stamp')) return; // its box: 'change' below
       const head = e.target.closest('.layer-card-detail-head');
       const stacked = head && head.id === 'layerStackCardHead' ? head.closest('.layer-card-stacked') : null;
