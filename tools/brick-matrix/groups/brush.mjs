@@ -42,11 +42,14 @@ let js, jsJSON, send, sleep, openBrickTool, clickEl, checkRow, key;
 export function bind(ctx) { ({ js, jsJSON, send, sleep, openBrickTool, click: clickEl, checkRow, key } = ctx); }
 export async function run() { await runGroutCut(); await runBrushCut(); }
 
-/** a kind's pieces vs a line (board inches): how many of its samples lie under a piece; null = the recorded cut */
-const COUNTS = (line = null, kind = 'wall') => `(async()=>{ const bt=await import('./editor/editor-brick-tool.js'); const { pointInPolygon }=await import('./core/bricks/index.js'); const ed=window.svgEditor;
+/** a kind's pieces vs a line (board inches): how many of its samples lie under a piece; null = the recorded cut. `stepIn`: one
+ *  sample every stepIn inches along the line (absent: 6 per recorded segment, the Wall row's) -- a Brush stroke is a narrow band
+ *  the line only crosses: 6 samples over the whole cut put one or two inside it, and with Stripes 2 that one can sit in the joint
+ *  between the two courses (MEASURED on bricks-ui-cleanup 16c8b804: 0 after Undo with the stroke restored, 10 -> 9 pieces) */
+const COUNTS = (line = null, kind = 'wall', stepIn = null) => `(async()=>{ const bt=await import('./editor/editor-brick-tool.js'); const { pointInPolygon }=await import('./core/bricks/index.js'); const ed=window.svgEditor;
   const wall=[...ed._sketchLayer.node.querySelectorAll('[data-brick-gen="1"][data-brick="${kind}"]')].map((n)=>n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; }));
   const line=${line ? JSON.stringify(line) : 'bt.groutCutPolylines(ed).flatMap((c)=>c.polyline)'}; const samples=[];
-  for (let i=1;i<line.length;i++){ const a=line[i-1], b=line[i]; for (let k=0;k<6;k++) samples.push({x:a.x+(b.x-a.x)*k/6, y:a.y+(b.y-a.y)*k/6}); }
+  for (let i=1;i<line.length;i++){ const a=line[i-1], b=line[i], n=${stepIn ? `Math.max(6, Math.ceil(Math.hypot(b.x-a.x, b.y-a.y) / ${stepIn}))` : '6'}; for (let k=0;k<n;k++) samples.push({x:a.x+(b.x-a.x)*k/n, y:a.y+(b.y-a.y)*k/n}); }
   const nodes=[...ed._sketchLayer.node.querySelectorAll('[data-brick-gen="1"][data-brick="${kind}"]')];
   const C=await import('./core/bricks/index.js');
   const hits=wall.map((pg,i)=>({ pg, i })).filter(({ pg })=>samples.some((s)=>pointInPolygon(s.x,s.y,pg))).slice(0,4)
@@ -83,7 +86,7 @@ async function runGroutCut() {
 // ---- T86 item 10 extended (Fred: "also cut Brush bricks"): the same cut step on Brush strokes -- (a) a cut drawn across an
 // existing Brush stroke, (b) a Brush stroke drawn across an existing cut. Either way: the recorded cut line under no Brush
 // piece; Undo of the later stroke puts the uncut pieces back (a).
-export const GROUT_CUT_BRUSH = { brushStroke: [[1.6, 5.0], [5.4, 5.2]], cut: [[3.3, 4.3], [3.6, 5.9]], introducedBy: 'T86 item 10 (brush)' };
+export const GROUT_CUT_BRUSH = { brushStroke: [[1.6, 5.0], [5.4, 5.2]], cut: [[3.3, 4.3], [3.6, 5.9]], sampleStepIn: 0.02, introducedBy: 'T86 item 10 (brush)' };
 async function drawWith(tool, grout, pts) {
   await openBrickTool(grout ? GROUT_CUT.tool : tool);
   await boardDrag(pts); await sleep(3500);
@@ -97,16 +100,16 @@ async function runBrushCut() {
   // (a) stroke, then the cut across it
   await drawWith('brush', false, B.brushStroke);
   await drawWith(GROUT_CUT.tool, true, B.cut);
-  const a = await jsJSON(COUNTS(null, 'brush'));
+  const a = await jsJSON(COUNTS(null, 'brush', B.sampleStepIn));
   await key('z'); await sleep(3500);
-  const aUndone = await jsJSON(COUNTS(a.line, 'brush'));
+  const aUndone = await jsJSON(COUNTS(a.line, 'brush', B.sampleStepIn));
   await key('z'); await sleep(3000); // the brush stroke too: the board as the group found it
   checkRow('brush', nameA, a.samples > 0 && a.over === 0 && aUndone.over > 0,
     `recorded cut samples under a Brush piece: ${a.over}/${a.samples} after the cut, ${aUndone.over} after Undo (brush pieces ${a.wall} -> ${aUndone.wall})${a.over ? ` hits ${JSON.stringify(a.hits)} line ${JSON.stringify(a.line)}` : ''}`);
   // (b) the cut, then a stroke across it
   await drawWith(GROUT_CUT.tool, true, B.cut);
   await drawWith('brush', false, B.brushStroke);
-  const b = await jsJSON(COUNTS(null, 'brush'));
+  const b = await jsJSON(COUNTS(null, 'brush', B.sampleStepIn));
   await key('z'); await sleep(3000); await key('z'); await sleep(3000);
   await openBrickTool('brush');
   checkRow('brush', nameB, b.samples > 0 && b.wall > 0 && b.over === 0,
