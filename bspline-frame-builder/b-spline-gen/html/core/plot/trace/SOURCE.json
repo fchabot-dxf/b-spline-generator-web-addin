@@ -1,0 +1,24 @@
+{
+  "note": "An exact copy of Sketch Studio packages/core/trace (the Trace app's engine; vendor/ = imagetracerjs 1.2.6, Unlicense). Do not edit here: change it in Sketch Studio, then re-run tools/sync-sketch-plot.mjs.",
+  "repo": "fchabot-dxf/Sketch-Studio",
+  "path": "packages/core/trace",
+  "commit": "3e373ada30efa2c8cda79bc7d7d8afd7223508ef",
+  "tree": "43b8c2c2f5fa57f387380a33d51f936eb43505be",
+  "skipped": [
+    "/(^|\\/)tests\\//"
+  ],
+  "licence": {
+    "file": "LICENSE.md",
+    "sha256": "39946e64ebb01dfe81c3b71261ef9bbf8d71fce0a9b88dcedfa1d2a42d5ba55e"
+  },
+  "files": {
+    "color-groups.js": "f0d8c16d2c6c5c184cb85077eaa029aae3a41c39ede8cb88133b508c3d9576ad",
+    "index.js": "7a43fa487a55273badc2f1dcf9b63fe17e8f85331b1a97ccfd8d24738d760afd",
+    "trace-image.js": "b3712a5443ba9a153188ab569615eecb7dd9cffa6dd99eb5f985bb35f9eda681",
+    "vendor/.gitattributes": "628e54ac305268a5a8f1cd28de70aae2ccd158eae67fe6a519035bf5fd3e975d",
+    "vendor/imagetracer-self-shim.js": "99dcbe75d75a7d1bc5d91e5cb85e45e5729bade493c0c7bc2e616bce40a8d83c",
+    "vendor/imagetracer.LICENSE": "60d2c28d19d2bdf7bbaa59829e7a595234265e8111a01ccb74d25d6c4d2d013a",
+    "vendor/imagetracer.js": "2a34a0da8e61ede1bc6ba0fd247c2e370267670d39c62a6275472746f9072de0",
+    "vendor/imagetracer_v1.2.6.js": "1f7e21062196c53f2565120fc0708eac197c8403ec1bea28b381056ea0c3fdb9"
+  }
+}

@@ -12,6 +12,11 @@
  * SVG reader, packages/core/svg-import.js (paths M..Z, transforms, units) + the one file it imports, packages/core/import-arcs.js,
  * copied the same way into core/plot/svg-import/ with its own SOURCE.json (tests/plot-svg-import-pin.test.js). Both copies come
  * from the SAME commit in one run: SYNC_TARGETS declares them.
+ *
+ * A third (Fred 2026-12-31, "plot should have the option to upload a vector or a raster, and then we could have a tracing
+ * widget"): Sketch's trace engine, packages/core/trace (bitmap -> coloured SVG shapes; vendored imagetracerjs 1.2.6, Unlicense,
+ * its licence file and its -text .gitattributes in vendor/ travel in the tree), copied whole into core/plot/trace/
+ * (tests/plot-trace-pin.test.js).
  * Usage: node tools/sync-sketch-plot.mjs <Sketch-Studio checkout> <commit>
  *   e.g. node tools/sync-sketch-plot.mjs D:/APPS/Sketch-Studio 3e373ada
  */
@@ -24,7 +29,9 @@ import { fileURLToPath } from 'node:url';
 const PLOT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bspline-frame-builder', 'b-spline-gen', 'html', 'core', 'plot');
 export const SHARED_DIR = path.join(PLOT_DIR, 'shared');
 export const SVG_IMPORT_DIR = path.join(PLOT_DIR, 'svg-import');
+export const TRACE_DIR = path.join(PLOT_DIR, 'trace');
 export const SKETCH_PLOT = 'packages/core/plot';
+export const SKETCH_TRACE = 'packages/core/trace';
 export const SKIP = [/^vendor\/earcut\./, /(^|\/)tests\//];
 /** The SVG reader's files, as named in Sketch Studio packages/core/ (svg-import.js imports only ./import-arcs.js). */
 export const SVG_IMPORT_FILES = Object.freeze(['svg-import.js', 'import-arcs.js']);
@@ -34,6 +41,8 @@ export const SYNC_TARGETS = Object.freeze([
     note: 'An exact copy of Sketch Studio packages/core/plot. Do not edit here: change it in Sketch Studio, then re-run tools/sync-sketch-plot.mjs.' }),
   Object.freeze({ dir: SVG_IMPORT_DIR, from: 'packages/core', kind: 'files', files: SVG_IMPORT_FILES,
     note: 'An exact copy of Sketch Studio packages/core/svg-import.js and the one file it imports. Do not edit here: change it in Sketch Studio, then re-run tools/sync-sketch-plot.mjs.' }),
+  Object.freeze({ dir: TRACE_DIR, from: SKETCH_TRACE, kind: 'tree', skip: [/(^|\/)tests\//],
+    note: 'An exact copy of Sketch Studio packages/core/trace (the Trace app\'s engine; vendor/ = imagetracerjs 1.2.6, Unlicense). Do not edit here: change it in Sketch Studio, then re-run tools/sync-sketch-plot.mjs.' }),
 ]);
 /** The hash a copied file is pinned by: sha-256 of its bytes with CRLF read as LF (a Windows checkout may write CRLF). */
 export const fileHash = (buf) => createHash('sha256').update(Buffer.from(buf).toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex');
