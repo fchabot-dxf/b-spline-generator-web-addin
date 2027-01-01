@@ -61,7 +61,8 @@ class ExtrusionEngine:
         -- frame_definition.CUT_THROUGH_BY_BACK_MODE; None = shell (through all on both sides, as every board before).
 
         ``cut`` False (the Send's bodies arrived cut to the frame, fb_engine/frame_pre_cut.py): every cut plan (the
-        SURROUND trim and the window hole cut) is dropped; the bars and the window bars are built as always.
+        SURROUND trim and the window hole cut) is dropped; the bars and the window bars are built as always, their
+        to-face extent extending the underside face instead of chaining (frame_pre_cut.TO_FACE_CHAINED_BY_PRE_CUT).
 
         ``participants`` / ``reach_bodies`` (fb_engine/cut_scope.py plan_cut_scope: a cut touches ONLY the Send's own
         bodies): ``participants`` None keeps isParticipantsAutomated (no foreign shown body: the scope is already right);
@@ -70,6 +71,7 @@ class ExtrusionEngine:
         every body in the design, as before).
         """
         self.back_mode = back_mode
+        self.pre_cut = not cut  # a bar's to-face extent reads it (frame_pre_cut.TO_FACE_CHAINED_BY_PRE_CUT)
         self.cut_participants = participants
         self.reach_bodies = reach_bodies
         # the bodies the SURROUND cuts actually modified (_finalize_feature) -- the coordinator restores each one's
@@ -251,8 +253,10 @@ class ExtrusionEngine:
                     self.log.log(f"    CUT THROUGH ({back_mode or 'shell'}): through all, both sides of the sketch plane")
             else:
                 if plan["extent"][0] == "toFace":
+                    from fb_engine.frame_pre_cut import to_face_chained
                     extent_def = adsk.fusion.ToEntityExtentDefinition.create(
-                        to_face, True, adsk.core.ValueInput.createByString(fusion_expr(plan["extent"][1])))
+                        to_face, to_face_chained(getattr(self, 'pre_cut', False)),
+                        adsk.core.ValueInput.createByString(fusion_expr(plan["extent"][1])))
                 else:
                     extent_def = adsk.fusion.ThroughAllExtentDefinition.create()
                 ext_in.setOneSideExtent(extent_def, positive_dir, taper)

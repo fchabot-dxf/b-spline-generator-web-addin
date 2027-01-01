@@ -55,6 +55,22 @@ def pre_cut_on_comp(comp):
     return bool(a) and getattr(a, "value", None) == PRE_CUT_ON
 
 
+# A bar's "to face" extent (the panel's underside): what Fusion does where the bar's profile leaves that face
+# (ToEntityExtentDefinition isChained). Keyed by pre-cut:
+#   False (the add-in cuts): chained, as every frame before -- the bars lie well inside the uncut panel.
+#   True  (the STEP arrived cut): NOT chained = Fusion extends the underside face. The cut panel's edge IS the bar's
+#         outer edge, to ~0.002 mm (the STEP's cut is a fitted curve, the sketch's an arc). MEASURED live 2027-01-01
+#         (main 11d9bcdd, T1 hourglass 7 x 9 with bricks): chained, frame_right / frame_left were refused
+#         (EXTRUDE_CREATION_FAIL_ERROR "The extrusion profile falls outside the boundary of the selected body", ~10 s
+#         each); not chained both built in 0.6 s, and frame_top / frame_bottom were identical either way.
+TO_FACE_CHAINED_BY_PRE_CUT = {False: True, True: False}
+
+
+def to_face_chained(pre_cut):
+    """The TO_FACE_CHAINED_BY_PRE_CUT row: isChained for a bar's to-face extent."""
+    return TO_FACE_CHAINED_BY_PRE_CUT[bool(pre_cut)]
+
+
 def drop_cut_plans(to_process):
     """The extrude list without its cut plans (the SURROUND trim and the window hole cut): the bars and the window
     bars stay. `to_process` = [(profile, plan, index)] (extrusion_engine's own list)."""
