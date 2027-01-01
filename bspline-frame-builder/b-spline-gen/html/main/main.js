@@ -51,6 +51,8 @@ import { updateStlGhosts, ghostSurface } from '../core/stl/ghost.js';
 import { initHeightPanel } from './height-panel.js';
 import { initPlotController } from './plot-controller.js';
 import { initPlotPenPanel } from './plot-pen-panel.js';
+import { sendPlotsToFusion, onSendPlotResult } from './plot-send.js';
+import { PLOT_SEND } from '../core/plot/plot-send.js';
 import { initLayerStack } from './layer-stack.js';
 import { initSelectionOutline } from './selection-outline.js';
 import { isDirty } from '../core/dirty.js';
@@ -240,6 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onDownloadStl: () => exportStl(preview),
         onDownloadSvg: () => downloadEditorSvg(window.svgEditor),
         onWizardCancel: closeWizard,
+        onSendPlotLines: sendPlotsToFusion, // the Send ▾ menu's Send Plot lines (main/plot-send.js)
     });
     if (window.initBsplineTheme) window.initBsplineTheme();
 
@@ -356,6 +359,7 @@ export function handleFusionHandshake(ev) {
     }
     if (action === 'frame_result') { onFrameResult(ev.detail.data); return; } // the frame, built by the one Send
     if (action === 'delete_frame_result') { onDeleteFrameResult(ev.detail.data); return; } // F26 item 2 (b)
+    if (action === PLOT_SEND.reply) { onSendPlotResult(ev.detail.data); return; } // Send Plot lines (main/plot-send.js)
     if (action === 'clear_result') { // Fred: "Clear Fusion design"
         let r = {}; try { r = JSON.parse(ev.detail.data || '{}'); } catch (e) {}
         if (!r.ok) { setFusionStatus(r.error || 'The Fusion design was not cleared.', 'warn'); return; }
