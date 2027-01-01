@@ -66,13 +66,15 @@ const edgeDist = (x, y, P) => {
 
 describe('every motif declares its fit, from one vocabulary', () => {
   it('radial tiles fixed, the lozenge warp, the strips follow, the Bead border outline -- and the Corners picker lists it', () => {
-    expect(Object.keys(ORN.ORNAMENT_FITS || {})).toEqual(['fixed', 'follow', 'warp', 'outline']);
+    expect(Object.keys(ORN.ORNAMENT_FITS || {})).toEqual(['fixed', 'follow', 'warp', 'outline', 'clip']);
     const fitOf = Object.fromEntries(Object.entries(ORNAMENT_MOTIFS).map(([id, m]) => [id, m.fit]));
     expect(fitOf).toEqual({
       leaf_cross: 'fixed', tudor_rose: 'fixed', quatrefoil: 'fixed', bold_rosette: 'fixed', rosette: 'fixed', lozenge: 'warp', fleur_cross: 'fixed',
       five_petal: 'follow', bead: 'follow', bead_reel: 'follow', sawtooth: 'follow', egg_dart: 'follow', bead_border: 'outline',
       // the wall photo's tiles (2026-12-30): keep their proportions (the palmette too: it stands up, never stretched)
       layered_daisy: 'fixed', whirl_rosette: 'fixed', four_scrolls: 'fixed', palmette: 'fixed', four_flowers: 'fixed', acanthus_rosette: 'fixed',
+      // the stone fills (2026-12-31): a periodic field clipped inside any piece
+      ...Object.fromEntries(['fill_vermiculated', 'fill_diaper', 'fill_diaper_course', 'fill_hex_star', 'fill_dots', 'fill_fish_scale', 'fill_woven', 'fill_hazarbaf_pinwheel', 'fill_hazarbaf_stars', 'fill_star_lattice', 'fill_star_rosettes', 'fill_girih8', 'fill_girih12', 'fill_girih8_filled', 'fill_arabesque', 'fill_floral', 'fill_vine', 'fill_fan', 'fill_fan_v', 'fill_reeding'].map((id) => [id, 'clip'])),
     });
     expect(QUOIN_PARAMS.motif.values).toContain('bead_border');
     expect(QUOIN_PARAMS.motif.icon('bead_border', 30)).toMatch(/^<svg [^>]*><rect /);

@@ -18,7 +18,8 @@
  */
 import { mulberry32, seedFor } from './rng.js';
 import { valueNoise2 } from './noise2d.js';
-import { ornamentCutIn } from './ornaments.js'; // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
+import { ornamentCutIn, stoneFrameOf } from './ornaments.js';
+import { STONE_FACE_FIELDS } from './stone-fills.js'; // stone-fills (2026-12-31): the outline faces // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
 import { TOP_PROFILES } from './library.js';
 
 /** Perpendicular distance from (x,y) to the nearest EDGE of a convex polygon (every brick this
@@ -163,28 +164,47 @@ export function ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, topIn, ba
   return -Math.min(dip, cap);
 }
 
+/**
+ * THE FACES (stone-fills, Fred 2026-12-31: one declared table, was an if / else chain -- the existing faces' inches unchanged,
+ * pinned in tests/stone-fills-pins.test.js): QUOIN_PARAMS.face -> (c) => inches added to the stone's flat top (<= 0), with
+ * c = { x, y, brick, L (the look), P, top, d (to the nearest edge), m (the deepest inside distance), edged (the edge
+ * treatment's width), seed }. plain: none. The OUTLINE faces (stepped, sunk_panel, pulvinated, boss) are defined by the
+ * distance to the stone's edge (stone-fills.js STONE_FACE_FIELDS), over the stone's own frame (ornaments.js stoneFrameOf).
+ */
+const outlineFace = (id) => (c) => {
+  const G = stoneFrameOf(c.P, QUOIN_MOTIF_UP, c.edged), d = c.d - c.edged;
+  return STONE_FACE_FIELDS[id](c.x, c.y, G, { d, t: c.d - G.m });
+};
+export const STONE_FACES = Object.freeze({
+  plain: null,
+  tooled: (c) => (c.d > QUOIN_FACE.marginIn + c.edged ? -(QUOIN_FACE.toolDepthIn * 0.5 * (1 - Math.cos((2 * Math.PI * (c.x - c.y)) / (QUOIN_FACE.toolPitchIn * Math.SQRT2)))) : 0),
+  rock: (c) => {
+    const F = QUOIN_FACE;
+    const n = valueNoise2(seedFor(c.seed, 'quoin-rock', hashId(c.brick.id)), c.x / F.rockScaleIn, c.y / F.rockScaleIn);
+    const n2 = valueNoise2(seedFor(c.seed, 'quoin-rock2', hashId(c.brick.id)), c.x / (F.rockScaleIn / 3), c.y / (F.rockScaleIn / 3));
+    const rise = sineEase((c.d - F.marginIn - c.edged) / 0.03); // the margin drafted down, the boss rising off it over ~a joint
+    return -(F.rockIn * (1 - rise * (0.45 + 0.4 * n + 0.15 * n2)));
+  },
+  pillow: (c) => -(QUOIN_FACE.pillowIn * (1 - roundDome(c.x, c.y, c.P, c.d, c.m))),
+  diamond: (c) => -(Math.min(QUOIN_FACE.diamondIn, 0.5 * c.m) * (1 - Math.min(1, c.d / c.m))),
+  // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
+  // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin; a fill's scale and
+  // border ride along (stone-fills: absent = 1 and the auto border)
+  motif: (c) => ornamentCutIn({ id: c.L.motif, profile: c.L.motifProfile, relief: c.L.motifRelief, up: QUOIN_MOTIF_UP, insetIn: c.edged,
+    ...(c.L.motifScale != null ? { scale: c.L.motifScale } : {}), ...(c.L.motifBorder != null ? { borderIn: c.L.motifBorder } : {}) }, c.P, c.x, c.y),
+  // stone-fills (Fred 2026-12-31, the sheet's outline rows)
+  stepped: outlineFace('stepped'),
+  sunk_panel: outlineFace('sunk_panel'),
+  pulvinated: outlineFace('pulvinated'),
+  boss: outlineFace('boss'),
+});
 export function quoinTopHeight(x, y, brick, set, seed, sampleDetailAt) {
-  const L = brick.quoinLook, P = brick.polygon, F = QUOIN_FACE;
+  const L = brick.quoinLook, P = brick.polygon;
   const top = faceTopIn(brick, set);
   const d = distanceToNearestEdge(x, y, P), m = maxInteriorDistanceOf(P), w = L.edgeIn > 0 ? L.edgeIn : 0.04;
   const edged = L.edge === 'chamfer' || L.edge === 'bevel' || L.edge === 'round' || L.edge === 'vjoint' ? w : 0;
-  let h = top;
-  if (L.face === 'tooled' || L.face === 'rock') {
-    const inField = d > F.marginIn + edged;
-    if (L.face === 'tooled' && inField) h -= F.toolDepthIn * 0.5 * (1 - Math.cos((2 * Math.PI * (x - y)) / (F.toolPitchIn * Math.SQRT2)));
-    if (L.face === 'rock') {
-      const n = valueNoise2(seedFor(seed, 'quoin-rock', hashId(brick.id)), x / F.rockScaleIn, y / F.rockScaleIn);
-      const n2 = valueNoise2(seedFor(seed, 'quoin-rock2', hashId(brick.id)), x / (F.rockScaleIn / 3), y / (F.rockScaleIn / 3));
-      const rise = sineEase((d - F.marginIn - edged) / 0.03); // the margin drafted down, the boss rising off it over ~a joint
-      h -= F.rockIn * (1 - rise * (0.45 + 0.4 * n + 0.15 * n2));
-    }
-  } else if (L.face === 'pillow') h -= F.pillowIn * (1 - roundDome(x, y, P, d, m));
-  else if (L.face === 'diamond') h -= Math.min(F.diamondIn, 0.5 * m) * (1 - Math.min(1, d / m));
-  else if (L.face === 'motif') {
-    // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
-    // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin
-    h += ornamentCutIn({ id: L.motif, profile: L.motifProfile, relief: L.motifRelief, up: QUOIN_MOTIF_UP, insetIn: edged }, P, x, y);
-  }
+  const face = Object.hasOwn(STONE_FACES, L.face) ? STONE_FACES[L.face] : null; // an unknown face: the flat top
+  const h = face ? top + face({ x, y, brick, L, P, top, d, m, edged, seed }) : top;
   // the edge, cut into whatever the face left
   let cut = 0;
   if (L.edge === 'chamfer') cut = Math.max(0, w - d);

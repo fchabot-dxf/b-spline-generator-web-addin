@@ -33,7 +33,7 @@
  *     look / relief  the bundle's look (quoinLookOf; null = the set's own profile) and relief level, for the height rule.
  */
 import { mulberry32 } from './rng.js';
-import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ornamentProfileOf, ornamentReliefOf, ornamentSizeNote, ornamentIconSvg, innerCircleOf } from './ornaments.js';
+import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ornamentProfileOf, ornamentReliefOf, ornamentSizeNote, ornamentIconSvg, innerCircleOf, isFillMotif } from './ornaments.js';
 
 /** The parameters, in the Custom rows' order. `kind` picks the row (number / int: a stepper; enum: a segmented row, or an
  *  icon grid with `grid`); `custom: false` = not a Custom row (declared for saved boards only); `group` = the card's heading
@@ -72,16 +72,28 @@ export const QUOIN_PARAMS = Object.freeze({
   relief: Object.freeze({ kind: 'enum', group: 'surface', values: Object.freeze(['raised', 'flush', 'recessed']), labels: Object.freeze(['Raised', 'Flush', 'Recessed']), label: 'Relief' }),
   edge: Object.freeze({ kind: 'enum', group: 'surface', values: Object.freeze(['set', 'square', 'chamfer', 'bevel', 'round', 'vjoint']), labels: Object.freeze(['Set', 'Square', 'Chamfer', 'Bevel', 'Round', 'V']), label: 'Edge', title: 'Set = the brick set\'s own worn shoulder' }),
   edgeIn: Object.freeze({ kind: 'number', group: 'surface', min: 0.02, max: 0.12, step: 0.01, label: 'Edge width (in)', shownWhen: (q) => q.edge !== 'set' && q.edge !== 'square' }),
-  face: Object.freeze({ kind: 'enum', group: 'surface', grid: true, values: Object.freeze(['plain', 'tooled', 'rock', 'pillow', 'diamond', 'motif']), labels: Object.freeze(['Plain', 'Tooled', 'Rock', 'Pillow', 'Diamond', 'Motif']), label: 'Face' }),
+  // stone-fills (Fred 2026-12-31): + the OUTLINE faces, defined by the distance to the stone's edge (height-profile.js
+  // STONE_FACES / stone-fills.js STONE_FACE_FIELDS) -- Stepped insets, Sunk panel (chamfered), Pulvinated (cushion), Boss
+  face: Object.freeze({ kind: 'enum', group: 'surface', grid: true, values: Object.freeze(['plain', 'tooled', 'rock', 'pillow', 'diamond', 'motif', 'stepped', 'sunk_panel', 'pulvinated', 'boss']),
+    labels: Object.freeze(['Plain', 'Tooled', 'Rock', 'Pillow', 'Diamond', 'Motif', 'Stepped', 'Sunk panel', 'Pulvinated', 'Boss']), label: 'Face' }),
   // ornamental tiles (Fred 2026-12-28): the face motif is an ORNAMENT_MOTIFS tile (core/bricks/ornaments.js) -- an icon grid
   // whose icons are generated from the motif's own field; its two style axes default to the motif's own (null)
+  // `groupOf` (stone-fills, 2026-12-31): the icon grid's headings -- the motifs, then the Fills (ORNAMENT_MOTIFS fit 'clip')
   motif: Object.freeze({ kind: 'enum', group: 'surface', grid: true, values: ORNAMENT_TILE_IDS, labels: Object.freeze(ORNAMENT_TILE_IDS.map((id) => ORNAMENT_MOTIFS[id].label)),
-    icon: (v, px) => ornamentIconSvg(v, px), label: 'Motif', shownWhen: (q) => q.face === 'motif' }),
+    icon: (v, px) => ornamentIconSvg(v, px), groupOf: (v) => (isFillMotif(v) ? 'Fills' : 'Motifs'), label: 'Motif', shownWhen: (q) => q.face === 'motif' }),
   motifProfile: Object.freeze({ kind: 'enum', group: 'surface', values: ORNAMENT_PROFILES, labels: Object.freeze(ORNAMENT_PROFILES.map((v) => ORNAMENT_AXIS_LABELS.profile[v])),
     label: 'Motif profile', valueOf: (q) => ornamentProfileOf(q.motif, q.motifProfile),
     valuesOf: (q) => (ORNAMENT_MOTIFS[q.motif] && ORNAMENT_MOTIFS[q.motif].profiles) || ORNAMENT_PROFILES, shownWhen: (q) => q.face === 'motif' }),
   motifRelief: Object.freeze({ kind: 'enum', group: 'surface', values: ORNAMENT_RELIEFS, labels: Object.freeze(ORNAMENT_RELIEFS.map((v) => ORNAMENT_AXIS_LABELS.relief[v])),
     label: 'Motif relief', valueOf: (q) => ornamentReliefOf(q.motif, q.motifRelief), shownWhen: (q) => q.face === 'motif' }),
+  // stone-fills (Fred 2026-12-31): a FILL motif's two shared values -- its scale (every lateral length x it, 1 = the sheet's
+  // cell; "the ones that are not very pretty, we could just reduce their scale") and its border (in: the plain margin inside
+  // the edge, 0 = the fill runs to the edge; null = the auto drafted margin). No tool limit, no clamp: the slider's range is
+  // a range, a typed value is laid as typed
+  motifScale: Object.freeze({ kind: 'number', group: 'surface', min: 0.25, max: 2, step: 0.05, control: 'slider', suffix: 'x', label: 'Fill scale',
+    title: 'The fill\'s pattern size (1 = as drawn)', placeholder: '1', shownWhen: (q) => q.face === 'motif' && isFillMotif(q.motif) }),
+  motifBorder: Object.freeze({ kind: 'number', group: 'surface', min: 0, max: 0.2, step: 0.005, control: 'slider', suffix: 'in', label: 'Fill border',
+    title: 'The plain margin between the edge and the fill (0 = to the edge; empty = auto)', placeholder: 'auto', shownWhen: (q) => q.face === 'motif' && isFillMotif(q.motif) }),
 });
 /** The Corners card's headings (QUOIN_PARAMS `group`), card order: the stone's shape, the stones along each side, its surface. */
 export const QUOIN_PARAM_GROUPS = Object.freeze({
@@ -106,6 +118,7 @@ export function quoinRowShown(key, q, board = null) {
 export const QUOIN_DEFAULTS = Object.freeze({
   size: 1.25, shape: 'square', longShare: 1.5, longArm: 'horizontal', stones: 0, course: 1, alternation: 'none', ratio: 2,
   wrap: 'none', curveEnds: 'off', relief: 'flush', edge: 'set', edgeIn: 0.04, face: 'plain', motif: 'bold_rosette', motifProfile: null, motifRelief: null,
+  motifScale: null, motifBorder: null, // stone-fills: null = 1 and the auto border
 });
 /** How every quoin board laid before the Corners picker wrapped its inner bands (MIGRATIONS 'quoin-picker' writes it). */
 export const QUOIN_LEGACY_WRAP = 'L';
@@ -151,7 +164,7 @@ export const QUOIN_CUSTOM = 'custom', QUOIN_GENERATED = 'generated';
  *  wall_edge / block: declared, NOT BUILT (a wall zone's vertical edge: the chain only; the mid-course blocks: the look). */
 export const QUOIN_SLOTS = Object.freeze({
   frame_corner: Object.freeze({ label: 'Frame corners', sizeDefault: 1.25, built: true }),
-  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif', 'motifProfile', 'motifRelief']) }),
+  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif', 'motifProfile', 'motifRelief', 'motifScale', 'motifBorder']) }),
   wall_edge: Object.freeze({ label: 'Wall edge', built: false, uses: Object.freeze(['stones', 'course', 'alternation', 'ratio', 'edge', 'edgeIn', 'relief', 'face']) }),
   block: Object.freeze({ label: 'Mid-course blocks', built: false, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face', 'motif']) }),
 });
@@ -224,7 +237,9 @@ export function generateGoodQuoin(seed, ctx, tries = 64) {
 export function quoinLookOf(q) {
   if (!q || (q.edge === 'set' && q.face === 'plain')) return null;
   // a motif face's style overrides ride along only when set (absent = the motif's own: ornaments.js)
-  const style = q.face === 'motif' ? { ...(q.motifProfile ? { motifProfile: q.motifProfile } : {}), ...(q.motifRelief ? { motifRelief: q.motifRelief } : {}) } : {};
+  const style = q.face === 'motif' ? { ...(q.motifProfile ? { motifProfile: q.motifProfile } : {}), ...(q.motifRelief ? { motifRelief: q.motifRelief } : {}),
+    // stone-fills: a fill's scale / border, only when set (absent = 1 and the auto border)
+    ...(q.motifScale > 0 ? { motifScale: q.motifScale } : {}), ...(q.motifBorder != null && q.motifBorder >= 0 ? { motifBorder: q.motifBorder } : {}) } : {};
   return { edge: q.edge === 'set' ? 'square' : q.edge, edgeIn: q.edgeIn, face: q.face, motif: q.motif, ...style };
 }
 

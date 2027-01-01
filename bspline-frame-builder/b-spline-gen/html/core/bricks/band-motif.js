@@ -10,6 +10,7 @@
 import { BAND_MOTIFS, RELIEF_LEVELS, RELIEF_CHARS, RELIEF_SHARE, RELIEF_SHARE_LEVELS, RELIEF_STEPS, reliefRatioShare } from './library.js';
 import { MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { signedArea } from './geometry.js';
+import { isFillMotif } from './ornaments.js'; // stone-fills: a fill on a run's piece runs on into the next one
 
 /** The band's motif (BAND_MOTIFS entry), or null. */
 export function motifOf(band) {
@@ -229,7 +230,9 @@ export function tagMotifRow(pieces, sources, primitives, motif, plan, row, rows,
       const slot = !motif.grid && !motif.fill && sources[k] >= 0 && j > 0 && j < e - k - 1 ? plan.slots[(plan.firstSlot + j - 1) % plan.slots.length] : null;
       const up = slot && slot.ornament ? ornamentUpOf(primitives[sources[k]], p.polygon) : null;
       const ornament = slot && slot.ornament ? { ornament: { id: slot.ornament, ...(up ? { up: { x: r4(up.x), y: r4(up.y) } } : {}),
-        ...(style && style.profile ? { profile: style.profile } : {}), ...(style && style.relief ? { relief: style.relief } : {}) } } : {};
+        ...(style && style.profile ? { profile: style.profile } : {}), ...(style && style.relief ? { relief: style.relief } : {}),
+        // stone-fills (2026-12-31): a fill on a run's long piece lays as one continuous strip (ornaments.js clipCutIn)
+        ...(isFillMotif(slot.ornament) ? { run: true } : {}) } } : {};
       // brick-turned-units: a raised run piece of a motif declaring a TOP PROFILE carries it, its axis read off the piece
       const axis = relief === 'raised' && motif.top && sources[k] >= 0 ? motifTopAxis(p, primitives[sources[k]], motif, plan, row, j, e - k) : null;
       if (axis) raisedLook.top = { profile: motif.top, axis };

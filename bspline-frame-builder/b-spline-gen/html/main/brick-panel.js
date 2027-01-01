@@ -3075,7 +3075,20 @@ function renderFrameQuoinParams(container, board = null) {
       grid.id = `brickFrameQuoinParam_${key}`;
       grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px;';
       const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
+      let group = null;
       d.values.forEach((v, k) => {
+        // `groupOf` (declared, stone-fills 2026-12-31): a heading where the group changes (the motifs, then the Fills) --
+        // mountIconGrid spans a non-option child across the row
+        const g = d.groupOf ? d.groupOf(v) : null;
+        if (g && g !== group) {
+          const h = document.createElement('div');
+          h.className = 'brick-preset-group';
+          h.id = `brickFrameQuoinParam_${key}Group_${g.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+          h.textContent = g;
+          h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;';
+          grid.appendChild(h);
+        }
+        group = g;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'cad-btn brick-accent-icon' + (shown === v ? ' active' : '');
@@ -3126,11 +3139,13 @@ function renderFrameQuoinParams(container, board = null) {
       // stop -- and changes only when the user moves one of them (never clamped on load: AGENTS.md rule 3)
       const R = (QUOIN_TYPES[id] && QUOIN_TYPES[id].ranges && QUOIN_TYPES[id].ranges[key]) || d;
       const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
-      const shown = q[key] > 0 ? String(q[key]) : '';
+      // a parameter whose range starts at 0 (stone-fills' Fill border) shows its 0; null = empty, its `placeholder` (auto)
+      const zeroOk = R.min === 0, has = (v) => v != null && Number.isFinite(Number(v)) && (Number(v) > 0 || (zeroOk && Number(v) === 0));
+      const shown = has(q[key]) ? String(q[key]) : '';
       const pair = document.createElement('div');
       pair.className = 'cad-slider-row'; pair.style.cssText = QUOIN_ROW_GAP;
       const slider = Object.assign(document.createElement('input'), { type: 'range', id: `brickFrameQuoinParam_${key}Slider`, className: 'cad-slider', ...range });
-      slider.value = shown || String(R.min);
+      slider.value = shown || String(d.placeholder && Number.isFinite(Number(d.placeholder)) ? d.placeholder : R.min);
       slider.style.minHeight = '28px';
       slider.setAttribute('aria-label', d.label);
       const box = document.createElement('div');
@@ -3138,6 +3153,7 @@ function renderFrameQuoinParams(container, board = null) {
       const number = Object.assign(document.createElement('input'), { type: 'number', id: `brickFrameQuoinParam_${key}`, ...range });
       number.value = shown;
       if (key === 'size' && !(q.size > 0)) number.placeholder = '1.1 in';
+      else if (d.placeholder && !shown) number.placeholder = d.placeholder;
       number.style.minHeight = '28px';
       number.setAttribute('aria-label', d.label);
       if (d.title) { number.title = d.title; slider.title = d.title; }
@@ -3148,7 +3164,11 @@ function renderFrameQuoinParams(container, board = null) {
       label.htmlFor = number.id;
       slider.addEventListener('input', () => { number.value = slider.value; });
       slider.addEventListener('change', () => setFrameQuoinParam(key, Number(slider.value)));
-      number.addEventListener('change', () => { const v = Number(number.value); if (Number.isFinite(v) && v > 0) { slider.value = number.value; setFrameQuoinParam(key, v); } });
+      number.addEventListener('change', () => {
+        // emptied: back to the parameter's own default (null: Fill border auto) when it declares a placeholder
+        if (number.value === '' && d.placeholder) { setFrameQuoinParam(key, null); return; }
+        const v = Number(number.value); if (Number.isFinite(v) && has(v)) { slider.value = number.value; setFrameQuoinParam(key, v); }
+      });
       container.append(label, pair);
     } else {
       // a stepper on the label's line (as Joint depth: the compact cad-stepper; attachNumberSteppers adds its - / +)
