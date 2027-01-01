@@ -168,6 +168,16 @@ export const UI_LABELS = Object.freeze({
   plotTraceCancel: 'Cancel',
   plotTraceAdd: 'Add to board',
   plotRetrace: 'Re-trace…',
+  plotLayerType: 'Draws',
+  plotLayerNew: '+ New layer',
+  plotLayerShapes: 'Shapes',
+  plotLayerChange: 'Change shapes',
+  plotLayerDuplicate: 'Duplicate',
+  plotPickNew: 'New layer: choose its shapes',
+  plotPickFor: 'Choose the shapes of',
+  plotPickHint: 'Tap a shape on the board to add or remove it. A shape can be in several layers.',
+  plotPickDone: 'Done',
+  plotPickCancel: 'Cancel',
   plotRetraceTip: 'Open the trace window again on this Plot\'s picture, with the settings it was traced with',
 });
 

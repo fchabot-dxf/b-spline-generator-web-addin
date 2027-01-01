@@ -76,7 +76,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
-import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount } from '../core/plot/plot-place.js';
+import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount, layerRowName } from '../core/plot/plot-place.js';
 import { penShowsWidth } from '../core/plot/plot-ink.js';
 import {
   openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
@@ -590,7 +590,7 @@ export const FEATURE_TYPES = Object.freeze({
     // the ACTIVE pen of the active Plot (main/plot-controller.js activePen: the last pen row picked): a pen row picked in the
     // sidebar shows its card's layer section (its pen settings, HOSTED plotPenSettings)
     activeSub: (item) => { const a = activePlot(), p = a && String(a.id) === String(item.ref.id) ? activePen(a.id) : null; return p ? String(p.id) : null; },
-    subRows: (item) => (PLOT_PEN_ROWS === 'layers' ? (item.ref.pens || []).map((p) => ({ id: p.id, name: p.name || 'Pen', icon: '🖊', chip: 'pen', layer: p })).reverse() : []),
+    subRows: (item) => (PLOT_PEN_ROWS === 'layers' ? (item.ref.pens || []).map((p) => ({ id: p.id, name: layerRowName(p), icon: '🖊', chip: 'pen', layer: p })).reverse() : []),
     // '+ Add feature' > Plot: the file picker, opened inside the tap; each imported file is a NEW Plot (Fred 2026-12-30), selected
     // in both lists once it arrives
     add() {

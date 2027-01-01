@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { parsePlainSvg, readPlotDrawing, isPlotFile, PLAIN_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
-import { newPlotFeature, withDrawing, plotInkLocal, pensBox, fitRecordToBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
+import { newPlotFeature, withDrawing, plotInkLocal, pensBox, fitRecordToBoard, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { loadPlotFills, penFill } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js';
 import { pointInPolygon, SPACING } from '../bspline-frame-builder/b-spline-gen/html/core/plot/shared/fills/utils.js';
 
@@ -37,10 +37,14 @@ describe('a Trace SVG: today refused, now one pen per colour', () => {
     expect(d.pens.map((p) => [p.name, p.colour])).toEqual([['#c82828', '#c82828'], ['#28a03c', '#28a03c'], ['#1e3cc8', '#1e3cc8']]);
     expect(d.pens.map((p) => p.widthMm)).toEqual([0.5, 0.5, 0.5]);
     const rec = withDrawing(newPlotFeature([]), d, 'trace.svg');
-    expect(rec.pens.map((p) => [p.id, p.name, p.lines.length, p.regions.length, p.fill])).toEqual([
-      ['pen1', '#c82828', 2, 1, { pattern: 'hatch' }], ['pen2', '#28a03c', 1, 1, { pattern: 'hatch' }], ['pen3', '#1e3cc8', 1, 1, { pattern: 'hatch' }]]);
+    const pens = plotRecordOf(rec).pens; // the layers as the ink reads them
+    expect(pens.map((p) => [p.id, p.name, p.lines.length, p.regions.length, p.fill])).toEqual([
+      ['pen1', 'Red', 2, 1, { pattern: 'hatch' }], ['pen2', 'Green', 1, 1, { pattern: 'hatch' }], ['pen3', 'Blue', 1, 1, { pattern: 'hatch' }]]);
     // the red shape's two subpaths are ONE region (outer + hole), even-odd (Trace writes no fill-rule)
-    expect(rec.pens[0].regions).toEqual([{ lines: [0, 1], rule: 'evenodd' }]);
+    expect(pens[0].regions).toEqual([{ lines: [0, 1], rule: 'evenodd' }]);
+    // stored ONCE as shapes; the layers hold their ids
+    expect(rec.shapes.map((s) => [s.id, s.colour, s.lines.length, s.filled])).toEqual([['s1', '#c82828', 2, true], ['s2', '#28a03c', 1, true], ['s3', '#1e3cc8', 1, true]]);
+    expect(rec.pens.map((p) => [p.type, p.shapes, 'lines' in p])).toEqual([['both', ['s1'], false], ['both', ['s2'], false], ['both', ['s3'], false]]);
   });
 
   it('each pen: outline on, hatch at the shared default spacing (read from the pinned fills, not restated)', async () => {
@@ -56,10 +60,10 @@ describe('a Trace SVG: today refused, now one pen per colour', () => {
     const fills = await loadPlotFills();
     const rec = { ...withDrawing(newPlotFeature([]), readPlotDrawing(TRACE_PX), 'trace.svg'), scale: 1 };
     const red = plotInkLocal(rec, fills)[0];
-    const b = pensBox(rec.pens), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    const drawn = plotRecordOf(rec).pens, b = pensBox(drawn), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     const local = (l) => l.map(([x, y]) => [x - cx, y - cy]);
-    const [outer, hole] = rec.pens[0].lines.map(local);
-    const fill = red.lines.slice(rec.pens[0].lines.length); // after its 2 outlines
+    const [outer, hole] = drawn[0].lines.map(local);
+    const fill = red.lines.slice(drawn[0].lines.length); // after its 2 outlines
     expect(fill.length).toBeGreaterThan(5);
     let inHole = 0, onHole = 0;
     for (const l of fill) {

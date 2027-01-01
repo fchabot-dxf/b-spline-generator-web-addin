@@ -60,6 +60,103 @@ export function newPlotFeature(records = []) {
   return { id: `p${n}`, name: `Plot ${n}`, at: [0, 0], turn: 0, scale: 1, show: true, steep: true, sheet: null, source: '', pens: [] };
 }
 
+// ── LAYERS of shapes (Fred 2027-01-01) ────────────────────────────────────────────────────────────────────────────────
+// "A layer has a colour and a set of lines, but I may want to make 2 layers of the same colour, one for outline, one for fill";
+// "a shape could belong to more than one layer"; "each layer should have the option to have fill, outline, and fill + outline".
+// A Plot read from an ordinary SVG (or a traced picture) stores its SHAPES once (rec.shapes: [{ id, colour, lines, filled, rule }])
+// and its layers (rec.pens, the code's name) hold a TYPE and a list of shape ids: { ..., type, shapes: [id] }. plotRecordOf gives
+// every reader the layer's lines / regions / outline / fill as a pen has them, so the ink, the drape and the send run unchanged.
+// A Pen Plotter plot file's pens stay as they are (their own lines; no shapes list).
+/** The layer TYPES, in the picker's order: what a layer of that type draws, the suffix of its default name, and the Fusion sketch
+ *  group(s) its ink goes to (core/plot/plot-send.js; fb_engine/plot_curves.py PLOT_GROUPS). */
+export const LAYER_TYPES = Object.freeze([
+  Object.freeze({ id: 'both', label: 'Fill + outline', suffix: '', fill: true, outline: true }),
+  Object.freeze({ id: 'fill', label: 'Fill', suffix: ' fill', fill: true, outline: false }),
+  Object.freeze({ id: 'outline', label: 'Outline', suffix: ' outline', fill: false, outline: true }),
+]);
+/** The fill a layer starts with (core/plot/plain-svg.js PLAIN_SVG.fill: today's look). */
+export const LAYER_FILL = Object.freeze({ pattern: 'hatch' });
+/** Whether `pen` is a layer of shapes (else a plot file's pen, with its own lines). */
+export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
+/** A shape layer's type entry (LAYER_TYPES; an unknown one reads as Fill + outline), or null for a plot file's pen. */
+export const layerType = (pen) => (isShapeLayer(pen) ? LAYER_TYPES.find((t) => t.id === pen.type) || LAYER_TYPES[0] : null);
+const COLOUR_WORDS = Object.freeze([['Black', 0, 0, 0], ['White', 255, 255, 255], ['Grey', 128, 128, 128], ['Red', 210, 40, 40], ['Orange', 240, 140, 30],
+  ['Yellow', 240, 215, 40], ['Green', 50, 150, 60], ['Blue', 40, 100, 200], ['Purple', 130, 50, 160], ['Pink', 225, 90, 160], ['Brown', 120, 75, 45]]);
+/** The plain word for colour `hex` (the nearest of COLOUR_WORDS): a layer's default name starts with it. */
+export function colourWord(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+  if (!m) return 'Layer';
+  const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16));
+  let best = COLOUR_WORDS[0], bd = Infinity;
+  for (const w of COLOUR_WORDS) { const d = (r - w[1]) ** 2 + (g - w[2]) ** 2 + (b - w[3]) ** 2; if (d < bd) { bd = d; best = w; } }
+  return best[0];
+}
+/** A layer's DEFAULT name: its colour's word + its type's suffix ('Red', 'Red fill', 'Red outline'), numbered from 2 when `taken`
+ *  (the other layers' names) already holds it. Fusion's sketches take it (Fred: "Red outline", "Red fill", "Red fill 2"). */
+export function layerName(colour, typeId, taken = []) {
+  const t = LAYER_TYPES.find((x) => x.id === typeId) || LAYER_TYPES[0], base = `${colourWord(colour)}${t.suffix}`, used = new Set(taken);
+  if (!used.has(base)) return base;
+  let n = 2;
+  while (used.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+/** The mark a layer holding no shape carries in the lists (it stays after a Re-trace; its settings are kept). */
+export const LAYER_EMPTY_MARK = '0 shapes';
+/** A layer's name as the layer lists show it: marked when it is a shape layer with no shape. */
+export const layerRowName = (pen) => { const name = (pen && pen.name) || 'Pen'; return isShapeLayer(pen) && !pen.shapes.length ? `${name} · ${LAYER_EMPTY_MARK}` : name; };
+const nextId = (prefix, list) => { const ids = new Set((list || []).map((x) => String(x.id))); let n = (list || []).length + 1; while (ids.has(`${prefix}${n}`)) n++; return `${prefix}${n}`; };
+/** The names `pens` hold (less layer `exceptId`'s), as a new default name must avoid them: a Fill + outline layer also holds its
+ *  two Fusion sketch names ('<name> fill', '<name> outline'; recordForSend), so no second layer is named as one of them. */
+export function takenNames(pens, exceptId = null) {
+  return (pens || []).filter((p) => exceptId == null || String(p.id) !== String(exceptId)).flatMap((p) => {
+    const t = layerType(p);
+    return t && t.fill && t.outline ? [p.name, ...LAYER_TYPES.filter((x) => x.suffix).map((x) => `${p.name}${x.suffix}`)] : [p.name];
+  });
+}
+/** A NEW layer of type `typeId` and colour `colour` holding shapes `shapeIds`, for Plot `rec`: the next free id, its default name. */
+export function newLayer(rec, typeId, colour, shapeIds = []) {
+  const pens = (rec && rec.pens) || [], t = LAYER_TYPES.find((x) => x.id === typeId) || LAYER_TYPES[0];
+  return { id: nextId('pen', pens), name: layerName(colour, t.id, takenNames(pens)), colour, widthMm: PEN_WIDTH.default, visible: true,
+    type: t.id, shapes: [...shapeIds], fill: { ...LAYER_FILL } };
+}
+/** An ordinary SVG's drawing (core/plot/plain-svg.js, `plain`) as { shapes, pens }: every filled shape (its rings) and every
+ *  stroke-only line is ONE shape; ONE layer per colour holds that colour's shapes -- Fill + outline when any is filled (today's
+ *  look: outlined, hatched), Outline when none is (a line drawing). */
+export function layersFromDrawing(drawing) {
+  const shapes = [], pens = [];
+  for (const p of (drawing && drawing.pens) || []) {
+    if (!p.lines || !p.lines.length) continue;
+    const ids = [], inRegion = new Set();
+    const add = (lines, filled, rule) => { const id = `s${shapes.length + 1}`; shapes.push({ id, colour: p.colour || '#202020', lines, filled, ...(filled ? { rule: rule || 'evenodd' } : {}) }); ids.push([id, Math.min(...lines.map((l) => p.lines.indexOf(l)))]); };
+    for (const r of p.regions || []) { for (const i of r.lines) inRegion.add(i); add(r.lines.map((i) => p.lines[i]).filter(Boolean), true, r.rule); }
+    p.lines.forEach((l, i) => { if (!inRegion.has(i)) add([l], false); });
+    ids.sort((a, b) => a[1] - b[1]); // the file's drawing order
+    const filled = (p.regions || []).length > 0, colour = p.colour || '#202020', type = filled ? 'both' : 'outline';
+    pens.push({ id: `pen${pens.length + 1}`, name: layerName(colour, type, pens.map((q) => q.name)), colour, widthMm: p.widthMm, visible: true,
+      type, shapes: ids.map((x) => x[0]), fill: { ...LAYER_FILL, ...(p.fill || {}) } });
+  }
+  return { shapes, pens };
+}
+const _asPen = new WeakMap(); // layer -> { shapes (the record's list it was read against), pen }
+/** Shape layer `pen` of a record whose shapes are `shapes`, AS A PEN: its lines and regions (its shapes', in its list's order),
+ *  its outline drawn or not and its fill on or off by its type. Another pen as it is. */
+function layerAsPen(pen, shapes) {
+  if (!isShapeLayer(pen)) return pen;
+  const hit = _asPen.get(pen);
+  if (hit && hit.shapes === shapes) return hit.pen;
+  const t = layerType(pen), byId = new Map((shapes || []).map((s) => [String(s.id), s])), lines = [], regions = [];
+  for (const id of pen.shapes) {
+    const s = byId.get(String(id));
+    if (!s) continue;
+    const first = lines.length;
+    for (const l of s.lines) lines.push(l);
+    if (s.filled) regions.push({ lines: s.lines.map((_, k) => first + k), rule: s.rule || 'evenodd' });
+  }
+  const out = { ...pen, lines, regions, outline: { ...(pen.outline || {}), draw: t.outline }, fill: t.fill ? { ...LAYER_FILL, ...(pen.fill || {}) } : { pattern: FILL_NONE.id } };
+  _asPen.set(pen, { shapes, pen: out });
+  return out;
+}
+
 /** The pen layers of a parsed plot file (core/plot/relief-drape.js parsePlotSvg): one per pen, visible, in the file's order. */
 export function pensFromDrawing(drawing) {
   return ((drawing && drawing.pens) || []).filter((p) => p.lines && p.lines.length).map((p, i) => ({
@@ -84,9 +181,11 @@ export const drawingBox = (drawing) => pensBox(drawing && drawing.pens);
 /** Plot `rec` holding parsed drawing `drawing` (an import: its pens replace the old ones, its placement stays -- a first import
  *  stands at the board's centre, at 100 %). Throws when the file holds no line (nothing to draw). Fit it with fitRecordToBoard (the controller does on import). */
 export function withDrawing(rec, drawing, source = '') {
-  const pens = pensFromDrawing(drawing);
-  if (!pensBox(pens)) throw new Error('This file has no lines to draw.');
-  return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens };
+  const layered = drawing && drawing.plain ? layersFromDrawing(drawing) : null, pens = layered ? layered.pens : pensFromDrawing(drawing);
+  const { shapes: _old, ...base } = rec; // an ordinary SVG's shapes replace the old ones; a plot file's pens hold their own lines
+  const next = { ...base, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens, ...(layered ? { shapes: layered.shapes } : {}) };
+  if (!pensBox(plotRecordOf(next).pens)) throw new Error('This file has no lines to draw.');
+  return next;
 }
 
 /** The pen settings a re-traced pen keeps from the old pen of its colour: everything but its shapes. */
@@ -98,22 +197,97 @@ const PEN_SHAPE_KEYS = Object.freeze(['id', 'lines', 'regions']);
  * `trace`: what to keep for the next Re-trace. Throws when the drawing holds no line.
  */
 export function withRetrace(rec, drawing, trace) {
-  const r = plotRecordOf(rec), was = r && pensBox(r.pens), next = withDrawing(rec, drawing, rec.source);
-  const old = new Map((r ? r.pens : []).map((p) => [String(p.colour).toLowerCase(), p]));
-  const pens = next.pens.map((p) => {
-    const o = old.get(String(p.colour).toLowerCase());
-    if (!o) return p;
-    const keep = Object.fromEntries(Object.entries(o).filter(([k]) => !PEN_SHAPE_KEYS.includes(k)));
-    return { ...p, ...keep, ...(p.fill && !o.fill ? { fill: p.fill } : {}) };
-  });
-  const now = pensBox(pens);
+  const r = plotRecordOf(rec), was = r && pensBox(r.pens);
+  let next;
+  if (Array.isArray(rec.shapes) && drawing && drawing.plain) next = retracedLayers(rec, drawing);
+  else {
+    const fresh = withDrawing(rec, drawing, rec.source), old = new Map((rec.pens || []).map((p) => [String(p.colour).toLowerCase(), p]));
+    next = { ...fresh, pens: fresh.pens.map((p) => {
+      const o = old.get(String(p.colour).toLowerCase());
+      return o ? { ...p, ...Object.fromEntries(Object.entries(o).filter(([k]) => !PEN_SHAPE_KEYS.includes(k))) } : p;
+    }) };
+  }
+  const now = pensBox(plotRecordOf(next).pens);
+  if (!now) throw new Error('This file has no lines to draw.');
   let at = r.at;
-  if (was && now) {
+  if (was) {
     const dx = ((now.x0 + now.x1) / 2 - (was.x0 + was.x1) / 2) * r.scale / MM_PER_IN, dy = -((now.y0 + now.y1) / 2 - (was.y0 + was.y1) / 2) * r.scale / MM_PER_IN;
     const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
     at = [r.at[0] + dx * cs - dy * sn, r.at[1] + dx * sn + dy * cs];
   }
-  return { ...next, at, pens, ...(trace ? { trace } : {}) };
+  return { ...next, at, ...(trace ? { trace } : {}) };
+}
+const shapeBox = (s) => pensBox([s]);
+const RETRACE_MATCH = 0.5; // a re-traced shape IS an old one when their boxes share over this much (intersection / union)
+const RETRACE_PAD_MM = 0.5; // each box grown by this: a straight stroke's box has no height, and still has to match
+function boxShare(p, q) {
+  const grow = (c) => ({ x0: c.x0 - RETRACE_PAD_MM, y0: c.y0 - RETRACE_PAD_MM, x1: c.x1 + RETRACE_PAD_MM, y1: c.y1 + RETRACE_PAD_MM }), a = grow(p), b = grow(q);
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if (!(w > 0 && h > 0)) return 0;
+  const i = w * h, u = (a.x1 - a.x0) * (a.y1 - a.y0) + (b.x1 - b.x0) * (b.y1 - b.y0) - i;
+  return u > 0 ? i / u : 0;
+}
+/**
+ * Shape-layer Plot `rec` with its picture traced again (`drawing`): the LAYERS stay (names, types, settings, order); the shapes
+ * are the new ones. A new shape that matches an old one (the same colour, their boxes sharing over RETRACE_MATCH) takes its id,
+ * so it stays in every layer the old one was in. A new shape with no match joins its colour's first layer that outlines and (a
+ * filled one) its first that fills -- a new layer of its colour when there is none. A shape that is gone leaves its layers; a
+ * layer left with no shape stays (its settings are kept; the list marks it "0 shapes").
+ */
+function retracedLayers(rec, drawing) {
+  const fresh = layersFromDrawing(drawing), left = rec.shapes.map((s) => ({ s, box: shapeBox(s), colour: String(s.colour).toLowerCase() }));
+  const used = new Set(), shapes = [], added = [];
+  for (const f of fresh.shapes) {
+    const box = shapeBox(f), colour = String(f.colour).toLowerCase();
+    let best = null, share = RETRACE_MATCH;
+    for (const o of left) { if (used.has(o.s.id) || o.colour !== colour || !o.box || !box) continue; const v = boxShare(o.box, box); if (v > share) { share = v; best = o; } }
+    if (best) { used.add(best.s.id); shapes.push({ ...f, id: best.s.id }); } else added.push(f);
+  }
+  const ids = new Set([...rec.shapes.map((s) => String(s.id)), ...shapes.map((s) => String(s.id))]);
+  let n = ids.size;
+  for (const f of added) { do n++; while (ids.has(`s${n}`)); ids.add(`s${n}`); shapes.push({ ...f, id: `s${n}` }); f.newId = `s${n}`; }
+  const kept = new Set(shapes.map((s) => String(s.id)));
+  let pens = rec.pens.map((p) => (isShapeLayer(p) ? { ...p, shapes: p.shapes.filter((id) => kept.has(String(id))) } : p));
+  for (const f of added) {
+    const mine = (want) => pens.findIndex((p) => isShapeLayer(p) && String(p.colour).toLowerCase() === String(f.colour).toLowerCase() && layerType(p)[want]);
+    let targets = [...new Set([mine('outline'), f.filled ? mine('fill') : -1].filter((i) => i >= 0))];
+    if (!targets.length) { pens = [...pens, newLayer({ pens }, f.filled ? 'both' : 'outline', f.colour, [])]; targets = [pens.length - 1]; }
+    pens = pens.map((p, i) => (targets.includes(i) ? { ...p, shapes: [...p.shapes, f.newId] } : p));
+  }
+  return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, shapes: shapes.map(({ newId, ...sh }) => sh), pens };
+}
+
+/** The topmost shape of shape-layer Plot `rec` at board point [X, Y] (inches, +Y up), or null: inside a filled shape, or within
+ *  `tolIn` of any shape's line (the editor's "choose shapes" tap). */
+export function shapeAt(rec, pt, tolIn = 0.05) {
+  const r = plotRecordOf(rec), b = r && pensBox(r.pens);
+  if (!b || !Array.isArray(rec.shapes)) return null;
+  const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a), dx = pt[0] - r.at[0], dy = pt[1] - r.at[1];
+  const u = dx * cs + dy * sn, v = -dx * sn + dy * cs; // unturned, inches from the box centre
+  const x = (u * MM_PER_IN) / r.scale + (b.x0 + b.x1) / 2, y = (-v * MM_PER_IN) / r.scale + (b.y0 + b.y1) / 2, tol = (tolIn * MM_PER_IN) / r.scale;
+  const near = (l) => { for (let i = 1; i < l.length; i++) { const [ax, ay] = l[i - 1], [bx, by] = l[i], ex = bx - ax, ey = by - ay, q = ex * ex + ey * ey;
+    const t = q > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / q)) : 0; if (Math.hypot(x - ax - t * ex, y - ay - t * ey) <= tol) return true; } return false; };
+  const inside = (s) => { let c = false; for (const l of s.lines) for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [xi, yi] = l[i], [xj, yj] = l[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  let hit = null, area = Infinity; // the smallest shape under the point: a small shape inside a big one stays pickable
+  for (const s of rec.shapes) {
+    if (!(s.lines.some(near) || (s.filled && inside(s)))) continue;
+    const sb = shapeBox(s), ar = sb ? (sb.x1 - sb.x0) * (sb.y1 - sb.y0) : Infinity;
+    if (ar <= area) { area = ar; hit = s.id; }
+  }
+  return hit;
+}
+/** The names of the two Fusion sketch groups a Plot's ink goes to (fb_engine/plot_curves.py PLOT_GROUPS.kinds). */
+export const SEND_GROUPS = Object.freeze({ fill: 'Fill', outline: 'Outline' });
+/** Plot `rec` as it is SENT and downloaded: one pen per Fusion sketch, each with its `group`. A Fill + outline layer becomes two
+ *  ('<name> fill' in Fill, '<name> outline' in Outline; Fred 2027-01-01); a single-type layer and a plot file's pen stay one. */
+export function recordForSend(rec) {
+  if (!rec || !Array.isArray(rec.pens)) return rec;
+  return { ...rec, pens: rec.pens.flatMap((p) => {
+    const t = layerType(p);
+    if (!t) return [{ ...p, group: p.outline && p.outline.draw === false ? SEND_GROUPS.fill : SEND_GROUPS.outline }];
+    if (t.fill && t.outline) return [{ ...p, type: 'fill', name: `${p.name} fill`, group: SEND_GROUPS.fill }, { ...p, type: 'outline', name: `${p.name} outline`, group: SEND_GROUPS.outline }];
+    return [{ ...p, group: t.fill ? SEND_GROUPS.fill : SEND_GROUPS.outline }];
+  }) };
 }
 
 /** Record `rec` fitted to a board `widthIn` x `heightIn` (centred on the board's origin): the largest uniform scale at which its
@@ -138,7 +312,7 @@ export function plotRecordOf(rec) {
   if (!rec || typeof rec !== 'object' || rec.id == null) return null;
   const at = Array.isArray(rec.at) ? [num(rec.at[0], 0), num(rec.at[1], 0)] : [0, 0];
   return { ...rec, at, turn: num(rec.turn, 0), scale: num(rec.scale, 1) > 0 ? num(rec.scale, 1) : 1, show: rec.show !== false,
-    steep: rec.steep !== false, pens: Array.isArray(rec.pens) ? rec.pens.filter((p) => p && Array.isArray(p.lines)) : [] };
+    steep: rec.steep !== false, pens: Array.isArray(rec.pens) ? rec.pens.filter(Boolean).map((p) => layerAsPen(p, rec.shapes)).filter((p) => Array.isArray(p.lines)) : [] };
 }
 
 /** The Plot's PLACE (core/height/layer-place.js shape): the box of ALL its pens (a hidden pen keeps the box where it is), or null
@@ -185,7 +359,7 @@ export function plotOnBoard(rec, fills) {
   const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
   const to = ([x, y]) => { const u = x / MM_PER_IN, v = -y / MM_PER_IN; return [r.at[0] + u * cs - v * sn, r.at[1] + u * sn + v * cs]; };
   return plotInkLocal(r, fills).map(({ pen, lines, waiting }) => ({ name: pen.name, colour: pen.colour, widthMm: penWidth(pen), showWidth: penShowsWidth(pen),
-    waiting, lines: lines.map((l) => l.map(to)) }));
+    waiting, lines: lines.map((l) => l.map(to)), ...(pen.group ? { group: pen.group } : {}) }));
 }
 
 /** A NEW pen for Plot `rec` (Add pen): the next free id / 'Pen N', the next colour, the declared width; no lines of its own -- it
