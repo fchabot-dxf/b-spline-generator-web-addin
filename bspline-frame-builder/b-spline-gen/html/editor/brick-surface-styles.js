@@ -42,29 +42,12 @@ export const BRICK_SURFACE_STYLES = Object.freeze({
 
 export const DEFAULT_SURFACE_STYLE = 'clean';
 
-/** FINISH (the Bricks regroup, owner 2026-12-28: Easy's "Finish: New / Weathered / Ruin"): one tap sets the board's ONE Wear
- *  (surfaceWear, WEAR GENERAL below) -- New = Wear 0, Weathered = Wear 0.5 -- so a Finish is a shortcut to a point of the Wear
- *  slider, never a second source. settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): no joints, no crumble.
- *  (Ruin, retired, keeps its crumble so a saved Ruin board still reads Ruin; it is never written: its chip is the board's own,
- *  tapping it changes nothing.) A finish is current exactly while every field it `sets` holds its value (main/brick-panel.js
- *  finishOf), else the row reads "Custom". A new board IS New (core/state.js DEFAULT: Wear 0). `note` says what it does. */
-export const BRICK_FINISHES = Object.freeze([
-  Object.freeze({ id: 'new', label: 'New', note: 'Crisp edges, no wear.',
-    sets: Object.freeze({ surfaceWear: 0 }) }),
-  Object.freeze({ id: 'weathered', label: 'Weathered', note: 'Worn ragged edges, uneven pitted tops.',
-    sets: Object.freeze({ surfaceWear: 0.5 }) }),
-  // `retired` (owner 2026-12-28, with Missing bricks: "Remove Ruin too"): not offered -- its chip shows only on a saved board
-  // whose settings are Ruin's (main/brick-panel.js syncFinishRow), which keeps them and lays as before
-  Object.freeze({ id: 'ruin', label: 'Ruin', note: 'Heavily worn, about 30 % of the bricks missing (mostly from the top).', retired: true,
-    sets: Object.freeze({ surfaceWear: 1, suppression: 0.3 }) }),
-]);
-
 const lerp = ([a, b], t) => a + (b - a) * t;
 
 /** WEAR GENERAL (Fred 2027-01-01, "wear should be a general feature slider that applies to everything"): below this Wear the
  *  style's shape overrides (profileScale: wider shoulders, more chips, a bigger photo share) ramp in from the set's own look, so
  *  the ONE slider runs from crisp (0 = the set as declared, exactly New) to fully worn with no jump; from here up they are the
- *  Weathered look as tuned (the Weathered finish sits here: it looks as before). */
+ *  Weathered look as tuned (the old Weathered finish's Wear 0.5: it looks as before). */
 export const WEAR_FULL_SHAPE_AT = 0.5;
 
 /** The style with its WEAR resolved (a copy): `wear` 0..1 (clamped; absent/non-finite = the style's own
@@ -105,11 +88,11 @@ export const wearInAtWear = (w) => Math.round(WEAR_DEPTH_PER_WEAR * Math.max(0, 
  *  brick, stone (heightProfile.wearWholeFace), ornament and quoin face (core/bricks/height-profile.js ornamentWearIn) of every
  *  brick layer alike; nothing else stores a wear. A saved board's older fields are FOLDED in on read, never rewritten: its
  *  surface style (Clean = Wear 0; Weathered = its Wear, 0.5 if absent) and its own Wear depth (wearIn: dropped, the depth
- *  follows the Wear). The user's slider or Finish drops those old fields (main/brick-panel.js). */
+ *  follows the Wear). The user's slider (or setWear) drops those old fields (main/brick-panel.js writeBoardWear). */
 export function boardWearOf(settings) {
   const s = settings || {};
   const num = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) ? Math.max(0, Math.min(1, Number(v))) : d);
-  if (s.surfaceStyle !== undefined && s.surfaceStyle !== null) { // a saved board from before (Finish wrote a surface style)
+  if (s.surfaceStyle !== undefined && s.surfaceStyle !== null) { // a saved board from before (its Finish wrote a surface style)
     const style = surfaceStyleById(s.surfaceStyle);
     return style.wear ? num(s.surfaceWear, style.wear.default) : 0;
   }

@@ -862,12 +862,7 @@
 
         <!-- Bricks regroup (owner 2026-12-28, the audit's five sections): each row below has its own wrapper id -- main/brick-tab-sections.js
              moves it into its section (1 Brick top, 4 On the surface) in the editor's panel and, mirrored, the main app's card -->
-        <!-- 1 Brick top: Finish, one tap for the declared looks (editor/brick-surface-styles.js BRICK_FINISHES; main/brick-panel.js renderFinishRow) -->
-        <div id="brickFinishRow">
-        <label class="cad-label"><span data-ui-label="brickFinish">Finish</span></label>
-        <div class="relief-toggle" id="brickFinishToggle" style="margin-bottom:6px;"></div>
-        <div id="brickFinishNote" class="brick-inline-note" role="note" style="font-size:11px; opacity:0.7; margin:0 0 12px;"></div>
-        </div>
+        <!-- 1 Brick top: the board's ONE Wear (#brickSurfaceWearRow below; the Finish row removed, Fred 2027-01-01: one Wear slider) -->
         <!-- 4 On the surface: Bricks are Raised | Carved (P.brickSettings.invert) -->
         <div id="brickReliefRow">
         <label class="cad-label"><span data-ui-label="brickRelief">Bricks are</span></label>
@@ -932,7 +927,7 @@
 
         <!-- WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to everything"): the board's ONE Wear, 0..1
              (brickSettings.surfaceWear, editor/brick-surface-styles.js boardWearOf) -- every brick, stone, ornament and quoin face of
-             every brick layer; always shown (the Finish is a point of it) -->
+             every brick layer; always shown -->
         <div id="brickSurfaceWearRow">
           <label class="cad-label"><span data-ui-label="brickWear">Wear</span> <span style="opacity:0.65; font-weight:400;">(0 = crisp, 1 = worn)</span></label>
           <div class="cad-slider-row" style="margin-bottom:12px;">

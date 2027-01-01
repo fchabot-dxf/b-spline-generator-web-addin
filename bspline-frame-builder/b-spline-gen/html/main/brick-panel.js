@@ -70,7 +70,7 @@ import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-
 import { setEditorTab, getEditorTab } from './editor-tabs.js';
 import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-bar.js';
 import { renderTabStrip } from '../editor/tab-strip.js';
-import { BRICK_FINISHES, boardWearOf, LEGACY_WEAR_FIELDS } from '../editor/brick-surface-styles.js';
+import { boardWearOf, LEGACY_WEAR_FIELDS } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
 import { paintBrickRowIcons, applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
@@ -1288,66 +1288,27 @@ export function setBrickTopMode(mode, commit = 'surface') {
 }
 
 /** WEAR GENERAL (Fred 2027-01-01, "wear should be a general feature slider that applies to everything; remove layer-specific
- *  wear"): the ONE Wear row (the Brick tab's General > Brick top) always shows, whatever the Finish, and reads the board's one
+ *  wear"; the Finish row removed: ONE Wear slider): the ONE Wear row (the Brick tab's General > Brick top) always shows and reads the board's one
  *  Wear (editor/brick-surface-styles.js boardWearOf: a saved board's older surface style folded in). */
 function syncWearRow() {
   const row = document.getElementById('brickSurfaceWearRow');
   if (row) row.style.display = '';
   setPair('brickSurfaceWearSlider', 'brickSurfaceWear', boardWearOf(P.brickSettings));
 }
-/** The board's one Wear written (the slider, a Finish): the older fields a saved board may hold are dropped with it, so the
+/** The board's one Wear written (the slider, setWear): the older fields a saved board may hold are dropped with it, so the
  *  Wear alone stands (boardWearOf folds them only while they are there). */
 function writeBoardWear(w) {
   P.brickSettings.surfaceWear = w;
   for (const k of LEGACY_WEAR_FIELDS) delete P.brickSettings[k];
 }
 
-/** FINISH (the Bricks regroup, owner 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES): the finish whose every declared
- *  field the board holds now (the Wear: the board's one Wear, boardWearOf; the crumble absent = 0), else null ("Custom"). Pure. */
-const finishValue = (s, k) => (k === 'surfaceWear' ? boardWearOf(s) : (s && Number.isFinite(Number(s[k])) && s[k] !== null && s[k] !== '' ? Number(s[k]) : 0));
-export function finishOf(settings) {
-  return BRICK_FINISHES.find((f) => Object.entries(f.sets).every(([k, v]) => finishValue(settings, k) === v)) || null;
-}
-export const FINISH_CUSTOM_NOTE = 'Custom: tap New or Weathered to reset it.'; // (Missing bricks retired 2026-12-28; a Finish is a point of the Wear)
-function renderFinishRow(container) {
-  if (!container) return;
-  container.innerHTML = '';
-  for (const f of BRICK_FINISHES) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'relief-toggle-btn';
-    btn.id = `brickFinish_${f.id}`;
-    btn.title = f.note;
-    const label = document.createElement('span');
-    label.textContent = f.label;
-    btn.appendChild(label);
-    // one global undo step per pick, behind the loading card (the quick rows' path: a finish with a crumble re-lays)
-    btn.addEventListener('click', () => (finishOf(P.brickSettings) || {}).id === f.id ? undefined : withLoadingStageShownFirst('bricks', () => recordBoardStep(`Bricks: Finish ${f.label}`, () => setFinish(f.id))));
-    container.appendChild(btn);
-  }
-  syncFinishRow();
-}
-function syncFinishRow() {
-  const cur = finishOf(P.brickSettings);
-  for (const f of BRICK_FINISHES) {
-    const btn = document.getElementById(`brickFinish_${f.id}`);
-    if (!btn) continue;
-    btn.classList.toggle('active', !!cur && cur.id === f.id);
-    // a retired finish (Ruin, owner 2026-12-28) shows only on a saved board that has it (the Overall % rule)
-    if (f.retired) btn.style.display = cur && cur.id === f.id ? '' : 'none';
-  }
-  const note = document.getElementById('brickFinishNote');
-  if (note) note.textContent = cur ? cur.note : FINISH_CUSTOM_NOTE;
-}
-/** A finish tapped: its declared fields written -- the board's one Wear only (settings-overlap, Fred 2026-12-29: "Finish writes
- *  only what it shows": no joint profile, no crumble), ONE commit. The current finish tapped again changes nothing. */
-export function setFinish(id, commit = 'generate') {
-  const f = BRICK_FINISHES.find((x) => x.id === id);
-  if (!f || (finishOf(P.brickSettings) || {}).id === id) return;
-  for (const [k, v] of Object.entries(f.sets)) {
-    if (k === 'surfaceWear') writeBoardWear(v); else P.brickSettings[k] = v;
-  }
-  syncControlsFromState();
+/** The board's one Wear set from code (the weekly-boards harness; a Finish row once did it -- removed, Fred 2027-01-01: ONE Wear
+ *  slider): written as the slider writes it (a saved board's older wear fields dropped), its controls synced, ONE commit. */
+export function setWear(w, commit = 'surface') {
+  const v = Math.max(0, Math.min(1, Number(w)));
+  if (!Number.isFinite(v)) return;
+  writeBoardWear(v);
+  syncWearRow();
   commitBrickSetting(commit);
 }
 
@@ -1587,7 +1548,6 @@ function syncControlsFromState() {
   syncRaisedSection();
   syncBrickTopToggle();
   syncWearRow();
-  syncFinishRow(); // the regroup: the Finish that matches the board now
   syncCoverToggle();
   syncElementLevels();
   syncAccentControls();
@@ -1998,9 +1958,8 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   if (!_relayQueued) flushStackStale();
 }
 function syncSurfaceRows() {
-  syncFinishRow(); // a Wear / Crumble write elsewhere: the Finish row reads the board again
   syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
-  syncWearRow(); // (a Finish moved the Wear: its slider reads the board)
+  syncWearRow(); // a Wear write elsewhere: its slider reads the board
 }
 let _stackStalePending = false;
 /** Review B3 (2026-12-28): a drag tick's deferred stack summary also runs once the ticks stop (STACK_STALE_TRAILING_MS of
@@ -5300,7 +5259,6 @@ export function initBrickPanel() {
   syncAccentControls();
   syncBrickSizePresetButtons();
   renderQuickSettings(document); // brick regions: General's board-wide rows (each in its declared host)
-  renderFinishRow(document.getElementById('brickFinishToggle')); // the regroup: Brick top's Finish
   document.getElementById('brickBtnCoverCover')?.addEventListener('click', () => setBrickCover(true));
   document.getElementById('brickBtnCoverAdd')?.addEventListener('click', () => setBrickCover(false));
 

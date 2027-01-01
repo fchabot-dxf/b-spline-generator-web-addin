@@ -87,11 +87,13 @@ describe('one Wear, General\'s, always shown', () => {
     const wearRows = Object.entries(BRICK_TAB_SECTIONS).flatMap(([tab, t]) => t.sections.flatMap((s) => s.rows.filter((r) => /wear/i.test(r)).map((r) => `${tab}:${r}`)));
     expect(wearRows).toEqual(['general:brickSurfaceWearRow']);
   });
-  it('Brick top is Finish then the Wear, declared once, both in Easy and Full (the wear-one-slider test it replaces)', () => {
+  it('Brick top is the Wear alone (the Finish row removed: ONE Wear slider), in Easy and Full', () => {
     const top = BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'top');
-    expect(top.rows).toEqual(['brickFinishRow', 'brickSurfaceWearRow']);
-    expect(top.easyRows).toEqual(['brickFinishRow', 'brickSurfaceWearRow']);
-    expect([tierOf($('brickFinish_new')), tierOf($('brickSurfaceWear')), tierOf($('brickSurfaceWearSlider'))]).toEqual(['easy', 'easy', 'easy']);
+    expect(top.rows).toEqual(['brickSurfaceWearRow']);
+    expect(top.tier).toBeUndefined(); // (a section with no tier shows in Easy too)
+    expect([tierOf($('brickSurfaceWear')), tierOf($('brickSurfaceWearSlider'))]).toEqual(['easy', 'easy']);
+    expect($('brickFinishRow')).toBeNull();
+    expect(document.querySelectorAll('[id^="brickFinish"]')).toHaveLength(0);
     expect(BP.BRICK_SETTING_OF.brickSurfaceWearRow).toBe('surfaceWear');
   });
   it('a New board shows it, at 0', () => {
@@ -131,7 +133,7 @@ describe('the one slider drives bricks, stones and ornaments together', () => {
 describe('Wear 0 = zero wear everywhere', () => {
   it('a Weathered board set to 0: every brick, stone and ornament is exactly the set as declared, no texture depth', () => {
     load(newBoard());
-    BP.setFinish('weathered');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     fire('brickSurfaceWearSlider', 0, 'change');
     const o = brickMaskOptions(P.brickSettings);
     expect(brickMaskStyle(o)).toBe(surfaceStyleById('clean'));
@@ -160,12 +162,11 @@ describe('a saved board still loads, its older wear folded into the one Wear', (
     expect($('brickSurfaceWear').value).toBe('0.7');
     expect(brickMaskOptions(P.brickSettings)).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 0.7, wearIn: 0.028 });
   });
-  it('a Finish is a point of the Wear: Weathered = 0.5, New = 0, the slider follows', () => {
-    load(newBoard());
-    BP.setFinish('weathered');
-    expect([P.brickSettings.surfaceWear, $('brickSurfaceWear').value, 'surfaceStyle' in P.brickSettings]).toEqual([0.5, '0.5', false]);
-    expect($('brickFinish_weathered').classList.contains('active')).toBe(true);
-    BP.setFinish('new');
+  it('setWear (the weekly boards\' setter, the Finish API gone) writes the one Wear as the slider does, the slider follows', () => {
+    load(newBoard({ surfaceStyle: 'weathered', surfaceWear: 0.7, wearIn: 0.01 }));
+    BP.setWear(0.5);
+    expect([P.brickSettings.surfaceWear, $('brickSurfaceWear').value, 'surfaceStyle' in P.brickSettings, 'wearIn' in P.brickSettings]).toEqual([0.5, '0.5', false, false]);
+    BP.setWear(0);
     expect([P.brickSettings.surfaceWear, $('brickSurfaceWear').value]).toEqual([0, '0']);
   });
 });

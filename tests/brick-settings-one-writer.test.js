@@ -76,10 +76,8 @@ function declaredPaths(el, kind) {
 /* ---- the allowlists (each a decision or a named, known overlap; settings-overlap 2026-12-29) ---- */
 /** A row's writes beyond its declaration: row id -> { path prefix: why }. */
 const SIDE_WRITES = Object.freeze({
-  // Finish (Fred 2026-12-29 via the advisor, "Finish writes only what it shows"): the board's one Wear (wear-general, Fred
-  // 2027-01-01: a Finish is a point of the Wear slider). Nothing else: no joint profile, no crumble. The Wear and the Finish
-  // both drop a saved board's older wear fields (surfaceStyle, wearIn: folded into the one Wear, editor/brick-surface-styles.js)
-  brickFinishRow: { surfaceWear: 'a Finish is a point of the one Wear', surfaceStyle: 'drops a saved board\'s older wear field', wearIn: 'drops a saved board\'s older wear field' },
+  // the one Wear (wear-general, Fred 2027-01-01; the Finish row removed): it drops a saved board's older wear fields
+  // (surfaceStyle, wearIn: folded into the one Wear, editor/brick-surface-styles.js)
   brickSurfaceWearRow: { surfaceStyle: 'drops a saved board\'s older wear field', wearIn: 'drops a saved board\'s older wear field' },
   brickReliefHeightRow: { reliefIn: 'the Height (Easy-visible: BRICK_SETTING_OF lists only rows Easy\'s "N changed" counts)' },
   // the pickers' side writes (audit overlaps.md #18, pre-existing, detection only -- not decided)
@@ -121,9 +119,6 @@ const SHARED = Object.freeze({
   sizeByElement: 'the size box, and a preset pick freezing the frame\'s (FRAME_PRESET_KEEPS)', groutByElement: 'the joint width, and a type change / preset pick keeping it',
   groutDepthByElement: 'the joint depth, and a preset pick keeping it', groutProfileByElement: 'the joint profile, and a preset pick keeping it',
   edgeByElement: 'the Edge taper, and a preset pick keeping the frame\'s', colourByElement: 'the colours, and a preset pick keeping the frame\'s',
-  surfaceWear: 'the one Wear slider, and the Finish (a point of it: wear-general, Fred 2027-01-01)',
-  surfaceStyle: 'a saved board\'s older wear field: the Wear and the Finish drop it (wear-general)',
-  wearIn: 'a saved board\'s older wear field: the Wear and the Finish drop it (wear-general; the Wear depth row is gone)',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
   accent: 'the Raised pattern, and its builder (Custom...)', pattern: 'the Wall pattern, and a custom bond the builder saves',
   lookMode: 'the 2D look, and a colour option (audit overlaps.md #18)',

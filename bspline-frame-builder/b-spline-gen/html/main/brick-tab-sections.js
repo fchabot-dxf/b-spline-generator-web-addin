@@ -27,7 +27,7 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  * THE FIVE SECTIONS (the Bricks regroup, owner 2026-12-28 "Build it": yesterday's audit mock, bricks-ux-audit/mock/full.html;
  * "UX simplification that keeps the essential settings"), read top to bottom like the cross-section drawing, in the editor's
  * panel and, mirrored, in the main app's card (one table, one order):
- *   1 Brick top       Finish and the board's ONE Wear (Easy + Full); a layer's Edge rounding
+ *   1 Brick top       the board's ONE Wear (Easy + Full; the Finish row removed 2027-01-01); a layer's Edge rounding
  *   2 Bricks          what is laid: the set, the pattern / bands, size, the ONE Height, missing bricks, colour
  *   3 Grout           a layer's depth, width, colour (+ its print-only Edge)
  *   4 On the surface  Bricks are Raised | Carved, Wall sits, Over features below
@@ -41,12 +41,12 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  */
 const HEIGHT_ROW = 'brickReliefHeightRow'; // the ONE Height (brickSettings.reliefIn, board-wide): the feature block's Bricks
 const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size + the resolution notice under it (RESOLUTION_HINTS 'bricks', detection only)
-// 1 Brick top: board-wide Finish / Wear (the Surface row retired 2026-12-29: Finish is the one choice); a layer's Edge rounding (its shoulder, edgeByElement), Full -- retired
+// 1 Brick top: the board-wide Wear (the Surface row retired 2026-12-29, the Finish row 2027-01-01); a layer's Edge rounding (its shoulder, edgeByElement), Full -- retired
 // 2026-12-28 (invisible on screen): shown only on a saved board with its own (brick-control-requires.js KEPT_FACT); the
-// section hides with no row on screen. Easy: Finish, and the Wear's row (Fred 2026-12-28, using it in Easy on his phone:
+// section hides with no row on screen. Easy: the Wear's row (Fred 2026-12-28, using it in Easy on his phone:
 // main/easy-mode.js EASY_TIER brickSurfaceWear). WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to
 // everything; remove layer-specific wear"): the Wear is the board's ONE, General's only, always shown (the Wear depth row is gone)
-const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceWearRow'], FULL(['brickFinishRow', 'brickSurfaceWearRow']));
+const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickSurfaceWearRow']); // (Easy + Full: no tier; the Finish row removed 2027-01-01 -- ONE Wear slider)
 const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
@@ -61,7 +61,7 @@ export const MORE_CARD_ROWS = Object.freeze(['strength', 'soften', 'zOffset', 'g
 const MORE = (rows, extra = {}) => sec('more', 'More', 'brick-more', rows, { ...FULL(), folded: true, ...extra });
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
-  // the FEATURE block (the Bricks row): the board-wide rows only -- Finish, Height, Missing bricks, the On-the-surface rows. The
+  // the FEATURE block (the Bricks row): the board-wide rows only -- Wear, Height, Missing bricks, the On-the-surface rows. The
   // set and the colours are each layer's own, picked in its block only (owner 2026-12-28, "Layer only": the all-layer pickers,
   // main/brick-panel.js BRICK_QUICK_SETTINGS, have no host on the page any more); no Grout section of its own (the grout is a
   // layer's: a saved board's board-wide grout colour still shows through every layer that has none of its own)
@@ -121,7 +121,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
 const none = (why) => Object.freeze({ none: why });
 export const BRICK_ROW_ICONS = Object.freeze({
   // Feature . Bricks (board-wide)
-  brickFinishRow: 'brick-finish', brickSurfaceWearRow: 'brick-wear',
+  brickSurfaceWearRow: 'brick-wear',
   brickReliefHeightRow: 'brick-height', brickAccentLiftRow: 'lift', brickSuppressionRow: 'brick-missing',
   brickReliefRow: 'relief', brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
   brickTopRoundRow: 'brick-round', brickClumpingRow: 'clumping', brickTopBiasRow: 'crumble-top-bias', brickSeedRow: 'seed', brickLookModeRow: 'look-2d',

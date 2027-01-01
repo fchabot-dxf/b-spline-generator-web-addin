@@ -11,7 +11,6 @@ import os from 'node:os';
 import path from 'node:path';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { FRAME_PICKER, FRAME_PRESETS, BRICK_PATTERNS, QUOIN_TYPES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { BRICK_FINISHES } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 import { NoiseList } from '../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { VARIETY, randomRecipe, randomRecipes, recipeProblems, describeRecipe, WEEKLY_COUNT, DEFAULT_RULES, loadRules, normalizeRules, rulesProblems, allowedFrames, builtRuleViolations } from '../tools/weekly-boards/recipes.js';
 import { withFrame } from '../tools/weekly-boards/generate.mjs';
@@ -35,7 +34,7 @@ describe('weekly boards: the variety table', () => {
     }
   });
 
-  it('every recipe uses declared ids only: a template, an offered Brick frame preset, a wall pattern, a live finish', () => {
+  it('every recipe uses declared ids only: a template, an offered Brick frame preset, a wall pattern, a Wear 0..1', () => {
     for (const r of recipes) {
       expect(recipeProblems(r), JSON.stringify(r)).toEqual([]);
       if (r.frame !== null) expect(templates.has(r.frame)).toBe(true);
@@ -44,7 +43,7 @@ describe('weekly boards: the variety table', () => {
       const b = r.bricks;
       expect(b.framePreset === 'none' || (FRAME_PRESETS[b.framePreset] && offeredPresets.has(b.framePreset)), b.framePreset).toBeTruthy();
       expect(BRICK_PATTERNS[b.wall], b.wall).toBeTruthy();
-      expect(BRICK_FINISHES.find((f) => f.id === b.finish && !f.retired), b.finish).toBeTruthy();
+      expect(VARIETY.bricks.wears, String(b.wear)).toContain(b.wear); // (the board's one Wear: the Finish row is gone)
       expect(b.corners === null || !!QUOIN_TYPES[b.corners]).toBe(true);
       // bricks on = something laid
       expect(b.wall !== 'none' || b.framePreset !== 'none').toBe(true);
@@ -75,7 +74,7 @@ describe('weekly boards: the variety table', () => {
 
   it('the description is the general idea, a short phrase, not a settings list', () => {
     const r = { name: 'weekly x', board: { widthIn: 6, heightIn: 9 }, frame: 'template_1', params: { noiseType: 'stone', scale: 3.3, seed: 42, carveZ: 1.25 },
-      bricks: { wall: 'none', framePreset: 'plain_soldier_1', finish: 'weathered' } };
+      bricks: { wall: 'none', framePreset: 'plain_soldier_1', wear: 0.5 } };
     expect(describeRecipe(r)).toBe('Hourglass with stone hills and a weathered plain brick frame');
     for (const x of SEEDS.slice(0, 200).map((s) => randomRecipe(s))) expect(x.description).not.toMatch(/\d/);
   });

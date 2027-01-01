@@ -36,7 +36,7 @@ const $ = (id) => document.getElementById(id);
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
 // bands, size, colour, Grout depth and grout colour
 const EASY_ROWS = Object.freeze({
-  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickAccentLiftRow', 'brickReliefRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was) // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
+  general: ['brickSurfaceWearRow', 'brickReliefHeightRow', 'brickAccentLiftRow', 'brickReliefRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was) // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
   wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
   frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
     'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
@@ -137,7 +137,6 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
   });
 
   it('the regroup\'s Easy: Finish, Raised | Carved and the Height show; Wall sits is Full (the Wear depth row is gone: wear-general)', () => {
-    expect(tierOf($('brickFinish_new'))).toBe('easy');
     expect(tierOf($('brickBtnReliefCarved'))).toBe('easy');
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
     for (const id of ['brickBtnTopFlat', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');

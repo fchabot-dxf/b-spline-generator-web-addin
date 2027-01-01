@@ -25,7 +25,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setRustic, setWallPattern, setFinish, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setRustic, setWallPattern, setWear, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, isRunningBond } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const FIXTURE = `
@@ -48,7 +48,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -123,12 +122,12 @@ describe('item 29 (a): Rustic', () => {
 describe('item 29 (b): Wear on rocks', () => {
   it('the Wear slider shows for a rock (fieldstone) wall exactly as for bricks -- the board\'s one Wear, whatever the Finish (wear-general)', () => {
     setup();
-    setFinish('weathered', 'surface');
+    setWear(0.5);
     expect(shown('brickSurfaceWearRow')).toBe(true);
     setWallPattern('fieldstone');
-    setFinish('weathered', 'surface');
+    setWear(0.5);
     expect(shown('brickSurfaceWearRow')).toBe(true);
-    setFinish('new', 'surface');
+    setWear(0);
     expect(shown('brickSurfaceWearRow')).toBe(true);
   });
 });

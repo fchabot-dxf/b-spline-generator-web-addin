@@ -18,9 +18,8 @@ export const rows = [
   // wear-general (Fred 2027-01-01): the ONE Wear shows on a New board too and wears it (no Finish first)
   { name: 'Wear 0.6 on a New board (the one Wear)', kind: 'sidebar', do: set('brickSurfaceWear', 0.6), expect: SURFACE },
   { name: 'Wear 0 on a New board', kind: 'sidebar', do: set('brickSurfaceWear', 0), expect: SURFACE },
-  { name: 'Finish: Weathered, then Wear', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
-  { name: 'Wear 0.9 (Weathered)', kind: 'sidebar', do: set('brickSurfaceWear', 0.9), expect: SURFACE },
-  { name: 'Finish: New, after Wear', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
+  { name: 'Wear 0.9', kind: 'sidebar', do: set('brickSurfaceWear', 0.9), expect: SURFACE },
+  { name: 'Wear 0 again', kind: 'sidebar', do: set('brickSurfaceWear', 0), expect: SURFACE },
   { name: 'Max Height 0.2', kind: 'sidebar', do: set('brickReliefHeight', 0.2), expect: SURFACE },
   // (the joint profile + depth moved to each element's Size & joint section, 2026-10-11: groups/wall.mjs editor3d rows)
   // BRICK audit A8: the checkbox lives in the FILTER section now (a surface setting); still a 3D-only sidebar control
@@ -42,9 +41,7 @@ export const rows = [
   { name: 'Card: Ground under it 100 % (saved board)', kind: 'sidebar', do: set('layerCardRow_ground_bricks', 100), expect: SURFACE, requires: SAVED_BOARD_ONLY, board: SAVED_BOARD },
   // (the card's Relief row is gone with the regroup: "Bricks are" Raised | Carved is the On-the-surface panel row -- the
   // 'Relief: Carved / Raised' rows above drive it in the card)
-  // (Finish: Ruin retired 2026-12-28 with Missing bricks: Finish is New | Weathered; a saved Ruin board keeps its chip)
-  { name: 'Finish: Weathered', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
-  { name: 'Finish: New', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },
+  // (the Finish rows went with the Finish row, 2027-01-01: ONE Wear slider -- the Wear rows above)
   // a NEW board's bricks start on Add (Fred 2026-12-28, ee18ac73): Cover first (a change), then Add back -- Add first was the
   // lit choice tapped again, which by design changes nothing (setBrickCover)
   { name: 'Over features below: Cover', kind: 'sidebar', do: click('brickBtnCoverCover'), expect: SURFACE },
