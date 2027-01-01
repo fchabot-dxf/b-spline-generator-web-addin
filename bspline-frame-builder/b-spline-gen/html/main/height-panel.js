@@ -740,7 +740,11 @@ function closeTextBox(bake) {
     _chain = _chain.then(() => rebakeHeightText(e.patchId, e.layerId, t)).catch((err) => status(`Could not bake the text: ${err && err.message ? err.message : err}`, true));
     return _chain;
   }
-  return bake && text.trim() ? placeHeightText(text, box.at) : _chain;
+  if (!(bake && text.trim())) return _chain;
+  // on the chain, like the re-bake above: the bake starts with a dynamic import, so off the chain whenHeightIdle (and a stroke
+  // right after the commit) would not wait for it (the text-tool flake: the patch landed after the idle check)
+  _chain = _chain.then(() => placeHeightText(text, box.at)).catch((err) => status(`Could not bake the text: ${err && err.message ? err.message : err}`, true));
+  return _chain;
 }
 /** The patch with a Pixel Text layer under editor point `pt` (the top one shown): { patchId, layerId }, or null. A patch holding
  *  several texts (owner 2026-12-29: texts added into a selected feature) gives the one whose words' box holds the point (the
