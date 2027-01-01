@@ -201,6 +201,28 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
   const minClose = MIN_CLOSER_FRACTION * pitch, maxClose = CLOSER_MAX_FRACTION * pitch;
   if (runLength < 2 * minClose + nominalJoint - 1e-9) return { lengths: [runLength], jointWidth: nominalJoint };
   const wholeTotal = (w) => { let t = 0; for (let k = 0; k < w; k++) t += seq[k % seq.length]; return t; };
+  // Fred 2027-01-01 ("on symmetrical structure we can start brick band from center"; "consistently predictable"): a
+  // uniform run is laid from its CENTRE outward -- a whole brick centred on the middle (a staggered row: a joint on the
+  // middle, so courses still break joint by half a brick) and two EQUAL closers, so both ends are cut alike and a run and
+  // its mirror image lay the same pieces. A closer over the ceiling splits into two equal pieces, at both ends. (An
+  // alternating `sequence` keeps the one-end plan below: its pieces have an order of their own.)
+  if (seq.length === 1) {
+    if (runLength <= maxClose && forcedFStart == null) return { lengths: [runLength], jointWidth: nominalJoint }; // a run no longer than a brick and a bit: one piece
+    const centred = (parity) => {
+      let best = null;
+      for (let w = parity; ; w += 2) { const c = (runLength - w * pitch - (w + 1) * nominalJoint) / 2; if (c < minClose - 1e-9) break; best = { w, c }; }
+      return best;
+    };
+    const staggered = forcedFStart != null && forcedFStart !== 1;
+    const plan = centred(staggered ? 0 : 1) || centred(staggered ? 1 : 0);
+    if (plan) {
+      const end = plan.c > maxClose ? [(plan.c - nominalJoint) / 2, (plan.c - nominalJoint) / 2] : [plan.c];
+      return { lengths: [...end, ...Array(plan.w).fill(pitch), ...end], jointWidth: nominalJoint };
+    }
+    if (runLength <= maxClose) return { lengths: [runLength], jointWidth: nominalJoint };
+    const half = (runLength - nominalJoint) / 2;
+    return { lengths: [half, half], jointWidth: nominalJoint };
+  }
   const startLen = (forcedFStart != null ? forcedFStart : 1) * pitch;
   const closers = (w) => {
     const left = runLength - wholeTotal(w) - (w + 1) * nominalJoint; // what the start piece and the end closer share
@@ -256,17 +278,23 @@ export const CLOSER_MAX_FRACTION = 1.2;
  */
 export function mergeSlivers(spans, areaOf, nominalArea, floorFraction = 0.25, ceilingFraction = 1.2) {
   const floor = nominalArea * floorFraction, ceiling = nominalArea * ceilingFraction;
-  while (spans.length > 1 && areaOf(spans[0].sA, spans[0].sB) < floor) {
-    const merged = { sA: spans[0].sA, sB: spans[1].sB };
-    if (areaOf(merged.sA, merged.sB) > ceiling) break;
-    spans[1].sA = merged.sA;
-    spans.shift();
-  }
-  while (spans.length > 1 && areaOf(spans[spans.length - 1].sA, spans[spans.length - 1].sB) < floor) {
-    const merged = { sA: spans[spans.length - 2].sA, sB: spans[spans.length - 1].sB };
-    if (areaOf(merged.sA, merged.sB) > ceiling) break;
-    spans[spans.length - 2].sB = merged.sB;
-    spans.pop();
+  // Fred 2027-01-01 ("consistently predictable"): both ends are read against the SAME spans each round and merged
+  // together. The start merged first, then the end, let a run and its mirror image differ when the two ends wanted the
+  // same middle piece (one took it, the other met the ceiling).
+  for (;;) {
+    if (spans.length < 2) return;
+    const n = spans.length;
+    const startWants = areaOf(spans[0].sA, spans[0].sB) < floor && areaOf(spans[0].sA, spans[1].sB) <= ceiling;
+    const endWants = areaOf(spans[n - 1].sA, spans[n - 1].sB) < floor && areaOf(spans[n - 2].sA, spans[n - 1].sB) <= ceiling;
+    if (!startWants && !endWants) return;
+    if (startWants && endWants && n <= 3) {
+      // both ends want the one piece between them (or each other): all of it as one piece, or nothing
+      if (areaOf(spans[0].sA, spans[n - 1].sB) > ceiling) return;
+      spans.splice(0, n, { sA: spans[0].sA, sB: spans[n - 1].sB });
+      return;
+    }
+    if (endWants) { spans[n - 2].sB = spans[n - 1].sB; spans.pop(); }
+    if (startWants) { spans[1].sA = spans[0].sA; spans.shift(); }
   }
 }
 

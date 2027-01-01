@@ -128,8 +128,12 @@ function contourShortSide(primitives) {
 }
 function dropLinesInvertedAmongLive(primitives, live, depth) {
   if (!(depth <= FAN_MERGE_MAX_DEPTH_SHARE * contourShortSide(primitives))) return;
+  // Fred 2027-01-01 ("consistently predictable"): every pass tests each line against the SAME live set and drops the
+  // failing ones together. Dropped one at a time, in index order, the first drop changed its mirror twin's neighbours, so
+  // a symmetric outline kept one line of the pair (template_19 single_soldier: line 0 dropped, line 10 kept)
   for (let changed = true; changed && live.length > 2;) {
     changed = false;
+    const drop = [];
     for (let k = 0; k < live.length; k++) {
       const idx = live[k], prim = primitives[idx];
       if (prim.type !== 'line') continue;
@@ -143,10 +147,11 @@ function dropLinesInvertedAmongLive(primitives, live, depth) {
       const dx = prim.p1.x - prim.p0.x, dy = prim.p1.y - prim.p0.y, len = Math.hypot(dx, dy) || 1;
       const along = (pt) => ((pt.x - prim.p0.x) * dx + (pt.y - prim.p0.y) * dy) / len;
       if (along(b) - along(a) > MIN_LINE_RUN_IN) continue;
-      live.splice(k, 1);
-      changed = true;
-      break;
+      drop.push(idx);
     }
+    if (!drop.length || live.length - drop.length < 2) break;
+    for (const idx of drop) live.splice(live.indexOf(idx), 1);
+    changed = true;
   }
 }
 
@@ -188,7 +193,13 @@ function originalJunctionPoint(prim) {
  *  `boundaryAtDepth` (needs it at one depth, to build the TRUE offset boundary polyline) -- the same
  *  computation either way, never duplicated. */
 function jointPointAt(primitives, prevIdx, curIdx, depth) {
-  const ref = originalJunctionPoint(primitives[prevIdx]);
+  // Fred 2027-01-01 ("consistently predictable"): with primitives dropped between the two, the reference is the middle of
+  // the gap they close (prev's end and cur's start), not prev's end alone -- read from one end, a corner and its mirror
+  // image chose different crossings (template_19 single_soldier: a notch at the left bottom corner, a needle fan at the
+  // right). Two neighbours share that point, so an ordinary corner reads exactly as before.
+  const end = originalJunctionPoint(primitives[prevIdx]), cur = primitives[curIdx];
+  const start = cur.type === 'line' ? cur.p0 : { x: cur.cx + cur.r * Math.cos(cur.theta1), y: cur.cy + cur.r * Math.sin(cur.theta1) };
+  const ref = { x: (end.x + start.x) / 2, y: (end.y + start.y) / 2 };
   return curveIntersection(
     toCurve(offsetPrimitive(primitives[prevIdx], depth)),
     toCurve(offsetPrimitive(primitives[curIdx], depth)),
