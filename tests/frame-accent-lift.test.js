@@ -78,11 +78,8 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
         expect(today.own).toBe(false);
         const r0 = layBoard(base, PIN_BOARD);
         const raised0 = frameOf(r0).filter((b) => b.relief === 'raised');
-        if (!raised0.length) { // the Rosette corner is FLUSH (its ornament is a top shape, not a relief level): no accent, no row
-          expect(frameLaysAccents(base)).toBe(false);
-          expect(layDigest(layBoard({ ...base, accentLiftIn: -0.0625 }, PIN_BOARD))).toBe(layDigest(r0));
-          return;
-        }
+        // (accent-lift-only, Fred 2027-01-01: every case lays an accent now -- the Rosette corner's stones too, which were Flush)
+        expect(raised0.length).toBeGreaterThan(0);
         // the row's value on an untouched board = the step the rule lays today, measured on the laid pieces (a raised corner
         // stone on a raised motif band stands at the band's raised level: MIGRATIONS 'quoin-one-level', one level per piece)
         const raisedToday = levelSteps(r0).raised;
@@ -106,8 +103,10 @@ describe('Accent lift: the raised pieces stand that far above the plain ones, no
           expect(steps.raised.length).toBe(raisedToday.length);
           expect(Math.min(...steps.raised)).toBeCloseTo(L, 9); // raised = plain + L, on every rule
           steps.raised.forEach((t, i) => expect(t - raisedToday[i]).toBeCloseTo(L - today.liftIn, 9)); // every raised piece moves by the same amount
-          // recessed mirror: its step today x L / today's raised step (0 at L = 0; it rises when L sinks the raised)
-          if (recessedToday) expect(steps.recessed[0]).toBeCloseTo(recessedToday[0] * L / today.liftIn, 9);
+          // accent-lift-only (Fred 2027-01-01, "raised flush recess is only a value of lift"): no mirrored level -- every accent
+          // piece stands exactly L from the plain ones (none is recessed any more)
+          expect(recessedToday).toBeUndefined();
+          for (const [lv, ts] of Object.entries(steps)) if (lv !== 'flush') for (const t of ts) expect(t, `${lv} at ${L}`).toBeCloseTo(L, 9);
         }
       });
     }
@@ -135,7 +134,7 @@ describe('the row shows exactly for the frames that lay an accent (declared data
     expect(shown).toBeGreaterThan(50);
     expect(hidden).toBeGreaterThan(20);
   });
-  it('a RECESSED Corners pick, every FRAME_PRESETS entry: frameReliefLevels = the levels the engine laid (all around: the corner stones take it)', () => {
+  it('a saved RECESSED Corners relief (ignored since accent-lift-only), every FRAME_PRESETS entry: frameReliefLevels = the levels the engine laid', () => {
     // (its own test, not a fifth pick of the loop above: each stays inside the heavy timeout under the full suite's load)
     const q = { type: 'raised', relief: 'recessed' }, wrong = [];
     for (const id of Object.keys(FRAME_PRESETS)) {
@@ -148,11 +147,12 @@ describe('the row shows exactly for the frames that lay an accent (declared data
     }
     expect(wrong).toEqual([]);
   });
-  it('the arch frames, the motif bands and a raised corner show it; plain bands, None and the Rosette corner do not', () => {
+  it('the arch frames, the motif bands and every corner stone lay accents; plain bands and None do not', () => {
     for (const id of ['arch_banded', 'arch_bead', 'arch_keystone', 'arch_head', 'dogtooth_band', 'bullnose_band', 'dentil_cornice']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(true);
     expect(frameLaysAccents(pinBoard('single_soldier', 'ratio', { frameQuoin: { type: 'raised' } }))).toBe(true);
     for (const id of ['none', 'single_soldier', 'plain_stretcher_2', 'ornamental_band']) expect(frameLaysAccents(pinBoard(id, 'ratio')), id).toBe(false);
-    expect(frameLaysAccents(pinBoard('single_soldier', 'ratio', { frameQuoin: { type: 'rosette' } }))).toBe(false);
+    // accent-lift-only (Fred 2027-01-01): the Rosette and Plain corners' stones are accents too (they were Flush)
+    for (const type of ['rosette', 'plain']) expect(frameLaysAccents(pinBoard('single_soldier', 'ratio', { frameQuoin: { type } })), type).toBe(true);
   });
   it("today's step per rule: ratio 0.2 x Max Height, share 0.5 x, absolute 1/8 in -- the row's value while the field is absent", () => {
     for (const M of [0.01, 0.065, 0.125, 0.25]) {
@@ -251,10 +251,11 @@ describe("Accent lift and the Corners pick's relief x face on a portal board (th
         const laid = [...new Set(f0.map((b) => b.relief).filter((lv) => lv === 'raised' || lv === 'recessed'))].sort().join();
         const declared = [...frameReliefLevels(s)].filter((lv) => lv === 'raised' || lv === 'recessed').sort().join();
         if (moved !== frameLaysAccents(s) || laid !== declared) wrong.push(`${relief} ${face}${motifRelief ? `+${motifRelief}` : ''}: moved ${moved} row ${frameLaysAccents(s)} laid ${laid} declared ${declared}`);
-        // the corner stones themselves: a Raised / Recessed pick's stones move with the lift, a Flush one's never
+        // the corner stones themselves move with the lift, whatever relief the saved pick holds (accent-lift-only, Fred
+        // 2027-01-01: ignored -- every stone is an accent; a Flush pick's stones never moved before)
         const stones = f0.map((b, i) => [b, f1[i]]).filter(([b]) => b.quoinLook);
         expect(stones.length, `${relief} ${face}`).toBeGreaterThan(0);
-        expect(stones.some(([a, b]) => (a.heightOffset || 0) !== (b.heightOffset || 0)), `${name} ${relief} ${face} stones move`).toBe(relief !== 'flush');
+        expect(stones.every(([a, b]) => (a.heightOffset || 0) !== (b.heightOffset || 0)), `${name} ${relief} ${face} stones move`).toBe(true);
       }
       expect(wrong).toEqual([]);
     });

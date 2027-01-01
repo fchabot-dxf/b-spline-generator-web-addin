@@ -940,7 +940,7 @@ export function boardAccents(settings, frameLaid = null) {
 export const boardLaysAccents = (settings, frameLaid = null) => Object.values(boardAccents(settings, frameLaid)).some(Boolean); // frameLaid: frameLaidAccentsOf
 /** frame-accent-lift -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT --
  *  brickSettings.accentLiftIn (inches, signed): how far every accent stands above its plain bricks -- the frame's raised
- *  pieces (motifs, arch rows / keystone / springers, raised corners: engine.js liftAccents, the recessed ones mirrored), a
+ *  pieces (motifs, arch rows / keystone / springers, every corner stone: engine.js liftAccents, every accent the same signed lift), a
  *  wall panel's raised units, and the accent bricks of the Wall's Raised pattern, a band's accent row and the strokes'
  *  accent (the height mask adds it). Absent (a board that never set it) = the step the board's relief rule lays today
  *  (band-motif.js accentLiftToday: ratio 0.2 x Height, share 0.5 x, absolute 1/8 in) -- the frame's own (negative on a frame

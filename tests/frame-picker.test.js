@@ -264,8 +264,12 @@ describe('the Frame card', () => {
     setup('plain_soldier_1', {}, BOARD_9X12);
     $('brickFrameQuoin_custom').click();
     expect(P.brickSettings.frameQuoin.type).toBe('custom');
-    for (const id of ['brickFrameQuoinParam_size', 'brickFrameQuoinParam_shape', 'brickFrameQuoinParam_relief', 'brickFrameQuoinParam_edge', 'brickFrameQuoinParam_face', 'brickFrameQuoinParam_stones'])
+    for (const id of ['brickFrameQuoinParam_size', 'brickFrameQuoinParam_shape', 'brickFrameQuoinParam_edge', 'brickFrameQuoinParam_face', 'brickFrameQuoinParam_stones'])
       expect($(id), id).toBeTruthy();
+    // accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): no Relief row, no level
+    // button anywhere on the card -- a stone is an accent, the one Accent lift (General) raises or sinks it
+    expect($('brickFrameQuoinParam_relief')).toBeNull();
+    expect([...document.querySelectorAll('[id^="brickFrameQuoinParam_"]')].map((e) => e.id).filter((id) => /_(raised|flush|recessed)$/.test(id))).toEqual([]);
     expect($('brickFrameQuoinParam_wrap')).toBeNull(); // the L wrap is kept for older boards only
     $('brickFrameQuoinParam_edge_vjoint').click();
     expect(P.brickSettings.frameQuoin).toMatchObject({ type: 'custom', edge: 'vjoint' });
@@ -278,7 +282,8 @@ describe('the Frame card', () => {
     const gen = P.brickSettings.frameQuoin;
     expect(gen.type).toBe('generated');
     expect(Number.isInteger(gen.seed)).toBe(true);
-    for (const k of ['size', 'shape', 'stones', 'relief', 'edge', 'face']) expect(gen[k], k).not.toBeUndefined();
+    for (const k of ['size', 'shape', 'stones', 'edge', 'face']) expect(gen[k], k).not.toBeUndefined();
+    expect('relief' in gen).toBe(false); // (accent-lift-only: no relief stored)
     expect($('brickFrameQuoinTriggerName').textContent).toBe(`Generated #${gen.seed}`);
     expect($('brickFrameQuoin_generate').classList.contains('active')).toBe(true);
     expect($('brickFrameQuoinNote').style.display).toBe('none'); // Generate hands out risk-free draws

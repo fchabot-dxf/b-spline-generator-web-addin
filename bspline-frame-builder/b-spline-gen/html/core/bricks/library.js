@@ -1171,7 +1171,9 @@ export const ridgeAngleOf = (v) => (Number.isFinite(Number(v)) && v !== null && 
  *  keep their mitres). Each type is data: `relief` = the block's level (RELIEF_LEVELS), `top` = a TOP_PROFILES id or
  *  null (a plain brick top). A new quoin type is one more entry here. */
 export const QUOIN_TYPES = Object.freeze({
-  plain: Object.freeze({ relief: 'flush', top: null }), // a flat square block at the borders' height
+  // accent-lift-only (Fred 2027-01-01): a corner block is a stone, so an ACCENT (was 'flush', at the borders' height): it
+  // stands the board's one Accent lift from the plain bricks, as every Corners pick's stone (quoin-types.js QUOIN_RELIEF)
+  plain: Object.freeze({ relief: 'raised', top: null }), // a flat square block
 });
 /** A motif tile's cell characters (BAND_MOTIFS grid tiles). */
 export const RELIEF_CHARS = Object.freeze({ R: 'raised', '.': 'flush', S: 'recessed' });
@@ -1204,8 +1206,10 @@ export const BAND_MOTIFS = Object.freeze({
     { seq: [[1, 'raised'], [0.75, 'flush']] },
     { offset: 0.25, seq: [[0.5, 'raised'], [1.25, 'flush']] },
   ], ends: 'raised' },
-  // the cornice's dentils: half-brick dentils a course and a half deep, the gaps between them recessed (Ref 3)
-  cornice_dentil: { unit: 'L', rowDepth: 1.5, rows: [{ seq: [[0.5, 'raised'], [0.25, 'recessed']] }], ends: 'raised' },
+  // the cornice's dentils: half-brick dentils a course and a half deep (Ref 3). accent-lift-only (Fred 2027-01-01, "only keep
+  // the accent lift slider"): the gaps between them are plain (were recessed) -- one accent level, the dentils, which the
+  // board's one Accent lift raises or sinks; a recessed gap would have risen with them and hidden the dentils
+  cornice_dentil: { unit: 'L', rowDepth: 1.5, rows: [{ seq: [[0.5, 'raised'], [0.25, 'flush']] }], ends: 'raised' },
   // header grid, raised zigzag 2 squares thick through 4 courses; diamond corner blocks (Ref 2). Fred 2026-10-11 ("looks
   // like scattered light squares"): the period-4 tile read as noise even drawn by relief alone -- now a SYMMETRIC V, period 6
   // (down 3 courses, up 3), its arms 2 cells thick, each course's cells overlapping the next course's (one continuous

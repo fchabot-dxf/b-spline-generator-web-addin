@@ -109,7 +109,7 @@ describe('PIN: a plain rectangle lays exactly as phase 1 (taken on e2e2eef9, bef
       }
     }
     expect(rows.length).toBe(370);
-    expect(sha(rows)).toBe('3714701acda93830');
+    expect(sha(rows)).toBe('833347d7b421c69e'); // accent-lift-only (2027-01-01): the Rosette corner stones are accents, so the rule steps the plain tiles down
   });
   it('the straight runs of a curved board (Arched Head) lay as before; only its curved / slanted pieces change', () => {
     const r = layBoard(settingsOf('ornamental_band', 1, 'rosette'), { templateId: 'template_18', W: 9, H: 12 });
@@ -119,7 +119,7 @@ describe('PIN: a plain rectangle lays exactly as phase 1 (taken on e2e2eef9, bef
     expect(other.length).toBeGreaterThan(5);
     const rows = rect.map((b) => [b.id, motifOf(b), ...samples(b.polygon, 9).map((p) => +heightOf(b, p.x, p.y).toFixed(6))]);
     expect(rows.length).toBe(11);
-    expect(sha(rows)).toBe('790eb481a41867a2');
+    expect(sha(rows)).toBe('30eb825c3a16a60d'); // (accent-lift-only: as above)
   });
 });
 

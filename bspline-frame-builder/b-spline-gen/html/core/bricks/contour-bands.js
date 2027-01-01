@@ -1276,7 +1276,8 @@ function quoinChainBlocks(bricks, quoinRibbons, chain, rowD, stackDepth, J, prim
 /** The quoin system: every quoin piece of a Corners pick says so (`quoinPart`: 'stone' | 'wrap' -- an in-memory tag, never
  *  drawn or carved), carries its relief (the RELIEF_LEVELS tag every motif piece carries: the board's relief rule reads it)
  *  and its look (height-profile.js quoinTopHeight: a stone its face and edge, an inner L its edge only, the motif on a stone
- *  alone). A piece with no part (a user's block, a sill): untouched. A plain flush pick: the same polygons, heights, samples.
+ *  alone). A piece with no part (a user's block, a sill): untouched. accent-lift-only (Fred 2027-01-01): every pick's relief
+ *  is quoin-types.js QUOIN_RELIEF (no Relief row): every quoin piece is an accent, the one Accent lift sets its height.
  *  ONE level per piece (Fred 2026-12-29 "one Accent lift for everything", confirmed 2026-12-30; MIGRATIONS 'quoin-one-level'):
  *  the pick's relief REPLACES the level the piece already carries (a motif's raised / recessed tag, as band-motif.js tagQuoins
  *  does for a corner type) -- a raised stone on a raised Cornice dentil piece stands at the band's raised level, not 1/8 in

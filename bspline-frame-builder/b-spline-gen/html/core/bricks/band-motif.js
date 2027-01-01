@@ -377,17 +377,20 @@ export function accentLiftToday(rule, maxIn, raises, recesses) {
   const lead = accentLeadOf(raises, recesses);
   return lead ? reliefLevelOffset(rule, maxIn, raises, lead) - reliefLevelOffset(rule, maxIn, raises, 'flush') : 0;
 }
-/** The laid pieces of ONE element with their accents at `liftIn` (the frame's Accent lift, inches, signed) -- applied AFTER
- *  the board's relief rule, the one place a relief level becomes a height. Its plain (untagged / flush) pieces never move;
- *  its lead level (raised, else recessed) stands `liftIn` from them; the other accent level (a recessed piece of a frame that
- *  raises) keeps its proportion to the lead: it moves by (its step today) x liftIn / (the lead's step today) -- the mirror,
- *  so at today's lift every piece stands exactly where it did, at 0 all sit plain, and a negative lift sinks the raised
- *  pieces while the recessed ones rise. `raises` / `recesses`: the element's (a frame's bands + arch are one element, as
- *  the rules read them), default these pieces'. New piece objects for the pieces that move. */
-export function liftAccents(pieces, rule, maxIn, liftIn, { raises = raisesAny(pieces), recesses = recessesAny(pieces) } = {}) {
-  const today = accentLiftToday(rule, maxIn, raises, recesses);
-  if (!Number.isFinite(liftIn) || !(Math.abs(today) > 1e-12)) return pieces;
-  const flush = reliefLevelOffset(rule, maxIn, raises, 'flush'), k = liftIn / today;
-  const shift = (level) => (reliefLevelOffset(rule, maxIn, raises, level) - flush) * (k - 1);
-  return pieces.map((b) => (b.relief === 'raised' || b.relief === 'recessed' ? { ...b, heightOffset: (b.heightOffset || 0) + shift(b.relief) } : b));
+/** The laid pieces of ONE element with their accents at `liftIn` (the board's Accent lift, inches, signed) -- applied AFTER
+ *  the board's relief rule, the one place a relief level becomes a height. Its plain (untagged / flush) pieces never move.
+ *  accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"; "raised flush recess is
+ *  only a value of lift"): EVERY accent piece -- tagged raised or recessed, whatever tagged it -- stands exactly `liftIn`
+ *  from the element's plain level: + all rise, 0 all level with the plain pieces, - all sink (no mirrored level any more).
+ *  `raises` / `recesses`: the element's (a frame's bands + arch are one element, as the rules read them; the relief rule
+ *  places the plain level by them), default these pieces'. New piece objects for the pieces that move (a piece already at
+ *  its height is returned as it was). */
+export function liftAccents(pieces, rule, maxIn, liftIn, { raises = raisesAny(pieces) } = {}) {
+  if (!Number.isFinite(liftIn)) return pieces;
+  const flush = reliefLevelOffset(rule, maxIn, raises, 'flush');
+  return pieces.map((b) => {
+    if (b.relief !== 'raised' && b.relief !== 'recessed') return b;
+    const shift = flush + liftIn - reliefLevelOffset(rule, maxIn, raises, b.relief); // its rule level off, the plain level + the lift on
+    return Math.abs(shift) > 1e-12 ? { ...b, heightOffset: (b.heightOffset || 0) + shift } : b;
+  });
 }

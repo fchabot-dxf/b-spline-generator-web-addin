@@ -895,8 +895,9 @@
              above its plain bricks: the frame's raised pieces (motif bands, the arch's raised rows and keystone, raised corners /
              springers), the Wall's Raised pattern, a band's accent row, the strokes' accent; + raises, - sinks
              (brickSettings.accentLiftIn; main/brick-panel.js syncAccentLiftRow). Board-wide: General's Bricks, under the Height.
-             Shown only while the board lays an accent; absent = the relief rule's own step (it follows the Height), the value shown -->
-        <div id="brickAccentLiftRow" style="display:none;">
+             Always shown (accent-lift-only, Fred 2027-01-01: the accents' Raised / Flush / Recessed picks are gone, this is the one
+             control); absent = the relief rule's own step (it follows the Height), the value shown -->
+        <div id="brickAccentLiftRow">
           <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
           <!-- slider + number pair, as the Height above (main/brick-panel.js bindSlider); range = ACCENT_LEVEL_RANGE (syncAccentLiftRow) -->
           <div class="cad-slider-row" style="margin-bottom:12px;">

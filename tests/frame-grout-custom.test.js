@@ -68,12 +68,12 @@ describe('the Frame layer keeps its Grout section with Corners = Custom', () => 
       expect(named.shared).toEqual(WANT.shared);
       $('brickFrameQuoin_custom').click();
       expect(P.brickSettings.frameQuoin.type).toBe('custom');
-      expect($('brickFrameQuoinParam_relief_recessed')).toBeTruthy(); // the Custom form is up (Fred's shot: Relief, Edge, Face...)
+      expect($('brickFrameQuoinParam_edge_chamfer')).toBeTruthy(); // the Custom form is up (Fred's shot: Edge, Face...; the Relief row gone, accent-lift-only)
       const custom = frameRows();
       expect(custom.groutHiddenBy).toBeNull();
       expect(custom.groutRows).toEqual(WANT.groutRows);
       expect(custom.shared).toEqual(WANT.shared);
-      $('brickFrameQuoinParam_relief_recessed').click(); // a Custom parameter re-renders the form
+      $('brickFrameQuoinParam_edge_chamfer').click(); // a Custom parameter re-renders the form
       const edited = frameRows();
       expect(edited.groutHiddenBy).toBeNull();
       expect(edited.groutRows).toEqual(WANT.groutRows);

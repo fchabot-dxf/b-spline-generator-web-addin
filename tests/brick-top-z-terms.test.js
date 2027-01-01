@@ -38,7 +38,7 @@ const TOP_Z_TERMS = Object.freeze([
     sites: [['editor/editor-brick-height-mask.js', /levels\[n\.getAttribute\(BRICK_ATTR\)\]/]] },
   { id: 'accent-lift', what: 'the ONE Accent lift (accentLiftIn): the Wall\'s Raised pattern, a band\'s and the strokes\' accents (the mask), the frame\'s and a raising wall\'s raised pieces (the engine\'s liftAccents)',
     control: { row: 'brickAccentLiftRow' }, sites: [['editor/editor-brick-height-mask.js', /wall\[k\]\.heightOffset \+= lift/], ['editor/editor-brick-height-mask.js', /bricks\[k\]\.heightOffset \+= lift/],
-      ['core/bricks/band-motif.js', /heightOffset: \(b\.heightOffset \|\| 0\) \+ shift\(b\.relief\)/]] },
+      ['core/bricks/band-motif.js', /heightOffset: \(b\.heightOffset \|\| 0\) \+ shift \}/]] }, // (accent-lift-only: every accent the same signed lift)
   { id: 'heights', what: 'a picked brick\'s own height (brickSettings.heights records)', control: { tool: 'brickTool_heights' },
     sites: [['editor/editor-brick-height-mask.js', /all\[k\]\.heightOffset \+= level/]] },
   { id: 'stroke-lift', what: 'Stroke lift (a stroke\'s frozen levelIn)', control: { row: 'brickRaisedLevelRow' },

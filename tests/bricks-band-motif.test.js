@@ -124,11 +124,13 @@ describe('the motif lays as declared (7x10 rectangle)', () => {
     for (let k = 1; k < middle.length; k++) expect(middle[k]).not.toBe(middle[k - 1]);
   });
 
-  it('the cornice: the double course raised, the dentil gaps recessed', () => {
+  it('the cornice: the double course raised, the dentil gaps plain (accent-lift-only: one accent level, was recessed)', () => {
     const r = lay(rect, 'dentil_cornice', 1, W, H);
     expect(r.frameBricks.filter((b) => b.bandIndex === 0).every((b) => b.relief === 'raised')).toBe(true);
-    const gaps = r.frameBricks.filter((b) => b.bandIndex === 1 && b.relief === 'recessed');
+    const gaps = r.frameBricks.filter((b) => b.bandIndex === 1 && (b.relief === 'flush' || b.relief === undefined));
     expect(gaps.length).toBeGreaterThan(8);
+    expect(r.frameBricks.some((b) => b.relief === 'recessed')).toBe(false);
+    expect(r.frameBricks.filter((b) => b.bandIndex === 1 && b.relief === 'raised').length).toBeGreaterThan(8); // the dentils
     expect(r.frameBricks.filter((b) => b.bandIndex === 2).every((b) => b.relief === undefined)).toBe(true); // a plain course
   });
 

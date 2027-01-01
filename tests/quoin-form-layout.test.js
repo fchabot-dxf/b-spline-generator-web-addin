@@ -60,13 +60,13 @@ const shownRows = () => [...document.querySelectorAll('#brickFrameQuoinParams [i
 const headings = () => [...document.querySelectorAll('#brickFrameQuoinParams .quoin-param-group')].map((h) => h.textContent);
 
 describe('the Corners card shows the rows that act on this frame', () => {
-  it('an all-around arch: Custom shows the look rows only (Relief, Edge, Edge width, Face)', () => {
+  it('an all-around arch: Custom shows the look rows only (Edge, Edge width, Face; no Relief row: accent-lift-only)', () => {
     setup('arch_banded_all', {}, BOARD_9X12);
     expect($('brickFrameQuoinRow').style.display).toBe('');
     $('brickFrameQuoin_custom').click();
     $('brickFrameQuoinParam_edge_chamfer').click();
     // (ornament-families: no Motif face / motif rows on the Corners card -- the Ornaments' Blocks pick carves the stones)
-    expect(shownRows()).toEqual(['relief', 'edge', 'edgeIn', 'face']);
+    expect(shownRows()).toEqual(['edge', 'edgeIn', 'face']);
     expect(headings()).toEqual(['Surface']);
     // a named type keeps its value on the pick but shows no Corner size / curve-end row there (neither acts on a springer)
     $('brickFrameQuoin_long_short').click();
@@ -78,7 +78,7 @@ describe('the Corners card shows the rows that act on this frame', () => {
     $('brickFrameQuoin_custom').click();
     $('brickFrameQuoinParam_shape_oblong').click();
     expect(headings()).toEqual(['Shape', 'Stones', 'Surface']);
-    expect(shownRows()).toEqual(['size', 'shape', 'longShare', 'longArm', 'stones', 'relief', 'edge', 'face']);
+    expect(shownRows()).toEqual(['size', 'shape', 'longShare', 'longArm', 'stones', 'edge', 'face']); // (accent-lift-only: no Relief row)
     for (const key of ['longShare', 'stones']) {
       const input = $(`brickFrameQuoinParam_${key}`), line = input.closest('.quoin-param-row');
       expect(line, key).toBeTruthy();
@@ -90,13 +90,13 @@ describe('the Corners card shows the rows that act on this frame', () => {
     // their label -- three inline clipped their words in the 270 px desktop column (the after shots)
     expect($('brickFrameQuoinParam_shape').closest('.quoin-param-row')).toBeTruthy();
     expect($('brickFrameQuoinParam_longArm').closest('.quoin-param-row')).toBeNull();
-    expect($('brickFrameQuoinParam_relief').closest('.quoin-param-row')).toBeNull();
+    expect($('brickFrameQuoinParam_relief')).toBeNull(); // accent-lift-only (Fred 2027-01-01): the Relief row is gone
     expect($('brickFrameQuoinParam_edge').closest('.quoin-param-row')).toBeNull();
     for (const b of document.querySelectorAll('#brickFrameQuoinParams .relief-toggle-btn')) expect(parseInt(b.style.minHeight, 10), b.id).toBeGreaterThanOrEqual(28);
     // the rows still write the pick (one row, as before)
     const input = $('brickFrameQuoinParam_stones');
     input.value = '2'; input.dispatchEvent(new Event('change'));
     expect(P.brickSettings.frameQuoin.stones).toBe(2);
-    expect(shownRows()).toEqual(['size', 'shape', 'longShare', 'longArm', 'stones', 'course', 'alternation', 'relief', 'edge', 'face']);
+    expect(shownRows()).toEqual(['size', 'shape', 'longShare', 'longArm', 'stones', 'course', 'alternation', 'edge', 'face']);
   });
 });
