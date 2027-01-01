@@ -60,7 +60,10 @@ export const BLIND_BUDGET = {
     // drag + its debounce, ~0.85 s past t0 -- a settle counting quiet from t0 ended the row before it (seat D, MEASURED)
     { name: 'Surface: smoothing slider drag', sidebar: 'surface', act: { drag: 'smoothRadiusSlider', values: [2, 3, 4, 5] } },
     // the layer stack: a fresh board has no Brick layer, so its tools (the Brick card's body) are not in the page until one is added
-    { name: 'Wall Generate, the first lay', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['region:wall'], act: { tap: 'brickGenerate' }, fixedBy: '200ad4c' },
+    // bricks-ui-cleanup item 1 (2027-01-01): Generate is a re-roll, shown only while something laid reads the seed -- '+ Brick'
+    // lays the plain stretcher wall (nothing random: no Generate), so the Wall gets Uneven lengths first (the seed then moves
+    // its bricks), and goes back to 0 after, so the rows below time the same board as before
+    { name: 'Wall Generate (a re-roll: Uneven lengths laid)', sidebar: 'layers', preSidebar: ['layerStackAddBtn', 'layerStackAdd_brick'], open: 'row:brick', pre: ['region:wall', 'set:brickUneven=0.5'], act: { tap: 'brickGenerate' }, post: ['set:brickUneven=0'], fixedBy: '200ad4c' },
     { name: 'Brush stroke', pre: ['brickTool_brush'], act: { stroke: [[0.22, 0.45], [0.78, 0.5]] }, fixedBy: '12718cf' },
     { name: 'Raised brush stroke', pre: ['brickTool_brush', 'set:brickRaisedLevel=0.0625'], act: { stroke: [[0.22, 0.62], [0.78, 0.64]] }, fixedBy: '12718cf' }, // brick regions: the Brush at Raised 1/16 in (the Raised brush merged in)
     { name: 'Grout cut stroke', pre: ['brickTool_groutCut'], act: { stroke: [[0.3, 0.2], [0.7, 0.75]] }, post: ['brickTool_brush'], fixedBy: '12718cf' }, // Fred 2026-12-27: its own tool
@@ -74,8 +77,9 @@ export const BLIND_BUDGET = {
     // Wall row picked in the sidebar (a touch), then its own controls (the colour: its swatch opens the app's mosaic, a cell picked)
     { name: 'Wall card: brick type Grey brick (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'sidebar:wall'], act: { tap: 'brickSet_4' } },
     { name: 'Wall card: brick colour from the mosaic (bricks laid)', sidebar: 'layers', pre: ['brickColour_field'], act: { tapSel: '.color-mosaic-cell:nth-child(5)' } },
-    // general-size (Fred 2027-01-01): the ONE grout colour is the Bricks row's (General), no layer card's
-    { name: 'Bricks card: grout colour None (bricks laid)', sidebar: 'layers', pre: ['sidebar:bricks'], act: { tap: 'brickGroutColorNone' } },
+    // general-size (Fred 2027-01-01): the ONE grout colour is the Bricks row's (General's Grout, Full -- the matrix runs Full), no
+    // layer card's: the Bricks row is picked by its name (there is no 'bricks' brick layer for a 'sidebar:' step to find)
+    { name: 'Bricks card: grout colour None (bricks laid)', sidebar: 'layers', pre: ['layerCardName_bricks'], act: { tap: 'brickGroutColorNone' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },
@@ -308,7 +312,7 @@ async function runBlindBudget() {
       checkRow('blind', name, ok, m ? `${blindDetail(m, tw, budget)}${load}` : 'the action could not be done');
       if (!ok) await shot(`FAIL_blind_${row.name.replace(/[^A-Za-z0-9]+/g, '_')}`);
       if (HASH && HASH.test(row.name)) { const h = await jsJSON(BOARD_HASH); console.log(`  HASH ${row.name}: bricks ${h.bricks} ${h.bricksHash}, seed ${h.seed}, saved brick settings ${h.settingsHash}`); }
-      for (const id of row.post || []) { await tap('#' + id); await sleep(500); }
+      for (const id of row.post || []) { await step(id); await sleep(500); } // (a plain id is a tap, as before; 'set:' types a field)
     }
   } finally {
     await send('Emulation.setCPUThrottlingRate', { rate: 1 });
