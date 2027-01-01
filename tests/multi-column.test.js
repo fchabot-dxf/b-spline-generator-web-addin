@@ -249,7 +249,9 @@ describe('the sidebar (initSidebarLayout)', () => {
   const cols = () => document.querySelector('.cad-sidebar-sections').getAttribute(MC_COLUMNS_ATTR);
   const pointer = (type, target, clientX) => target.dispatchEvent(new PointerEvent(type, { clientX, clientY: 300, pointerId: 1, pointerType: 'mouse', bubbles: true }));
 
-  it('dragging the resizer adds columns live; the release snaps to the nearest whole column count', () => {
+  // flow off (Fred 2027-01-01, "make panel take the whole width"): the tabs show one panel at a time, so the sidebar is never
+  // cut into columns -- measured on main d0109a39: a 520 px Full sidebar left the Features panel 225 px wide, the rest empty
+  it('dragging the resizer still snaps to whole column widths, but the sidebar stays ONE column (the open panel fills it)', () => {
     stubMedia(false);
     initSidebarLayout();
     expect(width()).toBe(`${SIDEBAR_LAYOUT.defaultPx}px`);
@@ -259,15 +261,15 @@ describe('the sidebar (initSidebarLayout)', () => {
     // LEFT widens it
     const at = (w) => window.innerWidth - w;
     pointer('pointerdown', handle, at(260));
-    pointer('pointermove', window, at(600)); // 600 px: room for 2 columns
+    pointer('pointermove', window, at(600)); // 600 px: room for 2 columns -- still one
     expect(width()).toBe('600px');
-    expect(cols()).toBe('2');
-    pointer('pointermove', window, at(1000)); // 1000 px: 3 (4 need 1040)
-    expect(cols()).toBe('3');
+    expect(cols()).toBeNull();
+    pointer('pointermove', window, at(1000));
+    expect(cols()).toBeNull();
     pointer('pointermove', window, at(700));
     pointer('pointerup', window, at(700));
-    expect(width()).toBe('780px'); // 700 is nearest 3 columns
-    expect(cols()).toBe('3');
+    expect(width()).toBe('780px'); // 700 is nearest 3 columns' width
+    expect(cols()).toBeNull();
     expect(localStorage.getItem(SIDEBAR_LAYOUT.storageKey)).toBe('780'); // remembered per device, as the width always was
     pointer('pointerdown', handle, at(780));
     pointer('pointermove', window, at(300));
@@ -275,12 +277,12 @@ describe('the sidebar (initSidebarLayout)', () => {
     expect(width()).toBe('260px'); // folded back down to one
     expect(cols()).toBeNull();
   });
-  it('the 3D view out of the layout (ESP 3D-preview mode): the sidebar\'s whole width, as many columns as fit -- the user\'s width kept', () => {
+  it('the 3D view out of the layout (ESP 3D-preview mode): the sidebar\'s whole width, still one column (flow off) -- the user\'s width kept', () => {
     stubMedia(false);
     initSidebarLayout();
     box = 1280; // the 'view' hide: the sidebar takes the grid's one track
     sidebarColumns().refresh(true);
-    expect(cols()).toBe('4');
+    expect(cols()).toBeNull(); // (was 4: flow off, 2027-01-01)
     expect(width()).toBe('260px'); // the user's choice, back when the view returns
     box = null;
     sidebarColumns().refresh(true);
