@@ -33,7 +33,7 @@
  * full-size bricks, never one row of stretched ones, and the next band always starts exactly where
  * the actual (snapped) rows end, with no seam gap.
  */
-import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
+import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, polygonIntersectionParts, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
 import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, centredRibbon, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
 import { withCentredRuns } from './piece-plan.js';
@@ -780,7 +780,7 @@ function seamAtCornerStones(bricks, origins, cornerStoneOf, enriched, set, minAr
   }
   for (let i = bricks.length - 1; i >= 0; i--) if (bricks[i].polygon.length < 3) { bricks.splice(i, 1); origins.splice(i, 1); }
 }
-function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0, besideStones = null, pastSideStones = null, byFit = null) {
+function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0, besideStones = null, pastSideStones = null, byFit = null, lost = null) {
   const quoins = new Set(ribbons.flat().map((q) => q.at));
   const own = [...quoins].map((at) => bricks[at].polygon);
   const grown = own.map((p) => offsetPathInward(p, joint, -inwardSignFor(p)));
@@ -819,6 +819,7 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
     if (quoins.has(i)) { keep.push(i); continue; }
     const before = bricks[i].polygon, poly = clearOfQuoins(before);
     if (poly === before) { keep.push(i); continue; }
+    if (lost) lost.push({ ...bricks[i], polygon: before }); // (the ground it held before the cut: coverLostGround reads what none holds at the end)
     // (`sliverW`, curve-end-wider -- CURVE_END_STONE_RULES absorbSlivers: a piece cut by a curve-end stone to a sliver, no
     // room anywhere for Fred's short grain, is a remnant whatever its area -- MEASURED the sweep, course bricks beside the stones)
     // (and one cut to a needle -- under half its row's whole brick, its narrow end over NEEDLE_END short grains past the last
@@ -985,6 +986,104 @@ function jointMeetingStones(bricks, ats, joint, refs = [], trim = null) {
   }
   return pairs;
 }
+
+/** No bare ground under a corner stone's cut (Fred's rule: no bare ground inside the frame band, and the pieces follow the
+ *  outline). A full-size corner stone on a small board stands over pieces of several runs; cutUnderQuoins keeps the LARGEST
+ *  part of each cut piece and pools the under-floor remnants by hull, before the medial yield and the board clip have said
+ *  whose ground is whose -- so ground inside the board could end with no piece: MEASURED template_18 / template_19 4.5x6.5
+ *  plain_soldier_1_quoin at 1.25 in, the wedge between each bottom stone's inner face and the shoulder arc (four shoulder
+ *  voussoirs cut through, the parts past the stone 0.02 - 0.04 sq in each, none merged: 0.11 sq in bare a side and the
+ *  outline 0.2 in off the nearest piece where a half joint is 0.017).
+ *  This pass runs LAST, on the pieces as laid: the ground each cut piece held (`lost`, as it lay before the cut) that is
+ *  inside the board, out of the wall's region and a joint clear of every laid piece is bare. Bare parts a joint apart are one
+ *  pocket. A pocket is laid as its own piece when it clears the piece floor and has room for the smallest face; else it
+ *  joins the laid piece it fits best (mergeRemnant: the least ground added, never a stone -- `fixed`); else it stays bare.
+ *  A pocket under COVER_GROUND.minSqIn is joint, not ground. */
+export const COVER_GROUND = Object.freeze({
+  minSqIn: 0.002, // a bare pocket under this is a grout-wide fleck, not lost ground (the yield's own MEDIAL_HOLE_SQIN)
+  fleckSqIn: 1e-4, // a part of a cut under this is numeric dust (MEDIAL_OVERLAP_SQIN)
+  holdShare: 0.9, // a pocket built over several parts must hold this share of them (mergeRemnant's own share)
+  nudgeIn: 1e-4, // a refused cut is redone with the cutter this much larger (it breaks a shared edge)
+  seamShare: 0.5, // a piece that takes a pocket grows by the pocket and at most this share of a joint along the pocket's outline
+});
+function coverLostGround(pieces, lost, board, wallZone, joint, minArea, minFace, fixed) {
+  const areaOf = (p) => (p && p.length >= 3 ? Math.abs(signedArea(p)) : 0);
+  const out = pieces.slice();
+  const grownOf = (p) => offsetPathInward(p, joint, -inwardSignFor(p));
+  const grown = out.map((b) => grownOf(b.polygon)), gBox = grown.map(boxOfPoly);
+  // `p` less a laid piece (a joint round, `cutter`). A cut the check refuses hands the part back whole (checkedDifference): cut
+  // again with the cutter a hair larger, and a part still over the piece is not bare ground (MEASURED template_2 4.5x6.5
+  // plain_soldier_1_quoin: a neck voussoir came back whole, 0.25 sq in of it under the piece that had taken its ground)
+  const clearOfPiece = (p, cutter) => checkedDifference(p, cutter).flatMap((q) => (overlapArea(q, cutter) <= COVER_GROUND.fleckSqIn ? [q]
+    : polygonDifference(q, offsetPathInward(cutter, COVER_GROUND.nudgeIn, -inwardSignFor(cutter))).filter((r) => overlapArea(r, cutter) <= COVER_GROUND.fleckSqIn)));
+  // the parts of `poly` inside the board, out of the wall's region, a joint clear of every laid piece
+  const bareOf = (poly) => {
+    let parts = polygonIntersectionParts(poly, board).filter((p) => areaOf(p) > COVER_GROUND.fleckSqIn);
+    for (let k = 0; k < grown.length && parts.length; k++) {
+      parts = parts.flatMap((p) => (boxesMeet(boxOfPoly(p), gBox[k]) ? clearOfPiece(p, grown[k]) : [p])).filter((p) => areaOf(p) > COVER_GROUND.fleckSqIn);
+    }
+    if (wallZone) parts = parts.flatMap((p) => polygonDifference(p, wallZone)).filter((p) => areaOf(p) > COVER_GROUND.fleckSqIn);
+    return parts;
+  };
+  const parts = lost.flatMap((b) => bareOf(b.polygon).map((p) => ({ p, from: b })));
+  if (!parts.length) return pieces;
+  // pockets: parts within a joint of each other (two pieces of one run leave their parts a joint apart)
+  const group = parts.map((_, i) => i), find = (i) => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; };
+  const reach = joint + REMNANT_SAG_IN, boxes = parts.map((x) => boxOfPoly(x.p));
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    if (find(i) === find(j) || !boxesMeet([boxes[i][0] - reach, boxes[i][1] - reach, boxes[i][2] + reach, boxes[i][3] + reach], boxes[j])) continue;
+    if (overlapArea(parts[i].p, parts[j].p) > COVER_GROUND.fleckSqIn || polygonDistance(parts[i].p, parts[j].p) <= reach) group[find(j)] = find(i);
+  }
+  const pockets = new Map();
+  parts.forEach((x, i) => { const g = find(i); if (!pockets.has(g)) pockets.set(g, []); pockets.get(g).push(x); });
+  let placed = 0;
+  for (const list of pockets.values()) {
+    list.sort((a, b) => areaOf(b.p) - areaOf(a.p));
+    let pocket = list[0].p;
+    if (list.length > 1) {
+      const sum = list.reduce((a, x) => a + areaOf(x.p), 0);
+      const whole = largestOf(bareOf(convexHull(list.flatMap((x) => x.p))));
+      if (whole && list.reduce((a, x) => a + overlapArea(whole, x.p), 0) >= COVER_GROUND.holdShare * Math.min(sum, areaOf(whole))) pocket = whole;
+    }
+    // (read again on the pieces as they are NOW: a pocket placed before this one may have taken part of it)
+    pocket = placed ? largestOf(bareOf(pocket)) : pocket;
+    pocket = pocket ? dedupePolygon(dropSpikes(pocket)) : [];
+    if (areaOf(pocket) < COVER_GROUND.minSqIn || !isSimplePolygon(pocket)) continue;
+    if (out.some((b) => boxesMeet(boxOfPoly(pocket), boxOfPoly(b.polygon)) && overlapArea(pocket, b.polygon) > MEDIAL_OVERLAP_SQIN)) continue; // never over a laid piece
+    const pb = boxOfPoly(pocket);
+    if (areaOf(pocket) >= minArea && discFits(pocket, minFace)) {
+      const from = list[0].from, id = out.some((b) => b.id === from.id) ? `${from.id}-g` : from.id;
+      const { fan, fanApex, hubFanAt, fanHub, ornament, ...plain } = from; // eslint-disable-line no-unused-vars
+      out.push({ ...plain, id, polygon: pocket });
+      grown.push(grownOf(pocket)); gBox.push(boxOfPoly(grown[grown.length - 1]));
+      placed++;
+      continue;
+    }
+    // the laid pieces beside it (no stone), the one it fits best first: the least ground their hull adds, then the lower index
+    const near = out.map((b, j) => j).filter((j) => !(fixed && fixed(out[j])) && boxesMeet([pb[0] - reach, pb[1] - reach, pb[2] + reach, pb[3] + reach], boxOfPoly(out[j].polygon)) && polygonDistance(pocket, out[j].polygon) <= reach)
+      .map((j) => [j, areaOf(convexHull([...pocket, ...out[j].polygon])) - areaOf(out[j].polygon)]).sort((a, b) => (Math.abs(a[1] - b[1]) > FIT_TIE_SQIN ? a[1] - b[1] : a[0] - b[0])).map(([j]) => j);
+    const clear = (p) => { let q = largestOf(polygonIntersectionParts(p, board)); if (q && wallZone) q = largestOf(polygonDifference(q, wallZone)); return q; };
+    // the piece takes the pocket and the joint between them, no more (its hull may not fill its own curved side), and stays
+    // a joint off every other piece (MEASURED template_5 6x9 quoin_corners at 1.5 in: a crumb's merge straightened an arc
+    // piece's curved side, 0.04 sq in added for a 0.004 crumb, and closed the joint to the next piece)
+    const room = areaOf(pocket) + COVER_GROUND.seamShare * joint * pocket.reduce((a, v, i) => a + Math.hypot(pocket[(i + 1) % pocket.length].x - v.x, pocket[(i + 1) % pocket.length].y - v.y), 0);
+    const fits = (j) => {
+      const got = mergeRemnant(pocket, out, [j], clear, () => true, joint);
+      if (!got || areaOf(got.polygon) > areaOf(out[j].polygon) + room) return null;
+      const mb = boxOfPoly(got.polygon);
+      // (a seam the piece already had under the joint is its own: the merge may not narrow it)
+      const tight = (b) => { const d = polygonDistance(got.polygon, b.polygon); return d < joint - REMNANT_SAG_IN - SEAM_TOLERANCE_IN && d < polygonDistance(out[j].polygon, b.polygon) - SEAM_TOLERANCE_IN; };
+      return out.some((b, k) => k !== j && boxesMeet([mb[0] - joint, mb[1] - joint, mb[2] + joint, mb[3] + joint], boxOfPoly(b.polygon)) && tight(b)) ? null : got;
+    };
+    const got = near.reduce((g, j) => g || fits(j), null);
+    if (!got) continue;
+    out[got.j] = { ...out[got.j], polygon: got.polygon };
+    grown[got.j] = grownOf(got.polygon); gBox[got.j] = boxOfPoly(grown[got.j]);
+    placed++;
+  }
+  return placed ? out : pieces;
+}
+
 /** QUOIN_INNER_WRAP: the inner ribbons' corners whose piece (an L by now) still overlaps another quoin -- per ribbon key
  *  (`band:row`), the corner indices `ribbonPieces` lays as the mitre instead (its `blockOff`) */
 function cornersThatCannotWrap(bricks, ribbons) {
@@ -1993,10 +2092,12 @@ function layContourBands(primitives, bands, opts) {
   // its faces meet the runs at the corner's own angle (MEASURED: T10 7x9 1.25 in, a short side's last piece 0.003 sq in under
   // it; T16 9x12 0.75 in, band 2's mitred corner under band 1's block). It cuts only a piece truly over a quoin -- a square
   // quoin's lay has none, so its pieces stay byte-identical
+  // a merged remnant stays out of the wall's region by the band's half of the joint (MEASURED T5 9x12 1 in
+  // soldier_stretcher: an arc piece's hull took the chord across its curved inner edge, 0.02 sq in into the wall)
+  const wallZone = innerPath.length >= 3 ? offsetPathInward(innerPath, halfJoint, -inwardSignFor(innerPath)) : null;
+  // (the pieces a stone cut or dropped, as they lay before it -- the frame's own lay, with a board to read the ground on)
+  const lostUnderStones = opts.centredRuns && fitBoard && closed && !open ? [] : null;
   if (QUOIN_INNER_WRAP === 'L' && quoinRibbons.length >= 1) {
-    // a merged remnant stays out of the wall's region by the band's half of the joint (MEASURED T5 9x12 1 in
-    // soldier_stretcher: an arc piece's hull took the chord across its curved inner edge, 0.02 sq in into the wall)
-    const wallZone = innerPath.length >= 3 ? offsetPathInward(innerPath, halfJoint, -inwardSignFor(innerPath)) : null;
     const keep = cutUnderQuoins(bricks, quoinRibbons, set.grout.widthIn, minArea, wallZone, withCurveEnds && curveEndJoinClear(opts.curveEndStones) ? new Set(['curveEnds']) : null,
       withCurveEnds ? curveEndSliverW(opts.curveEndStones, ((plannedBands[0] && plannedBands[0].scaledL) || set.brickLengthIn) * set.brickHeightIn / set.brickLengthIn)
         : cornerStoneOf.size ? cornerStoneSliverW(((plannedBands[0] && plannedBands[0].scaledL) || set.brickLengthIn) * set.brickHeightIn / set.brickLengthIn) : 0,
@@ -2006,7 +2107,8 @@ function layContourBands(primitives, bands, opts) {
         const pr = enriched[(q.corner + dk + enriched.length) % enriched.length];
         return Math.hypot(pr.p1.x - pr.p0.x, pr.p1.y - pr.p0.y) < Math.hypot(q.square[v].x - q.square[0].x, q.square[v].y - q.square[0].y) + set.grout.widthIn + MIN_LINE_RUN_IN;
       })).map((q) => q.at) : null,
-      opts.centredRuns ? { wrap: closed && !open } : null); // (the frame's own lay; a closed frame's rows wrap: its last piece is next to its first)
+      opts.centredRuns ? { wrap: closed && !open } : null, // (the frame's own lay; a closed frame's rows wrap: its last piece is next to its first)
+      lostUnderStones);
     if (keep.length !== bricks.length) { const b = keep.map((i) => bricks[i]), o = keep.map((i) => origins[i]); bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); }
   }
   // the seam rule (opts.courseSeams: the frame's own lay): one straight joint where a curved course meets the straight one beside a corner stone
@@ -2026,7 +2128,9 @@ function layContourBands(primitives, bands, opts) {
   const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea, opts.centredRuns ? set.grout.widthIn : 0, (b) => quoinIds.has(b.id)) : bricks; // (the frame's own lay: a remnant joins the piece across its joint)
   // a piece whose outline crosses itself in a grout-wide fleck of a loop has the loop cut off (geometry.js untangleMicroLoops,
   // MEASURED T8 9x12 1.25 in corbelled_cornice); every simple piece as laid
-  const untangled = clipped.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));
+  const covered = lostUnderStones && lostUnderStones.length
+    ? coverLostGround(clipped, lostUnderStones, fitBoard, wallZone, set.grout.widthIn, minArea, FAN_MIN_TIP_OF_HEIGHT * set.brickHeightIn, (b) => quoinIds.has(b.id)) : clipped;
+  const untangled = covered.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));
   const quoined = qLay ? tagQuoinPieces(untangled, quoinPartOf, qLay) : untangled;
   // ornamental tiles: a piece the cuts above left shorter than a whole cell (beside a corner stone, at the board's clip) lays
   // plain -- no squashed motif (ornaments.js ornamentFits); a board without ornaments is returned as it was
