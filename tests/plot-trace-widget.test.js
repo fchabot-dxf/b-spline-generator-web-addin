@@ -121,7 +121,7 @@ describe('a picture opens the tracing widget', () => {
     expect(rows.filter((r) => !r.checked).map((r) => near(r.dataset.plotTracePen, WHITE))).toEqual([true]);
     expect(rows.find((r) => !r.checked).closest('label').textContent).toContain(UI_LABELS.plotTracePaper);
     expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`${UI_LABELS.plotTracePensHead} · 3 of 4`);
-    expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('3 pens · 4 shapes'); // the face, two eyes, the mouth
+    expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('3 layers · 4 shapes'); // the face, two eyes, the mouth
     // the paper's shapes are not in the traced view
     expect([...overlay().querySelectorAll('[data-plot-trace-pane="traced"] svg path')].some((p) => p.getAttribute('fill') === 'rgb(255,255,255)')).toBe(false);
   });
@@ -158,6 +158,15 @@ describe('a picture opens the tracing widget', () => {
     expect(pens.length).toBe(3);
     expect(pens.some((p) => near(p.colour, DARK))).toBe(false);
     expect(pens.some((p) => near(p.colour, WHITE))).toBe(true);
+  });
+
+  it('the widget says Layers, not Pens (Fred 2027-01-01: a layer has a colour and a set of lines; Fusion makes the toolpaths)', async () => {
+    pick(PNG);
+    await until(() => overlay() && penRows().length === 4);
+    expect([UI_LABELS.plotTracePens, UI_LABELS.plotTracePensHead]).toEqual(['Layers', 'Layers to draw']);
+    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe('Layers to draw · 3 of 4');
+    expect(overlay().querySelector('.plot-trace-window').textContent).not.toMatch(/\bpens?\b/i);
+    $(PLOT_TRACE_IDS.cancel).click();
   });
 
   it('Black & white: the threshold replaces Pens and Soften; one black pen', async () => {
