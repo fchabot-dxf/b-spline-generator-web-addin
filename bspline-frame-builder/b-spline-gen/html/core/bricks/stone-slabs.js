@@ -149,9 +149,11 @@ export function fanStretchOf(mitre, jt, Po) {
 export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J, others: more = [], onFace: faceToo = false }) {
   if (!st || !pieces.length || !inner || inner.length < 3) return pieces;
   const A = (q) => Math.abs(signedArea(q)), wr = (x) => { while (x > Po.per / 2) x -= Po.per; while (x <= -Po.per / 2) x += Po.per; return x; };
-  const off = (v) => wr(Po.nearest(v) - st.s) * st.dir, dist = (v) => { const q = Po.at(Po.nearest(v)).p; return Math.hypot(q.x - v.x, q.y - v.y); };
+  // (a vertex is measured along the edge once a relay: its span, its offset and its distance all asked again)
+  const sAt = new Map(), nr = (v) => { let r = sAt.get(v); if (r === undefined) { r = Po.nearest(v); sAt.set(v, r); } return r; };
+  const off = (v) => wr(nr(v) - st.s) * st.dir, dist = (v) => { const q = Po.at(nr(v)).p; return Math.hypot(q.x - v.x, q.y - v.y); };
   // (a piece's span: its vertices unwrapped from its first -- one far round the loop, opposite E, never spans the whole loop)
-  const reach = 2 * depth + st.end, sp = (q) => { const s0 = Po.nearest(q[0]), b = off(q[0]), o = q.map((v) => b + st.dir * wr(Po.nearest(v) - s0)); return [Math.min(...o), Math.max(...o)]; };
+  const reach = 2 * depth + st.end, sp = (q) => { const s0 = nr(q[0]), b = off(q[0]), o = q.map((v) => b + st.dir * wr(nr(v) - s0)); return [Math.min(...o), Math.max(...o)]; };
   const stoneSp = stones.map((q) => sp(q)).filter(([a, b]) => b > -depth && a < reach);
   const start = Math.max(0, ...stoneSp.filter(([a]) => a < J).map(([, b]) => b)) + J;
   const nextStone = Math.min(reach, ...stoneSp.filter(([a]) => a >= J).map(([a]) => a)) - J;
@@ -704,14 +706,20 @@ export function polyParam(M) {
   /** The s of the point nearest `pt`. Two points equally near (sameParam: a symmetric board's top centre between two
    *  mirrored points of a dipping mid line -- MEASURED T5 10x14 1 in, the keystone 0.043 in left or right by the last
    *  bit; or one corner reached from both its segments) go to the leftmost, then the topmost, then the first found. */
+  // (speed only, the same answer: a segment whose box is further from `pt` than the best so far plus the tie slack can
+  // neither win nor tie, so its point is not worked out -- MEASURED template_10 9x12, 77 presets: 0.85 s of a lay's 4.3 s)
+  const sx0 = new Float64Array(M.length), sy0 = new Float64Array(M.length), sx1 = new Float64Array(M.length), sy1 = new Float64Array(M.length);
+  for (let i = 0; i < M.length; i++) { const a = M[i], c = M[(i + 1) % M.length]; sx0[i] = Math.min(a.x, c.x); sx1[i] = Math.max(a.x, c.x); sy0[i] = Math.min(a.y, c.y); sy1[i] = Math.max(a.y, c.y); }
   const nearest = (pt) => {
-    let best = Infinity, bs = 0, bp = null;
+    let best = Infinity, bs = 0, bp = null, lim = Infinity;
     for (let i = 0; i < M.length; i++) {
+      const gx = pt.x < sx0[i] ? sx0[i] - pt.x : pt.x > sx1[i] ? pt.x - sx1[i] : 0, gy = pt.y < sy0[i] ? sy0[i] - pt.y : pt.y > sy1[i] ? pt.y - sy1[i] : 0;
+      if (gx > lim || gy > lim) continue;
       const a = M[i], c = M[(i + 1) % M.length], dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy || 1;
       const f = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2));
       const p = { x: a.x + dx * f, y: a.y + dy * f }, d = Math.hypot(p.x - pt.x, p.y - pt.y);
       const tie = sameParam(d, best), first = tie && (sameParam(p.x, bp.x) ? !sameParam(p.y, bp.y) && p.y < bp.y : p.x < bp.x);
-      if ((!tie && d < best) || first) { best = d; bs = cum[i] + f * Math.sqrt(l2); bp = p; }
+      if ((!tie && d < best) || first) { best = d; bs = cum[i] + f * Math.sqrt(l2); bp = p; lim = best + 2 * PARAM_TIE_IN + 1e-9; }
     }
     return bs;
   };

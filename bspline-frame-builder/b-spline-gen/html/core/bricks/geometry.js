@@ -491,9 +491,26 @@ export function polygonIntersection(subject, clip) {
 const DEGENERACY_TOUCH = 1e-7;
 const DEGENERACY_SHIFT = 1e-5;
 const DEGENERACY_DIRECTIONS = [[0.8, 0.6], [-0.6, 0.8], [0.28, -0.96], [-0.96, -0.28], [0.6, -0.8]];
+// (speed only, the same answer: a vertex within DEGENERACY_TOUCH of an edge is inside that edge's box grown by it, so a
+// vertex outside the box -- twice the touch, for rounding -- skips the distance. MEASURED template_10 9x12, 77 presets:
+// this test and clipLoops' edge pairs were 2.5 s of a 5 s profile, nearly every pair far apart)
+const boxOfLoop = (q) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < q.length; i++) { const v = q[i]; if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; } return [x0, y0, x1, y1]; };
 function touchesDegenerately(a, b) {
-  const near = (pts, poly) => pts.some((p) => poly.some((q, j) => distSqToSegment(p.x, p.y, poly[(j + poly.length - 1) % poly.length], q) <= DEGENERACY_TOUCH * DEGENERACY_TOUCH));
-  return near(a, b) || near(b, a);
+  const M = 2 * DEGENERACY_TOUCH, T2 = DEGENERACY_TOUCH * DEGENERACY_TOUCH, A = boxOfLoop(a), B = boxOfLoop(b);
+  if (A[0] > B[2] + M || B[0] > A[2] + M || A[1] > B[3] + M || B[1] > A[3] + M) return false;
+  const near = (pts, poly, pb) => {
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], x = p.x, y = p.y;
+      if (x < pb[0] - M || x > pb[2] + M || y < pb[1] - M || y > pb[3] + M) continue;
+      for (let j = 0, k = poly.length - 1; j < poly.length; k = j++) {
+        const q = poly[j], r = poly[k];
+        if ((x < q.x - M && x < r.x - M) || (x > q.x + M && x > r.x + M) || (y < q.y - M && y < r.y - M) || (y > q.y + M && y > r.y + M)) continue;
+        if (distSqToSegment(x, y, r, q) <= T2) return true;
+      }
+    }
+    return false;
+  };
+  return near(a, b, B) || near(b, a, A);
 }
 
 /** `subject & clip` as EVERY piece (seat E 2026-10-14, the pattern gaps: a wall cell across a frame corner or tip that juts
@@ -524,6 +541,7 @@ function intersectGeneral(subject, clip) {
 /** The Greiner-Hormann walk, every loop. `difference` = subject MINUS clip: the clip is walked backwards (its
  *  winding opposite the subject's) and "inside" means inside the clip's complement -- the textbook variant. A no-crossing
  *  input answers directly: a polygon (intersection) or the pieces (difference), not a list of loops. */
+const CROSS_BOX_IN = 1e-6; // clipLoops: the slack round an edge's box, far over any rounding of a crossing
 function clipLoops(subject, clipIn, difference) {
   // the walk needs the clip wound WITH the subject (intersection) or AGAINST it (difference), whichever way either
   // came in: MEASURED, a touching pair wound opposite ways intersected to 0.2375 sq in where the truth is 0.0555
@@ -533,9 +551,15 @@ function clipLoops(subject, clipIn, difference) {
   const onSubject = subject.map(() => []);
   const onClip = clip.map(() => []);
   let anyHit = false;
+  // (speed only, the same crossings: two edges whose boxes stand apart -- CROSS_BOX_IN of slack -- cannot cross)
+  const cb = new Float64Array(4 * m), CB = boxOfLoop(clip), S = CROSS_BOX_IN;
+  for (let j = 0; j < m; j++) { const b1 = clip[j], b2 = clip[(j + 1) % m]; cb[4 * j] = Math.min(b1.x, b2.x) - S; cb[4 * j + 1] = Math.min(b1.y, b2.y) - S; cb[4 * j + 2] = Math.max(b1.x, b2.x) + S; cb[4 * j + 3] = Math.max(b1.y, b2.y) + S; }
   for (let i = 0; i < n; i++) {
     const a1 = subject[i], a2 = subject[(i + 1) % n];
+    const ax0 = Math.min(a1.x, a2.x), ay0 = Math.min(a1.y, a2.y), ax1 = Math.max(a1.x, a2.x), ay1 = Math.max(a1.y, a2.y);
+    if (ax0 > CB[2] + S || ax1 < CB[0] - S || ay0 > CB[3] + S || ay1 < CB[1] - S) continue;
     for (let j = 0; j < m; j++) {
+      if (ax0 > cb[4 * j + 2] || ax1 < cb[4 * j] || ay0 > cb[4 * j + 3] || ay1 < cb[4 * j + 1]) continue;
       const b1 = clip[j], b2 = clip[(j + 1) % m];
       const hit = segmentIntersection(a1, a2, b1, b2);
       if (!hit) continue;
