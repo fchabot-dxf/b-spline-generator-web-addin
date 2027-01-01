@@ -57,9 +57,9 @@ import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
 import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
-import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES } from '../core/bricks/arch-surround.js';
+import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES, contourJoints } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
-import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
+import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS, slotQuoinOf, laidQuoinStoneIn } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
@@ -880,18 +880,34 @@ export function frameReliefLevels(settings) {
   if (arch && ARCH_SPECS[arch]) for (const lv of archReliefLevels(ARCH_SPECS[arch], q)) out.add(lv);
   return out;
 }
-/** Whether the Brick frame lays any accent: a raised or recessed piece (the Accent lift row shows only then). */
+/** Whether the Brick frame lays any accent: a raised or recessed piece (the Accent lift row shows only then) -- from the
+ *  declared data (frameReliefLevels); the row reads the LAID frame when it has one (frameLaidAccentsOf). */
 export const frameLaysAccents = (settings) => { const lv = frameReliefLevels(settings); return lv.has('raised') || lv.has('recessed'); };
+/** corners-form-audit (Fred 2026-12-31: "frame accent lift does not always show" -- the row hides ONLY when the frame has no
+ *  accent piece, and then every frame piece stands at one height): whether LAID frame pieces (frame, arch, window surround)
+ *  hold an accent -- a piece the Accent lift moves (engine.js liftAccents: a raised or recessed tag, whatever tagged it -- a
+ *  band motif, the Corners pick's relief, a curve-end stone, a keystone, a springer). The declared detection says more than
+ *  is laid where the board drops something (a band the fit rule drops, a corner stone with no room, an arch that does not
+ *  fit): the laid pieces are the truth. tests/frame-accent-lift.test.js holds it: hidden = one height. */
+export const frameLaidAccents = (pieces) => (pieces || []).some((b) => b && (b.relief === 'raised' || b.relief === 'recessed'));
+/** The laid frame's accent fact for the board on the canvas (runBricks stamps it with the frame record's laid key), or null:
+ *  no frame laid in this session, or the canvas now holds another lay (undo, a load) -- the declared detection then. */
+export function frameLaidAccentsOf(editor) {
+  const f = editor && editor._frameLaidAccents;
+  if (!f || typeof f.value !== 'boolean') return null;
+  const key = brickRecordNode(editor, 'frame')?.getAttribute(BRICK_LAID_ATTR) ?? null;
+  return key !== null && key === f.key ? f.value : null;
+}
 /** settings-overlap: whether an accent (brick-accents.js shape) picks any brick -- a preset other than none. */
 const accentOn = (a) => !!(a && a.preset && a.preset !== 'none');
 /** settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the accents the board lays, by element -- the frame's
  *  relief pieces (frameLaysAccents), the Wall's Raised pattern (a raised panel's units too), a band's accent row, the strokes'
  *  accent. The ONE Accent lift row shows while any is true. */
-export function boardAccents(settings) {
+export function boardAccents(settings, frameLaid = null) {
   const s = settings || {};
-  return { frame: frameLaysAccents(s), wall: accentOn(s.accent), bands: (s.frameBandAccents || []).some(accentOn), brush: accentOn(s.brushAccent) };
+  return { frame: typeof frameLaid === 'boolean' ? frameLaid : frameLaysAccents(s), wall: accentOn(s.accent), bands: (s.frameBandAccents || []).some(accentOn), brush: accentOn(s.brushAccent) };
 }
-export const boardLaysAccents = (settings) => Object.values(boardAccents(settings)).some(Boolean);
+export const boardLaysAccents = (settings, frameLaid = null) => Object.values(boardAccents(settings, frameLaid)).some(Boolean); // frameLaid: frameLaidAccentsOf
 /** frame-accent-lift -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT --
  *  brickSettings.accentLiftIn (inches, signed): how far every accent stands above its plain bricks -- the frame's raised
  *  pieces (motifs, arch rows / keystone / springers, raised corners: engine.js liftAccents, the recessed ones mirrored), a
@@ -1365,16 +1381,51 @@ export function quoinIconSvg(typeId, heightPx = 30) {
  *  only curve ends, and the whole row was hidden). The Corners row shows only then (hidden, not greyed: round / oval / cup
  *  templates and tangent joins have none). null with no frame contour to lay along. */
 export function frameTakesQuoinFor(editor, settings, frameGeom) {
+  const slots = frameQuoinSlotsFor(editor, settings, frameGeom);
+  return slots === null ? null : slots.length > 0;
+}
+/** corners-form-audit (Fred 2026-12-31, "settings dont change anything"): the QUOIN_SLOTS this frame's corners stand -- the
+ *  arch's springer slot (the arch head's springers, an all-around arch's corner / curve-end stones: they read only the slot's
+ *  `uses`, the look) and the frame corner slot (a corner of the frame's own bands that takes a stone: the engine's count, as
+ *  frameTakesQuoinFor). [] none, null with no frame contour to lay along. DETECTION ONLY: the Corners card hides the rows no
+ *  slot here reads (quoin-types.js quoinRowShown). */
+export function frameQuoinSlotsFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
+  const slots = [];
   const arch = ARCH_SPECS[frameArchOf(settings)];
-  if (arch && (arch.springerQuoin || (SURROUND_MODES[arch.surround] || {}).corners)) return true; // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
+  if (arch && (arch.springerQuoin || (SURROUND_MODES[arch.surround] || {}).corners)) slots.push('springer'); // the arch's springer slot takes the Corners pick (quoin-types.js springerQuoinOf)
+  const plan = frameCornerPlanFor(editor, settings, frameGeom, null); // corners-row-curve-ends: a curve end the bands run through counts
+  if (plan && (plan.cornerCuts > 0 || plan.curveEnds > 0)) slots.unshift('frame_corner');
+  return slots;
+}
+/** corners-form-audit: what this frame's corners are, for the Corners card (DETECTION ONLY) -- { slots (frameQuoinSlotsFor),
+ *  curveEnds (the frame contour has a curve end: stone-slabs.js contourJoints, where QUOIN_PARAMS.curveEnds lays its stones) }.
+ *  null with no frame contour. quoin-types.js quoinRowShown reads it. */
+export function frameQuoinBoardFor(editor, settings, frameGeom) {
+  const slots = frameQuoinSlotsFor(editor, settings, frameGeom);
+  if (slots === null) return null;
+  return { slots, curveEnds: contourJoints(frameGeom.primitives).some((jt) => jt.kind === 'curveEnd') };
+}
+/** The corner stones the frame's own bands lay (the engine's own count: contour-bands.js cornerCutsOnly) -- `pick` null: every
+ *  band's corner a block at the pick's size (none: the frame corner slot's default), the slot test; `pick` a bundle: the stones
+ *  THAT bundle lays (an oblong's long side, a size: a corner whose sides are shorter than the stone and a joint takes the mitre,
+ *  primitive-ribbon.js buildBlockJoint). 0 with no own band; null with no frame contour. */
+export function frameCornerStonesFor(editor, settings, frameGeom, pick = null) {
+  const plan = frameCornerPlanFor(editor, settings, frameGeom, pick);
+  return plan === null || plan === 0 ? plan : plan.cornerCuts;
+}
+/** The engine's corner plan behind frameCornerStonesFor (contour-bands.js cornerCutsOnly: { cornerCuts, fanCorners, curveEnds });
+ *  0 with no own band, null with no frame contour. The slot test (frameQuoinSlotsFor) also counts its curveEnds: a curve end the
+ *  bands run through takes the frame corner slot's stones (corners-row-curve-ends, Fred 2026-12-31). */
+function frameCornerPlanFor(editor, settings, frameGeom, pick = null) {
+  if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const own = frameBandsOwn(settings);
-  if (!own.length) return false;
+  if (!own.length) return 0;
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
-  const bands = own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
-  const { frame, seed, scale, bandFit } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
-  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
-  return plan.cornerCuts > 0 || plan.curveEnds > 0;
+  const bands = pick ? bandsWithQuoin(own, pick) : own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
+  const { frame, seed, scale, bandFit, presetScale } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
+  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}),
+    ...(pick ? { quoin: pick, ...(presetScale ? { presetScale } : {}) } : {}) });
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
  *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
@@ -1404,8 +1455,33 @@ export function frameOrnamentNotesFor(editor) {
   });
   return [...least.values()].map((v) => ornamentSizeNote(v.id, v.size, { profile: v.profile, relief: v.relief })).filter(Boolean);
 }
-/** The quoin system: the risk notes for the board's Corners pick (DETECTION ONLY: a note under the picker, never a clamp). */
-export const frameQuoinRisksFor = (settings, laidStackIn = null) => quoinRisks(frameQuoinOf(settings), frameQuoinRiskCtx(settings, laidStackIn));
+/** The quoin system: the risk notes for the board's Corners pick (DETECTION ONLY: a note under the picker, never a clamp).
+ *  corners-form-audit (2026-12-31): `board` = what this frame's corners are, when read (frameQuoinSlotsFor; null = not read:
+ *  the bundle against the declared stack, as before) -- { slots, stoneIn, cornersLaid }. On a frame whose every corner stone
+ *  is an arch's springer slot the notes read THAT slot's bundle (slotQuoinOf: the look only) against the stone it lays
+ *  (`stoneIn`, frameQuoinStoneInFor; 0 = not known, no size note): the springer does not follow `size` or the bands' stack
+ *  (an arch frame's own stack is 0 -- the edge note fired on every arch board). `cornersLaid` = the corner stones the bands
+ *  lay for this bundle (frameCornerStonesFor), read by the no-room note. */
+export function frameQuoinRisksFor(settings, laidStackIn = null, board = null) {
+  const ctx = frameQuoinRiskCtx(settings, laidStackIn);
+  const slots = board && Array.isArray(board.slots) ? board.slots : null;
+  if (slots && slots.length && !slots.includes('frame_corner')) {
+    return quoinRisks(slotQuoinOf(slots[0], settings && settings.frameQuoin), { ...ctx, stoneIn: Number(board.stoneIn) || 0 });
+  }
+  return quoinRisks(frameQuoinOf(settings), { ...ctx, ...(slots && slots.includes('frame_corner') && Number.isFinite(board.cornersLaid) ? { cornersLaid: board.cornersLaid } : {}) });
+}
+/** corners-form-audit: the smallest quoin stone the frame LAID, read off the drawn pieces carrying a quoin look (the DOM: what
+ *  was laid, as frameOrnamentNotesFor) -- quoin-types.js laidQuoinStoneIn; 0 = none drawn. */
+export function frameQuoinStoneInFor(editor) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return 0;
+  const polys = [];
+  node.querySelectorAll(`[${BRICK_ATTR}="frame"][${BRICK_QUOIN_LOOK_ATTR}]`).forEach((n) => {
+    const polygon = (n.getAttribute('points') || '').trim().split(/\s+/).filter(Boolean).map((p) => { const [x, y] = p.split(',').map(Number); return { x, y }; });
+    if (polygon.length >= 3 && polygon.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) polys.push(polygon);
+  });
+  return laidQuoinStoneIn(polys);
+}
 
 /** T86 item 16e: the fan centre picker's icons -- a corner fan of a declared template, laid by the real engine with each
  *  choice and cropped to its biggest fan, apex at the centre (the fan Fred picked from: T18's 12-slice base fan at 1.25 in,
@@ -2308,7 +2384,7 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   if (lays('frame')) syncRunAccentHighlight(editor, settings); // per-band accents
   // F35 item 35: the engine's band-fit note (T86 item 28) when the Frame's stack was reduced to fit the board
   const wallCount = !lays('wall') ? 0 : areas.length ? areaLays.reduce((n, l) => n + l.bricks.length, 0) : bricks.length;
-  return { wallCount, frameCount: lays('frame') ? frameBricks.length : 0,
+  return { wallCount, frameCount: lays('frame') ? frameBricks.length : 0, ...(lays('frame') ? { frameAccents: frameLaidAccents(frameSplit.kept) } : {}),
     bandsReduced: lays('frame') ? (result.bandsReduced || null) : null, ...(lays('frame') && result.archFit ? { archFit: result.archFit } : {}),
     ...(lays('frame') && result.blocksSkipped ? { blocksSkipped: result.blocksSkipped } : {}) }; // mid-course blocks that placed nothing
 }
@@ -2335,6 +2411,9 @@ export function runBricks(editor, settings, frameGeom, { laidKey, kinds, amend }
     if (!rec) continue;
     rec.setAttribute(BRICK_SETTINGS_ATTR, JSON.stringify(elementSettings(settings, kind)));
     if (laidKey != null) rec.setAttribute(BRICK_LAID_ATTR, laidKey);
+    // corners-form-audit: the laid frame's accent fact, for the Accent lift row (frameLaidAccentsOf) -- session only, keyed
+    // to this lay (never saved: a load or an undo falls back to the declared detection)
+    if (kind === 'frame' && laidKey != null && counts && typeof counts.frameAccents === 'boolean') editor._frameLaidAccents = { key: laidKey, value: counts.frameAccents };
   }
   perfStage('lay:commit', () => commitEdit(editor, { amend })); // audit B9: `amend` = the step a frame undo's re-lay corrects in place
   notifyBricksGenerated(settings);

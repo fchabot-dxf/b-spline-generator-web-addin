@@ -2,11 +2,16 @@
  * curve-end-stones (Fred 2026-12-30): the Corners card's "Stones at curve ends" row (QUOIN_PARAMS.curveEnds, `named`) -- under a
  * named type (beside its Corner size) and under Custom, the one row renderer's segmented Off | On, touch targets >= 28 px; a
  * tap stores it on the pick ({ type, curveEnds }) and lays again. Fails on quoin-layout 22bed4a1: a named type showed only
- * Corner size, and there was no such row.
+ * Corner size, and there was no such row. corners-form-audit (2026-12-31): the row shows on a frame with a curve end (here
+ * template_11 at 9 x 12, the board the row was built on); a frame with none (the board rectangle) hides it -- it lays nothing
+ * there (quoin-types.js QUOIN_PARAMS.curveEnds shownOn; tests/quoin-form-audit.test.js holds it to the lay).
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
+import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+import { setFrameProfileProvider } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
   const actual = await importOriginal();
@@ -47,12 +52,14 @@ function setup(preset, over = {}, board = {}) {
   initBrickPanel();
   selectBrickRegion('frame');
 }
-afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
+afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); setFrameProfileProvider(null); });
+const onTemplate11 = () => setFrameProfileProvider(() => ({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: 'template_11' }) }));
 const BOARD_9X12 = { _mW: 9, _mH: 12 };
 const row = () => [...document.querySelectorAll('#brickFrameQuoinParam_curveEnds .relief-toggle-btn')];
 
 describe('the Corners card: Stones at curve ends', () => {
   it('a named type (Long & short) shows Corner size and Stones at curve ends, Off active; a tap stores On on the pick', () => {
+    onTemplate11();
     setup('dentil_cornice', {}, BOARD_9X12);
 $('brickFrameQuoin_long_short').click();
     expect($('brickFrameQuoinParam_sizeSlider')).toBeTruthy();
@@ -65,12 +72,19 @@ $('brickFrameQuoin_long_short').click();
     expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', curveEnds: 'off' });
   });
   it('every named type and Custom show the row', () => {
+    onTemplate11();
     setup('dentil_cornice', {}, BOARD_9X12);
     for (const id of ['plain', 'long_short', 'raised', 'rusticated', 'bevelled', 'cushion', 'rosette', 'custom']) {
       $(`brickFrameQuoin_${id}`).click();
       expect(row().map((b) => b.textContent), id).toEqual(['Off', 'On']);
     }
     $('brickFrameQuoin_none').click();
+    expect(row()).toEqual([]);
+  });
+  it('a frame with no curve end (the board rectangle) hides it; Corner size stays', () => {
+    setup('dentil_cornice', {}, BOARD_9X12);
+    $('brickFrameQuoin_long_short').click();
+    expect($('brickFrameQuoinParam_sizeSlider')).toBeTruthy();
     expect(row()).toEqual([]);
   });
 });
