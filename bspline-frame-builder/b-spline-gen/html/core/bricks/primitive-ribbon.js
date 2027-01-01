@@ -67,7 +67,7 @@ function toCurve(offsetPrim) {
   return { type: 'circle', c: { x: offsetPrim.cx, y: offsetPrim.cy }, r: offsetPrim.r };
 }
 
-const MIN_LINE_RUN_IN = 0.02; // T86 item 9 (reusing item 4b's own floor): a declared floor, same
+export const MIN_LINE_RUN_IN = 0.02; // T86 item 9 (reusing item 4b's own floor): a declared floor, same
 // role as arc-voussoir.js's own MIN_RADIUS_IN -- below this, a straight primitive's own effective
 // run (after BOTH neighbours' own mitre consumption at this depth) is too degenerate to host even
 // a sliver; drop the whole primitive, the same "an honest gap, not a garbage render" treatment
