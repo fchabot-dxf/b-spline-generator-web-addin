@@ -114,8 +114,8 @@
  "lay plain_header_2 0.75": "230/528:625cdd2ad1419bba:d9d90d68246196b9",
  "lay plain_header_3 0.5": "566/1072:663743da7a186cf3:827a0349ca5fbfde",
  "lay plain_header_3 0.75": "396/493:5b01a2474ec824f0:d687cdc9c6df4548",
- "mask dentil": "b094ed283ab312ad",
- "mask zigzag": "5956d35fc9e71b2e",
- "mask rusticated corners": "11ffd9e3a5df6c87",
- "mask raised corners": "280c80b903a40c40"
+ "mask dentil": "e9cbcf0fc4e04f60",
+ "mask zigzag": "9e0708335fdf85b0",
+ "mask rusticated corners": "f4a3bf496ace12be",
+ "mask raised corners": "290957fe7ea8c656"
 }

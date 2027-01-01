@@ -206,6 +206,9 @@ describe('the 3D joints per element (editor-brick-height-mask.js groutByKind)', 
     };
     add('0.5,1 1.9,1 1.9,2 0.5,2', 'wall', 'w1');
     add('2.1,1 3.5,1 3.5,2 2.1,2', 'frame', 'f1');
+    // a neighbour each side (a joint is a gap between bricks: past a free edge nothing is carved, 2026-12-31)
+    add('0,1 0.4,1 0.4,2 0,2', 'wall', 'w0');
+    add('3.6,1 4,1 4,2 3.6,2', 'frame', 'f2');
     document.body.appendChild(root);
     return { _sketchLayer: { node: root } };
   }
@@ -224,7 +227,7 @@ describe('the 3D joints per element (editor-brick-height-mask.js groutByKind)', 
   it('a Recessed wall beside a Flush frame: the wall\u2019s joints sink, the frame\u2019s fill flush', async () => {
     const m = await mask({ groutByKind: { wall: { profile: 'recessed', depthIn: 0.05 }, frame: { profile: 'flush', depthIn: 0.05 }, brush: { profile: 'recessed', depthIn: 0.05 } } });
     const at = (x, y) => m.body[Math.round((1 - y / 3) * 60) * 81 + Math.round((x / 4) * 80)];
-    expect(at(0.45, 1.5)).toBeLessThan(0); // beside the wall brick only: recessed
-    expect(at(3.55, 1.5)).toBeGreaterThan(0); // beside the frame brick only: flush, up to its face
+    expect(at(0.45, 1.5)).toBeLessThan(0); // between two wall bricks only: recessed
+    expect(at(3.55, 1.5)).toBeGreaterThan(0); // between two frame bricks only: flush, up to their face
   });
 });

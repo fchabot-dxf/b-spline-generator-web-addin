@@ -1,0 +1,10 @@
+{
+ "diff": {
+  "points": 619115,
+  "changed": 27985,
+  "lowered": 27985,
+  "maxAbsIn": 0.0597,
+  "nx": 665
+ },
+ "errors": []
+}
