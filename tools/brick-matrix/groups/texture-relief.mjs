@@ -36,11 +36,8 @@ const RANGE = `(async()=>{ const { P, lastResult: r } = await import('./core/sta
     greyed: !!document.querySelector('[data-shape-flat-row="textureRelief"]')?.classList.contains('shape-flat-greyed'),
     note: (() => { const n = document.querySelector('[data-shape-flat-note="textureRelief"]'); return n && !n.hidden ? n.textContent : null; })() }); })()`;
 // the Texture + Shape branches up and its panels open (the Relief buttons on screen for a real tap)
-const OPEN_SURFACE = `(async()=>{ for (const id of ['sidebarTab_surface', 'sidebarTab_shape']) { const e=document.getElementById(id), b=e&&e.closest('.sidebar-branch'); if (e && !(b && b.classList.contains('open'))) e.click(); } // Texture + Shape (Terrain Shape sits in Shape since 2026-12-26); a title tap TOGGLES: open only when closed
-  await new Promise((r) => setTimeout(r, 400));
-  const h = document.querySelector('.panel-filter > .panel-header'); if (h && h.classList.contains('collapsed')) h.click();
-  const s = document.querySelector('.panel-skeleton > .panel-header'); if (s && s.classList.contains('collapsed')) s.click();
-  await new Promise((r) => setTimeout(r, 300)); return 1; })()`;
+const OPEN_SURFACE = `(async()=>{ const m = await import('./main/sidebar-tabs.js'); m.revealSidebarSection('panel-filter'); // the ONE shared tab UI shows one section at a time (2026-12-31): Terrain Texture, where the Relief buttons are tapped; the Shape controls are set by value
+  await new Promise((r) => setTimeout(r, 500)); return 1; })()`;
 
 async function runTextureRelief() {
   const T = TEXTURE_RELIEF_ROW;
@@ -102,9 +99,8 @@ const HEIGHTS = `(async()=>{ const { P, lastResult: r } = await import('./core/s
   const u = new Uint8Array(r.heights.buffer, r.heights.byteOffset, r.heights.byteLength); let h = 0x811c9dc5;
   for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 0x01000193) >>> 0; }
   return JSON.stringify({ digest: h.toString(16), plant: P.plant ?? null, follow: P.plantFollowHills ?? null }); })()`;
-const OPEN_PLANT = `(async()=>{ { const e=document.getElementById('sidebarTab_surface'), b=e&&e.closest('.sidebar-branch'); if (e && !(b && b.classList.contains('open'))) e.click(); }
-  await new Promise((r) => setTimeout(r, 400));
-  const h = document.querySelector('.panel-plant > .panel-header'); if (h && h.classList.contains('collapsed')) h.click();
+const OPEN_PLANT = `(async()=>{ const m = await import('./main/sidebar-tabs.js'); m.revealSidebarSection('panel-plant');
+  await new Promise((r) => setTimeout(r, 500));
   const f = document.querySelector('[data-plant-group="follow"] > .panel-header'); if (f && f.classList.contains('collapsed')) f.click();
   await new Promise((r) => setTimeout(r, 300)); return 1; })()`;
 // the checkbox and its text: one line? (the text node's own box, via a Range)

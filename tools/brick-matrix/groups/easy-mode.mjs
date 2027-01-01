@@ -6,7 +6,7 @@
 //      its Terrain Texture chip (real taps) open the sheet; an easy-tier control shows, a full-tier one is hidden;
 //   2. a value changed in the sheet (Texture Strength, typed) reaches P and the 3D rebuilds;
 //   3. Full (a real tap): the same control, now in the full sidebar, shows the same value; the board is unchanged by the
-//      switch (P's hash before == after); the Easy chrome is hidden.
+//      switch (P's hash before == after); the tab chrome stays (one shared UI, Fred 2026-12-31).
 //   0. desktop first (the matrix's own 1400 x 900; Fred 2026-12-26 "right side is good, editor and main and easy and full"):
 //      the sidebar's box ends at the window's right edge in Full and in Easy (switching never moves the panel), its handle
 //      on its left edge in Full, and the view cube sits on the far (left) side of the 2D/3D toggle.
@@ -161,10 +161,10 @@ async function runEasyMode() {
     await js(`(async()=>{ const m = await import('./main/sidebar-tabs.js'); m.revealSidebarSection('panel-filter'); await new Promise(r=>setTimeout(r,400)); document.getElementById(${JSON.stringify(T.control)})?.scrollIntoView({ block: 'center' }); return 1; })()`);
     await sleep(500);
     const full = await jsJSON(READ(T.control, T.hiddenControl));
-    const ok3 = tF === 'ok' && full.tier === 'full' && full.viewShown === false && full.shown === true && Number(full.box) === T.value
+    const ok3 = tF === 'ok' && full.tier === 'full' && full.viewShown === true && full.shown === true && Number(full.box) === T.value
       && full.value === T.value && full.hash === typed.hash;
     await sculptRow(names[4]);
-    checkRow('easy-mode', names[3], ok3, `tap ${tF}; tier ${full.tier}, box ${full.box}, P ${full.value}, shown ${full.shown}, Easy chrome shown ${full.viewShown}, board ${full.hash === typed.hash ? 'unchanged by the switch' : 'CHANGED'}`);
+    checkRow('easy-mode', names[3], ok3, `tap ${tF}; tier ${full.tier}, box ${full.box}, P ${full.value}, shown ${full.shown}, tab chrome shown ${full.viewShown}, board ${full.hash === typed.hash ? 'unchanged by the switch' : 'CHANGED'}`);
   } finally {
     await setValue(T.control, before.value, 'input'); await setValue(T.control, before.value, 'change');
     await js(`(async()=>{ const m = await import('./main/easy-mode.js'); m.setUiTier('full'); return 1; })()`);
