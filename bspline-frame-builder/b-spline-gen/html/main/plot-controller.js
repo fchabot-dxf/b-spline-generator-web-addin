@@ -248,7 +248,7 @@ export function setPenWidth(id, penId, mm) {
   if (!p || !Number.isFinite(+mm)) return false;
   const v = coerceParam(PEN_WIDTH, mm);
   if (v === penWidth(p)) return false;
-  plotStep('Pen width', () => replacePen(id, penId, (q) => ({ ...q, widthMm: v })));
+  plotStep('Line width', () => replacePen(id, penId, (q) => ({ ...q, widthMm: v })));
   return true;
 }
 /** The pen draws at its real width in the previews, or as a hairline (one step). */

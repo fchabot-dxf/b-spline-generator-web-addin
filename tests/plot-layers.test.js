@@ -312,6 +312,10 @@ describe('the layer\'s settings', () => {
     show('pen1');
     expect(choices('type')).toEqual(['both', 'fill', 'outline']);
     expect(host().querySelector('[data-plot-pen-title]').textContent).toBe('Layer · Red');
+    expect(host().querySelector('[data-plot-pen-row="pen:widthMm"]').textContent).toContain('Line width (mm)');
+    // no "pen" wording anywhere in a layer's settings (Fred 2027-01-01): the text, the tips, the labels read aloud
+    const said = [host().textContent, ...[...host().querySelectorAll('[title], [aria-label]')].flatMap((e) => [e.getAttribute('title'), e.getAttribute('aria-label')])].join(' | ');
+    expect(said).not.toMatch(/\bpens?\b/i);
     expect(host().querySelector('[data-plot-pen-group="pen"] .brick-row-head').textContent).toBe(UI_LABELS.plotLayerGroup);
     expect(host().querySelector('[data-plot-pen-choice="type:both"]').classList.contains('active')).toBe(true);
     expect(groups()).toEqual(['pen', 'outline', 'fill', 'shapes']);
