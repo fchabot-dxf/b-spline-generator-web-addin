@@ -59,6 +59,8 @@ const SIZES = Object.freeze({
   't11 4.5 large': { W: 4.5, H: 6.5, record: { templateId: 'template_11' }, k: (0.1225 * 4.5 * 1.35) / 0.55125 },
   't4 4.5 large': { W: 4.5, H: 6.5, record: { templateId: 'template_4' }, k: (0.1225 * 4.5 * 1.35) / 0.55125 },
   't8 4.5': { W: 4.5, H: 6.5, record: { templateId: 'template_8' }, k: (0.1225 * 4.5) / 0.55125 },
+  't3 9 large': { W: 9, H: 12, record: { templateId: 'template_3' }, k: (0.1225 * 9 * 1.35) / 0.55125 },
+  't1 10 large': { W: 10, H: 14, record: { templateId: 'template_1' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -408,6 +410,21 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
       expect(st && dp(st.polygon, e.p), `${at} straight stone`).toBeLessThan(0.2);
       const g = Math.min(...sills.map((b) => gap(st.polygon, b.polygon)));
       expect(g, `${at} joint to the sill block`).toBeGreaterThan(0.5 * J); expect(g, `${at} joint to the sill block`).toBeLessThan(2 * J);
+    }
+  });
+  // (Fred: the straight stone about its curve partner's size, 0.5 - 2 x -- the Corners pick's pairs on a waist too short for
+  // two curve stones at their straights' size and a brick between: the curve stones meet at one joint)
+  it.each([['t1 10 large', 'template_1 10x14'], ['t3 9 large', 'template_3 9x12']])('%s, large bricks, Dentil cornice (the Corners pick): every pair within 0.5 - 2 x', (size) => {
+    // (MEASURED before: template_1 0.31 sq in curve stones beside 3.26 straights -- the joined pair's curve end snapped in a
+    // course; template_3 0.47 beside 2.60 -- a brick kept between the two curve stones of its short waist)
+    const { ends, pieces } = laid(size, 'dentil_cornice');
+    expect(ends.length).toBe(4);
+    for (const e of ends) {
+      const near = (kind) => pieces.filter((b) => b.mitreStone === kind).sort((a, b) => dp(a.polygon, e.p) - dp(b.polygon, e.p))[0];
+      const st = near('straight'), cv = near('curve'), at = `end (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`;
+      expect(st && cv, at).toBeTruthy();
+      const q = Math.abs(signedArea(st.polygon)) / Math.abs(signedArea(cv.polygon));
+      expect(q, `${at} straight / curve area`).toBeGreaterThan(0.5); expect(q, `${at} straight / curve area`).toBeLessThan(2);
     }
   });
   it('template_8 4.5x6.5, Arch head all around: the tight end beside the keystone, no room for its curve stone, keeps main\'s stone', () => {

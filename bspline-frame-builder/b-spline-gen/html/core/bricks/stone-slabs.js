@@ -520,7 +520,11 @@ export function snapToJoint(r, joints, reach, dir = 0) {
 export function snapStones(st, jr, fit, reach, J, fits = () => true, noMerge = null) {
   // (curve-end-wider, the rule's pairMax: a lone mitred pair's snap that would take its two stones out of pairMax x each
   // other -- noMerge.halves -- is not taken while one that keeps them in is; none keeps them in: the fitted ends stay)
-  const inPair = (c, a, b) => { if (!noMerge || !noMerge.halves || !noMerge.pairMax || c.mt == null || c.parts.length !== 1 || (c.abutHi && c.abutLo) || c.joinAt != null) return true; const h = noMerge.halves(c, a, b); return !h || Math.max(h[0] / h[1], h[1] / h[0]) <= noMerge.pairMax; };
+  // (a pair joined to a corner or fixed stone -- fitStones' join, one group -- is read over its own stretch, to the joint: its
+  // curve end's snap took it to 0.31 sq in beside a 3.26 straight, MEASURED template_1 10x14 dentil cornice, large bricks)
+  const own = (c, a, b) => (c.joinAt == null ? [a, b] : c.joinCurve === 'lo' ? [a, c.joinAt - J / 2] : [c.joinAt + J / 2, b]);
+  const lonePair = (c) => c.mt != null && (c.parts.length === 1 || (c.joinAt != null && c.parts.length === 2 && c.parts.some((x) => x.jt)));
+  const inPair = (c, a, b) => { if (!noMerge || !noMerge.halves || !noMerge.pairMax || !lonePair(c) || (c.abutHi && c.abutLo)) return true; const h = noMerge.halves(c, ...own(c, a, b)); return !h || Math.max(h[0] / h[1], h[1] / h[0]) <= noMerge.pairMax; };
   const out = st.map((c) => ({ ...c }));
   for (let i = 0; i < out.length; i++) {
     const c = out[i];
@@ -536,7 +540,7 @@ export function snapStones(st, jr, fit, reach, J, fits = () => true, noMerge = n
     // (a curve stone that ends at its tight arc's end, E, or on from it at its straight's size -- mitredSidesOf -- keeps that face:
     // the fan beyond is relaid from it at even widths, relayFanStretch -- MEASURED claude 13, the snap took it a ring brick on
     // into the gentle arc, 0.60 sq in beside a 0.29 straight)
-    const hE = noMerge && noMerge.halves && c.mt != null && c.parts.length === 1 && c.cs != null ? noMerge.halves(c, c.r0, c.r1) : null, atE = hE && hE[2];
+    const hE = noMerge && noMerge.halves && lonePair(c) && c.cs != null ? noMerge.halves(c, ...own(c, c.r0, c.r1)) : null, atE = hE && hE[2];
     const e0 = c.abutLo || c.fixLo || c.joinCurve === 'hi' || (atE && c.cs !== 1) ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
     const e1 = c.abutHi || c.fixHi || c.joinCurve === 'lo' || (atE && c.cs === 1) ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
     const pairs = [...e0.flatMap((a) => e1.map((b) => [a, b])), ...e0.map((a) => [a, c.r1]), ...e1.map((b) => [c.r0, b])];
@@ -873,6 +877,27 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
     if (capA + capB < need) continue; // no room even so: one stone (below)
     const tb = Math.min(capB, need - Math.min(capA, need / 2)), ta = need - tb;
     a.r1 -= ta; b.r0 += tb;
+  }
+  // (curve-end-wider, the rule's pairMax -- Fred: the straight stone about its curve partner's size, 0.5 - 2 x: two pairs whose
+  // curves face each other, bricks between, one's curve stone under 1 / pairMax of its straight -- a waist too short for both
+  // at their straights' size and a brick, the straights grown to meet their corner stones: MEASURED template_1 10x14 dentil
+  // cornice, large bricks, 0.31 sq in beside 3.26 -- have their curve stones meet at one joint instead (the S's turn, else
+  // midway; abutPairsOf cuts them), where that brings the worse pair nearer its straight's size)
+  if (noMerge && noMerge.halves && noMerge.pairMax) for (let i = 0; i + 1 < st.length; i++) {
+    const a = st[i], b = st[i + 1];
+    if (a.side !== b.side || a.mt == null || b.mt == null || a.cs !== 1 || b.cs !== -1 || a.abutHi || b.abutLo || a.fixHi || b.fixLo) continue;
+    const dev = (c) => { const h = noMerge.halves(c, c.r0, c.r1); return h && h[0] > 0 && h[1] > 0 ? Math.log(h[0] / h[1]) : null; };
+    const da = dev(a), db = dev(b), lim = Math.log(noMerge.pairMax);
+    if (da == null || db == null || !(da > lim || db > lim)) continue;
+    const was = [a.r1, b.r0], mid = (a.mt + b.mt) / 2, t = (noMerge.turns || []).filter((u) => u > a.mt + J && u < b.mt - J).sort((u, v) => Math.abs(u - mid) - Math.abs(v - mid))[0];
+    // (the joints: the run shared by area -- meetPlanOf, 2 or 3 curve stones, the straights kept as they are -- or one at the S's
+    // turn, or midway: the one that leaves the worse pair nearest its straight's size)
+    const plan = noMerge.meetPlan && noMerge.meetPlan(a, b, noMerge.turns || [], [a.mt - a.r0, b.r1 - b.mt]);
+    // (or all of the room to one of them, a joint off the other's face as it stands)
+    const devs = (js) => { a.r1 = js[0] - J / 2; b.r0 = js[js.length - 1] + J / 2; const na = dev(a), nb = dev(b); [a.r1, b.r0] = was; return na != null && nb != null ? [Math.abs(na), Math.abs(nb)].sort((u, v) => v - u) : null; };
+    const now = [Math.abs(da), Math.abs(db)].sort((u, v) => v - u), better = (d) => d && d[0] <= now[0] + 1e-9 && (d[0] < now[0] - 0.05 || d[1] < now[1] - 0.05);
+    const best = [plan && plan.joints, t != null ? [t] : null, [mid], [was[1] - J / 2], [was[0] + J / 2]].filter((js) => js && js.length && js.every((u) => u > a.mt + J && u < b.mt - J)).map((js) => ({ js, d: devs(js) })).filter((x) => better(x.d)).sort((u, v) => u.d[0] - v.d[0] || u.d[1] - v.d[1])[0];
+    if (best) { Object.assign(a, { r1: best.js[0] - J / 2, abutHi: true, meetAt: best.js }); Object.assign(b, { r0: best.js[best.js.length - 1] + J / 2, abutLo: true }); }
   }
   // (an end cut back to a joint off a fixed stone -- fixLo / fixHi, its `lim` -- never grows back over it: the join's balance)
   for (const c of st) if (c.lim) { if (c.fixLo) c.r0 = Math.max(c.r0, c.lim[0]); if (c.fixHi) c.r1 = Math.min(c.r1, c.lim[1]); }
