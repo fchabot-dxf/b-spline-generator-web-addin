@@ -28,6 +28,7 @@ import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { MM_PER_IN } from '../core/plot/relief-drape.js';
 import { readPlotDrawing } from '../core/plot/plain-svg.js';
+import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
   PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
@@ -108,13 +109,15 @@ export function fitPlotToBoard(id = activePlot() && activePlot().id) {
   return true;
 }
 let _picker = null;
-/** '+ Add feature' > Plot: the file picker (opened inside the tap); a picked file becomes a new Plot behind the 'plotImport'
- *  card, then onDone(record). A file that cannot be read says why (a toast) and adds nothing. */
+/** '+ Add feature' > Plot: the file picker (opened inside the tap), for a VECTOR (an SVG, a Pen Plotter plot file) or a PICTURE
+ *  (Fred 2026-12-31). A vector becomes a new Plot behind the 'plotImport' card, as before. A picture opens the tracing widget
+ *  (main/plot-trace-widget.js); its "Add to board" hands the traced shapes to the same import (Cancel adds nothing). Then
+ *  onDone(record). A file that cannot be read says why (a toast) and adds nothing. */
 export function openPlotImport(onDone = null) {
   if (typeof document === 'undefined') return null;
   if (!_picker) {
     _picker = document.createElement('input');
-    Object.assign(_picker, { type: 'file', accept: '.svg,image/svg+xml', id: 'plotFileInput' });
+    Object.assign(_picker, { type: 'file', accept: `.svg,image/svg+xml,${PLOT_PICTURE.accept}`, id: 'plotFileInput' });
     _picker.style.display = 'none';
     document.body.appendChild(_picker);
   }
@@ -123,7 +126,12 @@ export function openPlotImport(onDone = null) {
     const f = _picker.files && _picker.files[0];
     if (!f) return;
     try {
-      const text = await withLoadingStage('plotImport', () => f.text());
+      let text;
+      if (isPictureFile(f)) {
+        const traced = await openPlotTrace(f);
+        if (!traced) return; // cancelled: nothing added
+        text = traced.svg;
+      } else text = await withLoadingStage('plotImport', () => f.text());
       const rec = importPlotFile(text, f.name);
       if (onDone) onDone(rec);
     } catch (e) {

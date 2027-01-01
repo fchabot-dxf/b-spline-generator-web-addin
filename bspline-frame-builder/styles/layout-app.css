@@ -1729,3 +1729,46 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .plot-pen-settings .icon-select-button .plot-pen-opt-name { display: none; }
 #layerStackCard .plot-pen-settings [data-plot-pen-title] { display: none !important; }
 .plot-pen-group + .plot-pen-group { margin-top: 6px; }
+
+/* The Plot's TRACING WIDGET (main/plot-trace-widget.js, Fred 2026-12-31): a picture traced into pen shapes. A centred window on a
+   desktop (the picture and the traced shapes side by side, the controls at the right); at 600 px or less the whole visible
+   viewport (100dvh, as .stl-lib-window), the preview pinned on top with a Picture / Traced switch, the controls scrolling under
+   it. Under the loading card (loading-stage.css, 10001), over the 2D editor. */
+.cad-modal-overlay.plot-trace-overlay { z-index: 9000; }
+.plot-trace-window { width: min(1040px, 95vw); height: min(680px, 92vh); height: min(680px, 92dvh); }
+.plot-trace-header { font-size: 13px; min-height: 36px; }
+.plot-trace-close { min-width: 32px !important; min-height: 32px; padding: 0 6px; }
+.cad-modal-body.plot-trace-body { display: flex; overflow: hidden; }
+.plot-trace-views { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 10px; background: #dcdcdc; position: relative; }
+.plot-trace-view { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid #b5b5b5; }
+.plot-trace-view-title { font-size: 11px; font-weight: 600; padding: 4px 8px; background: #efefef; border-bottom: 1px solid #ccc; }
+.plot-trace-canvas { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px;
+  background: repeating-conic-gradient(#f4f4f4 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+.plot-trace-canvas > img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+.plot-trace-canvas > svg { width: 100%; height: 100%; display: block; }
+.plot-trace-side { flex: 0 0 300px; overflow-y: auto; padding: 10px 12px; border-left: 1px solid #c8c8c8; }
+.plot-trace-side .relief-toggle-btn { flex: 1 1 0; }
+.plot-trace-tabs { display: none; }
+.plot-trace-pens { display: grid; gap: 4px; margin-bottom: 8px; }
+label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 32px; padding: 0 6px; margin: 0;
+  border: 1px solid #d0d0d0; border-radius: 3px; background: #fff; color: #222; cursor: pointer; font-size: 12px; }
+.plot-trace-pen input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; }
+.plot-trace-pen .plot-trace-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); flex: 0 0 auto; }
+.plot-trace-pen .plot-trace-pen-name { flex: 1 1 auto; font-weight: 400; }
+.plot-trace-pen .plot-trace-pen-share { color: #666; font-weight: 400; font-variant-numeric: tabular-nums; }
+.plot-trace-pen.off { background: #f2f2f2; color: #888; }
+.plot-trace-side .photo-layer-note { margin: 0 0 8px; }
+.plot-trace-footer .cad-btn { min-height: 32px; }
+.plot-trace-sum { margin-right: auto; align-self: center; font-size: 11.5px; color: #444; }
+@media (pointer: coarse) { .plot-trace-pen input[type=checkbox] { width: var(--touch-target-min, 28px); height: var(--touch-target-min, 28px); } }
+@media (max-width: 600px) {
+  .plot-trace-window { width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: 100vh !important; max-height: 100dvh !important; border-radius: 0 !important; }
+  .cad-modal-body.plot-trace-body { flex-direction: column; }
+  .plot-trace-views { flex: 0 0 auto; height: 38vh; height: 38dvh; padding: 0; gap: 0; border-bottom: 1px solid #bbb; }
+  .plot-trace-view { border: 0; }
+  .plot-trace-view-title { display: none; }
+  .plot-trace-view:not(.shown) { display: none; }
+  .plot-trace-tabs { display: flex; position: absolute; left: 8px; top: 8px; z-index: 2; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); margin: 0; }
+  .plot-trace-side { flex: 1 1 auto; min-height: 0; border-left: 0; }
+  label.plot-trace-pen { min-height: 36px; }
+}
