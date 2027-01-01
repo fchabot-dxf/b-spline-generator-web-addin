@@ -37,7 +37,7 @@ import { takeUndoParts, restoreUndoParts } from '../bspline-frame-builder/b-spli
 import { MM_PER_IN } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { plotOnBoard } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import {
-  initPlotController, importPlotFile, openPlotImport, setPlotFlag, removePlot, renamePlot, setPenVisible, movePen, canMovePen, reorderPlots,
+  initPlotController, importPlotFile as importFitted, fitPlotToBoard, openPlotImport, setPlotFlag, removePlot, renamePlot, setPenVisible, movePen, canMovePen, reorderPlots,
   syncPlot, plotBox, setActivePlot, activePlot,
   setPenColour, setPenWidth, setPenShowWidth, setPenOutline, setPenFill, setPenShapesFrom, addPen, removePen, activePen, setActivePen,
 } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
@@ -52,6 +52,13 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm
 </svg>`;
 const SQUARE = '<svg width="60mm" height="60mm"><g data-pen-name="Black" stroke="#202020" stroke-width="0.5" fill="none"><polyline points="10,10 50,10 50,50 10,50 10,10"/></g></svg>';
 const ONE = '<svg width="50mm" height="50mm"><g data-pen-name="Red" stroke="#d01010" stroke-width="0.3" fill="none"><polyline points="0,0 50,50"/></g></svg>';
+// most tests here are about placement at a KNOWN size: put a fresh import back at 100 % centred (the import itself fits it to the board)
+const importPlotFile = (text, name) => {
+  const rec = importFitted(text, name);
+  P.plotLayers = P.plotLayers.map((r) => (r.id === rec.id ? { ...r, at: [0, 0], scale: 1 } : r));
+  syncPlot();
+  return P.plotLayers.find((r) => r.id === rec.id);
+};
 const lastPens = () => pv.setPlotDrawing.mock.calls.at(-1)[0];
 
 const saved = { ...P };
@@ -85,10 +92,11 @@ describe('declared', () => {
 });
 
 describe('importing', () => {
-  it('an import is a new Plot: one pen layer per pen, 100 %, centred; the 3D view gets its pens on the board', () => {
-    const rec = importPlotFile(SVG, 'rose.svg');
+  it('an import is a new Plot: one pen layer per pen, fitted to the board and centred; the 3D view gets its pens on the board', () => {
+    const rec = importFitted(SVG, 'rose.svg');
     expect(P.plotLayers.length).toBe(1);
-    expect(rec).toMatchObject({ id: 'p1', name: 'Plot 1', source: 'rose.svg', at: [0, 0], turn: 0, scale: 1, show: true, steep: true });
+    expect(rec).toMatchObject({ id: 'p1', name: 'Plot 1', source: 'rose.svg', at: [0, 0], turn: 0, show: true, steep: true });
+    expect(rec.scale).toBeGreaterThan(1); // the 100 x 100 mm drawing is smaller than the board: scaled up
     expect(rec.pens.map((p) => [p.name, p.widthMm, p.lines.length])).toEqual([['Blue', 0.5, 1], ['Green', 0.8, 2]]);
     expect(lastPens()).toEqual(plotOnBoard(rec));
     expect(activePlot().id).toBe('p1');
@@ -328,5 +336,67 @@ describe("the editor's plot tab", () => {
     expect(drag({ x: 3.5, y: 4.5 }, { x: 4.5, y: 4.5 })).toBe(false);
     expect(P.plotLayers[0].at).toEqual([0, 0]);
     expect(ed._undoStack.length).toBe(n);
+  });
+});
+
+describe('Fit to board (Fred 2026-12-31: "Resize svg to board for convenience")', () => {
+  const ink = (rec) => {
+    const pts = plotOnBoard(rec).flatMap((p) => p.lines.flat());
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const box = (w, h) => `<svg width="${w}mm" height="${h}mm"><g data-pen-name="Big" stroke="#000" stroke-width="0.7" fill="none"><polyline points="0,0 ${w},0 ${w},${h} 0,${h}"/></g></svg>`;
+  const within = (b) => b.x0 >= -P.widthIn / 2 && b.x1 <= P.widthIn / 2 && b.y0 >= -P.heightIn / 2 && b.y1 <= P.heightIn / 2;
+
+  it('an SVG 10x the board lands inside the board, centred, aspect kept, pen width unchanged; the board is not resized', () => {
+    const [w0, h0] = [P.widthIn, P.heightIn];
+    const W = 10 * P.widthIn * MM_PER_IN;
+    const rec = importFitted(box(W, W / 2), 'huge.svg');
+    const b = ink(rec);
+    expect(within(b)).toBe(true);
+    expect((b.x0 + b.x1) / 2).toBeCloseTo(0, 6);
+    expect((b.y0 + b.y1) / 2).toBeCloseTo(0, 6);
+    expect((b.x1 - b.x0) / (b.y1 - b.y0)).toBeCloseTo(2, 6);
+    expect(rec.scale).toBeLessThan(0.2);
+    expect(rec.pens[0].widthMm).toBe(0.7);
+    expect(plotOnBoard(rec)[0].widthMm).toBe(0.7);
+    expect([P.widthIn, P.heightIn]).toEqual([w0, h0]);
+  });
+  it('a tiny SVG is scaled up to fit', () => {
+    const rec = importFitted(box(10, 5), 'tiny.svg');
+    const b = ink(rec);
+    expect(rec.scale).toBeGreaterThan(5);
+    expect(within(b)).toBe(true);
+    expect(b.x1 - b.x0).toBeGreaterThan(P.widthIn * 0.85);
+    expect(rec.pens[0].widthMm).toBe(0.7);
+  });
+  it('Fit to board re-fits a moved and resized Plot in ONE undo step; Undo puts it back', async () => {
+    const rec = importFitted(box(400, 200), 'a.svg');
+    P.plotLayers = P.plotLayers.map((r) => ({ ...r, at: [1, -1], scale: 0.1 }));
+    startHistoryAt('Loaded project');
+    const n = globalHistoryLog.length;
+    expect(fitPlotToBoard(rec.id)).toBe(true);
+    expect(globalHistoryLog.length).toBe(n + 1);
+    const r = P.plotLayers[0];
+    expect(r.at).toEqual([0, 0]);
+    expect(r.scale).toBeCloseTo(rec.scale, 9);
+    expect(within(ink(r))).toBe(true);
+    let pending = null;
+    unifiedUndo((snap, restore) => { pending = applySnapshot(snap, null, { source: 'undo', restore }); });
+    await pending;
+    expect(P.plotLayers[0]).toMatchObject({ at: [1, -1], scale: 0.1 });
+  });
+  it('a Plot turned a quarter still fits (its turned box is what is fitted)', () => {
+    const rec = importFitted(box(400, 200), 'a.svg');
+    P.plotLayers = P.plotLayers.map((r) => ({ ...r, turn: 90 }));
+    fitPlotToBoard(rec.id);
+    expect(within(ink(P.plotLayers[0]))).toBe(true);
+  });
+  it('the Fit button is in the Plot panel and fits the active Plot', () => {
+    const rec = importFitted(box(400, 200), 'a.svg');
+    P.plotLayers = P.plotLayers.map((r) => ({ ...r, at: [1, 1], scale: 0.05 }));
+    document.getElementById('editorPlotFit').click();
+    expect(P.plotLayers[0].at).toEqual([0, 0]);
+    expect(P.plotLayers[0].scale).toBeCloseTo(rec.scale, 9);
   });
 });

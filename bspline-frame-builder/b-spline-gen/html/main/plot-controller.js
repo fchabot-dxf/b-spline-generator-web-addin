@@ -28,7 +28,7 @@ import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { parsePlotSvg, MM_PER_IN } from '../core/plot/relief-drape.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -86,15 +86,24 @@ registerUndoPart('plotLayers', {
   },
 });
 
-/** A plot file's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, centred, at 100 %, shown,
+/** A plot file's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. Throws the reader's reason (nothing written). Returns its record. */
 export function importPlotFile(text, name = '') {
   const base = newPlotFeature(plots());
-  const rec = withDrawing(base, parsePlotSvg(text), name);
+  const rec = fitRecordToBoard(withDrawing(base, parsePlotSvg(text), name), P.widthIn, P.heightIn); // fitted to the board, centred (Fred 2026-12-31)
   plotStep('Import plot drawing', () => { P.plotLayers = [...plots(), rec]; });
   _active = rec.id;
   syncPlot();
   return plotById(rec.id);
+}
+/** "Fit to board": Plot `id` scaled (uniform) and centred to fit the board, ONE step; its lines and fills follow as in any resize.
+ *  False when it has no drawing. */
+export function fitPlotToBoard(id = activePlot() && activePlot().id) {
+  const r = plotById(id);
+  if (!r || !plotPlace(r)) return false;
+  const next = fitRecordToBoard(r, P.widthIn, P.heightIn);
+  plotStep('Fit Plot to board', () => replacePlot(r.id, () => next));
+  return true;
 }
 let _picker = null;
 /** '+ Add feature' > Plot: the file picker (opened inside the tap); a picked file becomes a new Plot behind the 'plotImport'
@@ -492,6 +501,7 @@ export function initPlotController() {
   if (_bound || typeof document === 'undefined') return;
   _bound = true;
   document.addEventListener('editorTabChanged', onTabChanged);
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#editorPlotFit')) fitPlotToBoard(); }); // the panel's Fit to board button
   for (const ev of ['editorBoardResized', 'editorViewChanged', 'editorTopViewUpdated']) document.addEventListener(ev, () => syncPlotOverlay());
   document.addEventListener('stockSizeChanged', () => syncPlot()); // Scale to fit moved the Plots (core/board-scale.js 'plotLayers')
   syncPlot();

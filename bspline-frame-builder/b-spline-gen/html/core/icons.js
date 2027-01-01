@@ -203,6 +203,7 @@ export const UI_ICONS = Object.freeze({
   // the quoin system (Fred 2026-12-28): the Frame card's Corners picker -- its Custom tile (the parameter rows) and Generate (a draw)
   // a PLOT feature (Draw on relief, 2026-12-30): its feature icon and its pen layers' chip (in the pen's colour)
   'plot-pen': L('pen'),
+  'plot-fit': L('scan'), // the Plot editor's Fit to board (main/plot-controller.js fitPlotToBoard)
   'quoin-custom': L('sliders-horizontal'),
   'quoin-generate': L('dices'),
   'shape-ellipse': D('main/editor-tool-bar.js TOOL_BAR_ICONS.shapeEllipse', ['circle-dashed', 'circle', 'ellipse'], 'circle-dashed', '16 box, stroke 1.6'),

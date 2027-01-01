@@ -35,6 +35,11 @@ export const PLOT_PLACE = Object.freeze({ scaleHandle: true });
  *  pen (eye, name, colour); 'folded' = none, the Plot's row stands for all its pens (its card's summary names them). */
 export const PLOT_PEN_ROWS = 'layers';
 
+/** "Fit to board" (Fred 2026-12-31, "Resize svg to board for convenience"): a drawing is scaled uniformly (aspect kept) so its box, as
+ *  turned, fits inside the board's box with `margin` (a fraction of each side) to spare, and is centred on the board. Only the
+ *  drawing's scale / place change, never the board; a pen's line width never scales. */
+export const PLOT_FIT = Object.freeze({ margin: 0.04 });
+
 const PLOT_KEY = 'plot:';
 /** A Plot's stack key ('plot:<id>'): never in the stamp order (core/stamp/order.js) -- a Plot carves nothing. */
 export const plotKey = (rec) => `${PLOT_KEY}${rec.id}`;
@@ -73,11 +78,28 @@ export function pensBox(pens) {
 export const drawingBox = (drawing) => pensBox(drawing && drawing.pens);
 
 /** Plot `rec` holding parsed drawing `drawing` (an import: its pens replace the old ones, its placement stays -- a first import
- *  stands at the board's centre, at 100 %). Throws when the file holds no line (nothing to draw). Never fitted to the board. */
+ *  stands at the board's centre, at 100 %). Throws when the file holds no line (nothing to draw). Fit it with fitRecordToBoard (the controller does on import). */
 export function withDrawing(rec, drawing, source = '') {
   const pens = pensFromDrawing(drawing);
   if (!pensBox(pens)) throw new Error('This file has no lines to draw.');
   return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens };
+}
+
+/** Record `rec` fitted to a board `widthIn` x `heightIn` (centred on the board's origin): the largest uniform scale at which its
+ *  pens' box (turned by the record's turn) sits inside the board less PLOT_FIT.margin; at = the board's centre. `rec` itself when it
+ *  has no box (no pen) or the board has no size. Keeps the turn. */
+export function fitRecordToBoard(rec, widthIn, heightIn) {
+  const r = plotRecordOf(rec), b = r && pensBox(r.pens);
+  if (!b || !(widthIn > 0) || !(heightIn > 0)) return rec;
+  const a = (r.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+  const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+  const w = bw * c + bh * sn, h = bw * sn + bh * c; // the turned box's extent, at 100 %
+  const room = 1 - 2 * PLOT_FIT.margin;
+  const fits = [];
+  if (w > 1e-9) fits.push((widthIn * MM_PER_IN * room) / w);
+  if (h > 1e-9) fits.push((heightIn * MM_PER_IN * room) / h);
+  if (!fits.length) return rec;
+  return { ...rec, at: [0, 0], scale: Math.min(...fits) };
 }
 
 /** A record read safely (a hand-edited / partial one): its numbers or their defaults; null when it is not a Plot record. */

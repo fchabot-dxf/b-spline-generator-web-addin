@@ -90,4 +90,11 @@ describe('P.plotLayers on a saved board', () => {
     await applySnapshot({ P: clone(BOARDS['claude 14'].P) }, null, { source: 'load' });
     expect(P.plotLayers).toEqual([]);
   }, 60000);
+
+  it('a saved board WITH a Plot keeps its placement exactly on load (no fit on load)', async () => {
+    const saved = plotOf('a.svg', { at: [0.7, -0.3], turn: 25, scale: 2.5 });
+    const snapP = { ...clone(BOARDS['claude 14'].P), plotLayers: [clone(saved)] };
+    await applySnapshot({ P: snapP }, null, { source: 'load' });
+    expect(P.plotLayers).toEqual([saved]);
+  }, 60000);
 });
