@@ -964,8 +964,13 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
             // (sized to the straight as joined -- grown with it, or, its straight cut shorter at the joint, cut back with it down to
             // its least: MEASURED template_10 9x12 dentil, 0.75 bricks, a 0.35 straight beside a 0.78 curve stone sized for the
             // straight before the joint, then split 0.13 / 0.64)
-            if (sp && hiEnd) pair.r0 = Math.min(Math.max(sp[0], lo), Math.max(pair.r0, pair.mt - (pair.mmLo != null ? pair.mmLo : mm)));
-            if (sp && !hiEnd) pair.r1 = Math.max(Math.min(sp[1], hi), Math.min(pair.r1, pair.mt + (pair.mmHi != null ? pair.mmHi : mm)));
+            // (cut back only where the pair as it stands is out of the same-size rule or near it -- its curve stone over 0.75 x
+            // pairMax its straight, halves being the slabs' estimate: well in the rule, its curve stone keeps the end it
+            // has, on its course's joint -- MEASURED template_1 10x14 Florentine, 1 x bricks: cut back to 1.00 x, 0.1 in off the
+            // joint, it left a 0.12 sq in strip of the soldier course 1 in long and one short grain wide)
+            const h0 = noMerge.halves && noMerge.pairMax ? noMerge.halves(pair, pair.r0, pair.r1) : null, inRule = !!h0 && h0[1] <= 0.75 * noMerge.pairMax * h0[0] && h0[0] <= h0[1] * noMerge.pairMax;
+            if (sp && hiEnd && !(inRule && sp[0] > pair.r0)) pair.r0 = Math.min(Math.max(sp[0], lo), Math.max(pair.r0, pair.mt - (pair.mmLo != null ? pair.mmLo : mm)));
+            if (sp && !hiEnd && !(inRule && sp[1] < pair.r1)) pair.r1 = Math.max(Math.min(sp[1], hi), Math.min(pair.r1, pair.mt + (pair.mmHi != null ? pair.mmHi : mm)));
             continue;
           }
         }

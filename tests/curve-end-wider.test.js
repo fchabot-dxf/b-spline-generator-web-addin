@@ -67,6 +67,7 @@ const SIZES = Object.freeze({
   't19 10 large': { W: 10, H: 14, record: { templateId: 'template_19' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
   't10 9 small': { W: 9, H: 12, record: { templateId: 'template_10' }, k: (0.1225 * 9 * 0.75) / 0.55125 },
   't2 9': { W: 9, H: 12, record: { templateId: 'template_2' }, k: (0.1225 * 9) / 0.55125 },
+  't1 10': { W: 10, H: 14, record: { templateId: 'template_1' }, k: (0.1225 * 10) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -510,6 +511,16 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const outer = r.frameBricks.filter((b) => b.bandIndex === 0 && !b.mitreStone && !b.curveEnd && b.polygon.every((v) => v.y > 2 && v.y < 4));
     expect(outer.length).toBeGreaterThan(4);
     for (const b of outer) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(3);
+  });
+  it('template_1 10x14, Florentine: a curve stone joined to the corner stone keeps its end on the soldier course\'s joint -- no strip of a brick beside it', () => {
+    // (MEASURED before: the curve stone cut back to 1.00 x its straight, 0.1 in off the joint, left a 0.12 sq in strip of the
+    // soldier course 1 in long, one short grain wide -- 8.0 and 8.2 x at two of the four ends; whole soldiers there are 0.39)
+    const size = 't1 10', set = settingsAt(size, { frameBandPreset: 'florentine_architrave' }), { r } = lay(size, set);
+    const A = (q) => Math.abs(q.reduce((t, v, i) => { const w = q[(i + 1) % q.length]; return t + v.x * w.y - w.x * v.y; }, 0)) / 2;
+    const soldiers = r.frameBricks.filter((b) => b.bandIndex === 2 && !b.mitreStone && !b.curveEnd && b.polygon.every((v) => v.y > 4 && v.y < 10));
+    expect(soldiers.length).toBeGreaterThan(8);
+    const full = Math.max(...soldiers.map((b) => A(b.polygon)));
+    for (const b of soldiers) expect(A(b.polygon) / full, `${b.id} share of a whole soldier`).toBeGreaterThan(0.5);
   });
   it('template_3 9x12, large bricks, Arch head all around: the waist\'s mirrored pairs are the same size', () => {
     // (MEASURED before: 1.70 / 3.73 on the right, 2.24 / 2.24 on the left)
