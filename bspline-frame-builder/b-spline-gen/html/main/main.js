@@ -77,7 +77,7 @@ import { mountControlHelp } from './control-help.js';
 import { openJobStepTarget } from './job-timeline-open.js';
 import { bindHeaderAndSettings } from './header-controls.js';
 import { downloadEditorSvg } from '../editor/tools/action-tools.js';
-import { paintBuildInfo } from './build-badge.js';
+import { paintBuildInfo, loadSiteVersion } from './build-badge.js';
 import { installErrorRing } from './copy-diagnostics.js';
 import { wireGlobalEvents } from './global-events.js';
 import { installGestureWatch, holdLoadingStage, releaseHeldStage } from '../core/loading-signal.js';
@@ -110,6 +110,7 @@ hydrateUiIcons(document); // the palette's static [data-ui-icon] placeholders ge
 
 document.addEventListener('DOMContentLoaded', () => {
     fusLog('[main.js] DOMContentLoaded: Initializing application');
+    loadSiteVersion(); // splash + Settings > Version from html/version.json; fire-and-forget, never blocks loading
 
     // Save audit #4: the last session is NOT cleared any more -- a reload (or the phone evicting the tab) used to
     // throw away the drawing and every unsaved change. initApp restores it (loadLastSession).

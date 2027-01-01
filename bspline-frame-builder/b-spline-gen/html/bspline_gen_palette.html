@@ -589,9 +589,9 @@
       onerror="this.style.display='none';">
     <span id="app-splash-name">B-SPLINE GENERATOR</span>
     <div id="app-splash-spinner"></div>
-    <!-- Same 'v1.1.0' fallback literal as Settings > Version (build-badge)
-         -- keep both bumped together with package.json for the web build. -->
-    <span id="app-splash-version">v1.1.0</span>
+    <!-- Same neutral 'v-' fallback as Settings > Version (build-badge); main/build-badge.js loadSiteVersion
+         replaces it from html/version.json (written by the merge gate). -->
+    <span id="app-splash-version">v—</span>
   </div>
 
   <!-- Navigation Header -->
@@ -1857,7 +1857,7 @@
                main.js 'build_info' wiring -- see that comment's original
                note, moved here unchanged. -->
           <div>
-            <span id="build-badge" class="cad-nav-version" title="">v1.1.0</span>
+            <span id="build-badge" class="cad-nav-version" title="">v—</span>
           </div>
         </div>
       </div>
