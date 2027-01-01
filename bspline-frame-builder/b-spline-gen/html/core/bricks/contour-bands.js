@@ -35,7 +35,8 @@
  */
 import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
 import { radialSignAt } from './arc-voussoir.js';
-import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
+import { ribbonPieces, ribbonJoints, centredRibbon, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
+import { withCentredRuns } from './piece-plan.js';
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
@@ -1537,7 +1538,7 @@ export function bricksContourBands(primitives, bands, opts) {
       const rowBlockIn = oneStoneRow ? shrinkBlockIn(blockInOf(band), d0 - rowDepths(depthSoFar, depthSoFar + naturalWidth)[0]) : null;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band));
+        const { joints } = withCentredRuns(centredRibbon(rowClosed, band.runRule), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band)));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         // (+ the corners the lay stands a stone on with no block joint -- missedCorners: the count is held to the lay)
         if (cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9) cornerCuts += missedCorners(new Set(joints.filter((j) => j && j.isBlock).map((j) => j.curIdx)), d1, typedBlockIn || blockInOf(band), null).length;

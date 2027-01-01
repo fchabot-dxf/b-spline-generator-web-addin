@@ -43,7 +43,7 @@
  */
 import { curveIntersection, lineLineIntersection, lineCircleIntersections } from './curve-intersect.js';
 import { clipToHalfPlane, signedArea, polygonIntersection, sameParam } from './geometry.js';
-import { planCornerRun, fitRunLengths, mergeSlivers, pickSample, unevenRunSpans, MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
+import { planCornerRun, withCentredRuns, fitRunLengths, mergeSlivers, pickSample, unevenRunSpans, MIN_CLOSER_FRACTION, CLOSER_MAX_FRACTION } from './piece-plan.js';
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById, RUSTIC } from './library.js';
 import { mulberry32, seedFor, hashedRandom } from './rng.js';
@@ -1385,7 +1385,13 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  * @param {{cornerMinShare:number, shiftStep:number}} [runRule] — the Concentric wall's run start rule (bondedRunSpans); absent = as before
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null) {
+/** The frame's closed contours lay their runs from the centre (piece-plan.js withCentredRuns): a closed ribbon with no
+ *  run rule of its own (the concentric wall's rings have one and keep the one-end plan, as an open stroke does). */
+export const centredRibbon = (closed, runRule) => closed !== false && !runRule;
+export function ribbonPieces(...args) {
+  return withCentredRuns(centredRibbon(args[14], args[20]), () => layRibbonPieces(...args)); // (closed, runRule: see below)
+}
+function layRibbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null) {
   const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId };
   const m = liveIndices.length;

@@ -143,6 +143,16 @@ export function planPieceLengths(runLength, pitch, nominalJoint, fractions) {
   return { lengths, jointWidth };
 }
 
+/** Whether the runs planned right now are laid from their CENTRE (planCornerRun). Fred 2027-01-01: the frame's closed
+ *  contours (frame, arch and surround bands) -- open strokes, brush rows and the concentric wall keep the one-end plan.
+ *  `withCentredRuns(on, fn)` runs `fn` with it set and puts it back (primitive-ribbon.js ribbonPieces is the one door). */
+let centredRuns = false;
+export function withCentredRuns(on, fn) {
+  const was = centredRuns;
+  centredRuns = !!on;
+  try { return fn(); } finally { centredRuns = was; }
+}
+
 /**
  * H23 item 76 (advisor review of the wired-in fillet collapse + corner cascade): plan a run's own
  * piece lengths across its TRUE corner-to-corner reach -- `runLength` here is NOT necessarily a
@@ -206,7 +216,7 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
   // middle, so courses still break joint by half a brick) and two EQUAL closers, so both ends are cut alike and a run and
   // its mirror image lay the same pieces. A closer over the ceiling splits into two equal pieces, at both ends. (An
   // alternating `sequence` keeps the one-end plan below: its pieces have an order of their own.)
-  if (seq.length === 1) {
+  if (centredRuns && seq.length === 1) {
     if (runLength <= maxClose && forcedFStart == null) return { lengths: [runLength], jointWidth: nominalJoint }; // a run no longer than a brick and a bit: one piece
     const centred = (parity) => {
       let best = null;
