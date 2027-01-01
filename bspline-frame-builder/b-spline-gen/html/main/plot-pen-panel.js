@@ -20,7 +20,9 @@ import {
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import {
   activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange, canRetrace, retracePlot,
+  setLayerType, duplicateLayer, shapePick, startShapePick, setShapePickType, endShapePick,
 } from './plot-controller.js';
+import { LAYER_TYPES, isShapeLayer, layerType } from '../core/plot/plot-place.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
 
@@ -30,6 +32,9 @@ export const PLOT_PEN_BLOCK = 'plotPenSettings';
 export const PLOT_PEN_ID = 'plotPen_';
 /** The Plot's "Re-trace…" button (a Plot traced from a picture). */
 export const PLOT_RETRACE_ID = 'plotRetraceBtn';
+/** A layer of shapes: New layer, Change shapes, Duplicate; and the shape pick's Done / Cancel. */
+export const PLOT_LAYER_IDS = Object.freeze({ add: 'plotLayerAdd', change: 'plotLayerShapesBtn', duplicate: 'plotLayerDuplicate' });
+export const PLOT_PICK_IDS = Object.freeze({ done: 'plotPickDone', cancel: 'plotPickCancel' });
 const ON_OFF = Object.freeze([['on', 'On'], ['off', 'Off']]);
 const ownShapes = 'own'; // the "Shapes from" option meaning the pen's own lines
 
@@ -43,21 +48,24 @@ const ownShapes = 'own'; // the "Shapes from" option meaning the pen's own lines
  * A group with `fills` needs the shared fills module (loaded lazily) to render.
  */
 export const PLOT_PEN_SETTINGS = Object.freeze([
-  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, rows: Object.freeze([
+  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, labelFor: (pen) => (isShapeLayer(pen) ? UI_LABELS.plotLayerGroup : UI_LABELS.plotPenGroup), rows: Object.freeze([
     Object.freeze({ id: 'colour', kind: 'colour', label: UI_LABELS.plotPenColour, help: UI_LABELS.plotPenColourHelp,
       get: (pen) => String(pen.colour || '#202020'), set: (id, pen, v) => setPenColour(id, pen.id, v) }),
     Object.freeze({ id: 'width', kind: 'slider', field: PEN_WIDTH, help: UI_LABELS.plotPenWidthHelp,
       get: (pen) => penWidth(pen), set: (id, pen, v) => setPenWidth(id, pen.id, v) }),
+    // a layer of shapes: what it draws -- its fill, its outline, or both (core/plot/plot-place.js LAYER_TYPES, Fred 2027-01-01)
+    Object.freeze({ id: 'type', kind: 'choice', label: UI_LABELS.plotLayerType, shown: (rec, pen) => isShapeLayer(pen),
+      options: () => LAYER_TYPES.map((t) => [t.id, t.label]), get: (pen) => layerType(pen).id, set: (id, pen, v) => setLayerType(id, pen.id, v) }),
     // ("Show pen width" is the pen ROW's toggle beside its eye: main/layer-stack.js EDITOR_ROW_MENU penWidth, Fred 2026-12-30)
     // another pen's shapes (a fill in a second colour inside the first pen's lines); only when the Plot has another pen
     Object.freeze({ id: 'shapesFrom', kind: 'choice', label: UI_LABELS.plotShapesFrom, help: UI_LABELS.plotShapesFromHelp,
-      shown: (rec) => (rec.pens || []).length > 1,
+      shown: (rec, pen) => (rec.pens || []).length > 1 && !isShapeLayer(pen),
       options: (rec, pen) => [[ownShapes, UI_LABELS.plotShapesOwn], ...(rec.pens || []).filter((q) => String(q.id) !== String(pen.id)).map((q) => [String(q.id), q.name || 'Pen'])],
       get: (pen) => (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id) ? ownShapes : String(pen.shapesFrom)),
       set: (id, pen, v) => setPenShapesFrom(id, pen.id, v === ownShapes ? null : v) }),
   ]) }),
-  Object.freeze({ id: 'outline', label: UI_LABELS.plotOutlineGroup, rows: Object.freeze([
-    Object.freeze({ id: 'draw', kind: 'choice', label: OUTLINE_DRAW.label, options: () => ON_OFF,
+  Object.freeze({ id: 'outline', label: UI_LABELS.plotOutlineGroup, shown: (rec, pen) => !isShapeLayer(pen) || layerType(pen).outline, rows: Object.freeze([
+    Object.freeze({ id: 'draw', kind: 'choice', label: OUTLINE_DRAW.label, options: () => ON_OFF, shown: (rec, pen) => !isShapeLayer(pen), // a layer's TYPE says it
       get: (pen) => (penOutline(pen).draw ? 'on' : 'off'), set: (id, pen, v) => setPenOutline(id, pen.id, OUTLINE_DRAW.key, v === 'on') }),
     Object.freeze({ id: 'style', kind: 'picker', label: UI_LABELS.plotOutlineStyle, options: () => OUTLINE_STYLES.map((s) => [s.id, s.label]),
       icon: (value, fills) => toolpathIcon({ outline: { style: value }, fill: { pattern: FILL_NONE.id } }, fills),
@@ -65,9 +73,9 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
     Object.freeze({ id: 'outlineParams', kind: 'params', params: (pen) => outlineStyle(penOutline(pen).style).params,
       get: (pen, fills, d) => penOutline(pen)[d.key], set: (id, pen, v, d) => setPenOutline(id, pen.id, d.key, v) }),
   ]) }),
-  Object.freeze({ id: 'fill', label: UI_LABELS.plotFillGroup, help: UI_LABELS.plotFillHelp, fills: true, rows: Object.freeze([
+  Object.freeze({ id: 'fill', label: UI_LABELS.plotFillGroup, help: UI_LABELS.plotFillHelp, fills: true, shown: (rec, pen) => !isShapeLayer(pen) || layerType(pen).fill, rows: Object.freeze([
     Object.freeze({ id: 'pattern', kind: 'picker', label: UI_LABELS.plotFillPattern,
-      options: (rec, pen, fills) => [[FILL_NONE.id, FILL_NONE.label], ...fills.FILL_PATTERNS.map((e) => [e.id, e.label])],
+      options: (rec, pen, fills) => [...(isShapeLayer(pen) ? [] : [[FILL_NONE.id, FILL_NONE.label]]), ...fills.FILL_PATTERNS.map((e) => [e.id, e.label])], // a layer with no fill is an Outline layer
       icon: (value, fills) => toolpathIcon({ fill: { pattern: value } }, fills),
       get: (pen) => penFillPattern(pen), set: (id, pen, v) => setPenFill(id, pen.id, 'pattern', v) }),
     Object.freeze({ id: 'fillParams', kind: 'params', params: (pen, fills) => { const e = fills.fillPattern(penFillPattern(pen)); return e ? e.params : []; },
@@ -151,7 +159,7 @@ function colourRow(row, value, onSet) {
 let _sig = null;
 /** What the block shows now: a change re-renders it, the same leaves it (a box drag syncs the Plots on every move). */
 function sigOf(rec, pen, fills) {
-  return JSON.stringify(rec && pen ? [rec.id, pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills, canRetrace(rec.id)] : null);
+  return JSON.stringify(rec && pen ? [rec.id, pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills, canRetrace(rec.id), shapePick(), (rec.shapes || []).length] : null);
 }
 
 /** Render the ACTIVE Plot's ACTIVE pen's settings into the block (nothing to show: emptied). Returns whether it rendered. */
@@ -164,17 +172,33 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
   host.replaceChildren();
   if (!rec || !pen) return true;
   const write = (fn) => { Promise.resolve(fn()).catch((e) => console.warn('[plot] a pen setting did not write:', e)); };
-  host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [
+  const pick = shapePick(), picking = !!pick && String(pick.plot) === String(rec.id);
+  if (!(picking && pick.pen == null)) host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [ // (a NEW layer's pick has no layer to name yet)
     el('span', { style: `display:inline-block; width:12px; height:12px; border-radius:50%; background:${pen.colour || '#202020'};` }),
-    el('span', { text: `${UI_LABELS.plotPenGroup} · ${pen.name || 'Pen'}` })]));
-  if (canRetrace(rec.id)) { // a Plot traced from a picture it still holds (an SVG's Plot has none)
+    el('span', { text: `${PLOT_PEN_SETTINGS[0].labelFor(pen)} · ${pen.name || 'Pen'}` })]));
+  if (canRetrace(rec.id) && !host.closest('#editorPlotBody')) { // a traced Plot, on the sidebar card (the editor's Plot panel has its own, beside Fit to board)
     const again = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', id: PLOT_RETRACE_ID, text: UI_LABELS.plotRetrace, title: UI_LABELS.plotRetraceTip,
       style: 'min-height:var(--touch-target-min, 28px); margin:0 0 8px;' });
     again.addEventListener('click', () => write(() => retracePlot(rec.id)));
     host.appendChild(again);
   }
+  const btn = (id, label, fn, primary = false) => { const b = el('button', { type: 'button', class: `cad-btn ${primary ? 'cad-btn-primary' : 'cad-btn-secondary'}`, id, text: label, style: 'min-height:var(--touch-target-min, 28px);' }); b.addEventListener('click', fn); return b; };
+  if (picking) { // choosing shapes on the board: only this, until Done / Cancel
+    const isNew = pick.pen == null, n = pick.ids.length;
+    const bar = el('div', { class: 'plot-pick-bar', 'data-plot-pick': isNew ? 'new' : String(pick.pen), style: 'display:flex; flex-direction:column; gap:8px; margin:0 0 8px;' }, [
+      el('div', { class: 'brick-row-head', text: isNew ? UI_LABELS.plotPickNew : `${UI_LABELS.plotPickFor} ${pen.name || ''}` })]);
+    if (isNew) bar.appendChild(choiceRow({ id: 'pickType', label: UI_LABELS.plotLayerType }, LAYER_TYPES.map((t) => [t.id, t.label]), pick.type, (v) => setShapePickType(v)).wrap);
+    bar.appendChild(el('div', { class: 'photo-layer-note', text: UI_LABELS.plotPickHint }));
+    bar.appendChild(el('div', { style: 'display:flex; gap:8px; align-items:center;' }, [
+      el('span', { 'data-plot-pick-count': '', style: 'flex:1; font-weight:600;', text: `${n} shape${n === 1 ? '' : 's'}` }),
+      btn(PLOT_PICK_IDS.cancel, UI_LABELS.plotPickCancel, () => endShapePick(false)), btn(PLOT_PICK_IDS.done, UI_LABELS.plotPickDone, () => write(() => endShapePick(true)), true)]));
+    host.appendChild(bar);
+    return true;
+  }
+  if (Array.isArray(rec.shapes)) host.appendChild(el('div', { style: 'margin:0 0 8px;' }, [btn(PLOT_LAYER_IDS.add, UI_LABELS.plotLayerNew, () => startShapePick(rec.id, null, 'fill'))]));
   for (const g of PLOT_PEN_SETTINGS) {
-    const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.label })]);
+    if (g.shown && !g.shown(rec, pen)) continue;
+    const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.labelFor ? g.labelFor(pen) : g.label })]);
     host.appendChild(sec);
     if (g.help) sec.appendChild(el('div', { class: 'photo-layer-note', text: g.help, style: 'margin-bottom:6px;' }));
     if (g.fills && !fills) {
@@ -195,6 +219,13 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
         if (picker) mountIconGrid(box, { label: row.label, ids: { wrap: `${PLOT_PEN_ID}${row.id}Picker`, chip: `${PLOT_PEN_ID}${row.id}Chip` } });
       }
     }
+  }
+  if (isShapeLayer(pen)) { // its shapes: how many, choose them again on the board, a copy of the layer
+    const n = pen.shapes.length;
+    host.appendChild(el('div', { class: 'plot-pen-group', 'data-plot-pen-group': 'shapes' }, [el('div', { class: 'brick-row-head', text: UI_LABELS.plotLayerShapes }),
+      el('div', { style: 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;' }, [
+        el('span', { 'data-plot-layer-count': '', style: 'flex:1;', text: `${n} shape${n === 1 ? '' : 's'}` }),
+        btn(PLOT_LAYER_IDS.change, UI_LABELS.plotLayerChange, () => startShapePick(rec.id, pen.id)), btn(PLOT_LAYER_IDS.duplicate, UI_LABELS.plotLayerDuplicate, () => write(() => duplicateLayer(rec.id, pen.id)))])]));
   }
   return true;
 }

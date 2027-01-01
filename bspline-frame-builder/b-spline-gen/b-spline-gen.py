@@ -2401,11 +2401,13 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
 
     def _handle_send_plot(self, data=None):
         """Fred 2026-12-31 ("the problem is aligning the two together, which fusion does well"): the Plots' pen lines,
-        draped on the relief by the web app, as sketch curves in the carving body's own component -- ONE sketch
-        "Plot · <pen>" per pen, a fitted spline per line (fb_engine/plot_curves.py) -- so a CAM Trace on them runs in
-        the carving's own setup. The PROJECT's board only (`data.board`, resolved like a replace, as delete_frame): its
-        B-Spline Set's Stamped component; the pen sketches of an earlier send there are replaced; nothing else is
-        touched (no body, no CAM). Then the ray-cast check (plot_curves.check_on_body). Reports send_plot_result
+        draped on the relief by the web app, as sketch curves in the carving body's own component -- ONE sketch per
+        row, named as the row is ("Red fill", "Red outline"), a fitted spline per line (fb_engine/plot_curves.py) -- so
+        a CAM Trace on them runs in the carving's own setup. The sketches sit in that component's browser sketch groups
+        Plot > Fill / Outline (the row's `group`; plot_curves.PLOT_GROUPS), no extra component. The PROJECT's board
+        only (`data.board`, resolved like a replace, as delete_frame): its B-Spline Set's Stamped component; the Plot
+        sketches of an earlier send there are replaced and the same groups refilled; nothing else is touched (no body,
+        no CAM). Then the ray-cast check (plot_curves.check_on_body). Reports send_plot_result
         {ok, pens, curves, failed, check, error}. MUST NEVER RAISE."""
         result = {'ok': False, 'pens': [], 'curves': 0, 'failed': 0, 'check': None, 'error': None}
         try:
@@ -2421,7 +2423,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 raise RuntimeError('This board is not in the Fusion design yet: Send the board first, then its Plot lines.')
             stale = plot_curves.remove_plot_sketches(carved)
             if stale:
-                _log(f'[PLOT] removed {len(stale)} earlier pen sketch(es)')
+                _log(f'[PLOT] removed {len(stale)} earlier Plot sketch(es)')
             t0 = time.time()
             built = plot_curves.build_plot_sketches(carved, rows, adsk.core, _log)
             t1 = time.time()
@@ -2429,7 +2431,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             result['curves'] = sum(b['splines'] + b['lines'] for b in built)
             result['failed'] = sum(b['failed'] for b in built)
             for b in built:
-                _log(f'[PLOT] "{b["name"]}": {b["splines"]} spline(s), {b["lines"]} line(s), {b["points"]} point(s)'
+                _log(f'[PLOT] {b.get("group") or plot_curves.PLOT_GROUPS["default"]} "{b["name"]}": {b["splines"]} spline(s), {b["lines"]} line(s), {b["points"]} point(s)'
                      + (f', {b["failed"]} refused' if b['failed'] else ''))
             try:
                 result['check'] = plot_curves.check_on_body(carved, built, adsk.core, adsk.fusion,

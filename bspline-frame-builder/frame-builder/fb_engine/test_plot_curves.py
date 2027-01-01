@@ -1,14 +1,22 @@
 """The Plot send's pen sketches (fb_engine/plot_curves.py; Fred 2026-12-31: the pen lines as curves on the carved board).
 
 The palette's 'send_plot' payload = {pens: [{name, colour, widthMm, curves: [[x, y, z, ...]]}]} in MODEL inches
-(core/plot/plot-send.js plotCurvesPayload). One sketch "Plot · <pen>" per pen, a fitted spline through each curve's points
-(x IN_TO_CM, no other transform), lines under 4 points; then the ray-cast check against the carved body.
-Driven with a small fake of the adsk.core / sketch objects the module touches.
+(core/plot/plot-send.js plotCurvesPayload). One sketch per row, named as the row is, a fitted spline through each curve's points
+(x IN_TO_CM, no other transform), lines under 4 points; the sketches in the component's sketch groups Plot > Fill / Outline
+(the row's `group`); then the ray-cast check against the carved body.
+Driven with a small fake of the adsk.core / sketch / sketch-group objects the module touches.
 
 LIVE check (2026-12-31, a fresh Fusion, tools/repro/fusion_plot_send_live.py; z-up and y-up alike): on a 4 x 6 in board with the
 Trace fixture + 5 acceptance crosses (126 splines + 3 lines), 800 rays, 0 misses, max 0.0133 mm (p99 0.0087 mm); at the fit
 points 0.00017 mm. Fusion's sketch on the XY construction plane has the model's frame (measured). The palette-to-add-in wiring
 is not part of that check.
+
+LIVE check of the sketch groups (2027-01-01, Fusion 2707.1.23, a box in a child component of a scratch document, three sends):
+Plot > Fill (2 sketches) / Outline (1); a re-send kept the three groups' entityTokens and replaced the sketches (an old
+"Plot · Old" sketch went too); a send with no Outline row left Outline empty; component.sketchGroups lists the TOP-LEVEL
+groups only; 600 rays, 0 misses, max 4e-11 mm with the sketches inside groups; a grouped curve's entityToken resolves. A
+group's isLightBulbOn read on the component's own (non-proxy) group raised "failed to get path to component". NOT checked: a
+CAM chain on a grouped curve (the scratch document had no CAM product and Fred was working in another document).
 """
 import json
 import math
@@ -107,7 +115,9 @@ class _Sketch:
         self.plane, self.name, self.deleted = plane, "Sketch", False
         self.deferred_log = []
         self.attrs = {}
-        self.attributes = types.SimpleNamespace(add=lambda g, n, v: self.attrs.__setitem__((g, n), v))
+        self.attributes = types.SimpleNamespace(add=lambda g, n, v: self.attrs.__setitem__((g, n), v),
+                                                itemByName=lambda g, n: self.attrs.get((g, n)))  # an Attribute, or None
+        self.group = None
         self.sketchCurves = types.SimpleNamespace(sketchFittedSplines=_Curves(refuse), sketchLines=_Curves())
         self._to_sketch = to_sketch or (lambda p: p)
 
@@ -125,6 +135,65 @@ class _Sketch:
     def deleteMe(self):
         self.deleted = True
         self.owner.remove(self)
+        if self.group:
+            self.group.members.remove(self)
+
+
+class _SketchGroup:
+    """adsk.fusion.SketchGroup as measured live (Fusion 2707.1.23): add(item) MOVES a sketch or a group in; count / item(i)
+    list its members; `groups` = its nested groups; deleting its sketches leaves it valid with count 0."""
+    def __init__(self, name):
+        self.name, self.members, self.group = name, [], None
+
+    def add(self, item):
+        assert isinstance(item, (_Sketch, _SketchGroup)), item
+        if item.group:
+            item.group.members.remove(item)
+        elif isinstance(item, _SketchGroup):
+            item.top.remove(item)  # no longer a top-level group of the component
+        item.group = self
+        self.members.append(item)
+        return True
+
+    @property
+    def count(self):
+        return len(self.members)
+
+    def item(self, i):
+        return self.members[i]
+
+    @property
+    def groups(self):
+        nested = [m for m in self.members if isinstance(m, _SketchGroup)]
+        return types.SimpleNamespace(count=len(nested), item=lambda i: nested[i],
+                                     itemByName=lambda name: [g for g in nested if g.name == name])
+
+
+class _SketchGroups(list):
+    """component.sketchGroups: the TOP-LEVEL groups. add(name, items) -- the name FIRST (the other order: TypeError); a name
+    already taken gets " (1)"; itemByName hands back a list."""
+    def add(self, name, items):
+        if not isinstance(name, str) or not isinstance(items, (list, tuple)):
+            raise TypeError("SketchGroups.add(name, items)")
+        taken, n, unique = {g.name for g in self}, 1, name
+        while unique in taken:
+            unique, n = f"{name} ({n})", n + 1
+        group = _SketchGroup(unique)
+        group.top = self
+        self.append(group)
+        for item in items:
+            group.add(item)
+        return group
+
+    @property
+    def count(self):
+        return len(self)
+
+    def item(self, i):
+        return self[i]
+
+    def itemByName(self, name):
+        return [g for g in self if g.name == name]
 
 
 class _Sketches(list):
@@ -141,8 +210,10 @@ class _Sketches(list):
 
 class _Component:
     """`top(x, y)` (cm) = the carved body's top under a ray cast straight down; None = no body there."""
-    def __init__(self, top=lambda x, y: 0.0, **kw):
+    def __init__(self, top=lambda x, y: 0.0, groups=True, **kw):
         self.sketches = _Sketches(**kw)
+        if groups:  # groups=False: a Fusion before sketch groups -- the component has no such attribute
+            self.sketchGroups = _SketchGroups()
         self.xYConstructionPlane = "XY"
         self.top = top
         self.rays = []
@@ -185,9 +256,9 @@ def test_not_a_plot_payload_gives_no_rows():
     assert pc.plot_rows({"pens": []}) == []
 
 
-def test_one_row_per_pen_named_after_it_points_as_triples():
-    rows = pc.plot_rows(_payload(_pen("Blue", [_LINE5, _LINE2]), _pen("Green", [_LINE2])))
-    assert [n for n, _, _ in rows] == ["Plot \u00b7 Blue", "Plot \u00b7 Green"]
+def test_one_row_per_pen_named_as_sent_points_as_triples():
+    rows = pc.plot_rows(_payload(_pen("Red fill", [_LINE5, _LINE2]), _pen("Red fill 2", [_LINE2])))
+    assert [n for n, _, _ in rows] == ["Red fill", "Red fill 2"]  # the web app's final sketch names, untouched
     assert rows[0][2][0][2] == (2.0, 0.0, 0.6) and len(rows[0][2]) == 2 and len(rows[0][2][0]) == 5
     assert rows[0][1]["colour"] == "#1f4fd8"
 
@@ -197,18 +268,27 @@ def test_same_names_made_distinct_bad_curves_and_empty_pens_skipped():
         _pen("Blue", [_LINE2]), _pen("Blue", [_LINE2]), _pen("", [_LINE2]),
         _pen("Short", [[0, 0, 0]]), _pen("Ragged", [[0, 0, 0, 1, 1]]), _pen("Words", [[0, 0, "a", 1, 1, 1]]),
         _pen("NaN", [[0, 0, float("nan"), 1, 1, 1]]), _pen("None", None), None, "x"))
-    assert [n for n, _, _ in rows] == ["Plot \u00b7 Blue", "Plot \u00b7 Blue (2)", "Plot \u00b7 Pen"]
+    assert [n for n, _, _ in rows] == ["Blue", "Blue (2)", "Pen"]
+
+
+def test_a_rows_group_is_fill_or_outline_and_outline_when_missing():
+    assert pc.PLOT_GROUPS == {"root": "Plot", "kinds": ("Fill", "Outline"), "default": "Outline"}
+    rows = pc.plot_rows(_payload(_pen("Red fill", [_LINE2], group="Fill"), _pen("Red outline", [_LINE2], group="Outline"),
+                                 _pen("Old", [_LINE2]), _pen("Odd", [_LINE2], group="Hatch"), _pen("Null", [_LINE2], group=None)))
+    assert [pc.plot_group(pen) for _, pen, _ in rows] == ["Fill", "Outline", "Outline", "Outline", "Outline"]
 
 
 def test_only_its_own_sketches_are_owned_and_removed():
-    assert pc.is_plot_sketch("Plot \u00b7 Blue")
-    for other in ("Bricks", "Mesh outline \u00b7 Dome", "Plot", "Plotter", None, 3):
-        assert not pc.is_plot_sketch(other)
     comp = _Component()
-    for name in ("Plot \u00b7 Blue", "Bricks", "Plot \u00b7 Green", "Source - L1"):
+    pc.build_plot_sketches(comp, pc.plot_rows(_payload(_pen("Red fill", [_LINE2], group="Fill"), _pen("Bricks", [_LINE2]))), _CORE)
+    for name in ("Bricks", "Plot \u00b7 Green", "Source - L1", "Plot", "Plotter"):  # the user's own, and one of a send before the groups
         comp.sketches.add("XY").name = name
-    assert pc.remove_plot_sketches(comp) == ["Plot \u00b7 Blue", "Plot \u00b7 Green"]
-    assert [s.name for s in comp.sketches] == ["Bricks", "Source - L1"]
+    owned = [pc.is_plot_sketch(s) for s in comp.sketches]
+    assert owned == [True, True, False, True, False, False, False]  # by the attribute the build writes, never by a shared name
+    for other in (None, 3, types.SimpleNamespace(name="Bricks")):
+        assert not pc.is_plot_sketch(other)
+    assert pc.remove_plot_sketches(comp) == ["Red fill", "Bricks", "Plot \u00b7 Green"]
+    assert [s.name for s in comp.sketches] == ["Bricks", "Source - L1", "Plot", "Plotter"]
 
 
 def test_up_follows_the_export_orientation():
@@ -221,11 +301,11 @@ def test_up_follows_the_export_orientation():
 def test_a_sketch_per_pen_a_fitted_spline_through_the_points_in_cm_lines_when_short():
     comp = _Component()
     built = pc.build_plot_sketches(comp, pc.plot_rows(_payload(_pen("Blue", [_LINE5, _LINE2]), _pen("Green", [_LINE5]))), _CORE)
-    assert [s.name for s in comp.sketches] == ["Plot \u00b7 Blue", "Plot \u00b7 Green"]
+    assert [s.name for s in comp.sketches] == ["Blue", "Green"]
     blue = comp.sketches[0]
     assert blue.plane == "XY"
     assert [(b["name"], b["splines"], b["lines"], b["points"], b["failed"]) for b in built] == [
-        ("Plot \u00b7 Blue", 1, 1, 7, 0), ("Plot \u00b7 Green", 1, 0, 5, 0)]
+        ("Blue", 1, 1, 7, 0), ("Green", 1, 0, 5, 0)]
     spline = blue.sketchCurves.sketchFittedSplines[0]
     # model inches x 2.54, nothing else: no offset, no flip, z kept
     assert [(round(p.x, 9), round(p.y, 9), round(p.z, 9)) for p in spline.points] == [
@@ -234,7 +314,7 @@ def test_a_sketch_per_pen_a_fitted_spline_through_the_points_in_cm_lines_when_sh
     assert [(round(p.x, 9), round(p.y, 9), round(p.z, 9)) for p in line.points] == [(0.0, 2.54, 1.27), (2.54, 2.54, 1.27)]
     assert blue.deferred_log == [True, False]  # one solve, at the end
     assert json.loads(blue.attrs[(pc.PLOT_ATTR_GROUP, "pen")]) == {
-        "name": "Blue", "plot": "Plot 1", "pen": "Blue", "colour": "#1f4fd8", "widthMm": 0.5}
+        "name": "Blue", "group": "Outline", "plot": "Plot 1", "pen": "Blue", "colour": "#1f4fd8", "widthMm": 0.5}
 
 
 def test_a_three_point_curve_is_two_lines_a_four_point_one_a_spline():
@@ -261,6 +341,98 @@ def test_a_refused_curve_is_counted_and_the_others_are_built():
     assert any("refused" in m for m in logs)
 
 
+# ── the sketch groups ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def _tree(group):
+    """{group name: ...} for a group, [sketch names] at the leaves' level: what the browser shows."""
+    return {m.name: _tree(m) if isinstance(m, _SketchGroup) else None for m in (group.item(i) for i in range(group.count))}
+
+
+def _send(comp, *pens):
+    """As _handle_send_plot: the earlier Plot sketches go, the new ones are built."""
+    pc.remove_plot_sketches(comp)
+    return pc.build_plot_sketches(comp, pc.plot_rows(_payload(*pens)), _CORE)
+
+
+_THREE = (("Red fill", "Fill"), ("Blue fill", "Fill"), ("Red outline", "Outline"))
+
+
+def test_the_sketches_land_in_plot_fill_and_plot_outline():
+    comp = _Component()
+    built = _send(comp, *[_pen(n, [_LINE5], group=g) for n, g in _THREE], _pen("Old row", [_LINE2]))
+    assert [g.name for g in comp.sketchGroups] == ["Plot"]  # ONE top-level group; Fill and Outline are nested in it
+    plot = comp.sketchGroups[0]
+    assert _tree(plot) == {"Fill": {"Red fill": None, "Blue fill": None}, "Outline": {"Red outline": None, "Old row": None}}
+    assert [(b["name"], b["group"]) for b in built] == list(_THREE) + [("Old row", "Outline")]
+    assert len(comp.sketches) == 4  # in the board's own component: no extra one
+    assert json.loads(comp.sketches[0].attrs[(pc.PLOT_ATTR_GROUP, "pen")])["group"] == "Fill"
+
+
+def test_a_second_send_reuses_the_three_groups_and_replaces_the_sketches():
+    comp = _Component()
+    _send(comp, *[_pen(n, [_LINE5], group=g) for n, g in _THREE])
+    plot = comp.sketchGroups[0]
+    fill, outline = plot.item(0), plot.item(1)
+    first = list(comp.sketches)
+    _send(comp, _pen("Green fill", [_LINE5], group="Fill"), _pen("Green outline", [_LINE5], group="Outline"),
+          _pen("Green outline 2", [_LINE2], group="Outline"))
+    assert [g.name for g in comp.sketchGroups] == ["Plot"] and comp.sketchGroups[0] is plot  # never "Plot (1)"
+    assert [plot.item(i) for i in range(plot.count)] == [fill, outline]                       # the same nested groups
+    assert _tree(plot) == {"Fill": {"Green fill": None}, "Outline": {"Green outline": None, "Green outline 2": None}}
+    assert all(s.deleted for s in first) and [s.name for s in comp.sketches] == ["Green fill", "Green outline", "Green outline 2"]
+
+
+def test_a_nested_group_is_made_with_its_first_sketch_and_stays_empty_after():
+    comp = _Component()
+    _send(comp, _pen("Red fill", [_LINE5], group="Fill"))
+    plot = comp.sketchGroups[0]
+    assert _tree(plot) == {"Fill": {"Red fill": None}}  # no Outline row: no Outline group yet
+    _send(comp, _pen("Red outline", [_LINE5], group="Outline"))
+    assert _tree(plot) == {"Fill": {}, "Outline": {"Red outline": None}}  # Fill is kept, empty
+    assert [g.name for g in comp.sketchGroups] == ["Plot"]
+
+
+def test_the_users_own_groups_and_sketches_are_left_alone():
+    comp = _Component()
+    mine = comp.sketches.add("XY")
+    mine.name = "My sketch"
+    own = comp.sketchGroups.add("Fill", [mine])  # a top-level group of the user's that happens to be called Fill
+    _send(comp, _pen("Red fill", [_LINE5], group="Fill"))
+    _send(comp, _pen("Red fill", [_LINE5], group="Fill"))
+    assert [g.name for g in comp.sketchGroups] == ["Fill", "Plot"]
+    assert _tree(own) == {"My sketch": None} and not mine.deleted
+    # Fusion names the new group "Fill (1)" (measured); it is named back once nested. NOT measured live: that a nested
+    # group may carry the name of a top-level one, and that SketchGroup.name can be set.
+    assert _tree(comp.sketchGroups[1]) == {"Fill": {"Red fill": None}}
+
+
+def test_a_fusion_with_no_sketch_groups_still_gets_its_sketches_ungrouped():
+    comp = _Component(groups=False)
+    assert not hasattr(comp, "sketchGroups")
+    built = _send(comp, *[_pen(n, [_LINE5], group=g) for n, g in _THREE])
+    assert [s.name for s in comp.sketches] == ["Red fill", "Blue fill", "Red outline"]
+    assert [(b["group"], b["splines"]) for b in built] == [("Fill", 1), ("Fill", 1), ("Outline", 1)]
+    assert pc.group_plot_sketches(comp, built) is None
+    _send(comp, _pen("Green fill", [_LINE5], group="Fill"))  # and a re-send still replaces them
+    assert [s.name for s in comp.sketches] == ["Green fill"]
+
+
+def test_a_refused_group_is_logged_and_the_sketches_stay():
+    logs = []
+    comp = _Component()
+    comp.sketchGroups.add = lambda name, items: (_ for _ in ()).throw(RuntimeError("no groups here"))
+    built = pc.build_plot_sketches(comp, pc.plot_rows(_payload(_pen("Red fill", [_LINE5], group="Fill"))), _CORE, logs.append)
+    assert [s.name for s in comp.sketches] == ["Red fill"] and built[0]["splines"] == 1
+    assert any("sketch groups not made" in m for m in logs)
+
+
+def test_the_ray_cast_check_reads_sketches_inside_groups():
+    comp = _Component(top=lambda x, y: 1.27)
+    built = _send(comp, _pen("Red fill", [[0, 0, 0.5, 1, 0, 0.5, 2, 0, 0.5, 3, 0, 0.5]], group="Fill"))
+    assert built[0]["sketch"].group.name == "Fill"
+    c = pc.check_on_body(comp, built, _CORE, _FUSION, samples=20)
+    assert c["samples"] == 20 and c["misses"] == 0 and c["maxMm"] < 1e-9
+
+
 # ── the ray-cast check ───────────────────────────────────────────────────────────────────────────────────────────────
 def _built_on(top, curves, **kw):
     comp = _Component(top=top, **kw)
@@ -284,9 +456,9 @@ def test_the_distance_is_to_the_first_face_met_in_mm_with_the_worst_point():
     comp, built = _built_on(lambda x, y: 1.30 if x > 5.08 else 1.27, [flat])
     c = pc.check_on_body(comp, built, _CORE, _FUSION, samples=60)
     assert abs(c["maxMm"] - 0.3) < 1e-9
-    assert c["worst"]["sketch"] == "Plot \u00b7 Blue" and c["worst"]["at"][0] > 2.0 and abs(c["worst"]["at"][2] - 0.5) < 1e-9
+    assert c["worst"]["sketch"] == "Blue" and c["worst"]["at"][0] > 2.0 and abs(c["worst"]["at"][2] - 0.5) < 1e-9
     assert 0 < c["meanMm"] < 0.3
-    assert c["pens"] == [{"name": "Plot \u00b7 Blue", "samples": 60, "misses": 0, "maxMm": c["maxMm"]}]
+    assert c["pens"] == [{"name": "Blue", "samples": 60, "misses": 0, "maxMm": c["maxMm"]}]
 
 
 def test_a_ray_that_meets_no_body_is_a_miss():
