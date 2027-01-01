@@ -3070,6 +3070,25 @@ function renderFrameQuoinParams(container, board = null) {
       holder.appendChild(grid);
       container.appendChild(quoinRowLine(label, holder));
       mountIconGrid(grid, { label: d.label, ids: { wrap: `brickFrameQuoinParam_${key}TriggerWrap`, chip: `brickFrameQuoinParam_${key}Trigger`, name: `brickFrameQuoinParam_${key}TriggerName` } });
+    } else if (d.kind === 'enum' && d.grid) {
+      // bricks-ui-cleanup item 9 (2027-01-01): a long choice declared `grid` (Face: nine words) is the tile picker
+      // (main/icon-select.js mountIconSelect, PICKER_TILE) -- as one segmented row its words overlapped at 390 px. Its chip on
+      // the label's line; each tile keeps the button id the row had (brickFrameQuoinParam_<key>_<value>)
+      const select = document.createElement('select');
+      select.id = `brickFrameQuoinParam_${key}`;
+      select.setAttribute('aria-label', d.label);
+      const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
+      for (const v of (d.valuesOf ? d.valuesOf(q) : d.values)) {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = d.labels[d.values.indexOf(v)]; o.selected = shown === v;
+        select.appendChild(o);
+      }
+      select.addEventListener('change', () => setFrameQuoinParam(key, select.value));
+      const holder = document.createElement('div');
+      holder.style.cssText = 'flex:1 1 auto; min-width:0; display:flex; justify-content:flex-end;';
+      holder.appendChild(select);
+      container.appendChild(quoinRowLine(label, holder));
+      mountIconSelect(select, { iconFor: () => null, label: d.label, optionId: (v) => `brickFrameQuoinParam_${key}_${v}` });
     } else if (d.kind === 'enum') {
       const seg = document.createElement('div');
       seg.className = 'relief-toggle';

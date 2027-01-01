@@ -199,3 +199,23 @@ describe('item 8: colour swatches only for the roles the layer lays', () => {
     expect(P.brickSettings).toEqual(was);
   });
 });
+
+describe('item 9: Custom corners Face is a tile picker (its nine words overlapped as one row at 390 px)', () => {
+  it('Face: one chip (main/icon-select.js), the nine choices as tiles; a tile writes the pick', () => {
+    load({ ...NEW(), frameBandPreset: 'plain_soldier_2' });
+    BP.selectBrickRegion('frame');
+    $('brickFrameQuoin_custom').click();
+    const face = $('brickFrameQuoinParam_face');
+    expect(face.tagName).toBe('SELECT'); // (a segmented .relief-toggle row before)
+    const wrap = face.parentElement.querySelector('.icon-select');
+    expect(wrap && wrap.dataset.for).toBe('brickFrameQuoinParam_face');
+    const tiles = [...wrap.querySelectorAll('.icon-select-option')];
+    expect(tiles.map((t) => t.dataset.value)).toEqual(['plain', 'tooled', 'rock', 'pillow', 'diamond', 'stepped', 'sunk_panel', 'pulvinated', 'boss']);
+    expect(tiles.every((t) => parseInt(t.style.height, 10) === 80)).toBe(true); // PICKER_TILE's tiles
+    $('brickFrameQuoinParam_face_sunk_panel').click();
+    expect(P.brickSettings.frameQuoin.face).toBe('sunk_panel');
+    expect(wrap.querySelector('.icon-select-name').textContent).toBe('Sunk panel');
+    expect($('brickFrameQuoinParam_relief').className).toContain('relief-toggle'); // Relief stays a segmented row (accent-lift-only)
+    BP.selectBrickRegion('wall');
+  });
+});
