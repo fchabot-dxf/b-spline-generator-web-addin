@@ -190,10 +190,10 @@ describe('Tool options: the active tool\'s real context-bar row', () => {
     const by = Object.fromEntries(items.map((it) => [it.id, it]));
     // the group prefix the page header already names ("Brush options") is dropped: "Brush: Profile" -> "Profile"
     expect(by.brickBrushProfileToggle).toMatchObject({ type: 'select', bind: 'brickBrushProfileToggle', label: 'Profile' });
-    expect(by.brickBrushOrientationToggle.label).toBe('Orientation');
-    expect(by.brickBrushPresetList.label).toBe('Width / pattern');
+    // bricks-ui-cleanup item 11: Orientation shows on a Continuous stroke only (a Striped one lays every stripe stretcher)
+    expect(by.brickBrushOrientationToggle).toBeUndefined();
+    expect(by.brickBrushPresetList.label).toBe('Pattern'); // (item 2: the 1-wide / 2-wide picks went into Stripes)
     expect(by.brickBrushProfileToggle.options.map((o) => o.id)).toEqual(['brickBtnProfileStripped', 'brickBtnProfileContinuous']);
-    expect(by.brickBrushOrientationToggle.options.map((o) => o.label)).toEqual(['Stretcher', 'Soldier']);
     const preset = by.brickBrushPresetList;
     expect(preset).toMatchObject({ type: 'select', picker: true });
     expect(preset.options.length).toBeGreaterThan(1);
@@ -206,6 +206,10 @@ describe('Tool options: the active tool\'s real context-bar row', () => {
     writeControl('brickBrushProfileToggle', 'brickBtnProfileContinuous');
     expect(P.brickSettings.profile).toBe('continuous');
     expect(readControl('brickBrushProfileToggle')).toBe('brickBtnProfileContinuous');
+    syncToolBar();
+    const cont = Object.fromEntries(editorPageItems('options', 'brick', null).map((it) => [it.id, it]));
+    expect(cont.brickBrushOrientationToggle.label).toBe('Orientation');
+    expect(cont.brickBrushOrientationToggle.options.map((o) => o.label)).toEqual(['Stretcher', 'Soldier']);
     writeControl('brickBrushProfileToggle', 'brickBtnProfileStripped');
     const other = preset.options.find((o) => o.id !== readControl('brickBrushPresetList'));
     writeControl('brickBrushPresetList', other.id);
