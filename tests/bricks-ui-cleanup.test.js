@@ -1,0 +1,76 @@
+/**
+ * Bricks UI cleanup (2027-01-01; the owner's rulings "one setting, one place" and "this feels like the app babysitting me",
+ * the scout's findings in bricks-ui-scout/findings.md): useless, duplicate and second-guessing brick controls go. On the REAL
+ * palette markup and the REAL brick panel (the lay stubbed: the controls are under test here; the lays each change must keep
+ * are pinned in the tests named per item). Each describe FAILS on origin/main 62819623.
+ */
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
+
+vi.setConfig({ testTimeout: HEAVY_TEST_MS });
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, runBricks: vi.fn(() => ({ wallCount: 3, frameCount: 0 })), runBricksPreview: vi.fn(), runBricksOutlinePreview: vi.fn(), buildRibbonPrimitives: vi.fn(() => []) };
+});
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js', async (importOriginal) => ({ ...(await importOriginal()), frameContext: vi.fn(() => ({})) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js', async (importOriginal) => ({ ...(await importOriginal()), frameContourSilhouette: vi.fn(() => ({ primitives: [] })) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({ preloadSetDetail: vi.fn(async () => {}), sampleDetailAtFor: vi.fn(() => undefined), setDetailSettled: vi.fn(() => true) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
+
+import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
+  .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
+const $ = (id) => document.getElementById(id);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const NEW = () => clone(DEFAULT.brickSettings);
+/** on screen: the node and every ancestor up to the body displayed */
+const onScreen = (id) => { for (let e = $(id); e && e !== document.body; e = e.parentElement) if (e.style.display === 'none') return false; return !!$(id); };
+const load = (settings) => {
+  P.brickSettings = settings;
+  document.dispatchEvent(new CustomEvent('brickSettingsRestored')); // what a loaded board / an undo sends (main/app-init.js)
+};
+
+let saved;
+beforeAll(() => {
+  saved = P.brickSettings;
+  P.brickSettings = NEW();
+  localStorage.clear();
+  document.body.innerHTML = BODY;
+  const sketch = document.createElement('div');
+  sketch.innerHTML = '<svg><polygon data-brick-gen="1" data-brick="wall" data-layer="3" points="0,0 1,0 1,0.5 0,0.5"></polygon></svg>';
+  window.svgEditor = { setMode: () => {}, _layers: [{ id: '3', name: 'Wall', brickKind: 'wall', visible: true, carve: true, depth: 0.125 }],
+    _activeLayer: '3', _sketchLayer: { node: sketch.firstChild, children: () => Object.assign([], { toArray: () => [] }) }, _undoStack: [], pushState: vi.fn(), _notifyChange: vi.fn() };
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  BP.initBrickPanel();
+  BP.selectBrickRegion('wall');
+});
+afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); document.body.innerHTML = ''; });
+
+describe('item 4: the retired Edge rounding row is gone for good', () => {
+  it('no Edge rounding row in the page', () => {
+    expect($('brickEdgeTaperRow')).toBeNull();
+    expect($('brickEdgeTaper')).toBeNull();
+  });
+  it('a frame preset pick on a new board writes no Edge rounding (it froze edgeByElement.frame = 0.035)', () => {
+    load(NEW());
+    expect(P.brickSettings.edgeByElement).toEqual({ wall: null, frame: null, brush: null });
+    BP.selectBrickRegion('frame');
+    $('brickFramePreset_plain').click();
+    expect(P.brickSettings.frameBandPreset).toMatch(/^plain_/);
+    expect(P.brickSettings.edgeByElement).toEqual({ wall: null, frame: null, brush: null });
+    BP.selectBrickRegion('wall');
+  });
+  it('a saved board with its own Edge rounding loads; its value is kept (the height mask still reads it), not rewritten', () => {
+    const s = { ...NEW(), edgeByElement: { wall: 0.08, frame: 0.1, brush: null } }, was = clone(s);
+    load(s);
+    expect(P.brickSettings).toEqual(was);
+  });
+});

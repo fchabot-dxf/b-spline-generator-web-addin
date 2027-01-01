@@ -77,7 +77,6 @@ export const KEPT_FACT = Object.freeze({
   frameCrumble: 'keepsFrameCrumble', // "Crumble frame too" on: its row (the switch + the frame's Missing bricks)
   softness: 'keepsSoftness', // Soften outline > 0 (the Bricks card's row; main/layer-stack.js BRICK_ROWS.soften reads it)
   wallLift: 'keepsWallLift', // the Wall's own Lift not 0
-  edge: 'keepsEdge', // an element's own Edge rounding (a new board's are all null: each set's own shoulder)
 });
 export function keptRowFacts(settings) {
   const s = settings || {};
@@ -87,7 +86,6 @@ export function keptRowFacts(settings) {
     [KEPT_FACT.frameCrumble]: s.suppressFrame === true,
     [KEPT_FACT.softness]: Number(s.softness) > 0,
     [KEPT_FACT.wallLift]: (Number((s.elementLevelIn || {}).wall) || 0) !== 0,
-    [KEPT_FACT.edge]: Object.values(s.edgeByElement || {}).some((v) => v !== null && v !== '' && Number.isFinite(Number(v))),
   };
 }
 const KEPT_RULES = [
@@ -99,8 +97,6 @@ const KEPT_RULES = [
     why: '"Crumble frame too" retired (owner 2026-12-28): shown only on a saved board whose frame crumbles' },
   { controls: ['brickLevelRow_wall'], requires: { fact: KEPT_FACT.wallLift }, hides: true,
     why: 'The Wall\'s Lift retired (owner 2026-12-28: Height does it): shown only on a saved board whose Wall lift is not 0' },
-  { controls: ['brickEdgeTaperRow'], requires: { fact: KEPT_FACT.edge }, hides: true,
-    why: 'Edge rounding retired (owner 2026-12-28: invisible on screen): shown only on a saved board with its own' },
 ];
 
 export const BRICK_CONTROL_REQUIRES = [

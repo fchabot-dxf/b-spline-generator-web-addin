@@ -87,9 +87,9 @@ const SIDE_WRITES = Object.freeze({
   brickSharedSet: { setIds: 'the type itself', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width', wallStoneSetId: 'a stone wall\'s type',
     frameBandPatterns: 'a rock set on the frame' },
   brickFramePresetRow: { frameBandPreset: 'the picker itself', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
-    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
   brickFrameOptionsRow: { frameBandPreset: 'an option is the preset\'s axis', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
-    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
   brickWallRotationRow: { groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickColourRow: { colourByElement: 'the colours themselves', lookMode: 'a colour option shows the Colour look (audit overlaps.md #18)' },
   brickFrameCrumbleRow: { suppressFrame: 'its checkbox', frameSuppression: 'its value, written on check' },
@@ -119,7 +119,7 @@ const SHARED = Object.freeze({
   frameBandRows: 'a band\'s courses, dropped by a new preset', frameBandRidgeAngle: 'a band\'s ridge angle, dropped by a new preset',
   sizeByElement: 'the size box, and a preset pick freezing the frame\'s (FRAME_PRESET_KEEPS)', groutByElement: 'the joint width, and a type change / preset pick keeping it',
   groutDepthByElement: 'the joint depth, and a preset pick keeping it', groutProfileByElement: 'the joint profile, and a preset pick keeping it',
-  edgeByElement: 'the Edge taper, and a preset pick keeping the frame\'s', colourByElement: 'the colours, and a preset pick keeping the frame\'s',
+  colourByElement: 'the colours, and a preset pick keeping the frame\'s',
   surfaceWear: 'the Wear slider, and the Finish that sets the surface / wear pair',
   wearIn: 'the Wear slider and the Finish (the pair), and the retired Wear depth row (shown only on a saved board off the line)',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
@@ -148,6 +148,9 @@ const UNWRITTEN = Object.freeze({
   groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',
   frameOrnamentProfile: 'the Ornaments preset\'s own options (Options row, on that preset only)', frameOrnamentRelief: 'the Ornaments preset\'s own options',
   stripeStyles: 'the Stripes styles (the Brick stroke\'s top-bar options, per stroke)',
+  // bricks-ui-cleanup (2027-01-01, the owner's "one setting, one place" via the advisor): rows removed for good -- a saved board
+  // keeps its value (it still carves), nothing edits it
+  edgeByElement: 'Edge rounding (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s own shoulder, kept',
 });
 
 let saved;

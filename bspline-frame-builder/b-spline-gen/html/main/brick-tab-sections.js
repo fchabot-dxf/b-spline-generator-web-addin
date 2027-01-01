@@ -41,12 +41,10 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  */
 const HEIGHT_ROW = 'brickReliefHeightRow'; // the ONE Height (brickSettings.reliefIn, board-wide): the feature block's Bricks
 const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size + the resolution notice under it (RESOLUTION_HINTS 'bricks', detection only)
-// 1 Brick top: board-wide Finish / Wear (the Surface row retired 2026-12-29: Finish is the one choice); a layer's Edge rounding (its shoulder, edgeByElement), Full -- retired
-// 2026-12-28 (invisible on screen): shown only on a saved board with its own (brick-control-requires.js KEPT_FACT); the
-// section hides with no row on screen. Easy: Finish, and the surface Wear's row (Fred 2026-12-28, using it in Easy on his
-// phone: main/easy-mode.js EASY_TIER brickSurfaceWear)
+// 1 Brick top: board-wide Finish / Wear (the Surface row retired 2026-12-29: Finish is the one choice). Easy: Finish, and the
+// surface Wear's row (Fred 2026-12-28, using it in Easy on his phone: main/easy-mode.js EASY_TIER brickSurfaceWear). A layer
+// has no Brick top section: its one row, Edge rounding (edgeByElement), is gone (bricks-ui-cleanup 2027-01-01)
 const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow', 'brickSurfaceWearRow']));
-const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
   FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
@@ -74,7 +72,6 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   ]) }),
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
-    LAYER_TOP(),
     // brick type everywhere (2026-12-28): the Brick type right after the pattern (its types follow the pattern), as the frame's
     sec('bricks', 'Bricks', 'brick-bricks', ['brickWallPatternRow', 'brickSharedSet', 'brickWallRotationRow', 'brickLargeStonesRow',
       'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', ...SIZE, 'brickColourRow'],
@@ -83,7 +80,6 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     MORE(['brickRusticRow_wall', 'brickLevelRow_wall']), // (the Wall's Lift retired 2026-12-28: a saved board's only; the Brick frame keeps its own)
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
-    LAYER_TOP(),
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
@@ -99,7 +95,6 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar
   brush: Object.freeze({ host: 'brickBrushSection', after: 'brickElementLabel_brush', sections: Object.freeze([
-    LAYER_TOP(),
     sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickBrushAccentRow', ...SIZE, 'brickColourRow'],
       FULL(['brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(), // (no More: its one row, Recessed / Flush, retired -- owner 2026-12-28, Joint depth 0 = flush)
@@ -126,7 +121,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickTopRoundRow: 'brick-round', brickClumpingRow: 'clumping', brickTopBiasRow: 'crumble-top-bias', brickSeedRow: 'seed', brickLookModeRow: 'look-2d',
   // every layer
   brickSharedSet: 'brick-type', brickSizeBlock: 'brick-size', brickColourRow: 'colours',
-  brickGroutDepthRow: 'joint-depth', brickGroutWidthRow: 'joint-width', brickGroutPaintRow: 'grout-colour', brickEdgeTaperRow: 'brick-round',
+  brickGroutDepthRow: 'joint-depth', brickGroutWidthRow: 'joint-width', brickGroutPaintRow: 'grout-colour',
   brickGroutProfileRow: none('retired: Joint depth 0 = flush replaces it (shown only on a board that kept one)'),
   brickSizeSpacingHint: none('a notice, not a setting'), brickGroutSpacingHint: none('a notice, not a setting'),
   // Wall

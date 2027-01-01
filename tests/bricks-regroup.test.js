@@ -45,7 +45,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
     expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
     // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]);
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]); // (no Brick top: Edge rounding went, bricks-ui-cleanup)
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
@@ -58,9 +58,10 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
   });
-  it('a layer\'s own rows are its block\'s: Edge rounding, its Brick type, size, joint, grout colour', () => {
+  it('a layer\'s own rows are its block\'s: its Brick type, size, joint, grout colour (no Brick top: Edge rounding gone, bricks-ui-cleanup)', () => {
     for (const tab of LAYERS) {
-      for (const [row, sec] of [['brickEdgeTaperRow', 'top'], ['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
+      expect(BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'top'), tab).toBeUndefined();
+      for (const [row, sec] of [['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
         ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
     }
   });

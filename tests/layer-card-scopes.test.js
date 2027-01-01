@@ -98,7 +98,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     expect(headText(lay)).toBe('Layer Wall this layer only'); // (+ its grey note, option A 2026-12-28)
     expect(lay.classList.contains('section-themed')).toBe(true);
     expect(lay.style.getPropertyValue('--section-stripe')).toContain(`hsl(${hueOfColor(BRICK_KIND_LAYERS.wall.tint)} `);
-    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_top', 'wall_bricks', 'wall_grout', 'wall_more']);
+    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_bricks', 'wall_grout', 'wall_more']); // (no Brick top: Edge rounding went, bricks-ui-cleanup)
     expect(rowsIn(lay)).toEqual([]); // no card row of its own: its rows are its sections'
     expect(feat.querySelector('[data-brick-tab="wall"]')).toBeNull();
     expect(lay.querySelector('[data-brick-tab="general"]')).toBeNull();
@@ -170,7 +170,7 @@ describe('the Bricks vocabulary, read from ONE table (labels only)', () => {
     expect(textOf('brickLevel_frame')).toBe(UI_LABELS.liftIn);
     expect($('brickAccentLiftRow').querySelector('label [data-ui-label]')?.textContent).toBe(UI_LABELS.accentLift); // (settings-overlap: the ONE Accent lift, General's; a slider + number pair as the Height)
     expect($('brickBtnTopOrganic').textContent).toBe(UI_LABELS.brickTopFollow);
-    expect($('brickEdgeTaperRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.softenEdge);
+    expect($('brickEdgeTaperRow')).toBeNull(); // (Edge rounding gone for good, bricks-ui-cleanup 2027-01-01)
     expect($('brickSuppressionRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.crumble);
     expect($('brickRaisedLevelRow').querySelector('[data-ui-label]').textContent).toBe(UI_LABELS.strokeLift);
     expect(document.body.textContent).not.toMatch(/Max Height|Edge taper|Remove bricks|Accent level/);

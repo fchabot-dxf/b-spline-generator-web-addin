@@ -43,7 +43,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const shown = (id) => { const e = $(id); expect(e, id).not.toBeNull(); return e.style.display !== 'none'; };
-const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall', 'brickEdgeTaperRow'];
+const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall'];
 const softenRow = () => { openLayerStackItem('bricks'); return document.querySelector('#layerStackCard [data-card-row-wrap="soften"]'); };
 
 // saved boards (a new board's settings + what it was saved with)
@@ -100,14 +100,12 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
     load(s);
     expect(shown('brickLevelRow_wall')).toBe(true);
     expect(Number($('brickLevel_wall').value)).toBe(0.05);
-    expect(shown('brickEdgeTaperRow')).toBe(false);
     expect(P.brickSettings).toEqual(was);
   });
-  it('a saved board with its own Edge rounding: the row shows the active element\'s; nothing rewritten', () => {
+  it('a saved board with its own Edge rounding loads (no row since bricks-ui-cleanup: its value kept, not editable); nothing rewritten', () => {
     const s = EDGE(), was = clone(s);
     load(s);
-    expect(shown('brickEdgeTaperRow')).toBe(true);
-    expect(Number($('brickEdgeTaper').value)).toBe(0.08);
+    expect($('brickEdgeTaperRow')).toBeNull();
     expect(shown('brickLevelRow_wall')).toBe(false);
     expect(P.brickSettings).toEqual(was);
   });
