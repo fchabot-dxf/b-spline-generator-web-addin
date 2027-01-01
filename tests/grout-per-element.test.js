@@ -106,16 +106,22 @@ describe('grout per element', () => {
     selectBrickRegion('frame');
     expect(Number(box().value)).toBe(0.06);
   });
-  it('a Fieldstone pick makes the wall rock: its joint falls back to the ROCK set’s declared one, and the box reads it', () => {
+  it('a Fieldstone pick makes the wall rock: its joint stays as it was (Fred 2026-12-31: the joint is not part of the type)', () => {
     setup('wall');
     P.brickSettings.groutByElement = { wall: 0.05, frame: null, brush: null };
     setWallPattern('fieldstone');
-    const rockJoint = setForId(ROCK_SET_ID).grout.widthIn;
-    expect(P.brickSettings.groutByElement.wall).toBeNull();
-    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(rockJoint);
-    expect(Number(box().value)).toBe(rockJoint);
-    expect(rockJoint).toBeGreaterThan(setForId(1).grout.widthIn); // rubble: wider joints
-    expect(runBricks).toHaveBeenCalled(); // and the stones re-lay with it
+    expect(P.brickSettings.groutByElement.wall).toBe(0.05);
+    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(0.05);
+    expect(Number(box().value)).toBe(0.05);
+    expect(runBricks).toHaveBeenCalled(); // and the stones re-lay
+  });
+  it('a Fieldstone pick with no own joint freezes the joint it had (the Red brick\u2019s), not the rock set\u2019s wider one', () => {
+    P.brickSettings.groutByElement = { wall: null, frame: null, brush: null }; // (before init: the panel's baseline reads it)
+    setup('wall');
+    const before = elementGroutWidth(P.brickSettings, 'wall');
+    setWallPattern('fieldstone');
+    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(before);
+    expect(setForId(ROCK_SET_ID).grout.widthIn).toBeGreaterThan(before);
   });
   it('a set change from the Set picker resets that element only', () => {
     setup('wall');

@@ -26,6 +26,7 @@ import { BRICK_GEN_ATTR, BRICK_ATTR, BRICK_TOP_FLAT_ATTR, BRICK_JOIN_RAISED_ATTR
 import { accentedBrickIndices, accentedRunIndices, ACCENT_MARK_ATTR } from './brick-accents.js';
 import { surfaceStyleById, styledSet, styledDetail, styleTopJitter, styleAtWear } from './brick-surface-styles.js';
 import { heightLevelsFor } from '../core/bricks/height-records.js';
+import { closeFootprint } from '../core/stamp/soften.js';
 
 // F35 item 16 follow-up (Fred: "keep the UI responsive... yield between stages if they block the
 // main thread"): at Masonry/Masonry max resolution this loop runs up to ~525,000 iterations fully
@@ -64,6 +65,42 @@ export function standSet(set, roundIn, wearIn) {
   return { ...set, reliefIn: R, heightProfile: { ...hp, surfaceShare: Wr / R, crown: domeIn / R } };
 }
 
+/** NO GROUT PAST A FREE EDGE (Fred 2026-12-31, claude 64: "its the grout joint width that extends out", "the grout should not
+ *  be there if theres no wall", "when there a wall it makes sense that its there", "the brick should go up to the frame line";
+ *  every board, saved ones too -- "saved boards, I don't care"): the joint rule below makes every non-brick point within one
+ *  grout width of a brick a joint, so a free edge of the brickwork (a frame band with no wall beside it) carried a flat grout
+ *  strip outside its bricks (claude 64: 0.094 in, its frame joint width). Here every joint point (stamped, not a brick of this
+ *  layer) outside the GAPS BETWEEN BRICKS goes back to the ground (body 0, not stamped). The gaps: the footprint of this
+ *  layer's bricks + the other layers' (`others`, outlines) closed across two grout widths and a cell (core/stamp/soften.js
+ *  closeFootprint) -- every joint between two bricks lies in it, a free edge's outside does not. Writes `body` / `isStamped`
+ *  in place. */
+function betweenBricksOnly(body, isStamped, ownBrick, others, { nx, nz, widthIn, heightIn, reach }) {
+  const iSpan = Math.max(1, nx - 1), jSpan = Math.max(1, nz - 1);
+  const all = Uint8Array.from(ownBrick);
+  for (const poly of others) { // a scanline fill at the grid's own points (row j = y heightIn(1 - j/jSpan), as the loop reads)
+    if (poly.length < 3) continue;
+    const ys = poly.map((p) => p.y);
+    const j0 = Math.max(0, Math.floor(jSpan * (1 - Math.max(...ys) / heightIn))), j1 = Math.min(nz - 1, Math.ceil(jSpan * (1 - Math.min(...ys) / heightIn)));
+    for (let j = j0; j <= j1; j++) {
+      const y = heightIn * (1 - j / jSpan), xs = [];
+      for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+        const p = poly[a], q = poly[b];
+        if ((p.y > y) !== (q.y > y)) xs.push(p.x + ((y - p.y) * (q.x - p.x)) / (q.y - p.y));
+      }
+      xs.sort((u, v) => u - v);
+      for (let m = 0; m + 1 < xs.length; m += 2) {
+        for (let i = Math.max(0, Math.ceil((xs[m] / widthIn) * iSpan)); i <= Math.min(nx - 1, Math.floor((xs[m + 1] / widthIn) * iSpan)); i++) all[j * nx + i] = 1;
+      }
+    }
+  }
+  // (closed across two grout widths + a cell each side: a crossing of joints, sampled at the grid's points, is a cell wider
+  // than its joints -- MEASURED on the zigzag band, tests/brick-motif-ridge.test.js: radius reach/cell left 9 crossings bare)
+  const cellIn = widthIn / iSpan;
+  const gaps = closeFootprint(all, nx, nz, cellIn, 2 * reach + 2 * cellIn);
+  if (!gaps) return;
+  for (let k = 0; k < nx * nz; k++) if (isStamped[k] && !ownBrick[k] && !gaps[k]) { body[k] = 0; isStamped[k] = 0; }
+}
+
 /** brick-turned-units: a drawn piece's top profile ({ top: { profile, axis } }), or nothing. */
 function topOf(n) {
   const profile = n.getAttribute(BRICK_TOP_PROFILE_ATTR), axis = profile ? decodeTopAxis(n.getAttribute(BRICK_TOP_AXIS_ATTR)) : null;
@@ -90,6 +127,10 @@ export const LIVE_BRICK_ATTRS = Object.freeze(['data-brick-set', 'data-brick-see
   BRICK_QUOIN_LOOK_ATTR, BRICK_TOP_PROFILE_ATTR, BRICK_TOP_AXIS_ATTR, BRICK_TOP_ANGLE_ATTR, // the quoin look + profiled tops (main 2026-12-28)
   BRICK_ORNAMENT_ATTR]); // ornamental tiles (2026-12-28): a band piece's ornament profile / relief
 const liveBrickNodes = (editor, layer) => editor._sketchLayer.node.querySelectorAll(`[data-layer="${layer.id}"][${BRICK_GEN_ATTR}="1"]`);
+/** betweenBricksOnly: the OTHER layers' laid pieces (a wall beside the frame band sits on its own layer) -- a
+ *  gap between this layer's bricks and theirs is a joint too. Their outlines only (no joint node: it has no points). */
+const neighbourBrickPolygons = (editor, layer) => [...editor._sketchLayer.node.querySelectorAll(
+  `[${BRICK_GEN_ATTR}="1"][points]:not([data-layer=${JSON.stringify(String(layer.id))}])`)].map((n) => n.getAttribute('points'));
 
 /** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: every brick tap re-rasterized the Wall's height mask, 90-250 ms,
  *  and a mask made again is a new object, so the 3D rebuilt in full even when nothing it carves had changed -- a colour pick,
@@ -118,7 +159,8 @@ function readMaskText(editor, layer, nx, nz, widthIn, heightIn, opts) {
     sets.add(Number(n.getAttribute('data-brick-set')));
   });
   const num = (k, v) => (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v)) ? `${Object.is(v, -0) ? '-0' : String(v)}#num` : v);
-  return { text: JSON.stringify([String(layer.id), layer.depth, nx, nz, widthIn, heightIn, opts, pieces], num), sets };
+  // betweenBricksOnly reads the other layers' outlines too (a wall laid beside keeps the band's joint): in the key
+  return { text: JSON.stringify([String(layer.id), layer.depth, nx, nz, widthIn, heightIn, opts, pieces, neighbourBrickPolygons(editor, layer)], num), sets };
 }
 
 /** Groups the Bricks layer's own live polygons by `${setId}:${seed}:${relief}`,
@@ -378,6 +420,8 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   };
 
   const iSpan = Math.max(1, nx - 1), jSpan = Math.max(1, nz - 1);
+  // which points are this layer's bricks (betweenBricksOnly cuts the joints back to the gaps between bricks after the loop)
+  const ownBrick = new Uint8Array(nx * nz);
   for (let j = 0; j < nz; j++) {
     if (j > 0 && j % YIELD_EVERY_N_ROWS === 0) await yieldToMain();
     const y = heightIn * (1 - j / jSpan);
@@ -419,6 +463,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
           break;
         }
       }
+      if (isStamped[k]) ownBrick[k] = 1; // (only a brick point is stamped before the joint rules below)
       const joined = !isStamped[k] ? joinedBody(x, y) : null;
       if (joined !== null) {
         body[k] = joined;
@@ -444,6 +489,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
       }
     }
   }
+  betweenBricksOnly(body, isStamped, ownBrick, neighbourBrickPolygons(editor, layer).map(parsePoints), { nx, nz, widthIn, heightIn, reach });
   // the JOINTS' height (the SVG download's grout grey): a recess sits jointDepthIn below the ground; a flush joint fills up
   // to the lowest face it touches -- the lowest face on the layer stands for them all (one flat grey per grout)
   const faceList = Object.values(faces);

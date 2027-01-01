@@ -20,6 +20,8 @@
  *              sharp midrib, a flat form (border, strap, boss) a flat top behind a 45 degree chamfer. A motif may allow ONE
  *              profile only (`profiles`): Fleur cross is Beveled only (rounded, its arm gaps fill below 2.5 in).
  */
+import { CLIP_FIELDS, fillFrameOf, fillHeightAt, FILL_RUN_ASPECT } from './stone-fills.js'; // stone-fills (2026-12-31): fit 'clip'
+
 export const ORNAMENT_DEPTH_IN = 0.0625; // the default ground depth: 1/16 in below the face
 export const ORNAMENT_PROFILES = Object.freeze(['rounded', 'beveled']);
 export const ORNAMENT_RELIEFS = Object.freeze(['raised', 'incised']);
@@ -356,6 +358,9 @@ export const ORNAMENT_FITS = Object.freeze({
   follow: 'its cells run along the piece\'s own course (a curved side bends them), each as tall as the piece',
   warp: 'its cell stretched corner to corner over the piece\'s four sides',
   outline: 'a border inside every edge of the piece, whatever its outline',
+  // stone-fills (Fred 2026-12-31): a FILL -- a periodic field on the piece's own frame (bent round a curved piece's fan
+  // centre), clipped inside its outline at the border; any piece takes it (stone-fills.js, dispatched by CLIP_FIELDS)
+  clip: 'a periodic field laid on the piece\'s own frame, clipped inside its outline at the border',
 });
 /** The outline motifs' declared border: share of the piece's size S (its largest inside circle's diameter) -- the bead's
  *  radius, its centre line's inset from the edge, the channel's clearance around it, the rounded channel wall's width, and the
@@ -485,6 +490,57 @@ function outlineCellField(spec) {
   };
 }
 
+/** stone-fills (Fred 2026-12-31): a fill's frame on piece P (stone-fills.js fillFrameOf), cached per polygon and per the
+ *  values it reads -- its up, the fill scale, the border, a quoin's edge inset, a band run's strip. */
+const _fillFrames = new WeakMap();
+function fillFrame(P, up, k, borderIn, insetIn, run) {
+  let byKey = _fillFrames.get(P);
+  if (!byKey) { byKey = new Map(); _fillFrames.set(P, byKey); }
+  const key = `${up.x},${up.y},${k},${borderIn},${insetIn},${run ? 1 : 0}`;
+  let G = byKey.get(key);
+  if (!G) { G = fillFrameOf(P, cleanOutline(P), up, innerCircleOf(P), { k, borderIn, insetIn, run, motifField }); byKey.set(key, G); }
+  return G;
+}
+/** A stone's own frame at scale 1 with the auto border (height-profile.js STONE_FACES' outline faces read it): its pole,
+ *  inscribed radius, four sides. `insetIn` = the stone's edge treatment (the border starts inside it). */
+export const stoneFrameOf = (P, up, insetIn = 0) => fillFrame(P, up, 1, null, insetIn, false);
+/** The fill scale / border a piece's ornament asks for: `scale` (> 0; absent = 1, the sheet's cell), `borderIn` (>= 0 in;
+ *  absent = the auto border). */
+export const fillScaleOf = (orn) => (orn && Number(orn.scale) > 0 ? Number(orn.scale) : 1);
+export const fillBorderOf = (orn) => (orn && orn.borderIn != null && Number.isFinite(Number(orn.borderIn)) && Number(orn.borderIn) >= 0 ? Number(orn.borderIn) : null);
+/** A fill's inches from the face at board point (x, y) of piece P: raised = the field as drawn; incised = the other sign
+ *  inside the border (the field's high parts cut depthIn deep, its ground at the face), the border at the face. */
+function clipCutIn(m, P, fr, x, y, relief, depthIn, orn, inset) {
+  const run = !!(orn && orn.run) && fr.lenU >= FILL_RUN_ASPECT * fr.lenV;
+  const G = fillFrame(P, { x: fr.vx, y: fr.vy }, fillScaleOf(orn), fillBorderOf(orn), inset, run);
+  const { h, t } = fillHeightAt(m.clipField, G, x, y);
+  const raised = Math.max(-depthIn, h);
+  return relief === 'incised' ? (t > 0 ? -depthIn - raised : 0) : raised;
+}
+/** A fill on a unit cell (the picker icon, motifField): a square piece `iconIn` wide, its auto border -- or, for a fill that
+ *  bends with the course (`iconCurve`), a curve stone in the same square (its long sides concentric arcs) so its icon shows
+ *  the bend. */
+const arcPts = (R, t0, t1, n, cy) => Array.from({ length: n + 1 }, (_, k) => { const t = t0 + ((t1 - t0) * k) / n; return { x: R * Math.sin(t), y: cy - R * Math.cos(t) }; });
+function clipCellField(spec) {
+  const s = spec.iconIn, h = s / 2, cy = 1.6 * s;
+  const sq = Object.freeze(spec.iconCurve ? [...arcPts(2.1 * s, -0.24, 0.24, 12, cy), ...arcPts(1.1 * s, 0.24, -0.24, 12, cy)]
+    : [{ x: -h, y: -h }, { x: h, y: -h }, { x: h, y: h }, { x: -h, y: h }]);
+  const fr = Object.freeze({ vx: 0, vy: -1, lenU: s, lenV: s });
+  return (x, y, c) => 1 + clipCutIn(ORNAMENT_MOTIFS[spec.id], sq, fr, x * s, -y * s, 'raised', c.depthIn, null, 0) / c.depthIn;
+}
+/** No minimum size and no tool limit (Fred 2026-12-31, "Oublie la limite de la mèche"): every slot null, so the size note
+ *  never shows for a fill. */
+const FILL_NO_MIN = Object.freeze({ raised: Object.freeze({ rounded: null, beveled: null }), incised: Object.freeze({ rounded: null, beveled: null }) });
+/** A fill's ORNAMENT_MOTIFS entry: fit 'clip', its field from CLIP_FIELDS[kind](spec) (the one table), a tile in the motif
+ *  picker's Fills group, one profile (its own), its icon a square `iconIn` wide (default 0.8 in: the sheet's square; a curve
+ *  stone with `iconCurve`). */
+const fill = (id, label, kind, spec, depthIn, iconIn = 0.8, iconCurve = false) => {
+  const clip = Object.freeze({ kind, ...spec });
+  return Object.freeze({ fit: 'clip', clip, clipField: CLIP_FIELDS[kind](clip), label, kind: 'tile', group: 'fill', relief: 'raised', profile: 'rounded',
+    profiles: Object.freeze(['rounded']), depthIn, source: 'stone-fills sheet (Fred 2026-12-31)', iconCells: 28,
+    field: clipCellField({ id, iconIn, iconCurve }), minIn: FILL_NO_MIN });
+};
+
 /**
  * THE LIBRARY. Per motif:
  *   label, source            the picker name; the reference it is drawn from (photos are never committed)
@@ -557,7 +613,32 @@ export const ORNAMENT_MOTIFS = Object.freeze({
     minIn: PHOTO_NO_MIN }),
   acanthus_rosette: M({ fit: 'fixed', label: 'Acanthus rosette', kind: 'tile', group: 'medium', relief: 'raised', profile: 'rounded', source: 'wall photo 2026-12-30', field: acanthusRosette,
     minIn: PHOTO_NO_MIN }),
+  // stone-fills (Fred 2026-12-31, picked from .evidence/stone-fills/sheet.png): the FILLS -- each one periodic field
+  // (stone-fills.js CLIP_FIELDS), clipped inside any piece at the shared Fill border, at the shared Fill scale (1 = the cell
+  // below, the sheet's). No minimum size, no tool limit. group 'fill': the motif picker's Fills group
+  fill_vermiculated: fill('fill_vermiculated', 'Vermiculated', 'vermiculated', { cellIn: 0.12 }, 0.05, 0.5),
+  fill_diaper: fill('fill_diaper', 'Diaper', 'diaper', { cellIn: 0.14, frame: 'straight' }, 0.04, 0.6),
+  fill_diaper_course: fill('fill_diaper_course', 'Diaper, follows the curve', 'diaper', { cellIn: 0.14, frame: 'course' }, 0.04, 0.6, true),
+  fill_hex_star: fill('fill_hex_star', 'Hex + star', 'hexStar', { cellIn: 0.4 }, 0.0625, 0.9),
+  fill_dots: fill('fill_dots', 'Punched dots', 'dots', { pitchIn: 0.1 }, 0.025, 0.5),
+  fill_fish_scale: fill('fill_fish_scale', 'Fish-scale', 'fishScale', { cellIn: 0.16 }, 0.03, 0.6),
+  fill_woven: fill('fill_woven', 'Woven strap', 'woven', { pitchIn: 0.17 }, 0.0825, 0.6),
+  fill_hazarbaf_pinwheel: fill('fill_hazarbaf_pinwheel', 'Hazarbaf pinwheel', 'hazarbaf', { cellIn: 0.26, layout: 'pinwheel' }, 0.0625, 0.7),
+  fill_hazarbaf_stars: fill('fill_hazarbaf_stars', 'Hazarbaf stars + studs', 'hazarbaf', { cellIn: 0.34, layout: 'stars' }, 0.0625, 0.8),
+  fill_star_lattice: fill('fill_star_lattice', 'Star lattice', 'lattice', { tiling: '488', thetaDeg: 45, cellIn: 0.32, strapIn: 0.07 }, 0.0625, 0.8),
+  fill_star_rosettes: fill('fill_star_rosettes', 'Star lattice + rosettes', 'lattice', { tiling: '488', thetaDeg: 45, cellIn: 0.7, strapIn: 0.075, rosettes: Object.freeze(['rosette', 'layered_daisy']) }, 0.0625, 0.9),
+  fill_girih8: fill('fill_girih8', 'Girih 8-fold', 'lattice', { tiling: '488', thetaDeg: 67.5, cellIn: 0.42, strapIn: 0.0625, interlace: true }, 0.0825, 0.9),
+  fill_girih12: fill('fill_girih12', 'Girih 12-fold', 'lattice', { tiling: '31212', thetaDeg: 65, cellIn: 0.6, strapIn: 0.0625 }, 0.0625, 1),
+  fill_girih8_filled: fill('fill_girih8_filled', 'Girih 8, filled', 'lattice', { tiling: '488', thetaDeg: 67.5, cellIn: 0.8, strapIn: 0.09, double: true, filler: true }, 0.0625, 1),
+  fill_arabesque: fill('fill_arabesque', 'Arabesque strapwork', 'arabesque', { cellIn: 0.55 }, 0.0625, 0.9),
+  fill_floral: fill('fill_floral', 'Floral arabesque', 'floral', { cellIn: 0.4 }, 0.0625, 0.9),
+  fill_vine: fill('fill_vine', 'Scrolling vine', 'vine', {}, 0.0625, 0.8),
+  fill_fan: fill('fill_fan', 'Fan grooves', 'fanGrooves', { profile: 'rounded' }, 0.025, 0.8),
+  fill_fan_v: fill('fill_fan_v', 'Fan grooves, V', 'fanGrooves', { profile: 'beveled' }, 0.025, 0.8),
+  fill_reeding: fill('fill_reeding', 'Reeding', 'reeding', {}, 0.025, 0.8),
 });
+/** stone-fills: is motif `id` a fill (fit 'clip': the Fill scale and Fill border rows show for it)? */
+export const isFillMotif = (id) => !!(ORNAMENT_MOTIFS[id] && ORNAMENT_MOTIFS[id].fit === 'clip');
 /** The tile motifs (a square piece: a quoin's face, a band's square tile), in table order. */
 export const ORNAMENT_TILE_IDS = Object.freeze(Object.keys(ORNAMENT_MOTIFS).filter((id) => ORNAMENT_MOTIFS[id].kind === 'tile'));
 
@@ -624,6 +705,7 @@ export const ORNAMENT_WHOLE_CELL = 0.75;
 export function ornamentFits(polygon, id, up = null) {
   const m = ORNAMENT_MOTIFS[id];
   if (!m) return false;
+  if (m.fit === 'clip') return true; // a fill clips to any piece (stone-fills: no whole cell to keep)
   const fr = ornamentFrame(polygon, up, m.cellAspect || 1);
   // a fixed tile on a piece the frame cuts (a mitre's corner off, a slant): the motif it would carve (ornamentSizeOf) is at
   // least that share of a whole cell, else the piece lays plain -- no shrunken motif in a cut-down tile
@@ -635,6 +717,7 @@ export function ornamentSizeOf(polygon, id, up = null) {
   if (!m) return 0;
   const fr = ornamentFrame(polygon, up, m.cellAspect || 1);
   // off a rectangle (and an outline motif): the size its fit carves it at (ORNAMENT_FITS)
+  if (m.fit === 'clip') return 2 * innerCircleOf(polygon).r; // a fill: the largest circle that fits (no note reads it: no minimum)
   if (m.fit === 'outline' || (!isRectPiece(polygon) && m.fit === 'fixed')) return (m.fit === 'fixed' ? 1.92 : 2) * innerCircleOf(polygon).r;
   if (!isRectPiece(polygon) && (m.fit === 'follow' || m.fit === 'warp')) { const sd = pieceSides(polygon, fr); if (sd) return sd.T; }
   return m.kind === 'strip' ? fr.lenV : Math.min(fr.cw, fr.lenV);
@@ -650,6 +733,8 @@ export function ornamentCutIn(orn, polygon, x, y) {
   if (!m) return 0;
   const profile = ornamentProfileOf(orn.id, orn.profile), relief = ornamentReliefOf(orn.id, orn.relief), depthIn = ornamentDepthOf(orn.id);
   const fr = ornamentFrame(polygon, orn.up || null, m.cellAspect || 1);
+  // stone-fills: a fill on any piece (its own frame, clipped at the border; `scale` / `borderIn` / `run` ride on orn)
+  if (m.fit === 'clip') return clipCutIn(m, polygon, fr, x, y, relief, depthIn, orn, orn.insetIn > 0 ? orn.insetIn : 0);
   // a piece's own shape (ORNAMENT_FITS): an outline motif always, any other fit only off a plain rectangle
   if (m.fit === 'outline' || !isRectPiece(polygon)) {
     const h = fitCutIn(m, polygon, fr, x, y, styleOf(profile, relief, depthIn), orn.insetIn > 0 ? orn.insetIn : 0);
@@ -747,9 +832,16 @@ export const ORNAMENT_RESOLUTION_NOTE = 'Ornaments: Masonry ultra resolution car
 /** The motif's picker icon, generated from its own field: a shaded relief (light from the top left) on `cells` x `cells`
  *  squares, each row's equal neighbours merged into one rect. A strip shows two cells. Deterministic (the declared icon data
  *  is laid from this: tests/brick-icons-fresh.test.js). */
-export function ornamentIconSvg(id, px = 30, { profile, relief, cells = 24 } = {}) {
+const _icons = new Map(); // (deterministic: the same input = the same icon -- the picker re-renders on every pick)
+export function ornamentIconSvg(id, px = 30, { profile, relief, cells: cellsAsked = null } = {}) {
   const m = ORNAMENT_MOTIFS[id];
   if (!m) return '';
+  const cells = cellsAsked || m.iconCells || 24; // a fill's fine pattern reads on a finer grid (stone-fills: iconCells)
+  const key = `${id}|${px}|${profile || ''}|${relief || ''}|${cells}`;
+  if (!_icons.has(key)) _icons.set(key, ornamentIconSvgOf(m, id, px, profile, relief, cells));
+  return _icons.get(key);
+}
+function ornamentIconSvgOf(m, id, px, profile, relief, cells) {
   const p = ornamentProfileOf(id, profile), r = ornamentReliefOf(id, relief), strip = m.kind === 'strip';
   const nx = strip ? cells : cells, ny = strip ? Math.round(cells / (2 * (m.cellAspect || 1))) : cells;
   const depth = ornamentDepthOf(id), sizeIn = 1;

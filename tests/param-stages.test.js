@@ -39,7 +39,8 @@ describe('PARAM_STAGES: a heavy sidebar param shows its stage before its apply',
     expect(currentLoadingStage()?.id).toBe('frame');
     expect(applyParam.mock.calls.filter(([k]) => k === 'widthIn')).toEqual([]); // nothing ran in the gesture
     paints.forEach((p) => p()); paints = [];
-    expect(applyParam.mock.calls.filter(([k]) => k === 'widthIn')).toEqual([['widthIn', 7.25], ['widthIn', 7.25]]);
+    // key + value only: a new board is on Scale to fit (DEFAULT.boardResizeMode 'fit'), whose apply adds { keepScaleRef }
+    expect(applyParam.mock.calls.filter(([k]) => k === 'widthIn').map(([k, v]) => [k, v])).toEqual([['widthIn', 7.25], ['widthIn', 7.25]]);
   });
 
   it('an undeclared param applies at once, as before', () => {

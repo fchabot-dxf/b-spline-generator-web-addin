@@ -28,6 +28,7 @@ import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
 import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
+import { applyOrnamentFamilies } from './ornament-families.js'; // ornament-families (Fred 2026-12-31): one pick per stone family
 
 /**
  * @param {object} input
@@ -125,7 +126,8 @@ export function generateBricks(input) {
     // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
-    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
+    // + frame.sillSizeIn (sill-size, Fred 2026-12-31): the Sill size -- the band's sill block and the arch's sill stone; absent = their own
+    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {};
     const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
@@ -306,6 +308,14 @@ export function generateBricks(input) {
   const irregular = (list) => list.map((b) => (b.mitreStone && b.quoinLook && irregularFaceOf(b.quoinLook.face) !== b.quoinLook.face ? { ...b, quoinLook: { ...b.quoinLook, face: irregularFaceOf(b.quoinLook.face) } } : b));
   frameBricks = irregular(frameBricks);
   if (archBricks) archBricks = irregular(archBricks);
+  // ornament-families (Fred 2026-12-31, the approved mockup): input.frame.ornaments -- each frame / arch piece takes its
+  // family's motif or fill (Blocks, Curve stones, Bands: ornament-families.js, the one table and resolver), after every
+  // other step (a piece's role is its tags; its height rule reads the look / ornament). Absent = no call, laid as before
+  if (frame && frame.ornaments) {
+    frameBricks = applyOrnamentFamilies(frameBricks, frame.ornaments, frame.primitives);
+    if (archBricks) archBricks = applyOrnamentFamilies(archBricks, frame.ornaments, frame.primitives);
+  }
+  // (the families' motifs first: the facing below turns those too -- a stone's motif is the Ornaments pick since ornament-families)
   // curve-end-wider (Fred 2026-12-31, claude 13: "the ornements should face inward"): under a stone rule whose motifs face the
   // opening (stone-slabs.js CURVE_END_STONE_RULES motifUp; input.frame.curveEndStones), every corner / curve-end stone with a
   // motif face carries its quarter-turned 'up' toward the opening -- the arch's own when it laid, else the frame's inner

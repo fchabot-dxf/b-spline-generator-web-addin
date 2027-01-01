@@ -18,7 +18,8 @@
  */
 import { mulberry32, seedFor } from './rng.js';
 import { valueNoise2 } from './noise2d.js';
-import { ornamentCutIn } from './ornaments.js'; // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
+import { ornamentCutIn, stoneFrameOf } from './ornaments.js';
+import { STONE_FACE_FIELDS } from './stone-fills.js'; // stone-fills (2026-12-31): the outline faces // ornamental tiles: the ONE motif height rule (a band piece's and a quoin's face)
 import { TOP_PROFILES } from './library.js';
 
 /** Perpendicular distance from (x,y) to the nearest EDGE of a convex polygon (every brick this
@@ -116,35 +117,103 @@ export const faceTopIn = (brick, set) => Math.min((set.reliefIn ?? 0.125) + (bri
 /** A quoin stone's motif faces up the board (board inches grow down) -- the frame band's pieces face outward instead; a stone
  *  laid under a stone rule whose motifs face the opening carries its own (quoinLook.motifUp, engine.js / stone-slabs.js motifUpOf). */
 export const QUOIN_MOTIF_UP = Object.freeze({ x: 0, y: -1 });
-export function quoinTopHeight(x, y, brick, set, seed) {
-  const L = brick.quoinLook, P = brick.polygon, F = QUOIN_FACE;
+/** ORNAMENT WEAR (Fred 2026-12-31, "can ornament also get weathered"; then "more irregular, bite deeper while other places are
+ *  left cleaner ... even the surface beside the ornament"): a piece with a face look (a band tile's ornament, a quoin's Plain /
+ *  Tooled / Rock / Pillow / Diamond / Motif face; curve-end stones are quoins) is flat-faced, so the plain brick's shoulder /
+ *  chips / photo texture never reached it. The Wear (the style's edgeNoiseIn, 0 at Wear 0 and on Clean: nothing changes) now takes
+ *  inches OFF the finished piece, PATCHILY: one seeded low-frequency mask over the WHOLE piece (field, border, motif alike)
+ *  decides where it bites -- Wear sets how much area is bitten and how deep (up to ~2.5x the even wear at Wear 1), the rest
+ *  stays nearly clean. In a bitten patch the edge rounds wider and ragged, a seeded chip dips a corner, the brick photo texture
+ *  pits the face and a finer noise erodes irregular bites. No bite goes below the ground (the piece's own height, `baseIn`).
+ *  Returns inches <= 0 to ADD to the piece's height. */
+export const ORNAMENT_WEAR_FULL_NOISE_IN = 0.04; // the style's edgeNoiseIn at Wear 1 (brick-surface-styles.js weathered.wear)
+export const ORNAMENT_WEAR_PATCH_IN = 0.45; // the patch mask's feature size (inches)
+const smooth01 = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+export function ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, topIn, baseIn) {
+  const hp = set.heightProfile || {};
+  const edgeNoiseIn = hp.edgeNoiseIn ?? 0;
+  if (!(edgeNoiseIn > 0)) return 0;
+  const wear = Math.min(1, edgeNoiseIn / ORNAMENT_WEAR_FULL_NOISE_IN);
+  const reliefIn = set.reliefIn ?? 0.125, depth = Math.max(0, topIn);
+  const cap = Math.max(0, Number.isFinite(baseIn) ? baseIn : depth);
+  const cell = hashId(brick.id);
+  // the patch mask: where (and how hard) this piece is bitten; Wear widens the bitten area (thresh 0.9 -> 0.5) and deepens it
+  const patch = valueNoise2(seedFor(seed, 'orn-wear-patch', cell), x / ORNAMENT_WEAR_PATCH_IN, y / ORNAMENT_WEAR_PATCH_IN);
+  const bite = smooth01((patch - (0.9 - 0.4 * wear)) / 0.2);
+  const k = wear * (0.12 + 2.4 * bite);
+  const dist = distanceToNearestEdge(x, y, brick.polygon);
+  let dip = 0;
+  const radius = (hp.edgeRadiusIn ?? 0) * (1 + bite), scale = hp.edgeNoiseScaleIn ?? 0;
+  if (radius > 1e-6) {
+    const d = scale > 0 ? Math.max(0, dist + edgeNoiseIn * (valueNoise2(seedFor(seed, 'edge-wear', 0), x / scale, y / scale) * 2 - 1)) : dist;
+    dip += k * Math.min(depth, reliefIn) * (1 - sineEase(d / radius));
+  }
+  const chipRate = hp.chipRate ?? 0, chipSizeIn = hp.chipSizeIn ?? 0;
+  if (chipRate > 0 && chipSizeIn > 0) {
+    const corner = chipCornerOf(brick, seed, chipRate);
+    if (corner) {
+      const dCorner = Math.hypot(x - corner.x, y - corner.y);
+      if (dCorner < chipSizeIn * (1 + bite)) dip += k * depth * (1 - sineEase(dCorner / (chipSizeIn * (1 + bite))));
+    }
+  }
+  const share = Math.max(0, Math.min(1, hp.surfaceShare ?? 0));
+  if (sampleDetailAt && share > 0) dip += k * 0.6 * reliefIn * share * (1 - Math.max(-1, Math.min(1, sampleDetailAt(x, y, brick)))) / 2;
+  if (bite > 0) { // irregular bites: a finer noise, only its high lobes, eating into the bitten patch
+    const f = valueNoise2(seedFor(seed, 'orn-wear-pit', cell), x / (ORNAMENT_WEAR_PATCH_IN / 4), y / (ORNAMENT_WEAR_PATCH_IN / 4));
+    dip += wear * bite * smooth01((f - 0.45) / 0.35) * 0.5 * reliefIn;
+  }
+  return -Math.min(dip, cap);
+}
+
+/**
+ * THE FACES (stone-fills, Fred 2026-12-31: one declared table, was an if / else chain -- the existing faces' inches unchanged,
+ * pinned in tests/stone-fills-pins.test.js): QUOIN_PARAMS.face -> (c) => inches added to the stone's flat top (<= 0), with
+ * c = { x, y, brick, L (the look), P, top, d (to the nearest edge), m (the deepest inside distance), edged (the edge
+ * treatment's width), seed }. plain: none. The OUTLINE faces (stepped, sunk_panel, pulvinated, boss) are defined by the
+ * distance to the stone's edge (stone-fills.js STONE_FACE_FIELDS), over the stone's own frame (ornaments.js stoneFrameOf).
+ */
+const outlineFace = (id) => (c) => {
+  const G = stoneFrameOf(c.P, QUOIN_MOTIF_UP, c.edged), d = c.d - c.edged;
+  return STONE_FACE_FIELDS[id](c.x, c.y, G, { d, t: c.d - G.m });
+};
+export const STONE_FACES = Object.freeze({
+  plain: null,
+  tooled: (c) => (c.d > QUOIN_FACE.marginIn + c.edged ? -(QUOIN_FACE.toolDepthIn * 0.5 * (1 - Math.cos((2 * Math.PI * (c.x - c.y)) / (QUOIN_FACE.toolPitchIn * Math.SQRT2)))) : 0),
+  rock: (c) => {
+    const F = QUOIN_FACE;
+    const n = valueNoise2(seedFor(c.seed, 'quoin-rock', hashId(c.brick.id)), c.x / F.rockScaleIn, c.y / F.rockScaleIn);
+    const n2 = valueNoise2(seedFor(c.seed, 'quoin-rock2', hashId(c.brick.id)), c.x / (F.rockScaleIn / 3), c.y / (F.rockScaleIn / 3));
+    const rise = sineEase((c.d - F.marginIn - c.edged) / 0.03); // the margin drafted down, the boss rising off it over ~a joint
+    return -(F.rockIn * (1 - rise * (0.45 + 0.4 * n + 0.15 * n2)));
+  },
+  pillow: (c) => -(QUOIN_FACE.pillowIn * (1 - roundDome(c.x, c.y, c.P, c.d, c.m))),
+  diamond: (c) => -(Math.min(QUOIN_FACE.diamondIn, 0.5 * c.m) * (1 - Math.min(1, c.d / c.m))),
+  // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
+  // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin; a fill's scale and
+  // border ride along (stone-fills: absent = 1 and the auto border)
+  motif: (c) => ornamentCutIn({ id: c.L.motif, profile: c.L.motifProfile, relief: c.L.motifRelief, up: c.L.motifUp || QUOIN_MOTIF_UP, insetIn: c.edged,
+    ...(c.L.motifScale != null ? { scale: c.L.motifScale } : {}), ...(c.L.motifBorder != null ? { borderIn: c.L.motifBorder } : {}) }, c.P, c.x, c.y),
+  // stone-fills (Fred 2026-12-31, the sheet's outline rows)
+  stepped: outlineFace('stepped'),
+  sunk_panel: outlineFace('sunk_panel'),
+  pulvinated: outlineFace('pulvinated'),
+  boss: outlineFace('boss'),
+});
+export function quoinTopHeight(x, y, brick, set, seed, sampleDetailAt) {
+  const L = brick.quoinLook, P = brick.polygon;
   const top = faceTopIn(brick, set);
   const d = distanceToNearestEdge(x, y, P), m = maxInteriorDistanceOf(P), w = L.edgeIn > 0 ? L.edgeIn : 0.04;
   const edged = L.edge === 'chamfer' || L.edge === 'bevel' || L.edge === 'round' || L.edge === 'vjoint' ? w : 0;
-  let h = top;
-  if (L.face === 'tooled' || L.face === 'rock') {
-    const inField = d > F.marginIn + edged;
-    if (L.face === 'tooled' && inField) h -= F.toolDepthIn * 0.5 * (1 - Math.cos((2 * Math.PI * (x - y)) / (F.toolPitchIn * Math.SQRT2)));
-    if (L.face === 'rock') {
-      const n = valueNoise2(seedFor(seed, 'quoin-rock', hashId(brick.id)), x / F.rockScaleIn, y / F.rockScaleIn);
-      const n2 = valueNoise2(seedFor(seed, 'quoin-rock2', hashId(brick.id)), x / (F.rockScaleIn / 3), y / (F.rockScaleIn / 3));
-      const rise = sineEase((d - F.marginIn - edged) / 0.03); // the margin drafted down, the boss rising off it over ~a joint
-      h -= F.rockIn * (1 - rise * (0.45 + 0.4 * n + 0.15 * n2));
-    }
-  } else if (L.face === 'pillow') h -= F.pillowIn * (1 - roundDome(x, y, P, d, m));
-  else if (L.face === 'diamond') h -= Math.min(F.diamondIn, 0.5 * m) * (1 - Math.min(1, d / m));
-  else if (L.face === 'motif') {
-    // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
-    // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin
-    h += ornamentCutIn({ id: L.motif, profile: L.motifProfile, relief: L.motifRelief, up: L.motifUp || QUOIN_MOTIF_UP, insetIn: edged }, P, x, y);
-  }
+  const face = Object.hasOwn(STONE_FACES, L.face) ? STONE_FACES[L.face] : null; // an unknown face: the flat top
+  const h = face ? top + face({ x, y, brick, L, P, top, d, m, edged, seed }) : top;
   // the edge, cut into whatever the face left
   let cut = 0;
   if (L.edge === 'chamfer') cut = Math.max(0, w - d);
   else if (L.edge === 'vjoint') cut = top * Math.max(0, 1 - d / w);
   else if (L.edge === 'bevel') cut = 0.5 * Math.max(0, 3 * w - d);
   else if (L.edge === 'round') { const t = Math.max(0, Math.min(1, d / w)); cut = w * (1 - Math.sqrt(1 - (1 - t) * (1 - t))); }
-  return Math.min(h, top - cut);
+  const out = Math.min(h, top - cut);
+  return out + ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, top, out); // every face look weathers (Fred 2026-12-31)
 }
 
 /** A brick's own TILT (heightProfile.tiltIn, a split stone's face): a seeded direction and amount (0.5-1 x tiltIn), as
@@ -211,10 +280,13 @@ export function decodeTopAxis(text) {
  */
 export function brickTopHeight(x, y, brick, set, seed, sampleDetailAt) {
   // the quoin system (Fred 2026-12-28): a quoin piece of a Corners pick with a declared look (quoin-types.js quoinLookOf)
-  if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed);
+  if (brick.quoinLook) return quoinTopHeight(x, y, brick, set, seed, sampleDetailAt);
   // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): a band piece carrying an ornament is a flat face (no
   // shoulder, crown, photo detail or chips) with its motif cut DOWN from it -- the same rule as a quoin's motif face
-  if (brick.ornament) return faceTopIn(brick, set) + ornamentCutIn(brick.ornament, brick.polygon, x, y);
+  if (brick.ornament) {
+    const top = faceTopIn(brick, set), base = top + ornamentCutIn(brick.ornament, brick.polygon, x, y);
+    return base + ornamentWearIn(x, y, brick, set, seed, sampleDetailAt, top, base);
+  }
   // 2026-10-11 (Fred: a motif's raised pieces read as plateaus): a `topFlat` piece is flat at the relief -- no shoulder,
   // crown, photo detail or chips; its heightOffset still lifts it (as every brick's, below)
   if (brick.topFlat) return (set.reliefIn ?? 0.125) + (brick.heightOffset || 0);

@@ -51,6 +51,15 @@ function spanOf(prim, polygon) {
   const a = polygon.map((p) => placeOn(prim, p).along);
   return [Math.min(...a), Math.max(...a)];
 }
+/** a portal sill's outline (blockPolygon over [a0, a1]): the end nearer the foot line (foot.line, the open run's flush cut on the
+ *  board's bottom edge) runs on FOOT_REACH x depth past it and is cut on the line, keeping foot.keep's side (the board's) */
+const FOOT_REACH = 3;
+function footBlockPolygon(prim, a0, a1, depth, foot) {
+  const at = placeOn(prim, foot.line.point).along, reach = FOOT_REACH * depth;
+  const [b0, b1] = Math.abs(a0 - at) <= Math.abs(a1 - at) ? [a0 - reach, a1] : [a0, a1 + reach];
+  const arcCap = prim.type === 'arc' ? Math.PI * prim.r * 0.5 : Infinity; // (an arc's wedge never wraps past a quarter turn beyond its ends)
+  return clipToHalfPlane(blockPolygon(prim, Math.max(b0, a0 - arcCap), Math.min(b1, a1 + arcCap), depth), foot.line, foot.keep);
+}
 /** the block's outline over [a0, a1] along `prim`, `depth` in (a line: a rectangle; an arc: the radial wedge) */
 function blockPolygon(prim, a0, a1, depth) {
   if (prim.type === 'line') {
@@ -182,7 +191,12 @@ export function placeFrameBlocks({ blocks, bricks, origins, quoinRibbons, primit
       // an arc too tight for the block: its inner face at no radius (a convex corner fillet smaller than the unit) -- the
       // curved block's own rule (primitive-ribbon.js buildCurveBlockJoint: no inner arc, the mitre)
       if (prim.type === 'arc' && !(prim.r - prim.radialSign * depth > FRAME_BLOCK.arcStepIn)) { why = 'arc too tight'; continue; }
-      const polygon = blockPolygon(prim, taken[0].span[0], taken[taken.length - 1].span[1], depth);
+      // a portal SILL (contour-bands.js sillBlocksOf `foot`: the bottom edge's line its run ends flush on): the block reaches that
+      // line -- its foot end runs on past the run's end and is cut on the line, as the run's end piece is (sills-portal, Fred
+      // 2026-12-31 "why doesn't it do sills": a side that is an ARC meeting the edge at a slant ended the wedge on its radial
+      // line, short of the end piece cut level on the edge; the piece lay under 98% inside it and both sills were skipped as
+      // 'too near a corner' -- template_16 / 17, every size). A side square to the edge: the same block (the reach is cut off)
+      const polygon = blk.foot ? footBlockPolygon(prim, taken[0].span[0], taken[taken.length - 1].span[1], depth, blk.foot) : blockPolygon(prim, taken[0].span[0], taken[taken.length - 1].span[1], depth);
       // it replaces only pieces it covers: a run's mitred END piece reaches past it (MEASURED T6 7x9 1 in single_soldier: the
       // neck's last piece, a triangle at the inner corner, left bare) -- that window is too near a corner
       if (taken.some((t) => area(polygonIntersection(polygon, bricks[t.k].polygon)) < FRAME_BLOCK.coverShare * area(bricks[t.k].polygon))) { why = 'too near a corner'; continue; }

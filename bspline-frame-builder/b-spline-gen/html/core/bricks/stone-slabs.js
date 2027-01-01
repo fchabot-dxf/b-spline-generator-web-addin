@@ -835,7 +835,8 @@ export function curveEndLays(rule, jt, depth, outer) {
 }
 /** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
  *  (an arc meeting a straight, smoothly; `into`: the unit tangent at p pointing into the arc -- curve-end-wider's stone runs
- *  that way). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
+ *  that way). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped.
+ *  Each { p, kind, k }: k the primitive the joint ends (it meets primitive k + 1). */
 // (curve-end-wider: the arcs of the curve that starts at arc `k`, walking `step` to the next straight -- curveEndMitreOf picks
 // its centre among them)
 function curveArcsOf(primitives, k, step) {
@@ -857,8 +858,8 @@ export function contourJoints(primitives) {
     const p = endsOf(a)[1], q = endsOf(b)[0];
     if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) continue;
     const turn = (Math.acos(Math.max(-1, Math.min(1, ta.x * tb.x + ta.y * tb.y))) * 180) / Math.PI;
-    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner' });
-    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd', into: b.type === 'arc' ? tb : { x: -ta.x, y: -ta.y }, arcs: curveArcsOf(primitives, b.type === 'arc' ? (k + 1) % primitives.length : k, b.type === 'arc' ? 1 : -1) });
+    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner', k });
+    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd', k, into: b.type === 'arc' ? tb : { x: -ta.x, y: -ta.y }, arcs: curveArcsOf(primitives, b.type === 'arc' ? (k + 1) % primitives.length : k, b.type === 'arc' ? 1 : -1) });
   }
   return out;
 }

@@ -12,9 +12,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { frameReliefLevels, frameLaysAccents, accentLiftOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { frameReliefLevels, frameLaysAccents, accentLiftOf, frameLaidAccents, boardAccents } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { pascalLike, layBoard, layDigest } from './brick-legacy-board-helpers.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
+import { quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 const PINNED = 'tests/fixtures/frame-accent-lift-pins.json';
@@ -222,5 +223,106 @@ describe('a raised corner on a raised band stands at the raised level', () => {
       const r = layBoard(pinBoard('dentil_cornice', rule, { frameQuoin: { type: 'long_short' } }), PIN_BOARD);
       expect(levelSteps(r).raised.length, rule).toBe(1);
     }
+  });
+});
+
+/* corners-form-audit (Fred 2026-12-31: "accent lift isnt showing up when i need it"): the Accent lift row (frameLaysAccents,
+ * from frameReliefLevels) held to what the lift MOVES, for every Corners Relief x Face (Plain, Motif Raised, Motif Incised) on
+ * a portal board shaped like his (template_2, Bottom edge off, frame brick 0.6 in): an all-around arch (the springer slot), an
+ * arch head and a plain band. Measured on this branch's base (origin/main 904fae36): the row shows exactly when the lift moves
+ * a piece -- a Motif face's Raised / Incised is the stone's TOP SHAPE (height-profile.js quoinTopHeight), not a relief level,
+ * so a Flush stone with a raised motif has nothing for the lift; a Raised / Recessed stone does. Coverage the audit asked
+ * for: these pass on the base (no detection bug found). One case is reported, not changed: a Raised pick whose stone fits no
+ * corner (tests/quoin-form-audit.test.js, the no-room note) declares 'raised' and the lift moves nothing. */
+describe("Accent lift and the Corners pick's relief x face on a portal board (the row shows iff the lift moves a piece)", () => {
+  const BASE_Q = { type: 'custom', size: 1.25, shape: 'square', stones: 0, curveEnds: 'off', edge: 'chamfer', edgeIn: 0.04, motif: 'palmette' };
+  const boards = [['all-around arch', 'arch_banded_all', { templateId: 'template_2', W: 6, H: 9 }], ['arch head', 'arch_banded', { templateId: 'template_2', W: 6, H: 9 }],
+    ['plain band', 'plain_soldier_1', { templateId: 'template_2', W: 4, H: 6 }]];
+  const faces = [['plain', null], ['motif', 'raised'], ['motif', 'incised']];
+  for (const [name, preset, board] of boards) {
+    it(name, () => {
+      const wrong = [];
+      for (const relief of ['raised', 'flush', 'recessed']) for (const [face, motifRelief] of faces) {
+        const s = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameBandPreset: preset, sizeByElement: { wall: null, frame: 0.6, brush: null }, frameBottomEdge: false,
+          frameQuoin: { ...BASE_Q, relief, face, motifRelief } };
+        const r0 = layBoard(s, board), r1 = layBoard({ ...s, accentLiftIn: 0.09 }, board);
+        const f0 = frameOf(r0), f1 = frameOf(r1);
+        const moved = f1.some((b, i) => (b.heightOffset || 0) !== (f0[i].heightOffset || 0));
+        const laid = [...new Set(f0.map((b) => b.relief).filter((lv) => lv === 'raised' || lv === 'recessed'))].sort().join();
+        const declared = [...frameReliefLevels(s)].filter((lv) => lv === 'raised' || lv === 'recessed').sort().join();
+        if (moved !== frameLaysAccents(s) || laid !== declared) wrong.push(`${relief} ${face}${motifRelief ? `+${motifRelief}` : ''}: moved ${moved} row ${frameLaysAccents(s)} laid ${laid} declared ${declared}`);
+        // the corner stones themselves: a Raised / Recessed pick's stones move with the lift, a Flush one's never
+        const stones = f0.map((b, i) => [b, f1[i]]).filter(([b]) => b.quoinLook);
+        expect(stones.length, `${relief} ${face}`).toBeGreaterThan(0);
+        expect(stones.some(([a, b]) => (a.heightOffset || 0) !== (b.heightOffset || 0)), `${name} ${relief} ${face} stones move`).toBe(relief !== 'flush');
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
+});
+
+/* corners-form-audit (Fred 2026-12-31: "frame accent lift does not always show" / "if a brick is a different lift, then it
+ * should be considered an accent" / "make sure no bricks are of different height" when it is hidden): the row's frame part is
+ * read from the LAID frame (frameLaidAccents of the drawn pieces, editor runBricks -> frameLaidAccentsOf), not guessed from the
+ * settings. Held over every FRAME_PRESETS entry with the Corners picks (none, Long & short, Rosette, Recessed, a Flush motif
+ * stone with curve ends, a Raised stone with curve ends) on template_10, the custom picks on Fred's portal shape (template_2,
+ * bottom edge off), and a stone with no room: the row shows iff the lift moves a frame piece; hidden = every frame piece at one
+ * height; every piece off the plain height is tagged (so it counts) and moves with the lift (nothing raised it does not drive). */
+describe('the Accent lift row follows the LAID frame: hidden = one height, shown = the lift moves every off-height piece', () => {
+  const r6 = (v) => +(+v || 0).toFixed(6);
+  const CUSTOM_FLUSH_MOTIF = { type: 'custom', size: 1.25, shape: 'square', relief: 'flush', edge: 'chamfer', edgeIn: 0.04, face: 'motif', motif: 'palmette', motifRelief: 'raised', curveEnds: 'on' };
+  const CUSTOM_RAISED = { type: 'custom', size: 1.25, shape: 'square', relief: 'raised', edge: 'set', face: 'plain', curveEnds: 'on' };
+  const portal = (id, q, frame = 0.6) => ({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameBandPreset: id, sizeByElement: { wall: null, frame, brush: null }, frameBottomEdge: false, frameQuoin: q });
+  /** One board: the faults (an empty list = it holds) and whether the row shows. */
+  function judge(s, board) {
+    const r0 = layBoard(s, board), r1 = layBoard({ ...s, accentLiftIn: 0.09 }, board);
+    const f0 = frameOf(r0), f1 = frameOf(r1), faults = [];
+    const row = boardAccents(s, frameLaidAccents(f0)).frame;
+    const pairs = f0.map((b, i) => [b, f1[i]]);
+    const moved = pairs.some(([a, b]) => r6(a.heightOffset) !== r6(b.heightOffset));
+    const levels = new Set(f0.map((b) => r6(b.heightOffset)));
+    if (row !== moved) faults.push(`row ${row} but the lift moves ${moved ? 'a piece' : 'nothing'}`);
+    if (!row && levels.size > 1) faults.push(`row hidden but the frame stands at ${levels.size} heights [${[...levels]}]`);
+    const plain = new Set(f0.filter((b) => !isAccent(b)).map((b) => r6(b.heightOffset)));
+    if (plain.size > 1) faults.push(`the untagged pieces stand at ${plain.size} heights [${[...plain]}]`);
+    const plainAt = plain.size ? [...plain][0] : null;
+    for (const [a, b] of pairs) {
+      const off = plainAt === null ? isAccent(a) : r6(a.heightOffset) !== plainAt;
+      if (!off) continue;
+      if (!isAccent(a)) faults.push(`${a.id} off the plain height but untagged (the row cannot see it)`);
+      if (r6(a.heightOffset) === r6(b.heightOffset)) faults.push(`${a.id} (${a.relief}) off the plain height but the lift does not move it`);
+    }
+    return { faults: [...new Set(faults)], row };
+  }
+  const T10 = [null, { type: 'long_short' }, { type: 'rosette' }, { type: 'raised', relief: 'recessed' }, CUSTOM_FLUSH_MOTIF, CUSTOM_RAISED];
+  for (const q of T10) {
+    it(`every FRAME_PRESETS entry on template_10, Corners ${q ? q.type + (q.relief ? ` ${q.relief}` : '') : 'none'}`, () => {
+      const wrong = [];
+      for (const id of Object.keys(FRAME_PRESETS)) {
+        const { faults } = judge(pinBoard(id, 'ratio', { frameQuoin: q }), PIN_BOARD);
+        if (faults.length) wrong.push(`${id}: ${faults.join('; ')}`);
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
+  for (const q of [CUSTOM_FLUSH_MOTIF, CUSTOM_RAISED]) {
+    it(`every FRAME_PRESETS entry on the portal (template_2 6 x 9, bottom edge off), custom ${q.relief} stone`, () => {
+      const wrong = [];
+      for (const id of Object.keys(FRAME_PRESETS)) {
+        const { faults } = judge(portal(id, q), { templateId: 'template_2', W: 6, H: 9 });
+        if (faults.length) wrong.push(`${id}: ${faults.join('; ')}`);
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
+  it('the declared guess said "shown" where nothing laid moves: the dropped Florentine band, a raised stone with no room', () => {
+    // Florentine architrave on template_10: the fit rule drops its raised soldier (bandsReduced) -- one height, row hidden
+    const flo = pinBoard('florentine_architrave', 'ratio');
+    expect(frameLaysAccents(flo)).toBe(true); // the declared data still lists the raised band
+    expect(judge(flo, PIN_BOARD)).toEqual({ faults: [], row: false });
+    // Fred's Oblong-up raised stone on a 4 x 6 portal with one soldier band: no corner has room, nothing raised is laid
+    const noRoom = portal('plain_soldier_1', { ...quoinParamsOf('plain'), type: 'custom', size: 1.25, shape: 'oblong', longShare: 2, longArm: 'vertical', stones: 0, curveEnds: 'off', relief: 'raised', edge: 'chamfer', edgeIn: 0.04, face: 'plain' });
+    expect(frameLaysAccents(noRoom)).toBe(true);
+    expect(judge(noRoom, { templateId: 'template_2', W: 4, H: 6 })).toEqual({ faults: [], row: false });
   });
 });

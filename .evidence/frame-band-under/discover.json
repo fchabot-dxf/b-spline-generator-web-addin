@@ -1,0 +1,92 @@
+{
+ "res": {
+  "file": "c64-new.json",
+  "runs": [
+   {
+    "board": [
+     10,
+     14
+    ],
+    "nx": 665,
+    "nz": 931,
+    "spacing": "0.015",
+    "ft": 0.75,
+    "bbo": 0.25,
+    "offset": {
+     "on": true,
+     "distance": 0.0625
+    },
+    "size": 1.375,
+    "edge": {
+     "frame": 0.035
+    },
+    "preset": "arch_keystone",
+    "nFrameBricks": 191,
+    "bandOuterEdgeFromOutline": 0.0448,
+    "bandInnerEdgeFromOutline": 1.58,
+    "bandWidth": 1.5352,
+    "hiddenDepthUnderBar": 0.7052,
+    "visibleWidth": 0.83,
+    "fracAreaUnderBar": 0.5019,
+    "fracAreaOutsideOuterEdge": 0,
+    "bricksTouchingBar": 116,
+    "bricksWhollyUnderBar": 31,
+    "byBand": {
+     "motif:0": {
+      "n": 30,
+      "lo": 0.045,
+      "hi": 0.205
+     },
+     "field:1": {
+      "n": 81,
+      "lo": 0.275,
+      "hi": 0.892
+     },
+     "field:2": {
+      "n": 75,
+      "lo": 0.963,
+      "hi": 1.58
+     },
+     "stone:null": {
+      "n": 5,
+      "lo": 0.05,
+      "hi": 1.574
+     }
+    },
+    "relief": {
+     "noFlip": {
+      "underBar": 0.0727,
+      "visible": 0.0887,
+      "outsideOuter": null,
+      "boardMargin": 0
+     },
+     "flipY": {
+      "underBar": 0.1095,
+      "visible": 0.1082,
+      "outsideOuter": null,
+      "boardMargin": 0
+     }
+    },
+    "frameMeshes": [
+     {
+      "name": "frame-panel-rim",
+      "type": "Mesh",
+      "visible": true
+     },
+     {
+      "name": "frame-panel-wall",
+      "type": "Mesh",
+      "visible": true
+     }
+    ],
+    "frameKeys": [
+     "plantFollowFrame",
+     "thickenWireframe",
+     "frame"
+    ],
+    "tag": "saved"
+   }
+  ]
+ },
+ "errors": []
+}

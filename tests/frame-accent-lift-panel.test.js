@@ -33,7 +33,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 import { initBrickPanel, setFrameBandPreset, setFrameQuoin, setAccentLift, setAccentPreset, setElementAccent, selectBrickRegion, renderElementAccentRows } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_ROW_ICONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { ACCENT_LEVEL_RANGE } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-accents.js';
-import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { runBricks, BRICK_RECORD_ATTR, BRICK_RECORD_KINDS, BRICK_LAID_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { syncAccentLiftRow } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 
@@ -200,5 +201,42 @@ describe('the ONE Accent lift row (General)', () => {
       expect(rows, layer).not.toContain('brickFrameAccentLiftRow');
       expect(rows, layer).not.toContain('brickAccentLevelRow');
     }
+  });
+});
+
+/* corners-form-audit (Fred 2026-12-31: "frame accent lift does not always show"; hidden only when every frame piece stands at
+ * one height): once the canvas holds this session's frame lay, the row's frame part is what that lay laid (runBricks stamps
+ * editor._frameLaidAccents with the frame record's laid key; editor-brick-tool.js frameLaidAccentsOf), not the declared guess.
+ * tests/frame-accent-lift.test.js holds the laid fact to the heights, every preset. */
+describe('the Accent lift row reads the laid frame (the canvas record), else the declared guess', () => {
+  const lay = (key, value) => {
+    const rec = document.createElement('g');
+    rec.setAttribute(BRICK_RECORD_ATTR, BRICK_RECORD_KINDS.frame);
+    rec.setAttribute(BRICK_LAID_ATTR, key);
+    window.svgEditor._sketchLayer.node.appendChild(rec);
+    window.svgEditor._frameLaidAccents = { key, value };
+    return rec;
+  };
+  it('Florentine architrave whose raised band the board dropped: declared shows it, the laid frame (no accent) hides it', () => {
+    setup('florentine_architrave');
+    expect(shown('brickAccentLiftRow')).toBe(true); // no lay yet: the declared data (a raised soldier band)
+    const rec = lay('k1', false);
+    syncAccentLiftRow();
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    rec.setAttribute(BRICK_LAID_ATTR, 'k2'); // the canvas now holds another lay (undo, a load): the fact is stale -> declared
+    syncAccentLiftRow();
+    expect(shown('brickAccentLiftRow')).toBe(true);
+  });
+  it('a plain band whose laid frame holds an accent piece shows it; another element\'s accent still shows it on a no-accent frame', () => {
+    setup('single_soldier');
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    lay('k1', true);
+    syncAccentLiftRow();
+    expect(shown('brickAccentLiftRow')).toBe(true);
+    window.svgEditor._frameLaidAccents = { key: 'k1', value: false };
+    syncAccentLiftRow();
+    expect(shown('brickAccentLiftRow')).toBe(false);
+    setAccentPreset('checker'); // the Wall's Raised pattern: the one row is the board's, not the frame's only
+    expect(shown('brickAccentLiftRow')).toBe(true);
   });
 });

@@ -324,9 +324,9 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
 });
 
 const centreOf = (poly) => poly.reduce((a, p) => ({ x: a.x + p.x / poly.length, y: a.y + p.y / poly.length }), { x: 0, y: 0 });
-/** Every motif stone faces the opening (a board axis, toward the centre); no mitred stone carries a motif -- Fred: "irregular
- *  stones need their own set of patterns": a mitred stone takes the face that follows any outline (stone-slabs.js
- *  irregularFaceOf), the square ornament stays on the rectangular corner stones. */
+/** Every motif stone faces the opening (a board axis, toward the centre). Since ornament-families (main, Fred 2026-12-31) a
+ *  stone's motif is the Ornaments pick of its family -- Blocks: corner stones and a mitred pair's straight stone; Curve stones:
+ *  its curve stone -- so a Blocks pick leaves the mitred CURVE stones without a motif. */
 function motifsAndMitres(r, c) {
   const pieces = [...r.frameBricks, ...(r.archBricks || [])], motifs = pieces.filter((b) => b.quoinLook && b.quoinLook.face === 'motif');
   for (const b of motifs) {
@@ -334,19 +334,22 @@ function motifsAndMitres(r, c) {
     expect(u, at).toBeTruthy();
     expect(Math.abs(u.x) + Math.abs(u.y), at).toBe(1); // a quarter turn: a board axis
     expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), at).toBeGreaterThan(0); // toward the inside
-    expect(b.mitreStone, at).toBeFalsy();
+    expect(b.mitreStone, at).not.toBe('curve'); // (a Blocks pick: never the curve stone)
   }
   return { motifs, mitred: pieces.filter((b) => b.mitreStone) };
 }
-describe('curve-end-wider: every motif faces the opening (Fred: "the ornements should face inward"); the mitred stones take an outline face', () => {
+describe('curve-end-wider: every motif faces the opening (Fred: "the ornements should face inward"); the Corners face stays on the mitred stones', () => {
+  const ROSETTE = { frameOrnaments: { blocks: { motif: 'bold_rosette' } } }; // (the retired Rosette corner's motif: Ornaments > Blocks)
   for (const size of C64_SIZES) for (const [name, over] of CASES) {
     it(`claude 64 ${size}: ${name}`, () => {
-      const c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 }, { motifs, mitred } = motifsAndMitres(lay(size, settingsAt(size, over)).r, c);
-      expect(motifs.length).toBeGreaterThanOrEqual(2); // the corner stones keep the Rosette
+      const c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 }, { motifs, mitred } = motifsAndMitres(lay(size, settingsAt(size, { ...over, ...ROSETTE })).r, c);
+      expect(motifs.length).toBeGreaterThanOrEqual(2); // the corner stones take the Blocks pick
       expect(mitred.length).toBe(8);
-      for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain'); // Rosette -> plain (no outline face implied)
+      for (const b of mitred.filter((m) => m.mitreStone === 'curve')) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain'); // no Curve stones pick: plain
+      // with no pick at all no stone carries a motif (the Rosette corner type lays plain stones)
+      expect(motifsAndMitres(lay(size, settingsAt(size, over)).r, c).motifs).toEqual([]);
       // the lay of before: up the board (no motifUp: height-profile.js QUOIN_MOTIF_UP)
-      const was = lay(size, settingsAt(size, over), true).r;
+      const was = lay(size, settingsAt(size, { ...over, ...ROSETTE }), true).r;
       expect([...was.frameBricks, ...(was.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif' && b.quoinLook.motifUp)).toEqual([]);
     });
   }
@@ -359,11 +362,11 @@ describe('curve-end-wider: every motif faces the opening (Fred: "the ornements s
   }
 });
 
-describe('curve-end-wider: claude 13 -- two mitred stones at each curve end, no ornament on them; the corner motifs face in', () => {
-  it('the mitred stones are plain (Palmette is a square tile); every motif faces the opening, the corners on the vertical axis', () => {
-    const { motifs, mitred } = motifsAndMitres(lay('claude 13', settingsAt('claude 13')).r, { x: 2.25, y: 3.25 });
+describe('curve-end-wider: claude 13 -- two mitred stones at each curve end; the Blocks motifs face in', () => {
+  it('the mitred curve stones are plain (no Curve stones pick); every motif faces the opening, the corners on the vertical axis', () => {
+    const { motifs, mitred } = motifsAndMitres(lay('claude 13', settingsAt('claude 13', { frameOrnaments: { blocks: { motif: 'palmette' } } })).r, { x: 2.25, y: 3.25 });
     expect(mitred.length).toBeGreaterThanOrEqual(4); // (each S-bend's tight end: its straight and curve stone; its gentle end fans -- Fred 2026-12-31)
-    for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain');
+    for (const b of mitred.filter((m) => m.mitreStone === 'curve')) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain');
     expect(motifs.length).toBeGreaterThanOrEqual(2);
     for (const b of motifs) if (b.part === 'cornerStone') expect(b.quoinLook.motifUp.x, b.id).toBe(0); // corners face on the vertical axis
   });

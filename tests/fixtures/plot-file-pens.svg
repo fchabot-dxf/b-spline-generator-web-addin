@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- units: mm, Y down, document coordinates -->
+<svg xmlns="http://www.w3.org/2000/svg" data-format="sketch-studio-plot/1" width="120mm" height="90mm" viewBox="0 0 120 90">
+  <g id="red" data-pen-name="Red" stroke="#e02020" stroke-width="0.5" fill="none">
+    <polyline points="10,10 50,10 50,50 10,50 10,10"/>
+    <polyline points="20,20 40,20 40,40 20,40 20,20"/>
+  </g>
+  <g id="blue" data-pen-name="Blue Pen" stroke="#2040E0" stroke-width="0.8" fill="none">
+    <polyline points="70,10 110,10 110,40 70,40 70,10"/>
+    <line x1="60" y1="60" x2="110" y2="80"/>
+  </g>
+  <g id="pencil" data-pen-name="Pencil" stroke="#808080" fill="none">
+    <polyline points="5,85 115,85"/>
+  </g>
+  <polyline points="1,1 2,2 3,1" stroke="#00aa00"/>
+</svg>

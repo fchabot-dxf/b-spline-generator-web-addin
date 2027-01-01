@@ -740,7 +740,7 @@
           </div>
 
           <!-- Fred 2026-12-27 (P.boardResizeMode, main/board-scale.js; the rules: core/board-scale.js): what a new Width / Height
-               does to the board's content -- Keep sizes (the default) or Scale to fit (uniform, the tighter side, centred) -->
+               does to the board's content -- Scale to fit (a new board's default) or Keep sizes (uniform, the tighter side, centred) -->
           <label class="cad-label">When the size changes</label>
           <div role="group" id="boardResizeModeGroup" data-param="boardResizeMode" class="segmented-group" aria-label="When the size changes" style="box-sizing:content-box; height:28px; margin-bottom:4px;">
             <button type="button" class="editor-fillmode-btn" data-value="keep" style="flex:1; min-width:44px; font-size:11px;" title="Every piece keeps its size and place in inches; the board edge moves">Keep sizes</button>
@@ -913,7 +913,7 @@
         <!-- F35 item 18 (1) / owner 2026-12-27: 'Wall sits' Flat tiles | Smooth | Follow terrain (core/bricks/library.js
              WALL_SITS, brickTopMode; a 3D-only setting: applies at once, no Generate) -->
         <div id="brickTopModeRow">
-        <label class="cad-label"><span data-ui-label="brickTop">Wall sits</span></label>
+        <label class="cad-label"><span data-ui-label="brickTop">Bricks sit</span></label>
         <div class="relief-toggle" id="brickTopModeToggle" style="margin-bottom:12px;">
           <button type="button" class="relief-toggle-btn" id="brickBtnTopFlat" title="Each brick is a flat tile on the average slope under it"><span data-ui-label="brickTopFlat">Flat tiles</span></button>
           <button type="button" class="relief-toggle-btn" id="brickBtnTopSmooth" title="The bricks stand on a smoothed copy of the terrain: level-ish bricks, the wall still follows the hills"><span data-ui-label="brickTopSmooth">Smooth</span></button>
@@ -2895,6 +2895,7 @@
             <div id="editorPlotName" style="font-weight:700;"></div>
             <div id="editorPlotPlace"></div>
             <div id="editorPlotScaleNote" class="plot-warn" hidden></div>
+            <button type="button" class="cad-btn cad-btn-secondary" id="editorPlotFit" title="Scale the drawing to fit the board, centred (the board stays as it is)" style="align-self:flex-start; display:inline-flex; gap:6px; align-items:center;"><span data-ui-icon="plot-fit"></span><span data-ui-label="plotFit">Fit to board</span></button>
             <div id="editorPlotHint" style="color:#666;" data-ui-label="plotEditorHint">Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).</div>
             <div id="plotPenSettings" class="plot-pen-settings"></div>
           </div>
@@ -3114,6 +3115,15 @@
               <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; min-height:28px; margin-bottom:12px;" title="Each side of the portal ends on a sill block at the bottom edge">
                 <input type="checkbox" id="brickFrameSills" style="width:auto; margin:0; min-width:20px; min-height:20px;"> <span data-ui-label="frameSills">Sills</span>
               </label>
+              <!-- sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): shown while Sills is on;
+                   one line, label + slider + stepper (main/brick-panel.js syncFrameSillSizeRow; range = editor-brick-tool.js frameSillRangeFor) -->
+              <div id="brickFrameSillSizeRow" style="display:none; margin-bottom:12px;">
+                <div class="cad-slider-row">
+                  <label class="cad-label" for="brickFrameSillSize" style="margin:0; white-space:nowrap;"><span data-ui-label="frameSillSize">Sill size (in)</span></label>
+                  <input type="range" id="brickFrameSillSizeSlider" class="cad-slider" min="0.5" max="2.2" step="0.05" value="1.1" style="min-height:28px;">
+                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickFrameSillSize" value="1.1" min="0.5" max="2.2" step="0.05" title="How far each sill reaches up the side and across the band stack (up to the whole stack); an arch's sill: its height"></div>
+                </div>
+              </div>
               </div>
               </div>
 
@@ -3138,6 +3148,15 @@
               <div id="brickFrameBandPatternList" style="margin-bottom:12px;">
                 <!-- Populated at runtime by main/brick-panel.js's declared renderFrameBandPatternList. -->
               </div>
+              </div>
+              <!-- ornament-families (Fred 2026-12-31, the approved mockup .evidence/ornament-families/approved-mockup.png): the ORNAMENTS --
+                   one line per stone family (Blocks, Curve stones, Bands: core/bricks/ornament-families.js ORNAMENT_FAMILIES), each a
+                   motif / fill picker and, for a fill, its Fill scale and Fill border; a line shows only when the frame lays that
+                   family (main/brick-panel.js syncFrameOrnamentsRow). Hidden while it lays none -->
+              <div id="brickFrameOrnamentsRow" style="display:none; border-top:2px solid #0696D7; padding-top:8px; margin-bottom:12px;">
+              <label class="cad-label" style="font-weight:600; color:#0696D7; margin-bottom:2px;"><span data-ui-label="ornaments" style="color:#0696D7;">Ornaments</span></label>
+              <div id="brickFrameOrnamentsHint" style="font-size:11px; opacity:0.7; margin-bottom:8px;" data-ui-label="ornamentsHint">A line shows only when the frame has that kind of stone.</div>
+              <div id="brickFrameOrnamentsList"></div>
               </div>
               <!-- F35 item 66: the Offset-from-frame controls are retired (Fred: "the brick frame is always offset from frame
                    anyway, so remove that"): the bands follow the frame's outer edge, the board rectangle with no template -->
@@ -3201,10 +3220,12 @@
                  as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
             <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
-            <div id="brickGroutWidthRow" style="display:flex; gap:4px; margin-bottom:6px;">
-              <div style="flex:1;">
-                <label id="brickGroutWidthLabel" class="cad-label" style="font-size:11px;"><span data-ui-label="groutWidth">Grout width (in)</span></label>
-                <input type="number" id="brickGroutWidth" value="0.06" min="0" max="0.5" step="0.005" style="width:100%;">
+            <!-- Fred 2026-12-31 ("make the joint width to be like the depth, on same line as its label"): the same row as Joint depth --
+                 label left, the compact stepper right -->
+            <div id="brickGroutWidthRow" style="margin-bottom:6px;">
+              <div class="cad-slider-row" style="justify-content:space-between;">
+                <label id="brickGroutWidthLabel" class="cad-label" for="brickGroutWidth" style="margin:0;"><span data-ui-label="groutWidth">Grout width (in)</span></label>
+                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickGroutWidth" value="0.06" min="0" max="0.5" step="0.005"></div>
               </div>
             </div>
             <!-- Fred 2026-10-11 (per-pattern defaults): the joint DEPTH + profile, per element (was the sidebar's 3D block).

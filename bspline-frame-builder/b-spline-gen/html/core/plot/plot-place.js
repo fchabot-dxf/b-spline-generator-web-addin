@@ -18,7 +18,8 @@
  * A PEN LAYER holds its drawing, how it shows and its toolpaths -- whatever its source (a plot SVG today; a Vector or Pixel layer
  * sent to a Plot later):
  *   { id, name, colour, widthMm, lines: [[[x, y], ...], ...] (mm, Y down, the sheet's frame), visible,
- *     showWidth?, outline?, fill?, shapesFrom? }   (core/plot/plot-ink.js: absent = the lines as imported, at the pen's width)
+ *     showWidth?, outline?, fill?, shapesFrom?, regions? }   (core/plot/plot-ink.js: absent = the lines as imported, at the pen's width;
+ *     regions = an ordinary SVG's filled shapes, [{ lines: [index into lines, ...], rule }], core/plot/plain-svg.js)
  * Their order is the array's (the file's pen order, bottom first) = the plotting order.
  *
  * The place is said in core/height/layer-place.js's own terms ({ at, sizeIn, scale, turn, rot }), so the editor's box runs through
@@ -34,6 +35,11 @@ export const PLOT_PLACE = Object.freeze({ scaleHandle: true });
 /** How a Plot's pen layers show in the layer stacks (advisor 2026-12-30, Fred's call pending): 'layers' = one fold-open row per
  *  pen (eye, name, colour); 'folded' = none, the Plot's row stands for all its pens (its card's summary names them). */
 export const PLOT_PEN_ROWS = 'layers';
+
+/** "Fit to board" (Fred 2026-12-31, "Resize svg to board for convenience"): a drawing is scaled uniformly (aspect kept) so its box, as
+ *  turned, fits inside the board's box with `margin` (a fraction of each side) to spare, and is centred on the board. Only the
+ *  drawing's scale / place change, never the board; a pen's line width never scales. */
+export const PLOT_FIT = Object.freeze({ margin: 0.04 });
 
 const PLOT_KEY = 'plot:';
 /** A Plot's stack key ('plot:<id>'): never in the stamp order (core/stamp/order.js) -- a Plot carves nothing. */
@@ -58,6 +64,9 @@ export function newPlotFeature(records = []) {
 export function pensFromDrawing(drawing) {
   return ((drawing && drawing.pens) || []).filter((p) => p.lines && p.lines.length).map((p, i) => ({
     id: `pen${i + 1}`, name: p.name || `Pen ${i + 1}`, colour: p.colour || '#202020', widthMm: p.widthMm, lines: p.lines, visible: true,
+    // an ordinary SVG's pen (core/plot/plain-svg.js): its filled shapes and its Fill toolpath (a plot file's pens have neither)
+    ...(Array.isArray(p.regions) && p.regions.length ? { regions: p.regions } : {}),
+    ...(p.fill ? { fill: { ...p.fill } } : {}),
   }));
 }
 
@@ -73,11 +82,28 @@ export function pensBox(pens) {
 export const drawingBox = (drawing) => pensBox(drawing && drawing.pens);
 
 /** Plot `rec` holding parsed drawing `drawing` (an import: its pens replace the old ones, its placement stays -- a first import
- *  stands at the board's centre, at 100 %). Throws when the file holds no line (nothing to draw). Never fitted to the board. */
+ *  stands at the board's centre, at 100 %). Throws when the file holds no line (nothing to draw). Fit it with fitRecordToBoard (the controller does on import). */
 export function withDrawing(rec, drawing, source = '') {
   const pens = pensFromDrawing(drawing);
   if (!pensBox(pens)) throw new Error('This file has no lines to draw.');
   return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens };
+}
+
+/** Record `rec` fitted to a board `widthIn` x `heightIn` (centred on the board's origin): the largest uniform scale at which its
+ *  pens' box (turned by the record's turn) sits inside the board less PLOT_FIT.margin; at = the board's centre. `rec` itself when it
+ *  has no box (no pen) or the board has no size. Keeps the turn. */
+export function fitRecordToBoard(rec, widthIn, heightIn) {
+  const r = plotRecordOf(rec), b = r && pensBox(r.pens);
+  if (!b || !(widthIn > 0) || !(heightIn > 0)) return rec;
+  const a = (r.turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+  const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+  const w = bw * c + bh * sn, h = bw * sn + bh * c; // the turned box's extent, at 100 %
+  const room = 1 - 2 * PLOT_FIT.margin;
+  const fits = [];
+  if (w > 1e-9) fits.push((widthIn * MM_PER_IN * room) / w);
+  if (h > 1e-9) fits.push((heightIn * MM_PER_IN * room) / h);
+  if (!fits.length) return rec;
+  return { ...rec, at: [0, 0], scale: Math.min(...fits) };
 }
 
 /** A record read safely (a hand-edited / partial one): its numbers or their defaults; null when it is not a Plot record. */
@@ -101,11 +127,18 @@ export function recordAtPlace(rec, q) {
   return { ...rec, at: [q.at[0], q.at[1]], turn: normTurn(q.turn), scale: q.scale.x };
 }
 
+/** The pen whose lines pen `pen`'s shapes come from: itself, or (shapesFrom) another pen of the same Plot (null: that pen is gone). */
+const shapePenOf = (rec, pen) => (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id) ? pen
+  : (rec.pens || []).find((p) => String(p.id) === String(pen.shapesFrom)) || null);
 /** The lines pen `pen`'s shapes come from: its own, or (shapesFrom) another pen's of the same Plot. */
 export function shapeLinesOf(rec, pen) {
-  if (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id)) return pen.lines || [];
-  const src = (rec.pens || []).find((p) => String(p.id) === String(pen.shapesFrom));
+  const src = shapePenOf(rec, pen);
   return src ? src.lines || [] : [];
+}
+/** Those lines' filled shapes (an ordinary SVG's pen: core/plot/plain-svg.js regions), or null (each closed line is a shape). */
+export function shapeRegionsOf(rec, pen) {
+  const src = shapePenOf(rec, pen);
+  return src && Array.isArray(src.regions) ? src.regions : null;
 }
 /** What each VISIBLE pen of Plot `rec` draws, in the Plot's LOCAL frame: mm from the box centre of all its pens, Y down, at its
  *  scale (core/plot/plot-ink.js penInk: the toolpaths run at that size). [{ pen, lines, waiting }]; [] = no pen line yet. */
@@ -114,7 +147,7 @@ export function plotInkLocal(rec, fills) {
   if (!b) return [];
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, s = r.scale;
   const toLocal = ([x, y]) => [(x - cx) * s, (y - cy) * s];
-  return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills) }));
+  return r.pens.filter((pen) => pen.visible !== false).map((pen) => ({ pen, ...penInk(pen, shapeLinesOf(r, pen), toLocal, fills, shapeRegionsOf(r, pen)) }));
 }
 /** The VISIBLE pens on the board: [{ name, colour, widthMm, showWidth, waiting, lines: [[[X, Y], ...]] }] in board
  *  inches (+Y up): each pen's ink (plotInkLocal) turned ccw by `turn` about the box centre and moved to `at`. A pen's widthMm is

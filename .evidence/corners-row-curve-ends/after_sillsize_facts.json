@@ -1,0 +1,198 @@
+{
+  "facts": {
+    "tag": "after",
+    "sill2dDefault": {
+      "shown": false,
+      "value": 1.1,
+      "min": 0.45,
+      "max": 1.5,
+      "slider": 1.1,
+      "box": 1.1,
+      "line": {
+        "w": 0,
+        "h": 0,
+        "x1": 0
+      },
+      "cardX1": 0,
+      "overflow": false,
+      "oneLine": true,
+      "kids": [
+        {
+          "tag": "LABEL",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "INPUT",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "DIV",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        }
+      ],
+      "steppers": [
+        0,
+        0
+      ],
+      "sliderH": 0,
+      "boxH": 0,
+      "sills": 2,
+      "area": 2.561,
+      "vw": 1400
+    },
+    "sillRow390": {
+      "shown": true,
+      "value": 1.1,
+      "min": 0.45,
+      "max": 1.5,
+      "slider": 1.1,
+      "box": 1.1,
+      "line": {
+        "w": 320,
+        "h": 44,
+        "x1": 363
+      },
+      "cardX1": 363,
+      "overflow": false,
+      "oneLine": true,
+      "kids": [
+        {
+          "tag": "LABEL",
+          "x0": 43,
+          "x1": 103.9,
+          "y0": 565,
+          "h": 16
+        },
+        {
+          "tag": "INPUT",
+          "x0": 115.9,
+          "x1": 245,
+          "y0": 559,
+          "h": 28
+        },
+        {
+          "tag": "DIV",
+          "x0": 257,
+          "x1": 363,
+          "y0": 551,
+          "h": 44
+        }
+      ],
+      "steppers": [
+        44,
+        44
+      ],
+      "sliderH": 28,
+      "boxH": 44,
+      "sills": 2,
+      "area": 0,
+      "vw": 390
+    },
+    "sill2d_min": {
+      "shown": false,
+      "value": 0.45,
+      "min": 0.45,
+      "max": 1.5,
+      "slider": 0.45,
+      "box": 0.45,
+      "line": {
+        "w": 0,
+        "h": 0,
+        "x1": 0
+      },
+      "cardX1": 0,
+      "overflow": false,
+      "oneLine": true,
+      "kids": [
+        {
+          "tag": "LABEL",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "INPUT",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "DIV",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        }
+      ],
+      "steppers": [
+        0,
+        0
+      ],
+      "sliderH": 0,
+      "boxH": 0,
+      "sills": 2,
+      "area": 0.678,
+      "vw": 1400
+    },
+    "sill2d_max": {
+      "shown": false,
+      "value": 1.5,
+      "min": 0.45,
+      "max": 1.5,
+      "slider": 1.5,
+      "box": 1.5,
+      "line": {
+        "w": 0,
+        "h": 0,
+        "x1": 0
+      },
+      "cardX1": 0,
+      "overflow": false,
+      "oneLine": true,
+      "kids": [
+        {
+          "tag": "LABEL",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "INPUT",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        },
+        {
+          "tag": "DIV",
+          "x0": 0,
+          "x1": 0,
+          "y0": 0,
+          "h": 0
+        }
+      ],
+      "steppers": [
+        0,
+        0
+      ],
+      "sliderH": 0,
+      "boxH": 0,
+      "sills": 2,
+      "area": 4.091,
+      "vw": 1400
+    }
+  },
+  "errors": []
+}

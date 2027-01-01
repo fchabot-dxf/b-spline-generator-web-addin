@@ -15,7 +15,10 @@ export const setup =
   // T86 item 28: frame-ui accents band 1 of three_band after its rock-frame row, so three ROCK rings (0.75 + 0.6 +
   // 0.75 in, declared widths that no brick size changes). On a 7x9 the fit rule keeps one ring at a 1/3 share; on a
   // 9x12 two fit under 1/3 and 1/2 alike (T1's narrowest gap 4.96 in). runFrameUi's own reload keeps the board.
+  // resize-fit-default (3823f44a, Fred 2026-12-31): a NEW board's resize is Scale to fit -- 7x9 -> 9x12 would scale the bricks,
+  // the joint and the rock rings by 9/7 (measured: size 1.607, joint 0.0437, one ring laid), so the pins keep sizes first
   [
+    { pick: 'boardResizeModeGroup', value: 'keep', why: 'the 9x12 pins below keep the brick sizes (a new board scales to fit)' },
     { set: 'widthIn', value: 9, event: 'change', why: 'band 1 of three rock rings exists on a 9x12 board' },
     { set: 'heightIn', value: 12, event: 'change', why: 'band 1 of three rock rings exists on a 9x12 board' },
   ];
@@ -63,11 +66,14 @@ async function runFrameUi() {
   //    their own picker, Corners (brickFrameQuoin_* tiles, core/bricks/quoin-types.js QUOIN_TYPES + Custom + Generate)
   let st = await frameUiRead();
   const cornered = Object.keys(st.presetCorners).filter((k) => st.presetCorners[k] !== 'mitre');
-  const quoinTypes = await jsJSON(`(async()=>JSON.stringify(Object.keys((await import('./core/bricks/quoin-types.js')).QUOIN_TYPES)))()`);
+  // ornament-families (d4523e65, Fred 2026-12-31): a `hidden` type (Rosette) is no tile -- its look is Ornaments > Blocks now;
+  // a saved board's pick still lays. The tiles = the types QUOIN_TYPES declares shown, in order, then Custom + Generate.
+  const { shown: quoinTypes, hidden: hiddenTypes } = await jsJSON(`(async()=>{ const T=(await import('./core/bricks/quoin-types.js')).QUOIN_TYPES;
+    return JSON.stringify({ shown: Object.keys(T).filter((k)=>!T[k].hidden), hidden: Object.keys(T).filter((k)=>T[k].hidden) }); })()`);
   checkRow('frame-ui', 'Presets: no corner picker in the frame picker (no Quoin tile); the Corners picker lists None + the quoin types + Custom + Generate',
     st.cornerButtons === 0 && cornered.length > 0 && [...st.chips].sort().join() === [...st.picker].sort().join() && !st.picker.includes('quoin') && cornered.every((k) => st.pickChip[k] === k)
-      && st.quoinRow && st.quoinTiles.join() === [...quoinTypes, 'custom', 'generate'].join(),
-    `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === k).length}/${cornered.length} cornered presets older, Corners ${st.quoinRow ? 'shown' : 'HIDDEN'}: ${st.quoinTiles.join(',')}`);
+      && st.quoinRow && st.quoinTiles.join() === [...quoinTypes, 'custom', 'generate'].join() && hiddenTypes.every((k) => !st.quoinTiles.includes(k)),
+    `${st.cornerButtons} corner buttons, chips ${st.chips.join(',')} (picker ${st.picker.join(',')}), ${cornered.filter((k) => st.pickChip[k] === k).length}/${cornered.length} cornered presets older, Corners ${st.quoinRow ? 'shown' : 'HIDDEN'}: ${st.quoinTiles.join(',')} (hidden types ${hiddenTypes.join(',') || 'none'})`);
   // 2. each Corners type re-lays the frame at once, is the saved pick; the frame preset is untouched (a Corners pick lays
   //    the corners only)
   for (const id of quoinTypes.filter((t) => t !== 'none')) {
@@ -82,13 +88,46 @@ async function runFrameUi() {
     // greys, or the neutral grey until its mask lands; never a set colour or a photo
     if (id === 'plain') checkRow('frame-ui', 'Corners: the corner stones wear the frame’s height greys', s2.notGrey === 0, `${s2.notGrey} of ${s2.frames} frame bricks neither their layer's greys nor neutral`);
   }
+  // 2a. the retired Rosette corner's look (ornament-families d4523e65, Fred 2026-12-31: Rosette = Ornaments > Blocks > Bold rosette):
+  //     on a cornered frame, the Blocks line's Bold rosette re-lays the frame at once, is the board's pick, and every laid corner
+  //     stone wears it as its face; the frame preset and the Corners pick are untouched
+  await click('brickFrameQuoin_raised', 1500);
+  const ornOf = () => jsJSON(`(async()=>{ const { P } = await import('./core/state.js'); const n=window.svgEditor._sketchLayer.node;
+    const st=[...n.querySelectorAll('[data-brick="frame"][data-brick-ornament-role="cornerStone"]')];
+    const motif=(e)=>{ try { return JSON.parse(e.getAttribute('data-brick-quoin-look')||'{}').motif||null; } catch { return null; } };
+    return JSON.stringify({ pick: ((P.brickSettings.frameOrnaments||{}).blocks||{}).motif||null, quoin: P.brickSettings.frameQuoin ?? null, preset: P.brickSettings.frameBandPreset,
+      stones: st.length, rosettes: st.filter((e)=>motif(e)==='bold_rosette').length, line: !!document.getElementById('brickOrnFamily_blocks_bold_rosette') }); })()`);
+  const o0 = await ornOf();
+  const beforeOrn = await js(CANVAS);
+  await click('brickOrnFamily_blocks_bold_rosette', 400);
+  const ornMoved = await relaid(beforeOrn);
+  const o1 = await ornOf();
+  checkRow('frame-ui', 'Ornaments: Blocks > Bold rosette (the retired Rosette corner) re-lays the frame at once, is the board\'s pick, on every corner stone',
+    o0.line && ornMoved && o1.pick === 'bold_rosette' && o1.stones > 0 && o1.rosettes === o1.stones && o1.quoin === 'raised' && o1.preset === st.preset,
+    `line ${o0.line ? 'shown' : 'MISSING'}, re-laid ${ornMoved}, pick ${JSON.stringify(o1.pick)}, ${o1.rosettes}/${o1.stones} corner stones rosette (before ${o0.rosettes}), Corners ${JSON.stringify(o1.quoin)}, preset ${o1.preset}`);
+  await click('brickOrnFamily_blocks_none', 1500);
+  // 2b. frame-grout (Fred 2026-12-31: "picking Corners = Custom makes the Grout settings disappear" on the Frame layer): a named
+  //     pick, then Custom (the real tiles): the Frame's Grout section and its three rows (joint depth, width, colour) stay on
+  //     screen in the Frame's own section, and so do its Size and Colour rows (shared rows: never moved to another layer's)
+  const groutOf = () => jsJSON(`JSON.stringify((()=>{ const vis=(id)=>{ const e=document.getElementById(id); if(!e) return false; const r=e.getBoundingClientRect(); return r.height>0 && getComputedStyle(e).display!=='none'; };
+    const inSec=(id)=>(document.getElementById(id)?.closest('.brick-sec')||{}).id||'none';
+    return { sec: vis('brickSec_frame_grout'), depth: vis('brickGroutDepthRow'), width: vis('brickGroutWidthRow'), paint: vis('brickGroutPaintRow'), size: vis('brickSizeBlock'),
+      where: ['brickGroutDepthRow','brickGroutWidthRow','brickGroutPaintRow'].map(inSec).join(','), sizeIn: inSec('brickSizeBlock') }; })())`);
+  await click('brickFrameQuoin_long_short', 1500);
+  const gNamed = await groutOf();
+  await click('brickFrameQuoin_custom', 1500);
+  const gCustom = await groutOf();
+  const groutOk = (g) => g.sec && g.depth && g.width && g.paint && g.size && g.where === 'brickSec_frame_grout,brickSec_frame_grout,brickSec_frame_grout' && g.sizeIn === 'brickSec_frame_bricks';
+  checkRow('frame-ui', 'Corners: Custom keeps the Frame layer\'s Grout section (joint depth, width, colour) and its Size row on screen', groutOk(gNamed) && groutOk(gCustom),
+    `named ${JSON.stringify(gNamed)} / custom ${JSON.stringify(gCustom)}`);
   await click('brickFrameQuoin_none', 1500);
-  // 3. a board with an explicit (legacy) corner: a preset pick drops it -- the preset's own corner from then on
+  // 3. a board with an explicit (legacy) corner: a preset pick keeps it (Fred 2026-12-31: a preset is the band layout only)
   await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = 'butt'; return 1; })()`);
   await click('brickFramePreset_three_band', 2000);
   const s4 = await frameUiRead();
-  checkRow('frame-ui', 'Presets: a preset pick drops a legacy explicit corner', s4.pick === null && s4.ownCorner === s4.presetCorners.three_band,
-    `pick ${s4.pick}, corner ${s4.ownCorner} (preset's own ${s4.presetCorners.three_band})`);
+  checkRow('frame-ui', 'Presets: a preset pick keeps a legacy explicit corner (layout only)', s4.pick === 'butt' && s4.preset === 'three_band',
+    `pick ${s4.pick}, preset ${s4.preset}, corner ${s4.ownCorner}`);
+  await js(`(async()=>{ const { P } = await import('./core/state.js'); P.brickSettings.frameCorner = null; return 1; })()`); // back to the preset's own for the rows below
   await click('brickFramePreset_plain', 2000);
   await click('brickFrameBandPattern_0_fieldstone', 2000);
   // 5. per-element accents (ed618f3): a band's own accent marks only that band; its level moves the relief
@@ -109,13 +148,18 @@ async function runFrameUi() {
   await setValue('brickAccentLift', -0.0625, 'change'); await sleep(1500);
   await apply(); const Z2 = await heightsSettled(Z1);
   checkRow('frame-ui', 'Accents: the one Accent lift -1/16 moves band 1\'s relief (no level box of its own)', noBox && Z2 !== Z1, `level box ${noBox ? 'gone' : 'STILL THERE'}, 3D ${Z2 !== Z1 ? 'changed' : 'UNCHANGED'}`);
-  // F35 item 58 follow-up: a new preset drops the band accents (stored by band number; item 33's corner precedent)
+  // preset-layout-only (be5728d3, Fred 2026-12-31 "accents should be separate"; was F35 item 58's drop): a new preset pick is the
+  // band layout only -- the band accents stay, keyed by band number: band 1's checker outlines the new preset's band 1
   await openEditorTab('row:brick'); await click('region:frame', 900);
   await click('brickFramePreset_soldier_stretcher', 2000);
-  const dropped = await jsJSON(`(async()=>{ const { P } = await import('./core/state.js'); const n=window.svgEditor._sketchLayer.node;
-    return JSON.stringify({ list: P.brickSettings.frameBandAccents, outlined: n.querySelectorAll('[data-brick="frame"][data-brick-accent="1"]').length, frames: n.querySelectorAll('[data-brick="frame"]').length }); })()`);
-  checkRow('frame-ui', 'Accents: a new frame preset drops the band accents', Array.isArray(dropped.list) && dropped.list.length === 0 && dropped.outlined === 0 && dropped.frames > 0,
-    `band accents ${JSON.stringify(dropped.list)}, ${dropped.outlined}/${dropped.frames} frame bricks outlined`);
+  const kept = await jsJSON(`(async()=>{ const { P } = await import('./core/state.js'); const n=window.svgEditor._sketchLayer.node;
+    const f=[...n.querySelectorAll('[data-brick="frame"]')], on=(e)=>e.getAttribute('data-brick-accent')==='1';
+    return JSON.stringify({ preset: P.brickSettings.frameBandPreset, list: P.brickSettings.frameBandAccents, b1: f.filter((e)=>e.getAttribute('data-brick-band')==='1' && on(e)).length,
+      other: f.filter((e)=>e.getAttribute('data-brick-band')!=='1' && on(e)).length, frames: f.length }); })()`);
+  checkRow('frame-ui', 'Accents: a new frame preset keeps the band accents (layout only, by band number)',
+    kept.preset === 'soldier_stretcher' && Array.isArray(kept.list) && (kept.list[1] || {}).preset === 'checker' && kept.b1 > 0 && kept.other === 0 && kept.frames > 0,
+    `preset ${kept.preset}, band accents ${JSON.stringify(kept.list)}, band 1 outlined ${kept.b1}, other bands outlined ${kept.other}, ${kept.frames} frame bricks`);
+  if (await exists('brickAccent_band1_none')) await click('brickAccent_band1_none', 1500); // the rows below start with no band accent, as before
   // F35 item 57 (Fred: "always puts them at the bottom, never higher"): a Wall preset reaches the wall's top third.
   // Checkerboard: 0b04ee2 offers a pattern's OWN presets (Stretcher has no Course bands; the id still lays in a saved board)
   await click('region:wall', 900); await click('brickAccent_checker', 1500);
@@ -157,7 +201,49 @@ async function runFrameUi() {
   await js(`(async()=>{ const BP=await import('./main/brick-panel.js'); BP.setFrameQuoin(null); await new Promise((r)=>setTimeout(r,1500)); return 1; })()`);
   await runCornerEffect();
   await runFanCentre();
+  await runSillSize();
   await runCardSuits();
+}
+
+// ---- sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size row under
+// Sills (portal only) -- hidden until Sills is ticked, then shows the board's size (a new board, or a board saved before the
+// row: 1.1 in) inside its range
+// (editor-brick-tool.js frameSillRangeFor: one brick .. the laid band stack); the slider's two ends re-lay the sills, the
+// bigger end bigger; unticking Sills hides it again. SILL_SIZE_BOARD: straight sides, a three-band stack deeper than 1.1 in.
+export const SILL_SIZE_BOARD = { templateId: 'template_5', widthIn: 9, heightIn: 12, preset: 'three_band' };
+const SILL_STATE = `(async()=>{ const { P }=await import('./core/state.js'); const row=document.getElementById('brickFrameSillSizeRow');
+  const sl=document.getElementById('brickFrameSillSizeSlider'), box=document.getElementById('brickFrameSillSize');
+  let area=0, n=0; for (const e of window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="frame"]')) { if (!/block-sill-/.test(e.getAttribute('data-brick-id')||'')) continue; const b=e.getBBox(); area+=b.width*b.height; n++; }
+  return JSON.stringify({ shown: !!row && row.style.display!=='none' && row.offsetParent!==null, value: P.brickSettings.frameSillSizeIn ?? null,
+    slider: sl ? +sl.value : null, box: box ? +box.value : null, min: sl ? +sl.min : null, max: sl ? +sl.max : null, sills: n, area: +area.toFixed(3) }); })()`;
+async function runSillSize() {
+  const B = SILL_SIZE_BOARD;
+  if (!(await exists('brickFrameSillSizeRow'))) { checkRow('frame-ui', 'Sill size row', false, '', 'sill-size'); return; }
+  await setValue('widthIn', B.widthIn, 'change'); await setValue('heightIn', B.heightIn, 'change'); await sleep(1500);
+  await openEditorTab('row:brick');
+  await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); s.value=${JSON.stringify(B.templateId)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2500)); return 1; })()`);
+  await openEditorTab('row:brick'); await click('region:frame', 900);
+  await click(`brickFramePreset_${B.preset}`, 2000);
+  await click('brickFrameBottomEdge_off', 2000);
+  const off = await jsJSON(SILL_STATE);
+  await click('brickFrameSills', 2500);
+  const on = await jsJSON(SILL_STATE);
+  checkRow('frame-ui', 'Sill size: hidden until Sills is ticked, then shows 1.1 in inside its range (one brick .. the laid stack)',
+    !off.shown && on.shown && (on.value === 1.1 || on.value === null) && on.slider === 1.1 && on.box === 1.1 && on.min <= 1.1 && on.max >= 1.1 && on.max > on.min && on.sills > 0,
+    `Sills off: row ${off.shown ? 'SHOWN' : 'hidden'}; on: row ${on.shown ? 'shown' : 'HIDDEN'}, value ${on.value}, slider ${on.slider}, box ${on.box}, range ${on.min}..${on.max}, ${on.sills} sill nodes`);
+  await setValue('brickFrameSillSizeSlider', on.min, 'change'); await sleep(2500);
+  const lo = await jsJSON(SILL_STATE);
+  await setValue('brickFrameSillSizeSlider', on.max, 'change'); await sleep(2500);
+  const hi = await jsJSON(SILL_STATE);
+  checkRow('frame-ui', 'Sill size: the slider\'s ends re-lay the sills, the bigger end bigger (the box follows)',
+    lo.value === on.min && hi.value === on.max && hi.box === on.max && lo.sills > 0 && hi.sills > 0 && hi.area > lo.area,
+    `min ${on.min}: value ${lo.value}, sill area ${lo.area}; max ${on.max}: value ${hi.value}, box ${hi.box}, sill area ${hi.area}`);
+  await click('brickFrameSills', 2500);
+  const gone = await jsJSON(SILL_STATE);
+  checkRow('frame-ui', 'Sill size: unticking Sills hides the row again (the board keeps its size)', !gone.shown && gone.sills === 0 && gone.value === on.max,
+    `row ${gone.shown ? 'SHOWN' : 'hidden'}, ${gone.sills} sill nodes, value ${gone.value}`);
+  await click('brickFrameBottomEdge_on', 2000);
+  if (await editorOpen()) await apply();
 }
 
 // ---- item 74b (Fred: grey + explain): a corner choice is greyed exactly where it would re-lay the identical frame. On the

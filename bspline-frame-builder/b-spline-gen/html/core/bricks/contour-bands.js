@@ -120,7 +120,9 @@ function openChainOf(primitives, edge, cuts = null) {
  *  SILL_POINT_IN up the side from the edge: the run's end piece is the block's home, so every window it tries starts at the
  *  edge (the block sits on it). */
 const SILL_POINT_IN = 0.05;
-function sillBlocksOf(primitives, open) {
+// sill-size (Fred 2026-12-31, "the sill simply needs a slider for size"): `size` = { along, depth } -- the Sill size
+// (opts.sillSizeIn): along the side and across the stack, up to the stack's depth; null = the quoin unit, as before
+function sillBlocksOf(primitives, open, size = null) {
   const n = primitives.length, last = open.idx[0], first = open.idx[open.idx.length - 1];
   const along = (prim, fromStart, d) => {
     if (prim.type === 'line') {
@@ -131,7 +133,9 @@ function sillBlocksOf(primitives, open) {
     const th = fromStart ? prim.theta1 + dt : prim.theta2 - dt;
     return { x: prim.cx + prim.r * Math.cos(th), y: prim.cy + prim.r * Math.sin(th) };
   };
-  return n ? [{ id: 'sill-start', ...along(primitives[last], true, SILL_POINT_IN) }, { id: 'sill-end', ...along(primitives[first], false, SILL_POINT_IN) }] : [];
+  // (each with its `foot`: the open run's flush cut on the bottom edge -- the block reaches it, frame-blocks.js footBlockPolygon)
+  const sill = (id, p, line) => ({ id, ...p, foot: { line, keep: p }, ...(size ? { sizeIn: size.along, depthIn: size.depth } : {}) });
+  return n ? [sill('sill-start', along(primitives[last], true, SILL_POINT_IN), open.cutEnds.start), sill('sill-end', along(primitives[first], false, SILL_POINT_IN), open.cutEnds.end)] : [];
 }
 // (an open run's gap -- arch-surround.js's Arch head runs -- may hold ARCS: an arc moves out the same way, its radius by `depth`
 // on its outward side (radialSign: + = the inside toward its centre), so its depth-`depth` boundary is the arc itself)
@@ -1487,7 +1491,14 @@ export function bricksContourBands(primitives, bands, opts) {
     }
     depthSoFar += naturalWidth * rows;
   });
-  if (opts.cornerCutsOnly) return { cornerCuts, fanCorners };
+  // corners-row-curve-ends (Fred 2026-12-31, "why is corner brick check box gone?"): + the curve ends the rows run through --
+  // where the Corners pick's "Stones at curve ends" lays (withCurveEnds, below: contourJoints 'curveEnd'); a portal's open
+  // bottom edge has no row, so a curve end on it is not one. A frame whose only stones are at curve ends still takes the pick
+  if (opts.cornerCutsOnly) {
+    const runs = (k) => !open || (!open.edge.has(k) && !open.edge.has((k + 1) % primitives.length));
+    const curveEnds = closed && plannedBands.length ? contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd' && runs(jt.k)).length : 0;
+    return { cornerCuts, fanCorners, curveEnds };
+  }
   if (QUOIN_INNER_WRAP === 'L' && quoinRibbons.length > 1) {
     wrapInnerQuoins(bricks, quoinRibbons, set.grout.widthIn);
     // an inner L that cannot fit (it still meets another quoin: two corners closer than its arms, a notch's short
@@ -1514,7 +1525,9 @@ export function bricksContourBands(primitives, bands, opts) {
   // goes in as a quoin -- cut under (cutUnderQuoins, below) and cleared from the wall (engine.js) as the corners' own; none = as before
   let blocksSkipped = null, sillsSkipped = null, quoinChainSkipped = null;
   // portal sills (opts.sills): one block at the foot of each side, laid as the mid-course blocks are (sillBlocksOf)
-  const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open) : [];
+  // (opts.sillSizeIn: the Sill size -- that far up the side and across the stack, never past the stack's own depth)
+  const sillSize = opts.sillSizeIn > 0 ? { along: opts.sillSizeIn, depth: Math.min(opts.sillSizeIn, stackDepth) } : null;
+  const sills = open && opts.sills && !opts.planOnly ? sillBlocksOf(enriched, open, sillSize) : [];
   // the quoin system: the CHAIN -- each outer corner stone's stones up both arms (quoinChainBlocks), laid as mid-course blocks
   // (whole bricks of the run, each its own length and depth: long & short); a curved corner takes none
   // quoin-layout (Fred 2026-12-30): every corner the SAME stones, mirror-matched -- each stone its declared length from its corner

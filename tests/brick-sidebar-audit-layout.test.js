@@ -41,11 +41,13 @@ describe('BRICK audit layout items', () => {
     expect($('brickQuickRow_set')).toBeNull();
     expect($('brickQuickMixed_set')).toBeNull();
     selectSet(a, 'auto', ['wall', 'frame', 'brush', 'raisedBrush']);
-    const before = JSON.stringify(P.brickSettings);
+    // (a type pick keeps the joint, Fred 2026-12-31: it freezes the joint width into groutByElement, so compare without it)
+    const snap = () => JSON.stringify({ ...P.brickSettings, groutByElement: null });
+    const before = snap();
     selectSet(b, 'auto', ['frame']);
-    expect(JSON.stringify(P.brickSettings)).not.toBe(before);
+    expect(snap()).not.toBe(before);
     selectSet(a, 'auto', ['frame']);
-    expect(JSON.stringify(P.brickSettings)).toBe(before);
+    expect(snap()).toBe(before);
   });
   // Fred (2026-10-11, redesign phase 1) replaced A9's 4-column tile grid in the sidebar: the Wall pattern and the Frame
   // bands are ONE chip each -- the wood frame's picker (icon-select), its grid at QUICK_PICKER's size -- with the name

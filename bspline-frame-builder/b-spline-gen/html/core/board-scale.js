@@ -1,8 +1,9 @@
 /**
  * core/board-scale.js -- "Scale to fit" (Fred 2026-12-27: "change the board to 4 x 6 in and all assets so they fit", an app
- * feature for any board). The STOCK DIMENSIONS size control's choice P.boardResizeMode: 'keep' (the default, and every saved
- * board: what a size change always did -- every piece keeps its size and place in inches) or 'fit' (the user's pick: the
- * whole board's content scales UNIFORMLY by the tighter side's ratio and stays centred on the new board).
+ * feature for any board). The STOCK DIMENSIONS size control's choice P.boardResizeMode: 'fit' (a NEW board's default, Fred 2026-12-31: the
+ * whole board's content scales UNIFORMLY by the tighter side's ratio and stays centred on the new board) or 'keep' (every board
+ * saved before the choice existed: what a size change always did -- every piece keeps its size and place in inches). The
+ * In 'fit' (the user's pick of the size control) the choice is applied per size change; see below.
  *
  * What scales (s = the step's factor): every size / position IN THE PLANE -- the drawing (Vector, Lattice, text, brick
  * records and pieces), the frame's fixed inches (its inch params, the panel lip, the inset window), the bricks (size,
@@ -22,13 +23,15 @@
  * The drawing and the brick records (editor space: inches from the board's TOP-LEFT) map p -> (p - from/2) * s + to/2.
  * Pure: no DOM writes, no P writes -- main/board-scale.js applies the result as ONE undo step.
  */
+import { DEFAULT } from './state.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import { presetScaleOf } from './bricks/library.js';
 import { RIM_WIDTH_DEFAULT_IN } from './engine/build-thicken-data.js';
 
 export const BOARD_RESIZE_MODES = Object.freeze(['keep', 'fit']);
-export const BOARD_RESIZE_DEFAULT = 'keep';
-export const resizeModeOf = (p) => (p && BOARD_RESIZE_MODES.includes(p.boardResizeMode) ? p.boardResizeMode : BOARD_RESIZE_DEFAULT);
+export const BOARD_RESIZE_DEFAULT = DEFAULT.boardResizeMode; // a NEW board's pick (core/state.js: Fred 2026-12-31, Scale to fit) -- the one source
+export const BOARD_RESIZE_LEGACY = 'keep'; // a board saved without the choice (before 2026-12-27): what a size change always did
+export const resizeModeOf = (p) => (p && BOARD_RESIZE_MODES.includes(p.boardResizeMode) ? p.boardResizeMode : BOARD_RESIZE_LEGACY);
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -123,6 +126,7 @@ export function scaleBrickSettings(bs, ctx, resolve) {
   if (finite(out.brickLengthIn)) out.brickLengthIn *= ctx.s; // a snapshot's resolved size
   if (out.grout && finite(out.grout.widthIn)) out.grout = { ...out.grout, widthIn: out.grout.widthIn * ctx.s };
   if (finite(out.wallAreaWidthIn)) out.wallAreaWidthIn *= ctx.s;
+  if (finite(out.frameSillSizeIn)) out.frameSillSizeIn *= ctx.s; // the Sill size (sill-size, Fred 2026-12-31): a plane length
   if (out.groutPaint && finite(out.groutPaint.paintInsetIn)) out.groutPaint = { ...out.groutPaint, paintInsetIn: out.groutPaint.paintInsetIn * ctx.s };
   if (out.groutPaintByElement) {
     for (const [k, v] of Object.entries(out.groutPaintByElement)) {
@@ -381,6 +385,7 @@ export const BRICK_SCALE_FIELDS = Object.freeze({
   ...Object.fromEntries(BRICK_POINT_FIELDS.map((f) => [f, 'points'])),
   ...Object.fromEntries(BRICK_ELEMENT_LENGTHS.map(({ map }) => [map, 'plane'])),
   grout: 'plane', groutPaint: 'plane', groutPaintByElement: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
+  frameSillSizeIn: 'plane', // the Sill size (sill-size, Fred 2026-12-31)
   presetScale: 'presets', // the preset-declared inches (library.js presetScaleOf)
 });
 /** brickSettings inch fields that never scale, each with its one-word reason (the same rule as BOARD_NO_SCALE_KEYS). */

@@ -1,0 +1,315 @@
+{
+  "out": [
+    {
+      "where": "editor desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1372,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 2912,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "editor desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        494,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 3566,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "editor desktop named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        494,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 2912,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "card desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        646,
+        330
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 964,
+        "scrollH": 3322,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=81 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "card desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1300,
+        330
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 964,
+        "scrollH": 3976,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=81 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "editor 390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        2668,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2922,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor 390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 3580,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor 390 named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2922,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card 390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        930,
+        274
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 542,
+        "scrollH": 3410,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card 390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1588,
+        274
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 542,
+        "scrollH": 4068,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    }
+  ],
+  "errors": []
+}

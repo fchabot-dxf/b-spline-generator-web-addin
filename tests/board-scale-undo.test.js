@@ -1,7 +1,7 @@
 /**
  * Board size "Scale to fit" through the REAL size inputs (main/board-scale.js applyBoardSize behind the generic binder,
  * core/ui-utils.js bind: 'input' applies, 'change' schedules the coalesced undo step): 7 x 9 -> 4 x 6 typed as two edits
- * scales the content ONCE by 4/7, centred; Keep sizes (the default) moves nothing; one main-screen Undo puts the size, the
+ * scales the content ONCE by 4/7, centred; Keep sizes (a saved board's) moves nothing; one main-screen Undo puts the size, the
  * Mesh / Pixel records AND the drawing (a declared restore) back. Heavy siblings mocked as tests/clip-stock-top-undo.test.js.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -58,7 +58,7 @@ describe('the size control: Scale to fit', () => {
   const saved = { ...P };
   afterEach(() => { vi.useRealTimers(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, saved); document.body.innerHTML = ''; window.svgEditor = null; });
 
-  it('the choice is on the STOCK DIMENSIONS panel, Keep sizes picked on a board without it', () => {
+  it('the choice is on the STOCK DIMENSIONS panel, Keep sizes picked on a board saved on it', () => {
     setup('keep');
     const group = document.querySelector('.panel-stock #boardResizeModeGroup');
     expect([...group.querySelectorAll('button')].map((b) => b.dataset.value)).toEqual(['keep', 'fit']);
