@@ -1204,6 +1204,11 @@ def _find_stamped_component(import_group):
     _find_clean_stamped the same way), just returning the component a SKETCH lives in instead of
     a body. Callers must log and skip rather than falling back to root_comp on a None -- a carving
     sketch in root or Clean is exactly the bug this item fixes, not an acceptable degradation."""
+    return _find_variant_component(import_group, 'Stamped')
+
+
+def _find_variant_component(import_group, base):
+    """The component of import_group's `base` variant ('Clean' / 'Stamped'; "Clean (1)" in a second board), or None."""
     if not import_group:
         return None
     try:
@@ -1212,7 +1217,7 @@ def _find_stamped_component(import_group):
         return None
     for occ in targets:
         try:
-            if _base_component_name(occ.component.name) == 'Stamped':  # "Stamped (1)" in a second board
+            if _base_component_name(occ.component.name) == base:
                 return occ.component
         except Exception:
             continue
@@ -1220,13 +1225,18 @@ def _find_stamped_component(import_group):
 
 
 def _find_carved_component(des, scope=None):
-    """The Stamped component of the board `scope` as it stands in the design NOW (not this session's last Send: the
-    Plot lines are sent on their own, maybe after a restart): the first of that board's B-Spline Sets that holds one
-    (_bspline_set_occurrences, _find_stamped_component). None when the board has no Stamped body."""
-    for occ in _bspline_set_occurrences(des, scope):
-        comp = _find_stamped_component(occ)
-        if comp is not None:
-            return comp
+    """The component holding the carved surface of the board `scope` as it stands in the design NOW (not this session's
+    last Send: the Plot lines are sent on their own, maybe after a restart): the Stamped component of the first of that
+    board's B-Spline Sets that holds one (_bspline_set_occurrences, _find_stamped_component). A board with NO stamped
+    relief is sent as one variant, Clean (live 2027-01-01: bases=Clean), and that body is its carved surface: then the
+    first Set's Clean component. None when the board is not in the design. (The carving sketches' own rule is unchanged:
+    _find_stamped_component never answers Clean.)"""
+    sets = _bspline_set_occurrences(des, scope)
+    for base in ('Stamped', CLEAN_COMPONENT_NAME):
+        for occ in sets:
+            comp = _find_variant_component(occ, base)
+            if comp is not None:
+                return comp
     return None
 
 
@@ -2408,7 +2418,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
             carved = _find_carved_component(des, scope)
             if carved is None:
-                raise RuntimeError('This board is not in the Fusion design yet (no Stamped body): Send the board first, then its Plot lines.')
+                raise RuntimeError('This board is not in the Fusion design yet: Send the board first, then its Plot lines.')
             stale = plot_curves.remove_plot_sketches(carved)
             if stale:
                 _log(f'[PLOT] removed {len(stale)} earlier pen sketch(es)')
