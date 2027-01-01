@@ -2727,10 +2727,11 @@ export function renderFrameOptions(container) {
   // a tile with no axes (None, a look, Arch) has no rows, but still says why it will not lay as declared (the arch)
   if (entry && !entry.axes.length) { const fit = _optionFit(P.brickSettings.frameBandPreset), r = frameOptionReason(fit); if (r && !(laidFit && bandsShort(fit))) reasons.add(r); }
   const ornaments = presetHasOrnament(P.brickSettings.frameBandPreset);
-  const show = !!(entry && (entry.axes.length || reasons.size || ornaments));
+  // an older preset (a saved board's id no picker entry names: no rows) still shows the note when its lay was reduced
+  const show = !!((entry && (entry.axes.length || ornaments)) || reasons.size);
   if (row) row.style.display = show ? '' : 'none';
   if (!show) return;
-  for (const axis of entry.axes) {
+  for (const axis of (entry ? entry.axes : [])) {
     const label = document.createElement('label');
     label.className = 'cad-label';
     label.textContent = axis.label;

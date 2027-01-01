@@ -224,12 +224,14 @@ async function runBandsNote() {
   await openEditorTab('row:brick');
   await click('region:wall', 800); await click('brickGenerate', 2000);
   await click('region:frame', 900); await click('brickGenerate', 2000);
-  if (!(await exists(W.note))) { checkRow('lay', `${W.template}: 3-band reduced to fit -> note, wall kept, the unlaid bands hidden`, false, '', W.introducedBy); return; }
   const read = () => jsJSON(`JSON.stringify({ note: (()=>{ const e=document.getElementById(${JSON.stringify(W.note)}); return e && e.offsetParent!==null ? e.textContent.trim() : null; })(),
     unlaid: document.querySelectorAll(${JSON.stringify(W.unlaid)}).length,
     laid: document.querySelectorAll(${JSON.stringify(W.laid)}).length,
     empty: (()=>{ const e=document.getElementById(${JSON.stringify(W.emptyWarning)}); return !!e && e.offsetParent!==null && getComputedStyle(e).display!=='none'; })() })`);
   await click(W.tooDeep, 2500);
+  // bricks-ui-cleanup item 5: the Options note is built with its row, so it is looked for AFTER the pick (a new board's
+  // None frame has no Options row, so no note yet)
+  if (!(await exists(W.note))) { checkRow('lay', `${W.template}: 3-band reduced to fit -> note, wall kept, the unlaid bands hidden`, false, '', W.introducedBy); return; }
   const a = await read(), wa = await wallCount();
   checkRow('lay', `${W.template}: 3-band reduced to fit -> note, wall kept, the unlaid bands hidden`, wa > 0 && a.note === W.text && a.unlaid === 0 && a.laid > 0 && !a.empty,
     `wall ${wa}, note ${a.note === null ? 'HIDDEN' : `"${a.note}"`}, unlaid bands' controls ${a.unlaid} (0 = hidden), band 1's ${a.laid}, empty-wall warning ${a.empty ? 'SHOWN' : 'hidden'}`);

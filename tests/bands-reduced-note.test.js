@@ -30,7 +30,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, bandsReducedText, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, bandsReducedText, selectBrickRegion, setFrameBandPreset, requestLay } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { BRICK_CONTROL_REQUIRES } from '../bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS }); // the declared heavy-test timeout: timed out at 5 s under the fleet's load (turns 261-265)
@@ -168,6 +168,21 @@ describe('F35 item 35: the bands-reduced note', () => {
     expect($(OPTIONS_NOTE).textContent).toBe('Bands reduced to fit the board: 2 of 3 laid.');
     lay({ wallCount: 12, frameCount: 200, bandsReduced: null });
     expect(shown(OPTIONS_NOTE)).toBe(false);
+  });
+  // the lay brick-matrix row (T1 7x9 three_band, 1 of 3 laid): an OLDER preset (a saved board's id no picker entry names --
+  // no option rows) had the note only in the lay-notes box; item 5 left it nowhere (FAILS on 7c2b436f: the Options row hid)
+  it('an older preset (a saved board\u2019s, no picker entry) still says it, under the Options', () => {
+    setup('frame');
+    runBricks.mockReturnValue({ wallCount: 12, frameCount: 90, bandsReduced: { ...NOTE_DROP, kept: 1, steps: [{ band: 2, step: 'drop' }, { band: 1, step: 'drop' }] } });
+    requestLay('frame'); setFrameBandPreset('three_band');
+    expect(P.brickSettings.frameBandPreset).toBe('three_band');
+    expect($(OPTIONS_NOTE) && shown(OPTIONS_NOTE)).toBe(true);
+    expect(shown('brickFrameOptionsRow')).toBe(true);
+    expect($(OPTIONS_NOTE).textContent).toBe('Bands reduced to fit the board: 1 of 3 laid.');
+    // and an older preset laid as requested shows no Options row (nothing to say, no rows)
+    runBricks.mockReturnValue({ wallCount: 40, frameCount: 60 });
+    requestLay('frame'); setFrameBandPreset('single_soldier');
+    expect(shown('brickFrameOptionsRow')).toBe(false);
   });
   it('a stack laid as requested: no note, nothing greyed', () => {
     setup('frame');
