@@ -3,7 +3,8 @@
  *  - Soften outline (the Bricks card's 'soften' row, brickSettings.softness): blurs the joints away; no brick look needs it.
  *  - Lift on the WALL (#brickLevelRow_wall, elementLevelIn.wall): does exactly what Height does. The Brick frame's own Lift stays.
  *  - Soften edge / Edge rounding (#brickEdgeTaperRow, edgeByElement): the per-brick taper, invisible on screen.
- * bricks-ui-cleanup (2027-01-01): the rows are gone for good; the stored values still shape the masks below (the pins hold).
+ * bricks-ui-cleanup (2027-01-01): the rows are gone for good; item 10 then made Soften outline and Wall Lift INERT at read time
+ * (stored values ignored, never rewritten); Edge rounding still shapes the mask.
  * Since the advisor's call (2026-12-28) each row shows only on a saved board that holds a value off the new-board default (the
  * Overall % rule, main/brick-control-requires.js KEPT_FACT), so it can be seen and set back: tests/bricks-kept-rows.test.js.
  * UI ONLY: a saved board keeps its stored values and lays exactly as before -- the brick masks below are built through the app's
@@ -86,8 +87,18 @@ describe('saved boards lay exactly as before (hashes taken before the rows went)
     'new board (defaults)': clone(DEFAULT.brickSettings),
   };
   for (const [name, s] of Object.entries(cases)) it(name, async () => check(name, await passMask(s)));
-  it('each stored value still shapes the mask (the pins are not blind to them)', () => {
-    const v = Object.values(pinned);
-    expect(new Set(v).size).toBe(v.length);
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): Soften outline (softness) and Wall Lift (elementLevelIn.wall) are INERT at
+  // read time -- a saved board's stored value is ignored, not rewritten. Measured: both masks equal the same board with neither key
+  // (pascalLike({}) = ae4f7c519e0d1b14032f), and 'all three' equals Edge rounding + Frame lift 0.03 alone (545a8898e20df23ddfb8).
+  // Edge rounding and the Brick frame's own Lift stay live.
+  it('Soften outline and Wall Lift are inert; Edge rounding and Frame lift still shape the mask', async () => {
+    const base = await passMask(pascalLike({}));
+    expect(await passMask(pascalLike({ softness: 0.2 }))).toBe(base);
+    expect(await passMask(pascalLike({ elementLevelIn: { wall: 0.05, frame: 0 } }))).toBe(base);
+    const edge = await passMask(pascalLike({ edgeByElement: { wall: 0.08, frame: 0.1, brush: null } }));
+    expect(edge).not.toBe(base);
+    const edgeFrame = await passMask(pascalLike({ elementLevelIn: { wall: 0, frame: 0.03 }, edgeByElement: { wall: 0.08, frame: 0.1, brush: null } }));
+    expect(edgeFrame).not.toBe(edge);
+    expect(await passMask(pascalLike({ softness: 0.2, elementLevelIn: { wall: 0.05, frame: 0.03 }, edgeByElement: { wall: 0.08, frame: 0.1, brush: null } }))).toBe(edgeFrame);
   });
 });

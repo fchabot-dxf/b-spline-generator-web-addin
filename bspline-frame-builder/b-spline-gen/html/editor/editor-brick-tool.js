@@ -2216,8 +2216,8 @@ function _layInput(editor, settings, frameGeom) {
   // board size Scale to fit: the factor the preset-declared inches lay at (the arch's stones, the inset surround's bands; the
   // frame's own bands carry it already, frameBandsOf) -- sent only off 1 (absent = every saved board, the lay byte-identical)
   if (presetScaleOf(settings) !== PRESET_SCALE_DEFAULT) input.presetScale = presetScaleOf(settings);
-  // item 9: the frame's crumble and the inset window's surround -- sent only while on (off = the lay byte-identical)
-  if (settings.suppressFrame) Object.assign(input, { suppressFrame: true, frameSuppression: frameSuppressionOf(settings) });
+  // item 9: the inset window's surround -- sent only while on (off = the lay byte-identical). The frame's crumble (suppressFrame /
+  // frameSuppression) is never sent: bricks-ui-cleanup item 10 (2027-01-01, the advisor: a hidden value the user can't see or change must not keep changing the carve) -- its row went, so a saved board's crumble is inert (kept, not rewritten)
   const surround = windowSurroundOf(settings);
   if (frameGeom && frameGeom.insetRect && surround.preset !== SURROUND_NONE) input.insetSurround = { rect: frameGeom.insetRect, preset: surround.preset, corner: surround.corner };
   // 2026-10-11: the frame preset's arch (library.js withArch) -- part of the Frame element, like the surround: no Frame

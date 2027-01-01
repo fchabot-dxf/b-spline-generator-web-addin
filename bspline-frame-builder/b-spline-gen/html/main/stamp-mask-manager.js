@@ -55,7 +55,8 @@ export function brickMaskOptions(bs) {
     // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)
     groutByKind: bs ? Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k,
       { depthIn: elementGroutDepth(bs, k), profile: elementGroutProfile(bs, k) }])) : undefined,
-    levels: bs && bs.elementLevelIn, // F35 item 16: per-element Level
+    // F35 item 16: per-element Level -- the Wall's is not read: bricks-ui-cleanup item 10 (2027-01-01, the advisor: a hidden value the user can't see or change must not keep changing the carve) -- its row went (the Frame's Lift stays)
+    levels: bs && bs.elementLevelIn && { ...bs.elementLevelIn, wall: 0 },
     edges: bs && bs.edgeByElement, // Fred 2026-10-11: per-element EDGE TAPER
     accent: bs && bs.accent, // F35 item 15: raised accents (Wall)
     heights: bs && bs.heights, // Fred 2026-10-11: selected bricks' own heights (records)
@@ -243,7 +244,8 @@ export async function updateStampMasks(nx, nz) {
     // editor-brick-height-mask.js's own header.
     // the bricks' own height (brickDepth: relief + Raised/Carved), never the layer's art depth
     const bDepth = brickDepth(P.brickSettings);
-    const bSoft = P.brickSettings && P.brickSettings.softness;
+    // the bricks' Soften outline (brickSettings.softness) is not read: bricks-ui-cleanup item 10 (2027-01-01, the advisor: a hidden value the user can't see or change must not keep changing the carve) -- its row went, a saved value is inert
+    const bSoft = 0;
     const bLayer = { id: eLayer.id, depth: bDepth }, bOpts = bricks ? brickMaskOptions(P.brickSettings) : null;
     const bText = () => perfStage('masks:bricksKey', () => brickHeightMaskText(editor, bLayer, nx, nz, P.widthIn, P.heightIn, bOpts));
     const bPost = () => `|${exactText([windowHole, bSoft])}|${trimOutline().text}`;

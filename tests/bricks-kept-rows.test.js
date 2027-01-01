@@ -3,7 +3,8 @@
  * (#brickSuppressionRow) + Clumping + Crumble top bias, the frame's "Crumble frame too" (+ its amount), the Wall's Lift
  * (#brickLevelRow_wall), Edge rounding (#brickEdgeTaperRow) and the Bricks card's Overall % / Soften outline / Lift / Smooth ground
  * -- were shown only on a saved board that used them. bricks-ui-cleanup (2027-01-01, the owner's 2026-12-31 ruling: saved boards
- * may change) removed them for good: a saved board that uses one LOADS, keeps its stored value, and lays exactly as before (the
+ * may change) removed them for good: a saved board that uses one LOADS, keeps its stored value, and lays exactly as before -- except
+ * "Crumble frame too", Overall %, Soften outline, Lift, Smooth ground and the Wall's Lift, INERT since item 10 (ignored, never rewritten) -- (the
  * lay inputs below go through the app's own editor-brick-tool.js brickLayInput into the REAL engine, hashed on
  * origin/bricks-regroup before the rows went; PIN=1 re-pins tests/fixtures/bricks-kept-rows.json; the masks of Soften outline,
  * Wall lift and Edge rounding: tests/bricks-three-retired.test.js). Nothing edits those values any more. Loading never rewrites
@@ -133,10 +134,14 @@ describe('saved boards lay exactly as before (hashes taken before the rows went)
     'new board (defaults)': NEW(),
   };
   for (const [name, s] of Object.entries(cases)) it(name, () => check(name, lay(s)));
-  it('the crumble values still shape the lay (the pins are not blind to them)', () => {
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): "Crumble frame too" (suppressFrame + frameSuppression) is INERT at read
+  // time -- the stored values stay, the lay ignores them. Re-pinned after measuring: the frame-crumble board lays exactly the new
+  // board (96e8f4b3b222a678e956). Missing bricks / Clumping / top bias stay live (the retired Ruin finish still sets them).
+  it('the crumble values still shape the lay (the pins are not blind to them); the frame crumble is inert', () => {
     const v = ['saved board, Missing bricks 0.3 + Clumping 0.6 + top bias 0.4', 'saved board, Missing bricks 0.15 only',
-      'saved board, the frame crumbles 0.5', 'saved board, Ruin', 'new board (defaults)'].map((k) => pinned[k]);
+      'saved board, Ruin', 'new board (defaults)'].map((k) => pinned[k]);
     expect(new Set(v).size).toBe(v.length);
+    expect(lay(FRAME_CRUMBLE())).toBe(lay(NEW()));
     expect(pinned['saved board, Height grey (the lay ignores the 2D look)']).toBe(pinned['new board (defaults)']);
   });
 });

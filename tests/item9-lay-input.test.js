@@ -1,7 +1,7 @@
 /**
  * Item 9 (T86 item 29's engine keys, the app side): what a lay asks the engine for --
  *  - Crumble top bias: one board-wide value, absent reads 0.8 (Fred: every board, new and old) -- the lay unchanged;
- *  - "Crumble frame too": suppressFrame + frameSuppression sent only while on (off = the lay byte-identical);
+ *  - "Crumble frame too": suppressFrame + frameSuppression never sent (inert since bricks-ui-cleanup item 10, 2027-01-01);
  *  - the Window surround: insetSurround { rect, preset, corner } only with the inset window on, a preset other than
  *    None, and a Frame element (it is part of the Frame) -- its pieces come back as surroundBricks.
  * The real engine; a stub editor (the board size only).
@@ -49,23 +49,23 @@ describe('item 9: Crumble top bias', () => {
   });
 });
 
-describe('item 9: Crumble frame too', () => {
-  it('off / absent sends neither key; on sends both (the stored amount, else the declared default)', () => {
+// item 10 (bricks-ui-cleanup follow-up, 2027-01-01): "Crumble frame too" is INERT -- its row went, a saved board keeps
+// suppressFrame / frameSuppression but the lay never sends them (the engine's own keys stay, unused by the app)
+describe('item 9: Crumble frame too (inert since bricks-ui-cleanup item 10)', () => {
+  it('neither key is sent, on or off, whatever the stored amount', () => {
     const s = base();
-    for (const off of [s, { ...s, suppressFrame: false, frameSuppression: 0.6 }]) {
-      const input = brickLayInput(editor, off, geom(off));
+    for (const v of [s, { ...s, suppressFrame: false, frameSuppression: 0.6 }, { ...s, suppressFrame: true }, { ...s, suppressFrame: true, frameSuppression: 0.6 }]) {
+      const input = brickLayInput(editor, v, geom(v));
       expect('suppressFrame' in input || 'frameSuppression' in input).toBe(false);
     }
-    expect(brickLayInput(editor, { ...s, suppressFrame: true }, geom(s))).toMatchObject({ suppressFrame: true, frameSuppression: FRAME_SUPPRESSION_DEFAULT });
-    expect(brickLayInput(editor, { ...s, suppressFrame: true, frameSuppression: 0.6 }, geom(s))).toMatchObject({ frameSuppression: 0.6 });
+    expect(FRAME_SUPPRESSION_DEFAULT).toBeGreaterThan(0); // (the declared default the old row read: still exported)
   });
-  it('on removes frame pieces; off lays the frame byte-identical to never having had it', () => {
+  it('a saved board with the frame crumble on lays its frame byte-identical to never having had it', () => {
     const s = base();
     const before = generateBricks(brickLayInput(editor, s, geom(s)));
     const on = generateBricks(brickLayInput(editor, { ...s, suppressFrame: true, frameSuppression: 0.5 }, geom(s)));
-    const off = generateBricks(brickLayInput(editor, { ...s, suppressFrame: false, frameSuppression: 0.5 }, geom(s)));
-    expect(on.frameBricks.length).toBeLessThan(before.frameBricks.length);
-    expect(piecesKey(off)).toBe(piecesKey(before));
+    expect(before.frameBricks.length).toBeGreaterThan(0);
+    expect(piecesKey(on)).toBe(piecesKey(before));
   });
 });
 

@@ -35,7 +35,7 @@
  *                Pixel layer is made with SURFACE_FOLLOW_NEW (main/app-init.js MIGRATIONS 'layer-surface-follow-new').
  * The strength (core/stamp/strength.js) scales a layer's height and its suppression; never its zOffset.
  */
-import { strengthOf } from './strength.js';
+// (strength.js strengthOf: no longer read for the bricks -- bricks-ui-cleanup item 10)
 
 /** The smoothing radius (grid cells) a record's "Ground under it" smooths over: a Draw layer's default Smoothing radius
  *  (editor/layers.js TOOLING_DEFAULTS.smoothing; tests/layer-card-rows.test.js keeps the two equal). */
@@ -54,7 +54,8 @@ export const coverOf = (stored) => (stored === true ? { cover: true } : {});
 /** The brick passes' own fields, read off P.brickSettings by main/stamp-mask-manager.js with the brick depth (the heights
  *  stage never reads P.brickSettings: rebuild.js HEIGHTS_INERT_KEYS) and kept on the layer as `_brickPassFields`. Only the
  *  stored ones: an untouched board's bricks carry `{}`. */
-export const brickPassFieldsOf = (bs) => (bs ? { ...strengthOf(bs.strength), ...zOffsetOf(bs.zOffset), ...coverOf(bs.cover) } : {});
+// bricks-ui-cleanup item 10 (2027-01-01, the advisor: a hidden value the user can't see or change must not keep changing the carve): the Bricks card's Overall % (strength) and Lift (zOffset) rows went -- a saved board's values are inert (kept, not read)
+export const brickPassFieldsOf = (bs) => (bs ? { ...coverOf(bs.cover) } : {});
 
 /** ORGANIC <-> FLAT: what a NEW Vector / Lattice / Pixel layer is made with (editor/layers.js addLayer, core/height/layer.js
  *  HEIGHT_NEW_FIELDS) -- Organic, on the terrain's shape only (Texture 0 %). */

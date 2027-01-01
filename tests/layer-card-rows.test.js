@@ -74,14 +74,16 @@ describe('engine: an own Z offset for art and bricks (the STL meaning)', () => {
     expect(bitSame(run([artPass({ zOffset: 0 }), flatBrickPass({ zOffset: 0 })]), run([artPass(), flatBrickPass()]))).toBe(true);
     expect([zOffsetOf(undefined), zOffsetOf(0), zOffsetOf(0.1)]).toEqual([{}, {}, { zOffset: 0.1 }]);
   });
-  it('the passes carry it: an editor layer\'s zOffset, the bricks\' through _brickPassFields (P.brickSettings)', () => {
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): the bricks' own Lift (P.brickSettings.zOffset) and Overall % are inert --
+  // brickPassFieldsOf never carries them, so the brick pass has no zOffset
+  it('the passes carry it: an editor layer\'s zOffset; the bricks\' stored zOffset / strength are inert (not carried)', () => {
     const body = blob(8, 9, 4);
     const layer = { id: 'a', visible: true, carve: true, depth: 0.2, _mask: { body, fillet: null, isStamped: covered(body) }, _brickMask: { body }, _brickDepth: 0.1 };
     window.svgEditor = { _layers: [layer] };
     expect(_collectStampPasses().map((p) => 'zOffset' in p)).toEqual([false, false]);
     layer.zOffset = 0.1;
     layer._brickPassFields = brickPassFieldsOf({ zOffset: -0.05, strength: 0.5 });
-    expect(_collectStampPasses().map((p) => [p.kind, p.zOffset])).toEqual([['art', 0.1], ['bricks', -0.05]]);
+    expect(_collectStampPasses().map((p) => [p.kind, p.zOffset, p.strength])).toEqual([['art', 0.1, undefined], ['bricks', undefined, undefined]]);
     expect(brickPassFieldsOf({})).toEqual({});
     expect(LAYER_TOOLING_FIELDS).toContain('zOffset');
     window.svgEditor = null;

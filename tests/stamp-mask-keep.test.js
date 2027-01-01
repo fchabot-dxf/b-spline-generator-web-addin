@@ -93,7 +93,9 @@ describe('updateStampMasks keeps a mask while its inputs are the same', () => {
     expect(art.calls).toBe(3);
   });
 
-  it('bricks: kept while the pieces and settings are the same; Soften (a post-step) is applied to the fresh mask only, once', async () => {
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): Soften outline (softness) is INERT -- a saved value is never read, so moving
+  // it keeps the mask (no raster, no blur); a piece attribute the raster reads still makes it again
+  it('bricks: kept while the pieces and settings are the same; the inert Soften outline never re-makes or blurs it', async () => {
     const ed = fakeEditor(); window.svgEditor = ed;
     P.brickSettings = { ...P.brickSettings, softness: 0.4 };
     runBricks(ed, P.brickSettings, null, { kinds: ['wall'] });
@@ -103,15 +105,16 @@ describe('updateStampMasks keeps a mask while its inputs are the same', () => {
     await updateStampMasks(NX, NZ);
     expect(brick.calls).toBe(1); // kept: no raster
     expect(L._brickMask).toBe(m0);
-    expect(Array.from(L._brickMask.body)).toEqual(Array.from(body0)); // not softened a second time
-    P.brickSettings = { ...P.brickSettings, softness: 0.2 }; // a post-step input: made again
+    expect(Array.from(L._brickMask.body)).toEqual(Array.from(body0));
+    P.brickSettings = { ...P.brickSettings, softness: 0.2 }; // inert: kept
     await updateStampMasks(NX, NZ);
-    expect(brick.calls).toBe(2);
-    expect(L._brickMask).not.toBe(m0);
+    expect(brick.calls).toBe(1);
+    expect(L._brickMask).toBe(m0);
     const piece = ed._sketchLayer.node.querySelector('[data-brick="wall"]');
     piece.setAttribute('data-brick-height-offset', '0.05'); // a piece attribute the raster reads: made again
     await updateStampMasks(NX, NZ);
-    expect(brick.calls).toBe(3);
+    expect(brick.calls).toBe(2);
+    expect(L._brickMask).not.toBe(m0);
   });
 
   it('a refresh overtaken by a newer one keeps nothing (its mask is dropped, so it can never be reused later)', async () => {

@@ -231,7 +231,8 @@ const DRAW_ROWS = EDITOR_LAYER_ROWS;
 // of the On-the-surface section (#brickCoverRow: the same field, the panel's own write; "Bricks are" went 2027-01-01, the Height
 // is signed), so the card has no
 // row of its own for them. Its last rows -- Overall %, Soften outline, Lift, Smooth ground, retired rows a saved board only --
-// went 2027-01-01 (bricks-ui-cleanup): a saved board keeps their values (strength / softness still carve), nothing edits them.
+// went 2027-01-01 (bricks-ui-cleanup): a saved board keeps their values, nothing edits them; item 10 made Overall % / Soften
+// outline / Lift inert (never read; Smooth ground is the layer suppression, still read).
 const BRICK_ROWS = Object.freeze({});
 const HEIGHT_ROWS = Object.freeze({
   relief: Object.freeze({

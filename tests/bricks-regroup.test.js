@@ -170,9 +170,12 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     openLayerStackItem('bricks');
     expect(P.brickSettings).toEqual(loaded);
   });
-  it('the engine still gets the saved Overall % and Lift (the pass fields pinned)', () => {
-    expect(brickPassFieldsOf(P.brickSettings)).toEqual(brickPassFieldsOf(loaded));
-    expect(brickPassFieldsOf(loaded)).toMatchObject({ strength: 0.5 });
+  // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): the saved Overall % and Lift are INERT -- kept on the board (above),
+  // never sent to the carve
+  it('the saved Overall % and Lift stay on the board but the carve never gets them (inert)', () => {
+    expect([P.brickSettings.strength, P.brickSettings.zOffset]).toEqual([0.5, 0.05]);
+    const f = brickPassFieldsOf(P.brickSettings);
+    expect('strength' in f || 'zOffset' in f).toBe(false);
   });
   it('Overall %, Soften outline, Lift and Smooth ground have no card row (bricks-ui-cleanup 2027-01-01): their values kept, not editable', () => {
     openLayerStackItem('bricks');

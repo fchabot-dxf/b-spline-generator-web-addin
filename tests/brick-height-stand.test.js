@@ -144,6 +144,8 @@ describe('a saved board opens on the stand model (MIGRATIONS brick-height-legacy
   const cases = {
     'pascal organic': {},
     'pascal flat': { brickTopMode: 'flat' },
+    // item 10 (bricks-ui-cleanup, 2027-01-01): Lift (zOffset) and Overall % (strength) are inert at read time -- re-pinned after
+    // measuring that this board now stamps exactly the same board without them (flat + recessed grout alone = 3d58f510c2e58c52)
     'pascal recessed + lift + strength': { brickTopMode: 'flat', zOffset: 0.05, strength: 0.8,
       groutDepthByElement: { wall: 0.04, frame: 0.03, brush: null }, groutProfileByElement: { wall: 'recessed', frame: 'recessed', brush: null } },
     'pascal carved flush': { invert: true, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } },
