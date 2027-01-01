@@ -26,9 +26,11 @@ export const DEFAULT = {
     widthIn: 7,
     heightIn: 9,
     // STOCK DIMENSIONS' "When the size changes" (Fred 2026-12-27, core/board-scale.js): 'keep' = every piece keeps its size
-    // and place in inches (what a size change always did; absent on a saved board = keep); 'fit' = the content scales to fit,
-    // centred. boardScaleRef = { w, h, s }: the board the content was 1:1 on and its scale now (null = 1:1 on this board).
-    boardResizeMode: 'keep',
+    // and place in inches (what a size change always did); 'fit' = the content scales to fit, centred. A NEW board starts on
+    // 'fit' (Fred 2026-12-31 "default to scale shape"; the ONE source of the default: core/board-scale.js BOARD_RESIZE_DEFAULT reads
+    // it). A NEW_BOARD_ONLY_KEYS key: a board saved before has none and keeps 'keep' (MIGRATIONS 'board-resize-keep-legacy').
+    // boardScaleRef = { w, h, s }: the board the content was 1:1 on and its scale now (null = 1:1 on this board).
+    boardResizeMode: 'fit',
     boardScaleRef: null,
     // PLOT features (Draw on relief, Fred 2026-12-30; core/plot/plot-place.js): the layer stack's Plot rows, each a pen drawing
     // placed on the board and drawn on the relief in the 3D view and the editor, NEVER carved (no height reads it). [] = none
@@ -523,7 +525,7 @@ export const DEFAULT = {
 /** Keys whose DEFAULT is a NEW board's value only (AGENTS.md rule 3): a saved board that lacks one never takes it -- its
  *  loaders (loadLastSession below, main/snapshot-manager.js applySnapshot 'load') leave the key ABSENT and main/app-init.js
  *  MIGRATIONS writes the board's legacy value; a New project (main/cloud-project-manager.js newProject) takes DEFAULT's. */
-export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver', 'stlFitOnInsert']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect) + a new Mesh fits the carve depth (mesh-ux)
+export const NEW_BOARD_ONLY_KEYS = Object.freeze(['terrainFit', 'anatomyOver', 'plantOver', 'stlFitOnInsert', 'boardResizeMode']); // + the textures' Over (Fred 2026-12-27: new boards on Intersect) + a new Mesh fits the carve depth (mesh-ux)
 
 // DEEP copy of DEFAULT's object / array values (all JSON-safe: filterTweaks, filterShared, brickSettings, decalLayerIds, the
 // layer lists): a shallow spread made P.brickSettings the SAME object as DEFAULT.brickSettings, so an edit of the fresh board

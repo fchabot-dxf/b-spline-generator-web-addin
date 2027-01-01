@@ -44,6 +44,7 @@ import { paletteCss } from '../core/bricks/palette.js';
 import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, frameLaysAccents } from '../editor/editor-brick-tool.js';
 import { accentPanelFor, clampAccentLevel } from '../editor/brick-accents.js';
 import { syncPlot } from './plot-controller.js';
+import { BOARD_RESIZE_LEGACY } from '../core/board-scale.js';
 
 /** The frame a fresh start opens on (data/frame-defs: "Template 1 - Hourglass"). */
 const FRESH_START_FRAME_TEMPLATE = 'template_1';
@@ -467,6 +468,14 @@ export const MIGRATIONS = [
     // heights bit for bit (tests/terrain-fit.test.js pins framed, no-frame and session-restored boards against main 68937a66).
     when: (p) => p.terrainFit === undefined,
     apply: (p) => { p.terrainFit = 'legacy'; },
+  },
+  {
+    id: 'board-resize-keep-legacy',
+    // Fred 2026-12-31 ("default to scale shape"): a NEW board's "When the size changes" is Scale to fit (core/state.js DEFAULT
+    // boardResizeMode 'fit'). A board saved before the choice existed (2026-12-27) has no key -- its loaders leave it absent
+    // (NEW_BOARD_ONLY_KEYS) -- and keeps Keep sizes: a size change moves nothing, as it always did. A saved key is kept.
+    when: (p) => p.boardResizeMode === undefined,
+    apply: (p) => { p.boardResizeMode = BOARD_RESIZE_LEGACY; },
   },
   {
     id: 'stl-fit-on-insert-legacy',

@@ -34,9 +34,9 @@ describe('the factor: the tighter side, against the reference board', () => {
     const c = fitScaleStep(b.ref, B46, B79);
     expect(a.s * b.s * c.s).toBeCloseTo(1, 12);
   });
-  it('a board without the choice reads Keep sizes', () => {
+  it('a board without the choice reads Keep sizes; a new board starts on Scale to fit (Fred 2026-12-31)', () => {
     expect(resizeModeOf({})).toBe('keep');
-    expect(DEFAULT.boardResizeMode).toBe('keep');
+    expect(DEFAULT.boardResizeMode).toBe('fit');
   });
 });
 
