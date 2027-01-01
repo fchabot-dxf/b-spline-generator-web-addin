@@ -21,7 +21,10 @@ beforeEach(() => {
   try { bindControls(null); } catch { /* the rest of the sidebar is not in this page */ }
   applyParam.mockClear();
 });
-afterEach(() => { document.body.innerHTML = ''; });
+// The width nudge reaches main/board-scale.js applyBoardSize -> _followScaled (board-scale.js:110 -> :42), a fire-and-forget
+// import('./stl-panel.js') + four siblings. On a slow PC under a full run that import is still loading when this file's
+// environment is torn down and rejects as an unhandled error. Wait for the lazy imports before teardown.
+afterEach(async () => { await vi.dynamicImportSettled(); document.body.innerHTML = ''; });
 
 describe('PARAM_STAGES: a heavy sidebar param shows its stage before its apply', () => {
   it('declared: the board width and height -> the frame stage', () => {
