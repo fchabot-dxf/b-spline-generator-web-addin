@@ -15,10 +15,10 @@ const FIXTURE = `
       <button id="brickBtnProfileStripped" class="active"></button>
       <button id="brickBtnProfileContinuous"></button>
     </div>
-    <div id="brickBrushOrientationToggle">
+    <div id="brickBrushOrientationRow"><div id="brickBrushOrientationToggle">
       <button id="brickBtnOrientationStretcher" class="active"></button>
       <button id="brickBtnOrientationSoldier"></button>
-    </div>
+    </div></div>
   </div>
   <div id="brickFramePresetList"></div>
   <div id="brickPatternList"></div>
@@ -78,15 +78,13 @@ describe('Brick tab: Brush section', () => {
     expect(active('brickBtnProfileStripped')).toBe(true);
   });
 
-  it('Orientation is disabled under Stripped (bricksForBrushStroke\'s band path ignores it) and live under Continuous', () => {
-    expect($('brickBtnOrientationStretcher').disabled).toBe(true);
-    expect($('brickBtnOrientationSoldier').disabled).toBe(true);
-    $('brickBtnOrientationSoldier').click(); // a disabled button: the click must not reach setOrientation
+  it('Orientation is hidden under Stripped (bricksForBrushStroke\'s band path ignores it; bricks-ui-cleanup item 11) and live under Continuous', () => {
+    const row = $('brickBrushOrientationRow');
+    expect(row.style.display).toBe('none');
     expect(P.brickSettings.orientation).toBe('stretcher');
 
     $('brickBtnProfileContinuous').click();
-    expect($('brickBtnOrientationStretcher').disabled).toBe(false);
-    expect($('brickBtnOrientationSoldier').disabled).toBe(false);
+    expect(row.style.display).toBe('');
     $('brickBtnOrientationSoldier').click();
     expect(P.brickSettings.orientation).toBe('soldier');
     expect(active('brickBtnOrientationSoldier')).toBe(true);
@@ -95,8 +93,8 @@ describe('Brick tab: Brush section', () => {
     expect(P.brickSettings.orientation).toBe('stretcher');
     expect(active('brickBtnOrientationStretcher')).toBe(true);
 
-    $('brickBtnProfileStripped').click(); // back to Stripped: disabled again
-    expect($('brickBtnOrientationStretcher').disabled).toBe(true);
+    $('brickBtnProfileStripped').click(); // back to Stripped: hidden again, the value kept
+    expect(row.style.display).toBe('none');
   });
 
   it('a saved session restoring non-default values is reflected onto the buttons on init (syncControlsFromState)', () => {

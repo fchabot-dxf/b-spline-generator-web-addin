@@ -74,3 +74,17 @@ describe('item 4: the retired Edge rounding row is gone for good', () => {
     expect(P.brickSettings).toEqual(was);
   });
 });
+
+describe('items 11 / 12 / 2: Strokes shows only what the stroke reads', () => {
+  /** on screen once the editor is open: the Strokes controls live in the (closed here) editor modal */
+  const inEditor = (id) => { for (let e = $(id); e && e.id !== 'svgEditorModal'; e = e.parentElement) if (e.style.display === 'none') return false; return !!$(id); };
+  it('item 11: Orientation is hidden on a Striped stroke (it does nothing there), shown on Continuous', () => {
+    load(NEW());
+    BP.selectBrickRegion('strokes');
+    $('brickBtnProfileStripped').click();
+    expect(inEditor('brickBrushOrientationRow')).toBe(false);
+    $('brickBtnProfileContinuous').click();
+    expect(inEditor('brickBrushOrientationRow')).toBe(true);
+    $('brickBtnProfileStripped').click();
+  });
+});

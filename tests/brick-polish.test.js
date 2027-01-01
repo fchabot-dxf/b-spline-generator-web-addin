@@ -111,16 +111,13 @@ describe('item 5: Generate on a pattern that lays the same says so', () => {
 });
 
 describe('items 7 + 8: the Brush bar', () => {
-  it('item 7: a greyed Orientation says why ON the row (touch users never see the tooltip); gone on Continuous', () => {
+  it('item 7 (bricks-ui-cleanup 2027-01-01: hidden where it does nothing): no Orientation on a Striped stroke; shown on Continuous', () => {
     $('brickBtnProfileStripped').click(); // the Striped profile: Orientation does nothing
-    expect($('brickBtnOrientationStretcher').disabled).toBe(true);
-    const note = $('brickBrushOrientationNote');
-    expect(note.closest('#brickBrushOrientationRow')).not.toBeNull();
-    expect(shown(note)).toBe(true);
-    expect(note.textContent).toBe('Continuous only');
+    expect($('brickBrushOrientationRow').style.display).toBe('none');
+    expect($('brickBrushOrientationNote')).toBeNull(); // (no greyed note any more)
     $('brickBtnProfileContinuous').click();
+    expect($('brickBrushOrientationRow').style.display).toBe('');
     expect($('brickBtnOrientationStretcher').disabled).toBe(false);
-    expect(shown(note)).toBe(false);
     $('brickBtnProfileStripped').click();
   });
   it('item 8: "Striped" (the code value stays "bricks"), and no repeated "Brush:" prefix in the bar rows', () => {
