@@ -3148,6 +3148,15 @@
                 <!-- Populated at runtime by main/brick-panel.js's declared renderFrameBandPatternList. -->
               </div>
               </div>
+              <!-- ornament-families (Fred 2026-12-31, the approved mockup .evidence/ornament-families/approved-mockup.png): the ORNAMENTS --
+                   one line per stone family (Blocks, Curve stones, Bands: core/bricks/ornament-families.js ORNAMENT_FAMILIES), each a
+                   motif / fill picker and, for a fill, its Fill scale and Fill border; a line shows only when the frame lays that
+                   family (main/brick-panel.js syncFrameOrnamentsRow). Hidden while it lays none -->
+              <div id="brickFrameOrnamentsRow" style="display:none; border-top:2px solid #0696D7; padding-top:8px; margin-bottom:12px;">
+              <label class="cad-label" style="font-weight:600; color:#0696D7; margin-bottom:2px;"><span data-ui-label="ornaments" style="color:#0696D7;">Ornaments</span></label>
+              <div id="brickFrameOrnamentsHint" style="font-size:11px; opacity:0.7; margin-bottom:8px;" data-ui-label="ornamentsHint">A line shows only when the frame has that kind of stone.</div>
+              <div id="brickFrameOrnamentsList"></div>
+              </div>
               <!-- F35 item 66: the Offset-from-frame controls are retired (Fred: "the brick frame is always offset from frame
                    anyway, so remove that"): the bands follow the frame's outer edge, the board rectangle with no template -->
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on

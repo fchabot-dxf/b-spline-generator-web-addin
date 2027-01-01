@@ -60,13 +60,13 @@ const shownRows = () => [...document.querySelectorAll('#brickFrameQuoinParams [i
 const headings = () => [...document.querySelectorAll('#brickFrameQuoinParams .quoin-param-group')].map((h) => h.textContent);
 
 describe('the Corners card shows the rows that act on this frame', () => {
-  it('an all-around arch: Custom shows the look rows only (Relief, Edge, Edge width, Face, the motif rows)', () => {
+  it('an all-around arch: Custom shows the look rows only (Relief, Edge, Edge width, Face)', () => {
     setup('arch_banded_all', {}, BOARD_9X12);
     expect($('brickFrameQuoinRow').style.display).toBe('');
     $('brickFrameQuoin_custom').click();
     $('brickFrameQuoinParam_edge_chamfer').click();
-    $('brickFrameQuoinParam_face_motif').click();
-    expect(shownRows()).toEqual(['relief', 'edge', 'edgeIn', 'face', 'motif', 'motifProfile', 'motifRelief']);
+    // (ornament-families: no Motif face / motif rows on the Corners card -- the Ornaments' Blocks pick carves the stones)
+    expect(shownRows()).toEqual(['relief', 'edge', 'edgeIn', 'face']);
     expect(headings()).toEqual(['Surface']);
     // a named type keeps its value on the pick but shows no Corner size / curve-end row there (neither acts on a springer)
     $('brickFrameQuoin_long_short').click();

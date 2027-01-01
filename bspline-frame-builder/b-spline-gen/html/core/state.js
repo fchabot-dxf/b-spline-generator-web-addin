@@ -237,6 +237,10 @@ export const DEFAULT = {
       // { type: 'generated', seed, ...params } (a draw that stores its parameters: never drawn again). The engine reads it as
       // input.frame.quoin (editor-brick-tool.js frameQuoinOf). A board saved on an old quoin preset: MIGRATIONS 'quoin-picker'
       frameQuoin: null,
+      // ornament-families (Fred 2026-12-31, core/bricks/ornament-families.js): the Frame card's ORNAMENTS -- one pick per stone
+      // family, { blocks, curve, bands } each { motif, scale?, border? } (a motif / fill id; 'none'; Bands 'preset'); null /
+      // a family absent = every piece as laid (a band's preset motif kept). The engine reads input.frame.ornaments
+      frameOrnaments: null,
       // ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): an ornament frame's style overrides -- 'rounded' / 'beveled'
       // and 'raised' / 'incised'; null (absent on a saved board) = each band's declared style, else each motif's own
       frameOrnamentProfile: null,

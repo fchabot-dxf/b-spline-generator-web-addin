@@ -2,10 +2,12 @@
  * Ornamental tiles phase 1 (Fred 2026-12-28): the Frame card UI. An Ornamental band tile shows its two STYLE rows (Ornament
  * profile Rounded / Beveled, Ornament relief Raised / Incised: brickSettings.frameOrnamentProfile / frameOrnamentRelief,
  * absent = the preset's own) and the Masonry ultra recommendation in its note (a note, never a forced change); a new preset
- * pick drops the override. The Corners picker's Custom motif row is an icon grid (main/icon-select.js mountIconGrid) of every
- * ornament tile, each icon generated from the motif's own field; Fleur cross offers its one profile.
+ * pick drops the override. The corner stones' motif picker -- the Ornaments' Blocks line since ornament-families (Fred
+ * 2026-12-31; it replaced the Corners Custom motif row) -- is an icon grid (main/icon-select.js mountIconGrid) of every
+ * ornament tile, each icon generated from the motif's own field.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
@@ -19,6 +21,8 @@ import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-sp
 import { ORNAMENT_TILE_IDS, ORNAMENT_RESOLUTION_NOTE, ornamentIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const ORNAMENTS_ROW = HTML.slice(HTML.indexOf('<div id="brickFrameOrnamentsRow"'), HTML.indexOf('<div id="brickFrameOrnamentsList"></div>') + '<div id="brickFrameOrnamentsList"></div>'.length) + '</div>';
 const FIXTURE = `
   <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
   <button id="editorTabBrick">Brick</button><div id="editorToolbarBrick"></div><div id="brickToolHint"></div>
@@ -28,6 +32,7 @@ const FIXTURE = `
   <div id="brickFrameBottomEdgeRow" style="display:none;"><div class="relief-toggle"><button type="button" class="relief-toggle-btn active" id="brickFrameBottomEdge_on">On</button><button type="button" class="relief-toggle-btn" id="brickFrameBottomEdge_off">Off</button></div><div id="brickFrameSillsRow" style="display:none;"><input type="checkbox" id="brickFrameSills"></div></div>
   <label id="brickFrameFanCentreLabel">Fan centre</label><div id="brickFrameFanCentreList"></div>
   <label id="brickFrameBandPatternLabel">Edit bands</label><div id="brickFrameBandPatternList"></div>
+  ${ORNAMENTS_ROW}
   <div id="brickBrushPresetList"></div><div id="brickPatternList"></div><div id="brickSetRow"></div><div id="brickSizePresetList"></div>
   <input id="brickSizeSlider" type="range" min="0" max="1000" step="1" value="226"><input id="brickSize" type="number" value="0.75">
   <input id="brickGroutWidth"><input id="brickGroutDepth"><div id="brickSharedSet"></div><div id="brickSharedLayout"></div>
@@ -86,22 +91,19 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
   });
 });
 
-describe('the Corners picker: Custom\'s motif is an icon grid of the ornament tiles', () => {
-  it('every tile motif, its icon from its field; a pick sets it; Fleur cross offers Beveled only', () => {
-    setup('plain_soldier_2', {}, BOARD_9X12);
-    $('brickFrameQuoin_custom').click();
-    $('brickFrameQuoinParam_face_motif').click();
-    expect(P.brickSettings.frameQuoin).toMatchObject({ type: 'custom', face: 'motif', motif: 'bold_rosette' });
-    const tiles = [...document.querySelectorAll('#brickFrameQuoinParam_motif button[id^="brickFrameQuoinParam_motif_"]')];
-    expect(tiles.map((b) => b.id.replace('brickFrameQuoinParam_motif_', ''))).toEqual(ORNAMENT_TILE_IDS);
+describe('the corner stones\' motif (the Ornaments\' Blocks line) is an icon grid of the ornament tiles', () => {
+  it('every tile motif, its icon from its field; a pick sets it', () => {
+    setup('plain_soldier_2', { frameOrnaments: null }, BOARD_9X12);
+    $('brickFrameQuoin_custom').click(); // the frame lays corner stones: the Blocks line shows
+    expect($('brickFrameQuoinParam_motif')).toBeNull(); // (no Corners motif row)
+    const tiles = [...document.querySelectorAll('#brickOrnFamily_blocksGrid button[id^="brickOrnFamily_blocks_"]')].filter((b) => !b.id.endsWith('_none'));
+    expect(tiles.map((b) => b.id.replace('brickOrnFamily_blocks_', ''))).toEqual(ORNAMENT_TILE_IDS);
     // each tile's icon IS the motif's generated field icon (the same rects, in order)
     const fills = (html) => [...html.matchAll(/<rect [^>]*fill="(#[0-9a-f]+)"/g)].map((m) => m[1]).join(',');
-    for (const b of tiles) expect(fills(b.innerHTML), b.id).toBe(fills(ornamentIconSvg(b.id.replace('brickFrameQuoinParam_motif_', ''), 30)));
+    for (const b of tiles) expect(fills(b.innerHTML), b.id).toBe(fills(ornamentIconSvg(b.id.replace('brickOrnFamily_blocks_', ''), 30)));
     expect(new Set(tiles.map((b) => fills(b.innerHTML))).size).toBe(tiles.length); // every motif its own icon
-    expect($('brickFrameQuoinParam_motifTrigger')).toBeTruthy(); // the one picker system's chip
-    expect([...document.querySelectorAll('#brickFrameQuoinParam_motifProfile .relief-toggle-btn')].map((b) => b.textContent)).toEqual(['Rounded', 'Beveled']);
-    $('brickFrameQuoinParam_motif_fleur_cross').click();
-    expect(P.brickSettings.frameQuoin.motif).toBe('fleur_cross');
-    expect([...document.querySelectorAll('#brickFrameQuoinParam_motifProfile .relief-toggle-btn')].map((b) => [b.textContent, b.classList.contains('active')])).toEqual([['Beveled', true]]);
+    expect($('brickOrnFamily_blocksTrigger')).toBeTruthy(); // the one picker system's chip
+    $('brickOrnFamily_blocks_fleur_cross').click();
+    expect(P.brickSettings.frameOrnaments.blocks.motif).toBe('fleur_cross');
   });
 });

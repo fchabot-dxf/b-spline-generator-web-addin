@@ -74,7 +74,7 @@ describe('the guard: every Corners row shown acts, every row hidden does nothing
     const board = frameQuoinBoardFor(editorOf(6, 9), s, geomOf(FRED_ALL.board, s));
     expect(board).toEqual({ slots: ['springer'], curveEnds: true });
     const shown = Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && quoinRowShown(k, q, board));
-    expect(shown).toEqual(['relief', 'edge', 'edgeIn', 'face', 'motif', 'motifProfile', 'motifRelief']);
+    expect(shown).toEqual(['relief', 'edge', 'edgeIn', 'face']); // (ornament-families retired the motif rows: the Ornaments' Blocks pick)
     expect(shown.every((k) => QUOIN_SLOTS.springer.uses.includes(k))).toBe(true);
     // the same quoin on a plain band round the same Narrow Neck: the frame corner slot reads every row
     const band = boardSettings('plain_soldier_1', FRED_Q), bandBoard = frameQuoinBoardFor(editorOf(6, 9), band, geomOf(FRED_ALL.board, band));

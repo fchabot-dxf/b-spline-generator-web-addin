@@ -14,9 +14,10 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 }));
 
 import { layBoard, pascalLike } from './brick-legacy-board-helpers.js';
-import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentSizeNote, ornamentSizeOf, ornamentFits } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentSizeNote, ornamentSizeOf, ornamentFits, ornamentIconSvg, isFillMotif } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ornamentFamilyMotifs } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornament-families.js';
 import { quoinTopHeight, faceTopIn, STONE_FACES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
-import { QUOIN_PARAMS, quoinParamsOf, quoinLookOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { QUOIN_PARAMS, quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -58,22 +59,29 @@ const keyLay = layBoard(settingsOf('arch_keystone', 1), { templateId: 'template_
 const strip = rectLay.frameBricks.find((b) => b.ornament && ORNAMENT_MOTIFS[b.ornament.id].kind === 'strip' && b.polygon.length === 4);
 const wedge = archLay.frameBricks.find((b) => b.ornament && ORNAMENT_MOTIFS[b.ornament.id].kind === 'strip' && b.polygon.length > 4);
 const keystone = (keyLay.archBricks || []).find((b) => b.part === 'keystone');
-/** a corner stone of the rectangle board carrying a Custom corner with fill `id` (the Corners picker's path) */
-const cornerOf = (q) => layBoard(settingsOf('ornamental_band', 1, custom(q)), RECT).frameBricks.find((b) => b.quoinLook && b.quoinLook.face === q.face && b.quoinPart === 'stone' && !b.quoinChain);
+/** a corner stone of the rectangle board: a Custom corner with face `q.face`; a fill / motif (`q.motif`, its motifScale /
+ *  motifBorder) is the Ornaments' Blocks pick (ornament-families, 2026-12-31: the Corners motif rows moved there) */
+const cornerOf = ({ motif, motifScale, motifBorder, ...q }) => {
+  const frameOrnaments = motif ? { blocks: { motif, ...(motifScale != null ? { scale: motifScale } : {}), ...(motifBorder != null ? { border: motifBorder } : {}) } } : null;
+  const face = q.face === 'motif' ? 'plain' : q.face;
+  return layBoard(settingsOf('ornamental_band', 1, custom({ ...q, face }), { frameOrnaments }), RECT).frameBricks
+    .find((b) => b.quoinLook && b.quoinLook.face === q.face && b.quoinPart === 'stone' && !b.quoinChain);
+};
 
 describe('the sheet\'s fills are ordinary ornaments (one ORNAMENT_MOTIFS entry each, fit \'clip\')', () => {
-  it('every fill is a tile of the one table, after the existing motifs, in the Corners picker under its Fills heading', () => {
+  it('every fill is a tile of the one table, after the existing motifs, in the Ornaments\' stone pickers under its Fills heading', () => {
     for (const id of FILLS) {
       expect(ORNAMENT_MOTIFS[id], id).toBeTruthy();
       expect([ORNAMENT_MOTIFS[id].fit, ORNAMENT_MOTIFS[id].kind, ORNAMENT_MOTIFS[id].group], id).toEqual(['clip', 'tile', 'fill']);
       expect(ORNAMENT_MOTIFS[id].clip.kind, id).toBeTruthy();
     }
     expect(ORNAMENT_TILE_IDS.slice(-FILLS.length)).toEqual(FILLS);
-    expect(QUOIN_PARAMS.motif.values).toEqual(ORNAMENT_TILE_IDS);
-    expect(FILLS.map((id) => QUOIN_PARAMS.motif.groupOf(id))).toEqual(FILLS.map(() => 'Fills'));
-    expect(QUOIN_PARAMS.motif.groupOf('bold_rosette')).toBe('Motifs');
-    for (const id of FILLS) expect(QUOIN_PARAMS.motif.icon(id, 30), id).toMatch(/^<svg [^>]*><rect /);
-    expect(new Set(FILLS.map((id) => QUOIN_PARAMS.motif.icon(id, 30))).size).toBe(FILLS.length); // each its own tile
+    // (ornament-families: the Blocks / Curve stones pickers offer the tiles; the main/brick-panel.js grid heads the fills)
+    for (const key of ['blocks', 'curve']) expect(ornamentFamilyMotifs(key), key).toEqual(ORNAMENT_TILE_IDS);
+    expect(FILLS.every((id) => isFillMotif(id))).toBe(true);
+    expect(isFillMotif('bold_rosette')).toBe(false);
+    for (const id of FILLS) expect(ornamentIconSvg(id, 30), id).toMatch(/^<svg [^>]*><rect /);
+    expect(new Set(FILLS.map((id) => ornamentIconSvg(id, 30))).size).toBe(FILLS.length); // each its own tile
   });
   it('the real pieces this test lays exist (a band strip, a curve wedge, a keystone)', () => {
     expect(strip).toBeTruthy();
@@ -86,7 +94,7 @@ describe('every fill carves a real relief on a corner stone, a band strip, a cur
   for (const id of FILLS) {
     it(id, () => {
       const depth = ornamentDepthOf(id);
-      // the corner stone: the Corners picker's path (quoinLookOf -> quoinTopHeight)
+      // the corner stone: the Ornaments' Blocks pick (applyOrnamentFamilies -> quoinTopHeight)
       const stone = cornerOf({ face: 'motif', motif: id });
       expect(stone, id).toBeTruthy();
       expect(stone.quoinLook.motif).toBe(id);
@@ -166,10 +174,8 @@ describe('the Fill scale: 0.5 doubles the repeats (every lateral length x the sc
       expect(ornamentCutIn({ id, up: UP, scale: 0.5, borderIn: 0.05 }, big, x, y), id).toBeCloseTo(ornamentCutIn({ id, up: UP, borderIn: 0.1 }, big2, 2 * x, 2 * y), 9);
     }
   });
-  it('the Corners pick carries the scale and the border onto the stone (quoinLookOf -> quoinTopHeight)', () => {
-    const q = custom({ face: 'motif', motif: 'fill_diaper', motifScale: 0.5, motifBorder: 0 });
-    expect(quoinLookOf(quoinParamsOf(q))).toMatchObject({ face: 'motif', motif: 'fill_diaper', motifScale: 0.5, motifBorder: 0 });
-    expect(quoinLookOf(quoinParamsOf(custom({ face: 'motif', motif: 'fill_diaper' })))).not.toHaveProperty('motifScale');
+  it('the Blocks pick carries the scale and the border onto the stone (applyOrnamentFamilies -> quoinTopHeight)', () => {
+    expect(cornerOf({ face: 'motif', motif: 'fill_diaper' }).quoinLook).not.toHaveProperty('motifScale');
     const s1 = cornerOf({ face: 'motif', motif: 'fill_diaper' }), s2 = cornerOf({ face: 'motif', motif: 'fill_diaper', motifScale: 0.5, motifBorder: 0 });
     expect(s2.quoinLook).toMatchObject({ motifScale: 0.5, motifBorder: 0 });
     const diff = samples(s1.polygon, 40).reduce((a, p) => a + Math.abs(quoinTopHeight(p.x, p.y, s1, SET, 7) - quoinTopHeight(p.x, p.y, s2, SET, 7)), 0);
@@ -183,7 +189,6 @@ describe('no tool limit (Fred 2026-12-31, "Oublie la limite de la mèche")', () 
       expect(ornamentSizeNote(id, 0.05, { profile, relief, what: 'corner' }), id).toBe(null);
       expect(ornamentSizeNote(id, 0.05, { profile, relief }), id).toBe(null);
     }
-    for (const id of FILLS) expect(quoinRisks(quoinParamsOf(custom({ face: 'motif', motif: id, size: 1 })), { stackDepth: 0.1, joint: 0.02 }), id).toEqual([]);
   });
   it('a tiny piece still carves its fill (nothing is dropped for the ball): a 0.15 in stone at scale 0.25', () => {
     const tiny = [{ x: 0, y: 0 }, { x: 0.15, y: 0 }, { x: 0.15, y: 0.15 }, { x: 0, y: 0.15 }];
@@ -219,8 +224,8 @@ describe('the fill\'s style: Incised is the other sign inside the border; a band
 });
 
 describe('the outline faces (Stepped, Sunk panel, Pulvinated, Boss): defined by the distance to the edge, any outline', () => {
-  it('declared once: QUOIN_PARAMS.face lists every STONE_FACES entry', () => {
-    expect(QUOIN_PARAMS.face.values).toEqual(Object.keys(STONE_FACES));
+  it('declared once: QUOIN_PARAMS.face lists every STONE_FACES entry (but Motif: the Ornaments lines set it)', () => {
+    expect(QUOIN_PARAMS.face.values).toEqual(Object.keys(STONE_FACES).filter((f) => f !== 'motif'));
     for (const f of OUTLINE_FACES) expect(QUOIN_PARAMS.face.values, f).toContain(f);
   });
   for (const face of OUTLINE_FACES) {

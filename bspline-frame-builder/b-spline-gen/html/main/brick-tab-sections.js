@@ -93,7 +93,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
-    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame']),
+    // ornament-families (Fred 2026-12-31, the approved mockup): the Ornaments lines right after Edit bands, before the Frame lift
+    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameOrnamentsRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickRusticRow_frame', 'brickLevelRow_frame']),
   ]) }),
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar
@@ -139,6 +140,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
   brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
   brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
+  brickFrameOrnamentsRow: none('a section of its own: each line\'s picker tile shows its motif (ornament-families)'),
   brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
   brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',
   // Strokes

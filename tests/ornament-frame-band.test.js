@@ -15,9 +15,10 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 
 import { layBoard, pascalLike } from './brick-legacy-board-helpers.js';
 import { FRAME_PRESETS, FRAME_PICKER, BRICK_SETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentFits, ornamentSizeOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentFits, ornamentSizeOf, ornamentIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ornamentFamilyMotifs } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornament-families.js';
 import { brickTopHeight, quoinTopHeight, faceTopIn } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
-import { QUOIN_TYPES, QUOIN_PARAMS, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { QUOIN_TYPES, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { frameQuoinRiskCtx, frameOrnamentNotesFor, BRICK_GEN_ATTR, BRICK_ORNAMENT_ATTR, presetHasOrnament } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
@@ -130,19 +131,20 @@ describe('ONE height rule: an ornament piece is its flat face with the motif cut
   }
 });
 
-describe('the Corners picker\'s motif face (the quoin system\'s hook) is the same ornament table and rule', () => {
-  const quoinBoard = (frameQuoin) => layBoard(settingsOf('plain_soldier_2', { sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, frameQuoin }), BOARD);
+// ornament-families (Fred 2026-12-31): the corner stones' motif is the Ornaments' Blocks pick (it replaced the Corners
+// Custom motif rows and the Rosette tile) -- the same ornament table and rule
+describe('the Ornaments\' Blocks pick on the corner stones is the same ornament table and rule', () => {
+  const quoinBoard = (frameQuoin, motif = null) => layBoard(settingsOf('plain_soldier_2', { sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, frameQuoin,
+    frameOrnaments: motif ? { blocks: { motif } } : null }), BOARD);
   const set = { reliefIn: 0.125, reliefMaxIn: 0.25 };
-  it('Rosette is the Bold rosette; the Custom motif choice lists every ornament tile, its icons generated from the fields', () => {
-    expect(quoinParamsOf('rosette').motif).toBe('bold_rosette');
-    expect(QUOIN_PARAMS.motif.values).toEqual(ORNAMENT_TILE_IDS);
-    expect(QUOIN_PARAMS.motif.labels).toEqual(ORNAMENT_TILE_IDS.map((id) => ORNAMENT_MOTIFS[id].label));
-    for (const id of ORNAMENT_TILE_IDS) expect(QUOIN_PARAMS.motif.icon(id, 30), id).toMatch(/^<svg [^>]*><rect /);
-    expect(QUOIN_PARAMS.motifProfile.valuesOf({ motif: 'fleur_cross' })).toEqual(['beveled']);
-    expect(QUOIN_PARAMS.motifProfile.valuesOf({ motif: 'bold_rosette' })).toEqual(['rounded', 'beveled']);
+  it('the Blocks choice lists every ornament tile, its icons generated from the fields; Rosette is no Corners tile now', () => {
+    expect(ornamentFamilyMotifs('blocks')).toEqual(ORNAMENT_TILE_IDS);
+    for (const id of ORNAMENT_TILE_IDS) expect(ornamentIconSvg(id, 30), id).toMatch(/^<svg [^>]*><rect /);
+    expect(QUOIN_TYPES.rosette.hidden).toBe(true);
+    expect(quoinParamsOf('rosette')).not.toHaveProperty('motif');
   });
-  it('a Rosette corner stone carries the Bold rosette, cut down from its top by ornamentCutIn (the band\'s rule)', () => {
-    const r = quoinBoard('rosette');
+  it('a corner stone under the Bold rosette pick carries it, cut down from its top by ornamentCutIn (the band\'s rule)', () => {
+    const r = quoinBoard('rosette', 'bold_rosette');
     const stones = r.frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain);
     expect(stones.length).toBe(4);
     for (const s of stones) {
@@ -158,24 +160,23 @@ describe('the Corners picker\'s motif face (the quoin system\'s hook) is the sam
       expect(top - lo).toBeCloseTo(ornamentDepthOf('bold_rosette'), 2);
     }
   });
-  it('a Custom corner with a motif profile / relief override carries it to the stone', () => {
-    const r = quoinBoard({ ...quoinParamsOf('rosette'), type: 'custom', motif: 'tudor_rose', motifProfile: 'beveled', motifRelief: 'incised' });
-    for (const s of r.frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain)) {
-      expect(s.quoinLook).toMatchObject({ face: 'motif', motif: 'tudor_rose', motifProfile: 'beveled', motifRelief: 'incised' });
-    }
+  it('a Custom corner keeps its edge under the pick; None lays the stone plain', () => {
+    const r = quoinBoard({ ...quoinParamsOf('rosette'), type: 'custom', edge: 'chamfer' }, 'tudor_rose');
+    for (const s of r.frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain)) expect(s.quoinLook).toMatchObject({ face: 'motif', motif: 'tudor_rose', edge: 'chamfer' });
+    for (const s of quoinBoard('rosette').frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain)) expect(s.quoinLook && s.quoinLook.face).not.toBe('motif');
   });
   it('Fleur cross (Beveled only) under a 1 in corner: the risk note says so -- detection only, the stone still lays', () => {
-    const ctx = frameQuoinRiskCtx(settingsOf('plain_soldier_2', { sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 } }));
-    const small = { ...quoinParamsOf('rosette'), type: 'custom', motif: 'fleur_cross', size: 1 };
+    const ctx = frameQuoinRiskCtx(settingsOf('plain_soldier_2', { sizeByElement: { wall: 0.75, frame: 0.75, brush: 0.75 }, frameOrnaments: { blocks: { motif: 'fleur_cross' } } }));
+    expect(ctx.motif).toBe('fleur_cross');
+    const small = { ...quoinParamsOf('rosette'), type: 'custom', size: 1 };
     const sIn = small.size * ctx.stackDepth;
     expect(sIn).toBeLessThan(1);
     expect(quoinRisks(small, ctx).join(' ')).toMatch(/Fleur cross needs a 1 in corner/);
     const big = { ...small, size: Math.ceil((1.05 / ctx.stackDepth) * 4) / 4 };
     expect(quoinRisks(big, ctx).join(' ')).not.toMatch(/Fleur cross/);
-    expect(quoinBoard(small).frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain).length).toBe(4); // never a clamp
+    expect(quoinBoard(small, 'fleur_cross').frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain).length).toBe(4); // never a clamp
     // the Bold rosette at the Rosette's own size: clean, no note
-    expect(quoinRisks(quoinParamsOf('rosette'), ctx).join(' ')).not.toMatch(/needs a/);
-    expect(QUOIN_TYPES.rosette.params.motif).toBe('bold_rosette');
+    expect(quoinRisks(quoinParamsOf('rosette'), { ...ctx, motif: 'bold_rosette' }).join(' ')).not.toMatch(/needs a/);
   });
 });
 

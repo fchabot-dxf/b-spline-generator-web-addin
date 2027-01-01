@@ -7,6 +7,8 @@
  * the all-around change; PIN_ALL_AROUND=1 in a scratch worktree): only heightOffset moved vs the first capture (014d9e52 +
  * arch-types-2 1a22e005 + ornament-tiles 03d1a215), every polygon identical. The new presets' pins were re-taken on the
  * merged batch-1229c code for the same reason (heightOffset only).
+ * ornament-families (2026-12-31): both files re-taken -- a stone's quoinLook no longer carries the retired Corners motif key
+ * ("motif":"bold_rosette", read only by a Motif face); MEASURED: with that key put back every digest here matched the old pins.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';

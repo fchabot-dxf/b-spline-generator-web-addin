@@ -217,7 +217,7 @@ describe('the Frame card', () => {
     setup('plain_soldier_2', {}, BOARD_9X12);
     expect($('brickFrameQuoinRow').style.display).toBe('');
     expect([...document.querySelectorAll('#brickFrameQuoinList [id^="brickFrameQuoin_"]')].map((b) => b.id.replace('brickFrameQuoin_', '')))
-      .toEqual(['none', 'plain', 'long_short', 'raised', 'rusticated', 'bevelled', 'cushion', 'rosette', 'custom', 'generate']);
+      .toEqual(['none', 'plain', 'long_short', 'raised', 'rusticated', 'bevelled', 'cushion', 'custom', 'generate']); // (Rosette: the Ornaments' Blocks pick, ornament-families)
     expect($('brickFrameQuoin_none').classList.contains('active')).toBe(true);
     expect($('brickFrameQuoinTriggerName').textContent).toBe('None');
     expect($('brickFrameQuoinParams').querySelector('input')).toBeNull(); // None: no rows

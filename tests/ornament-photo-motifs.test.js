@@ -7,8 +7,9 @@
  * move (a saved or seeded Generated corner draws the same).
  */
 import { describe, it, expect } from 'vitest';
-import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentSizeNote, motifField } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
-import { QUOIN_PARAMS, QUOIN_GENERATE, QUOIN_CUSTOM, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { ORNAMENT_MOTIFS, ORNAMENT_TILE_IDS, ornamentCutIn, ornamentDepthOf, ornamentSizeNote, motifField, ornamentIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { QUOIN_GENERATE, QUOIN_CUSTOM, quoinParamsOf, quoinRisks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { ornamentFamilyMotifs } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornament-families.js';
 
 const S = 1.25, UP = { x: 0, y: -1 }; // a 1.25 in stone; board inches grow DOWN, the quoin's up is -y
 const STONE = [{ x: 0, y: 0 }, { x: S, y: 0 }, { x: S, y: S }, { x: 0, y: S }];
@@ -25,13 +26,15 @@ describe('the six wall-photo motifs are tiles of the one table', () => {
       expect([m.kind, m.fit, m.relief, m.profile, m.source], id).toEqual(['tile', 'fixed', 'raised', 'rounded', 'wall photo 2026-12-30']);
     }
   });
-  it('the Corners picker lists them (after the phase 1 tiles), each with an icon from its own field', () => {
-    expect(QUOIN_PARAMS.motif.values.slice(8, 8 + PHOTO.length)).toEqual(PHOTO); // (the stone fills follow them, 2026-12-31)
+  it('the Ornaments\' stone pickers list them (after the phase 1 tiles), each with an icon from its own field', () => {
+    // (ornament-families 2026-12-31: the Blocks / Curve stones lines replaced the Corners Custom motif row)
+    for (const key of ['blocks', 'curve']) expect(ornamentFamilyMotifs(key).slice(8, 8 + PHOTO.length), key).toEqual(PHOTO); // (the stone fills follow them, 2026-12-31)
     expect(ORNAMENT_TILE_IDS.slice(0, 8)).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border']);
-    for (const id of PHOTO) expect(QUOIN_PARAMS.motif.icon(id, 30), id).toMatch(/^<svg [^>]*><rect /);
+    for (const id of PHOTO) expect(ornamentIconSvg(id, 30), id).toMatch(/^<svg [^>]*><rect /);
   });
-  it('the Generate draw is untouched (a seeded Generated corner draws the same motif)', () => {
-    expect(QUOIN_GENERATE.motif).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'bead_border']);
+  it('the Generate draw picks no motif (ornament-families: the motif is the Ornaments\' Blocks pick, not a Corners value)', () => {
+    expect(QUOIN_GENERATE).not.toHaveProperty('motif');
+    expect(QUOIN_GENERATE.face).not.toContain('motif');
   });
 });
 
@@ -46,9 +49,10 @@ describe('no size note (Fred 2026-12-30, "I have many bits, don\'t block this by
     expect(ornamentSizeNote('bold_rosette', 0.5)).toMatch(/needs a/); // a measured motif still notes a small piece
   });
   it('a small motif corner (a 0.375 in stone) lists no motif risk in the Corners notes; a measured motif there still does', () => {
-    const ctx = { stackDepth: 0.75, joint: 0.03 }, corner = (motif) => quoinParamsOf({ type: QUOIN_CUSTOM, face: 'motif', motif, size: 0.5, edge: 'square', stones: 0 });
-    for (const id of PHOTO) expect(quoinRisks(corner(id), ctx).filter((n) => /needs a/.test(n)), id).toEqual([]);
-    expect(quoinRisks(corner('bold_rosette'), ctx).some((n) => /Bold rosette needs a/.test(n))).toBe(true);
+    // (the motif: the Ornaments' Blocks pick, in the risk context -- editor-brick-tool.js frameQuoinRiskCtx)
+    const ctx = (motif) => ({ stackDepth: 0.75, joint: 0.03, motif }), corner = quoinParamsOf({ type: QUOIN_CUSTOM, size: 0.5, edge: 'square', stones: 0 });
+    for (const id of PHOTO) expect(quoinRisks(corner, ctx(id)).filter((n) => /needs a/.test(n)), id).toEqual([]);
+    expect(quoinRisks(corner, ctx('bold_rosette')).some((n) => /Bold rosette needs a/.test(n))).toBe(true);
   });
 });
 
