@@ -101,7 +101,8 @@ describe('F35 item 26: initSidebarLayout', () => {
     boxFollowsWidth();
     initSidebarLayout();
     expect(width()).toBe('520px');
-    expect(cols()).toBe('2');
+    expect(cols()).toBeNull(); // flow off (Fred 2027-01-01, "make panel take the whole width"): the one open panel fills the width
+    expect(SIDEBAR_COLUMNS.flow).toBe(false);
     expect(sidebar().classList.contains('sidebar-desktop')).toBe(true);
     expect(document.documentElement.style.getPropertyValue('--sidebar-cell-min')).toBe(`${SIDEBAR_LAYOUT.cellMinPx}px`);
     expect(document.getElementById('resizer').title).toBe(SIDEBAR_LAYOUT.handleTitle);

@@ -1585,7 +1585,6 @@ body:not([data-ui-tier="easy"]) .cad-sidebar .sidebar-group .panel[data-tab-open
 body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header::before { display: none; } /* (its fold chevron) */
 body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header > :not(.panel-reset):not(.panel-pin) { display: none; }
 body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header > button { font-size: 13px; min-width: 28px; min-height: 28px; }
-body[data-ui-tier="easy"] .cad-sidebar-sections[data-mc-columns] { column-count: 1; }
 body[data-ui-tier="easy"] .cad-sidebar-sections :is(#sidebarPinned, .sidebar-branch-body, .sidebar-group) > .panel:not([data-easy-open]) { display: none; }
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open] { margin-top: 0; }
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open] > .panel-header { display: none !important; } /* (sidebar-tabs.js sets its display inline) */

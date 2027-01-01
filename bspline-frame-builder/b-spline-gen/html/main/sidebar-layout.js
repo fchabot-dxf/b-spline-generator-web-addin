@@ -40,6 +40,11 @@ export const SIDEBAR_COLUMNS = Object.freeze({
   heads: '.sidebar-branch-head, .sidebar-group-head', // a heading never ends a column
   busy: '.dragging', // a layer card being dragged: no re-pack until the drop
   keyOf: (el) => el.id || el.dataset.stackKey || el.dataset.stackFixed || el.dataset.branch || sectionKey(el.classList) || el.className,
+  // FLOW OFF (Fred 2027-01-01, "make panel take the whole width"): since the one shared UI (2026-12-31) the sidebar shows ONE
+  // panel at a time in Easy and Full alike (the tabs: data-tab-open), so a wide sidebar cut into columns left that panel in
+  // column 1 (225 px of a 520 px sidebar, measured) and the rest empty. The width still snaps to whole columns (snap above);
+  // the one panel fills it. true = the packed columns again.
+  flow: false,
 });
 
 export const SIDEBAR_LAYOUT = Object.freeze({
@@ -170,7 +175,7 @@ export function initSidebarLayout() {
     const top = sections.getBoundingClientRect().top - sidebar.getBoundingClientRect().top + sidebar.scrollTop;
     return sidebar.clientHeight - top - (parseFloat(getComputedStyle(sidebar).paddingBottom) || 0);
   };
-  _columns = sections ? mountMultiColumn(sections, SIDEBAR_COLUMNS, { enabled: desktop, widthOf: () => sidebar.getBoundingClientRect().width, roomOf }) : null;
+  _columns = sections ? mountMultiColumn(sections, SIDEBAR_COLUMNS, { enabled: () => SIDEBAR_COLUMNS.flow && desktop(), widthOf: () => sidebar.getBoundingClientRect().width, roomOf }) : null;
   // crossing into a phone layout: one column (mobile-resizer.js owns the width there); back to desktop: the
   // viewer's own width again (the landscape splitter removes --cad-sidebar-width when it lets go)
   const onModeChange = () => {
