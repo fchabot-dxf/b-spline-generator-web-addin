@@ -845,6 +845,26 @@ export const frameBottomEdgeOf = (settings) => !(settings && settings.frameBotto
 /** Fred 2026-12-27 ("Add sills as checkbox to portal"): the portal's sides end on a sill block (brickSettings.frameSills;
  *  absent = none). Read only while the bottom edge is off (frameBottomEdgeOf). */
 export const frameSillsOf = (settings) => !!(settings && settings.frameSills === true);
+/** sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size, inches
+ *  (brickSettings.frameSillSizeIn) -- or null (absent: a board saved before; each sill lays its own size). */
+export const frameSillSizeOf = (settings) => (settings && Number.isFinite(settings.frameSillSizeIn) && settings.frameSillSizeIn > 0 ? settings.frameSillSizeIn : null);
+/** The Sill size the row shows with no value of its own (DEFAULT.brickSettings.frameSillSizeIn: the 1.1 in quoin unit). */
+export const SILL_SIZE_DEFAULT = 1.1;
+/** The Sill size row's range (sill-size, the advisor's brief: "from about one brick to the full stack depth"): min = one
+ *  brick of the frame's own set and size (its length), max = the depth of the band stack the frame lays (`laidStackIn`, when
+ *  the fit rule reduced it, else the declared stack) -- or, with no bands (an arch preset: its sill is a stone up the side),
+ *  twice the default. Never below the value shown, so the row reaches it; both ends on the 0.05 step's grid. The slider's ends
+ *  only: typing is never clamped. */
+export function frameSillRangeFor(settings, laidStackIn = null) {
+  const fs = elementSettings(settings || {}, 'frame'), set = resolvedSetFor(fs), scale = scaleFor(fs);
+  const brick = scaledSet(set, scale).brickLengthIn;
+  const stack = laidStackIn > 0 ? laidStackIn : openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
+  const shown = frameSillSizeOf(settings) || SILL_SIZE_DEFAULT, step = 0.05;
+  // the ends on the step's grid (a range input snaps to min + k x step: an off-grid max is out of reach) -- min down, max up
+  const down = (v) => Math.floor(v / step + 1e-6) * step, up = (v) => Math.ceil(v / step - 1e-6) * step, tidy = (v) => Math.round(v * 1e6) / 1e6;
+  const min = tidy(down(Math.min(brick > 0 ? brick : shown, shown)));
+  return { min, max: tidy(up(Math.max(stack > 0 ? stack : 2 * SILL_SIZE_DEFAULT, shown, min))), step };
+}
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js): the Corners pick's full parameter bundle -- the board's
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
@@ -1340,8 +1360,10 @@ export function quoinIconSvg(typeId, heightPx = 30) {
 }
 /** The quoin system: whether this frame has a corner that takes a stone -- the engine's own count (contour-bands.js
  *  cornerCutsOnly, as frameCornerEffect counts the Corners effect) with every band's corner a block at the pick's size (none:
- *  the frame corner slot's default). The Corners row shows only then (hidden, not greyed: round / oval / cup templates and
- *  tangent joins have none). null with no frame contour to lay along. */
+ *  the frame corner slot's default) -- or a curve end the bands run through (the same plan's `curveEnds`: where "Stones at
+ *  curve ends" lays; corners-row-curve-ends, Fred 2026-12-31: a portal whose square corners went with its bottom edge kept
+ *  only curve ends, and the whole row was hidden). The Corners row shows only then (hidden, not greyed: round / oval / cup
+ *  templates and tangent joins have none). null with no frame contour to lay along. */
 export function frameTakesQuoinFor(editor, settings, frameGeom) {
   if (!frameGeom || !frameGeom.primitives || !frameGeom.primitives.length) return null;
   const arch = ARCH_SPECS[frameArchOf(settings)];
@@ -1351,7 +1373,8 @@ export function frameTakesQuoinFor(editor, settings, frameGeom) {
   const q = frameQuoinOf(settings), size = q && q.size > 0 ? q.size : QUOIN_SLOTS.frame_corner.sizeDefault;
   const bands = own.map((b) => ({ ...b, cornerStyle: 'block', quoinScale: size }));
   const { frame, seed, scale, bandFit } = _layInput(editor, { ...settings, frameQuoin: null }, { ...frameGeom, bands });
-  return bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) }).cornerCuts > 0;
+  const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, cornerCutsOnly: true, ...(frame.openBottom ? { openBottom: true } : {}) });
+  return plan.cornerCuts > 0 || plan.curveEnds > 0;
 }
 /** The quoin system: what quoin-types.js quoinRisks reads for this board's frame -- its laid band stack's depth and joint at
  *  the frame's own set and size (contour-bands.js openStackDepth), and the 1.1 in unit a sizeless pick stands. */
@@ -2080,6 +2103,8 @@ function _layInput(editor, settings, frameGeom) {
   if (frameGeom && !frameGeom.noFrameElement && !frameBottomEdgeOf(settings)) {
     input.frame.openBottom = true;
     if (frameSillsOf(settings)) input.frame.sills = true; // + a sill block at the foot of each side (sent only when on)
+    // + its Sill size (sill-size, Fred 2026-12-31) -- sent only with Sills on and a value (absent: each sill's own size)
+    if (frameSillsOf(settings) && frameSillSizeOf(settings)) input.frame.sillSizeIn = frameSillSizeOf(settings);
   }
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
@@ -2135,7 +2160,7 @@ export function frameOptionFitFor(editor, settings, frameGeom, presetId) {
   const plan = bricksContourBands(frame.primitives, bands, { set: frame.set, seed, scale, bandFit, planOnly: true, ...(frame.openBottom ? { openBottom: true } : {}), ...(presetScale ? { presetScale } : {}) });
   const out = { requested: bands.length, kept: plan.bandsReduced ? plan.bandsReduced.kept : bands.length, archFit: null };
   const arch = frameArchOf(s);
-  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
+  if (arch) { const a = layArch(arch, frame.primitives, bands, { set: frame.set, seed, scale, ...(presetScale ? { presetScale } : {}), ...(frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {}) }); out.archFit = (a && a.fit) || (a ? null : 'archTooNarrow'); }
   return out;
 }
 /** Ornament fit follow-up (Fred 2026-12-28): the depth of the band stack the frame LAYS on this board when the fit rule

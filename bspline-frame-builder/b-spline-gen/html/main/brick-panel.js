@@ -36,7 +36,7 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, frameSillSizeOf, frameSillRangeFor, SILL_SIZE_DEFAULT, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
@@ -3190,9 +3190,31 @@ function syncFrameBottomEdge() {
   const sills = document.getElementById('brickFrameSillsRow'), box = document.getElementById('brickFrameSills');
   if (sills) sills.style.display = on ? 'none' : '';
   if (box) box.checked = frameSillsOf(P.brickSettings);
+  syncFrameSillSizeRow(!on && frameSillsOf(P.brickSettings));
   for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
     const btn = document.getElementById(id);
     if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
+  }
+}
+
+/** sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size row -- shown only
+ *  while Sills is on (`shown`); the slider's ends = editor-brick-tool.js frameSillRangeFor (one brick .. the laid band stack);
+ *  the boxes show the board's value, else the default. Writes nothing (bindSlider writes brickSettings.frameSillSizeIn). */
+function syncFrameSillSizeRow(shown) {
+  const row = document.getElementById('brickFrameSillSizeRow');
+  if (!row) return;
+  row.style.display = shown ? '' : 'none';
+  if (!shown) return;
+  let laidStackIn = null;
+  const now = _frameGeomNow();
+  try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; }
+  const range = frameSillRangeFor(P.brickSettings, laidStackIn);
+  const value = String(frameSillSizeOf(P.brickSettings) || SILL_SIZE_DEFAULT);
+  for (const id of ['brickFrameSillSizeSlider', 'brickFrameSillSize']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.min = String(range.min); el.max = String(range.max); el.step = String(range.step);
+    if (document.activeElement !== el) el.value = value;
   }
 }
 
@@ -4979,6 +5001,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
+  brickFrameSillSizeRow: 'frameSillSizeIn', // sill-size (Fred 2026-12-31): the Sill size
   brickAccentLiftRow: 'accentLiftIn', // settings-overlap: the ONE Accent lift -- absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
@@ -5035,6 +5058,8 @@ export function initBrickPanel() {
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
   document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));
+  // sill-size (Fred 2026-12-31): the Sill size -- a slider + number pair through the one binder (drag re-lays live, release is one step)
+  bindSlider('brickFrameSillSizeSlider', 'brickFrameSillSize', 'frameSillSizeIn', parseFloat, 'generate');
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();

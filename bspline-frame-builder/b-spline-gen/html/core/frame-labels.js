@@ -29,6 +29,7 @@ export const FRAME_LABELS = Object.freeze({
  *                    was "Set & colours · every element" / "Randomness" (the leaf-veins filter's Randomness slider is its own)
  *   frameBottomEdge / frameBottomEdgeOn / frameBottomEdgeOff   the Brick frame's Bottom edge row (Fred 2026-12-27, portal look)
  *   frameSills   the portal's Sills box (Fred 2026-12-27: each side ends on a sill block at the bottom edge)
+ *   frameSillSize   its Sill size row (Fred 2026-12-31, "the sill simply needs a slider for size")
  *   stockBoardUnit / stockTooWide / framePieces / framePiecesBoard   T23 Goblet (the split rule): each piece's stock
  *                    board on the 2D wood frame ("3 in", "too wide") and the Frame panel's piece line ("6 pieces")
  */
@@ -62,6 +63,7 @@ export const UI_LABELS = Object.freeze({
   frameBottomEdgeOn: 'On',
   frameBottomEdgeOff: 'Off · portal',
   frameSills: 'Sills',
+  frameSillSize: 'Sill size (in)',
   layerScope: 'Layer',
   unevenLengths: 'Uneven lengths', // Fred 2026-12-28: the Brick frame's row (rusticByElement.frame; the Wall / Strokes' 'Rustic')
   layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")

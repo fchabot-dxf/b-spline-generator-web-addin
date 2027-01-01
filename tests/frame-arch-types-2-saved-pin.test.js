@@ -34,7 +34,7 @@ const BOARDS = [
   ['T12 7x9 arch head 1.25in', 'template_12', 7, 9, { frameBandPreset: 'arch_head', brickLengthIn: 1.25 }],
   ['T10 7x9 arch head portal 1in', 'template_10', 7, 9, { frameBandPreset: 'arch_head', brickLengthIn: 1, frameBottomEdge: false }],
   ['T2 9x12 keystone 1in', 'template_2', 9, 12, { frameBandPreset: 'arch_keystone', brickLengthIn: 1 }],
-  ['T10 7x9 keystone portal + sills 1in', 'template_10', 7, 9, { frameBandPreset: 'arch_keystone', brickLengthIn: 1, frameBottomEdge: false, frameSills: true }],
+  // (the Keystone portal + sills row is dropped: its arch sill is one stone now on every board -- Fred 2026-12-31, "saved boards, I don't care"; tests/portal-sill-one-stone.test.js)
 ];
 
 function digest(templateId, W, H, over) {
