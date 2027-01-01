@@ -23,6 +23,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ sc
 
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { runBricks, BRICK_LAID_ATTR, BRICK_RECORD_KINDS } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
@@ -242,5 +243,37 @@ describe('item 14: no "Bricks are: Raised | Carved" -- the Height is signed', ()
     expect('invert' in P.brickSettings).toBe(false);
     move(0.15);
     expect(P.brickSettings.reliefIn).toBe(0.15);
+  });
+});
+
+// the advisor's pick (2027-01-01): the ENGINE says whether a lay read its seed (core/bricks/rng.js seedReads), never a
+// hand-kept table of readers; the Seed row and the editor's Generate (a re-roll) show only while the last lay read it
+describe('item 1: the Seed row and Generate show only while something laid reads the seed (the engine side: brick-seed-used.test.js)', () => {
+  it('the rows follow the last lay\'s answer, and a brick mask that reads it', () => {
+    load(NEW());
+    const sketch = window.svgEditor._sketchLayer.node;
+    const rec = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    rec.setAttribute('data-brick-record', BRICK_RECORD_KINDS.wall);
+    sketch.appendChild(rec);
+    let used = false;
+    runBricks.mockImplementation((ed, s, fg, { laidKey }) => { rec.setAttribute(BRICK_LAID_ATTR, laidKey); return { wallCount: 3, frameCount: 0, seedUsed: used }; });
+    const shown = () => ['brickSeedRow', 'brickGenerate'].map((id) => $(id).style.display !== 'none'); // (the row's own: its section is General's)
+    try {
+      BP.generateBricks();
+      expect(shown()).toEqual([false, false]); // a plain running bond: nothing to re-roll
+      used = true;
+      BP.generateBricks();
+      expect(shown()).toEqual([true, true]); // Uneven lengths / a stone pattern: the seed is real
+      used = false;
+      BP.generateBricks();
+      expect(shown()).toEqual([false, false]);
+      document.dispatchEvent(new CustomEvent('brickMaskSeedUse', { detail: { layerId: '3', seedUsed: true } })); // Weathered chips
+      expect(shown()).toEqual([true, true]);
+      document.dispatchEvent(new CustomEvent('brickMaskSeedUse', { detail: { layerId: '3', seedUsed: false } }));
+      expect(shown()).toEqual([false, false]);
+    } finally {
+      runBricks.mockImplementation(() => ({ wallCount: 3, frameCount: 0 }));
+      rec.remove();
+    }
   });
 });

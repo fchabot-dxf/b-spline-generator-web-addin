@@ -278,6 +278,9 @@ export async function updateStampMasks(nx, nz) {
     // global generation (rather than just `myGeneration === current`)
     // means newer raster passes can clobber older ones in any order.
     if (myGeneration !== _refreshGeneration) return;
+    // bricks-ui-cleanup item 1: whether this layer's bricks mask read the seed (kept masks keep their own answer) -- the
+    // Brick panel's Seed row / Generate follow it (main/brick-panel.js _seedUsedFact)
+    if (brickResult && typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('brickMaskSeedUse', { detail: { layerId: eLayer.id, seedUsed: !!brickResult.seedUsed } }));
     // (a kept mask has its post-steps already: they run on a fresh one only)
     for (const m of [keptArt ? null : result, keptBricks ? null : brickResult]) if (m && windowHole) clearStampMaskInWindow(m, windowHole, nx, nz, P.widthIn, P.heightIn);
     if (brickResult && !keptBricks) { const src = brickEdgeSource(); if (src) brickResult.edgeSource = src; }

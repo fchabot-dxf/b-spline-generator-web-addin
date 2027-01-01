@@ -23,4 +23,4 @@ export { brickTopHeight, encodeTopAxis, decodeTopAxis } from './height-profile.j
 export { PIECE_CATALOGUE, BRICK_SETS, FRAME_PRESETS, BRUSH_PRESETS, brickSetById, enabledPieces, scaledSet } from './library.js';
 export { WOOD_FRAME_FAMILIES, familyForTemplate, isPresetConforming, framePresetsForTemplate } from './frame-families.js';
 export { pointInPolygon, polygonCentroid, rectPolygon, offsetPathInward, inwardSignFor, clipToHalfPlane, roundPolygonCorners } from './geometry.js';
-export { mulberry32, seedFor, hashedRandom } from './rng.js';
+export { mulberry32, seedFor, hashedRandom, seedReads, carriedRandom } from './rng.js';

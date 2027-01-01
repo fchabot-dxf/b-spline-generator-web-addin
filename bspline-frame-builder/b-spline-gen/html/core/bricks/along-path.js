@@ -452,7 +452,7 @@ export function bricksAlongPath(polyline, opts) {
       if (polygon.length >= 3) {
         const id = nextId++;
         const { sampleId, flip } = pickSample(set, seed, 'bricks', id);
-        const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', id))() * 2 - 1) * (set.heightJitterIn || 0);
+        const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', id))() * 2 - 1) * set.heightJitterIn : 0);
         bricks.push({ id: `${pieceId}-${id}`, polygon, pieceId, sampleId, flip, heightOffset });
       }
       s = sEnd + jointWidth;

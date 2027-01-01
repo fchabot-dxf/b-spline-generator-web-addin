@@ -213,7 +213,7 @@ function buildJoint(corner) {
 
 function makePiece(polygon, set, seed, idRef) {
   const { sampleId, flip } = pickSample(set, seed, 'bricks', idRef.id);
-  const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', idRef.id))() * 2 - 1) * (set.heightJitterIn || 0);
+  const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', idRef.id))() * 2 - 1) * set.heightJitterIn : 0);
   const piece = { id: `frame-${idRef.id}`, polygon, pieceId: 'frame', sampleId, flip, heightOffset };
   idRef.id++;
   return piece;

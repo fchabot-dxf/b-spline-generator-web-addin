@@ -271,7 +271,7 @@ export function voussoirPieces(
     if (polygon.length >= 3) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
       // (Uneven lengths: lengths only since settings-overlap, library.js RUSTIC)
-      const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+      const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * set.heightJitterIn : 0);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;

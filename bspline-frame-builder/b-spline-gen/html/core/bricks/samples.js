@@ -9,7 +9,7 @@
  * are drawn from their own pool at `set.oddSampleRate` (default 0, i.e. no effect for a set that
  * declares no odd samples) instead of sharing the main pool's own uniform weight.
  */
-import { mulberry32, seedFor } from './rng.js';
+import { mulberry32, seedFor, carriedRandom } from './rng.js';
 
 /**
  * @param {Array} cells
@@ -24,14 +24,12 @@ export function assignSamples(cells, set, seed) {
   const mainPool = set.samples.filter((s) => !s.odd);
   const oddRate = oddPool.length ? (set.oddSampleRate ?? 0) : 0;
   for (const cell of cells) {
-    const oddRng = mulberry32(seedFor(seed, 'odd-pick', cell.id));
-    const useOdd = oddRng() < oddRate;
+    // the sample + flip are carried (rng.js carriedRandom: the mask counts them where it reads the photo detail)
+    const useOdd = carriedRandom(seed, 'odd-pick', cell.id) < oddRate;
     const pool = useOdd ? oddPool : (mainPool.length ? mainPool : set.samples);
-    const sampleRng = mulberry32(seedFor(seed, 'sample', cell.id));
-    const sample = pool[Math.floor(sampleRng() * pool.length)];
-    const flip = mulberry32(seedFor(seed, 'flip', cell.id))() < 0.5;
-    const jitterRng = mulberry32(seedFor(seed, 'jitter', cell.id));
-    const heightOffset = (jitterRng() * 2 - 1) * jitter;
+    const sample = pool[Math.floor(carriedRandom(seed, 'sample', cell.id) * pool.length)];
+    const flip = carriedRandom(seed, 'flip', cell.id) < 0.5;
+    const heightOffset = jitter ? (mulberry32(seedFor(seed, 'jitter', cell.id))() * 2 - 1) * jitter : 0; // (no jitter: no draw)
     out.set(cell.id, { sampleId: sample ? sample.id : null, flip, heightOffset });
   }
   return out;

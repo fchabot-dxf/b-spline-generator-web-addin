@@ -18,7 +18,7 @@
  * editor-brick-tool.js's own drawBrick) is the only place that's always
  * current regardless of which tool drew what.
  */
-import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis } from '../core/bricks/index.js';
+import { buildSpatialIndex, sampleHeight, brickSetById, pointInPolygon, brickTopHeight, decodeTopAxis, seedReads } from '../core/bricks/index.js';
 import { uniformSet, shapedSet, TOP_PROFILES, ridgeAngleOf, FACE_CUT_REF_HEIGHT_IN } from '../core/bricks/library.js';
 import { faceTopIn } from '../core/bricks/height-profile.js';
 import { preloadSetDetail, sampleDetailAtFor, setDetailSettled } from './editor-brick-surface.js';
@@ -252,6 +252,14 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
  *  too). `stand: true` on the mask makes the compositor SET it over the surface. opts.smoothIn (both models, library.js
  *  WALL_SITS): the surface under the bricks is the terrain smoothed by that sigma -- `smoothCells` on the mask (grid cells). */
 export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, heightIn, opts = {}) {
+  // bricks-ui-cleanup item 1: did this mask read the seed? (core/bricks/rng.js seedReads, counted over this raster's own
+  // synchronous stretches only -- never what another task drew while it awaited -- plus a read of the bricks' photo detail,
+  // which is where their seeded sample + flip picks reach the carve). On the result as `seedUsed`.
+  let seedMark = seedReads(), seedCount = 0, detailRead = false;
+  const seedPause = () => { seedCount += seedReads() - seedMark; };
+  const seedResume = () => { seedMark = seedReads(); };
+  const seedUsed = () => { seedPause(); seedResume(); return detailRead || seedCount > 0; };
+  const detailCounted = (at) => (typeof at === 'function' ? (x, y, b) => { detailRead = true; return at(x, y, b); } : at);
   const body = new Float32Array(nx * nz);
   const fillet = new Float32Array(nx * nz);
   const isStamped = new Uint8Array(nx * nz);
@@ -297,9 +305,11 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // Fred 2026-10-11 (the Raised brush retired): each selected brick's own HEIGHT, a declared record re-matched to the bricks
   // of THIS lay (core/bricks/height-records.js: a tap's points, a box's region by centroid; the latest record wins)
   if (opts.heights && opts.heights.length) for (const [k, level] of heightLevelsFor(opts.heights, all)) all[k].heightOffset += level;
-  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
+  if (!groups.length) return { body, fillet, isStamped, metrics: null, nx, nz, faces: {}, key, seedUsed: seedUsed(), ...modelFields, ...(flat ? { flatTop: { brickOf, count: 0 } } : {}) };
 
+  seedPause();
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
+  seedResume();
 
   const style = styleAtWear(surfaceStyleById(opts.surfaceStyle), opts.surfaceWear); // F35 item 18: the Wear slider
   // brick-turned-units: how far below the tops a profiled top's floor sits -- its element's joint depth (its own, Recessed or
@@ -344,7 +354,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
       set,
       index: buildSpatialIndex(g.bricks, cellSizeIn),
       result: { bricks: g.bricks, frameBricks: [], seed: g.seed },
-      sampleDetailAt: styledDetail(sampleDetailAtFor(g.setId), style),
+      sampleDetailAt: detailCounted(styledDetail(sampleDetailAtFor(g.setId), style)),
       // Flat: brick object -> its number across ALL groups (the brickOf value)
       brickNo: flat ? new Map(g.bricks.map((b, n) => [b, base + n])) : null,
     };
@@ -423,7 +433,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   // which points are this layer's bricks (betweenBricksOnly cuts the joints back to the gaps between bricks after the loop)
   const ownBrick = new Uint8Array(nx * nz);
   for (let j = 0; j < nz; j++) {
-    if (j > 0 && j % YIELD_EVERY_N_ROWS === 0) await yieldToMain();
+    if (j > 0 && j % YIELD_EVERY_N_ROWS === 0) { seedPause(); await yieldToMain(); seedResume(); }
     const y = heightIn * (1 - j / jSpan);
     for (let i = 0; i < nx; i++) {
       const x = (i / iSpan) * widthIn;
@@ -495,5 +505,5 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
   const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, seedUsed: seedUsed(), ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
 }

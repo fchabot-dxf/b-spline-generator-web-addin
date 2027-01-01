@@ -56,7 +56,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { ramerDouglasPeucker } from './editor-curves.js';
 import { pieceEnds } from './editor-cut-tool.js';
 import { STRIPE_ATTR } from './editor-stripe-tool.js';
-import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis } from '../core/bricks/index.js';
+import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, ENGINE_OPTIONS, bricksClearOf, frameCornerEffect, frameHasFan, FAN_CENTRES, FAN_CENTRE_DEFAULT, fanGroups, applyGroutCuts, LAID_BY_COURSES, plannedBandRows, openStackDepth, strokeArcPrimitives, smoothStrokePath, strokeFleckAreaOf, encodeTopAxis, seedReads } from '../core/bricks/index.js';
 import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES, contourJoints } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS, slotQuoinOf, laidQuoinStoneIn } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
@@ -2454,7 +2454,9 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
  *  each LAID element's record (BRICK_LAID_ATTR) BEFORE the undo commit, so every undo snapshot, the saved
  *  drawing and Cancel's restored document all carry the key of the bricks they hold. */
 export function runBricks(editor, settings, frameGeom, { laidKey, kinds, amend } = {}) {
+  const reads = seedReads(); // bricks-ui-cleanup item 1: did this lay (every element, stroke and accent it draws) read the seed?
   const counts = perfStage('lay:generateDraw', () => _generateAndDraw(editor, settings, frameGeom, kinds));
+  if (counts && typeof counts === 'object') counts.seedUsed = seedReads() !== reads;
   kinds = layableKinds(editor, kinds); // a locked kind was not laid: its record is left as it is
   // item 22: each laid element's record keeps the settings it was laid with (its own, per element) and, from a
   // committed lay, the key of them (step 3). The record itself is what makes the element exist (audit B1: a Wall

@@ -55,6 +55,9 @@ export function computeSuppressedCells(pieceOf, cells, settings, seed) {
   // clumping in [0,1] -> noise frequency: low clumping = higher frequency (fine/scattered),
   // high clumping = lower frequency (coarse/clustered). Declared mapping, documented.
   const freq = 1 / (0.3 + clumping * 3.0);
+  // bricks-ui-cleanup item 1: nothing to remove = no noise drawn (the same empty set; rng.js seedReads then says the seed
+  // reached nothing here)
+  if (!(Math.round(suppression * pieceGroups.size) > 0)) return new Set();
 
   const scored = [...pieceGroups.values()].map((g) => {
     const noise = valueNoise2(seed ^ 0x51ed270b, g.cx * freq, g.cy * freq);

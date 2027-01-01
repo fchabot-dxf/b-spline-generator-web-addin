@@ -1182,7 +1182,7 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
     if (polygon.length >= 3) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
       // (Uneven lengths: lengths only since settings-overlap, library.js RUSTIC -- a re-cut piece's height is every piece's)
-      const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+      const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * set.heightJitterIn : 0);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset });
     }
     nextId++;
@@ -1415,7 +1415,7 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
         // material here", never a phantom piece.
         if (polygon.length < 3) { nextId++; continue; }
         const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
-        const heightOffset = (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+        const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * set.heightJitterIn : 0);
         // T86 item 16e: a corner fan's slice declares the apex its fan converges on (fan-centre.js groups by it; additive)
         pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset, ...(rawJointEnd.q ? { fanApex: { x: rawJointEnd.q.x, y: rawJointEnd.q.y } } : {}) });
         sources.push(-1);
@@ -1430,7 +1430,7 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
     // -- every quoin drew a flat colour with no height detail; Fred wants the quoins in their frame's texture).
     if (rawJointEnd && rawJointEnd.isBlock && rawJointEnd.blockPolygon) {
       const { sampleId, flip } = pickSample(set, seed, 'bricks-block', nextId);
-      const heightOffset = (mulberry32(seedFor(seed, 'bricks-block-jitter', nextId))() * 2 - 1) * (set.heightJitterIn || 0);
+      const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-block-jitter', nextId))() * 2 - 1) * set.heightJitterIn : 0);
       pieces.push({ id: `${pieceId}-${nextId}`, polygon: rawJointEnd.blockPolygon, pieceId, sampleId, flip, heightOffset, ...(rawJointEnd.curved ? { curved: true } : {}) });
       sources.push(-2);
       fanSides.push([idx, liveIndices[(k + 1) % m]]); // a quoin's corner too (its `blockOff` index is the second)

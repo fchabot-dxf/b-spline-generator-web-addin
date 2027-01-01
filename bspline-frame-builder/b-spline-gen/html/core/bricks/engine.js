@@ -18,6 +18,7 @@ import { pointInPolygon, polygonIntersection, polygonDifference, signedArea, off
 const QUOIN_REACH_SQIN = 1e-4;
 import { brickTopHeight } from './height-profile.js';
 import { suppressBricks } from './suppression.js';
+import { seedReads } from './rng.js';
 import { laySurround } from './inset-surround.js';
 import { layArch } from './arch-surround.js';
 import { motifFacesInward, motifUpOf } from './stone-slabs.js'; // curve-end-wider: a stone's motif faces the opening
@@ -87,7 +88,17 @@ export const ENGINE_OPTIONS = Object.freeze([
 const boxOf = (p) => [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
 const overlapsMoreThan = (a, b, sqIn) => { const A = boxOf(a), B = boxOf(b); return !(A[2] < B[0] || B[2] < A[0] || A[3] < B[1] || B[3] < A[1]) && Math.abs(signedArea(polygonIntersection(a, b)) || 0) > sqIn; };
 
+/** bricks-ui-cleanup item 1 (2027-01-01, the advisor's pick): the lay says whether it READ its seed -- `seedUsed` on the
+ *  result (rng.js seedReads: every seeded generator counts; a pick that changes nothing draws nothing). The panel's Seed
+ *  row and Generate (re-roll) show only while the last lay read it. */
 export function generateBricks(input) {
+  const reads = seedReads();
+  const out = layBoardBricks(input);
+  if (out && typeof out === 'object') out.seedUsed = seedReads() !== reads;
+  return out;
+}
+
+function layBoardBricks(input) {
   const { boardOutline, set, frame, seed, scale } = input;
 
   let interiorOutline = boardOutline;

@@ -50,6 +50,12 @@ export const FRAME_PATTERN_SET_IDS = Object.freeze(BRICK_SETS
  *  2026-12-28 ("Make it work"): a Striped stroke does (lay 3); a Continuous one is one band with no joints: it does not. */
 export const STROKE_RUSTIC_FACT = 'strokeLaysRustic';
 export const STROKE_RUSTIC_INERT = 'A Continuous stroke is one unbroken band -- no joints, so no brick lengths to vary. Striped strokes lay uneven lengths'; // (the naming, owner 2026-12-28: Rustic -> Uneven lengths)
+/** bricks-ui-cleanup item 1 (2027-01-01, the advisor's pick: the engine reports it): the Seed row and the editor's Generate
+ *  (a re-roll) show only while the last lay or brick mask READ the seed (core/bricks/rng.js seedReads: runBricks
+ *  counts.seedUsed, the mask's seedUsed) -- on a plain running bond nothing reads it and a re-roll lays the same bricks.
+ *  The panel supplies the fact; unknown (bricks laid, no lay read yet: a loaded board) counts as met. */
+export const SEED_USED_FACT = 'seedUsed';
+export const SEED_NOT_READ = 'Nothing laid here reads the seed: a re-roll would lay the very same bricks';
 /** Fred 2026-12-28 ("Make it work"): a stroke drawn from now on lays its Rustic (editor-brick-tool.js STROKE_LAY_RULES
  *  rustic 'uneven', lay 3), one drawn before keeps its lay -- so with such a stroke picked the row greys and says so
  *  (detection only: its value is kept, never rewritten). */
@@ -72,6 +78,7 @@ export const BRICK_CONTROL_REQUIRES = [
   { controls: ['brickGroutEdge'], requires: { control: 'brickGroutColorNone', satisfied: { active: false } },
     why: 'Edge insets the painted brick faces over a grout colour (2D / print only) -- pick a grout colour first' },
   // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)
+  { controls: ['brickSeedRow', 'brickGenerate'], requires: { fact: SEED_USED_FACT }, hides: true, why: SEED_NOT_READ },
   { controls: ['brickLargeStonesRow'], requires: { engineOption: 'largeStones' }, hides: true,
     why: 'Large stones needs the fieldstone engine option (seat B, T86 item 17) -- hidden until the engine reads it' },
   { controls: ['brickRusticRow_wall', 'brickRusticRow_brush', 'brickRusticRow_frame'], requires: { engineOption: 'rustic' }, hides: true,

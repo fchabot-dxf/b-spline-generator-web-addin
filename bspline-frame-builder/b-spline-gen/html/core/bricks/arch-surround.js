@@ -596,7 +596,7 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
     hoodPieces = absorbFragments(hoodPieces, stones, floorOf(L * (spec.hoodDepthH * H - J)), J, jc ? ringPieces.map((b) => b.polygon) : null, sw);
   }
   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
-  const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
+  const jitter = (id) => (s.heightJitterIn ? (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * s.heightJitterIn : 0);
   // all around (SURROUND_MODES corners): the corner stones -- the springers and sill blocks -- carry the Corners pick's look
   // and relief (none: as they were)
   const slot = SURROUND_MODES[spec.surround || 'head'].corners;
@@ -1164,7 +1164,7 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
   // never colliding pieces: a stone in a run (a face its inner rows cannot reach square), the two runs meeting in a neck
   if (anyOverlap([...stones.map((x) => x.polygon), ...headPieces.map((b) => b.polygon), ...sidePieces.map((b) => b.polygon)])) return null;
   const stone = scaledSet(brickSetById(spec.stoneSetId), 1);
-  const jitter = (id) => (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * (s.heightJitterIn || 0);
+  const jitter = (id) => (s.heightJitterIn ? (mulberry32(seedFor(seed, 'arch-jitter', id))() * 2 - 1) * s.heightJitterIn : 0);
   const pieces = [
     ...(rung.rows ? headPieces : [
       ...headPieces.filter((b) => rung.hood && b.bandIndex === nf).map((b) => ({ ...b, part: 'hood' })),

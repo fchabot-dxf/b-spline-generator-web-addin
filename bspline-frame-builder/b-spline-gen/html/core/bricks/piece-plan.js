@@ -5,15 +5,14 @@
  * along-path.js calls into arc-voussoir.js for a declared arc run, and a reverse import back here
  * would be circular).
  */
-import { mulberry32, seedFor } from './rng.js';
+import { carriedRandom } from './rng.js'; // (a sample pick is carried: rng.js)
 
 /** One deterministic sample pick + 180deg flip for piece `id`, from `set.samples` (or a no-sample
  *  fallback if the set declares none). */
 export function pickSample(set, seed, purpose, id) {
   if (!set.samples || !set.samples.length) return { sampleId: null, flip: false };
-  const sampleRng = mulberry32(seedFor(seed, purpose + '-sample', id));
-  const sample = set.samples[Math.floor(sampleRng() * set.samples.length)];
-  const flip = mulberry32(seedFor(seed, purpose + '-flip', id))() < 0.5;
+  const sample = set.samples[Math.floor(carriedRandom(seed, purpose + '-sample', id) * set.samples.length)];
+  const flip = carriedRandom(seed, purpose + '-flip', id) < 0.5;
   return { sampleId: sample.id, flip };
 }
 

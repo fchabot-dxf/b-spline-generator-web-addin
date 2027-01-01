@@ -57,7 +57,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT, SEED_USED_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -1498,8 +1498,34 @@ function syncToolSections() {
 /** F35 item 21: the Large stones row shows only while the Wall's layout is fieldstone. */
 const _hiddenUntilMet = (id) => {
   const rule = BRICK_CONTROL_REQUIRES.find((r) => r.hides && r.controls.includes(id));
-  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS });
+  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS, facts: _hideFacts() });
 };
+/** The facts a hidden-while-unmet rule reads (brick-control-requires.js `requires: { fact }`). */
+const _hideFacts = () => ({ [SEED_USED_FACT]: _seedUsedFact(typeof window !== 'undefined' ? window.svgEditor : null) });
+/** bricks-ui-cleanup item 1 (2027-01-01, the advisor's pick: the engine reports it, never a hand-kept table): whether what is
+ *  on the board READ the seed -- each lay's own answer (runBricks counts.seedUsed, core/bricks/rng.js seedReads) by the key
+ *  it was laid with (a key lays the same bricks every time, so its answer never goes stale: undo / redo / Cancel bring back
+ *  a key and its answer), or any brick layer's last mask (editor-brick-height-mask.js seedUsed: Weathered chips, the photo
+ *  detail that shows each brick's seeded sample). No bricks: false. A laid element whose key this session never laid (a
+ *  loaded board before its first lay): unknown, which shows the rows (a missing fact counts as met). */
+const _laySeedUse = new Map(); // laid key -> that lay read the seed
+const _maskSeedUse = new Map(); // brick layer id -> its last mask read the seed
+const LAY_SEED_USE_KEPT = 200; // (the keys kept: the oldest dropped past it -- an unknown key only shows the rows)
+function _seedUsedFact(editor) {
+  if (!_bricksLaid()) return false;
+  const layers = new Set(((editor && editor._layers) || []).map((l) => l && l.id));
+  for (const [id, used] of _maskSeedUse) if (used && layers.has(id)) return true;
+  const keys = _presentKinds(editor).map((kind) => _laidKeyOf(editor, kind));
+  if (!keys.length || keys.some((k) => k == null || !_laySeedUse.has(k))) return undefined;
+  return keys.some((k) => _laySeedUse.get(k));
+}
+/** The Seed row and the pinned Generate (a re-roll) follow _seedUsedFact (their declared rule: SEED_USED_FACT). */
+function syncSeedRows() {
+  if (typeof document === 'undefined') return;
+  const row = document.getElementById('brickSeedRow');
+  if (row) row.style.display = _hiddenUntilMet('brickSeedRow') ? 'none' : '';
+  syncGenerateVisibility();
+}
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
  *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
  *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
@@ -2079,6 +2105,7 @@ function syncControlRequires() {
   // N5: the sidebar says WHY its controls are greyed, not just in a tooltip
   const note = document.getElementById('brickSidebarNoBricks');
   if (note) note.style.display = ctx.facts.bricksLaid ? 'none' : '';
+  syncSeedRows(); // bricks-ui-cleanup item 1: the hidden-while-unmet Seed row / Generate (no bricks: hidden)
 }
 
 /** Settings keys a Wall/Frame layout never reads -- a Brush stroke's own settings freeze at draw
@@ -2313,8 +2340,14 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
   // so -- never an empty canvas with no message. The layout stays pending (nothing new was laid).
   let failed = null, counts = null;
   // the 'bricks' stage is entered by the caller BEFORE this (_relayStaged): a synchronous lay cannot paint it
-  try { counts = runBricks(editor, P.brickSettings, frameGeom, { laidKey: _layoutKey(), kinds, amend }); }
+  const laidKey = _layoutKey();
+  try { counts = runBricks(editor, P.brickSettings, frameGeom, { laidKey, kinds, amend }); }
   catch (e) { failed = e; }
+  // bricks-ui-cleanup item 1: this key's answer to "did the lay read the seed" (the Seed row / Generate follow it)
+  if (counts && typeof counts.seedUsed === 'boolean') {
+    _laySeedUse.delete(laidKey); _laySeedUse.set(laidKey, counts.seedUsed);
+    if (_laySeedUse.size > LAY_SEED_USE_KEPT) _laySeedUse.delete(_laySeedUse.keys().next().value);
+  }
   if (failed) {
     console.error('Brick Generate failed:', failed);
     showToast(`Generate failed -- the previous bricks are kept (${(failed && failed.message) || failed})`, 'error');
@@ -2344,6 +2377,7 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
     }
   }
   renderColourRow(); // bricks-ui-cleanup item 8: the swatches follow the roles the layer now lays
+  syncSeedRows(); // bricks-ui-cleanup item 1: the Seed row / Generate follow whether this lay read the seed
   if (_selectedElement) showElementSelection(editor, _selectedElement.id); // item 22: the re-laid bricks keep the outline
   renderRemoveRow(); // the Remove tool's count, stale note and marks follow the lay
   syncControlRequires(); // audit v2 N5: the board now has bricks -- the sidebar controls apply
@@ -2655,7 +2689,8 @@ function syncGenerateVisibility() {
   if (!button) return;
   const tool = BRICK_TOOLS.find((t) => t.id === _activeTool);
   const shown = activeBrickTab() === BRICK_GENERAL_TAB.id ? BRICK_GENERAL_TAB.generates : !!tool?.generates;
-  button.style.display = shown ? '' : 'none';
+  // bricks-ui-cleanup item 1: a re-roll only while something laid reads the seed (brick-control-requires.js SEED_USED_FACT)
+  button.style.display = shown && !_hiddenUntilMet('brickGenerate') ? '' : 'none';
 }
 
 /** F35 item 16 follow-up (Fred, live use: "don't see the layers"): with no Brick tool picked yet,
@@ -5382,6 +5417,14 @@ export function initBrickPanel() {
     syncToolAvailability();
     _wearDepthKept = false; // a loaded / undone board: the retired Wear depth row reads its own pair
     syncControlsFromState();
+    syncSeedRows(); // bricks-ui-cleanup item 1: the restored board's laid keys (their answers, or unknown)
+  });
+  // bricks-ui-cleanup item 1: a brick layer's mask says whether it read the seed (main/stamp-mask-manager.js)
+  onPageEvent('brickMaskSeedUse', 'brickMaskSeedUse', (e) => {
+    const d = (e && e.detail) || {};
+    if (d.layerId == null) return;
+    _maskSeedUse.set(d.layerId, !!d.seedUsed);
+    syncSeedRows();
   });
 
   syncControlsFromState();

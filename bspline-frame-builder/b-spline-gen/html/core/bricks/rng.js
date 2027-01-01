@@ -9,6 +9,28 @@
  * sequence in the other.
  */
 export function mulberry32(seed) {
+  _seedReads++; // bricks-ui-cleanup item 1: every seeded generator made is a read of the seed (seedReads below)
+  return generator(seed);
+}
+
+/**
+ * bricks-ui-cleanup item 1 (2027-01-01, the advisor's pick: the engine reports it, never a hand-kept table): whether a
+ * lay / a mask READ the seed. Every seeded generator counts -- mulberry32, so seedFor / hashedRandom / noise2d's
+ * valueNoise2 with it. A monotonic count (nested or overlapping readers never reset each other): a caller reads
+ * seedReads() before and after its work -- a different count = the seed reached it. A draw whose value can change
+ * nothing skips the draw at its own site (a jitter of 0 draws nothing).
+ */
+let _seedReads = 0;
+export function seedReads() { return _seedReads; }
+
+/** One [0,1) value for (baseSeed, purpose, cellId), exactly hashedRandom's, NOT counted: a pick the brick CARRIES to a
+ *  later reader that reports the seed itself -- its photo sample + flip (the mask counts them where it reads the photo
+ *  detail: editor-brick-height-mask.js), its piece group (suppression reads it, with its own counted noise). */
+export function carriedRandom(baseSeed, purpose, cellId) {
+  return generator(seedFor(baseSeed, purpose, cellId))();
+}
+
+function generator(seed) {
   let a = seed >>> 0;
   return () => {
     a |= 0; a = (a + 0x6D2B79F5) | 0;

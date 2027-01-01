@@ -13,7 +13,7 @@
  * for now, piece SELECTION only consumes `piece.bricks` (the group size), chosen at random
  * (seeded) among enabled pieces of each size actually reachable from a given anchor cell.
  */
-import { mulberry32, seedFor } from './rng.js';
+import { carriedRandom } from './rng.js'; // (the piece group is carried: suppression reads it, with its own counted noise)
 
 /**
  * @param {Array} cells — from a layout's own `{cells}` (each needs `.id` and `.neighbors.below`)
@@ -41,11 +41,9 @@ export function assignPieces(cells, catalogue, seed) {
     }
     const maxReachable = chain.length;
     const sizesAvailable = [1, 2, 3].filter((n) => n <= maxReachable && bySize[n].length > 0);
-    const sizeRng = mulberry32(seedFor(seed, 'piece-size', cell.id));
-    const size = sizesAvailable[Math.floor(sizeRng() * sizesAvailable.length)];
+    const size = sizesAvailable[Math.floor(carriedRandom(seed, 'piece-size', cell.id) * sizesAvailable.length)];
     const options = bySize[size];
-    const pieceRng = mulberry32(seedFor(seed, 'piece-id', cell.id));
-    const piece = options[Math.floor(pieceRng() * options.length)];
+    const piece = options[Math.floor(carriedRandom(seed, 'piece-id', cell.id) * options.length)];
     const cellIds = chain.slice(0, size).map((c) => c.id);
     for (const id of cellIds) { assigned.add(id); pieceOf.set(id, { pieceId: piece.id, cellIds }); }
   }
