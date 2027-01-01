@@ -156,13 +156,23 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
   const start = Math.max(0, ...stoneSp.filter(([a]) => a < J).map(([, b]) => b)) + J;
   const nextStone = Math.min(reach, ...stoneSp.filter(([a]) => a >= J).map(([a]) => a)) - J;
   const keyOf = (b) => (b.rowKey != null ? b.rowKey : b.bandIndex), rows = new Map(); // (rowKey: a band of several rows -- the Corners pick)
+  const boxOf = (q) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const v of q) { if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; } return [x0, y0, x1, y1]; };
+  const boxesApart = (a, b) => a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1];
+  // (only the pieces by the stretch are measured along the contour -- a box round it, the depth and 3 joints wider: every
+  // other piece of the frame is far off it, and Po.nearest per vertex of each was most of this relay's time)
+  const fanBox = (() => { const b = [Infinity, Infinity, -Infinity, -Infinity], pad = depth + 3 * J; for (let t = -depth; t <= reach + depth / 4; t += depth / 4) { const p = Po.at(Po.wrap(st.s + st.dir * t)).p; b[0] = Math.min(b[0], p.x - pad); b[1] = Math.min(b[1], p.y - pad); b[2] = Math.max(b[2], p.x + pad); b[3] = Math.max(b[3], p.y + pad); } return b; })();
+  const byFan = pieces.map((b) => !boxesApart(boxOf(b.polygon), fanBox));
   pieces.forEach((b, i) => {
+    if (!byFan[i]) return;
     const [a, z] = sp(b.polygon);
     if (z <= start || a >= Math.min(st.end, nextStone) || z > nextStone + 1e-6 || Math.max(...b.polygon.map(dist)) > depth + 2 * J) return;
     if (!rows.has(keyOf(b))) rows.set(keyOf(b), []);
     rows.get(keyOf(b)).push(i);
   });
   const grow = (q) => offsetPathInward(q, J, -inwardSignFor(q)), inward = inwardSignFor(outer);
+  // (a neighbour is grown -- and cut off a piece -- only where their boxes meet, the box a joint wider: MEASURED 77 presets on
+  // template_10 9x12, 2.5 s of a 5.7 s total in this relay, every piece of the frame grown and cut off every new piece)
+  const grownOf = new Map(), near = (q) => { const b = boxOf(q); return { box: [b[0] - 2 * J, b[1] - 2 * J, b[2] + 2 * J, b[3] + 2 * J], grown: () => { if (!grownOf.has(q)) grownOf.set(q, grow(q)); return grownOf.get(q); } }; };
   let out = pieces.map((b, i) => ({ b, i })); // (the pieces as they stand: a relaid row's new pieces in place of its old)
   for (const [key, idx] of rows) {
     const whole = Math.max(...idx.map((i) => A(pieces[i].polygon)));
@@ -174,7 +184,7 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
     // course joint -- MEASURED claude 13: two half courses above the upper curve)
     for (let more2 = true; more2;) {
       const zEnd = Math.max(...idx.map((i) => sp(pieces[i].polygon)[1]));
-      const k = pieces.findIndex((b, i) => { if (keyOf(b) !== key || idx.includes(i)) return false; const [a, z] = sp(b.polygon); return a >= zEnd - J && a <= zEnd + 3 * J && A(b.polygon) < shortUnder && z <= nextStone + 1e-6; });
+      const k = pieces.findIndex((b, i) => { if (!byFan[i] || keyOf(b) !== key || idx.includes(i)) return false; const [a, z] = sp(b.polygon); return a >= zEnd - J && a <= zEnd + 3 * J && A(b.polygon) < shortUnder && z <= nextStone + 1e-6; });
       more2 = k >= 0; if (more2) idx.push(k);
     }
     const end = Math.min(nextStone, Math.max(...idx.map((i) => sp(pieces[i].polygon)[1])));
@@ -188,7 +198,7 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
     const sOf = (t) => Po.nearest(Pm.at(Pm.wrap(tA + dm * t)).p);
     // (each piece: the band between its two faces, less every other piece and stone a joint round -- the row's own bounds, as
     // laid -- the part over the row's old pieces)
-    const taken = idx.map((i) => pieces[i].polygon), nb = [...stones, ...more, ...out.filter(({ i }) => !idx.includes(i)).map(({ b }) => b.polygon)].map(grow);
+    const taken = idx.map((i) => pieces[i].polygon), nb = [...stones, ...more, ...out.filter(({ i }) => !idx.includes(i)).map(({ b }) => b.polygon)].map(near);
     // (each row as first built -- every piece from the edge's normal -- and, only where that is turned down and the caller asks
     // -- `onFace`, the Corners pick: the arch's own rows keep theirs, MEASURED 2 ends a strip 2 - 6 x short grain -- again with its first
     // piece starting on the curve stone's own face: that face is moved off the arc's centre -- endClear -- and the normal leaves
@@ -205,7 +215,7 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
         const sa = sOf(k * (w + J)), sb = sOf(k * (w + J) + w), dl = wr(sb - sa), lo = Po.wrap((dl >= 0 ? sa : sb) - (dl >= 0 ? back : 0)), hi = lo + Math.abs(dl) + back, path = Po.sub(lo, hi);
         const e0 = fanEndOf(Po, outer, lo, 3 * depth), e1 = fanEndOf(Po, outer, hi, 3 * depth), X = segmentCross(e0.p, e0.f, e1.p, e1.f);
         let parts = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], outer); parts = parts.length >= 3 ? polygonDifference(parts, inner) : [];
-        for (const g of nb) parts = parts.flatMap((q) => (q.length >= 3 ? polygonDifference(q, g) : []));
+        for (const g of nb) parts = parts.flatMap((q) => (q.length < 3 ? [] : boxesApart(boxOf(q), g.box) ? [q] : polygonDifference(q, g.grown())));
         const best = parts.filter((q) => q && q.length >= 3).map((q) => [q, over(q)]).sort((u, v) => v[1] - u[1])[0];
         tryMade.push(best && best[1] > 0.5 * A(best[0]) ? (onFace ? dropHairlines(best[0], depth / 100) : best[0]) : null);
       }
