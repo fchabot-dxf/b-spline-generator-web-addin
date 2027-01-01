@@ -12,6 +12,8 @@
  * And ornament-tiles' frameOrnamentProfile / frameOrnamentRelief (null) the same way (measured 2f0b1b65 vs 465671fb).
  * settings-overlap (one Accent lift): DEFAULT accent / brushAccent no longer carry levelIn, so the record loses
  * "levelIn":0.0625 twice; the base SVG with those keys taken out is byte-identical to the branch's (measured, all 4 boards).
+ * ornament-families (2026-12-31): each frame / arch piece carries its editor-only data-brick-ornament-role and the record a
+ * frameOrnaments (null); the branch's SVG with those taken out matched the old digests on all 4 boards (measured), re-taken.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

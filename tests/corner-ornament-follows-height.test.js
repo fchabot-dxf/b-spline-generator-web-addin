@@ -29,7 +29,8 @@ const W = 4.5, H = 6.5, GRID = 0.011, NX = Math.round(W / GRID) + 1, NZ = Math.r
 const papa = () => {
   const p = { brickSettings: { ...clone(DEFAULT.brickSettings), reliefRule: undefined, uniformBricks: undefined, heightModel: undefined,
     frameBandPreset: 'double_soldier', sizeByElement: { wall: null, frame: 0.45, brush: null }, frameOffset: { on: true, distance: INSET },
-    frameBottomEdge: false, frameQuoin: { type: 'rosette', size: 1.5 }, reliefIn: 0.008181 } };
+    // (ornament-families, 2026-12-31: the Rosette's Bold rosette is the Ornaments' Blocks pick now -- the board as re-saved)
+    frameBottomEdge: false, frameQuoin: { type: 'rosette', size: 1.5 }, frameOrnaments: { blocks: { motif: 'bold_rosette' } }, reliefIn: 0.008181 } };
   for (const k of ['reliefRule', 'uniformBricks', 'heightModel']) delete p.brickSettings[k];
   runMigrations(p);
   return p.brickSettings;

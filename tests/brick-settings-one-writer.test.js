@@ -9,6 +9,8 @@
  *   3. every stored path of a board (core/state.js DEFAULT.brickSettings, flattened) has a writer, or sits in UNWRITTEN below;
  *   4. no two rows writing different paths carry the same label (two "Accent lift (in)" rows were two settings).
  * Every allowlist entry is a decision or a known, named overlap: shrink them, never grow one without the owner's yes.
+ * ornament-families (2026-12-31): the Frame card's Ornaments row is the one writer of frameOrnaments (FAILS on stone-fills
+ * fcc09265: no such row).
  * FAILS on 48a760e0 (the base of settings-overlap): Finish also wrote the joints (groutProfileByElement.*, the remembered
  * groutProfileBeforeStyle) and the retired crumble (suppression); two rows were labelled "Accent lift (in)" (the Wall's
  * accent.levelIn and the frame's frameAccentLiftIn), beside each band's and the strokes' own level boxes.
@@ -251,6 +253,14 @@ describe('one stored brick field, one control (measured on the real panel)', () 
     for (const x of (await measureAll())) if (x.label) (byLabel[x.label] ||= new Map()).set(x.row, x.norm);
     const clash = Object.entries(byLabel).filter(([, rows]) => new Set(rows.values()).size > 1).map(([l, rows]) => `${l}: ${[...rows.keys()].join(', ')}`);
     expect(clash).toEqual([]);
+  });
+  it('ornament-families (Fred 2026-12-31): the Ornaments row writes frameOrnaments, and no other row writes a stone motif', async () => {
+    const w = (await measureAll());
+    const orn = w.filter((x) => x.paths.some((p) => under(p, 'frameOrnaments')));
+    expect(orn.length).toBeGreaterThan(0);
+    expect(new Set(orn.map((x) => x.row))).toEqual(new Set(['brickFrameOrnamentsRow']));
+    // (the Corners Custom motif / fill rows retired: Blocks replaced them)
+    expect(w.flatMap((x) => x.paths).filter((p) => /^frameQuoin\.motif/.test(p))).toEqual([]);
   });
   it('the one Accent lift: its row writes accentLiftIn, and no other control writes an accent height', async () => {
     const w = (await measureAll());

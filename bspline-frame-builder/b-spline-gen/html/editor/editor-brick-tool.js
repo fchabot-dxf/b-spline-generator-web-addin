@@ -78,6 +78,7 @@ import { wallRegionOf } from '../core/bricks/engine.js';
 import { polygonIntersection, clipToHalfPlane, signedArea } from '../core/bricks/geometry.js';
 import { strokeCrossings, splitAtCrossings, throughRegion } from '../core/bricks/crossings.js';
 import { brickRoleOf, BRICK_ROLE_ATTR } from '../core/bricks/colour-roles.js'; // colour roles (paint only)
+import { ornamentRoleOf, ornamentPickOf, ORNAMENT_FAMILIES, ORNAMENT_ROLES, ORNAMENT_NONE } from '../core/bricks/ornament-families.js'; // ornament-families (Fred 2026-12-31)
 import { splitRemoved } from '../core/bricks/height-records.js'; // the Remove tool's records (Fred 2026-12-28)
 
 export const BRICK_ATTR = 'data-brick'; // 'brush' | 'wall' | 'frame' | 'brush-spine'
@@ -223,6 +224,9 @@ export const BRICK_TOP_ANGLE_ATTR = 'data-brick-top-angle';
 export const BRICK_QUOIN_LOOK_ATTR = 'data-brick-quoin-look';
 /** Ornamental tiles: a band piece's ornament ({ id, up, profile?, relief? }, JSON) for the height mask (height-profile.js). */
 export const BRICK_ORNAMENT_ATTR = 'data-brick-ornament';
+/** ornament-families: a frame / arch piece's stone-family role (core/bricks/ornament-families.js ornamentRoleOf) -- editor-only
+ *  (layers.js BRICK_EDITOR_ONLY_ATTRS): the sidebar's Ornaments lines read which families the laid frame has. */
+export const ORNAMENT_ROLE_ATTR = 'data-brick-ornament-role';
 /** Per-element run accents: a band / stroke brick's place on its run's grid (the engine's band/row/piece). */
 function stampRunPlace(el, brick, fallbackPiece) {
   if (Number.isInteger(brick.bandIndex)) el.attr('data-brick-band', brick.bandIndex);
@@ -246,11 +250,13 @@ export function repaintBricks(editor) {
 /** 2026-10-11: which part of the frame's arch a piece is (core/bricks/arch-surround.js: keystone, springer, ring, hood,
  *  jamb, sill, sillBlock) -- absent on every other piece. */
 export const ARCH_PART_ATTR = 'data-brick-arch';
-function drawBricks(editor, layer, bricks, kind, setId, seed, reliefIn, ownerId = null) {
+function drawBricks(editor, layer, bricks, kind, setId, seed, reliefIn, ownerId = null, roleOf = null) {
   for (const [i, b] of bricks.entries()) {
     // a piece may carry its own set (the arch's stone keystone / springers / sill blocks); every other piece the element's
     const el = drawBrick(editor, layer, b, kind, b.setId ?? setId, seed, reliefIn);
     if (b.part) el.attr(ARCH_PART_ATTR, b.part);
+    const role = roleOf ? roleOf(b) : null; // ornament-families: its stone-family role (the frame's and the arch's pieces)
+    if (role) el.attr(ORNAMENT_ROLE_ATTR, role);
     if (kind === 'frame') stampRunPlace(el, b, i); // per-band accents read it
     if (ownerId) el.attr(BRICK_OWNER_ATTR, ownerId); // item 22: which element (record) laid it
   }
@@ -849,6 +855,31 @@ export const frameSillsOf = (settings) => !!(settings && settings.frameSills ===
  *  brickSettings.frameQuoin (a QUOIN_TYPES id, { type, ...own values }, a custom or a generated bundle) -- or null (absent /
  *  'none' = no corner stone: every board saved before the picker that was not on a quoin preset). */
 export const frameQuoinOf = (settings) => quoinParamsOf(settings && settings.frameQuoin);
+/** ornament-families (Fred 2026-12-31, core/bricks/ornament-families.js): the board's picks per stone family, as the engine
+ *  reads them (input.frame.ornaments) -- { blocks, curve, bands } each { motif, scale, border } -- or null (no pick: absent =
+ *  every piece as laid, a band's preset motif kept). brickSettings.frameOrnaments; an unknown motif reads as no pick. */
+export function frameOrnamentsOf(settings) {
+  const own = settings && settings.frameOrnaments;
+  if (!own || typeof own !== 'object') return null;
+  const out = {};
+  for (const f of ORNAMENT_FAMILIES) { const p = ornamentPickOf(own, f.key); if (p) out[f.key] = p; }
+  return Object.keys(out).length ? out : null;
+}
+/** ornament-families: the LAID frame's pieces per role ({ role: n }), read off the drawn pieces (each frame / arch piece's
+ *  ORNAMENT_ROLE_ATTR, stamped by the lay); null = no frame piece drawn (nothing laid yet to read). DETECTION ONLY: which of
+ *  the Ornaments lines show, and their counts. */
+export function frameOrnamentRolesFor(editor) {
+  const node = editor && editor._sketchLayer && editor._sketchLayer.node;
+  if (!node || !node.querySelectorAll) return null;
+  const drawn = node.querySelectorAll(`[${BRICK_ATTR}="frame"][${BRICK_GEN_ATTR}="1"]`);
+  if (!drawn.length) return null;
+  const roles = {};
+  drawn.forEach((n) => {
+    const r = n.getAttribute(ORNAMENT_ROLE_ATTR);
+    if (r && ORNAMENT_ROLES[r]) roles[r] = (roles[r] || 0) + 1;
+  });
+  return roles;
+}
 /** frame-accent-lift (Fred 2026-12-29): the relief levels the Brick frame lays ('raised' / 'flush' / 'recessed'), read from
  *  the declared data the engine lays from: each band's motif (BAND_MOTIFS), the Corners pick's relief on a frame with bands,
  *  the arch's own (arch-surround.js archReliefLevels: rows, keystone, voussoirs, springers). (The window surround, laid only
@@ -1360,7 +1391,10 @@ export function frameQuoinRiskCtx(settings, laidStackIn = null) {
   // the stack the frame LAYS when the fit rule reduced it (frameLaidStackDepthFor: a narrow board drops / narrows bands,
   // and the corner stone is its size x that stack), else the declared one
   const stack = laidStackIn > 0 ? laidStackIn : openStackDepth(frameBandsOwn(settings), { set, scale }).depthIn;
-  return { stackDepth: stack, joint: scaledSet(set, scale).grout.widthIn, unitIn: brickSetById(3).brickLengthIn };
+  // (ornament-families: the motif the corner stones carry is the Ornaments' Blocks pick -- its minimum-size note reads it)
+  const blocks = ornamentPickOf(settings && settings.frameOrnaments, 'blocks');
+  return { stackDepth: stack, joint: scaledSet(set, scale).grout.widthIn, unitIn: brickSetById(3).brickLengthIn,
+    motif: blocks && blocks.motif !== ORNAMENT_NONE ? blocks.motif : null };
 }
 /** Ornamental tiles (Fred 2026-12-28): the min-size notes for the LAID frame's ornaments (DETECTION ONLY, never a clamp) --
  *  each motif's smallest laid piece (ornaments.js ornamentSizeOf: a strip's height, a tile's side) under its measured minimum
@@ -2092,6 +2126,9 @@ function _layInput(editor, settings, frameGeom) {
   // look and relief; the arch head's springers stand it too. None (absent) = unsent, the lay byte-identical
   const quoin = frameGeom && !frameGeom.noFrameElement ? frameQuoinOf(settings) : null;
   if (quoin) { input.frame.quoin = quoin; if (input.arch) input.arch.quoin = quoin; }
+  // ornament-families (Fred 2026-12-31): the stone families' picks (Blocks, Curve stones, Bands) -- sent only when one is set
+  const ornaments = frameGeom && !frameGeom.noFrameElement ? frameOrnamentsOf(settings) : null;
+  if (ornaments) input.frame.ornaments = ornaments;
   // T86 item 16e: the frame's fan centre -- sent only off the default (Needle = absent = the lay byte-identical)
   if (frameGeom && frameFanCentreOf(settings) !== FAN_CENTRE_DEFAULT) input.fanCentre = frameFanCentreOf(settings);
   applyWallPattern(input, wallSettings);
@@ -2251,7 +2288,10 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   const removedPolys = (split) => split.removed.map((b) => b.polygon);
   const frameSplit = splitRemoved(frameBricks, settings.removals, 'frame', elementGroutWidth(settings, 'frame'));
   const wallSplit = splitRemoved(bricks, settings.removals, 'wall', elementGroutWidth(settings, 'wall'));
-  if (lays('frame')) drawBricks(editor, layerOf.frame, frameSplit.kept, 'frame', frameSettings.setId, settings.seed, settings.reliefIn, owner('frame'));
+  // ornament-families: the frame's and the arch's pieces carry their role (the window surround's are its own element's)
+  const surroundSet = surroundBricks.length ? new Set(surroundBricks) : null;
+  const roleOf = (b) => (surroundSet && surroundSet.has(b) ? null : ornamentRoleOf(b));
+  if (lays('frame')) drawBricks(editor, layerOf.frame, frameSplit.kept, 'frame', frameSettings.setId, settings.seed, settings.reliefIn, owner('frame'), roleOf);
   if (lays('wall') && !areas.length) drawBricks(editor, layerOf.wall, wallSplit.kept, 'wall', wallSettings.setId, settings.seed, settings.reliefIn, owner('wall'));
   const areaRemoved = new Map();
   for (const { area, settings: s, bricks: ab } of areaLays) {

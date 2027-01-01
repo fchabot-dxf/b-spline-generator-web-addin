@@ -20,7 +20,8 @@ import { layBoard, pascalLike, sha } from './brick-legacy-board-helpers.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import * as ORN from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
 import { brickTopHeight, quoinTopHeight, faceTopIn } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
-import { QUOIN_PARAMS, quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { ornamentFamilyMotifs } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornament-families.js';
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 import * as TOOL from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { boardPrimitives } from './brick-legacy-board-helpers.js';
@@ -29,10 +30,16 @@ vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
 const { ORNAMENT_MOTIFS, ornamentDepthOf, ornamentFrame } = ORN;
 const SET = { reliefIn: 0.125, reliefMaxIn: 0.25 };
-const settingsOf = (preset, size, frameQuoin = null) => pascalLike({
-  setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, frameBandPreset: preset, frameBandPatterns: [],
-  sizeByElement: { wall: size, frame: size, brush: 0.75 }, reliefIn: 0.125,
-  edgeByElement: { wall: null, frame: null, brush: null }, seed: 7, frameQuoin });
+/** `corner`: null, 'rosette' (the Rosette corner: its Bold rosette) or custom(motif) -- the corner stones' motif is the
+ *  Ornaments' Blocks pick (ornament-families, Fred 2026-12-31: the Corners motif rows moved there) */
+const settingsOf = (preset, size, corner = null) => {
+  const motif = corner === 'rosette' ? 'bold_rosette' : corner && corner.motif;
+  const frameQuoin = corner && typeof corner === 'object' ? (({ motif: _m, ...q }) => q)(corner) : corner; // eslint-disable-line no-unused-vars
+  return pascalLike({
+    setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, frameBandPreset: preset, frameBandPatterns: [],
+    sizeByElement: { wall: size, frame: size, brush: 0.75 }, reliefIn: 0.125,
+    edgeByElement: { wall: null, frame: null, brush: null }, seed: 7, frameQuoin, frameOrnaments: motif ? { blocks: { motif } } : null });
+};
 const custom = (motif, over = {}) => ({ ...quoinParamsOf('rosette'), type: 'custom', motif, ...over });
 const heightOf = (b, x, y) => (b.quoinLook ? quoinTopHeight(x, y, b, SET, 7) : brickTopHeight(x, y, b, SET, 7));
 const motifOf = (b) => (b.ornament ? b.ornament.id : b.quoinLook && b.quoinLook.face === 'motif' ? b.quoinLook.motif : null);
@@ -65,7 +72,7 @@ const edgeDist = (x, y, P) => {
 };
 
 describe('every motif declares its fit, from one vocabulary', () => {
-  it('radial tiles fixed, the lozenge warp, the strips follow, the Bead border outline -- and the Corners picker lists it', () => {
+  it('radial tiles fixed, the lozenge warp, the strips follow, the Bead border outline -- and the Ornaments Blocks picker lists it', () => {
     expect(Object.keys(ORN.ORNAMENT_FITS || {})).toEqual(['fixed', 'follow', 'warp', 'outline', 'clip']);
     const fitOf = Object.fromEntries(Object.entries(ORNAMENT_MOTIFS).map(([id, m]) => [id, m.fit]));
     expect(fitOf).toEqual({
@@ -76,8 +83,8 @@ describe('every motif declares its fit, from one vocabulary', () => {
       // the stone fills (2026-12-31): a periodic field clipped inside any piece
       ...Object.fromEntries(['fill_vermiculated', 'fill_diaper', 'fill_diaper_course', 'fill_hex_star', 'fill_dots', 'fill_fish_scale', 'fill_woven', 'fill_hazarbaf_pinwheel', 'fill_hazarbaf_stars', 'fill_star_lattice', 'fill_star_rosettes', 'fill_girih8', 'fill_girih12', 'fill_girih8_filled', 'fill_arabesque', 'fill_floral', 'fill_vine', 'fill_fan', 'fill_fan_v', 'fill_reeding'].map((id) => [id, 'clip'])),
     });
-    expect(QUOIN_PARAMS.motif.values).toContain('bead_border');
-    expect(QUOIN_PARAMS.motif.icon('bead_border', 30)).toMatch(/^<svg [^>]*><rect /);
+    expect(ornamentFamilyMotifs('blocks')).toContain('bead_border');
+    expect(ORN.ornamentIconSvg('bead_border', 30)).toMatch(/^<svg [^>]*><rect /);
   });
 });
 
@@ -86,7 +93,9 @@ describe('PIN: a plain rectangle lays exactly as phase 1 (taken on e2e2eef9, bef
   const CASES = [
     ['ornamental_band', 1, null], ['ornamental_band_bold', 1.25, null], ['ornamental_band_beveled', 1, null],
     ['ornamental_band', 1, 'rosette'], ['ornamental_band_bold', 1.25, custom('lozenge')],
-    ['ornamental_band', 1, custom('quatrefoil', { motifRelief: 'incised', edge: 'chamfer' })], ['ornamental_band_bold', 1.25, custom('fleur_cross', { size: 1.25 })],
+    // (ornament-families: the Corners' motif relief override retired -- the pick is the motif; the hash re-taken on stone-fills
+    // fcc09265 with the override dropped, through the old Corners motif path: the Blocks pick lays the same)
+    ['ornamental_band', 1, custom('quatrefoil', { edge: 'chamfer' })], ['ornamental_band_bold', 1.25, custom('fleur_cross', { size: 1.25 })],
   ];
   it('every rectangle ornament piece on a rectangle board hashes as before (the only others: the inner band\'s mitred corner tiles)', () => {
     const rows = [];
@@ -100,7 +109,7 @@ describe('PIN: a plain rectangle lays exactly as phase 1 (taken on e2e2eef9, bef
       }
     }
     expect(rows.length).toBe(370);
-    expect(sha(rows)).toBe('06fad547210f1321');
+    expect(sha(rows)).toBe('3714701acda93830');
   });
   it('the straight runs of a curved board (Arched Head) lay as before; only its curved / slanted pieces change', () => {
     const r = layBoard(settingsOf('ornamental_band', 1, 'rosette'), { templateId: 'template_18', W: 9, H: 12 });

@@ -66,7 +66,8 @@ $('brickFrameQuoin_long_short').click();
   });
   it('every named type and Custom show the row', () => {
     setup('dentil_cornice', {}, BOARD_9X12);
-    for (const id of ['plain', 'long_short', 'raised', 'rusticated', 'bevelled', 'cushion', 'rosette', 'custom']) {
+    // (Rosette: no Corners tile since ornament-families -- its rosette is the Ornaments' Blocks pick)
+    for (const id of ['plain', 'long_short', 'raised', 'rusticated', 'bevelled', 'cushion', 'custom']) {
       $(`brickFrameQuoin_${id}`).click();
       expect(row().map((b) => b.textContent), id).toEqual(['Off', 'On']);
     }

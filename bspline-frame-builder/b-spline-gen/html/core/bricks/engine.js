@@ -27,6 +27,7 @@ import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
 import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
+import { applyOrnamentFamilies } from './ornament-families.js'; // ornament-families (Fred 2026-12-31): one pick per stone family
 
 /**
  * @param {object} input
@@ -296,6 +297,13 @@ export function generateBricks(input) {
     if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
     if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
     if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
+  }
+  // ornament-families (Fred 2026-12-31, the approved mockup): input.frame.ornaments -- each frame / arch piece takes its
+  // family's motif or fill (Blocks, Curve stones, Bands: ornament-families.js, the one table and resolver), after every
+  // other step (a piece's role is its tags; its height rule reads the look / ornament). Absent = no call, laid as before
+  if (frame && frame.ornaments) {
+    frameBricks = applyOrnamentFamilies(frameBricks, frame.ornaments, frame.primitives);
+    if (archBricks) archBricks = applyOrnamentFamilies(archBricks, frame.ornaments, frame.primitives);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

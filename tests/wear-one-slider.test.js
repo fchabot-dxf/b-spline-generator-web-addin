@@ -241,7 +241,9 @@ describe('Finish is the ONE row (the Surface row retired 2026-12-29: Finish New 
       expect(JSON.stringify(P.brickSettings)).toBe(before);
       // re-pinned (settings-overlap): the mask options carry the ONE Accent lift (accentLiftIn: the rule's step, 0.025 at Height
       // 0.125) and DEFAULT's accents no longer carry a levelIn -- neither board lays an accent, so their carve is the same
-      expect(hash(P.brickSettings), want).toBe({ WEATHERED: 'e2f7ae7d9618', CLEAN: '82f0532d4590' }[want]);
+      // re-pinned (ornament-families 2026-12-31): the settings carry frameOrnaments (null: no pick) -- MEASURED, without that key
+      // the hashes are the ones before (e2f7ae7d9618 / 82f0532d4590)
+      expect(hash(P.brickSettings), want).toBe({ WEATHERED: '2d51a5f53a42', CLEAN: '375e51137702' }[want]);
     }
   });
 });
