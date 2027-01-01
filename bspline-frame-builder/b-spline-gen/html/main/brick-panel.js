@@ -5097,125 +5097,10 @@ function resolveFrameGeom(editor) {
   return { primitives, bands: frameBandsOf(P.brickSettings), insetRect: _insetWindowRect(editor) };
 }
 
-// F35 (Fred: "resolution is his own responsibility via the resolution panel" -- REVERSING the
-// earlier auto-tighten below): a grout groove needs the terrain's own mesh to sample it at least
-// 2-3 times across, or it reads as a blur rather than a visible line -- a 0.06in groove needs
-// spacing <= ~0.02in, well finer than this app's own 0.05in default (tuned for smooth terrain,
-// not brick-scale features). This USED to auto-tighten P.spacing itself (applyParam('spacing', ...))
-// whenever bricks existed; Fred ruled that his own call to make, not automatic. Detection only now
-// -- never writes any resolution field -- surfacing a plain, non-blocking hint instead.
-const GROUT_SAMPLES_ACROSS = 3;
-
-// F35 item 16 follow-up (the measured resolution x brick-size grid, shots/seatC/
-// resolution_scale_grid.png): finer resolution only ever fixes grout-joint CARVING -- it does
-// nothing for the separate, measured finding that bricks > 1.5in read as the board's own sculpted
-// terrain rather than distinct bricks (a scale/relief-dominance issue, not a sampling one). The hint
-// is deliberately SILENT above this size rather than recommending an 8-second Masonry-max rebuild
-// that would not actually fix what the user is seeing.
-const BRICK_HINT_MAX_SIZE_IN = 1.5;
-
-/** The hint targets the EFFECTIVE EXPORT resolution (Send is what actually needs to carve cleanly),
- *  not Display -- but when they're the same value (sameAsDisplayResolution, the default for every
- *  existing board) the message still surfaces through the always-visible Display panel's own
- *  #spacingGroutHint, since #exportSpacingGroutHint lives inside the Export section that's hidden
- *  in exactly that default case. */
-/** Brick polish item 4 (the audit: "Grout joints need Export resolution <= ... -- try Masonry max" read as code): the
- *  hint in plain words, and its one-tap fix's label. */
-export const groutSpacingHintText = (nowIn, needsIn) =>
-  `Joints this thin need a finer resolution to carve cleanly (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`; // rounded DOWN: the value said is fine enough
-export const groutSpacingUseLabel = (valIn) => `Use ${+Number(valIn).toFixed(3)} in`;
-/** The hint's button: the Export resolution set to `valIn` through the Resolution panel's OWN controls (their change
- *  events: the same apply, save and undo as picking it there) -- Export split from Display first, so the live Display
- *  preview keeps its resolution. */
-export function useExportResolution(valIn) {
-  const same = document.getElementById('sameAsDisplayResolution');
-  // a real tap on the box: its input + change, so the app's own param binding (bind() commits a checkbox on 'input') runs
-  if (same && same.checked) same.click();
-  const sel = document.getElementById('exportSpacing');
-  if (!sel) return;
-  const v = String(valIn);
-  if (![...sel.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = `${v}"`; sel.appendChild(o); }
-  sel.value = v;
-  sel.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-/** Fred 2026-12-27 ("Oh so it's just a question of raising resolution"; measured: a 0.375 in Set 1 brick's face is 0.1 in,
- *  2 samples across at the 0.05 in default -- each brick carves as a one-sample fin, spiky at a taller Height): the
- *  joints' notice, for the bricks themselves. Detection only, never writes a resolution itself. A brick carves as a
- *  clean block with BRICK_SAMPLES_ACROSS samples across its smallest face side. */
-export const BRICK_SAMPLES_ACROSS = 6;
-export const brickSpacingHintText = (nowIn, needsIn) =>
-  `Bricks this small need a finer resolution to carve as clean blocks (now ${+Number(nowIn).toFixed(3)} in, needs ${Math.floor(Number(needsIn) * 1000 + 1e-6) / 1000} in or finer)`;
-/** The smallest face side (inches) of an element's bricks: its size x its set's short / long side. */
-export function brickFaceIn(settings, kind) {
-  const set = brickSetById(elementSetId(settings, kind)) || brickSetById(1);
-  const L = Number(set.brickLengthIn) || 1, H = Number(set.brickHeightIn) || L;
-  return elementSize(settings, kind) * Math.min(L, H) / L;
-}
 /** The elements with laid bricks on the board (the Raised brush's are the Brush's). */
 const LAID_FACE_KIND = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 const laidBrickKinds = () => [...new Set([...document.querySelectorAll('[data-brick-gen="1"][data-brick]')]
   .map((n) => LAID_FACE_KIND[n.getAttribute('data-brick')]).filter(Boolean))];
-
-/** The resolution notices (one mechanism, updateSpacingHint): each names its hosts, the export spacing it needs (null =
- *  no notice) and its words; the coarsest RESOLUTIONS entry fine enough is its one-tap "Use" (useExportResolution). */
-export const RESOLUTION_HINTS = Object.freeze([
-  Object.freeze({ id: 'joints', text: groutSpacingHintText,
-    hosts: () => ['brickGroutSpacingHint', P.sameAsDisplayResolution ? 'spacingGroutHint' : 'exportSpacingGroutHint'],
-    // the joint's width over GROUT_SAMPLES_ACROSS, while bricks exist and the smallest is small enough to help
-    needs: ({ groutWidthIn }) => {
-      const gw = groutWidthIn ?? Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(P.brickSettings, k)));
-      const bricksExist = document.querySelectorAll('[data-brick-gen="1"]').length > 0;
-      const smallEnoughToHelp = Math.min(...BRICK_KINDS.map((k) => elementSize(P.brickSettings, k))) <= BRICK_HINT_MAX_SIZE_IN;
-      return bricksExist && smallEnoughToHelp && gw > 0 ? gw / GROUT_SAMPLES_ACROSS : null;
-    } }),
-  // the laid elements' smallest brick face over BRICK_SAMPLES_ACROSS -- in the Size & joint section, under Brick size + Height
-  Object.freeze({ id: 'bricks', text: brickSpacingHintText, hosts: () => ['brickSizeSpacingHint'],
-    needs: () => {
-      const kinds = laidBrickKinds();
-      return kinds.length ? Math.min(...kinds.map((k) => brickFaceIn(P.brickSettings, k))) / BRICK_SAMPLES_ACROSS : null;
-    } }),
-]);
-
-function updateSpacingHint(groutWidthIn) {
-  const exportSpacing = effectiveExportSpacing();
-  for (const hint of RESOLUTION_HINTS) {
-    const targetSpacing = hint.needs({ groutWidthIn });
-    const show = targetSpacing != null && exportSpacing > targetSpacing;
-    // The coarsest (cheapest) resolution that is STILL fine enough -- the one-tap fix's value (item 4)
-    const fix = show ? RESOLUTIONS.filter((r) => r.val <= targetSpacing).sort((a, b) => b.val - a.val)[0] || null : null;
-    const msg = show ? hint.text(exportSpacing, targetSpacing) : '';
-    for (const id of hint.hosts()) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      el.replaceChildren();
-      if (show) {
-        const text = document.createElement('span');
-        text.textContent = msg;
-        el.appendChild(text);
-        // brick polish item 4: the fix is one tap -- an explicit user action that sets the EXPORT resolution
-        if (fix) {
-          const use = document.createElement('button');
-          use.type = 'button';
-          use.className = 'cad-btn grout-spacing-use';
-          use.id = `${id}Use`;
-          use.textContent = groutSpacingUseLabel(fix.val);
-          use.title = `Set the Export resolution to ${fix.name} (${fix.val} in); the Display resolution is unchanged`;
-          use.style.cssText = 'display:block; margin-top:4px; height:auto; min-height:28px; padding:2px 10px; font-size:11px;';
-          use.addEventListener('click', () => useExportResolution(fix.val));
-          el.appendChild(use);
-        }
-      }
-      el.style.display = show ? '' : 'none';
-    }
-  }
-  // Clear whichever hint element ISN'T the active one this time, so flipping "same as display"
-  // never leaves a stale message showing under the wrong control.
-  const inactiveId = P.sameAsDisplayResolution ? 'exportSpacingGroutHint' : 'spacingGroutHint';
-  const inactiveEl = document.getElementById(inactiveId);
-  if (inactiveEl) { inactiveEl.textContent = ''; inactiveEl.style.display = 'none'; }
-}
-
 /** EASY MODE's "N more settings - N changed" (main/easy-mode.js controlChanged, detection only): each brick control's -- or
  *  its row's -- P.brickSettings path, compared with core/state.js DEFAULT.brickSettings at that path (BRICK_SETTING_ATTR's
  *  syntax: '*' = the element of the section the row sits in, a shared row's current tab; '|' an alternative read when the
@@ -5262,7 +5147,6 @@ export function initBrickPanel() {
   onPageEvent('removeRowCommit', 'editorCommit', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
   onPageEvent('removeRowRestored', 'brickSettingsRestored', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
   _jointBaseline(); // grout per element: the sets at init are the baseline, not a set change
-  onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
   // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick
   // event) -- the panel edits that region ('bricks' = General); the editor's own row pick does it there
   onPageEvent('cardRegion', 'brickCardRegionChanged', (e) => {
@@ -5271,15 +5155,6 @@ export function initBrickPanel() {
     const want = d.region === 'bricks' ? null : d.region;
     if ((activeBrickRegion() || {}).id !== (want || undefined)) selectBrickRegion(want);
   });
-  // setTimeout(0): this listener's own registration order relative to the generic param-input
-  // binding that actually writes P.spacing isn't declared anywhere -- deferring one tick guarantees
-  // P.spacing already reflects the new value by the time the hint re-reads it, regardless of order.
-  document.getElementById('spacing')?.addEventListener('change', () => setTimeout(() => updateSpacingHint(), 0));
-  // F35 item 16 follow-up: the hint now targets the EFFECTIVE export resolution, which these two
-  // controls can also change -- same deferred-by-one-tick convention as #spacing above.
-  document.getElementById('exportSpacing')?.addEventListener('change', () => setTimeout(() => updateSpacingHint(), 0));
-  document.getElementById('sameAsDisplayResolution')?.addEventListener('change', () => setTimeout(() => updateSpacingHint(), 0));
-  updateSpacingHint();
 
   document.getElementById('editorTabBrick')?.addEventListener('click', () => setEditorTab('brick'));
   // F35 item 16 follow-up: re-sync which panel (Brick's own settings vs the shared Layers panel)
