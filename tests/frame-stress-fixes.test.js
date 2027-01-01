@@ -109,3 +109,18 @@ describe('frame stress fixes: the fit rule does not flap as the board grows (tem
     for (let i = 1; i < gaps.length; i++) { expect(gaps[i] - gaps[i - 1], gaps.map((g) => g.toFixed(3)).join(' ')).toBeGreaterThan(-1e-6); expect(gaps[i] - gaps[i - 1]).toBeLessThan(0.02); }
   });
 });
+
+describe('frame stress fixes: an arch run with no room for a row lays as an empty row, it does not throw', () => {
+  // the sweep's case: template_8, 4.5x6.5, arch_bead_all -- "Cannot read properties of undefined (reading 'map')": an open
+  // run whose row has no live primitive came back with no `sources` (primitive-ribbon.js ribbonPieces)
+  const CASES = [[4.5, 6.5, 'arch_bead_all'], [4.5, 6, 'arch_bead_all'], [4.5, 6, 'arch_alt_all'], [4.5, 6, 'arch_banded_all'], [4.325, 6.5, 'arch_stepped_all']];
+  for (const [W, H, preset] of CASES) it(`template_8 ${W}x${H} ${preset}: the board lays (an arch, or the frame's fallback), and the same twice`, () => {
+    let r;
+    expect(() => { r = lay({ tpl: 'template_8', W, H, preset }).r; }).not.toThrow();
+    const frame = [...r.frameBricks, ...(r.archBricks || [])];
+    expect(frame.length).toBeGreaterThan(10); // a frame is laid, by the arch or by its fallback
+    for (const b of frame) expect(areaOf(b.polygon)).toBeGreaterThan(0);
+    const again = lay({ tpl: 'template_8', W, H, preset }).r;
+    expect([...again.frameBricks, ...(again.archBricks || [])].map((b) => b.polygon)).toEqual(frame.map((b) => b.polygon));
+  });
+});
