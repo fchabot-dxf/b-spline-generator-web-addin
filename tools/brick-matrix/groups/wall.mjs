@@ -51,11 +51,9 @@ export const rows = [
   // canvas and 3D must equal the named row's BEFORE-state (the same lay as before the turn)
   { name: 'Wall rotation 45', kind: 'editor', tool: 'wall', do: click('brickWallRotation_45'), expect: LAYOUT, introducedBy: '8d8d3f1' },
   { name: 'Wall rotation 0 (back)', kind: 'editor', tool: 'wall', do: click('brickWallRotation_0'), expect: { ...LAYOUT, backTo: 'Wall rotation 45' }, introducedBy: '8d8d3f1' },
-  // Level (audit v2 N6; item 27): an editor Level change re-lays at once like every editor setting (LEVEL profile: no pending
-  // dot, relief changes; the 2D canvas is not checked). The Wall's retired 2026-12-28 (it does what Height does): its row shows
-  // only on a saved board whose Wall lift is not 0 -- the rows run on one
-  { name: 'Wall lift +1/8 (saved board at 1/16)', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0.125), expect: LEVEL, introducedBy: '90a1483', board: { elementLevelIn: { wall: 0.0625, frame: 0 } } },
-  { name: 'Wall lift back to 0 (saved board at 1/16)', kind: 'editor', tool: 'wall', do: set('brickLevel_wall', 0), expect: LEVEL, introducedBy: '90a1483', board: { elementLevelIn: { wall: 0.0625, frame: 0 } } },
+  // Level: the Wall's Lift row retired 2026-12-28 and removed with its saved value made inert (bricks-ui-cleanup item 10,
+  // 2027-01-01): no control left to drive, so its two rows are gone; tests/bricks-three-retired.test.js pins that a saved
+  // Wall lift lays exactly the board without it
   // F35 item 15 (seat 37): raised accents on the Wall -- 3D-only (never pending); the 2D shows an outline only
   // 0b04ee2: a pattern offers its OWN presets (Stretcher has no Course bands -- the row was skipped as "not in this build"
   // and the two rows after it saw no accent): Checkerboard is Stretcher's, the same legacy preset a saved board keeps
