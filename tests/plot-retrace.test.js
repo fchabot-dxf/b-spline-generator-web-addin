@@ -1,0 +1,259 @@
+/**
+ * A Plot traced from a picture KEEPS the picture and the trace settings, and can be traced again (Fred 2027-01-01: "I'd like to be
+ * able to modify the traced image"): its settings get "Re-trace...", which reopens the trace window on that picture with those
+ * settings; "Add to board" then replaces the Plot's shapes where they stand. Also the widget's third mode, Line drawing. The real
+ * palette markup, controller, widget, import and snapshot load; the picture's pixels are given through pictureSource.decode.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+vi.mock('../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js', () => ({
+  updateStampMasks: vi.fn(async () => true),
+  refreshAllStampMasks: vi.fn(async () => {}),
+}));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/sculpt-interaction.js', () => ({ updatePreviewSculptMode: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/core/terrain.js', () => ({ resolveGrid: vi.fn(() => ({ nx: 10, nz: 10 })) }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/main/app-init.js', () => ({
+  runMigrations: vi.fn(),
+  editorRestoreSvg: vi.fn(() => ''),
+  refreshDrape: vi.fn(async () => {}),
+  announceBrickSettingsRestored: vi.fn(),
+}));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/layers.js', async (importOriginal) => ({ ...(await importOriginal()), renderLayersPanel: vi.fn() }));
+
+import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
+import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
+import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
+import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
+import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
+
+const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
+  .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
+const SVG = '<svg width="60mm" height="60mm"><g data-pen-name="Black" stroke="#202020" stroke-width="0.5" fill="none"><polyline points="10,10 50,10 50,50 10,50 10,10"/></g></svg>';
+
+const ORANGE = [255, 170, 46], DARK = [65, 43, 50], PINK = [196, 27, 130], WHITE = [255, 255, 255];
+/** The decoded picture: white paper, an orange face, two dark eyes, a pink mouth (200 x 200). */
+function facePixels() {
+  const w = 200, h = 200, data = new Uint8ClampedArray(w * h * 4);
+  const box = (x0, y0, bw, bh, c) => { for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) data.set([...c, 255], (y * w + x) * 4); };
+  box(0, 0, w, h, WHITE); box(40, 40, 120, 120, ORANGE); box(70, 80, 12, 14, DARK); box(118, 80, 12, 14, DARK); box(80, 120, 40, 20, PINK);
+  return { width: w, height: h, data, scale: 1, url: 'blob:face', release: vi.fn() };
+}
+const near = (hex, [r, g, b], tol = 12) => { const c = hexToRgb(hex); return !!c && Math.abs(c.r - r) <= tol && Math.abs(c.g - g) <= tol && Math.abs(c.b - b) <= tol; };
+const $ = (id) => document.getElementById(id);
+const overlay = () => $(PLOT_TRACE_IDS.overlay);
+const penRows = () => [...overlay().querySelectorAll('input[data-plot-trace-pen]')];
+const rowsShown = () => [...overlay().querySelectorAll('[data-plot-trace-row]')].map((r) => r.dataset.plotTraceRow);
+const until = async (fn) => { for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 5)); expect(fn()).toBeTruthy(); };
+/** Pick `file` in '+ Add feature' > Plot's picker (not awaited: a picture waits in the widget). */
+function pick(file, done = vi.fn()) {
+  const input = openPlotImport(done);
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  return { input, done, finished: input.onchange() };
+}
+const PNG = { name: 'cat.png', type: 'image/png', text: async () => { throw new Error('a picture is never read as text'); } };
+
+const saved = { ...P }, realDecode = pictureSource.decode;
+let decoded;
+beforeEach(() => {
+  document.body.innerHTML = BODY;
+  P.plotLayers = []; P.widthIn = 7; P.heightIn = 9;
+  AppState.preview = { setPlotDrawing: vi.fn() };
+  window.svgEditor = null;
+  setActivePlot(null);
+  initPlotController();
+  syncPlot();
+  decoded = null;
+  pictureSource.decode = vi.fn(async () => (decoded = facePixels()));
+});
+afterEach(() => {
+  if (overlay()) overlay().remove();
+  pictureSource.decode = realDecode;
+  for (const k of Object.keys(P)) delete P[k];
+  Object.assign(P, saved);
+  AppState.preview = null;
+  document.body.innerHTML = '';
+});
+
+import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/snapshot-manager.js';
+import { renderPlotPenSettings, PLOT_PEN_BLOCK, PLOT_RETRACE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-pen-panel.js';
+import { PLOT_KEEP } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
+import { useLineTracer } from './helpers/line-tracer.js';
+
+const KEEP = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+/** A pen drawing: two 5 px strokes on white (200 x 120). */
+function strokePixels() {
+  const w = 200, h = 120, data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (const [x0, y0, bw, bh] of [[30, 58, 140, 5], [30, 90, 100, 5]]) for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) data.set([20, 20, 20, 255], (y * w + x) * 4);
+  return { width: w, height: h, data, scale: 1, url: 'blob:strokes', release: vi.fn() };
+}
+let pixels = facePixels;
+const choose = (v) => overlay().querySelector(`[data-plot-trace-choice="${v}"]`).click();
+const slide = (key, v) => { const s = $(`${PLOT_TRACE_IDS.control}${key}Slider`); s.value = String(v); s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); };
+/** Trace the picked picture with the widget as it opens, and add it: the Plot. */
+async function traced(tune = async () => {}) {
+  const { finished } = pick(PNG);
+  await until(() => overlay() && penRows().length);
+  await tune();
+  $(PLOT_TRACE_IDS.add).click();
+  await finished;
+  return plots()[plots().length - 1];
+}
+
+beforeAll(async () => { await useLineTracer(); });
+beforeEach(() => {
+  pixels = facePixels;
+  pictureSource.decode = vi.fn(async (src) => ({ ...pixels(), keep: typeof src === 'string' ? src : KEEP }));
+});
+
+describe('Line drawing in the widget', () => {
+  it('the third "Trace as" choice: Black from, Drop short bits, Smooth; one layer of open strokes on the board', async () => {
+    pixels = strokePixels;
+    const rec = await traced(async () => {
+      choose('mode:line');
+      await until(() => rowsShown().join() === 'mode,threshold,bits,smooth' && penRows().length === 1);
+      expect(penRows().map((r) => [r.dataset.plotTracePen, r.checked])).toEqual([['#000000', true]]);
+      expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('1 layer · 2 shapes');
+      expect(overlay().querySelector('[data-plot-trace-pane="traced"] svg path').getAttribute('fill')).toBe('none');
+    });
+    expect(rec.pens.length).toBe(1);
+    expect(rec.pens[0].regions || []).toEqual([]);
+    expect(rec.pens[0].lines.length).toBe(2);
+    for (const l of rec.pens[0].lines) expect(Math.hypot(l[0][0] - l[l.length - 1][0], l[0][1] - l[l.length - 1][1])).toBeGreaterThan(5); // open
+    expect(rec.trace.params.mode).toBe('line');
+  });
+});
+
+describe('a traced Plot keeps its picture and settings', () => {
+  it('the picture kept is at most 1024 px, WebP first', () => {
+    expect(PLOT_KEEP).toEqual({ maxPx: 1024, types: ['image/webp', 'image/jpeg'], quality: 0.85 });
+  });
+
+  it('the Plot record holds the picture, the settings used and the colours left out; a Plot from an SVG holds none', async () => {
+    const rec = await traced(async () => { slide('pens', 3); await until(() => penRows().length === 3); });
+    expect(rec.trace.picture).toBe(KEEP);
+    expect(rec.trace.params).toEqual({ ...TRACE_DEFAULTS, pens: 3 });
+    expect(rec.trace.off.length).toBe(1); // the paper
+    expect(near(rec.trace.off[0], WHITE)).toBe(true);
+    expect(canRetrace(rec.id)).toBe(true);
+    const svg = importPlotFile(SVG, 'a.svg');
+    expect(svg.trace).toBeUndefined();
+    expect(canRetrace(svg.id)).toBe(false);
+  });
+
+  it('a saved board keeps them: save, load, the same picture and settings', async () => {
+    const rec = await traced();
+    const saved = JSON.parse(JSON.stringify({ P: { ...P } }));
+    P.plotLayers = [];
+    await applySnapshot(saved, null, { source: 'load' });
+    expect(plots().length).toBe(1);
+    expect(plots()[0].trace).toEqual(rec.trace);
+    expect(plots()[0].trace.picture).toBe(KEEP);
+    expect(canRetrace(plots()[0].id)).toBe(true);
+  });
+});
+
+describe('Re-trace', () => {
+  const button = () => $(PLOT_RETRACE_ID);
+
+  it("the Plot's settings show Re-trace for a traced Plot, none for an SVG's Plot", async () => {
+    const rec = await traced();
+    setActivePlot(rec.id); renderPlotPenSettings($(PLOT_PEN_BLOCK), { force: true });
+    expect(button()).toBeTruthy();
+    expect(button().textContent).toBe(UI_LABELS.plotRetrace);
+    expect(UI_LABELS.plotRetrace).toBe('Re-trace…');
+    const svg = importPlotFile(SVG, 'a.svg');
+    setActivePlot(svg.id); renderPlotPenSettings($(PLOT_PEN_BLOCK), { force: true });
+    expect(button()).toBeNull();
+    expect(await retracePlot(svg.id)).toBe(false);
+    expect(overlay()).toBeNull();
+  });
+
+  it('reopens the trace window on the kept picture, with the settings and ticks it was traced with', async () => {
+    const rec = await traced(async () => {
+      slide('specks', 5); slide('pens', 3);
+      await until(() => penRows().length === 3 && $(`${PLOT_TRACE_IDS.control}specks`).value === '5');
+      penRows().find((r) => near(r.dataset.plotTracePen, ORANGE)).click(); // leave the orange out too
+    });
+    expect(rec.pens.length).toBe(1);
+    setActivePlot(rec.id); renderPlotPenSettings($(PLOT_PEN_BLOCK), { force: true });
+    pictureSource.decode.mockClear();
+    button().click();
+    await until(() => overlay() && penRows().length === 3);
+    expect(pictureSource.decode).toHaveBeenCalledWith(KEEP);
+    expect([$(`${PLOT_TRACE_IDS.control}pens`).value, $(`${PLOT_TRACE_IDS.control}specks`).value]).toEqual(['3', '5']);
+    expect(penRows().filter((r) => !r.checked).map((r) => r.dataset.plotTracePen).sort()).toEqual([...rec.trace.off].sort());
+    expect(overlay().querySelector('.plot-trace-header').textContent).toContain('cat.png');
+    $(PLOT_TRACE_IDS.cancel).click();
+  });
+
+  it('Add to board replaces the shapes where the Plot stands: same Plot, place, turn and size; a colour keeps its settings', async () => {
+    const rec = await traced();
+    const orange = rec.pens.find((p) => near(p.colour, ORANGE));
+    P.plotLayers = [{ ...rec, at: [1.25, -0.5], turn: 30, scale: rec.scale * 0.5, pens: rec.pens.map((p) => (p === orange ? { ...p, widthMm: 1.2, name: 'Face' } : p)) }];
+    syncPlot();
+    const before = plots()[0];
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 4);
+    slide('pens', 3);
+    await until(() => penRows().length === 3);
+    $(PLOT_TRACE_IDS.add).click();
+    expect(await done).toBe(true);
+    const after = plots()[0];
+    expect(plots().length).toBe(1);
+    expect([after.id, after.name, after.turn, after.scale]).toEqual([before.id, before.name, 30, before.scale]);
+    expect(after.pens.length).toBe(2);
+    expect(after.pens).not.toEqual(before.pens);
+    expect(after.pens.find((p) => near(p.colour, ORANGE))).toMatchObject({ widthMm: 1.2, name: 'Face' });
+    expect(after.trace.params.pens).toBe(3);
+    expect(after.trace.picture).toBe(KEEP);
+  });
+
+  it('the same settings traced again leave the Plot exactly where it was', async () => {
+    const rec = await traced();
+    P.plotLayers = [{ ...rec, at: [1.25, -0.5], turn: 30 }]; syncPlot();
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 4);
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    expect(plots()[0].at[0]).toBeCloseTo(1.25, 9);
+    expect(plots()[0].at[1]).toBeCloseTo(-0.5, 9);
+    expect(plots()[0].pens.map((p) => p.lines)).toEqual(rec.pens.map((p) => p.lines));
+  });
+
+  it('a shape left out moves the box, not the picture: what stays stands where it stood', async () => {
+    // the face picture less its orange square: only the eyes and the mouth stay; their points must not move on the board
+    const rec = await traced();
+    const eye0 = rec.pens.find((p) => near(p.colour, DARK));
+    const place = (r, pen) => { const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      for (const p of r.pens) for (const l of p.lines) for (const [x, y] of l) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }
+      const [x, y] = pen.lines[0][0]; return [r.at[0] + ((x - (b.x0 + b.x1) / 2) * r.scale) / 25.4, r.at[1] - ((y - (b.y0 + b.y1) / 2) * r.scale) / 25.4]; };
+    const was = place(rec, eye0);
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 4);
+    penRows().find((r) => near(r.dataset.plotTracePen, ORANGE)).click();
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    const now = plots()[0], eye1 = now.pens.find((p) => near(p.colour, DARK));
+    expect(now.pens.length).toBe(2);
+    expect(eye1.lines[0][0]).toEqual(eye0.lines[0][0]);
+    const is = place(now, eye1);
+    expect(is[0]).toBeCloseTo(was[0], 9);
+    expect(is[1]).toBeCloseTo(was[1], 9);
+  });
+
+  it('Cancel changes nothing', async () => {
+    const rec = await traced();
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 4);
+    slide('pens', 2);
+    await until(() => penRows().length === 2);
+    $(PLOT_TRACE_IDS.cancel).click();
+    expect(await done).toBe(false);
+    expect(plots()[0]).toBe(rec);
+  });
+});

@@ -18,7 +18,7 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir,
 
 describe('core/plot/trace: the vendored library', () => {
   it('holds the upstream file and its licence only (no wrapper, no glue)', () => {
-    expect(readdirSync(DIR).sort()).toEqual(['.gitattributes', 'LICENSE', 'imagetracer_v1.2.6.js']);
+    expect(readdirSync(DIR).sort()).toEqual(['.gitattributes', 'LICENSE', 'VTRACER-LICENSE', 'imagetracer_v1.2.6.js', 'vtracer_wasm.js', 'vtracer_wasm_bg.wasm']);
   });
 
   it('one header line names the version and the source; everything below it is the upstream file, byte for byte', () => {
@@ -33,6 +33,18 @@ describe('core/plot/trace: the vendored library', () => {
     const buf = readFileSync(path.join(DIR, 'LICENSE'));
     expect(sha(buf)).toBe(UPSTREAM.licence);
     expect(buf.toString('utf8')).toContain('released into the public domain');
+  });
+
+  // the line tracer (Fred 2027-01-01, centre lines): npm @visioncortex/vtracer@1.1.0 pkg/vtracer_wasm.js + pkg/vtracer_wasm_bg.wasm, the repo's LICENSE
+  it('VTracer 1.1.0: the glue under one header line, the wasm and the licence, byte for byte as upstream', () => {
+    const VT = { glue: 'fa94cb27e63092f55ad32726b841f8d4641a0c6c6c533eb8ed1469e68625c3e7', wasm: 'a06abda8376da30413ca19ac59f2317ee2644e2f0ea521b97b3cdffc092c60ee', licence: '81ee739f355765c110fc89feff14ffffce829901f96ba811fd0b65a41a8636c7' };
+    const buf = readFileSync(path.join(DIR, 'vtracer_wasm.js')), nl = buf.indexOf(10), header = buf.subarray(0, nl).toString('utf8');
+    expect(header.startsWith('// VTracer 1.1.0')).toBe(true);
+    expect(header).toContain('https://github.com/visioncortex/vtracer');
+    expect(sha(buf.subarray(nl + 1))).toBe(VT.glue);
+    expect(sha(readFileSync(path.join(DIR, 'vtracer_wasm_bg.wasm')))).toBe(VT.wasm);
+    expect(sha(readFileSync(path.join(DIR, 'VTRACER-LICENSE')))).toBe(VT.licence);
+    expect(readFileSync(path.join(DIR, 'VTRACER-LICENSE'), 'utf8')).toContain('Permission is hereby granted, free of charge');
   });
 
   it('is not a Sketch Studio copy: the sync tool has no trace target', () => {
@@ -57,9 +69,9 @@ describe('core/plot/tracer.js: the one seam to the library', () => {
     expect(TRACER).toEqual({ name: 'imagetracerjs', version: '1.2.6' });
   });
 
-  it('nothing else in the app touches the library (its ImageTracer global)', () => {
+  it('nothing else in the app touches the libraries (ImageTracer, the VTracer wasm)', () => {
     const own = new Set(['tracer.js', 'tracer-self.js'].map((f) => path.join(HTML, 'core/plot', f)));
-    const naming = walk(HTML).filter((f) => f.endsWith('.js') && !f.startsWith(DIR + path.sep) && !own.has(f) && /\bImageTracer\b/.test(readFileSync(f, 'utf8')));
+    const naming = walk(HTML).filter((f) => f.endsWith('.js') && !f.startsWith(DIR + path.sep) && !own.has(f) && /\bImageTracer\b|vectorize_rgba|vtracer_wasm/.test(readFileSync(f, 'utf8')));
     expect(naming.map((f) => path.relative(HTML, f))).toEqual([]);
   });
 });

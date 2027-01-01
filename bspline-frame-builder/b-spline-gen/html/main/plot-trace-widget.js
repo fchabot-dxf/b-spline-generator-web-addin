@@ -15,7 +15,7 @@
  * before the work. A slider traces on release (its number box on its own 'change').
  */
 import { UI_LABELS } from '../core/frame-labels.js';
-import { TRACE_CONTROLS, TRACE_DEFAULTS, traceParam, workScale, tracePens, keptSvg } from '../core/plot/trace-pens.js';
+import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, workScale, tracePens, traceReady, keptSvg } from '../core/plot/trace-pens.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { uiIconEl } from '../core/icons.js';
 
@@ -30,10 +30,22 @@ export function isPictureFile(file) {
 /** The widget's ids: the overlay, its two buttons, and the prefix of every control (a slider: + 'Slider'). */
 export const PLOT_TRACE_IDS = Object.freeze({ overlay: 'plotTraceOverlay', add: 'plotTraceAdd', cancel: 'plotTraceCancel', control: 'plotTrace_' });
 
-/** A picture file -> its pixels at the WORK size on white (a transparent PNG's paper), and a URL to show it:
- *  { width, height, data, scale, url, release() }. */
+/** The picture a Plot KEEPS for "Re-trace" (Fred 2027-01-01: "I'd like to be able to modify the traced image"): at most
+ *  TRACE_WORK.maxPx on its long side, as a data URL -- WebP, or JPEG where the browser cannot write WebP -- so a saved board stays small. */
+export const PLOT_KEEP = Object.freeze({ maxPx: TRACE_WORK.maxPx, types: Object.freeze(['image/webp', 'image/jpeg']), quality: 0.85 });
+function keptPicture(img, nw, nh) {
+  const k = Math.min(1, PLOT_KEEP.maxPx / Math.max(nw, nh)), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(nw * k)); cv.height = Math.max(1, Math.round(nh * k));
+  const g = cv.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  for (const type of PLOT_KEEP.types) { const u = cv.toDataURL(type, PLOT_KEEP.quality); if (u.startsWith(`data:${type}`)) return u; }
+  return cv.toDataURL();
+}
+/** A picture (a file, or the data URL a Plot kept) -> its pixels at the WORK size on white (a transparent PNG's paper), a URL
+ *  to show it, and the picture to keep: { width, height, data, scale, url, keep, release() }. */
 async function decodePicture(file) {
-  const url = URL.createObjectURL(file);
+  const kept = typeof file === 'string', url = kept ? file : URL.createObjectURL(file);
+  const free = () => { if (!kept) URL.revokeObjectURL(url); };
   try {
     const img = new Image();
     img.decoding = 'async';
@@ -48,9 +60,9 @@ async function decodePicture(file) {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, w, h);
     g.drawImage(img, 0, 0, w, h);
-    return { width: w, height: h, data: g.getImageData(0, 0, w, h).data, scale, url, release: () => URL.revokeObjectURL(url) };
+    return { width: w, height: h, data: g.getImageData(0, 0, w, h).data, scale, url, keep: kept ? file : keptPicture(img, nw, nh), release: free };
   } catch (e) {
-    URL.revokeObjectURL(url);
+    free();
     throw e;
   }
 }
@@ -70,18 +82,22 @@ const TOUCH = 'min-height:var(--touch-target-min, 0px);';
 let _open = null; // the one widget up: { close }
 
 /**
- * Open the widget on picture `file`. Resolves with { svg, pens } on "Add to board" (svg: the kept colours' shapes; pens: their hex
- * colours), or null when it is closed without adding. Rejects when the picture cannot be read (nothing shown).
+ * Open the widget on picture `file` (a file; or, for Re-trace, the data URL a Plot kept). Resolves on "Add to board" with
+ * { svg, pens, trace } (svg: the kept colours' shapes; pens: their hex colours; trace: { picture, params, off } -- the picture to
+ * keep, the settings used and the colours left out: what `start` takes to open it again as it was), or null when it is closed
+ * without adding. Rejects when the picture cannot be read (nothing shown). `start`: { params, off, name }.
  */
-export async function openPlotTrace(file) {
+export async function openPlotTrace(file, start = null) {
   if (_open) _open.close();
   const pic = await withLoadingStage('plotTrace', () => pictureSource.decode(file));
   const S = { p: { ...TRACE_DEFAULTS }, off: new Set(), touched: false, view: 'traced', res: null, run: 0 };
+  if (start && start.params) for (const c of TRACE_CONTROLS) if (start.params[c.key] !== undefined) S.p[c.key] = traceParam(c.key, start.params[c.key]);
+  let startOff = start && Array.isArray(start.off) ? start.off : null; // the colours left out last time: the first trace's ticks
   let done = null, closed = false;
   const result = new Promise((resolve) => { done = resolve; });
 
   // ── the window ──
-  const title = `${UI_LABELS.plotTraceTitle} · ${file.name || ''}`;
+  const title = `${UI_LABELS.plotTraceTitle} · ${(start && start.name) || file.name || ''}`;
   const overlay = el('div', { class: 'cad-modal-overlay plot-trace-overlay', id: PLOT_TRACE_IDS.overlay, style: 'display:flex;' });
   const closeBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary plot-trace-close', 'aria-label': 'Close', title: 'Close' }, [uiIconEl('close')]);
   const tab = (v, key) => el('button', { type: 'button', class: 'relief-toggle-btn', 'data-plot-trace-view': v, text: UI_LABELS[key], style: TOUCH });
@@ -118,11 +134,12 @@ export async function openPlotTrace(file) {
   /** Trace the picture with the controls as they stand, behind the loading card; then show it. */
   async function trace() {
     const run = ++S.run;
-    const res = await withLoadingStage('plotTrace', () => tracePens({ width: pic.width, height: pic.height, data: Uint8ClampedArray.from(pic.data) }, S.p, { scale: pic.scale }));
+    const res = await withLoadingStage('plotTrace', async () => { await traceReady(S.p); return tracePens({ width: pic.width, height: pic.height, data: Uint8ClampedArray.from(pic.data) }, S.p, { scale: pic.scale }); });
     if (closed || run !== S.run) return;
     // the paper starts unticked; the ticks are the user's once touched, while the colours stay the same
     const same = S.res && S.res.palette.length === res.palette.length && S.res.palette.every((e, i) => e.hex === res.palette[i].hex);
     if (!S.touched || !same) { S.off = new Set(res.paper ? [res.paper] : []); S.touched = false; }
+    if (startOff) { S.off = new Set(startOff); S.touched = true; startOff = null; }
     S.res = res;
     render();
   }
@@ -188,7 +205,7 @@ export async function openPlotTrace(file) {
   for (const b of tabs.children) b.addEventListener('click', () => { S.view = b.dataset.plotTraceView; render(); });
   closeBtn.addEventListener('click', close);
   cancelBtn.addEventListener('click', close);
-  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex) }); });
+  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off] } }); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
   _open = { close };

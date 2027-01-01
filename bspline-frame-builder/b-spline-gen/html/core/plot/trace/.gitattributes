@@ -1,3 +1,6 @@
-# the vendored library and its licence keep their exact bytes on every checkout (tests/plot-trace-pin.test.js hashes them)
+# the vendored libraries, byte for byte as upstream (tests/plot-trace-pin.test.js pins their sha-256)
 imagetracer_v1.2.6.js -text
 LICENSE -text
+vtracer_wasm.js -text
+VTRACER-LICENSE -text
+vtracer_wasm_bg.wasm binary

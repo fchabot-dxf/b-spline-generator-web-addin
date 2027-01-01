@@ -25,7 +25,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('the controls and their defaults (the approved mockup)', () => {
   it('Colour / Black & white, Pens 2-12 (4), Black from 1-254 (128), Drop specks 0-10 (3), Smooth 0-10 (1), Soften 0-5 (0)', () => {
-    expect(TRACE_DEFAULTS).toEqual({ mode: 'colour', pens: 4, threshold: 128, specks: 3, smooth: 1, soften: 0 });
+    expect(TRACE_DEFAULTS).toEqual({ mode: 'colour', pens: 4, threshold: 128, specks: 3, bits: 3, smooth: 1, soften: 0 });
     const range = (k) => { const c = TRACE_CONTROLS.find((x) => x.key === k); return [c.min, c.max]; };
     expect([range('pens'), range('threshold'), range('specks'), range('smooth'), range('soften')]).toEqual([[2, 12], [1, 254], [0, 10], [0, 10], [0, 5]]);
     const shown = (p) => TRACE_CONTROLS.filter((c) => !c.when || c.when(p)).map((c) => c.key);

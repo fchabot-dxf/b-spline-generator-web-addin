@@ -16,8 +16,10 @@
  *   4. workScale      a small picture is traced at twice its size (thin strokes hold, finer facets), a big one at TRACE_WORK.maxPx.
  * Black & white thresholds the picture first (toBlackWhite), then runs the same path with the palette [black, white]. The SVG
  * is written here too (shapesSvg).
+ * LINE DRAWING (Fred 2027-01-01: centre lines) thresholds the same way, then asks traceLines for ONE open line down the middle of
+ * each stroke: a single layer of strokes, no fill, nothing closed that was not a loop (linesSvg). Its short bits leave by length.
  */
-import { traceShapes } from './tracer.js';
+import { traceShapes, traceLines, loadLineTracer } from './tracer.js';
 
 // ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const byte = (n) => Math.max(0, Math.min(255, Math.round(n)));
@@ -92,14 +94,15 @@ export function workScale(w, h) {
  * `label`). kind 'choice': options [value, label key]; kind 'slider': min / max / step. `when(params)`: the row shows.
  */
 export const TRACE_CONTROLS = Object.freeze([
-  Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour']), Object.freeze(['bw', 'plotTraceBw'])]), def: 'colour' }),
-  Object.freeze({ key: 'pens', kind: 'slider', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode !== 'bw' }),
-  Object.freeze({ key: 'threshold', kind: 'slider', label: 'plotTraceThreshold', min: 1, max: 254, step: 1, def: 128, when: (p) => p.mode === 'bw' }),
-  Object.freeze({ key: 'specks', kind: 'slider', label: 'plotTraceSpecks', min: 0, max: 10, step: 1, def: 3 }),
+  Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour']), Object.freeze(['bw', 'plotTraceBw']), Object.freeze(['line', 'plotTraceLine'])]), def: 'colour' }),
+  Object.freeze({ key: 'pens', kind: 'slider', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode === 'colour' }),
+  Object.freeze({ key: 'threshold', kind: 'slider', label: 'plotTraceThreshold', min: 1, max: 254, step: 1, def: 128, when: (p) => p.mode !== 'colour' }),
+  Object.freeze({ key: 'specks', kind: 'slider', label: 'plotTraceSpecks', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode !== 'line' }),
+  Object.freeze({ key: 'bits', kind: 'slider', label: 'plotTraceBits', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode === 'line' }),
   Object.freeze({ key: 'smooth', kind: 'slider', label: 'plotTraceSmooth', min: 0, max: 10, step: 1, def: 1 }),
-  Object.freeze({ key: 'soften', kind: 'slider', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode !== 'bw' }),
+  Object.freeze({ key: 'soften', kind: 'slider', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode === 'colour' }),
 ]);
-/** The controls' defaults: { mode, pens, threshold, specks, smooth, soften }. */
+/** The controls' defaults: { mode, pens, threshold, specks, bits, smooth, soften }. */
 export const TRACE_DEFAULTS = Object.freeze(Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, c.def])));
 /** `value` as control `key` keeps it: a choice's own option, a slider's number inside its range on its step (else its default). */
 export function traceParam(key, value) {
@@ -212,6 +215,7 @@ export const fitTolerance = (v) => 1 + v * v * 0.5;
 export function tracePens(im, params = {}, { scale = 1 } = {}) {
   const p = Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, traceParam(c.key, params[c.key] === undefined ? c.def : params[c.key])]));
   const edge = { width: im.width, height: im.height, data: Uint8ClampedArray.from(im.data) }; // the picture before any pre-pass
+  if (p.mode === 'line') return traceLinePen(im, p, scale);
   const bw = p.mode === 'bw';
   if (bw) toBlackWhite(im, p.threshold);
   const colours = bw ? BLACK_WHITE : pickPalette(im, p.pens);
@@ -221,12 +225,59 @@ export function tracePens(im, params = {}, { scale = 1 } = {}) {
   return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: paperColour(edge, palette) };
 }
 
-/** Traced `svg` less the colours in `skip` (hex strings / a Set): every <path> filled with one of them is removed. */
+// ── line drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const BEZ = 8; // chords a curve's length is measured by
+/** The length (px) of a traced line (core/plot/tracer.js traceLines). */
+export function lineLength(line) {
+  let [x, y] = line.start, len = 0;
+  for (const s of line.segs) {
+    if (s.type === 'C') {
+      let ax = x, ay = y;
+      for (let k = 1; k <= BEZ; k++) {
+        const t = k / BEZ, u = 1 - t, bx = u * u * u * x + 3 * u * u * t * s.x1 + 3 * u * t * t * s.x2 + t * t * t * s.x;
+        const by = u * u * u * y + 3 * u * u * t * s.y1 + 3 * u * t * t * s.y2 + t * t * t * s.y;
+        len += Math.hypot(bx - ax, by - ay); ax = bx; ay = by;
+      }
+    } else len += Math.hypot(s.x - x, s.y - y);
+    x = s.x; y = s.y;
+  }
+  return len;
+}
+/** The length (traced px) under which the "Drop short bits" value `v` drops a line: 4v picture pixels, at the work scale. */
+export const bitLength = (v, scale = 1) => 4 * v * (scale > 1 ? scale : 1);
+/** Traced `lines` less those shorter than `minLength` px (a new list). */
+export const dropShortLines = (lines, minLength) => (minLength > 0 ? lines.filter((l) => lineLength(l) >= minLength) : lines);
+/** Traced lines as an SVG (a viewBox in traced pixels): one <path fill="none" stroke="rgb()"> per line, open unless the line is a
+ *  loop. `ink`: { r, g, b }. */
+export function linesSvg({ width, height, lines }, ink) {
+  const d = (l) => `M ${num(l.start[0])} ${num(l.start[1])} ${l.segs.map((s) => (s.type === 'C'
+    ? `C ${num(s.x1)} ${num(s.y1)} ${num(s.x2)} ${num(s.y2)} ${num(s.x)} ${num(s.y)}` : `L ${num(s.x)} ${num(s.y)}`)).join(' ')}${l.closed ? ' Z' : ''}`;
+  const paths = lines.map((l) => `<path fill="none" stroke="rgb(${ink.r},${ink.g},${ink.b})" stroke-width="1" d="${d(l)}" />`);
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" version="1.1" xmlns="http://www.w3.org/2000/svg">${paths.join('')}</svg>`;
+}
+/** What tracePens needs loaded for `params` (a promise): the line tracer for a Line drawing, nothing else. Await it first. */
+export const traceReady = (params) => (params && params.mode === 'line' ? loadLineTracer() : Promise.resolve());
+
+/** The Line drawing path of tracePens: `im` thresholded (in place), its ink the side that is NOT the paper (light lines on a
+ *  dark ground are flipped), its centre lines less the short bits -> { svg, palette: [the one ink], paper }. */
+function traceLinePen(im, p, scale) {
+  toBlackWhite(im, p.threshold);
+  const BW = [{ hex: '#000000' }, { hex: '#ffffff' }];
+  const paper = paperColour(im, BW) || '#ffffff', dark = paper === '#ffffff'; // dark ink on light paper
+  if (!dark) for (let i = 0, d = im.data; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; }
+  const traced = traceLines(im, { simplify: p.smooth * 0.5 });
+  const lines = dropShortLines(traced.lines, bitLength(p.bits, scale));
+  const ink = dark ? BLACK_WHITE[0] : BLACK_WHITE[1];
+  return { svg: linesSvg({ ...traced, lines }, ink), palette: lines.length ? [{ hex: rgbHex(ink), share: 100, area: 0, pathCount: lines.length }] : [], paper };
+}
+
+/** Traced `svg` less the colours in `skip` (hex strings / a Set): every <path> filled (or, with no fill, stroked) with one of them
+ *  is removed. */
 export function keptSvg(svg, skip) {
   const off = new Set([...(skip || [])].map((h) => colourHex(h)).filter(Boolean));
   if (!off.size) return String(svg || '');
   return String(svg || '').replace(/<path\b[^>]*\/>/g, (tag) => {
-    const m = /\bfill="([^"]*)"/.exec(tag), hex = m && colourHex(m[1]);
+    const f = /\bfill="([^"]*)"/.exec(tag), st = /\bstroke="([^"]*)"/.exec(tag), hex = (f && colourHex(f[1])) || (st && colourHex(st[1]));
     return hex && off.has(hex) ? '' : tag;
   });
 }

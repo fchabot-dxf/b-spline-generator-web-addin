@@ -152,9 +152,11 @@ export const UI_LABELS = Object.freeze({
   plotTraceMode: 'Trace as',
   plotTraceColour: 'Colour',
   plotTraceBw: 'Black & white',
+  plotTraceLine: 'Line drawing',
   plotTracePens: 'Pens (colours)',
   plotTraceThreshold: 'Black from (threshold)',
   plotTraceSpecks: 'Drop small specks',
+  plotTraceBits: 'Drop short bits',
   plotTraceSmooth: 'Smooth the edges',
   plotTraceSoften: 'Soften the picture first',
   plotTracePensHead: 'Pens to draw',
@@ -164,6 +166,8 @@ export const UI_LABELS = Object.freeze({
   plotTraceTraced: 'Traced',
   plotTraceCancel: 'Cancel',
   plotTraceAdd: 'Add to board',
+  plotRetrace: 'Re-trace…',
+  plotRetraceTip: 'Open the trace window again on this Plot\'s picture, with the settings it was traced with',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

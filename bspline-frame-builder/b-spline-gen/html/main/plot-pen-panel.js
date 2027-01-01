@@ -19,7 +19,7 @@ import {
 } from '../core/plot/plot-ink.js';
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import {
-  activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange,
+  activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange, canRetrace, retracePlot,
 } from './plot-controller.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
@@ -28,6 +28,8 @@ const byId = (id) => (typeof document !== 'undefined' ? document.getElementById(
 /** The block's id (bspline_gen_palette.html, in #editorPlotPanel) and the prefix of every control in it. */
 export const PLOT_PEN_BLOCK = 'plotPenSettings';
 export const PLOT_PEN_ID = 'plotPen_';
+/** The Plot's "Re-trace…" button (a Plot traced from a picture). */
+export const PLOT_RETRACE_ID = 'plotRetraceBtn';
 const ON_OFF = Object.freeze([['on', 'On'], ['off', 'Off']]);
 const ownShapes = 'own'; // the "Shapes from" option meaning the pen's own lines
 
@@ -149,7 +151,7 @@ function colourRow(row, value, onSet) {
 let _sig = null;
 /** What the block shows now: a change re-renders it, the same leaves it (a box drag syncs the Plots on every move). */
 function sigOf(rec, pen, fills) {
-  return JSON.stringify(rec && pen ? [rec.id, pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills] : null);
+  return JSON.stringify(rec && pen ? [rec.id, pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills, canRetrace(rec.id)] : null);
 }
 
 /** Render the ACTIVE Plot's ACTIVE pen's settings into the block (nothing to show: emptied). Returns whether it rendered. */
@@ -165,6 +167,12 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
   host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [
     el('span', { style: `display:inline-block; width:12px; height:12px; border-radius:50%; background:${pen.colour || '#202020'};` }),
     el('span', { text: `${UI_LABELS.plotPenGroup} · ${pen.name || 'Pen'}` })]));
+  if (canRetrace(rec.id)) { // a Plot traced from a picture it still holds (an SVG's Plot has none)
+    const again = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', id: PLOT_RETRACE_ID, text: UI_LABELS.plotRetrace, title: UI_LABELS.plotRetraceTip,
+      style: 'min-height:var(--touch-target-min, 28px); margin:0 0 8px;' });
+    again.addEventListener('click', () => write(() => retracePlot(rec.id)));
+    host.appendChild(again);
+  }
   for (const g of PLOT_PEN_SETTINGS) {
     const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.label })]);
     host.appendChild(sec);
