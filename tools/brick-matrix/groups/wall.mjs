@@ -3,7 +3,7 @@
 
 import { E, RED_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, set } from './_shared.mjs';
 
-const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
+const WORN = { surfaceWear: 0.5 }; // the seed rows' Wear (below): the board's one Wear (wear-general, Fred 2027-01-01)
 export const rows = [
   // ---- editor, Wall tool
   // (item 23: the Set row lists the brick sets only -- today just Red Brick -- so it has no row to change;

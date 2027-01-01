@@ -64,7 +64,7 @@ const CRUMBLE_ON = Object.freeze({ anyOf: Object.freeze([
   Object.freeze({ control: 'brickSuppression', satisfied: Object.freeze({ gt: 0 }) }),
   Object.freeze({ control: 'brickSuppressFrame', satisfied: Object.freeze({ checked: true }) })]) });
 const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
-  'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
+  'brickTopRound', 'brickTopRoundSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 
 /** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, the Overall % precedent): gone from new boards, shown only while

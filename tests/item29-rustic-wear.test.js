@@ -121,7 +121,7 @@ describe('item 29 (a): Rustic', () => {
 });
 
 describe('item 29 (b): Wear on rocks', () => {
-  it('the Weathered Wear slider shows for a rock (fieldstone) wall exactly as for bricks -- it follows the style only', () => {
+  it('the Wear slider shows for a rock (fieldstone) wall exactly as for bricks -- the board\'s one Wear, whatever the Finish (wear-general)', () => {
     setup();
     setFinish('weathered', 'surface');
     expect(shown('brickSurfaceWearRow')).toBe(true);
@@ -129,6 +129,6 @@ describe('item 29 (b): Wear on rocks', () => {
     setFinish('weathered', 'surface');
     expect(shown('brickSurfaceWearRow')).toBe(true);
     setFinish('new', 'surface');
-    expect(shown('brickSurfaceWearRow')).toBe(false);
+    expect(shown('brickSurfaceWearRow')).toBe(true);
   });
 });

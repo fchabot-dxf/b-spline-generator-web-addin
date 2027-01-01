@@ -304,7 +304,7 @@ describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('
   });
   it('Weathered: saved, toggles, re-masks at once, never re-lays, never pending', () => {
     setFinish('weathered', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
+    expect(P.brickSettings.surfaceWear).toBe(0.5); // (wear-general: a Finish is a point of the board's one Wear)
     expect($('brickFinish_weathered').classList.contains('active')).toBe(true);
     expect($('brickFinish_new').classList.contains('active')).toBe(false);
     expect(notify).toHaveBeenCalledWith('commit');
@@ -314,7 +314,7 @@ describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('
   it('an unknown Finish id changes nothing', () => {
     setFinish('weathered', 'surface');
     setFinish('bogus', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
+    expect(P.brickSettings.surfaceWear).toBe(0.5);
     expect(runBricks).not.toHaveBeenCalled();
   });
 });
@@ -620,7 +620,7 @@ describe('F35 item 16 + 66: the band contour (the retired Offset-from-frame is a
   });
 });
 
-describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on drag, re-masks on release", () => {
+describe("turn 189 (Fred): the Wear slider saves on drag, re-masks on release (wear-general 2027-01-01: always shown)", () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -629,13 +629,14 @@ describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on dr
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('hidden for Clean, shown (at the saved value) for Weathered, hidden again for Clean', () => {
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
+  it('shown for New (a saved Clean board: Wear 0) and Weathered alike, at the board\'s one Wear', () => {
+    expect($('brickSurfaceWearRow').style.display).toBe('');
+    expect($('brickSurfaceWear').value).toBe('0');
     setFinish('weathered', 'surface');
     expect($('brickSurfaceWearRow').style.display).toBe('');
     expect($('brickSurfaceWear').value).toBe('0.5');
     setFinish('new', 'surface');
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
+    expect([$('brickSurfaceWearRow').style.display, $('brickSurfaceWear').value]).toEqual(['', '0']);
   });
   it('drag ticks only save; release re-masks once; never re-lays, never pending', () => {
     setFinish('weathered', 'surface');

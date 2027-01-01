@@ -15,6 +15,9 @@ export const rows = [
   { name: 'Brick top: Organic', kind: 'sidebar', do: click('brickBtnTopOrganic'), expect: SURFACE },
   { name: 'Brick top: Flat', kind: 'sidebar', do: click('brickBtnTopFlat'), expect: SURFACE },
   { name: 'Wall sits: Smooth', kind: 'sidebar', do: click('brickBtnTopSmooth'), expect: SURFACE, introducedBy: 'e40d7b3d' },
+  // wear-general (Fred 2027-01-01): the ONE Wear shows on a New board too and wears it (no Finish first)
+  { name: 'Wear 0.6 on a New board (the one Wear)', kind: 'sidebar', do: set('brickSurfaceWear', 0.6), expect: SURFACE },
+  { name: 'Wear 0 on a New board', kind: 'sidebar', do: set('brickSurfaceWear', 0), expect: SURFACE },
   { name: 'Finish: Weathered, then Wear', kind: 'sidebar', do: click('brickFinish_weathered'), expect: SURFACE },
   { name: 'Wear 0.9 (Weathered)', kind: 'sidebar', do: set('brickSurfaceWear', 0.9), expect: SURFACE },
   { name: 'Finish: New, after Wear', kind: 'sidebar', do: click('brickFinish_new'), expect: SURFACE },

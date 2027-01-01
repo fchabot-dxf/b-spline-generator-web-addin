@@ -162,7 +162,7 @@ describe('9. Easy mode: one setting, one tier (Fred\'s phone: the Wear stepper s
     const box = $('brickSurfaceWear'), slider = $('brickSurfaceWearSlider');
     const steps = [...box.closest('.cad-stepper').querySelectorAll('button')];
     expect(steps.length).toBe(2);
-    expect(box.value).toBe('0.5');
+    expect(box.value).toBe('0'); // (wear-general: a new board's one Wear is 0, New)
     expect([box, slider, ...steps].map((e) => tierOf(e))).toEqual(['easy', 'easy', 'easy', 'easy']);
     expect([box, slider, ...steps].map(hiddenInEasy)).toEqual([false, false, false, false]);
     expect(hiddenInEasy($('brickSurfaceWearRow').querySelector('label'))).toBe(false);

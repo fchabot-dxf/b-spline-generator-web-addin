@@ -920,7 +920,7 @@
           <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Every point of the bricks follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
         </div>
         </div>
-        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding and wear, inches of their own
+        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding, inches of its own
              (never scaled by the Height) -- shown on a 'stand' board only -->
         <div id="brickTopRoundRow" style="display:none;">
           <label class="cad-label"><span data-ui-label="brickTopRound">Top rounding (in)</span></label>
@@ -929,21 +929,15 @@
             <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickTopRound" value="0.01" min="0" max="0.05" step="0.005"></div>
           </div>
         </div>
-        <div id="brickWearInRow" style="display:none;">
-          <label class="cad-label"><span data-ui-label="brickWearIn">Wear depth (in)</span></label>
-          <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="brickWearInSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0">
-            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickWearIn" value="0" min="0" max="0.05" step="0.005"></div>
-          </div>
-        </div>
 
-        <!-- F35 item 18 (Fred): Weathered's WEAR, one 0..1 slider along the declared ranges
-             (editor/brick-surface-styles.js); shown only while the surface style declares `wear` -->
-        <div id="brickSurfaceWearRow" style="display:none;">
-          <label class="cad-label">Wear <span style="opacity:0.65; font-weight:400;">(0 = crisp, 1 = worn)</span></label>
+        <!-- WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to everything"): the board's ONE Wear, 0..1
+             (brickSettings.surfaceWear, editor/brick-surface-styles.js boardWearOf) -- every brick, stone, ornament and quoin face of
+             every brick layer; always shown (the Finish is a point of it) -->
+        <div id="brickSurfaceWearRow">
+          <label class="cad-label"><span data-ui-label="brickWear">Wear</span> <span style="opacity:0.65; font-weight:400;">(0 = crisp, 1 = worn)</span></label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="brickSurfaceWearSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.5">
-            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSurfaceWear" value="0.5" min="0" max="1" step="0.05"></div>
+            <input type="range" id="brickSurfaceWearSlider" class="cad-slider" min="0" max="1" step="0.05" value="0">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSurfaceWear" value="0" min="0" max="1" step="0.05" title="Wear: every brick, stone and ornament on the board, all brick layers (0 = crisp, 1 = worn)"></div>
           </div>
         </div>
 

@@ -52,7 +52,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
   it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
-    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
+    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickSurfaceWearRow', 'top'], ['brickReliefHeightRow', 'bricks'],
       ['brickSuppressionRow', 'bricks'], ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
@@ -93,20 +93,22 @@ describe('Finish: New / Weathered / Ruin -- declared presets over the existing f
     expect(BP.finishOf(P.brickSettings).id).toBe('new');
     expect($('brickFinish_new').classList.contains('active')).toBe(true);
   });
-  it('Ruin writes the weathered surface, full wear, a wear depth and a 30 % crumble; New puts back what it shows (settings-overlap C4)', () => {
+  it('Ruin writes full wear and a 30 % crumble; New puts back what it shows (settings-overlap C4; wear-general: the one Wear)', () => {
     BP.setFinish('ruin', 'settings');
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
+    expect(P.brickSettings).toMatchObject({ surfaceWear: 1, suppression: 0.3 });
     expect(BP.finishOf(P.brickSettings).id).toBe('ruin');
     expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
     BP.setFinish('new', 'settings');
     // settings-overlap C4 (Fred 2026-12-29, "Finish writes only the fields it shows"): New writes its surface + wear; the crumble
     // is the Feature's own row (brickSuppressionRow) and keeps its value
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'clean', wearIn: 0, suppression: 0.3 });
+    expect(P.brickSettings).toMatchObject({ surfaceWear: 0, suppression: 0.3 });
     expect(BP.finishOf(P.brickSettings).id).toBe('new');
   });
-  it('honest names: Clean + a wear depth is not New -- it reads Custom (no finish lit)', () => {
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, wearIn: 0.05 })).toBeNull();
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceStyle: 'weathered' })).toBeNull();
+  it('honest names: a Wear off the finishes reads Custom; a saved board\'s older fields are read as the one Wear', () => {
+    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceWear: 0.3 })).toBeNull();
+    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceStyle: 'weathered', surfaceWear: 0.7 })).toBeNull();
+    expect(BP.finishOf({ surfaceStyle: 'weathered' }).id).toBe('weathered'); // (a saved Weathered board without its Wear: 0.5)
+    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceStyle: 'clean', surfaceWear: 0.5, wearIn: 0.05 }).id).toBe('new'); // (Clean = Wear 0; its own depth dropped)
   });
 });
 

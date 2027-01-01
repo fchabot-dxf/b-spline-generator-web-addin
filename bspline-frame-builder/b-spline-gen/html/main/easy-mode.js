@@ -75,7 +75,7 @@ export const EASY_TIER = Object.freeze({
   anatomy: 'easy', plant: 'easy',
   // ── Features: the layer list, its cards and the bodies they host (a brick card's own rows: their tables, see above) ──
   layerStackPane: 'easy', layerStackPark: 'easy', btnMainLayersPullFusion: 'full',
-  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the surface Wear shows too (Fred
+  // the Bricks card's hosted rows (#brickPanelBody): Brick top, Surface and Max Height show; the board's one Wear shows too (Fred
   // 2026-12-28, using it in Easy on his phone: its row whole -- slider, number and - / +)
   brickSurfaceWear: 'easy',
   // a Vector / Lattice card's hosted Stamp settings (#stampLayerSettings: its home is the 2D editor's Draw tree, a card moves it

@@ -60,7 +60,7 @@ export const SIDEBAR_UNDO = {
 export const MAIN_BRICK_UNDO = {
   card: 'sidebar:general', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
   steps: [['brickBtnReliefCarved', 'Relief Carved'], ['brickFinish_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
-  read: ['invert', 'surfaceStyle', 'brickTopMode'],
+  read: ['invert', 'surfaceWear', 'brickTopMode'], // (the Finish writes the board's one Wear: wear-general)
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by

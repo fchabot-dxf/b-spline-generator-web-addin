@@ -235,7 +235,7 @@ async function checkPersisted(phase) {
   // evidence: what the app's STATE holds -- a FAIL with the right state here means the panel/canvas lost it
   const st = await js(`(async()=>{ const { P } = await import('./core/state.js'); const s=P.brickSettings||{};
     return JSON.stringify({ setId: s.setId, pattern: s.pattern, sizeByElement: s.sizeByElement, frameBandPreset: s.frameBandPreset,
-      surfaceStyle: s.surfaceStyle, reliefIn: s.reliefIn, elementLevelIn: s.elementLevelIn }); })()`);
+      surfaceWear: s.surfaceWear, reliefIn: s.reliefIn, elementLevelIn: s.elementLevelIn }); })()`);
   console.log(`state after ${phase}: ${st}`);
   for (const p of PERSIST_BOARD.panel) {
     if (p.tool) await openBrickTool(p.tool); // an element's own field shows that element's value (brick regions: Wall / Frame = their region)

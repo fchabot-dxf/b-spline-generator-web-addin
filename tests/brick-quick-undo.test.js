@@ -36,6 +36,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { boardWearOf } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 
 const FIXTURE = `
   <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
@@ -269,7 +270,8 @@ describe('the sidebar quick Brick colour row', () => {
 // 3D-only ('surface') and next-stroke ('settings') commits none. Every released brick commit is now ONE step of its own.
 describe('B1: every committed brick setting is its own main-app undo step that Redo restores', () => {
   afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
-  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', snap.P.brickSettings.surfaceStyle, snap.P.brickSettings.brickTopMode];
+  // (wear-general: a Finish writes the board's one Wear -- read as the app does, a saved board's surface style folded in)
+  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', boardWearOf(snap.P.brickSettings) > 0 ? 'weathered' : 'clean', snap.P.brickSettings.brickTopMode];
 
   it('Relief Carved, Surface Weathered, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
     P.brickSettings.invert = false; P.brickSettings.surfaceStyle = 'clean'; P.brickSettings.brickTopMode = 'organic';

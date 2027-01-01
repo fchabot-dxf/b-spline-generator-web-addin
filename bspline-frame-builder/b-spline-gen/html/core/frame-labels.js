@@ -39,8 +39,8 @@ export const UI_LABELS = Object.freeze({
   brickTopFlat: 'Flat tiles',
   brickTopSmooth: 'Smooth',
   brickTopFollow: 'Follow terrain',
-  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding / wear (library.js HEIGHT_MODELS)
-  brickWearIn: 'Wear depth (in)',
+  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding (library.js HEIGHT_MODELS)
+  brickWear: 'Wear', // the board's ONE Wear (Fred 2027-01-01: a general feature slider; editor/brick-surface-styles.js boardWearOf)
   brickOverall: 'Overall %',
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline', // retired 2026-12-28: shown only on a saved board that has a softness
