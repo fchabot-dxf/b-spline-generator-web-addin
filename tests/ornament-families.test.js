@@ -79,8 +79,9 @@ describe('the one table: every piece the frame lays has a family', () => {
         else expect(ornamentFamilyOf(b), `${preset} ${b.id} (${role})`).toBe('bands');
       }
     }
-    // the boards reach every role the base lays (the mitred pair's two: curve-end-wider's)
-    for (const r of Object.keys(ORNAMENT_ROLES).filter((k) => !['curveEndStraight', 'curveEndCurve', 'frameBlock', 'cornerWrap'].includes(k))) expect(seen.has(r), r).toBe(true);
+    // the boards reach every role the base lays (curve-end-wider: a tight curve end lays the mitred pair -- its two roles -- in
+    // place of the one curve-end stone, which these boards no longer lay)
+    for (const r of Object.keys(ORNAMENT_ROLES).filter((k) => !['curveEndStone', 'frameBlock', 'cornerWrap'].includes(k))) expect(seen.has(r), r).toBe(true);
   });
   it('a mitred curve-end pair (curve-end-wider mitreStone): the straight stone is Blocks, the curve stone Curve stones', () => {
     expect(ornamentFamilyOf({ curveEnd: true, quoinPart: 'stone', mitreStone: 'straight' })).toBe('blocks');
@@ -135,7 +136,7 @@ describe('a pick carves its own family and leaves the others as laid', () => {
     const got = carve(...ARCH, { blocks: { motif: 'fill_woven' } });
     expect(changedShare(base.blocks, got.blocks)).toBe(1);
     const pieces = lay(...ARCH.slice(0, 2), { ...ARCH[2], over: { frameOrnaments: { blocks: { motif: 'fill_woven' } } } });
-    for (const part of ['cornerStone', 'springer']) expect(pieces.filter((b) => b.part === part).every((b) => b.quoinLook && b.quoinLook.motif === 'fill_woven'), part).toBe(true);
+    for (const part of ['cornerStone', 'springer']) expect(pieces.filter((b) => b.part === part && b.mitreStone !== 'curve').every((b) => b.quoinLook && b.quoinLook.motif === 'fill_woven'), part).toBe(true);
     expect(same(base.curve, got.curve)).toBe(true);
     expect(same(base.bands, got.bands)).toBe(true);
   });
@@ -170,8 +171,9 @@ describe('curve-end stones: a fill carves them (the stone adapts to any outline)
   it('a plain Long & short\'s curve-end stone is flat; with a fill on Blocks it carves', () => {
     const o = { t: 'template_11' };
     const plain = lay('three_band', LS_ENDS, o).filter((b) => b.curveEnd);
-    const filled = lay('three_band', LS_ENDS, { ...o, over: { frameOrnaments: { blocks: { motif: 'fill_fish_scale' } } } }).filter((b) => b.curveEnd);
-    expect(plain.length).toBe(4);
+    // (curve-end-wider: each of the 4 tight curve ends lays a mitred pair -- the straight stone Blocks, the curve stone Curve stones)
+    const filled = lay('three_band', LS_ENDS, { ...o, over: { frameOrnaments: { blocks: { motif: 'fill_fish_scale' } } } }).filter((b) => b.curveEnd && b.mitreStone !== 'curve');
+    expect(plain.length).toBe(8);
     expect(filled.length).toBe(4);
     const spread = (h) => Math.max(...h) - Math.min(...h);
     for (const b of plain) expect(spread(heightsOf(b)), b.id).toBeLessThan(1e-9);

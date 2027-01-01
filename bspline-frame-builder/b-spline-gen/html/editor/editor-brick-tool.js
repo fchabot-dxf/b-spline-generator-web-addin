@@ -60,6 +60,7 @@ import { bricksAlongPath, bricksContourBands, generateBricks, pointInPolygon, EN
 import { layArch, ARCH_SPECS, archReliefLevels, SURROUND_MODES, contourJoints } from '../core/bricks/arch-surround.js';
 import { motifReliefs, accentLiftToday } from '../core/bricks/band-motif.js'; // frame-accent-lift
 import { quoinParamsOf, bandsWithQuoin, quoinRisks, QUOIN_TYPES, QUOIN_SLOTS, slotQuoinOf, laidQuoinStoneIn } from '../core/bricks/quoin-types.js'; // the quoin system (Fred 2026-12-28)
+import { CURVE_END_STONE_RULE } from '../core/bricks/stone-slabs.js'; // curve-end-wider (Fred 2026-12-31)
 import { ORNAMENT_MOTIFS, ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ornamentFrame, ornamentProfileOf, ornamentSizeOf, ornamentSizeNote } from '../core/bricks/ornaments.js'; // ornamental tiles (Fred 2026-12-28)
 import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
@@ -2227,6 +2228,9 @@ function _layInput(editor, settings, frameGeom) {
   // look and relief; the arch head's springers stand it too. None (absent) = unsent, the lay byte-identical
   const quoin = frameGeom && !frameGeom.noFrameElement ? frameQuoinOf(settings) : null;
   if (quoin) { input.frame.quoin = quoin; if (input.arch) input.arch.quoin = quoin; }
+  // curve-end-wider (Fred 2026-12-31): the curve-end stones' rule (core/bricks/stone-slabs.js CURVE_END_STONE_RULES) -- every
+  // board, saved ones too (Fred: "saved boards, I don't care, stop trying to save them")
+  if (frameGeom && !frameGeom.noFrameElement) { input.frame.curveEndStones = CURVE_END_STONE_RULE; if (input.arch) input.arch.curveEndStones = CURVE_END_STONE_RULE; }
   // ornament-families (Fred 2026-12-31): the stone families' picks (Blocks, Curve stones, Bands) -- sent only when one is set
   const ornaments = frameGeom && !frameGeom.noFrameElement ? frameOrnamentsOf(settings) : null;
   if (ornaments) input.frame.ornaments = ornaments;

@@ -56,7 +56,12 @@ describe('each named type lays the stone its parameters say (9x12, Plain 2 bands
         if (q.relief === 'raised') { expect(s.relief).toBe('raised'); expect(s.heightOffset).toBeGreaterThan(0.08); } // proud of the frame
         else expect(s.relief || null).toBe(null);
         if (q.edge === 'set' && q.face === 'plain') expect(s.quoinLook).toBeUndefined(); // Plain: the set's own brick face
-        else expect(s.quoinLook).toEqual({ edge: q.edge, edgeIn: q.edgeIn, face: q.face, motif: q.motif });
+        else {
+          // (curve-end-wider, the band rule's motifUp 'inward': a motif turned in quarter turns to face the opening)
+          const { motifUp, ...look } = s.quoinLook || {};
+          expect(look).toEqual({ edge: q.edge, edgeIn: q.edgeIn, face: q.face, motif: q.motif });
+          if (motifUp) expect(Math.abs(motifUp.x) + Math.abs(motifUp.y)).toBe(1);
+        }
       }
     });
   }

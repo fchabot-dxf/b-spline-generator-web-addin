@@ -114,7 +114,8 @@ export const QUOIN_FACE = Object.freeze({ marginIn: 0.07, toolPitchIn: 0.07, too
 /** The flat TOP a face look cuts down from: the piece's relief lift over the set's relief, never above the board's clamp
  *  (reliefMaxIn) -- a quoin's (quoinTopHeight) and a band ornament piece's (brickTopHeight). */
 export const faceTopIn = (brick, set) => Math.min((set.reliefIn ?? 0.125) + (brick.heightOffset || 0), set.reliefMaxIn ?? 0.25);
-/** A quoin stone's motif faces up the board (board inches grow down) -- the frame band's pieces face outward instead. */
+/** A quoin stone's motif faces up the board (board inches grow down) -- the frame band's pieces face outward instead; a stone
+ *  laid under a stone rule whose motifs face the opening carries its own (quoinLook.motifUp, engine.js / stone-slabs.js motifUpOf). */
 export const QUOIN_MOTIF_UP = Object.freeze({ x: 0, y: -1 });
 /** ORNAMENT WEAR (Fred 2026-12-31, "can ornament also get weathered"; then "more irregular, bite deeper while other places are
  *  left cleaner ... even the surface beside the ornament"): a piece with a face look (a band tile's ornament, a quoin's Plain /
@@ -190,7 +191,7 @@ export const STONE_FACES = Object.freeze({
   // ornamental tiles (Fred 2026-12-28): the Corners pick's motif (an ORNAMENT_MOTIFS tile, its profile / relief or the
   // motif's own) over the stone's face inside the edge -- the motif's own border is the stone's margin; a fill's scale and
   // border ride along (stone-fills: absent = 1 and the auto border)
-  motif: (c) => ornamentCutIn({ id: c.L.motif, profile: c.L.motifProfile, relief: c.L.motifRelief, up: QUOIN_MOTIF_UP, insetIn: c.edged,
+  motif: (c) => ornamentCutIn({ id: c.L.motif, profile: c.L.motifProfile, relief: c.L.motifRelief, up: c.L.motifUp || QUOIN_MOTIF_UP, insetIn: c.edged,
     ...(c.L.motifScale != null ? { scale: c.L.motifScale } : {}), ...(c.L.motifBorder != null ? { borderIn: c.L.motifBorder } : {}) }, c.P, c.x, c.y),
   // stone-fills (Fred 2026-12-31, the sheet's outline rows)
   stepped: outlineFace('stepped'),
