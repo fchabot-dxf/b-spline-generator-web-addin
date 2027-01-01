@@ -1688,11 +1688,6 @@
           <div class="cad-status-text" style="font-size:10px; opacity:0.6; margin-top:6px;">
             Higher spacing = faster performance, lower detail.
           </div>
-          <!-- F35 (Fred: "resolution is his own responsibility" -- detection only, never changes
-               the value): shown only when bricks exist and the current spacing is too coarse to
-               carve the grout joints cleanly. Populated at runtime by main/brick-panel.js's
-               updateSpacingHint. -->
-          <div id="spacingGroutHint" style="display:none; font-size:10px; color:#b8860b; margin-top:6px;"></div>
 
           <!-- F35 item 16 follow-up (Fred): Display (above) drives the live 3D preview; Export is
                the resolution the B-spline mesh is actually BUILT at for Send/STEP -- the two used to
@@ -1713,10 +1708,6 @@
                 <option value="0.03">Ultimate</option>
               </select>
             </div>
-            <!-- Mirrors #spacingGroutHint above, targeting the EFFECTIVE export resolution instead
-                 of Display -- Send is what actually needs fine enough joints to carve cleanly.
-                 Populated at runtime by main/brick-panel.js's updateSpacingHint. -->
-            <div id="exportSpacingGroutHint" style="display:none; font-size:10px; color:#b8860b; margin-top:6px;"></div>
           </div>
         </div>
       </div>
@@ -3216,10 +3207,6 @@
                  and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
-            <!-- Fred 2026-12-27 (detection only, like #brickGroutSpacingHint): bricks too small for the resolution to carve
-                 as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
-            <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
-
             <!-- Fred 2026-12-31 ("make the joint width to be like the depth, on same line as its label"): the same row as Joint depth --
                  label left, the compact stepper right -->
             <div id="brickGroutWidthRow" style="margin-bottom:6px;">
@@ -3264,11 +3251,6 @@
                 <input type="number" id="brickGroutEdge" value="0" min="0" max="0.25" step="0.005" style="width:100%;" title="Each brick's painted face is inset by this much, so the joint reads wider (paint only: the bricks do not change). Visible with a grout colour; always exact in the SVG.">
               </div>
             </div>
-            <!-- F35 (Fred: detection only, never changes the value): the SAME hint as the
-                 Resolution panel's own #spacingGroutHint, shown here too since this is where a
-                 user is most likely to be looking when grout width changes. -->
-            <div id="brickGroutSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
-
             <div id="brickSuppressionRow">
             <label class="cad-label"><span data-ui-label="crumble">Missing bricks (fraction)</span></label>
             <div class="cad-slider-row" style="margin-bottom:10px;">

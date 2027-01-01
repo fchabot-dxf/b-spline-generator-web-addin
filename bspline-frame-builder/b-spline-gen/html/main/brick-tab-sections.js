@@ -40,7 +40,7 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  * (SHARED_ROWS). Nothing is deleted: a hidden row keeps its value and builds.
  */
 const HEIGHT_ROW = 'brickReliefHeightRow'; // the ONE Height (brickSettings.reliefIn, board-wide): the feature block's Bricks
-const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size + the resolution notice under it (RESOLUTION_HINTS 'bricks', detection only)
+const SIZE = ['brickSizeBlock']; // a layer's brick size
 // 1 Brick top: board-wide Finish / Wear (the Surface row retired 2026-12-29: Finish is the one choice); a layer's Edge rounding (its shoulder, edgeByElement), Full -- retired
 // 2026-12-28 (invisible on screen): shown only on a saved board with its own (brick-control-requires.js KEPT_FACT); the
 // section hides with no row on screen. Easy: Finish, and the surface Wear's row (Fred 2026-12-28, using it in Easy on his
@@ -48,7 +48,7 @@ const SIZE = ['brickSizeBlock', 'brickSizeSpacingHint']; // a layer's brick size
 const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow', 'brickSurfaceWearRow']));
 const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
-const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
+const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow'],
   FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
 // 4 On the surface: board-wide, Easy shows Raised | Carved
 const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickReliefRow', 'brickTopModeRow', 'brickCoverRow'], FULL(['brickReliefRow']));
@@ -128,7 +128,6 @@ export const BRICK_ROW_ICONS = Object.freeze({
   brickSharedSet: 'brick-type', brickSizeBlock: 'brick-size', brickColourRow: 'colours',
   brickGroutDepthRow: 'joint-depth', brickGroutWidthRow: 'joint-width', brickGroutPaintRow: 'grout-colour', brickEdgeTaperRow: 'brick-round',
   brickGroutProfileRow: none('retired: Joint depth 0 = flush replaces it (shown only on a board that kept one)'),
-  brickSizeSpacingHint: none('a notice, not a setting'), brickGroutSpacingHint: none('a notice, not a setting'),
   // Wall
   brickWallPatternRow: none('its picker tile already shows the pattern'), brickWallRotationRow: 'rotation', brickLargeStonesRow: 'stones-large',
   brickWallAccentRow: none('its picker tile already shows the accent'),

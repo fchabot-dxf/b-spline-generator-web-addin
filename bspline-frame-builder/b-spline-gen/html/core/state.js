@@ -627,7 +627,7 @@ export const SLIDER_PAIRS = {
 
 // Masonry/Masonry max (F35 item 16 follow-up): from the measured resolution x brick-size grid
 // (shots/seatC/resolution_scale_grid.png) -- 0.015in and 0.011in, fine enough to carve grout
-// joints cleanly for bricks <= 1.5in (see main/brick-panel.js's updateSpacingHint), at a real,
+// joints cleanly for bricks <= 1.5in, at a real,
 // measured rebuild cost (3.8s / 8.2s on the app's own default 7x9 board) too slow for the live
 // Display preview to default to, but fine for an Export-only build the user explicitly opts into.
 export const RESOLUTIONS = [

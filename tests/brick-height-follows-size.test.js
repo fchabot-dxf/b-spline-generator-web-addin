@@ -4,8 +4,6 @@
  *  1. The Height (brickSettings.reliefIn, #brickReliefHeight) is ONE row, the feature block's Bricks section (the Bricks
  *     regroup, Fred 2026-12-28: "one Height"; the feature block shows above every layer's block).
  *  2. A user's Brick size change scales the Height by the same ratio, in the same undo step; a load never does.
- *  3. The bricks' resolution notice (main/brick-panel.js RESOLUTION_HINTS 'bricks', detection only, the joints' notice
- *     mechanism): bricks too small for the resolution to carve as clean blocks, with a one-tap "Use" fix.
  * The REAL palette body, the engine mocked.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
@@ -144,45 +142,6 @@ describe('Height follows a layer\'s size only when no other layer\'s bricks woul
     selectBrickRegion('wall');
     type('brickSize', 0.5);
     expect(P.brickSettings.reliefIn).toBe(0.03125);
-  });
-});
-
-describe('the bricks\' resolution notice (detection only)', () => {
-  const lay = (kind) => {
-    document.querySelectorAll('[data-test-brick]').forEach((n) => n.remove());
-    const n = document.createElement('div');
-    n.setAttribute('data-brick-gen', '1'); n.setAttribute('data-brick', kind); n.setAttribute('data-test-brick', '');
-    document.body.appendChild(n);
-  };
-  const fire = () => document.dispatchEvent(new CustomEvent('bricksGenerated', { detail: {} }));
-  beforeEach(() => {
-    selectBrickRegion('wall');
-    P.spacing = 0.05; P.exportSpacing = 0.05; P.sameAsDisplayResolution = true;
-    $('sameAsDisplayResolution').checked = true;
-    P.brickSettings.setIds = { wall: 1, frame: 1, brush: 1, raisedBrush: 1 };
-  });
-  it('small bricks (0.375 in Set 1: a 0.1 in face): the notice under the size (the layer\'s Bricks section) + "Use 0.015 in" sets the Export resolution', () => {
-    P.brickSettings.sizeByElement = { wall: 0.375, frame: null, brush: null };
-    lay('wall'); fire();
-    const hint = $('brickSizeSpacingHint');
-    expect(hint.style.display).not.toBe('none');
-    expect(hint.closest('.brick-sec')?.id).toBe(sectionDomId('wall', 'bricks'));
-    expect(hint.textContent).toContain('Bricks this small need a finer resolution to carve as clean blocks (now 0.05 in, needs 0.016 in or finer)');
-    expect(P.spacing).toBe(0.05); // detection only
-    const use = $('brickSizeSpacingHintUse');
-    expect(use.textContent).toBe('Use 0.015 in');
-    use.click();
-    expect($('sameAsDisplayResolution').checked).toBe(false); // Export split from Display (the joints' notice's path)
-    expect($('exportSpacing').value).toBe('0.015');
-  });
-  it('big bricks (2 in: a 0.53 in face) and no bricks laid: no notice', () => {
-    P.brickSettings.sizeByElement = { wall: 2, frame: null, brush: null };
-    lay('wall'); fire();
-    expect($('brickSizeSpacingHint').style.display).toBe('none');
-    P.brickSettings.sizeByElement = { wall: 0.375, frame: null, brush: null };
-    document.querySelectorAll('[data-test-brick]').forEach((n) => n.remove());
-    fire();
-    expect($('brickSizeSpacingHint').style.display).toBe('none');
   });
 });
 

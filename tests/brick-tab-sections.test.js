@@ -61,7 +61,7 @@ describe('the declaration', () => {
     // the Bricks regroup (owner 2026-12-28, the feature / layer split kept): the board-wide rows are General's alone; each
     // element's own rows are shared by the three regions (one node, moved into the active one)
     expect([...SHARED_ROWS].sort()).toEqual(['brickColourRow', 'brickEdgeTaperRow', 'brickGroutDepthRow', 'brickGroutPaintRow',
-      'brickGroutSpacingHint', 'brickGroutWidthRow', 'brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint']);
+      'brickGroutWidthRow', 'brickSharedSet', 'brickSizeBlock']);
     expect(tabsOf.get('brickSharedSet')).not.toContain('general');
   });
   it('the regroup\'s placements: grout paint + widths per element (the Grout section), the set and colours per card, the 2D look and the crumble shape in More', () => {

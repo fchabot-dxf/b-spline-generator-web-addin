@@ -65,7 +65,7 @@ console.log('set', await show('brickSetRow'));
 await note('setRow', `{ labels: [...document.querySelectorAll('#brickSetRow button')].filter(vis).map(b=>b.textContent.trim()), cls: $('brickSetRow')?.className }`);
 await shot('01-editor-set-row');
 console.log('size', await show('brickSizeBlock'));
-await note('sizeJoint', `{ controls: [...($('brickSizeBlock')?.querySelectorAll('input,select')||[])].map(c=>c.tagName==='SELECT'?'select':c.type), hint: $('brickGroutSpacingHint')?.textContent, use: $('brickGroutSpacingHintUse')?.textContent || null }`);
+await note('sizeJoint', `{ controls: [...($('brickSizeBlock')?.querySelectorAll('input,select')||[])].map(c=>c.tagName==='SELECT'?'select':c.type) }`);
 await shot('02-editor-size-joint');
 // the hint's one-tap fix (item 4): the export resolution set, Display untouched
 if ((await ev(`!!document.getElementById('brickGroutSpacingHintUse')`))) {
