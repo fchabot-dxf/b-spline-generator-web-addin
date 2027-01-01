@@ -249,6 +249,9 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
       for (const { e, st, cv } of pairs) {
         const at = `${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}) depth ${e.depth.toFixed(3)} ${st.id} + ${cv.id}`;
         const sAt = loopParam(now.outer).at(e.p).s;
+        // (Fred's approved claude 64 all around, 2026-12-31: each curve stone its straight's size -- 0.33 / 0.33 and 0.31 / 0.31 sq in
+        // at 4.5x6.5 -- running on past its fillet's end into the main arc for it; cut at the fillet's end it was 0.20 beside 0.33)
+        if (!s13 && !over.frameBandPreset) { const q = Math.abs(signedArea(st.polygon)) / Math.abs(signedArea(cv.polygon)); expect(q, `${at} straight / curve area`).toBeGreaterThan(0.9); expect(q, `${at} straight / curve area`).toBeLessThan(1.1); }
         for (const b of [st, cv]) {
           expect(isCorner(b), at).toBe(false); // never with a corner stone
           expect(Math.max(...b.polygon.map((v) => distTo(v, now.outer))), `${at} ${b.id} reach`).toBeGreaterThanOrEqual(e.depth - 2 * J); // the band's whole depth

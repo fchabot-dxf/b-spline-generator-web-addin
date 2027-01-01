@@ -260,19 +260,23 @@ export function mitredSidesOf(rule, { mitre, Po, outer, openingEdge, depth, J, r
   const tS = Po.at(Po.nearest(mitre.P)).t, lean = Math.abs((mitre.M.x - mitre.I.x) * tS.x + (mitre.M.y - mitre.I.y) * tS.y);
   let toP = Po.nearest(mitre.P) - Po.nearest(mitre.M); while (toP > Po.per / 2) toP -= Po.per; while (toP <= -Po.per / 2) toP += Po.per;
   const ls = lsAt != null ? lsAt : Math.max(depth, Math.abs(toP) + depth / 2, lean + depth / 2), A = (q) => Math.abs(signedArea(q)), span = (lc) => (curveHi ? [r - ls, r + lc] : [r - lc, r + ls]);
-  // (a curve going on into a gentle arc: the curve stone ends at the tight arc's end, E -- curveEndMitreOf)
-  // (a curve going on into a gentle arc: the curve stone ends at the tight arc's end, E -- curveEndMitreOf; a tight arc too short
-  // for a curve stone of at least 1 / (0.8 pairMax) of the straight's area has its face moved on into the gentle arc, radial to
-  // it, till it is: MEASURED template_1 / template_4 head all around, 0.15 sq in curve stones beside 0.33 sq in straights)
+  // (a curve going on into a gentle arc: the curve stone ends at the tight arc's end, E -- curveEndMitreOf; one smaller there
+  // than its straight -- a fillet, a tight arc too short for it -- has its face moved on into the gentle arc, radial to it,
+  // till it is the straight's size, pairSize 'area': Fred's approved claude 64, 0.33 / 0.33 and 0.31 / 0.31 sq in -- MEASURED cut
+  // at E 0.20 beside 0.33, and template_1 / template_4 head all around 0.15 beside 0.33)
   if (mitre.E) {
     let toE = Po.nearest(mitre.E) - Po.nearest(mitre.M); while (toE > Po.per / 2) toE -= Po.per; while (toE <= -Po.per / 2) toE += Po.per;
-    const lcE = Math.abs(toE), pm = 0.8 * ((CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].pairMax) || Infinity);
-    const short = (lc) => { const [a, b] = span(lc), sl = fanSlabOf(Po, outer, openingEdge, depth, toS((a + b) / 2), b - a), h = sl && splitAtMitre(sl.polygon, mitre, J, depth); return !h || A(h[1]) * pm < A(h[0]); };
-    if (!Number.isFinite(pm) || !short(lcE)) return span(lcE);
-    let lo = lcE, hi = lcE + 2 * depth;
-    if (short(hi)) return span(lcE);
-    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (short(m)) lo = m; else hi = m; }
-    return span(hi);
+    const lcE = Math.abs(toE);
+    const ratio = (lc) => { const [a, b] = span(lc), sl = fanSlabOf(Po, outer, openingEdge, depth, toS((a + b) / 2), b - a), h = sl && splitAtMitre(sl.polygon, mitre, J, depth); return h ? A(h[1]) / A(h[0]) : null; };
+    const rE = ratio(lcE);
+    if (rE == null || rE >= 1) return span(lcE);
+    let lo = lcE, hi = lcE + 2 * depth, rHi = ratio(hi);
+    if (rHi == null || rHi < 1) return span(lcE);
+    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2, q = ratio(m); if (q != null && q >= 1) hi = m; else lo = m; }
+    // (a slab that jumps there -- its far face crossing onto the next arc of an S: MEASURED claude 13, 0.23 to 0.60 sq in beside
+    // a 0.29 straight -- takes the side nearer the straight's size)
+    const rl = ratio(lo), rh = ratio(hi);
+    return span(rl != null && rh != null && Math.abs(Math.log(rl)) < Math.abs(Math.log(rh)) ? lo : hi);
   }
   const gap = (lc) => { const [a, b] = span(lc), sl = fanSlabOf(Po, outer, openingEdge, depth, toS((a + b) / 2), b - a), h = sl && splitAtMitre(sl.polygon, mitre, J, depth); return h ? A(h[1]) - A(h[0]) : null; };
   let a = 0.75 * depth, b = 3 * depth;
@@ -529,8 +533,12 @@ export function snapStones(st, jr, fit, reach, J, fits = () => true, noMerge = n
     // (a mitred pair: each stone kept mitreMin long from its mitre, `mm`; an end abutting the next pair's is not moved)
     const cm = c.mt != null ? c.mt : ce, m0 = c.mt != null ? c.mm || 2 * J : 2 * J;
     const mLo = c.mmLo != null ? c.mmLo : m0, mHi = c.mmHi != null ? c.mmHi : m0; // (each side's least: mitreSidesOf)
-    const e0 = c.abutLo || c.joinCurve === 'hi' ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
-    const e1 = c.abutHi || c.joinCurve === 'lo' ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
+    // (a curve stone that ends at its tight arc's end, E, or on from it at its straight's size -- mitredSidesOf -- keeps that face:
+    // the fan beyond is relaid from it at even widths, relayFanStretch -- MEASURED claude 13, the snap took it a ring brick on
+    // into the gentle arc, 0.60 sq in beside a 0.29 straight)
+    const hE = noMerge && noMerge.halves && c.mt != null && c.parts.length === 1 && c.cs != null ? noMerge.halves(c, c.r0, c.r1) : null, atE = hE && hE[2];
+    const e0 = c.abutLo || c.joinCurve === 'hi' || (atE && c.cs !== 1) ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
+    const e1 = c.abutHi || c.joinCurve === 'lo' || (atE && c.cs === 1) ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
     const pairs = [...e0.flatMap((a) => e1.map((b) => [a, b])), ...e0.map((a) => [a, c.r1]), ...e1.map((b) => [c.r0, b])];
     const pick = pairs.find(([a, b]) => b - a > 4 * J && fits(a, b) && inPair(c, a, b)) || (inPair(c, c.r0, c.r1) ? null : pairs.find(([a, b]) => b - a > 4 * J && fits(a, b)));
     if (pick) [c.r0, c.r1] = pick;

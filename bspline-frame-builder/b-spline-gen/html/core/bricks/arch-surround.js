@@ -845,7 +845,9 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       // at one joint, or shortens them, as on the sides -- noMerge join)
       let [c0, c1] = [r0, r1];
       if (hm && hm.mt != null && noMergeJoin && c1 > rT - kh && c0 < rT + kh) { if (hm.mt < rT) c1 = Math.min(c1, rT - kh - J); else c0 = Math.max(c0, rT + kh + J); }
-      const least = hm && hm.mt != null && c1 - hm.mt >= (hm.mmHi != null ? hm.mmHi : 0) && hm.mt - c0 >= (hm.mmLo != null ? hm.mmLo : 0);
+      // (`least`: a mitred pair's only -- a stone of the lay before, no rule and no mitre, is never dropped for it: MEASURED claude 64
+      // 4.5x6.5 bare, its curve-end springers gone and the head on its next rung)
+      const least = !hm || hm.mt == null || c1 - hm.mt >= (hm.mmHi != null ? hm.mmHi : 0) && hm.mt - c0 >= (hm.mmLo != null ? hm.mmLo : 0);
       if ((hm && !least) || cands.slice(0, 2).some((c) => c1 > c.r0 - J && c0 < c.r1 + J && !(mtHere != null && ((c.mt == null && c.at != null && noMergeJoin) || (c.mt != null && Math.abs(mtHere - c.mt) >= 2 * mmHere + J))))) continue;
       if (c1 > rT - kh && c0 < rT + kh) continue;
       cands.push({ r0: c0, r1: c1, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r, jt, ...hm }) });
