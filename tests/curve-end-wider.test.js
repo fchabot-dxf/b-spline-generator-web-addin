@@ -68,6 +68,7 @@ const SIZES = Object.freeze({
   't10 9 small': { W: 9, H: 12, record: { templateId: 'template_10' }, k: (0.1225 * 9 * 0.75) / 0.55125 },
   't2 9': { W: 9, H: 12, record: { templateId: 'template_2' }, k: (0.1225 * 9) / 0.55125 },
   't1 10': { W: 10, H: 14, record: { templateId: 'template_1' }, k: (0.1225 * 10) / 0.55125 },
+  't4 10 large': { W: 10, H: 14, record: { templateId: 'template_4' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -512,7 +513,7 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const size = 't2 9', set = settingsAt(size, { frameBandPreset: 'three_band' }), { r } = lay(size, set), bs = brickSetById(set.setIds.frame);
     const minW = (set.sizeByElement.frame * bs.brickHeightIn) / bs.brickLengthIn * FAN_MIN_TIP_OF_HEIGHT;
     const outer = r.frameBricks.filter((b) => b.bandIndex === 0 && !b.mitreStone && !b.curveEnd && b.polygon.every((v) => v.y > 2 && v.y < 4));
-    expect(outer.length).toBeGreaterThan(4);
+    expect(outer.length).toBeGreaterThan(3); // (4 since a cut needle joins its row neighbour)
     for (const b of outer) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(3);
   });
   it('template_1 10x14, Florentine: a curve stone joined to the corner stone keeps its end on the soldier course\'s joint -- no strip of a brick beside it', () => {
@@ -533,6 +534,15 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const rings = (r.archBricks || []).filter((b) => b.part === 'ring');
     expect(rings.length).toBeGreaterThan(20);
     for (const b of rings) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(2.5);
+  });
+  it('template_4 10x14, large bricks, Three band: no fan brick cut to a needle by a curve stone', () => {
+    // (MEASURED before: a fan brick cut by the curve stone's face to 0.30 sq in of a 0.72 row, its narrow end 4.0 x the short
+    // grain, and a 2.8 x one across the board; each is taken into its row neighbour now)
+    const size = 't4 10 large', set = settingsAt(size, { frameBandPreset: 'three_band' }), { r } = lay(size, set), bs = brickSetById(set.setIds.frame);
+    const minW = (set.sizeByElement.frame * bs.brickHeightIn) / bs.brickLengthIn * FAN_MIN_TIP_OF_HEIGHT;
+    const band = r.frameBricks.filter((b) => b.bandIndex === 0 && !b.mitreStone && !b.curveEnd && !b.quoinPart);
+    expect(band.length).toBeGreaterThan(20);
+    for (const b of band) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(2.5);
   });
   it('template_3 9x12, large bricks, Arch head all around: the waist\'s mirrored pairs are the same size', () => {
     // (MEASURED before: 1.70 / 3.73 on the right, 2.24 / 2.24 on the left)

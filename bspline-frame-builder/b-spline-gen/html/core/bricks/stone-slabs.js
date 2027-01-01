@@ -166,11 +166,15 @@ export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J
   let out = pieces.map((b, i) => ({ b, i })); // (the pieces as they stand: a relaid row's new pieces in place of its old)
   for (const [key, idx] of rows) {
     const whole = Math.max(...idx.map((i) => A(pieces[i].polygon)));
+    // (a short piece is short beside the row's whole bricks outside the stretch too: a stretch piece that took a cut
+    // neighbour's remnant is larger than a whole brick, MEASURED template_2 4.5x6.5 three band, 0.75 bricks: 0.066 beside 0.045
+    // bricks, and every whole course brick up the straight then read as short and joined the stretch)
+    const beside = Math.max(0, ...pieces.filter((b, i) => keyOf(b) === key && !idx.includes(i)).map((b) => A(b.polygon))), shortUnder = 0.75 * (beside > 0 ? Math.min(whole, beside) : whole);
     // (the short course pieces just past the curve's end, on the straight, join the stretch: its last piece ends on a whole
     // course joint -- MEASURED claude 13: two half courses above the upper curve)
     for (let more2 = true; more2;) {
       const zEnd = Math.max(...idx.map((i) => sp(pieces[i].polygon)[1]));
-      const k = pieces.findIndex((b, i) => { if (keyOf(b) !== key || idx.includes(i)) return false; const [a, z] = sp(b.polygon); return a >= zEnd - J && a <= zEnd + 3 * J && A(b.polygon) < 0.75 * whole && z <= nextStone + 1e-6; });
+      const k = pieces.findIndex((b, i) => { if (keyOf(b) !== key || idx.includes(i)) return false; const [a, z] = sp(b.polygon); return a >= zEnd - J && a <= zEnd + 3 * J && A(b.polygon) < shortUnder && z <= nextStone + 1e-6; });
       more2 = k >= 0; if (more2) idx.push(k);
     }
     const end = Math.min(nextStone, Math.max(...idx.map((i) => sp(pieces[i].polygon)[1])));

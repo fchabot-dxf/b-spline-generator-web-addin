@@ -39,7 +39,7 @@ import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBet
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { contourJoints, planCurveEndStones, curveEndLays, curveEndSliverW, discFits, relayFanStretch, polyParam, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear, curveEndSnaps } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
+import { narrowEndOf, NEEDLE_END, contourJoints, planCurveEndStones, curveEndLays, curveEndSliverW, discFits, relayFanStretch, polyParam, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear, curveEndSnaps } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
 import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
@@ -630,13 +630,19 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
   // ground (MEASURED claude 64 10x14 three_band: 0.031 sq in each side)
   const sideStones = intoStones ? ribbons.flat().filter((q) => intoStones.has(q.key)).map((q) => q.at) : [];
   const ownAt = [...quoins], extras = []; // [brick index, a part the cut left beside a side stone]
+  const rowOf = (b) => `${b.bandIndex}:${b.rowIndex}`, rowWhole = new Map();
+  if (sliverW > 0) for (const b of bricks) { const a = Math.abs(signedArea(b.polygon)); if (a > (rowWhole.get(rowOf(b)) || 0)) rowWhole.set(rowOf(b), a); }
   for (let i = 0; i < bricks.length; i++) {
     if (quoins.has(i)) { keep.push(i); continue; }
     const before = bricks[i].polygon, poly = clearOfQuoins(before);
     if (poly === before) { keep.push(i); continue; }
     // (`sliverW`, curve-end-wider -- CURVE_END_STONE_RULES absorbSlivers: a piece cut by a curve-end stone to a sliver, no
     // room anywhere for Fred's short grain, is a remnant whatever its area -- MEASURED the sweep, course bricks beside the stones)
-    const sliver = sliverW > 0 && poly && !discFits(poly, sliverW) && discFits(before, sliverW) && sideStones.some((j) => { const k = ownAt.indexOf(j); return boxesMeet(boxOfPoly(before), gBox[k]) && overlapArea(before, own[k]) > MEDIAL_OVERLAP_SQIN; });
+    // (and one cut to a needle -- under half its row's whole brick, its narrow end over NEEDLE_END short grains past the last
+    // place the disc fits, stone-slabs.js narrowEndOf: MEASURED template_4 10x14 three band, 1.35 bricks, a fan brick cut by
+    // the curve stone's face to 0.30 sq in of a 0.72 row, 4.0 x)
+    const needle = sliverW > 0 && poly && discFits(poly, sliverW) && Math.abs(signedArea(poly)) < 0.5 * (rowWhole.get(rowOf(bricks[i])) || 0) && narrowEndOf(poly, sliverW) > NEEDLE_END;
+    const sliver = sliverW > 0 && poly && (needle || !discFits(poly, sliverW)) && discFits(before, sliverW) && sideStones.some((j) => { const k = ownAt.indexOf(j); return boxesMeet(boxOfPoly(before), gBox[k]) && overlapArea(before, own[k]) > MEDIAL_OVERLAP_SQIN; });
     for (const j of sideStones) {
       const k = ownAt.indexOf(j);
       if (!boxesMeet(boxOfPoly(before), gBox[k]) || overlapArea(before, own[k]) <= MEDIAL_OVERLAP_SQIN) continue;
