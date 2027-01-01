@@ -42,8 +42,10 @@ export const EASY_TAB_ACTIONS = Object.freeze({
   ]),
 });
 export const EASY_VIEW_STORAGE_KEY = 'bspline.main.easyView';
-/** A category shows its chip row from this many panels on (Fred 2026-12-28: a one-panel category shows its panel alone). */
-export const EASY_CHIPS_MIN = 2;
+/** A category shows its section TAB strip from this many panels on. Fred 2026-12-31 ("remove the pills and make tabs below the
+ *  generate button"): the strip IS the sheet's header now (the pills and the title line are one), so even a one-panel
+ *  category shows its single tab (it was 2 while the strip was optional pills, Fred 2026-12-28). */
+export const EASY_CHIPS_MIN = 1;
 
 /** Pure: a section key's SECTION_THEMES id (panel-sculpt-top -> sculpt-top). */
 export const themeOfSection = (key) => String(key).replace(/^panel-/, '');
@@ -102,15 +104,22 @@ export function initEasyView(doc = document) {
   const mk = (tag, cls, id) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (id) e.id = id; return e; };
   const view = mk('div', 'easy-view', 'easyView');
   const tabs = mk('div', 'easy-tabs', 'easyTabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Categories');
-  const chips = mk('div', 'easy-chips', 'easyChips'); chips.setAttribute('role', 'tablist'); chips.setAttribute('aria-label', 'Panels');
+  // the SECTION TABS (were pills): under the Generate button, joined to the sheet below. The scroller holds the tabs (they
+  // scroll sideways when they do not fit); the close stays at the strip's end.
+  const chips = mk('div', 'easy-chips', 'easyChips');
+  const chipScroll = mk('div', 'easy-chips-scroll'); chipScroll.setAttribute('role', 'tablist'); chipScroll.setAttribute('aria-label', 'Panels');
+  const close = mk('button', 'easy-sheet-close', 'easySheetClose');
+  close.type = 'button'; close.title = 'Close'; close.setAttribute('aria-label', 'Close');
+  close.append(uiIconEl('close', { doc }));
+  close.addEventListener('click', () => closeEasySheet());
+  chips.append(chipScroll, close);
   const actions = mk('div', 'easy-actions', 'easyActions');
-  const head = mk('div', 'easy-sheet-head', 'easySheetHead');
-  view.append(tabs, chips, actions, head);
+  view.append(tabs, actions, chips);
   sidebar.insertBefore(view, sidebar.firstChild);
   const more = mk('div', 'easy-more', 'easyMore');
   sections.insertAdjacentElement('afterend', more);
   const saved = readState() || {};
-  _v = { doc, sidebar, sections, view, tabs, chips, actions, head, more, tab: saved.tab || null, open: saved.open === undefined ? undefined : saved.open, showAll: new Set() };
+  _v = { doc, sidebar, sections, view, tabs, chips, chipScroll, close, actions, more, tab: saved.tab || null, open: saved.open === undefined ? undefined : saved.open, showAll: new Set() };
   onUiTierChange(() => render());
   doc.addEventListener('sidebar-section-reveal', (e) => { if (getUiTier() === 'easy' && e.detail && e.detail.key) openEasySection(e.detail.key); });
   // a value typed in the sheet may change what "N changed" says
@@ -208,11 +217,13 @@ function render() {
     return b;
   }));
   v.tabs.style.setProperty('--easy-tab-count', String(all.length));
-  // the panel chips: a category of ONE panel shows none (Fred 2026-12-28, the Features tab: "just show the feature list") --
-  // its panel opens with the tab (openEasyTab), so a lone chip would only repeat it
+  // the section tabs: one per panel of the category, the open one joined to the sheet (a category of ONE panel shows its
+  // single tab as the header); the strip wears the open panel's colour for its baseline
   const chipped = tab.sections.length >= EASY_CHIPS_MIN;
   v.chips.hidden = !chipped;
-  v.chips.replaceChildren(...(chipped ? tab.sections : []).map((k) => {
+  if (v.open) paintTheme(v.chips, v.open);
+  v.close.hidden = !v.open;
+  v.chipScroll.replaceChildren(...(chipped ? tab.sections : []).map((k) => {
     const b = doc.createElement('button');
     b.type = 'button'; b.className = 'easy-chip'; b.id = `easyChip_${k}`; b.dataset.section = k;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === v.open ? 'true' : 'false');
@@ -222,6 +233,8 @@ function render() {
     b.addEventListener('click', () => openEasySection(k));
     return b;
   }));
+  const on = v.chipScroll.querySelector('[aria-selected="true"]');
+  if (on) { const sc = v.chipScroll, l = on.offsetLeft, r = l + on.offsetWidth; if (l < sc.scrollLeft) sc.scrollLeft = l; else if (r > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = r - sc.clientWidth; } // the open tab stays in view (no page scroll)
   // the category's big buttons (the app's own buttons pressed)
   const acts = [...EASY_EVERY_TAB_ACTIONS, ...(EASY_TAB_ACTIONS[v.tab] || [])].filter((a) => doc.getElementById(a.target));
   v.actions.replaceChildren(...acts.map((a) => {
@@ -234,18 +247,7 @@ function render() {
     return b;
   }));
   v.actions.hidden = !acts.length;
-  // the sheet's title line: the open panel's icon + name + close
-  v.head.hidden = !v.open;
-  if (v.open) {
-    paintTheme(v.head, v.open);
-    const title = doc.createElement('span'); title.className = 'easy-sheet-title'; title.textContent = sectionLabel(v.open, doc);
-    const close = doc.createElement('button');
-    close.type = 'button'; close.className = 'easy-sheet-close'; close.id = 'easySheetClose'; close.title = 'Close'; close.setAttribute('aria-label', 'Close');
-    close.append(uiIconEl('close', { doc }));
-    close.addEventListener('click', () => closeEasySheet());
-    v.head.replaceChildren(chipIcon(v.open, doc), title, close);
-    stampTiers(doc, panels.get(v.open));
-  }
+  if (v.open) stampTiers(doc, panels.get(v.open));
   renderMore();
   setLayout(true, !!v.open);
 }
