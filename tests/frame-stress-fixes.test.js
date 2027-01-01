@@ -1,0 +1,58 @@
+/**
+ * Frame stress sweep fixes (Fred 2027-01-01, the sweep's triage): each confirmed bug on the real board it was found on, laid
+ * through the app's own path (DEFAULT.brickSettings -> frameBandsOf -> brickLayInput -> generateBricks, as a generate lays).
+ */
+import { describe, it, expect } from 'vitest';
+import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
+import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
+import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
+import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
+import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { insetWindowOuterRect, rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
+import { polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
+
+const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });
+const areaOf = (P) => { if (!P || P.length < 3) return 0; let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p.x * q.y - q.x * p.y; } return Math.abs(a / 2); };
+const rectPoly = (r, d = 0) => [{ x: r.x1 + d, y: r.y1 + d }, { x: r.x2 - d, y: r.y1 + d }, { x: r.x2 - d, y: r.y2 - d }, { x: r.x1 + d, y: r.y2 - d }];
+const overlap = (a, b) => areaOf(polygonIntersection(a, b));
+
+/** A new board's settings with the case's picks, as the Brick tab writes them. */
+function settingsOf({ preset, size = null, offset = 0, surround = null }) {
+  const s = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
+  s.frameBandPreset = preset;
+  s.sizeByElement = { ...s.sizeByElement, frame: size };
+  s.frameOffset = { on: true, distance: offset };
+  if (surround) s.windowSurround = { ...surround };
+  return s;
+}
+/** The board's band contour (main/brick-panel.js resolveFrameGeom: the template's silhouette, or the board rectangle) and the
+ *  inset window's outer rect (`win`: centre offset and size as shares of the board). */
+function geomOf({ tpl = null, W, H, win = null, offset = 0 }) {
+  const contour = tpl
+    ? frameContourSilhouette({ defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }), board: { widthIn: W, heightIn: H } }, offset, 0).primitives
+    : rectToPrimitives({ x1: 0, y1: 0, x2: W, y2: H });
+  return { primitives: buildRibbonPrimitives(contour), insetRect: win ? insetWindowOuterRect({ cx: win.cx * W, cy: win.cy * H, w: win.w * W, h: win.h * H }, W, H) : null };
+}
+function inputOf(c) {
+  const s = settingsOf(c), g = geomOf(c);
+  return { s, g, input: brickLayInput(editorOf(c.W, c.H), s, { primitives: g.primitives, bands: frameBandsOf(s), insetRect: g.insetRect }) };
+}
+const lay = (c) => { const k = inputOf(c); return { ...k, r: generateBricks(k.input) }; };
+const SMALL_WINDOW = { cx: 0, cy: 0, w: 0.25, h: 0.3 };
+
+describe('frame stress fixes: the wall stays out of the window on an Arch preset', () => {
+  // the sweep's case: no template, 9x12, arch_keystone, window small, surround plain_soldier_1 / mitre -- 28 wall bricks lay in
+  // the window and 195 wall x surround pairs overlapped (the arch opening's wall fill took no account of the surround)
+  it('arch_keystone + a window surround: no wall brick in the opening, none under the surround', () => {
+    const { r, g } = lay({ W: 9, H: 12, preset: 'arch_keystone', win: SMALL_WINDOW, surround: { preset: 'plain_soldier_1', corner: 'mitre' } });
+    expect(r.archBricks.length).toBeGreaterThan(100); // the arch is laid
+    expect(r.surroundBricks.length).toBeGreaterThan(20); // ... and the surround
+    expect(r.bricks.length).toBeGreaterThan(50); // ... and a wall inside the arch
+    const hole = rectPoly(g.insetRect, 0.02);
+    expect(r.bricks.filter((b) => overlap(b.polygon, hole) > 1e-3).length).toBe(0);
+    let pairs = 0;
+    for (const w of r.bricks) for (const sb of r.surroundBricks) if (overlap(w.polygon, sb.polygon) > 1e-4) pairs++;
+    expect(pairs).toBe(0);
+  });
+});
