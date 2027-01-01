@@ -114,14 +114,15 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
 // all-around arches included (their stones moved to stone-slabs.js unchanged; curve-end-wider 2026-12-31 repinned the two
 // all-around arches -- their curve ends are always the band rule's two mitred stones, Corners' curve ends or not; Fred: saved
 // boards may change). accent-lift-only (Fred 2027-01-01) repinned the 8 boards whose stones or Cornice dentil gaps changed level: every
-// stone an accent (Plain / None stones were flush), the dentil gaps plain (were recessed) -- heights only, outlines measured equal
+// stone an accent (Plain / None stones were flush), the dentil gaps plain (were recessed) -- heights only, outlines measured equal; corner-stones-full-size 2027-01-01 joined the
+// needle wedge pairs above the bottom corner stones of three_band long_short / rusticated; frame-fan-merge re-took the lot
 const BASE = {
-  'dentil_cornice|null': '157/0:b486cffc9e8da854:97d170e1550eee4a', 'dentil_cornice|"long_short"': '126/0:70a5c23b7e897a27:97d170e1550eee4a',
-  'dentil_cornice|"rusticated"': '129/0:b00108234b30b3c9:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:61c0143bf73baad4:97d170e1550eee4a',
-  'three_band|null': '103/0:738c68e6c7d36213:97d170e1550eee4a', 'three_band|"long_short"': '77/0:d025a289a69f8812:97d170e1550eee4a',
-  'three_band|"rusticated"': '75/0:26e070ea9b18eff1:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:7b223406a058dd7d:97d170e1550eee4a',
-  'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
-  'florentine_architrave|"rusticated"': '101/0:26da8cbc1d86027f:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '117/0:c1ec32dfab92ebea:97d170e1550eee4a',
+  'dentil_cornice|null': '157/0:be9364b0a343ce4e:97d170e1550eee4a', 'dentil_cornice|"long_short"': '127/0:a1045d39f2a759e2:97d170e1550eee4a',
+  'dentil_cornice|"rusticated"': '129/0:bc5a9baf964af765:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '136/0:d3975ef9578241c1:97d170e1550eee4a',
+  'three_band|null': '107/0:24dd5717246b299a:97d170e1550eee4a', 'three_band|"long_short"': '74/0:ec6a2ef57472e490:97d170e1550eee4a',
+  'three_band|"rusticated"': '72/0:eefdd1553148a072:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '92/0:569922d100cf81eb:97d170e1550eee4a',
+  'florentine_architrave|null': '124/0:c13db8375aa63fbd:97d170e1550eee4a', 'florentine_architrave|"long_short"': '97/0:317f173cedae81ae:97d170e1550eee4a',
+  'florentine_architrave|"rusticated"': '99/0:f38f9d1f218a627b:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '112/0:a0dc8965c4c29341:97d170e1550eee4a',
   'arch_banded_all|null': '111/0:b32959ff125ab262:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:b32959ff125ab262:97d170e1550eee4a',
   'arch_head_all|null': '103/0:a07d7dbdc196c4a3:97d170e1550eee4a', 'arch_head_all|"long_short"': '103/0:a07d7dbdc196c4a3:97d170e1550eee4a',
 };

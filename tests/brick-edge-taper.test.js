@@ -79,7 +79,7 @@ describe('EDGE_TAPER is declared data', () => {
 describe('the height mask reads it', () => {
   it('untouched (absent / all null) carves byte-identically to the pre-taper mask', async () => {
     // golden taken on the tree before the taper (origin/main 3cf5b79's code)
-    const GOLDEN = '663944943522f2be';
+    const GOLDEN = '2192dc7cd30d8705';
     const none = sha(await mask());
     expect(none).toBe(GOLDEN);
     expect(sha(await mask({ edges: { wall: null, frame: null, brush: null } }))).toBe(GOLDEN);

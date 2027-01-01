@@ -141,11 +141,12 @@ describe('the height mask: flat plateaus, one ridge', () => {
 describe('every other motif is byte-identical', () => {
   // golden hashes taken on the tree before the ridge (origin/main 63a41f5's code): the lay's polygons + offsets, and the mask
   // (masks re-pinned 2026-12-31: no grout past a free edge -- editor-brick-height-mask.js betweenBricksOnly; the lays unchanged)
+  // (frame-fan-merge 2027-01-01: re-taken on the merged frame mirror + hub fan + course seam + corner stones engine)
   const GOLDEN = {
-    dentil_corbel: { lay: '27b4b921916da540', mask: 'b261bd5aae07f29e' },
-    recessed_panel: { lay: '6865febcdf3653b6', mask: '2d22abdaf8c27097' },
-    soldier_string: { lay: '5d2e3cd1a461e5bd', mask: '956975c255e3f0ea' },
-    dentil_cornice: { lay: 'b901651476e4c26d', mask: '95d229ee606dc001' }, // accent-lift-only (2027-01-01): its dentil gaps plain, were recessed
+    dentil_corbel: { lay: '626ade528ce41f18', mask: 'ab69f3ad6e63fa69' },
+    recessed_panel: { lay: '5011da4082f6e799', mask: '77263fb4514803a1' },
+    soldier_string: { lay: '4ce26049bcf772f1', mask: '645d6c861cbb605f' },
+    dentil_cornice: { lay: '5db7adcd02d70db4', mask: '514bfccb12569821' }, // accent-lift-only (2027-01-01): its dentil gaps plain, were recessed
   };
   const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
   it.each(OTHERS)('%s', async (preset) => {

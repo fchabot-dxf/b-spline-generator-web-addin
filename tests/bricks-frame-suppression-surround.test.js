@@ -56,7 +56,8 @@ describe('T86 item 29: the frame crumbles by the wall rule', () => {
     expect(on.every((b) => offKeys.has(key(b)))).toBe(true);
     const again = generateBricks(input(board, { suppressFrame: true, frameSuppression: 0.3 })).frameBricks;
     expect(again.map(key)).toEqual(on.map(key));
-    const other = generateBricks(input(board, { suppressFrame: true, frameSuppression: 0.3, seed: 12 })).frameBricks;
+    // (seed 13: at topBias 0.8 the seeds share ~90 of 92 kept pieces; on the mirrored frame -- frame-mirror 2027-01-01 -- seed 12 keeps the very same set as 11 on t1)
+    const other = generateBricks(input(board, { suppressFrame: true, frameSuppression: 0.3, seed: 13 })).frameBricks;
     expect(other.map(key)).not.toEqual(on.map(key));
   });
 

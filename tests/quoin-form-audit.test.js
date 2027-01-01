@@ -105,11 +105,13 @@ describe("the edge note reads the stone the frame lays (Fred's 0.04 in chamfer o
   });
 });
 
-describe('the no-room note: a stone longer than the frame\'s sides lays nowhere -- the card says so (detection only)', () => {
+// corner-stones-full-size (Fred 2027-01-01): a stone longer than the frame's sides is laid all the same, at its size -- the
+// note (now: no square corner at all) stays off
+describe('the no-stone note: a stone longer than the frame\'s sides is laid at its size -- no note (detection only)', () => {
   const SMALL = { templateId: 'template_2', W: 4, H: 6 };
-  const NOTE = /No corner of this frame has room for this stone/;
+  const NOTE = /no square corner to stand a corner stone on/;
   const stonesLaid = (s) => layBoard(s, SMALL).frameBricks.filter((b) => b.quoinPart === 'stone' && !b.quoinChain).length;
-  for (const [name, q, laid] of [["Fred's oblong (Up, 2 x 0.75 in) on the 4x6 Narrow Neck", FRED_Q, false], ['the same stone square', { ...FRED_Q, shape: 'square' }, true]]) {
+  for (const [name, q, laid] of [["Fred's oblong (Up, 2 x 0.75 in) on the 4x6 Narrow Neck", FRED_Q, true], ['the same stone square', { ...FRED_Q, shape: 'square' }, true]]) {
     it(name, () => {
       const s = boardSettings('plain_soldier_1', q), geom = geomOf(SMALL, s);
       const count = frameCornerStonesFor(editorOf(4, 6), s, geom, quoinParamsOf(q));

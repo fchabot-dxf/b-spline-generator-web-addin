@@ -47,6 +47,7 @@ import { planCornerRun, fitRunLengths, mergeSlivers, pickSample, unevenRunSpans,
 import { isArcFeasible, voussoirPieces } from './arc-voussoir.js';
 import { FILL_FRACTIONS, brickSetById, RUSTIC } from './library.js';
 import { mulberry32, seedFor, hashedRandom } from './rng.js';
+import { hubFan } from './hub-fan.js';
 
 function offsetPrimitive(prim, d) {
   if (prim.type === 'line') {
@@ -67,7 +68,7 @@ function toCurve(offsetPrim) {
   return { type: 'circle', c: { x: offsetPrim.cx, y: offsetPrim.cy }, r: offsetPrim.r };
 }
 
-const MIN_LINE_RUN_IN = 0.02; // T86 item 9 (reusing item 4b's own floor): a declared floor, same
+export const MIN_LINE_RUN_IN = 0.02; // T86 item 9 (reusing item 4b's own floor): a declared floor, same
 // role as arc-voussoir.js's own MIN_RADIUS_IN -- below this, a straight primitive's own effective
 // run (after BOTH neighbours' own mitre consumption at this depth) is too degenerate to host even
 // a sliver; drop the whole primitive, the same "an honest gap, not a garbage render" treatment
@@ -128,8 +129,12 @@ function contourShortSide(primitives) {
 }
 function dropLinesInvertedAmongLive(primitives, live, depth) {
   if (!(depth <= FAN_MERGE_MAX_DEPTH_SHARE * contourShortSide(primitives))) return;
+  // Fred 2027-01-01 ("consistently predictable"): every pass tests each line against the SAME live set and drops the
+  // failing ones together. Dropped one at a time, in index order, the first drop changed its mirror twin's neighbours, so
+  // a symmetric outline kept one line of the pair (template_19 single_soldier: line 0 dropped, line 10 kept)
   for (let changed = true; changed && live.length > 2;) {
     changed = false;
+    const drop = [];
     for (let k = 0; k < live.length; k++) {
       const idx = live[k], prim = primitives[idx];
       if (prim.type !== 'line') continue;
@@ -143,10 +148,11 @@ function dropLinesInvertedAmongLive(primitives, live, depth) {
       const dx = prim.p1.x - prim.p0.x, dy = prim.p1.y - prim.p0.y, len = Math.hypot(dx, dy) || 1;
       const along = (pt) => ((pt.x - prim.p0.x) * dx + (pt.y - prim.p0.y) * dy) / len;
       if (along(b) - along(a) > MIN_LINE_RUN_IN) continue;
-      live.splice(k, 1);
-      changed = true;
-      break;
+      drop.push(idx);
     }
+    if (!drop.length || live.length - drop.length < 2) break;
+    for (const idx of drop) live.splice(live.indexOf(idx), 1);
+    changed = true;
   }
 }
 
@@ -188,7 +194,13 @@ function originalJunctionPoint(prim) {
  *  `boundaryAtDepth` (needs it at one depth, to build the TRUE offset boundary polyline) -- the same
  *  computation either way, never duplicated. */
 function jointPointAt(primitives, prevIdx, curIdx, depth) {
-  const ref = originalJunctionPoint(primitives[prevIdx]);
+  // Fred 2027-01-01 ("consistently predictable"): with primitives dropped between the two, the reference is the middle of
+  // the gap they close (prev's end and cur's start), not prev's end alone -- read from one end, a corner and its mirror
+  // image chose different crossings (template_19 single_soldier: a notch at the left bottom corner, a needle fan at the
+  // right). Two neighbours share that point, so an ordinary corner reads exactly as before.
+  const end = originalJunctionPoint(primitives[prevIdx]), cur = primitives[curIdx];
+  const start = cur.type === 'line' ? cur.p0 : { x: cur.cx + cur.r * Math.cos(cur.theta1), y: cur.cy + cur.r * Math.sin(cur.theta1) };
+  const ref = { x: (end.x + start.x) / 2, y: (end.y + start.y) / 2 };
   return curveIntersection(
     toCurve(offsetPrimitive(primitives[prevIdx], depth)),
     toCurve(offsetPrimitive(primitives[curIdx], depth)),
@@ -447,6 +459,18 @@ function jointFor(joint, idx) {
 }
 
 const QUOIN_SET = brickSetById(3);
+/** corner-stones-full-size (Fred 2027-01-01: "C'est a moi d'etre vigilant" -- a corner stone too big for its corner is no
+ *  longer skipped): how a corner stone (the Corners pick's, or a preset's own) is laid, declared once and read by each step.
+ *    fit   'full'      -- always at the size set, no skip and no shrink (buildBlockJoint; 'fits': only where both sides are
+ *                         longer than the stone and a joint, else the mitre -- the rule before)
+ *    meet  'crossings' -- two corner stones that overlap are split by a straight joint on the line through the two points
+ *                         where their outlines cross, each keeping its own side (contour-bands.js jointMeetingStones)
+ *    absorbSlivers 1.1 -- a piece the stone cuts to a sliver or a needle (no room for a disc this many short grains wide, or
+ *                         a narrow end past it) joins its row neighbour, as any remnant of the cut does -- the number
+ *                         the curve-end stones use (stone-slabs.js CURVE_END_STONE_RULES absorbSlivers)
+ *  What lies under a stone gives way (contour-bands.js cutUnderQuoins) and the frame outline trims it (clipPiecesToBoard),
+ *  as under every corner stone before. */
+export const CORNER_STONE_RULES = Object.freeze({ fit: 'full', meet: 'crossings', absorbSlivers: 1.1 });
 /** the quoin unit (in): a corner's block, a curved block, a mid-course block (frame-blocks.js) -- read from QUOIN_SET, declared once */
 export const QUOIN_BLOCK_IN = QUOIN_SET.brickLengthIn;
 // (QUOIN_SET's own note follows) // "White rocks" (library.js:181) -- already declared for exactly
@@ -475,7 +499,7 @@ export const QUOIN_BLOCK_IN = QUOIN_SET.brickLengthIn;
  * uses, for the exact same reason: an id assigned here could collide with one the main loop hands
  * out later).
  */
-function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn = null) {
+export function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn = null) {
   const tPrev = tangentAt(primitives[prevIdx], o);
   const tCur = tangentAt(primitives[curIdx], o);
   const dot = Math.abs(tPrev.x * tCur.x + tPrev.y * tCur.y);
@@ -503,8 +527,11 @@ function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, block
   // 21b: each run must be longer than the block plus a joint, or its cut lands past its own end and its pieces
   // lie under the block (T5 quoin 0.75 in: a 0.139 sq in overlap at each bottom corner, the bottom line shorter
   // than the 1.1 in block) -- such a corner takes the mitre
+  // corner-stones-full-size (Fred 2027-01-01, CORNER_STONE_RULES.fit 'full'): the stone is laid at the size set on a side
+  // of any length -- a run shorter than it lays no piece (its cut is past its end), and what lies under the stone past
+  // that side gives way (contour-bands.js cutUnderQuoins); 'fits' = the rule before (such a corner took the mitre)
   const lenOf = (p) => Math.hypot(p.p1.x - p.p0.x, p.p1.y - p.p0.y);
-  if (lenOf(prevPrim) < sizePrev + nominalJoint + MIN_LINE_RUN_IN || lenOf(curPrim) < sizeCur + nominalJoint + MIN_LINE_RUN_IN) return null;
+  if (CORNER_STONE_RULES.fit === 'fits' && (lenOf(prevPrim) < sizePrev + nominalJoint + MIN_LINE_RUN_IN || lenOf(curPrim) < sizeCur + nominalJoint + MIN_LINE_RUN_IN)) return null;
   // The block's OWN face sits exactly `blockSize` from the corner (a quoin unit's own declared size,
   // unaffected by grout). The SURROUNDING band's own cut stops `nominalJoint` further out still,
   // leaving a real mortar-width gap between the block's own face and the band's own first piece --
@@ -714,13 +741,44 @@ function jointedSlices(spans, totalLen, jointWidth, nominalJoint, nominalArea, r
   return spans.map(({ sA, sB }, i) => slice(sA, sB, i === 0, i === spans.length - 1));
 }
 
-function buildNotchPatch(d0Near, d0Far, apex, pitch, nominalJoint, width, sequence, forcedFStart) {
+/** Fred 2027-01-01 (fan option A, "hub piece"; hub-fan.js): a corner's patch as EVEN WEDGES BY ANGLE about its apex `q`,
+ *  stopped square at the smallest face, round one hub piece -- in place of the slices that all ran to `q` (needles). The
+ *  patch's ground is its outer `boundary` closed on `q`, a full joint off the two runs' end lines (boundary end -> that
+ *  run's resolved corner, as jointedSlices keeps its first / last slice); `count` = the run plan's pieces over the boundary. */
+function hubFanPatch(boundary, q, qPrev, qCur, count, pitch, nominalJoint, nominalArea, fan) {
+  const last = boundary.length - 1, angles = [Math.atan2(boundary[0].y - q.y, boundary[0].x - q.x)];
+  for (let i = 1; i <= last; i++) { // unwrapped: a fan may turn past 180 degrees
+    let step = Math.atan2(boundary[i].y - q.y, boundary[i].x - q.x) - Math.atan2(boundary[i - 1].y - q.y, boundary[i - 1].x - q.x);
+    while (step > Math.PI) step -= 2 * Math.PI;
+    while (step < -Math.PI) step += 2 * Math.PI;
+    angles.push(angles[i - 1] + step);
+  }
+  // A rim that turns BACK at an end (template_21's onion: the next run's own edge, traced from the dropped arc's tangent point
+  // back to that run's start, runs inside the ground the arc's rim already swept) is read to its farthest angle only: the
+  // wedges turn about `q` over all the rim sweeps, and the run beside that end takes its own ground off them (the yield,
+  // contour-bands.js yieldAtMedialLine -- as it did off the slices to the apex).
+  const dir = Math.sign(angles[last] - angles[0]) || 1, rising = angles.map((a) => a * dir);
+  const lo = rising.indexOf(Math.min(...rising)), hi = rising.lastIndexOf(Math.max(...rising));
+  if (!(lo < hi)) return null;
+  const laid = hubFan([...boundary.slice(lo, hi + 1), q], q, angles[lo], angles[hi],
+    [lo === 0 ? { p: boundary[0], t: qPrev } : null, hi === last ? { p: boundary[last], t: qCur } : null], count,
+    { ...fan, joint: nominalJoint, pitch, nominalArea });
+  return laid && { ...laid, centre: { x: q.x, y: q.y } };
+}
+/** A hub shares more ground than this (sq in) with a corner stone: the stone stands on it (ribbonJoints). */
+const HUB_UNDER_STONE_SQIN = 1e-4;
+/** A joint's fan fields from a patch: the old slices (an array) or the hub fan's { polygons, hubIndex }. */
+const fanOf = (patch) => (Array.isArray(patch) ? { kiteFan: patch } : { kiteFan: patch.polygons, kiteHub: patch.hubIndex, kiteCentre: patch.centre });
+
+function buildNotchPatch(d0Near, d0Far, apex, pitch, nominalJoint, width, sequence, forcedFStart, fan = null) {
   const boundary = [d0Near, d0Far];
   const cum = cumulativeLengths(boundary);
   const totalLen = cum[cum.length - 1];
   const nominalArea = pitch * width;
   if (totalLen < 1e-6) return [[...boundary, apex]];
   const { lengths, jointWidth } = planCornerRun(totalLen, pitch, nominalJoint, FILL_FRACTIONS, sequence, forcedFStart);
+  const hub = fan && hubFanPatch(boundary, apex, apex, apex, lengths.length, pitch, nominalJoint, nominalArea, fan);
+  if (hub) return hub;
   const spans = [];
   let s = 0;
   for (let i = 0; i < lengths.length; i++) { spans.push({ sA: s, sB: s + lengths[i] }); s += lengths[i] + jointWidth; }
@@ -739,7 +797,7 @@ function buildNotchPatch(d0Near, d0Far, apex, pitch, nominalJoint, width, sequen
  *  (the shorter edge's own matching slice is then a fraction of its own length, naturally tapering
  *  rather than overshooting it), each slice a quad interpolated at the SAME fractional position on
  *  both edges. */
-function buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, width, sequence, forcedFStart) {
+function buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, width, sequence, forcedFStart, fan = null) {
   const len0 = Math.hypot(d0Far.x - d0Near.x, d0Far.y - d0Near.y);
   const len1 = Math.hypot(d1Far.x - d1Near.x, d1Far.y - d1Near.y);
   const totalLen = Math.max(len0, len1);
@@ -754,11 +812,25 @@ function buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, 
   let s = 0;
   for (let i = 0; i < lengths.length; i++) { spans.push({ sA: s, sB: s + lengths[i] }); s += lengths[i] + jointWidth; }
   const clampS = (sv) => Math.max(0, Math.min(totalLen, sv));
+  // the hub fan (hub-fan.js): a quad whose SHORT edge would leave its slices an end under the smallest face is a fan about
+  // the point its two sides meet at -- even wedges stopped square at that face, the rest of the short edge one hub piece
+  const meet = fan && Math.min(len0, len1) / lengths.length - nominalJoint < fan.minFace
+    ? lineLineIntersection(d0Near, { x: d1Near.x - d0Near.x, y: d1Near.y - d0Near.y }, d0Far, { x: d1Far.x - d0Far.x, y: d1Far.y - d0Far.y }) : null;
+  if (meet) {
+    const [near, far] = len0 >= len1 ? [d0Near, d0Far] : [d1Near, d1Far];
+    const a0 = Math.atan2(near.y - meet.y, near.x - meet.x);
+    let turn = Math.atan2(far.y - meet.y, far.x - meet.x) - a0;
+    while (turn > Math.PI) turn -= 2 * Math.PI;
+    while (turn < -Math.PI) turn += 2 * Math.PI;
+    const hub = hubFan(len0 >= len1 ? [d0Near, d0Far, d1Far, d1Near] : [d1Near, d1Far, d0Far, d0Near], meet, a0, a0 + turn,
+      [{ p: d0Near, t: d1Near }, { p: d0Far, t: d1Far }], lengths.length, { ...fan, joint: nominalJoint, pitch, nominalArea: pitch * width });
+    if (hub) return { ...hub, centre: { x: meet.x, y: meet.y } };
+  }
   return jointedSlices(spans, totalLen, jointWidth, nominalJoint, pitch * width,
     (sA, sB) => sliceAt(clampS(sA), clampS(sB)), (sv) => [pointAtFrac(d0Near, d0Far, clampS(sv) / totalLen), pointAtFrac(d1Near, d1Far, clampS(sv) / totalLen)]);
 }
 
-function buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch, nominalJoint, width, sequence, forcedFStart) {
+function buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch, nominalJoint, width, sequence, forcedFStart, fan = null) {
   const oA = jointPointAt(primitives, prevIdx, droppedIdx, d0);
   const qA = jointPointAt(primitives, prevIdx, droppedIdx, d1);
   const oB = jointPointAt(primitives, droppedIdx, curIdx, d0);
@@ -799,8 +871,8 @@ function buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch,
     const forCur = mitreLine(oB, qB, keepRefB, keepRefB);
     if (!forPrev || !forCur) return null;
     const [d1Near, d1Far] = tangentialProjection(dropped, qA) <= tangentialProjection(dropped, qB) ? [qA, qB] : [qB, qA];
-    const kiteFan = buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, width, sequence, forcedFStart);
-    return { isNotch: true, prevIdx, curIdx, forPrev: { ...forPrev, trustO: true }, forCur: { ...forCur, trustO: true }, kiteFan };
+    const kiteFan = buildNotchQuadPatch(d0Near, d0Far, d1Near, d1Far, pitch, nominalJoint, width, sequence, forcedFStart, fan);
+    return { isNotch: true, prevIdx, curIdx, forPrev: { ...forPrev, trustO: true }, forCur: { ...forCur, trustO: true }, ...fanOf(kiteFan) };
   }
 
   // T86 item 9: the row's own depth has reached (or straddles) the pinch -- truncate BOTH sides at
@@ -841,8 +913,8 @@ function buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch,
   // that (d0 >= medialDepth) the triangle has degenerated to zero/negative area (oA/oB themselves
   // are already on the far side of the medial line) -- an empty kiteFan is the honest answer
   // there, not a sliver triangle nobody asked for.
-  const kiteFan = d0 < medialDepth ? buildNotchPatch(d0Near, d0Far, medialPoint, pitch, nominalJoint, width, sequence, forcedFStart) : [];
-  return { isNotch: true, prevIdx, curIdx, forPrev, forCur, kiteFan };
+  const kiteFan = d0 < medialDepth ? buildNotchPatch(d0Near, d0Far, medialPoint, pitch, nominalJoint, width, sequence, forcedFStart, fan) : [];
+  return { isNotch: true, prevIdx, curIdx, forPrev, forCur, ...fanOf(kiteFan) };
 }
 
 const EXTENSION_ARC_STEPS = 10; // a smoothness floor for the dropped-arc extension points below, same
@@ -973,7 +1045,7 @@ function patchSlicePolygon(boundary, cum, sA, sB, q) {
  *  floor, 1.2x ceiling as everywhere else) -- a piece near the shared apex `q` is a genuine wedge, and
  *  a short one can still clip to a real sliver regardless of how evenly its own along-boundary length
  *  was planned; this is what "apex fan slivers merged" means, not a second, different defect. */
-function buildPatch(prevPrim, curPrim, chain, d0, q, pitch, nominalJoint, width, sequence, forcedFStart, runEnds = null) {
+function buildPatch(prevPrim, curPrim, chain, d0, q, pitch, nominalJoint, width, sequence, forcedFStart, runEnds = null, fan = null) {
   // T86 item 16d: the runs' RESOLVED inner corners (fanRunEnds); absent = the corner `q` itself (as before)
   const qPrev = (runEnds && runEnds.qPrev) || q, qCur = (runEnds && runEnds.qCur) || q;
   // T86 item 9 (the BEVEL sub-case: a dropped LINE between two NON-parallel sides, where the
@@ -1018,6 +1090,8 @@ function buildPatch(prevPrim, curPrim, chain, d0, q, pitch, nominalJoint, width,
     spans.push({ sA: s, sB: s + lengths[i] });
     s += lengths[i] + jointWidth;
   }
+  const hub = fan && hubFanPatch(boundary, q, qPrev, qCur, lengths.length, pitch, nominalJoint, nominalArea, fan);
+  if (hub) return hub; // (null: too thin for a ring of wedges -- the slices along the rim, below)
   // H23 item 76 cont. (advisor review, "each ≥ 1/4 brick; merge otherwise"): a wedge slice sharing the
   // SAME apex `q` can still clip to a real sliver even with an evenly-planned along-boundary length
   // (the apex end of a wedge is inherently narrow) -- the SAME `mergeSlivers` `linePieces`/
@@ -1196,14 +1270,14 @@ function linePieces(prim, d0, d1, jointStart, jointEnd, pitch, nominalJoint, set
  *  carries `isButt`, a block's `isBlock`; a mitre, a fan or no joint at all carries neither. `blockOff` (a Set of corner
  *  indices, the corner before primitive `curIdx`): a 'block' row lays those corners as the mitre (contour-bands.js: an
  *  inner band's L that cannot fit, seat E 2026-10-10); absent = every corner as before. */
-export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, blockOff = null, blockIn = null) {
+export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, blockOff = null, blockIn = null, fanOpt = null) {
   const n = primitives.length;
   const liveIndices = [];
   for (let i = 0; i < n; i++) if (primitiveLiveAtDepth(primitives, i, d1, closed)) liveIndices.push(i);
   if (closed) dropLinesInvertedAmongLive(primitives, liveIndices, d1);
   const m = liveIndices.length;
 
-  const joints = liveIndices.map((curIdx, k) => {
+  const jointAt = (curIdx, k, fanRule) => {
     // T86 item 7 (brush -- an OPEN primitive list): the FIRST live primitive's own true start has
     // no wraparound joint to compute at all -- forcing this one slot `null` also, for free, makes
     // the LAST live primitive's own `jointEnd` (which reads this SAME slot via the `(k+1)%m` wrap
@@ -1230,6 +1304,10 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
     for (let idx = (prevIdx + 1) % n; idx !== curIdx; idx = (idx + 1) % n) {
       if (primitiveLiveAtDepth(primitives, idx, d0, closed)) { trustO = false; droppedIdx = idx; break; }
     }
+    // the hub fan (`fanRule`), but not at a corner the caller will stand a stone on (`skipCorners`: contour corners, each the
+    // index of the side that starts at it -- a corner lost between this joint's two runs)
+    let fan = fanRule;
+    if (fan && fan.skipCorners) for (let idx = (prevIdx + 1) % n; ; idx = (idx + 1) % n) { if (fan.skipCorners.has(idx)) { fan = null; break; } if (idx === curIdx) break; }
     const o = jointPointAt(primitives, prevIdx, curIdx, d0);
     const q = jointPointAt(primitives, prevIdx, curIdx, d1);
     // T86 item 9: a NOTCH (the dropped primitive's own two flanking neighbours are PARALLEL to each
@@ -1240,8 +1318,20 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
     // neighbours' offsets never cross) took the notch's straight-chord fans and left the crescent between the chords
     // and the arc bare (0.7 sq in) -- it goes to the patch below, which follows the arc's own outline
     if (droppedIdx !== null && (!o || !q) && primitives[droppedIdx].type === 'line') {
-      const notch = buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch, nominalJoint, d1 - d0, sequence, forcedFStart);
+      const notch = buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fan);
       if (notch) return notch;
+    }
+    // corner-stones-full-size (Fred 2027-01-01, template_18's two bottom corners: "the other side is fine"): the walk above
+    // meets the dropped chain from ONE end, so a side line + its shoulder arc took the notch on the left (the line first) and
+    // the patch's needle fan on the right (the arc first) -- the mirror image of one corner laid two ways. The chain read from
+    // its OTHER end too: a dropped line met first from there takes the same notch
+    if (droppedIdx !== null && (!o || !q) && primitives[droppedIdx].type !== 'line') {
+      let lastIdx = null;
+      for (let idx = (curIdx - 1 + n) % n; idx !== prevIdx; idx = (idx - 1 + n) % n) if (primitiveLiveAtDepth(primitives, idx, d0, closed)) { lastIdx = idx; break; }
+      if (lastIdx !== null && lastIdx !== droppedIdx && primitives[lastIdx].type === 'line') {
+        const notch = buildNotchJoint(primitives, prevIdx, lastIdx, curIdx, d0, d1, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fan);
+        if (notch) return notch;
+      }
     }
     // T86 item 21b: two or more primitives dropped between the neighbours (T8 1.25 in: a fillet + the line after it)
     // can leave the neighbours' own d0 offsets with no crossing at all (`o` null), and returning null here left the
@@ -1254,8 +1344,8 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
       const at = ends.slice(1).map((idx, i) => jointPointAt(primitives, ends[i], idx, d0));
       if (at.every(Boolean)) {
         const chain = chainIdx.map((idx, i) => ({ prim: primitives[idx], from: at[i], to: at[i + 1] }));
-        const kiteFan = buildPatch(primitives[prevIdx], primitives[curIdx], chain, d0, q, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fanRunEnds(primitives, prevIdx, curIdx, q, nominalJoint));
-        return { point: q, q, dirX: 0, dirY: 0, keepRefAsStart: q, keepRefAsEnd: q, trustO: false, kiteFan, tPrev: tangentAt(primitives[prevIdx], q), tCur: tangentAt(primitives[curIdx], q) };
+        const patch = buildPatch(primitives[prevIdx], primitives[curIdx], chain, d0, q, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fanRunEnds(primitives, prevIdx, curIdx, q, nominalJoint), fan);
+        return { point: q, q, dirX: 0, dirY: 0, keepRefAsStart: q, keepRefAsEnd: q, trustO: false, ...fanOf(patch), tPrev: tangentAt(primitives[prevIdx], q), tCur: tangentAt(primitives[curIdx], q) };
       }
     }
     if (!o || !q) return null;
@@ -1310,8 +1400,24 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
     const at = ends.slice(1).map((idx, i) => jointPointAt(primitives, ends[i], idx, d0));
     if (!at.every(Boolean)) return { ...joint, trustO }; // defensive: no patch rather than a bad one
     const chain = chainIdx.map((idx, i) => ({ prim: primitives[idx], from: at[i], to: at[i + 1] }));
-    const kiteFan = buildPatch(primitives[prevIdx], primitives[curIdx], chain, d0, q, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fanRunEnds(primitives, prevIdx, curIdx, q, nominalJoint));
-    return { ...joint, trustO, kiteFan, tPrev: tangentAt(primitives[prevIdx], q), tCur: tangentAt(primitives[curIdx], q) };
+    const patch = buildPatch(primitives[prevIdx], primitives[curIdx], chain, d0, q, pitch, nominalJoint, d1 - d0, sequence, forcedFStart, fanRunEnds(primitives, prevIdx, curIdx, q, nominalJoint), fan);
+    return { ...joint, trustO, ...fanOf(patch), tPrev: tangentAt(primitives[prevIdx], q), tCur: tangentAt(primitives[curIdx], q) };
+  };
+  const joints = liveIndices.map((curIdx, k) => jointAt(curIdx, k, fanOpt));
+  // A hub that a corner stone of this row stands on keeps the slices instead: the stone clears the hub away and what is left
+  // of it joined a wedge as a hook (MEASURED template_4 4.5x6.5 three_band_quoin, the two fans beside the corner stones --
+  // and not the same hook with the contour listed the other way round)
+  if (fanOpt) {
+    const stones = joints.filter((j) => j && j.isBlock && j.blockPolygon).map((j) => j.blockPolygon);
+    joints.forEach((j, k) => {
+      if (!j || !(j.kiteHub >= 0) || !stones.length) return;
+      const hub = j.kiteFan[j.kiteHub];
+      if (stones.some((stone) => Math.abs(signedArea(polygonIntersection(hub, stone)) || 0) > HUB_UNDER_STONE_SQIN)) joints[k] = jointAt(liveIndices[k], k, null);
+    });
+  }
+  // ... and a fan the caller found spoiled once laid (`slicesAt`: those fans' centres) keeps the slices to the centre too
+  if (fanOpt && fanOpt.slicesAt) joints.forEach((j, k) => {
+    if (j && j.kiteCentre && fanOpt.slicesAt.some((p) => Math.hypot(p.x - j.kiteCentre.x, p.y - j.kiteCentre.y) < 1e-6)) joints[k] = jointAt(liveIndices[k], k, null);
   });
   return { liveIndices, joints };
 }
@@ -1347,8 +1453,15 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
  * @param {{cornerMinShare:number, shiftStep:number}} [runRule] — the Concentric wall's run start rule (bondedRunSpans); absent = as before
  * @returns {{ pieces: Array, nextId: number }}
  */
-export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null) {
-  const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn);
+/** How a frame row lays its runs (piece-plan.js withCentredRuns; contour-bands.js sets it round each row's lay): from the
+ *  CENTRE -- 'free' for a band of one row, 'fixed' for a row among several (its courses break joint) -- on the frame's own
+ *  contour (`closed`: closed, or with its bottom edge off), or false = the one-end plan: an open stroke, a ring of the
+ *  concentric wall (it has a run rule of its own) and a motif's cut (`motifPlan`, band-motif.js motifRowPlan: a motif row's
+ *  start piece IS its lattice's anchor at the band's corner line -- the Greek key's columns, the short bricks' bond across
+ *  bands, the tiles). */
+export const centredRibbon = (closed, runRule, motifPlan = null, rows = 1) => (closed !== false && !runRule && !motifPlan ? (rows === 1 ? 'free' : 'fixed') : false);
+export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nominalJoint, seed, pieceId, startId, cornerStyle = 'mitre', bandIndex = 0, sequence, forcedFStart, closed = true, rowIndex = 0, cutEnds = null, blockOff = null, blockIn = null, uneven = null, runRule = null, runFit = null, fan = null) {
+  const { liveIndices, joints: jointBefore } = ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyle, bandIndex, sequence, forcedFStart, closed, blockOff, blockIn, fan);
   if (liveIndices.length === 0) return { pieces: [], nextId: startId, sources: [], fanSides: [] }; // no live primitive (a run too short for this row): an empty row, the shape every caller reads
   const m = liveIndices.length;
 
@@ -1409,7 +1522,7 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
     // separate pass at the end instead). Each joint is exactly one primitive's own `jointEnd`, so this
     // fires exactly once per joint, never duplicated, including the wrap-around one.
     if (rawJointEnd && rawJointEnd.kiteFan) {
-      for (const polygon of rawJointEnd.kiteFan) {
+      for (const [slot, polygon] of rawJointEnd.kiteFan.entries()) {
         // T86 item 9: same defensive guard as `linePieces`' own push above -- a degenerate
         // (near-zero-length) slice from `buildNotchPatch`/`buildNotchQuadPatch` is an honest "no
         // material here", never a phantom piece.
@@ -1417,7 +1530,8 @@ export function ribbonPieces(primitives, d0, d1, set, orientation, pitch, nomina
         const { sampleId, flip } = pickSample(set, seed, 'bricks', nextId);
         const heightOffset = (set.heightJitterIn ? (mulberry32(seedFor(seed, 'bricks-jitter', nextId))() * 2 - 1) * set.heightJitterIn : 0);
         // T86 item 16e: a corner fan's slice declares the apex its fan converges on (fan-centre.js groups by it; additive)
-        pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset, ...(rawJointEnd.q ? { fanApex: { x: rawJointEnd.q.x, y: rawJointEnd.q.y } } : {}) });
+        pieces.push({ id: `${pieceId}-${nextId}`, polygon, pieceId, sampleId, flip, heightOffset, ...(rawJointEnd.q ? { fanApex: { x: rawJointEnd.q.x, y: rawJointEnd.q.y } } : {}),
+          ...(rawJointEnd.kiteCentre ? { hubFanAt: rawJointEnd.kiteCentre } : {}), ...(slot === rawJointEnd.kiteHub ? { fanHub: true } : {}) }); // (the hub fan's hub piece, hub-fan.js; additive)
         sources.push(-1);
         fanSides.push([idx, liveIndices[(k + 1) % m]]);
         nextId++;

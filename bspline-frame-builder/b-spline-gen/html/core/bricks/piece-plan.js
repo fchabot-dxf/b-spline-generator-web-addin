@@ -142,6 +142,18 @@ export function planPieceLengths(runLength, pitch, nominalJoint, fractions) {
   return { lengths, jointWidth };
 }
 
+/** Whether the runs planned right now are laid from their CENTRE (planCornerRun): false, 'fixed' (a brick -- a staggered
+ *  row: a joint -- on the run's middle) or 'free' (a band of one row: either). Fred 2027-01-01: the frame's contours (frame,
+ *  arch and surround bands) -- open strokes, brush rows, the concentric wall and a motif's own cut keep the one-end plan
+ *  (primitive-ribbon.js centredRibbon declares which). `withCentredRuns(mode, fn)` runs `fn` with it set and puts it back
+ *  (contour-bands.js sets it round each row's lay). */
+let centredRuns = false;
+export function withCentredRuns(on, fn) {
+  const was = centredRuns;
+  centredRuns = on === 'free' ? 'free' : on ? 'fixed' : false;
+  try { return fn(); } finally { centredRuns = was; }
+}
+
 /**
  * H23 item 76 (advisor review of the wired-in fillet collapse + corner cascade): plan a run's own
  * piece lengths across its TRUE corner-to-corner reach -- `runLength` here is NOT necessarily a
@@ -200,6 +212,36 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
   const minClose = MIN_CLOSER_FRACTION * pitch, maxClose = CLOSER_MAX_FRACTION * pitch;
   if (runLength < 2 * minClose + nominalJoint - 1e-9) return { lengths: [runLength], jointWidth: nominalJoint };
   const wholeTotal = (w) => { let t = 0; for (let k = 0; k < w; k++) t += seq[k % seq.length]; return t; };
+  // Fred 2027-01-01 ("on symmetrical structure we can start brick band from center"; "consistently predictable"): a
+  // uniform run is laid from its CENTRE outward -- whole bricks about the middle and two EQUAL closers, so both ends are cut
+  // alike and a run and its mirror image lay the same pieces. A brick is centred on the middle (a staggered row: a joint,
+  // so courses still break joint by half a brick); a band of ONE row has no course to break joint with ('free') and takes
+  // whichever of the two leaves the closers nearest a whole brick. A closer is at least CENTRED_CLOSER_MIN_FRACTION of a
+  // brick -- a corner's mitre, a fan's apex and the yield cut an end piece again, and a quarter-brick closer at BOTH ends
+  // left slivers that dropped (MEASURED the coverage matrix, template_11 7x9 1.5 in: a fan's end slice gone, 0.14 of a face
+  // bare) -- and one over the ceiling splits into two equal pieces. (An alternating `sequence` keeps the one-end plan
+  // below: its pieces have an order of their own.)
+  if (centredRuns && seq.length === 1) {
+    if (runLength <= maxClose && forcedFStart == null) return { lengths: [runLength], jointWidth: nominalJoint }; // a run no longer than a brick and a bit: one piece
+    const floor = CENTRED_CLOSER_MIN_FRACTION * pitch;
+    // (per parity of the whole-brick count: the most bricks that leave each closer at or over the floor)
+    const centred = (parity) => {
+      let best = null;
+      for (let w = parity; ; w += 2) { const c = (runLength - w * pitch - (w + 1) * nominalJoint) / 2; if (c < floor - 1e-9) break; best = { w, c }; }
+      return best;
+    };
+    const staggered = forcedFStart != null && forcedFStart !== 1, own = staggered ? 0 : 1;
+    const fit = (q) => (q.c <= maxClose + 1e-9 ? Math.abs(q.c - pitch) : pitch + q.c); // one closer nearest a whole brick; a split one last
+    const plans = (centredRuns === 'free' && !staggered ? [1, 0] : [own]).map(centred).filter(Boolean).sort((a, b) => fit(a) - fit(b));
+    const plan = plans[0] || centred(1 - own);
+    if (plan) {
+      const end = plan.c > maxClose + 1e-9 ? [(plan.c - nominalJoint) / 2, (plan.c - nominalJoint) / 2] : [plan.c];
+      return { lengths: [...end, ...Array(plan.w).fill(pitch), ...end], jointWidth: nominalJoint };
+    }
+    if (runLength <= maxClose) return { lengths: [runLength], jointWidth: nominalJoint };
+    const half = (runLength - nominalJoint) / 2;
+    return { lengths: [half, half], jointWidth: nominalJoint };
+  }
   const startLen = (forcedFStart != null ? forcedFStart : 1) * pitch;
   const closers = (w) => {
     const left = runLength - wholeTotal(w) - (w + 1) * nominalJoint; // what the start piece and the end closer share
@@ -226,6 +268,8 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
 // CLOSER_MAX_FRACTION (the 1.2x piece ceiling mergeSlivers already declares)
 export const MIN_CLOSER_FRACTION = 0.25;
 export const CLOSER_MAX_FRACTION = 1.2;
+// frame-mirror: a CENTRED run's two closers are each at least this much of a brick (planCornerRun's centred plan)
+export const CENTRED_CLOSER_MIN_FRACTION = 0.5;
 
 /**
  * H23 item 76 (advisor review, "nothing below 1/4"... "no piece larger than a whole brick, cap the
@@ -255,17 +299,23 @@ export const CLOSER_MAX_FRACTION = 1.2;
  */
 export function mergeSlivers(spans, areaOf, nominalArea, floorFraction = 0.25, ceilingFraction = 1.2) {
   const floor = nominalArea * floorFraction, ceiling = nominalArea * ceilingFraction;
-  while (spans.length > 1 && areaOf(spans[0].sA, spans[0].sB) < floor) {
-    const merged = { sA: spans[0].sA, sB: spans[1].sB };
-    if (areaOf(merged.sA, merged.sB) > ceiling) break;
-    spans[1].sA = merged.sA;
-    spans.shift();
-  }
-  while (spans.length > 1 && areaOf(spans[spans.length - 1].sA, spans[spans.length - 1].sB) < floor) {
-    const merged = { sA: spans[spans.length - 2].sA, sB: spans[spans.length - 1].sB };
-    if (areaOf(merged.sA, merged.sB) > ceiling) break;
-    spans[spans.length - 2].sB = merged.sB;
-    spans.pop();
+  // Fred 2027-01-01 ("consistently predictable"): both ends are read against the SAME spans each round and merged
+  // together. The start merged first, then the end, let a run and its mirror image differ when the two ends wanted the
+  // same middle piece (one took it, the other met the ceiling).
+  for (;;) {
+    if (spans.length < 2) return;
+    const n = spans.length;
+    const startWants = areaOf(spans[0].sA, spans[0].sB) < floor && areaOf(spans[0].sA, spans[1].sB) <= ceiling;
+    const endWants = areaOf(spans[n - 1].sA, spans[n - 1].sB) < floor && areaOf(spans[n - 2].sA, spans[n - 1].sB) <= ceiling;
+    if (!startWants && !endWants) return;
+    if (startWants && endWants && n <= 3) {
+      // both ends want the one piece between them (or each other): all of it as one piece, or nothing
+      if (areaOf(spans[0].sA, spans[n - 1].sB) > ceiling) return;
+      spans.splice(0, n, { sA: spans[0].sA, sB: spans[n - 1].sB });
+      return;
+    }
+    if (endWants) { spans[n - 2].sB = spans[n - 1].sB; spans.pop(); }
+    if (startWants) { spans[1].sA = spans[0].sA; spans.shift(); }
   }
 }
 

@@ -139,7 +139,7 @@ function layBoardBricks(input) {
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
     // + frame.sillSizeIn (sill-size, Fred 2026-12-31): the Sill size -- the band's sill block and the arch's sill stone; absent = their own
     const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {};
-    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
+    const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, centredRuns: true, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
     bandsReduced = plan.bandsReduced;
@@ -223,7 +223,7 @@ function layBoardBricks(input) {
   const todays = bricks.filter((b) => !isPartCellId(b.id));
   const tips = frameLay && frameLay.bands.length && todays.length ? bareTips(interiorOutline, todays, wallSet, { wholeFaceSqIn }) : [];
   if (frameLay) {
-    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
+    const laidFrame = bricksContourBands(frame.primitives, frameLay.bands, { set: frameLay.frameSet, seed, scale, bandFit: input.bandFit, centredRuns: true, hubFan: true, courseSeams: true, ...frameLay.openBottom, ...presetScaleOpt, ...(tips.length ? { tipZones: tips } : {}),
       ...(frame.blocks && frame.blocks.length ? { blocks: frame.blocks } : {}), // Fred 2026-10-15: mid-course blocks (frame-blocks.js)
       ...(Number(frame.unevenLengths) > 0 ? { unevenLengths: Number(frame.unevenLengths) } : {}), // Fred 2026-12-28: Uneven lengths (absent = as before)
       ...(frame.quoin ? { quoin: frame.quoin } : {}), // the quoin system (Fred 2026-12-28): the Corners pick's bundle (quoin-types.js)

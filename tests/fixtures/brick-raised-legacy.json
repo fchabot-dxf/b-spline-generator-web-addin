@@ -1,12 +1,12 @@
 {
- "crenellated_battlement T2 4x6": "177/113:c6c508cef7bd802e:5bbadba31e10e6e1",
- "zigzag_band T2 4x6": "218/113:0a866bdc26706e41:5bbadba31e10e6e1",
- "diaper_lattice T2 4x6": "218/113:1dfaeb741b0245c0:5bbadba31e10e6e1",
- "crenellated_battlement T2 4x6 share": "177/113:b85b7644456ae21e:5bbadba31e10e6e1",
- "recessed_panel T2 4x6 share": "116/113:c98113504b905eaa:7af01244eb90b8a5",
- "dentil_cornice T2 4x6 share": "156/107:d7d575357301fa89:b07c62f1c558f03e",
- "soldier_string T2 4x6 share": "113/107:056ee039e1a920b9:f0d12334fbb616b4",
- "zigzag_band T2 4x6 share": "218/113:d8bedd6cef2cf450:5bbadba31e10e6e1",
+ "crenellated_battlement T2 4x6": "177/113:ef19e13f72db4a9c:5bbadba31e10e6e1",
+ "zigzag_band T2 4x6": "216/113:dd89c9030c06505b:5bbadba31e10e6e1",
+ "diaper_lattice T2 4x6": "216/113:284bb890e280faa9:5bbadba31e10e6e1",
+ "crenellated_battlement T2 4x6 share": "177/113:714b4fc147e34f14:5bbadba31e10e6e1",
+ "recessed_panel T2 4x6 share": "117/113:e4e545acaab8fff8:7af01244eb90b8a5",
+ "dentil_cornice T2 4x6 share": "157/107:349dc865a0e6998c:b07c62f1c558f03e",
+ "soldier_string T2 4x6 share": "111/107:d54e60e73006d276:f0d12334fbb616b4",
+ "zigzag_band T2 4x6 share": "216/113:45f8e1a22d508fbb:5bbadba31e10e6e1",
  "arch_keystone T10 10x14 share": "227/0:98f468bdcb414f58:97d170e1550eee4a",
  "arch_keystone T10 10x14 absolute": "227/0:00fca79973465dbc:97d170e1550eee4a"
 }

@@ -45,7 +45,10 @@ export function boardPrimitives(templateId, W, H) {
 
 /** Lay `settings` (already migrated, or a new board's) on a board: the engine's result. */
 export function layBoard(settings, { templateId = 'template_2', W = 4, H = 6 } = {}) {
-  const primitives = boardPrimitives(templateId, W, H);
+  return layPrimitives(settings, boardPrimitives(templateId, W, H), { templateId, W, H });
+}
+/** Lay `settings` on a W x H board whose frame contour is `primitives` (a template's, re-ordered, or an outline of the test's own). */
+export function layPrimitives(settings, primitives, { templateId = null, W = 4, H = 6 } = {}) {
   return generateBricks(brickLayInput(editorOf(W, H), settings, { primitives, bands: frameBandsOf(settings), templateId }));
 }
 

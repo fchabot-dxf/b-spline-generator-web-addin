@@ -64,7 +64,7 @@ const facesOf = (m, laid) => laid.map(({ kind }, k) => m.faces[`${kind}:${kind}$
 describe('the height mask carves them', () => {
   const laid = lay(1.25);
   it('a board with no record carves byte-identically (absent, [], or a record over no brick)', async () => {
-    const GOLDEN = '663944943522f2be'; // the mask on main 734553c, the same fixture (tests/brick-edge-taper.test.js pins it too)
+    const GOLDEN = '2192dc7cd30d8705'; // the mask on main 734553c, the same fixture (tests/brick-edge-taper.test.js pins it too)
     expect(sha(await mask(laid))).toBe(GOLDEN);
     expect(sha(await mask(laid, { heights: [] }))).toBe(GOLDEN);
     expect(sha(await mask(laid, { heights: [{ id: 'h1', level: 0.06, pick: 'points', points: [{ x: -5, y: -5 }] }] }))).toBe(GOLDEN);

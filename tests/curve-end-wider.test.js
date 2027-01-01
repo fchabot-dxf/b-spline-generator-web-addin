@@ -507,7 +507,9 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const { pairs, pieces, ends } = pairsOf('t19 10 large', 'three_band'), top = ends.filter((e) => e.p.y < 2);
     expect(top.length).toBe(2);
     for (const e of top) expect(pieces.filter((b) => b.mitreStone && dp(b.polygon, e.p) < 2).length, `mitred stones at (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`).toBe(0);
-    expect(pairs.length).toBe(4); // (the other four ends keep their pairs)
+    // (the two waist ends keep their pairs. corner-stones-full-size 2027-01-01, MEASURED: the two bottom ends' pairs are gone --
+    // the bottom corner stones, skipped before for lack of room, are laid at the size set and stand on that ground; 4 before)
+    expect(pairs.length).toBe(2);
     for (const x of pairs) { expect(x.q, x.at).toBeGreaterThanOrEqual(0.5); expect(x.q, x.at).toBeLessThanOrEqual(2); }
   });
   it('template_2 9x12, Three band: the fan beside each curve stone starts on the stone\'s own face -- no wedge brick along it', () => {
@@ -517,7 +519,9 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
     const size = 't2 9', set = settingsAt(size, { frameBandPreset: 'three_band' }), { r } = lay(size, set), bs = brickSetById(set.setIds.frame);
     const minW = (set.sizeByElement.frame * bs.brickHeightIn) / bs.brickLengthIn * FAN_MIN_TIP_OF_HEIGHT;
     const outer = r.frameBricks.filter((b) => b.bandIndex === 0 && !b.mitreStone && !b.curveEnd && b.polygon.every((v) => v.y > 2 && v.y < 4));
-    expect(outer.length).toBeGreaterThan(3); // (4 since a cut needle joins its row neighbour)
+    // corner-stones-full-size 2027-01-01, MEASURED: the neck's two top corner stones, skipped before for lack of room, are laid at
+    // the size set and stand on the whole of these fans (4 pieces before) -- no brick is left beside the curve stones here
+    expect(outer.length).toBe(0);
     for (const b of outer) expect(narrowEndOf(b.polygon, minW), `${b.id} narrow end, x short grain`).toBeLessThan(3);
   });
   it('template_1 10x14, Florentine: a curve stone joined to the corner stone keeps its end on the soldier course\'s joint -- no strip of a brick beside it', () => {
