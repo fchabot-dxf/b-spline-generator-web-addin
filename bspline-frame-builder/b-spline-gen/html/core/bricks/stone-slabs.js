@@ -9,7 +9,7 @@
  * sides), the joints that take a stone (contourJoints), the fit along the edge (fitStones), and the declared sizes both
  * lays read (WAIST_STONE, KEYSTONE_HALF_IN, STONE_FIT, waistAlongOf).
  */
-import { polygonIntersection, polygonDifference, signedArea, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon, offsetPathInward, inwardSignFor } from './geometry.js';
+import { hullOf, polygonIntersection, polygonDifference, signedArea, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon, offsetPathInward, inwardSignFor } from './geometry.js';
 import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: a straight stone's short grain, mitreSidesOf)
 
 export const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
@@ -680,7 +680,38 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
   // the left band; none on it: the largest, as before)
   const mid = Po.at(Po.wrap(so)).p, dEdge = (q) => { let d = Infinity; for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length], dx = w.x - u.x, dy = w.y - u.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mid.x - u.x) * dx + (mid.y - u.y) * dy) / l2)); d = Math.min(d, Math.hypot(mid.x - u.x - t * dx, mid.y - u.y - t * dy)); } return d; };
   const own = parts.length > 1 ? parts.filter((q) => dEdge(q) < 1e-3) : parts;
-  const polygon = (own.length ? own : parts).reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
+  let polygon = (own.length ? own : parts).reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
+  // (curve-end-wider, under the mitre rule -- Po.trueTan: a stone is the band under its own stretch of the edge, no further from it
+  // than the band is deep. A slab that runs on past that -- at a jamb's foot, between the opening and the sill, a strip a tenth of
+  // an inch high and 1.5 in long: MEASURED template_4 4.5x6.5 head all around and template_18 9x12 three band -- is cut back to
+  // the band's depth and a joint from its stretch; one that stays within 1.15 x the depth is left as it is)
+  if (Po.trueTan) {
+    const far = (v) => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) { const u = path[i], w = path[i + 1], dx = w.x - u.x, dy = w.y - u.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((v.x - u.x) * dx + (v.y - u.y) * dy) / l2)); d = Math.min(d, Math.hypot(v.x - u.x - t * dx, v.y - u.y - t * dy)); } return d; };
+    if (path.length >= 2 && polygon.some((v) => far(v) > 1.15 * depth)) {
+      const J2 = depth / 50, d = (depth + J2) / Math.cos(Math.PI / 16), step = Math.max(1, Math.ceil(path.length / 8));
+      let rest = [polygon];
+      for (let i = 0; i + 1 < path.length; i += step) {
+        const reach = hullOf(path.slice(i, i + step + 1).flatMap((p) => Array.from({ length: 16 }, (_, k) => ({ x: p.x + d * Math.cos((k * Math.PI) / 8), y: p.y + d * Math.sin((k * Math.PI) / 8) }))));
+        rest = rest.flatMap((q) => polygonDifference(q, reach)).filter((q) => q && q.length >= 3);
+      }
+      for (const r of rest) { const left = polygonDifference(polygon, r).filter((q) => q && q.length >= 3); if (left.length) polygon = left.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m)); }
+    }
+    // (and a hairline left along one of its faces -- the crack between two cuts of the opening, its two sides doubling back within
+    // a hundredth of the depth: MEASURED template_4 10x14 alternating all around, large bricks, 1.2 in long and 0.006 in wide on the
+    // curve stone -- is dropped: the tip's one or two vertices)
+    const hair = depth / 100, un = (u, w) => { const l = Math.hypot(w.x - u.x, w.y - u.y); return l > 4 * hair ? { x: (w.x - u.x) / l, y: (w.y - u.y) / l } : null; };
+    for (let pass = 0; pass < 6 && polygon.length > 4; pass++) {
+      const n = polygon.length; let drop = null;
+      for (let i = 0; i < n && !drop; i++) {
+        const p0 = polygon[(i + n - 1) % n], va = polygon[i], vb = polygon[(i + 1) % n], p1 = polygon[(i + 2) % n], u = un(p0, va);
+        const one = u && un(va, vb), two = u && Math.hypot(vb.x - va.x, vb.y - va.y) < hair && un(vb, p1);
+        if (one && u.x * one.x + u.y * one.y < -0.9995) drop = [i];
+        else if (two && u.x * two.x + u.y * two.y < -0.9995) drop = [i, (i + 1) % n];
+      }
+      if (!drop) break;
+      polygon = polygon.filter((_, k) => !drop.includes(k));
+    }
+  }
   const a = Math.abs(signedArea(polygon));
   return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
 }
@@ -895,8 +926,10 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
     const plan = noMerge.meetPlan && noMerge.meetPlan(a, b, noMerge.turns || [], [a.mt - a.r0, b.r1 - b.mt]);
     // (or all of the room to one of them, a joint off the other's face as it stands)
     const devs = (js) => { a.r1 = js[0] - J / 2; b.r0 = js[js.length - 1] + J / 2; const na = dev(a), nb = dev(b); [a.r1, b.r0] = was; return na != null && nb != null ? [Math.abs(na), Math.abs(nb)].sort((u, v) => v - u) : null; };
-    const now = [Math.abs(da), Math.abs(db)].sort((u, v) => v - u), better = (d) => d && d[0] <= now[0] + 1e-9 && (d[0] < now[0] - 0.05 || d[1] < now[1] - 0.05);
-    const best = [plan && plan.joints, t != null ? [t] : null, [mid], [was[1] - J / 2], [was[0] + J / 2]].filter((js) => js && js.length && js.every((u) => u > a.mt + J && u < b.mt - J)).map((js) => ({ js, d: devs(js) })).filter((x) => better(x.d)).sort((u, v) => u.d[0] - v.d[0] || u.d[1] - v.d[1])[0];
+    const better = (d) => d && d[0] <= lim + 1e-9; // (both pairs inside the rule after it, or no meet: a stone round a whole waist is no gain)
+    // (one joint only: both curve stones are read against their straights -- a third stone between them is not, and a long run
+    // would go to it: MEASURED template_4 three band, large bricks, a C-shaped stone round the whole waist)
+    const best = [plan && plan.joints.length === 1 ? plan.joints : null, t != null ? [t] : null, [mid], [was[1] - J / 2], [was[0] + J / 2]].filter((js) => js && js.length && js.every((u) => u > a.mt + J && u < b.mt - J)).map((js) => ({ js, d: devs(js) })).filter((x) => better(x.d)).sort((u, v) => u.d[0] - v.d[0] || u.d[1] - v.d[1])[0];
     if (best) { Object.assign(a, { r1: best.js[0] - J / 2, abutHi: true, meetAt: best.js }); Object.assign(b, { r0: best.js[best.js.length - 1] + J / 2, abutLo: true }); }
   }
   // (an end cut back to a joint off a fixed stone -- fixLo / fixHi, its `lim` -- never grows back over it: the join's balance)

@@ -25,7 +25,7 @@ import { motifReliefs } from './band-motif.js';
 // the stones across the band (curve-end-stones, 2026-12-30): shared with the Corners pick's curve-end stones (contour-bands.js)
 import { OVERLAP_SQIN, KEYSTONE_HALF_IN, WAIST_STONE, STONE_FIT, waistAlongOf, curveEndAlongOf, curveEndJoinClear, curveEndStoneSpan, curveEndNoMerge, curveEndMinAlongL, curveEndSnaps, curveEndFits, curveEndMitreOf, turnMitreOf, abutPairsOf, mitreSidesOf, mitredSidesOf, splitJoined, splitAtJoin, curveEndLays, curveEndFallbackOf, pairHalvesOf, curveEndPairOf, fanStretchOf, relayFanStretch, curveEndSliverW, discFits, meetPlanOf, curveEndCurveMin, splitAtMitre, mitreShiftOf, curveEndMitreMin, curveEndMitres, contourTurnsOf, edgeJointsOf, snapStones, polyParam, endsOf, segmentCross, fanSlabOf, contourJoints, fitStones } from './stone-slabs.js';
 export { contourJoints, waistAlongOf } from './stone-slabs.js';
-import { polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
+import { hullOf, polygonIntersection, polygonIntersectionParts, polygonDifference, lobesOf, signedArea, offsetPathInward, inwardSignFor, dedupePolygon, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
 
 /** The arches a frame preset can carry (library.js FRAME_PRESETS `arch`). Lengths in inches unless named by brick
  *  unit (L = length, H = height of the frame's scaled set). */
@@ -1280,14 +1280,6 @@ function chainFromKeystone(pieces, along, J) {
   return out;
 }
 
-/** Pure: the convex hull of points (monotone chain). */
-function hullOf(pts) {
-  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return [...lo.slice(0, -1), ...up.slice(0, -1)];
-}
 /** Pure: a piece's NARROW END -- its two longest edges (the joints either side of a voussoir): how close they come (w),
  *  the angle between them (ang, deg) and where they come closest (pt). */
 function narrowEnd(poly, J) {

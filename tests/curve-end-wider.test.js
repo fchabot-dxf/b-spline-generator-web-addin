@@ -61,6 +61,8 @@ const SIZES = Object.freeze({
   't8 4.5': { W: 4.5, H: 6.5, record: { templateId: 'template_8' }, k: (0.1225 * 4.5) / 0.55125 },
   't3 9 large': { W: 9, H: 12, record: { templateId: 'template_3' }, k: (0.1225 * 9 * 1.35) / 0.55125 },
   't1 10 large': { W: 10, H: 14, record: { templateId: 'template_1' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
+  't4 9 large': { W: 9, H: 12, record: { templateId: 'template_4' }, k: (0.1225 * 9 * 1.35) / 0.55125 },
+  't4 10 large': { W: 10, H: 14, record: { templateId: 'template_4' }, k: (0.1225 * 10 * 1.35) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -426,6 +428,29 @@ describe('curve-end-wider: a tight curve end keeps a stone wherever main had one
       const q = Math.abs(signedArea(st.polygon)) / Math.abs(signedArea(cv.polygon));
       expect(q, `${at} straight / curve area`).toBeGreaterThan(0.5); expect(q, `${at} straight / curve area`).toBeLessThan(2);
     }
+  });
+  // (a stone is the band under its own stretch of the edge: stone-slabs.js fanSlabOf, under the mitre rule)
+  it('template_4 4.5x6.5, large bricks, Arch head all around: the lowest pair stays in its band -- no strip along the sill', () => {
+    // (MEASURED before: the curve stone 2.22 in across, a strip 0.1 in high from the jamb's foot along the sill; the straight 1.30)
+    const { r, pieces } = laid('t4 4.5 large', 'arch_head_all');
+    expect(r.archFit).toBeUndefined();
+    const mitred = pieces.filter((b) => b.mitreStone);
+    expect(mitred.length).toBe(8);
+    for (const b of mitred) { const xs = b.polygon.map((v) => v.x); expect(Math.max(...xs) - Math.min(...xs), `${b.id} ${b.mitreStone} across`).toBeLessThan(1.3); }
+  });
+  it('template_4 10x14, large bricks, Arch alternating all around: no hairline along a curve stone\'s face', () => {
+    // (MEASURED before: the upper left curve stone ran on 1.2 in past the band's inner edge, 0.006 in wide, to x 2.61)
+    const { ends, pieces } = laid('t4 10 large', 'arch_alt_all'), e = ends.filter((j) => j.p.x < 5).sort((a, b) => a.p.y - b.p.y)[0];
+    const cv = pieces.filter((b) => b.mitreStone === 'curve').sort((a, b) => dp(a.polygon, e.p) - dp(b.polygon, e.p))[0];
+    expect(cv && dp(cv.polygon, e.p)).toBeLessThan(1);
+    expect(Math.max(...cv.polygon.map((v) => v.x)), 'the curve stone ends at the band\'s inner edge').toBeLessThan(1.9);
+  });
+  it('template_4 9x12, large bricks, Three band (the Corners pick): no curve stone round the whole waist', () => {
+    // (two pairs whose curves face each other across the waist meet at one joint only where that brings both inside 0.5 - 2 x:
+    // MEASURED before, one curve stone took the whole run to the other pair's face, a C round the waist)
+    const { pieces } = laid('t4 9 large', 'three_band'), curves = pieces.filter((b) => b.mitreStone === 'curve');
+    expect(curves.length).toBe(4);
+    for (const b of curves) expect(Math.abs(signedArea(b.polygon)), `${b.id} sq in`).toBeLessThan(2);
   });
   it('template_8 4.5x6.5, Arch head all around: the tight end beside the keystone, no room for its curve stone, keeps main\'s stone', () => {
     const { r, ends, stones } = laid('t8 4.5', 'arch_head_all');
