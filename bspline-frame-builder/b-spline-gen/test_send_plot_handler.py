@@ -105,7 +105,7 @@ def test_a_board_not_in_the_design_is_reported_and_nothing_is_built(env):
     env.calls['carved'] = None
     _notify('send_plot', PAYLOAD)
     action, r = env.pal.sent[-1]
-    assert action == 'send_plot_result' and r['ok'] is False and 'Send the board first' in r['error']
+    assert action == 'send_plot_result' and r['ok'] is False and 'Send the board first' in r['error'] and 'Stamped' not in r['error']
     assert env.calls['order'] == []
 
 
@@ -152,9 +152,33 @@ def test_a_chunked_message_with_no_action_is_still_the_send(env, monkeypatch):
     assert env.pal.sent == []
 
 
+def _set(*names):
+    """A B-Spline Set occurrence as Fusion hands it: child occurrences, each with its component (name as the STEP import
+    leaves it, "Stamped (1)" in a second board)."""
+    kids = [types.SimpleNamespace(isValid=True, component=types.SimpleNamespace(name=n), childOccurrences=types.SimpleNamespace(count=0))
+            for n in names]
+    return types.SimpleNamespace(component=types.SimpleNamespace(name='B-Spline Set'),
+                                 childOccurrences=types.SimpleNamespace(count=len(kids), item=lambda i: kids[i]))
+
+
+def _comp(occ, name):
+    kids = occ.childOccurrences
+    return next(kids.item(i).component for i in range(kids.count) if kids.item(i).component.name == name)
+
+
 def test_the_carved_component_is_the_boards_sets_stamped_one(monkeypatch):
-    sets = ['set-without', 'set-with']
-    monkeypatch.setattr(bsg, '_bspline_set_occurrences', lambda des, scope=None: sets if scope == 'board' else [])
-    monkeypatch.setattr(bsg, '_find_stamped_component', lambda occ: 'Stamped-comp' if occ == 'set-with' else None)
-    assert bsg._find_carved_component('des', 'board') == 'Stamped-comp'
+    clean_only, both = _set('Clean'), _set('Clean (1)', 'Stamped (1)')
+    monkeypatch.setattr(bsg, '_bspline_set_occurrences',
+                        lambda des, scope=None: [clean_only, both] if scope == 'board' else [])
+    assert bsg._find_carved_component('des', 'board') is _comp(both, 'Stamped (1)')   # a Stamped wins over an earlier Clean
     assert bsg._find_carved_component('des', 'another') is None
+
+
+def test_a_board_with_no_stamped_relief_takes_its_clean_component(monkeypatch):
+    """Live 2027-01-01 (main 11d9bcdd): a board with nothing stamped is sent as ONE variant (bases=Clean), so its Set
+    holds no Stamped component and Send Plot lines was refused with 'Send the board first'. Its Clean body IS the
+    carved surface then (the Plot is draped on those same heights)."""
+    clean_only = _set('Clean')
+    monkeypatch.setattr(bsg, '_bspline_set_occurrences', lambda des, scope=None: [clean_only])
+    assert bsg._find_carved_component('des', 'board') is _comp(clean_only, 'Clean')
+    assert bsg._find_stamped_component(clean_only) is None   # the carving sketches' own rule stays: never Clean
