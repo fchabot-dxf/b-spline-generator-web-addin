@@ -4,6 +4,11 @@ The palette's 'send_plot' payload = {pens: [{name, colour, widthMm, curves: [[x,
 (core/plot/plot-send.js plotCurvesPayload). One sketch "Plot · <pen>" per pen, a fitted spline through each curve's points
 (x IN_TO_CM, no other transform), lines under 4 points; then the ray-cast check against the carved body.
 Driven with a small fake of the adsk.core / sketch objects the module touches.
+
+LIVE check (2026-12-31, a fresh Fusion, tools/repro/fusion_plot_send_live.py; z-up and y-up alike): on a 4 x 6 in board with the
+Trace fixture + 5 acceptance crosses (126 splines + 3 lines), 800 rays, 0 misses, max 0.0133 mm (p99 0.0087 mm); at the fit
+points 0.00017 mm. Fusion's sketch on the XY construction plane has the model's frame (measured). The palette-to-add-in wiring
+is not part of that check.
 """
 import json
 import math
