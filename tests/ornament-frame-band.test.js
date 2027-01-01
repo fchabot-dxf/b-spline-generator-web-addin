@@ -38,11 +38,13 @@ import { BAND_MOTIFS } from '../bspline-frame-builder/b-spline-gen/html/core/bri
 const BAND_ROWS = (id) => BAND_MOTIFS[id].rows.map((r) => r.seq.map((s) => s[2]).filter(Boolean));
 
 describe('the Ornamental band presets lay their declared motifs', () => {
-  it('three picker tiles, one per look, each laying its preset', () => {
-    for (const [tile, preset] of [['ornamental', 'ornamental_band'], ['ornamental_bold', 'ornamental_band_bold'], ['ornamental_beveled', 'ornamental_band_beveled']]) {
+  it('two picker tiles, one per look, each laying its preset; the Beveled preset has no tile (bricks-ui-cleanup item 3)', () => {
+    for (const [tile, preset] of [['ornamental', 'ornamental_band'], ['ornamental_bold', 'ornamental_band_bold']]) {
       expect(FRAME_PICKER.find((e) => e.id === tile).options.map((o) => o.preset)).toEqual([preset]);
       expect(presetHasOrnament(preset)).toBe(true);
     }
+    expect(FRAME_PICKER.find((e) => e.id === 'ornamental_beveled')).toBeUndefined(); // FAILS on origin/main 62819623: its own tile
+    expect(presetHasOrnament('ornamental_band_beveled')).toBe(true); // still declared: a saved board lays it
     for (const id of Object.keys(FRAME_PRESETS).filter((p) => !ORNAMENT_PRESETS.includes(p))) expect(presetHasOrnament(id), id).toBe(false);
   });
   for (const preset of ORNAMENT_PRESETS) {
@@ -91,6 +93,14 @@ describe('the Ornamental band presets lay their declared motifs', () => {
     const bold = new Set(style('ornamental_band_bold'));
     expect([...bold].filter((s) => s.startsWith('egg_dart'))).toEqual(['egg_dart:beveled']);
     expect([...bold].filter((s) => !s.startsWith('egg_dart')).every((s) => s.endsWith(':-'))).toBe(true);
+  });
+  it('Ornamental bold + Ornament profile Beveled lays exactly the Beveled preset (why its tile left: one look, one way to pick it)', () => {
+    const digest = (r) => r.frameBricks.map((b) => `${b.polygon.map((p) => `${p.x.toFixed(5)},${p.y.toFixed(5)}`).join(' ')}|${b.ornament ? JSON.stringify(b.ornament) : ''}`).join('\n');
+    const size = { sizeByElement: { wall: 1, frame: 1, brush: 0.75 } };
+    const viaRow = layBoard(settingsOf('ornamental_band_bold', { ...size, frameOrnamentProfile: 'beveled' }), BOARD);
+    const preset = layBoard(settingsOf('ornamental_band_beveled', size), BOARD);
+    expect(viaRow.frameBricks.length).toBeGreaterThan(40);
+    expect(digest(viaRow)).toBe(digest(preset));
   });
   it('the user override (frameOrnamentProfile / frameOrnamentRelief) reaches every ornament piece; absent = the preset\'s own', () => {
     const r = layBoard(settingsOf('ornamental_band', { frameOrnamentProfile: 'beveled', frameOrnamentRelief: 'incised' }), BOARD);

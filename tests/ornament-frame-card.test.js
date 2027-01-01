@@ -65,7 +65,7 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
     expect($('brickFrameOrnament_relief')).toBeNull();
   });
   it('each Ornamental tile shows Profile + Relief, the preset\'s own style active, no resolution advice (bricks-ui-cleanup item 6)', () => {
-    for (const [tile, profile] of [['ornamental', 'rounded'], ['ornamental_bold', 'rounded'], ['ornamental_beveled', 'beveled']]) {
+    for (const [tile, profile] of [['ornamental', 'rounded'], ['ornamental_bold', 'rounded']]) {
       setup('plain_soldier_2');
       $(`brickFramePreset_${tile}`).click();
       expect($('brickFrameOptionsRow').style.display, tile).toBe('');
@@ -76,6 +76,17 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
       expect(P.brickSettings.frameOrnamentProfile ?? null).toBe(null); // showing the rows writes nothing
       root.remove();
     }
+  });
+  it('no Ornamental beveled tile; a saved board on its preset reads as Ornamental bold + Beveled, nothing rewritten (bricks-ui-cleanup item 3)', () => {
+    setup('ornamental_band_beveled', { frameOrnamentProfile: undefined });
+    delete P.brickSettings.frameOrnamentProfile;
+    const before = JSON.stringify(P.brickSettings);
+    expect($('brickFramePreset_ornamental_beveled')).toBeNull(); // FAILS on origin/main 62819623: the tile
+    expect($('brickFramePreset_ornamental_bold').classList.contains('active')).toBe(true);
+    expect(document.querySelector('[id^="brickFramePreset_ornamental_band_beveled"]')).toBeNull(); // not an "Older preset" chip
+    expect(active('profile')).toEqual(['beveled']);
+    expect(P.brickSettings.frameBandPreset).toBe('ornamental_band_beveled');
+    expect(JSON.stringify(P.brickSettings)).toBe(before);
   });
   it('a tap writes the override (the frame lays again); a new preset pick keeps it (layout only, Fred 2026-12-31)', () => {
     setup('ornamental_band');

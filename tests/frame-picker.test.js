@@ -49,7 +49,7 @@ describe('the picker table', () => {
       ['arch_gauged_all', 'Gauged arch all around', ''], ['arch_banded_all', 'Banded arch all around', ''], ['arch_stepped_all', 'Stepped arch all around', ''],
       ['arch_bead_all', 'Bead arch all around', ''],
       // Fred 2026-12-28 (ornamental tiles, "Build: frame + corners first"): the Ornamental band family, one tile per look
-      ['ornamental', 'Ornamental', ''], ['ornamental_bold', 'Ornamental bold', ''], ['ornamental_beveled', 'Ornamental beveled', ''],
+      ['ornamental', 'Ornamental', ''], ['ornamental_bold', 'Ornamental bold', ''], // (Ornamental beveled left 2027-01-01: bold + Beveled)
     ]);
     expect(Object.fromEntries(FRAME_PICKER.map((e) => [e.id, e.options.map((o) => o.preset)]))).toEqual({
       none: ['none'],
@@ -63,7 +63,7 @@ describe('the picker table', () => {
       arch_alt: ['arch_alt'], arch_gauged: ['arch_gauged'], arch_banded: ['arch_banded'], arch_stepped: ['arch_stepped'], arch_bead: ['arch_bead'],
       arch_all: ['arch_keystone_all'], arch_head_all: ['arch_head_all'], arch_alt_all: ['arch_alt_all'], arch_gauged_all: ['arch_gauged_all'],
       arch_banded_all: ['arch_banded_all'], arch_stepped_all: ['arch_stepped_all'], arch_bead_all: ['arch_bead_all'],
-      ornamental: ['ornamental_band'], ornamental_bold: ['ornamental_band_bold'], ornamental_beveled: ['ornamental_band_beveled'],
+      ornamental: ['ornamental_band'], ornamental_bold: ['ornamental_band_bold'],
     });
   });
   it('every id the picker could lay before (all 20 options) still resolves: 17 to their own tile, the 3 Quoin ones to an older preset the quoin-picker migration moves', () => {
@@ -147,11 +147,11 @@ function setup(preset, over = {}, board = {}) {
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 const BOARD_9X12 = { _mW: 9, _mH: 12 }; // a real board size: the Corners row reads the frame's own corners off it
 const TILES = ['none', 'plain', 'apron', 'twin', 'english', 'dentil', 'zigzag', 'diaper', 'chequer', 'dogtooth', 'bullnose', 'arch', 'arch_head', 'arch_alt', 'arch_gauged', 'arch_banded', 'arch_stepped', 'arch_bead',
-  'arch_all', 'arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all', 'ornamental', 'ornamental_bold', 'ornamental_beveled'];
+  'arch_all', 'arch_head_all', 'arch_alt_all', 'arch_gauged_all', 'arch_banded_all', 'arch_stepped_all', 'arch_bead_all', 'ornamental', 'ornamental_bold'];
 const chips = () => [...document.querySelectorAll('#brickFramePresetList [id^="brickFramePreset_"]')].map((b) => b.id.replace('brickFramePreset_', ''));
 
 describe('the Frame card', () => {
-  it('lists the 28 tiles, the board’s own active, its options as segmented rows', () => {
+  it('lists the 27 tiles, the board’s own active, its options as segmented rows', () => {
     setup('plain_soldier_2');
     expect(chips()).toEqual(TILES);
     expect($('brickFramePreset_plain').classList.contains('active')).toBe(true);

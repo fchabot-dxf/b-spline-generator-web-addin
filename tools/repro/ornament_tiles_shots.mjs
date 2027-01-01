@@ -109,7 +109,7 @@ await setValue('editorFrameTemplate', '', 'change', 2500);
 await frameRegion();
 
 if (PART === 'all' || PART === 'presets') {
-  for (const [tile, size] of [['ornamental', 1], ['ornamental_bold', 1.25], ['ornamental_beveled', 1]]) {
+  for (const [tile, size] of [['ornamental', 1], ['ornamental_bold', 1.25]]) {
     await to2d();
     await clickEl('brickFrameQuoin_none', 800);
     await clickEl(`brickFramePreset_${tile}`, 1200);

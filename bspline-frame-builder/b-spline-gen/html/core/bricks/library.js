@@ -883,8 +883,9 @@ export const FRAME_PICKER = Object.freeze([
   // Fred 2026-12-29 (all-around frames): each arch's all-around version, its own tile after the arches (ALL_AROUND_ARCHES)
   ...ALL_AROUND_ARCHES.map(([id, label, preset]) => lookEntry(`${id}_all`, `${label} all around`, `${preset}_all`)),
   // ornamental tiles (Fred 2026-12-28): the Ornamental band family, one tile per look
-  ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold'],
-    ['ornamental_beveled', 'Ornamental beveled', 'ornamental_band_beveled']].map(([id, label, preset]) => lookEntry(id, label, preset)),
+  // (the "Ornamental beveled" tile left 2027-01-01, bricks-ui-cleanup: it was Ornamental bold + Ornament profile Beveled,
+  // 0 cells apart -- one look, one way to pick it. Its preset stays declared for a saved board: FRAME_PICK_FOLDS below)
+  ...[['ornamental', 'Ornamental', 'ornamental_band'], ['ornamental_bold', 'Ornamental bold', 'ornamental_band_bold']].map(([id, label, preset]) => lookEntry(id, label, preset)),
 ]);
 /** Fred 2026-12-28 (Uneven lengths on the Brick frame -- RUSTIC above, the Wall's running-bond rule): which bands and presets
  *  take it, declared ONCE (read by the engine, contour-bands.js, per band; by the app, editor-brick-tool.js _layInput and
@@ -913,8 +914,16 @@ export const QUOIN_LEGACY = Object.freeze({
 export function withDefaultQuoin(typeId, bands) {
   return Object.defineProperty(bands, 'defaultQuoin', { value: typeId, enumerable: false });
 }
+/** A preset whose tile left the picker because another tile + a style row lays the same look: preset -> the tile's preset it
+ *  reads as (bricks-ui-cleanup 2027-01-01). Read only: a saved board keeps its preset (it lays exactly as before, declared
+ *  above) and shows as that tile, its style row showing the look (the Ornament profile row votes its bands' own profile:
+ *  Beveled). Nothing is rewritten. */
+export const FRAME_PICK_FOLDS = Object.freeze({
+  ornamental_band_beveled: 'ornamental_band_bold', // = Ornamental bold + Ornament profile Beveled (0 cells apart)
+});
 /** The picker entry + option a FRAME_PRESETS id is, or { entry: null, option: null, legacy: true } for an id no option names. */
 export function framePickOf(presetId) {
+  if (FRAME_PICK_FOLDS[presetId]) return { ...framePickOf(FRAME_PICK_FOLDS[presetId]), folded: presetId };
   for (const entry of FRAME_PICKER) {
     const option = entry.options.find((o) => o.preset === presetId);
     if (option) return { entry, option, legacy: false };
@@ -980,7 +989,7 @@ export const BRICK_TYPE_FITS = Object.freeze({
     arch_all: ANY_TYPE, arch_head_all: ANY_TYPE, arch_alt_all: ANY_TYPE, arch_gauged_all: ANY_TYPE,
     arch_banded_all: ANY_TYPE, arch_stepped_all: ANY_TYPE, arch_bead_all: ANY_TYPE,
     // the Ornamental band family (ornament-tiles): a fixed motif course between strips -- the Raised looks' row
-    ornamental: BRICK_COURSES, ornamental_bold: BRICK_COURSES, ornamental_beveled: BRICK_COURSES,
+    ornamental: BRICK_COURSES, ornamental_bold: BRICK_COURSES,
     legacy: Object.freeze({ legacy: true }),
   }),
   brush: Object.freeze({ strokes: KEEPS_A_BOND }), // an open stroke lays courses (never a ring): a bond's rule
