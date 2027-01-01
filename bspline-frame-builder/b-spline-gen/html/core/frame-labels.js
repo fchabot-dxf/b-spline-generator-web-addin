@@ -98,6 +98,7 @@ export const UI_LABELS = Object.freeze({
   plotPreview: 'Preview',
   plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
   plotEditorTitle: 'Plot',
+  plotFit: 'Fit to board',
   plotEditorHint: 'Drag the drawing to move it; the round knob turns it (Shift: 15° steps); a corner resizes it (fills keep their spacing in mm).',
   // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js PLOT_PEN_SETTINGS): the pen plotter's
   // own words for the toolpaths (Sketch Studio apps/penplotter active-layer-panel.js: Draw outline, Style, Pattern, None)
