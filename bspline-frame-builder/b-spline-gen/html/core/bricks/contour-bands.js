@@ -358,11 +358,55 @@ const segsMeet = (a, b, c, d, eps) => {
   return segDist(c, a, b) <= eps || segDist(d, a, b) <= eps || segDist(a, c, d) <= eps || segDist(b, c, d) <= eps;
 };
 const BOARD_CLEAR_EPS_IN = 1e-6; // a piece nearer the outline than this takes the full clip
-export function clipPiecesToBoard(bricks, board, minArea) {
+/** frame-mirror (Fred 2027-01-01, T19's shoulders: "make it better, consistently predictable"): a piece the board clip leaves
+ *  under the floor used to drop and leave its ground bare -- MEASURED T19 4.5x6.5 single_soldier: a neck voussoir's straight
+ *  side crosses the shoulder arc as a 0.52 in chord, the next voussoir keeps only the cap past it (0.002 sq in) and drops, and
+ *  the outline stood 0.044 in off the nearest piece where a half joint is 0.017. Its ground now goes to the piece across its
+ *  joint: the ONE laid piece with an edge the remnant lies along (every remnant vertex over that edge's span, within a joint
+ *  of it) takes the board's own ground past that edge, as deep as the remnant reaches -- so its side follows the outline.
+ *  Spliced on as a tip's extension is (mergeAcrossSeam); refused (the remnant drops, as before) when that ground comes
+ *  within a joint of any other piece. `fixed(b)`: a piece that never grows (a stone). */
+const BOARD_CLIP_KEEP_SHARE = 0.5; // an under-floor piece the clip leaves at least this share of stays (clipPiecesToBoard)
+const REMNANT_SAG_IN = 0.004; // an arc's chord sag past the joint (bricks-joint-rule's ARC_SAG_IN)
+const REMNANT_WELD_IN = 1e-4; // two points of the ground nearer than this are one (mergeAcrossSeam's own seam tolerance)
+function mergeBoardRemnants(out, remnants, board, joint, fixed) {
+  const reach = joint + REMNANT_SAG_IN;
+  for (const remnant of remnants) {
+    const rb = boxOfPoly(remnant);
+    let best = null;
+    out.forEach((b, k) => {
+      if ((fixed && fixed(b)) || !boxesMeet([rb[0] - reach, rb[1] - reach, rb[2] + reach, rb[3] + reach], boxOfPoly(b.polygon))) return;
+      const P = b.polygon;
+      for (let e = 0; e < P.length; e++) {
+        const A = P[e], B = P[(e + 1) % P.length], ex = B.x - A.x, ey = B.y - A.y, len = Math.hypot(ex, ey);
+        if (len < 1e-9) continue;
+        let near = Infinity, far = 0, side = 0, over = true;
+        for (const v of remnant) {
+          const t = ((v.x - A.x) * ex + (v.y - A.y) * ey) / (len * len), d = ((v.x - A.x) * -ey + (v.y - A.y) * ex) / len;
+          if (t < 0 || t > 1) { over = false; break; }
+          near = Math.min(near, Math.abs(d)); far = Math.max(far, Math.abs(d)); side += d;
+        }
+        if (!over || near > reach || (best && best.near <= near)) continue;
+        best = { k, A, B, near, far, nx: (-ey / len) * Math.sign(side), ny: (ex / len) * Math.sign(side) };
+      }
+    });
+    if (!best) continue;
+    const { k, A, B, far, nx, ny } = best, deep = far + joint;
+    // (deduped to a hair: the outline's own crossing of the edge sits 1e-5 in off the edge's end)
+    const ground = dedupePolygon(polygonIntersection([A, B, { x: B.x + nx * deep, y: B.y + ny * deep }, { x: A.x + nx * deep, y: A.y + ny * deep }], board), REMNANT_WELD_IN);
+    if (ground.length < 3 || overlapArea(ground, remnant) < 0.9 * Math.abs(signedArea(remnant))) continue;
+    const gb = boxOfPoly(ground);
+    if (out.some((b, j) => j !== k && boxesMeet([gb[0] - joint, gb[1] - joint, gb[2] + joint, gb[3] + joint], boxOfPoly(b.polygon)) && polygonDistance(ground, b.polygon) < joint - SEAM_TOLERANCE_IN)) continue;
+    const onSeam = (v) => segDist(v, A, B) < REMNANT_WELD_IN;
+    const merged = mergeAcrossSeam(out[k].polygon, ground, onSeam);
+    if (merged) out[k] = { ...out[k], polygon: merged };
+  }
+}
+export function clipPiecesToBoard(bricks, board, minArea, mergeJoint = 0, fixed = null) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of board) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   const edgesNear = boardEdgeIndex(board);
-  const out = [];
+  const out = [], remnants = [];
   for (const b of bricks) {
     // a piece clear of the outline (no edge of it meets an outline edge) with a vertex inside lies wholly inside: kept
     // exactly as built, as the clip below keeps it -- without the clip (MEASURED, seat E 2026-10-10: 52% of a T1 9x12 0.75 in
@@ -383,7 +427,14 @@ export function clipPiecesToBoard(bricks, board, minArea) {
     const kept = inside.length >= 3 ? Math.abs(signedArea(inside)) : 0;
     if (area - kept <= BOARD_CLIP_TOLERANCE_SQIN && b.polygon.every((p) => p.x >= x0 - 1e-6 && p.x <= x1 + 1e-6 && p.y >= y0 - 1e-6 && p.y <= y1 + 1e-6)) { out.push(b); continue; }
     if (kept >= minArea) out.push({ ...b, polygon: inside });
+    // frame-mirror: a piece ALREADY under the floor before the clip was kept on purpose (the yield's "a small piece beats a
+    // hole", a fan's end slice); the clip trims it like any other while it keeps most of itself -- MEASURED the coverage
+    // matrix, template_8 7x9 1.25 in: a fan's first slice, 0.099 sq in under the 0.104 floor, lost 0.015 to the outline
+    // and dropped, 0.2 of a brick face bare
+    else if (mergeJoint > 0 && area < minArea && kept >= BOARD_CLIP_KEEP_SHARE * area) out.push({ ...b, polygon: inside });
+    else if (mergeJoint > 0 && kept > 0) remnants.push(inside);
   }
+  if (remnants.length) mergeBoardRemnants(out, remnants, board, mergeJoint, fixed);
   return out;
 }
 
@@ -611,7 +662,8 @@ function mergeRemnant(remnant, pieces, candidates, clear, live, joint) {
   }
   return null;
 }
-function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0, besideStones = null, pastSideStones = null) {
+const FIT_TIE_SQIN = 1e-6; // two neighbours' fits nearer than this are a tie (the lower index, as before)
+function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0, besideStones = null, pastSideStones = null, closedRows = false) {
   const quoins = new Set(ribbons.flat().map((q) => q.at));
   const own = [...quoins].map((at) => bricks[at].polygon);
   const grown = own.map((p) => offsetPathInward(p, joint, -inwardSignFor(p)));
@@ -673,13 +725,22 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
   // the remnant beside one that had joined its own neighbour found no one left, 0.083 sq in bare)
   const absorbed = new Map(); // remnant index -> the piece it joined
   const resolve = (j) => { while (absorbed.has(j)) j = absorbed.get(j); return j; };
+  // frame-mirror (Fred 2027-01-01, "consistently predictable"): on a closed row (`closedRows`) the last piece and the first are
+  // neighbours too, and of two neighbours the one the remnant FITS first -- the least ground their hull adds (fitOrder) --
+  // not the lower index. MEASURED template_5 9x12 three_band_quoin: the strip under the left top stone joined the side's
+  // run, its mirror twin under the right one (whose run starts the contour: piece 0, no neighbour by index) the arc's piece.
+  const rowCount = new Map();
+  if (closedRows) for (const b of bricks) rowCount.set(rowOf(b), Math.max(rowCount.get(rowOf(b)) || 0, (b.pieceIndex || 0) + 1));
+  const nextTo = (a, b) => { const d = Math.abs(a.pieceIndex - b.pieceIndex), n = rowCount.get(rowOf(a)) || 0; return d === 1 || (n > 2 && d === n - 1); };
   const rowNeighbours = (i, ok) => [...new Set(bricks.map((b, j) => j).filter((j) => j !== i && !quoins.has(j)
-    && bricks[j].bandIndex === bricks[i].bandIndex && bricks[j].rowIndex === bricks[i].rowIndex && Math.abs(bricks[j].pieceIndex - bricks[i].pieceIndex) === 1).map(resolve))].filter((j) => j !== i && ok(j));
+    && bricks[j].bandIndex === bricks[i].bandIndex && bricks[j].rowIndex === bricks[i].rowIndex && nextTo(bricks[j], bricks[i])).map(resolve))].filter((j) => j !== i && ok(j));
+  const fitOrder = (poly, list, polyOf = (j) => bricks[j].polygon) => (list.length < 2 ? list : list.map((j) => [j, Math.abs(signedArea(convexHull([...poly, ...polyOf(j)]))) - Math.abs(signedArea(polyOf(j)))])
+    .sort((x, y) => (Math.abs(x[1] - y[1]) > FIT_TIE_SQIN ? x[1] - y[1] : x[0] - y[0])).map(([j]) => j));
   const clear = (p) => { const q = clearOfQuoins(p); return q && wallZone ? largestOf(polygonDifference(q, wallZone)) : q; };
   const laid = (j) => !dropped.has(j) && !remnants.has(j);
   const intoLaid = () => {
     for (const [i, poly] of [...remnants]) {
-      const got = mergeRemnant(poly, bricks, rowNeighbours(i, laid), clear, (k) => k !== i && laid(k), joint);
+      const got = mergeRemnant(poly, bricks, fitOrder(poly, rowNeighbours(i, laid)), clear, (k) => k !== i && laid(k), joint);
       if (got) { bricks[got.j] = { ...bricks[got.j], polygon: got.polygon }; remnants.delete(i); absorbed.set(i, got.j); }
     }
   };
@@ -689,7 +750,7 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
   for (const [i, poly] of [...remnants]) {
     if (!remnants.has(i)) continue;
     const pieces = bricks.map((b, k) => (remnants.has(k) ? { ...b, polygon: remnants.get(k) } : b));
-    const got = mergeRemnant(poly, pieces, rowNeighbours(i, (j) => remnants.has(j)), clear, (k) => k !== i && (!dropped.has(k) || remnants.has(k)), joint);
+    const got = mergeRemnant(poly, pieces, fitOrder(poly, rowNeighbours(i, (j) => remnants.has(j)), (j) => pieces[j].polygon), clear, (k) => k !== i && (!dropped.has(k) || remnants.has(k)), joint);
     if (got) { remnants.set(got.j, got.polygon); remnants.delete(i); absorbed.set(i, got.j); }
   }
   for (const [i, poly] of [...remnants]) if (Math.abs(signedArea(poly)) >= minArea) { bricks[i] = { ...bricks[i], polygon: poly }; dropped.delete(i); keep.push(i); remnants.delete(i); }
@@ -1538,7 +1599,7 @@ export function bricksContourBands(primitives, bands, opts) {
       const rowBlockIn = oneStoneRow ? shrinkBlockIn(blockInOf(band), d0 - rowDepths(depthSoFar, depthSoFar + naturalWidth)[0]) : null;
       if (opts.planOnly) continue; // T86 (seat E): the plan only -- the bands, the fit rule and the wall's inner path, no pieces
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
-        const { joints } = withCentredRuns(centredRibbon(rowClosed, band.runRule), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band)));
+        const { joints } = withCentredRuns(centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band)));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
         // (+ the corners the lay stands a stone on with no block joint -- missedCorners: the count is held to the lay)
         if (cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9) cornerCuts += missedCorners(new Set(joints.filter((j) => j && j.isBlock).map((j) => j.curIdx)), d1, typedBlockIn || blockInOf(band), null).length;
@@ -1549,7 +1610,8 @@ export function bricksContourBands(primitives, bands, opts) {
       // (a stroke's own seed purpose, opts.unevenPurpose: each stroke its own lengths, the frame's 'frame-uneven'; a STROKE,
       // opts.unevenStroke: its bends -- true arcs -- and its runs between two smooth joints re-cut too; the frame's keep their plan)
       const uneven = unevenAmount && !motifPlan ? { rustic: unevenAmount, below: unevenBelow, joints: new Map(), purpose: opts.unevenPurpose || 'frame-uneven', stroke: !!opts.unevenStroke } : null;
-      const laidRow = ribbonPieces(
+      // (frame-mirror: a closed frame row with no run rule and no motif cut lays its runs from the centre -- centredRibbon)
+      const laidRow = withCentredRuns(centredRibbon(rowClosed || !!open, band.runRule, motifPlan, rows), () => ribbonPieces(
         rowPrims, d0, d1, set, patternName, pitch, set.grout.widthIn,
         seed ^ (bandIndex * 0x1000193) ^ (row * 0x01000000), 'frame', nextId, cornerStyle, bandIndex,
         rowSequence, forcedFStart, rowClosed, row, open ? open.cutEnds : closed ? null : opts.cutEnds || null, // T86 item 5: an open stroke's cut ends (portal: flush on the bottom edge)
@@ -1558,7 +1620,7 @@ export function bricksContourBands(primitives, bands, opts) {
         uneven, // Uneven lengths (null = as before)
         band.runRule || null, // Concentric wall: each straight run's start rule (primitive-ribbon.js bondedRunSpans); none = as before
         motifPlan && motifPlan.runFit ? motifPlan.runFit : null, // brick-turned-units: whole units fitted to each straight run
-      );
+      ));
       if (uneven) unevenBelow = uneven.joints;
       // (portal: the chain's indices read back as the contour's, so every step below reads `enriched` as before)
       const { nextId: afterId } = laidRow;
@@ -1766,7 +1828,8 @@ export function bricksContourBands(primitives, bands, opts) {
       CORNER_STONE_RULES.fit === 'full' ? quoinRibbons.flat().filter((q) => cornerStoneOf.has(bricks[q.at].id) && q.square.length === 4 && [[1, -1], [3, 0]].some(([v, dk]) => {
         const pr = enriched[(q.corner + dk + enriched.length) % enriched.length];
         return Math.hypot(pr.p1.x - pr.p0.x, pr.p1.y - pr.p0.y) < Math.hypot(q.square[v].x - q.square[0].x, q.square[v].y - q.square[0].y) + set.grout.widthIn + MIN_LINE_RUN_IN;
-      })).map((q) => q.at) : null);
+      })).map((q) => q.at) : null,
+      closed && !open); // (a closed frame's rows wrap: its last piece is next to its first)
     if (keep.length !== bricks.length) { const b = keep.map((i) => bricks[i]), o = keep.map((i) => origins[i]); bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); }
   }
   // (curve-end-wider: the fan beside a curve stone that ends at its tight arc's end -- even pieces over the gentle arc; Fred
@@ -1780,7 +1843,7 @@ export function bricksContourBands(primitives, bands, opts) {
   }
   const yielded = depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
   const split = yielded === bricks ? bricks : splitSharedSideFans(yielded, new Map(bricks.map((b, k) => [b.id, origins[k]])), enriched, set);
-  const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea) : bricks;
+  const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea, set.grout.widthIn, (b) => quoinIds.has(b.id)) : bricks; // (a remnant joins the piece across its joint)
   // a piece whose outline crosses itself in a grout-wide fleck of a loop has the loop cut off (geometry.js untangleMicroLoops,
   // MEASURED T8 9x12 1.25 in corbelled_cornice); every simple piece as laid
   const untangled = clipped.map((b) => (isSimplePolygon(b.polygon) ? b : { ...b, polygon: untangleMicroLoops(b.polygon, MOTIF_FLECK_SQIN) }));

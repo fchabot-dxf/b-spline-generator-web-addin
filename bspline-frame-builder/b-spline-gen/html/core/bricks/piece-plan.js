@@ -143,13 +143,15 @@ export function planPieceLengths(runLength, pitch, nominalJoint, fractions) {
   return { lengths, jointWidth };
 }
 
-/** Whether the runs planned right now are laid from their CENTRE (planCornerRun). Fred 2027-01-01: the frame's closed
- *  contours (frame, arch and surround bands) -- open strokes, brush rows and the concentric wall keep the one-end plan.
- *  `withCentredRuns(on, fn)` runs `fn` with it set and puts it back (primitive-ribbon.js ribbonPieces is the one door). */
+/** Whether the runs planned right now are laid from their CENTRE (planCornerRun): false, 'fixed' (a brick -- a staggered
+ *  row: a joint -- on the run's middle) or 'free' (a band of one row: either). Fred 2027-01-01: the frame's contours (frame,
+ *  arch and surround bands) -- open strokes, brush rows, the concentric wall and a motif's own cut keep the one-end plan
+ *  (primitive-ribbon.js centredRibbon declares which). `withCentredRuns(mode, fn)` runs `fn` with it set and puts it back
+ *  (contour-bands.js sets it round each row's lay). */
 let centredRuns = false;
 export function withCentredRuns(on, fn) {
   const was = centredRuns;
-  centredRuns = !!on;
+  centredRuns = on === 'free' ? 'free' : on ? 'fixed' : false;
   try { return fn(); } finally { centredRuns = was; }
 }
 
@@ -212,21 +214,29 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
   if (runLength < 2 * minClose + nominalJoint - 1e-9) return { lengths: [runLength], jointWidth: nominalJoint };
   const wholeTotal = (w) => { let t = 0; for (let k = 0; k < w; k++) t += seq[k % seq.length]; return t; };
   // Fred 2027-01-01 ("on symmetrical structure we can start brick band from center"; "consistently predictable"): a
-  // uniform run is laid from its CENTRE outward -- a whole brick centred on the middle (a staggered row: a joint on the
-  // middle, so courses still break joint by half a brick) and two EQUAL closers, so both ends are cut alike and a run and
-  // its mirror image lay the same pieces. A closer over the ceiling splits into two equal pieces, at both ends. (An
-  // alternating `sequence` keeps the one-end plan below: its pieces have an order of their own.)
+  // uniform run is laid from its CENTRE outward -- whole bricks about the middle and two EQUAL closers, so both ends are cut
+  // alike and a run and its mirror image lay the same pieces. A brick is centred on the middle (a staggered row: a joint,
+  // so courses still break joint by half a brick); a band of ONE row has no course to break joint with ('free') and takes
+  // whichever of the two leaves the closers nearest a whole brick. A closer is at least CENTRED_CLOSER_MIN_FRACTION of a
+  // brick -- a corner's mitre, a fan's apex and the yield cut an end piece again, and a quarter-brick closer at BOTH ends
+  // left slivers that dropped (MEASURED the coverage matrix, template_11 7x9 1.5 in: a fan's end slice gone, 0.14 of a face
+  // bare) -- and one over the ceiling splits into two equal pieces. (An alternating `sequence` keeps the one-end plan
+  // below: its pieces have an order of their own.)
   if (centredRuns && seq.length === 1) {
     if (runLength <= maxClose && forcedFStart == null) return { lengths: [runLength], jointWidth: nominalJoint }; // a run no longer than a brick and a bit: one piece
+    const floor = CENTRED_CLOSER_MIN_FRACTION * pitch;
+    // (per parity of the whole-brick count: the most bricks that leave each closer at or over the floor)
     const centred = (parity) => {
       let best = null;
-      for (let w = parity; ; w += 2) { const c = (runLength - w * pitch - (w + 1) * nominalJoint) / 2; if (c < minClose - 1e-9) break; best = { w, c }; }
+      for (let w = parity; ; w += 2) { const c = (runLength - w * pitch - (w + 1) * nominalJoint) / 2; if (c < floor - 1e-9) break; best = { w, c }; }
       return best;
     };
-    const staggered = forcedFStart != null && forcedFStart !== 1;
-    const plan = centred(staggered ? 0 : 1) || centred(staggered ? 1 : 0);
+    const staggered = forcedFStart != null && forcedFStart !== 1, own = staggered ? 0 : 1;
+    const fit = (q) => (q.c <= maxClose + 1e-9 ? Math.abs(q.c - pitch) : pitch + q.c); // one closer nearest a whole brick; a split one last
+    const plans = (centredRuns === 'free' && !staggered ? [1, 0] : [own]).map(centred).filter(Boolean).sort((a, b) => fit(a) - fit(b));
+    const plan = plans[0] || centred(1 - own);
     if (plan) {
-      const end = plan.c > maxClose ? [(plan.c - nominalJoint) / 2, (plan.c - nominalJoint) / 2] : [plan.c];
+      const end = plan.c > maxClose + 1e-9 ? [(plan.c - nominalJoint) / 2, (plan.c - nominalJoint) / 2] : [plan.c];
       return { lengths: [...end, ...Array(plan.w).fill(pitch), ...end], jointWidth: nominalJoint };
     }
     if (runLength <= maxClose) return { lengths: [runLength], jointWidth: nominalJoint };
@@ -259,6 +269,8 @@ export function planCornerRun(runLength, pitch, nominalJoint, fractions, sequenc
 // CLOSER_MAX_FRACTION (the 1.2x piece ceiling mergeSlivers already declares)
 export const MIN_CLOSER_FRACTION = 0.25;
 export const CLOSER_MAX_FRACTION = 1.2;
+// frame-mirror: a CENTRED run's two closers are each at least this much of a brick (planCornerRun's centred plan)
+export const CENTRED_CLOSER_MIN_FRACTION = 0.5;
 
 /**
  * H23 item 76 (advisor review, "nothing below 1/4"... "no piece larger than a whole brick, cap the
