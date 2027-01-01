@@ -32,6 +32,8 @@ from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_componen
                                    BoardNamer, lattice_layer_prefix, naming)
 # 2026-12-27 (Fred): each Mesh's outline as its own sketch in the Stamped component (fb_engine/mesh_outlines.py)
 from fb_engine.mesh_outlines import mesh_outline_rows, is_mesh_outline_sketch, closed_loop_count, outline_rows, is_outline_sketch, OUTLINE_KINDS  # noqa: E402
+# 2026-12-31 (Fred): the Plots' pen lines as sketch curves on the carved board, for a CAM Trace (fb_engine/plot_curves.py)
+from fb_engine import plot_curves  # noqa: E402
 # 2026-11-30 (Fred: "what is the error?"): a failed Send's message to the palette, and Copy log inside Fusion
 from send_errors import DIRECT_MODELING_MSG, is_direct_design, is_not_parametric_error, send_failure_message  # noqa: E402
 import log_copy  # noqa: E402
@@ -309,6 +311,10 @@ def _palette_url(html_path, host_file=None):
 last_imported_occurrences = []
 current_import_group      = None
 custom_graphics_group     = None
+# The chunked transfer's handlers (generate_start's `action`, core/fusion-bridge.js sendFusionPayloadChunked): the joined
+# message goes to the named PaletteHTMLEventHandler method. Absent = 'generate', the Send, as before.
+CHUNKED_ACTIONS = {'generate': '_handle_generate', plot_curves.PLOT_ACTION: '_handle_send_plot'}
+chunk_action = 'generate'
 
 
 def _drop_stale_import_refs(closing_doc=None):
@@ -1213,6 +1219,17 @@ def _find_stamped_component(import_group):
     return None
 
 
+def _find_carved_component(des, scope=None):
+    """The Stamped component of the board `scope` as it stands in the design NOW (not this session's last Send: the
+    Plot lines are sent on their own, maybe after a restart): the first of that board's B-Spline Sets that holds one
+    (_bspline_set_occurrences, _find_stamped_component). None when the board has no Stamped body."""
+    for occ in _bspline_set_occurrences(des, scope):
+        comp = _find_stamped_component(occ)
+        if comp is not None:
+            return comp
+    return None
+
+
 def _largest_area_face(body):
     """H23 item 69's own correction: a sculpted terrain's highest Z POINT can land on a small rim
     facet (a tie between it and the true top face), picking the wrong one -- largest AREA is the
@@ -2044,7 +2061,7 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         super().__init__()
 
     def notify(self, args):
-        global last_imported_occurrences, importing_done, chunk_buffer
+        global last_imported_occurrences, importing_done, chunk_buffer, chunk_action
         try:
             htmlArgs = adsk.core.HTMLEventArgs.cast(args)
             action   = htmlArgs.action
@@ -2120,7 +2137,13 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
             # ── Chunked transfer ──────────────────────────────────────────────
             if action == 'generate_start':
                 chunk_buffer   = []
-                importing_done = False
+                # the handler the joined message is for (core/fusion-bridge.js sendFusionPayloadChunked `action`); absent = the Send
+                try:
+                    chunk_action = (json.loads(htmlArgs.data or '{}') or {}).get('action') or 'generate'
+                except Exception:
+                    chunk_action = 'generate'
+                if chunk_action == 'generate':
+                    importing_done = False
                 _log('Chunked transfer started...')
                 _log(_transfer_timer.start())
                 return
@@ -2140,7 +2163,11 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 _log(_transfer_timer.finish())
                 try:
                     payload = json.loads(payload_json)
-                    self._handle_generate(payload)
+                    handler = CHUNKED_ACTIONS.get(chunk_action)
+                    if handler is None:
+                        _log(f'ERROR: chunked transfer for an unknown action {chunk_action!r} -- dropped')
+                        return
+                    getattr(self, handler)(payload)
                     _log(_transfer_timer.handled())
                 except Exception as e:
                     _log(f'ERROR: Failed to parse chunked JSON payload: {e}')
@@ -2159,6 +2186,15 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 except Exception:
                     df_data = {}
                 self._handle_delete_frame(df_data)
+                return
+
+            # ── send_plot — the Plots' pen lines on the carved board (2026-12-31) ──
+            if action == plot_curves.PLOT_ACTION:
+                try:
+                    sp_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    sp_data = {}
+                self._handle_send_plot(sp_data)
                 return
 
             # ── send_frame — FB-APP S5 (F10): the frame on its own ───────────
@@ -2351,6 +2387,58 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 pal.sendInfoToHTML('delete_frame_result', json.dumps(result, default=str))
         except Exception as e:
             _log(f'DELETE FRAME reply failed: {e}')
+        return result
+
+    def _handle_send_plot(self, data=None):
+        """Fred 2026-12-31 ("the problem is aligning the two together, which fusion does well"): the Plots' pen lines,
+        draped on the relief by the web app, as sketch curves in the carving body's own component -- ONE sketch
+        "Plot · <pen>" per pen, a fitted spline per line (fb_engine/plot_curves.py) -- so a CAM Trace on them runs in
+        the carving's own setup. The PROJECT's board only (`data.board`, resolved like a replace, as delete_frame): its
+        B-Spline Set's Stamped component; the pen sketches of an earlier send there are replaced; nothing else is
+        touched (no body, no CAM). Then the ray-cast check (plot_curves.check_on_body). Reports send_plot_result
+        {ok, pens, curves, failed, check, error}. MUST NEVER RAISE."""
+        result = {'ok': False, 'pens': [], 'curves': 0, 'failed': 0, 'check': None, 'error': None}
+        try:
+            des = _active_design()
+            if not des:
+                raise RuntimeError('No active Fusion design.')
+            rows = plot_curves.plot_rows(data)
+            if not rows:
+                raise RuntimeError('The message holds no Plot line.')
+            scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+            carved = _find_carved_component(des, scope)
+            if carved is None:
+                raise RuntimeError('This board is not in the Fusion design yet (no Stamped body): Send the board first, then its Plot lines.')
+            stale = plot_curves.remove_plot_sketches(carved)
+            if stale:
+                _log(f'[PLOT] removed {len(stale)} earlier pen sketch(es)')
+            t0 = time.time()
+            built = plot_curves.build_plot_sketches(carved, rows, adsk.core, _log)
+            t1 = time.time()
+            result['pens'] = [b['name'] for b in built]
+            result['curves'] = sum(b['splines'] + b['lines'] for b in built)
+            result['failed'] = sum(b['failed'] for b in built)
+            for b in built:
+                _log(f'[PLOT] "{b["name"]}": {b["splines"]} spline(s), {b["lines"]} line(s), {b["points"]} point(s)'
+                     + (f', {b["failed"]} refused' if b['failed'] else ''))
+            try:
+                result['check'] = plot_curves.check_on_body(carved, built, adsk.core, adsk.fusion,
+                                                            plot_curves.up_vector((data or {}).get('orientation')))
+                c = result['check']
+                _log(f'[PLOT] built in {t1 - t0:.2f} s, checked in {time.time() - t1:.2f} s: {c["samples"]} ray(s), '
+                     f'{c["misses"]} missed, max {c["maxMm"]:.4f} mm, p99 {c["p99Mm"]:.4f} mm, worst {c["worst"]}')
+            except Exception as e:
+                _log(f'[PLOT] check failed (the curves are built): {e}\n{traceback.format_exc()}')
+            result['ok'] = True
+        except Exception as e:
+            _log(f'SEND PLOT failed: {e}\n{traceback.format_exc()}')
+            result['error'] = f'Plot lines not built: {e}'
+        try:
+            pal = app.userInterface.palettes.itemById(PALETTE_ID)
+            if pal:
+                pal.sendInfoToHTML(plot_curves.PLOT_REPLY, json.dumps(result, default=str))
+        except Exception as e:
+            _log(f'SEND PLOT reply failed: {e}')
         return result
 
     def _handle_clear_design(self):

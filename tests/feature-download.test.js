@@ -149,7 +149,7 @@ const svgOf = async (c) => new DOMParser().parseFromString(await c.blob.text(), 
 describe('the menu: Download on every declared feature type, in both lists', () => {
   it('Vector, Lattice, Bricks, Pixel rows: a real right-click shows Download (sidebar and editor); Mesh rows and layer rows do not', async () => {
     mount();
-    expect(Object.keys(FEATURE_DOWNLOADS).sort()).toEqual(['brick', 'draw', 'height', 'lattice']);
+    expect(Object.keys(FEATURE_DOWNLOADS).sort()).toEqual(['brick', 'draw', 'height', 'lattice', 'plot']); // plot: its pens' plot file (tests/plot-send.test.js)
     for (const list of ['layerStackList', 'editorLayerStackList']) {
       for (const [type, key] of Object.entries(FEATURES)) {
         const labels = (await menuLabels(list, key)).map(labelOf);
