@@ -140,3 +140,28 @@ describe('item 13: one Sill size, 0 = no sill (the Sills box merged in)', () => 
     BP.selectBrickRegion('wall');
   });
 });
+
+describe('item 7: Brick frame on None shows only its picker', () => {
+  const CSS = readFileSync('bspline-frame-builder/styles/editor.css', 'utf8').split('\n').find((l) => l.includes('[data-layer-off]'));
+  const shownStyled = (id) => getComputedStyle($(id)).display !== 'none';
+  let style;
+  beforeAll(() => { style = document.createElement('style'); style.textContent = CSS || ''; document.head.appendChild(style); });
+  afterAll(() => style.remove());
+  it('None: the preset picker, nothing else -- no size, colours, grout, More (Offset, the fan note, Window surround, Frame lift)', () => {
+    load({ ...NEW(), frameBandPreset: 'none' });
+    BP.selectBrickRegion('frame');
+    expect($('brickSec_frame_bricks').style.display).toBe('');
+    for (const sec of ['grout', 'more']) expect($(`brickSec_frame_${sec}`).style.display, sec).toBe('none');
+    expect(CSS).toBeTruthy(); // (the one rule that hides the Bricks section's other rows)
+    expect(shownStyled('brickFramePresetRow')).toBe(true);
+    for (const id of ['brickSizeBlock', 'brickColourRow']) expect(shownStyled(id), id).toBe(false);
+  });
+  it('a preset picked: the whole block is back (nothing was reset)', () => {
+    $('brickFramePreset_plain').click();
+    expect($('brickSec_frame_bricks').hasAttribute('data-layer-off')).toBe(false);
+    expect(shownStyled('brickSizeBlock')).toBe(true);
+    expect($('brickSec_frame_grout').style.display).toBe('');
+    BP.selectBrickRegion('wall');
+    expect(shownStyled('brickSizeBlock')).toBe(true); // a shared row in the Wall's block: never hidden by the frame's None
+  });
+});

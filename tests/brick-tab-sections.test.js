@@ -121,7 +121,8 @@ describe('in the panel', () => {
     $('brickFramePreset_none').click();
     expect($('brickFrameFanCentreList').style.display).toBe('none');
     syncBrickSectionVisibility();
-    expect(shellShown('frame', 'more')).toBe(true); // (More still holds the frame offset, the seed ...)
+    expect(shellShown('frame', 'more')).toBe(false); // bricks-ui-cleanup item 7: a frame on None shows its picker only
+    expect(shellShown('frame', 'bricks')).toBe(true); // (the picker's section)
     $('brickFramePreset_plain').click(); // brick frame redo: Plain (1 Soldier band)
     syncBrickSectionVisibility();
     expect($('brickFrameFanCentreList').style.display).not.toBe('none');

@@ -17,6 +17,7 @@ import { scrollUnderPinned, headIsPinned } from './sticky-heads.js';
 import { createDrawerTree } from './drawer-tree.js';
 import { TIER_ATTR } from './easy-mode.js';
 import { uiIconEl } from '../core/icons.js';
+import { P } from '../core/state.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
 // EASY MODE (coordinator for Fred 2026-12-26, main/easy-mode.js): a section FULL(...) shows in Full only, except its
@@ -77,7 +78,11 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     GROUT(),
     MORE(['brickRusticRow_wall']), // (the Wall's Lift went 2027-01-01, bricks-ui-cleanup; the Brick frame keeps its own)
   ]) }),
-  frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
+  // `off` (bricks-ui-cleanup item 7, 2027-01-01): while `when(brickSettings)` the layer lays nothing -- its block shows only
+  // the `keeps` rows (the picker that turns it on); every other row and section hides (nothing is reset: each keeps its value)
+  frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame',
+    off: Object.freeze({ when: (s) => !!s && s.frameBandPreset === 'none', keeps: Object.freeze(['brickFramePresetRow']) }),
+    sections: Object.freeze([
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
@@ -371,6 +376,7 @@ function _build(doc) {
         if (!row) { missing.push(r); continue; }
         if (!row.closest('.brick-sec')) body.appendChild(row); // a shared row parks in the first tab declaring it
       }
+      if (def.off) for (const r of s.rows) if (def.off.keeps.includes(r)) doc.getElementById(r)?.setAttribute(OFF_KEEP_ATTR, '');
       if (s.titleOf) doc.getElementById(s.titleOf)?.classList.add('brick-sec-title-label');
       // Easy mode: the section's declared tier (FULL above) -- on the section when none of its rows is easy, else per row
       if (s.tier === 'full' && !s.easyRows.length) shell.setAttribute(TIER_ATTR, 'full');
@@ -386,6 +392,11 @@ function _build(doc) {
   return missing;
 }
 
+/** bricks-ui-cleanup item 7: a layer block that lays nothing (its `off`) -- the section shell holding a kept row is marked
+ *  OFF_ATTR (styles/layout-app.css hides its other rows: one rule wherever the shell sits, editor panel or main-app card), a
+ *  section with none hides whole. */
+export const OFF_ATTR = 'data-layer-off', OFF_KEEP_ATTR = 'data-layer-off-keep';
+export const brickLayerOff = (tab, settings = P.brickSettings) => { const def = BRICK_TAB_SECTIONS[tab]; return !!(def && def.off && def.off.when(settings)); };
 const _isHidden = (el) => el.style.display === 'none' || el.classList.contains('hidden') || el.classList.contains('brick-sec-title-label');
 /** A row counts as shown when it is not hidden itself and, if it has element children, at least one of them shows. */
 function _rowShown(el) {
@@ -410,12 +421,15 @@ export function syncBrickSectionVisibility(doc = _state.doc) {
   _state.syncing = true;
   try {
     for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) {
+      const off = brickLayerOff(tab);
       for (const s of def.sections) {
         const shell = doc.getElementById(sectionDomId(tab, s.id));
         if (!shell) continue;
         const body = shell.querySelector(':scope > .panel-body');
+        const keeps = off && s.rows.some((r) => def.off.keeps.includes(r));
+        if (shell.hasAttribute(OFF_ATTR) !== !!keeps) shell.toggleAttribute(OFF_ATTR, !!keeps);
         // phase 4: General's sections live in the General branch (its fold hides them), shown whatever tool is armed
-        const show = (tab === _state.active || tab === 'general') && [...body.children].some(_rowShown) && _controlShown(body);
+        const show = (tab === _state.active || tab === 'general') && (!off || keeps) && [...body.children].some(_rowShown) && _controlShown(body);
         const want = show ? '' : 'none';
         if (shell.style.display !== want) shell.style.display = want;
       }

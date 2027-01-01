@@ -72,7 +72,7 @@ import { EDITOR_TOOL_BAR, registerToolBarTab, syncToolBar } from './editor-tool-
 import { renderTabStrip } from '../editor/tab-strip.js';
 import { BRICK_SURFACE_STYLES, BRICK_FINISHES, surfaceStyleById, wearInAtWear, wearPairOnLine } from '../editor/brick-surface-styles.js';
 import { brickToolIconSvg } from '../editor/brick-tool-icons.js';
-import { paintBrickRowIcons, applyBrickTabSections, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
+import { paintBrickRowIcons, applyBrickTabSections, syncBrickSectionVisibility, brickTabOfControl, buildBrickDrawerTree, syncBrickDrawerTree, openBrickBranch, BRICK_REGIONS, regionOfLayerKind } from './brick-tab-sections.js';
 import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { mountIconSelect, refreshIconSelect, mountIconGrid, isIconGrid, PICKER_TILE } from './icon-select.js';
 import { attachNumberSteppers } from './stepper-steps.js';
@@ -3543,6 +3543,7 @@ export function syncFramePresetButtons() {
   syncFrameFanCentreRow();
   syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
   syncQuickSettings();
+  syncBrickSectionVisibility(); // bricks-ui-cleanup item 7: on None the Brick frame block shows its picker only
 }
 
 /* Item 33's CORNERS row (renderFrameCornerList / setFrameCorner, the brickFrameCorner_* chips) is RETIRED (Fred
