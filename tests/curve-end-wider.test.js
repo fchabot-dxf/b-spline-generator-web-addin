@@ -5,8 +5,8 @@
  * bisector of its angle, out to the outer edge), a joint between them; the straight one's far face a course joint, the curve
  * one's a ring joint (radial), both the band's full depth, about the depth along the outer edge each, never one stone with a
  * corner stone or another curve end's; no piece round the corner with a needle end or a sliver (the narrowest end at least
- * FAN_MIN_TIP_OF_HEIGHT of the brick height). Neither takes a square ornament tile: an outline face (stone-slabs.js
- * IRREGULAR_STONE_FACE -- Fred: "irregular stones need their own set of patterns"). The app lays EVERY board with it, saved
+ * FAN_MIN_TIP_OF_HEIGHT of the brick height). Each takes its Corners pick's face; a motif is its family's
+ * Ornaments pick (ornament-families.js: the straight one Blocks, the curve one Curve stones). The app lays EVERY board with it, saved
  * ones too (Fred 2026-12-31: "saved boards, I don't care, stop trying to save them"; editor-brick-tool.js _layInput).
  * SYNTHETIC boards shaped like claude 64 (its saved brickSettings written out below, never the owner's file): template_10,
  * arch_bead_all / three_band, Corners pick Rosette with Stones at curve ends on, at 4.5x6.5 (Scale to fit 0.45 from 10x14) and
@@ -268,7 +268,7 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
         for (const b of [st, cv]) {
           expect(isCorner(b), at).toBe(false); // never with a corner stone
           expect(Math.max(...b.polygon.map((v) => distTo(v, now.outer))), `${at} ${b.id} reach`).toBeGreaterThanOrEqual(e.depth - 2 * J); // the band's whole depth
-          expect(b.quoinLook ? b.quoinLook.face : 'plain', at).not.toBe('motif'); // no square ornament tile on an irregular stone
+          expect(b.quoinLook ? b.quoinLook.face : 'plain', at).not.toBe('motif'); // no Ornaments pick on these boards: no motif
         }
         // the straight one's far face a course joint, the curve one's a ring joint: square to the outer edge (its normal: radial on the curve)
         const fs = stoneOf(now, st, sAt), fc = stoneOf(now, cv, sAt), faces = `${at} ${JSON.stringify({ fs, fc })}`;

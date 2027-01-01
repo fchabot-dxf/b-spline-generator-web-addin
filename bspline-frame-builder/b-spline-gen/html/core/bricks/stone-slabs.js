@@ -58,8 +58,8 @@ export const CURVE_END_STONE_RULES = Object.freeze({
   // presque" -- not twins, one curved and one straight, but about the same size): the straight one the depth long, the
   // curve one as long as makes it about the straight one's area (mitredSidesOf); curveMinShare: the curve one shortened
   // down to this share of the depth (its inner side flares on a waist: MEASURED claude 64 4.5, 0.5 left no brick between
-  // the waist's two, they met and each was twice the straight's). Both take an outline face, never a square motif
-  // (IRREGULAR_STONE_FACE). mitreMinShare: each at least this share of the depth along the outer edge when a neighbour
+  // the waist's two, they met and each was twice the straight's). Each takes its Corners pick's face and its family's Ornaments
+  // pick (ornament-families.js: the straight one Blocks, the curve one Curve stones). mitreMinShare: each at least this share of the depth along the outer edge when a neighbour
   // shortens it (never slid: the mitre stays where the bands meet); two curve ends whose curve is too short for both curve
   // stones at that and a whole brick between (claude 13's S-bend) have their curve stones meet at one joint: where the curve
   // turns the other way (its two arcs' meeting point: a radius of both, so neither stone's inner end runs to a point on the
@@ -98,12 +98,6 @@ export const CURVE_END_STONE_RULES = Object.freeze({
   // before (no rule: arch-surround.js layArch)
   bandFan: Object.freeze({ ref: 'depth', scale: 2, lead: 0.5, fullDepth: true, joinClear: true, motifUp: 'inward', noMerge: true, minAlongL: 0.25, snap: true, mitre: 'turn', turnMaxDeg: 45, pairSize: 'area', mitreMinShare: 0.5, curveMinShare: 0.4, tightMax: -Infinity, pairMax: 2, absorbSlivers: 1.1, endClear: 0.25 }),
 });
-/** The face an irregular stone (a mitred curve-end stone: not a rectangle) takes for its Corners pick's face -- one that
- *  follows any outline (height-profile.js quoinTopHeight: tooled, rock, pillow and diamond read the distance to the stone's
- *  edge); a square ornament tile (motif: rosette, palmette ...) is not laid on one (Fred 2026-12-31: "irregular stones need
- *  their own set of patterns that are easier to adapt to any shape" -- that set plugs in here). Read once (engine.js). */
-export const IRREGULAR_STONE_FACE = Object.freeze({ plain: 'plain', tooled: 'tooled', rock: 'rock', pillow: 'pillow', diamond: 'diamond', motif: 'plain' });
-export const irregularFaceOf = (face) => IRREGULAR_STONE_FACE[face] || 'plain';
 /** `rule`'s least mitred-stone length as a share of the depth (CURVE_END_STONE_RULES mitreMinShare; 0: none). */
 export const curveEndMitreMin = (rule) => (curveEndMitres(rule) && CURVE_END_STONE_RULES[rule].mitreMinShare) || 0;
 /** Whether `rule` lays each curve end as two mitred stones (CURVE_END_STONE_RULES mitre). */

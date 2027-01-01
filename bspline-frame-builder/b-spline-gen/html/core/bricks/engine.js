@@ -20,7 +20,7 @@ import { brickTopHeight } from './height-profile.js';
 import { suppressBricks } from './suppression.js';
 import { laySurround } from './inset-surround.js';
 import { layArch } from './arch-surround.js';
-import { motifFacesInward, motifUpOf, irregularFaceOf } from './stone-slabs.js'; // curve-end-wider: a stone's motif faces the opening
+import { motifFacesInward, motifUpOf } from './stone-slabs.js'; // curve-end-wider: a stone's motif faces the opening
 import { bareTips } from './tip-fill.js';
 import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
@@ -303,11 +303,6 @@ export function generateBricks(input) {
     if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
     if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
   }
-  // curve-end-wider (Fred 2026-12-31, "2 mitred stones"): a mitred curve-end stone (mitreStone) is no rectangle -- its face
-  // one that follows any outline, never a square ornament tile (stone-slabs.js irregularFaceOf: the one place it is chosen)
-  const irregular = (list) => list.map((b) => (b.mitreStone && b.quoinLook && irregularFaceOf(b.quoinLook.face) !== b.quoinLook.face ? { ...b, quoinLook: { ...b.quoinLook, face: irregularFaceOf(b.quoinLook.face) } } : b));
-  frameBricks = irregular(frameBricks);
-  if (archBricks) archBricks = irregular(archBricks);
   // ornament-families (Fred 2026-12-31, the approved mockup): input.frame.ornaments -- each frame / arch piece takes its
   // family's motif or fill (Blocks, Curve stones, Bands: ornament-families.js, the one table and resolver), after every
   // other step (a piece's role is its tags; its height rule reads the look / ornament). Absent = no call, laid as before
