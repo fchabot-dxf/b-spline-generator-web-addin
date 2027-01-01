@@ -36,15 +36,16 @@ import {
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, frameSillSizeOf, frameSillRangeFor, SILL_SIZE_DEFAULT, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
-  quoinIconSvg, frameTakesQuoinFor, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor,
+  quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
-  presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor,
-  boardLaysAccents, accentLiftOf,
+  presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor,
+  boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
 } from '../editor/editor-brick-tool.js';
-import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE } from '../core/bricks/ornaments.js';
-import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, generateGoodQuoin } from '../core/bricks/quoin-types.js';
+import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
+import { ORNAMENT_FAMILIES, ORNAMENT_ROLES, ORNAMENT_FILL_PARAMS, ORNAMENT_NONE, ORNAMENT_FROM_PRESET, ornamentFamilyMotifs, ornamentPickOf } from '../core/bricks/ornament-families.js'; // ornament-families (Fred 2026-12-31)
+import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_PARAM_GROUPS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, quoinRowShown, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
 import { HEIGHT_STEP_IN, pickedIndices, togglePick, sharedLevel, setPickedLevel, stepPickedLevel, resetPicked, heightedCount, toggleRemoval, staleRemovals } from '../core/bricks/height-records.js';
 import { openColorMosaic } from '../editor/editor-color.js';
@@ -62,7 +63,7 @@ import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
 import { rectToPrimitives, insetWindowOuterRect } from '../core/inset-window.js';
 import { getFrameRecord } from '../core/frame-record.js';
-import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf } from '../core/bricks/library.js';
+import { FRAME_PRESETS, BRICK_SETS, brickTypesAnywhere, QUOIN_VARIANT_OF, BRICK_PATTERNS, brickSetById, EDGE_TAPER, FRAME_PICKER, framePickOf, framePickPreset, WALL_SITS, wallSitsOf, heightModelOf, frameTakesUnevenLengths, TOP_PROFILES, BAND_MOTIFS, ridgeAngleOf, patternDefaultsOf } from '../core/bricks/library.js';
 import { applyBrickPalette } from '../editor/brick-palette-style.js';
 import { paletteOf, lookModeOf, ROLES_FOR_KIND, ROLE_LABELS, BRICK_PALETTE_CHANGED, PALETTE_KINDS } from '../core/bricks/palette.js';
 import { framePresetsForTemplate, FITS_FRAME_LABEL } from '../core/bricks/frame-families.js';
@@ -1921,19 +1922,25 @@ function syncGroutPaintRow() {
   if (scope) scope.textContent = target ? `this ${ELEMENT_LABELS[target] || target}` : 'every element';
 }
 
-/** An element whose SET changed (the Set picker, the quick Set, a Fieldstone pick making it rock) drops its own
- *  joint: it lays with the new set's declared one. Watched here, in the one commit entry point, so every path
- *  that changes a set is covered without each one remembering to. */
-let _jointSets = null;
+/** An element whose SET changed (the Set picker, the quick Set, a Fieldstone pick making it rock) KEEPS its joint (Fred 2026-12-31:
+ *  "joint size either" -- the joint is not part of the brick type): its joint width as it was under the old set is written into its own
+ *  override, so the new set's declared joint no longer takes over. (Depth and profile never came from the set.) Watched here, in the
+ *  one commit entry point, so every path that changes a set is covered without each one remembering to. The baseline (_jointSets +
+ *  _jointWidths) is reset on init and on a loaded board, so a load never writes. */
+let _jointSets = null, _jointWidths = null;
 const _currentJointSets = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementSetId(P.brickSettings, k)]));
+const _currentJointWidths = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementGroutWidth(P.brickSettings, k)]));
+function _jointBaseline() { _jointSets = _currentJointSets(); _jointWidths = _currentJointWidths(); }
 function _resetJointsOnSetChange() {
   const now = _currentJointSets();
-  if (_jointSets) {
+  if (_jointSets && _jointWidths) {
     for (const k of JOINT_ELEMENTS) {
-      if (now[k] !== _jointSets[k]) P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [k]: null };
+      if (now[k] === _jointSets[k]) continue;
+      const own = elementOverride(P.brickSettings, ELEMENT_LOOK_MAPS.groutWidth, k);
+      if (own == null) P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [k]: _jointWidths[k] };
     }
   }
-  _jointSets = now;
+  _jointBaseline();
   syncElementLook();
   syncEdgeTaperRow(); // an untouched taper follows the new set's own
 }
@@ -2382,6 +2389,8 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
     renderFrameOptions(document.getElementById('brickFrameOptionsList')); // brick frame redo: each option's fit on this board
     syncFrameQuoinRow(); // the quoin system: the Corners row shows while the laid frame has a corner that takes a stone
+    syncAccentLiftRow(); // corners-form-audit: the Accent lift row follows the laid frame's accent pieces
+    syncFrameOrnamentsRow(); // ornament-families: the Ornaments lines follow the laid frame's stone families
     const next = counts.bandsReduced || null;
     if (JSON.stringify(next) !== JSON.stringify(_bandsReduced)) {
       _bandsReduced = next;
@@ -2959,8 +2968,9 @@ function renderFrameOrnamentRows(container, reasons) {
  *  quoinRisks has no note -- Generate hands out good results). A named type shows its `named` rows (Corner size, Stones at curve ends); Custom and a generated
  *  pick show every row that does something for the bundle. Combinations that may break the rules are said in the note under
  *  the rows (DETECTION ONLY, frameQuoinRisksFor): Custom still reaches every one. The row is HIDDEN, not greyed, when the frame
- *  has no corner that takes a stone (editor-brick-tool.js frameTakesQuoinFor: the engine's own corner count). */
-export const QUOIN_TILES = Object.freeze([...Object.keys(QUOIN_TYPES), QUOIN_CUSTOM, 'generate']);
+ *  has no corner that takes a stone (editor-brick-tool.js frameQuoinSlotsFor via frameQuoinBoardFor: the engine's own corner count). */
+// (a `hidden` type is no tile: ornament-families' Rosette -- its motif is the Ornaments' Blocks pick; a saved pick still lays)
+export const QUOIN_TILES = Object.freeze([...Object.keys(QUOIN_TYPES).filter((id) => !QUOIN_TYPES[id].hidden), QUOIN_CUSTOM, 'generate']);
 const QUOIN_TILE_LABEL = Object.freeze({ [QUOIN_CUSTOM]: 'Custom', generate: 'Generate' });
 const quoinTileLabel = (id) => (QUOIN_TYPES[id] ? QUOIN_TYPES[id].label : QUOIN_TILE_LABEL[id]);
 /** The Corners chip's name: the type's label, "Custom", "Generated" (with its seed). */
@@ -2974,12 +2984,15 @@ export function setFrameQuoin(pick, commit = 'generate') {
   P.brickSettings.frameQuoin = pick == null || pick === 'none' ? null : pick;
   requestLay('frame');
   syncFrameQuoinRow();
+  syncFrameOrnamentsRow(); // (the Blocks line: a Corners pick lays corner stones)
   commitBrickSetting(commit);
 }
 /** The Generate button / tile: a new seeded draw, kept only once quoinRisks has no note on this frame (or the cleanest of
  *  the draws tried), stored whole -- every parameter, its seed -- so the board never draws again. */
 export function generateFrameQuoin(seed = Math.floor(Math.random() * 1e9), commit = 'generate') {
-  const q = generateGoodQuoin(seed, frameQuoinRiskCtx(P.brickSettings));
+  // corners-form-audit: judged as this frame's corners lay it (an arch's springer slot: the look on the stone it lays)
+  const board = frameQuoinBoardNow(), springerOnly = board && board.slots.length && !board.slots.includes('frame_corner');
+  const q = generateGoodQuoin(seed, { ...frameQuoinRiskCtx(P.brickSettings), ...(springerOnly ? { slot: board.slots[0], stoneIn: board.stoneIn || 0 } : {}) });
   setFrameQuoin({ ...quoinParamsOf(q), type: QUOIN_GENERATED, seed: q.seed }, commit);
 }
 /** One parameter edited: a named type keeps its id with its own value ({ type, size }); Custom or a generated pick becomes
@@ -3016,29 +3029,70 @@ function renderFrameQuoinList(container) {
   mountIconGrid(container, { label: 'Corners', nameOf: () => quoinChipName(),
     ids: { wrap: 'brickFrameQuoinTriggerWrap', chip: 'brickFrameQuoinTrigger', name: 'brickFrameQuoinTriggerName' } });
 }
-/** The rows under the Corners chip (QUOIN_PARAMS: number -> a stepper box, enum -> a segmented row), the risk note and the
- *  Generate button. */
-function renderFrameQuoinParams(container) {
+/** The rows under the Corners chip (QUOIN_PARAMS: number -> a stepper, enum -> a segmented row or an icon grid, under their
+ *  QUOIN_PARAM_GROUPS heading), the risk note and the Generate button. corners-form-audit (Fred 2026-12-31, "the quoin form is
+ *  a mess, settings dont change anything"): a row shows only where it can act (quoin-types.js quoinRowShown: the bundle reads
+ *  it, a corner slot of THIS frame reads it and the frame has something for it -- `board`, editor-brick-tool.js
+ *  frameQuoinBoardFor; null = not read, every row as before); a stepper and a two-choice segmented row (QUOIN_ROW_INLINE_MAX)
+ *  sit on ONE line, label left (as Joint depth); a longer one keeps its label above (three choices inline clipped their
+ *  words in the 270 px desktop column: "Alternat", "Recesse" -- .evidence/corners-form-audit). `board` = { slots, curveEnds,
+ *  stoneIn, cornersLaid } (frameQuoinBoardNow), or null. */
+const QUOIN_ROW_INLINE_MAX = 2;
+const QUOIN_ROW_GAP = 'margin-bottom:6px;';
+function quoinRowLine(label, control) {
+  const line = document.createElement('div');
+  line.className = 'cad-slider-row quoin-param-row';
+  line.style.cssText = `justify-content:space-between; gap:8px; ${QUOIN_ROW_GAP}`;
+  label.style.margin = '0';
+  label.style.flex = '0 1 auto';
+  line.append(label, control);
+  return line;
+}
+function renderFrameQuoinParams(container, board = null) {
   if (!container) return;
   container.innerHTML = '';
   const pick = P.brickSettings.frameQuoin, id = quoinPickId(pick), q = quoinParamsOf(pick);
-  // a named type: its `named` rows (Corner size, Stones at curve ends); Custom / generated: every row that does something
-  const keys = !q ? [] : QUOIN_TYPES[id] ? Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].named)
-    : Object.keys(QUOIN_PARAMS).filter((k) => QUOIN_PARAMS[k].custom !== false && (!QUOIN_PARAMS[k].shownWhen || QUOIN_PARAMS[k].shownWhen(q)));
+  // a named type: its `named` rows (Corner size, Stones at curve ends); Custom / generated: every Custom row; then the one
+  // filter (quoinRowShown): the rows that can act for this bundle on this frame
+  const keys = !q ? [] : Object.keys(QUOIN_PARAMS).filter((k) => (QUOIN_TYPES[id] ? QUOIN_PARAMS[k].named : QUOIN_PARAMS[k].custom !== false) && quoinRowShown(k, q, board));
+  let group = null;
   for (const key of keys) {
     const d = QUOIN_PARAMS[key];
+    if (d.group && d.group !== group && QUOIN_PARAM_GROUPS[d.group]) {
+      group = d.group;
+      const head = document.createElement('div');
+      head.className = 'quoin-param-group';
+      head.id = `brickFrameQuoinGroup_${group}`;
+      head.textContent = QUOIN_PARAM_GROUPS[group].label;
+      head.style.cssText = 'font-size:10px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; opacity:0.55; margin:8px 0 4px; border-bottom:1px solid rgba(0,0,0,0.1); padding-bottom:2px;';
+      container.appendChild(head);
+    }
     const label = document.createElement('label');
     label.className = 'cad-label';
     label.textContent = d.label;
-    label.style.cssText = 'font-weight:600; opacity:0.75; margin-bottom:4px;';
+    label.style.cssText = 'font-size:11px; opacity:0.8; margin-bottom:3px;';
     if (d.title) label.title = d.title;
     if (d.kind === 'enum' && d.icon) {
-      // an icon grid (main/icon-select.js mountIconGrid): the ornament motifs, each icon from its own field
+      // an icon grid (main/icon-select.js mountIconGrid): the ornament motifs, each icon from its own field -- its chip on the
+      // label's line
       const grid = document.createElement('div');
       grid.id = `brickFrameQuoinParam_${key}`;
-      grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;';
+      grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px;';
       const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
+      let group = null;
       d.values.forEach((v, k) => {
+        // `groupOf` (declared, stone-fills 2026-12-31): a heading where the group changes (the motifs, then the Fills) --
+        // mountIconGrid spans a non-option child across the row
+        const g = d.groupOf ? d.groupOf(v) : null;
+        if (g && g !== group) {
+          const h = document.createElement('div');
+          h.className = 'brick-preset-group';
+          h.id = `brickFrameQuoinParam_${key}Group_${g.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+          h.textContent = g;
+          h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;';
+          grid.appendChild(h);
+        }
+        group = g;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'cad-btn brick-accent-icon' + (shown === v ? ' active' : '');
@@ -3051,16 +3105,19 @@ function renderFrameQuoinParams(container) {
         b.addEventListener('click', () => setFrameQuoinParam(key, v));
         grid.appendChild(b);
       });
-      container.append(label, grid);
+      const holder = document.createElement('div');
+      holder.style.cssText = 'flex:1 1 auto; min-width:0; display:flex; justify-content:flex-end;';
+      holder.appendChild(grid);
+      container.appendChild(quoinRowLine(label, holder));
       mountIconGrid(grid, { label: d.label, ids: { wrap: `brickFrameQuoinParam_${key}TriggerWrap`, chip: `brickFrameQuoinParam_${key}Trigger`, name: `brickFrameQuoinParam_${key}TriggerName` } });
     } else if (d.kind === 'enum') {
-      const group = document.createElement('div');
-      group.className = 'relief-toggle';
-      group.id = `brickFrameQuoinParam_${key}`;
-      group.style.cssText = 'margin-bottom:8px; flex-wrap:wrap;';
+      const seg = document.createElement('div');
+      seg.className = 'relief-toggle';
+      seg.id = `brickFrameQuoinParam_${key}`;
       const shown = Object.hasOwn(d, 'valueOf') ? d.valueOf(q) : q[key]; // (declared: every object inherits a valueOf)
       // `valuesOf` (declared): the values this bundle offers (Fleur cross: Beveled only)
-      (d.valuesOf ? d.valuesOf(q) : d.values).forEach((v) => {
+      const values = d.valuesOf ? d.valuesOf(q) : d.values;
+      values.forEach((v) => {
         const k = d.values.indexOf(v);
         const b = document.createElement('button');
         b.type = 'button';
@@ -3068,66 +3125,57 @@ function renderFrameQuoinParams(container) {
         b.id = `brickFrameQuoinParam_${key}_${v}`;
         b.textContent = d.labels[k];
         b.title = `${d.label}: ${d.labels[k]}`;
-        b.style.minHeight = '28px';
+        b.style.cssText = 'min-height:28px; padding:2px 4px; white-space:nowrap;';
         b.addEventListener('click', () => setFrameQuoinParam(key, v));
-        group.appendChild(b);
+        seg.appendChild(b);
       });
-      container.append(label, group);
+      if (values.length <= QUOIN_ROW_INLINE_MAX) {
+        seg.style.cssText = 'flex:0 1 auto; min-width:0; width:62%;';
+        container.appendChild(quoinRowLine(label, seg));
+      } else {
+        seg.style.cssText = `flex-wrap:wrap; ${QUOIN_ROW_GAP}`;
+        container.append(label, seg);
+      }
     } else if (d.control === 'slider') {
       // quoin-layout (Fred 2026-12-30, "add it as a slider"): the cad-slider pair (range + value box, as the Accent lift's and
       // the Ridge angle's), over the type's own range when it declares one (QUOIN_TYPES[id].ranges), else the parameter's. A
       // saved value outside it (an older Long & short at 2) is shown as it is -- the box reads it, the slider sits at its end
       // stop -- and changes only when the user moves one of them (never clamped on load: AGENTS.md rule 3)
       const R = (QUOIN_TYPES[id] && QUOIN_TYPES[id].ranges && QUOIN_TYPES[id].ranges[key]) || d;
-      const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
-      const shown = q[key] > 0 ? String(q[key]) : '';
-      const pair = document.createElement('div');
-      pair.className = 'cad-slider-row'; pair.style.marginBottom = '8px';
-      const slider = Object.assign(document.createElement('input'), { type: 'range', id: `brickFrameQuoinParam_${key}Slider`, className: 'cad-slider', ...range });
-      slider.value = shown || String(R.min);
-      slider.style.minHeight = '28px';
-      slider.setAttribute('aria-label', d.label);
-      const box = document.createElement('div');
-      box.className = 'cad-stepper'; box.style.width = '75px';
-      const number = Object.assign(document.createElement('input'), { type: 'number', id: `brickFrameQuoinParam_${key}`, ...range });
-      number.value = shown;
-      if (key === 'size' && !(q.size > 0)) number.placeholder = '1.1 in';
-      number.style.minHeight = '28px';
-      number.setAttribute('aria-label', d.label);
-      if (d.title) { number.title = d.title; slider.title = d.title; }
-      const unit = document.createElement('span');
-      unit.textContent = d.suffix || ''; unit.style.cssText = 'flex:none; margin-left:-8px;';
-      box.append(number);
-      pair.append(slider, box, ...(d.suffix ? [unit] : []));
-      label.htmlFor = number.id;
-      slider.addEventListener('input', () => { number.value = slider.value; });
-      slider.addEventListener('change', () => setFrameQuoinParam(key, Number(slider.value)));
-      number.addEventListener('change', () => { const v = Number(number.value); if (Number.isFinite(v) && v > 0) { slider.value = number.value; setFrameQuoinParam(key, v); } });
+      const { pair } = sliderPairRow({ label, id: `brickFrameQuoinParam_${key}`, range: R, value: q[key], suffix: d.suffix, title: d.title,
+        placeholder: key === 'size' && !(q.size > 0) ? '1.1 in' : d.placeholder, emptyIsNull: !!d.placeholder, sliderRest: d.placeholder,
+        onSet: (v) => setFrameQuoinParam(key, v) });
+      pair.style.cssText = QUOIN_ROW_GAP; // (corners-form-audit's row spacing)
       container.append(label, pair);
     } else {
+      // a stepper on the label's line (as Joint depth: the compact cad-stepper; attachNumberSteppers adds its - / +)
+      const box = document.createElement('div');
+      box.className = 'cad-stepper cad-stepper-wide';
       const input = document.createElement('input');
       input.type = 'number';
       input.id = `brickFrameQuoinParam_${key}`;
       Object.assign(input, { min: String(d.min), max: String(d.max), step: String(d.step) });
-      input.style.cssText = 'width:100%; min-height:28px; margin-bottom:8px;';
+      input.style.minHeight = '28px';
       input.value = q[key] > 0 || (d.kind === 'int' && q[key] === 0) ? String(q[key]) : '';
       if (key === 'size' && !(q.size > 0)) input.placeholder = 'older: 1.1 in';
       if (d.title) input.title = d.title;
+      input.setAttribute('aria-label', d.label);
       label.htmlFor = input.id;
       input.addEventListener('change', () => {
         const v = Number(input.value);
         if (Number.isFinite(v) && (v > 0 || (d.kind === 'int' && v === 0))) setFrameQuoinParam(key, d.kind === 'int' ? Math.round(v) : v);
       });
-      container.append(label, input);
+      box.appendChild(input);
+      container.appendChild(quoinRowLine(label, box));
     }
   }
   // the corner notes read the stack this board LAYS (a narrow board's fit rule may drop bands, and the stone shrinks with it)
   let laidStackIn = null;
   if (q) { const now = _frameGeomNow(); try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; } }
-  const risks = q ? frameQuoinRisksFor(P.brickSettings, laidStackIn) : [];
+  const risks = q ? frameQuoinRisksFor(P.brickSettings, laidStackIn, board) : [];
   const note = document.createElement('div');
   note.id = 'brickFrameQuoinNote';
-  note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin-bottom:8px;';
+  note.style.cssText = 'font-size:11px; background:#fff4e5; border-radius:4px; padding:6px 8px; margin:4px 0 8px;';
   note.textContent = risks.join(' ');
   note.style.display = risks.length ? '' : 'none';
   container.appendChild(note);
@@ -3142,20 +3190,209 @@ function renderFrameQuoinParams(container) {
   container.appendChild(gen);
   attachNumberSteppers(document, container);
 }
+/** What this frame's corners are, for the Corners card (DETECTION ONLY, never a guard): the QUOIN_SLOTS its corners stand and
+ *  whether it has a curve end (frameQuoinBoardFor), the stone an arch's springer slot lays (frameQuoinStoneInFor: read off the drawn pieces), the corner
+ *  stones the bands lay for the pick (frameCornerStonesFor). null with no frame geometry to read. */
+function frameQuoinBoardNow() {
+  const now = _frameGeomNow();
+  if (!now || !now.geom) return null;
+  try {
+    const board = frameQuoinBoardFor(now.editor, P.brickSettings, now.geom);
+    if (board === null) return null;
+    const { slots } = board, q = frameQuoinOf(P.brickSettings);
+    const cornersLaid = q && slots.includes('frame_corner') && !slots.includes('springer') ? frameCornerStonesFor(now.editor, P.brickSettings, now.geom, q) : null;
+    return { ...board, stoneIn: slots.includes('springer') ? frameQuoinStoneInFor(now.editor) : 0, ...(Number.isFinite(cornersLaid) ? { cornersLaid } : {}) };
+  } catch (_) { return null; }
+}
+/** ONE slider row builder (quoin-layout's Corners sliders, ornament-families' Fill rows): a cad-slider + its value box over
+ *  `range` ({ min, max, step }), `label` pointed at the box. `value` shown as it is (never clamped); null / absent = an empty
+ *  box showing `placeholder`, the slider resting at `sliderRest` (a number) else the range's min. A range from 0 shows a 0.
+ *  `onSet(v)` on a moved slider / a typed value; an emptied box calls `onSet(null)` when `emptyIsNull`. Touch: 28 px. */
+function sliderPairRow({ label, id, range: R, value, suffix = '', title = '', placeholder = '', emptyIsNull = false, sliderRest = null, onSet }) {
+  const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
+  const zeroOk = R.min === 0, has = (v) => v != null && v !== '' && Number.isFinite(Number(v)) && (Number(v) > 0 || (zeroOk && Number(v) === 0));
+  const shown = has(value) ? String(value) : '';
+  const pair = document.createElement('div');
+  pair.className = 'cad-slider-row'; pair.style.marginBottom = '8px';
+  const slider = Object.assign(document.createElement('input'), { type: 'range', id: `${id}Slider`, className: 'cad-slider', ...range });
+  slider.value = shown || String(sliderRest != null && Number.isFinite(Number(sliderRest)) ? sliderRest : R.min);
+  slider.style.minHeight = '28px';
+  slider.setAttribute('aria-label', label.textContent);
+  const box = document.createElement('div');
+  box.className = 'cad-stepper'; box.style.width = '75px';
+  const number = Object.assign(document.createElement('input'), { type: 'number', id, ...range });
+  number.value = shown;
+  if (placeholder && !shown) number.placeholder = placeholder;
+  number.style.minHeight = '28px';
+  number.setAttribute('aria-label', label.textContent);
+  if (title) { number.title = title; slider.title = title; }
+  const unit = document.createElement('span');
+  unit.textContent = suffix || ''; unit.style.cssText = 'flex:none; margin-left:-8px;';
+  box.append(number);
+  pair.append(slider, box, ...(suffix ? [unit] : []));
+  label.htmlFor = number.id;
+  slider.addEventListener('input', () => { number.value = slider.value; });
+  slider.addEventListener('change', () => onSet(Number(slider.value)));
+  number.addEventListener('change', () => {
+    // emptied: back to the parameter's own default (null: Fill border auto) when it declares one
+    if (number.value === '' && emptyIsNull) { onSet(null); return; }
+    const v = Number(number.value); if (Number.isFinite(v) && has(v)) { slider.value = number.value; onSet(v); }
+  });
+  return { pair, slider, number };
+}
+
+/** ornament-families (Fred 2026-12-31, the approved mockup .evidence/ornament-families/approved-mockup.png; core/bricks/
+ *  ornament-families.js): the Frame card's ORNAMENTS -- one line per stone family (ORNAMENT_FAMILIES, in order), shown only
+ *  when the frame lays a piece of that family (hidden, never greyed: detection). Each line: its name and what it covers with
+ *  the laid count (ORNAMENT_ROLES' words, the roles present), ONE motif / fill picker (main/icon-select.js mountIconGrid:
+ *  None -- Bands: From preset first -- then the Motifs and the Fills under their headings) and, for a fill, its Fill scale
+ *  and Fill border (ORNAMENT_FILL_PARAMS). One saved key, brickSettings.frameOrnaments (editor-brick-tool.js frameOrnamentsOf). */
+export function setFrameOrnament(key, pick, commit = 'generate') {
+  const own = { ...(P.brickSettings.frameOrnaments && typeof P.brickSettings.frameOrnaments === 'object' ? P.brickSettings.frameOrnaments : {}) };
+  if (pick == null) delete own[key]; else own[key] = pick;
+  P.brickSettings.frameOrnaments = Object.keys(own).length ? own : null;
+  requestLay('frame');
+  syncFrameOrnamentsRow();
+  commitBrickSetting(commit);
+}
+/** A picker tile's pick for family `key`: None (Bands: no motif at all; a stone family: no pick), From preset (no pick), or a
+ *  motif / fill (its Fill scale and border kept from the line's pick). */
+function pickFrameOrnamentMotif(key, motif) {
+  const cur = (P.brickSettings.frameOrnaments || {})[key] || {};
+  const fam = ORNAMENT_FAMILIES.find((f) => f.key === key);
+  if (motif === ORNAMENT_FROM_PRESET || (motif === ORNAMENT_NONE && !fam.fromPreset)) { setFrameOrnament(key, null); return; }
+  const { motif: _was, ...keep } = cur; // eslint-disable-line no-unused-vars
+  setFrameOrnament(key, { ...keep, motif });
+}
+/** One Fill row moved: the line's pick keeps its motif, the value set (null: the default -- 1, the auto border). */
+function setFrameOrnamentFill(key, param, v) {
+  const cur = (P.brickSettings.frameOrnaments || {})[key];
+  if (!cur || !cur.motif) return;
+  const next = { ...cur };
+  if (v == null) delete next[param]; else next[param] = v;
+  setFrameOrnament(key, next);
+}
+/** The roles the frame lays, { role: n } -- off the drawn pieces (editor-brick-tool.js frameOrnamentRolesFor); with no frame
+ *  piece drawn yet, the roles the settings would lay (counts unknown: 0): the preset's bands and arch, the Corners pick. */
+export function frameOrnamentRolesNow(settings = P.brickSettings) {
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null; // (the drawn pieces: no frame geometry needed)
+  let roles = null;
+  try { roles = editor ? frameOrnamentRolesFor(editor) : null; } catch (_) { roles = null; }
+  if (roles) return { roles, laid: true };
+  const bands = frameBandsOf(settings).length > 0, arch = !!frameArchOf(settings);
+  const guess = {};
+  if (bands) guess.bandPiece = 0;
+  if (arch) Object.assign(guess, { archCourse: 0, springer: 0, keystone: 0 });
+  if ((bands || arch) && frameQuoinOf(settings)) guess.cornerStone = 0;
+  return { roles: guess, laid: false };
+}
+/** A line's hint: the words of the roles present, in table order, and the laid count ("corner stones, springers (8)"). */
+function frameOrnamentHint(key, roles, laid) {
+  const words = [...new Set(Object.keys(ORNAMENT_ROLES).filter((r) => ORNAMENT_ROLES[r].family === key && Object.hasOwn(roles, r)).map((r) => UI_LABELS[ORNAMENT_ROLES[r].wordKey]))];
+  const n = Object.entries(roles).filter(([r]) => ORNAMENT_ROLES[r].family === key).reduce((a, [, c]) => a + c, 0);
+  return `${words.join(', ')}${laid ? ` (${n})` : ''}`;
+}
+/** A line's card, built once (its picker's tiles carry big icons: a pick re-syncs the card, never rebuilds the grid). */
+function frameOrnamentCard(fam) {
+  const key = fam.key;
+  const card = document.createElement('div');
+  card.id = `brickOrnFamily_${key}`;
+  card.className = 'brick-ornament-line';
+  card.style.cssText = 'border:1px solid #dde1e6; border-radius:6px; padding:8px; margin-bottom:8px; background:#f8f9fb;';
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex; justify-content:space-between; align-items:baseline; gap:4px 8px; flex-wrap:wrap; margin-bottom:4px;';
+  const name = document.createElement('span');
+  name.style.cssText = 'font-weight:600; font-size:13px;';
+  name.textContent = UI_LABELS[fam.labelKey];
+  const hint = document.createElement('span');
+  hint.id = `brickOrnFamily_${key}Hint`;
+  hint.style.cssText = 'font-size:11px; opacity:0.7; text-align:right;';
+  head.append(name, hint);
+  card.appendChild(head);
+  // the picker's tiles: None (Bands: From preset, then None), the motifs, the fills -- under their headings
+  const grid = document.createElement('div');
+  grid.id = `brickOrnFamily_${key}Grid`;
+  grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px;';
+  const heading = (text, gid) => { const h = document.createElement('div'); h.className = 'brick-preset-group'; h.id = `brickOrnFamily_${key}Group_${gid}`; h.textContent = text; h.style.cssText = 'flex:1 0 100%; font-size:11px; font-weight:600; opacity:0.65; margin:2px 0 0;'; grid.appendChild(h); };
+  const tile = (v, text, svg) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cad-btn brick-accent-icon';
+    b.id = `brickOrnFamily_${key}_${v}`;
+    b.dataset.value = v;
+    b.dataset.name = text;
+    b.title = `${UI_LABELS[fam.labelKey]}: ${text}`;
+    b.setAttribute('aria-label', text);
+    b.style.cssText = 'padding:1px; min-width:28px; min-height:28px; height:auto; line-height:0; color:#555;';
+    b.innerHTML = svg || `<span style="font-size:11px; line-height:1.2; padding:0 4px;">${text}</span>`;
+    b.addEventListener('click', () => pickFrameOrnamentMotif(key, v));
+    grid.appendChild(b);
+  };
+  if (fam.fromPreset) tile(ORNAMENT_FROM_PRESET, UI_LABELS.ornamentFromPreset, null);
+  tile(ORNAMENT_NONE, UI_LABELS.ornamentNone, null);
+  const ids = ornamentFamilyMotifs(key), motifs = ids.filter((id) => !isFillMotif(id)), fills = ids.filter(isFillMotif);
+  if (motifs.length) { heading(UI_LABELS.ornamentGroupMotifs, 'motifs'); for (const id of motifs) tile(id, ORNAMENT_MOTIFS[id].label, ornamentIconSvg(id, 30)); }
+  if (fills.length) { heading(UI_LABELS.ornamentGroupFills, 'fills'); for (const id of fills) tile(id, ORNAMENT_MOTIFS[id].label, ornamentIconSvg(id, 30)); }
+  card.appendChild(grid);
+  const fill = document.createElement('div');
+  fill.id = `brickOrnFamily_${key}Fill`;
+  card.appendChild(fill);
+  return card;
+}
+/** A line synced to the board: its hint, the active tile (the chip follows: mountIconGrid), a fill's two rows. */
+function syncFrameOrnamentLine(card, fam, roles, laid) {
+  const key = fam.key, pick = ornamentPickOf(P.brickSettings.frameOrnaments, key);
+  const chosen = pick ? pick.motif : fam.fromPreset ? ORNAMENT_FROM_PRESET : ORNAMENT_NONE;
+  card.querySelector(`#brickOrnFamily_${key}Hint`).textContent = frameOrnamentHint(key, roles, laid);
+  const grid = card.querySelector(`#brickOrnFamily_${key}Grid`);
+  for (const b of grid.querySelectorAll('button[data-value]')) b.classList.toggle('active', b.dataset.value === chosen);
+  mountIconGrid(grid, { label: UI_LABELS[fam.labelKey], ids: { wrap: `brickOrnFamily_${key}TriggerWrap`, chip: `brickOrnFamily_${key}Trigger`, name: `brickOrnFamily_${key}TriggerName` } });
+  // a fill's two rows (stone-fills' Fill scale / Fill border, per family now)
+  const fill = card.querySelector(`#brickOrnFamily_${key}Fill`);
+  fill.innerHTML = '';
+  if (!pick || !isFillMotif(pick.motif)) return;
+  for (const param of ['scale', 'border']) {
+    const d = ORNAMENT_FILL_PARAMS[param];
+    const label = document.createElement('label');
+    label.className = 'cad-label';
+    label.textContent = UI_LABELS[d.labelKey];
+    label.title = UI_LABELS[d.titleKey];
+    label.style.cssText = 'font-weight:600; opacity:0.75; margin:4px 0;';
+    const cap = param[0].toUpperCase() + param.slice(1);
+    const { pair } = sliderPairRow({ label, id: `brickOrnFamily_${key}${cap}`, range: d, value: pick[param], suffix: d.suffix, title: UI_LABELS[d.titleKey],
+      placeholder: d.placeholder, emptyIsNull: true, sliderRest: d.placeholder, onSet: (v) => setFrameOrnamentFill(key, param, v) });
+    fill.append(label, pair);
+  }
+  attachNumberSteppers(document, fill);
+}
+/** Shows the Ornaments section while the frame lays a piece of any family, one line per family it lays (frameOrnamentRolesNow). */
+export function syncFrameOrnamentsRow() {
+  const row = typeof document !== 'undefined' ? document.getElementById('brickFrameOrnamentsRow') : null;
+  const list = row && document.getElementById('brickFrameOrnamentsList');
+  if (!row || !list) return;
+  const { roles, laid } = frameOrnamentRolesNow();
+  const shown = ORNAMENT_FAMILIES.filter((f) => Object.keys(roles).some((r) => ORNAMENT_ROLES[r] && ORNAMENT_ROLES[r].family === f.key));
+  row.style.display = shown.length ? '' : 'none';
+  // each shown family's card, in the table's order (kept across syncs); a family the frame no longer lays: its card goes
+  for (const c of [...list.children]) if (!shown.some((f) => c.id === `brickOrnFamily_${f.key}`)) c.remove();
+  for (const fam of shown) {
+    const card = [...list.children].find((c) => c.id === `brickOrnFamily_${fam.key}`) || frameOrnamentCard(fam);
+    list.appendChild(card); // (in order: an existing card moves to its place)
+    syncFrameOrnamentLine(card, fam, roles, laid);
+  }
+}
 /** Shows the Corners row while the frame has a corner that takes a stone (hidden, not greyed -- detection, never a guard: a
  *  board holding a pick on a frame with no corner keeps it, laid as no stone), and renders its tiles and rows. */
 export function syncFrameQuoinRow() {
   const row = typeof document !== 'undefined' ? document.getElementById('brickFrameQuoinRow') : null;
   if (!row) return;
-  const now = _frameGeomNow();
-  let takes = null;
-  try { takes = now && now.geom ? frameTakesQuoinFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { takes = null; }
+  const board = frameQuoinBoardNow();
   // no frame geometry to read (the editor not up yet): shown while the preset lays any band
-  if (takes === null) takes = (FRAME_PRESETS[P.brickSettings.frameBandPreset] || []).length > 0;
+  const takes = board ? board.slots.length > 0 : (FRAME_PRESETS[P.brickSettings.frameBandPreset] || []).length > 0;
   row.style.display = takes ? '' : 'none';
   if (!takes) return;
   renderFrameQuoinList(document.getElementById('brickFrameQuoinList'));
-  renderFrameQuoinParams(document.getElementById('brickFrameQuoinParams'));
+  renderFrameQuoinParams(document.getElementById('brickFrameQuoinParams'), board);
 }
 
 /** Fred 2026-12-27 ("In frame I'd want option to remove bottom edge of frame for a portal look"; Brick frame only): the
@@ -3184,9 +3421,31 @@ function syncFrameBottomEdge() {
   const sills = document.getElementById('brickFrameSillsRow'), box = document.getElementById('brickFrameSills');
   if (sills) sills.style.display = on ? 'none' : '';
   if (box) box.checked = frameSillsOf(P.brickSettings);
+  syncFrameSillSizeRow(!on && frameSillsOf(P.brickSettings));
   for (const [id, active] of [['brickFrameBottomEdge_on', on], ['brickFrameBottomEdge_off', !on]]) {
     const btn = document.getElementById(id);
     if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); }
+  }
+}
+
+/** sill-size (Fred 2026-12-31, "the sill simply needs a slider for size, I can control that"): the Sill size row -- shown only
+ *  while Sills is on (`shown`); the slider's ends = editor-brick-tool.js frameSillRangeFor (one brick .. the laid band stack);
+ *  the boxes show the board's value, else the default. Writes nothing (bindSlider writes brickSettings.frameSillSizeIn). */
+function syncFrameSillSizeRow(shown) {
+  const row = document.getElementById('brickFrameSillSizeRow');
+  if (!row) return;
+  row.style.display = shown ? '' : 'none';
+  if (!shown) return;
+  let laidStackIn = null;
+  const now = _frameGeomNow();
+  try { laidStackIn = now && now.geom ? frameLaidStackDepthFor(now.editor, P.brickSettings, now.geom) : null; } catch (_) { laidStackIn = null; }
+  const range = frameSillRangeFor(P.brickSettings, laidStackIn);
+  const value = String(frameSillSizeOf(P.brickSettings) || SILL_SIZE_DEFAULT);
+  for (const id of ['brickFrameSillSizeSlider', 'brickFrameSillSize']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.min = String(range.min); el.max = String(range.max); el.step = String(range.step);
+    if (document.activeElement !== el) el.value = value;
   }
 }
 
@@ -3216,7 +3475,9 @@ export function syncAccentLiftRow() {
   _shownSunk = sunk;
   const row = document.getElementById('brickAccentLiftRow');
   if (!row) return;
-  row.style.display = boardLaysAccents(P.brickSettings) ? '' : 'none';
+  // corners-form-audit: the frame's accent read off its LAID pieces when the canvas has this session's lay (frameLaidAccentsOf)
+  const editor = typeof window !== 'undefined' ? window.svgEditor : null;
+  row.style.display = boardLaysAccents(P.brickSettings, frameLaidAccentsOf(editor)) ? '' : 'none';
   const box = document.getElementById('brickAccentLift'), slider = document.getElementById('brickAccentLiftSlider');
   const shown = String(+accentLiftOf(P.brickSettings).liftIn.toFixed(6)); // the board's own value, else the rule's step (0.2 x Height)
   if (box) {
@@ -3263,22 +3524,47 @@ export function setFrameBandPattern(i, patternId, commit = 'generate') {
 // Brick frame redo (Fred 2026-12-26): + the bands' own style and courses (Edit bands) -- a "monk" on band 1 no longer lands on
 // whatever preset is picked next (BRICK-FRAME-SPEC.md 4.8). A new pick only: a loaded board keeps every value it saved.
 // ornamental tiles: a new preset lays its own ornament style (the Beveled preset is Beveled) -- the user's override goes with the pick
-export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], frameBandPatterns: () => [], frameBandRows: () => [],
-  frameBandRidgeAngle: () => [],
+// Fred 2026-12-31 ("these presets are only the geometric layout of bricks"): a preset PICK resets only the band LAYOUT fields.
+export const FRAME_PRESET_LAYOUT_RESETS = Object.freeze({ frameBandPatterns: () => [], frameBandRows: () => [], frameBandRidgeAngle: () => [] });
+/** What a NEW BRICK BOARD starts without (layNewBrickBoard): the layout resets + the corner, accents and ornament picks. A preset pick
+ *  no longer drops the latter (FRAME_PRESET_LAYOUT_RESETS only); accents stay keyed by band number, an absent band is just unused. */
+export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], ...FRAME_PRESET_LAYOUT_RESETS,
   frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
+/** What a preset pick must NOT move (Fred 2026-12-31): the element's EFFECTIVE value is written into the board's own override
+ *  field BEFORE the switch, so the preset's own size / joint / colours (patternDefaultsOf) no longer show through. One row per
+ *  value: the override map, and how to read the effective value under the current preset. Colours: see _frozenFrameColours. */
+export const FRAME_PRESET_KEEPS = Object.freeze([
+  { map: ELEMENT_LOOK_MAPS.size, read: (s) => elementSize(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutWidth, read: (s) => elementGroutWidth(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutDepth, read: (s) => elementGroutDepth(s, 'frame') },
+  { map: ELEMENT_LOOK_MAPS.groutProfile, read: (s) => elementGroutProfile(s, 'frame') },
+  { map: 'edgeByElement', read: (s) => elementEdgeRadius(s, 'frame') }, // the brick TOP's edge rounding: the one top value with its own override field (Fred 2026-12-31: the top is not part of the type)
+]);
+/** The colour roles either preset brings its own colours for (FRAME_PRESET_DEFAULTS), frozen at their effective value. */
+function _frozenFrameColours(toId) {
+  const roles = new Set([...Object.keys(patternDefaultsOf('frame', P.brickSettings.frameBandPreset).colours || {}), ...Object.keys(patternDefaultsOf('frame', toId).colours || {})]);
+  if (!roles.size) return null;
+  const pal = paletteOf(P.brickSettings, 'frame');
+  const own = { ...((P.brickSettings.colourByElement || {}).frame || {}) };
+  for (const r of roles) if (!own[r]) own[r] = pal[r];
+  return own;
+}
+function _freezeFrameLook(toId) {
+  const s = P.brickSettings, frozen = FRAME_PRESET_KEEPS.map((k) => [k.map, k.read(s)]), colours = _frozenFrameColours(toId);
+  for (const [map, v] of frozen) s[map] = { ...(s[map] || {}), frame: (s[map] || {}).frame ?? v };
+  if (colours) s.colourByElement = { ...(s.colourByElement || {}), frame: colours };
+}
 
 export function setFrameBandPreset(presetId, commit = 'generate') {
   const wasRock = isRockFrame(P.brickSettings);
+  _freezeFrameLook(presetId); // size / joint / colours stay as they looked (FRAME_PRESET_KEEPS)
   P.brickSettings.frameBandPreset = presetId;
-  for (const [key, fresh] of Object.entries(FRAME_PRESET_DROPS)) P.brickSettings[key] = fresh();
-  // the quoin system (Fred 2026-12-28): the Corners pick stays with the board across frame picks (any frame takes one), except a
-  // preset that suggests its own (library.js withDefaultQuoin, e.g. Dogtooth: Plain) -- on this fresh pick only, never on load
-  const suggested = (FRAME_PRESETS[presetId] || {}).defaultQuoin;
-  if (suggested) P.brickSettings.frameQuoin = suggested;
+  for (const [key, fresh] of Object.entries(FRAME_PRESET_LAYOUT_RESETS)) P.brickSettings[key] = fresh();
+  // Fred 2026-12-31: the Corners pick (frameQuoin, frameCorner) and a preset's defaultQuoin no longer move on a pick
   // an older board's L wrap (MIGRATIONS 'quoin-picker') belongs to the lay it saved: a new frame pick lays its stone as a new
   // board does (Fred 2026-12-28, option B: one stone over every band) -- this pick only, a load keeps it
   const q = P.brickSettings.frameQuoin;
-  if (!suggested && q && typeof q === 'object' && q.wrap === QUOIN_LEGACY_WRAP) { const { wrap: _legacy, ...rest } = q; P.brickSettings.frameQuoin = rest; }
+  if (q && typeof q === 'object' && q.wrap === QUOIN_LEGACY_WRAP) { const { wrap: _legacy, ...rest } = q; P.brickSettings.frameQuoin = rest; }
   if (_accentClickArmed && _accentClickTarget.kind === 'frameBand') _disarmAccentClick(); // its band's pick is gone
   // a rock frame stays rock with another band count: every band of the new preset fieldstone
   if (wasRock) P.brickSettings.frameBandPatterns = (FRAME_PRESETS[presetId] || []).map(() => 'fieldstone');
@@ -3305,6 +3591,7 @@ export function syncFramePresetButtons() {
     if (isIconGrid(container)) mountIconGrid(container); // a mounted grid refreshes its chip: the name follows an edit (custom)
   }
   syncFrameQuoinRow(); // the quoin system (Fred 2026-12-28): the Corners row follows the frame
+  syncFrameOrnamentsRow(); // ornament-families (Fred 2026-12-31): the Ornaments lines follow the frame
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncAccentLiftRow(); // settings-overlap: shown only while the board lays an accent (the frame's among them)
   syncFrameFanCentreRow();
@@ -4948,6 +5235,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
+  brickFrameSillSizeRow: 'frameSillSizeIn', // sill-size (Fred 2026-12-31): the Sill size
   brickAccentLiftRow: 'accentLiftIn', // settings-overlap: the ONE Accent lift -- absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
@@ -4959,6 +5247,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickFrameFanCentreRow: 'frameFanCentre',
   brickSuppressFrame: 'suppressFrame|=false', brickFrameSuppressionRow: `frameSuppression|=${FRAME_SUPPRESSION_DEFAULT}`,
   brickWindowSurroundRow: 'windowSurround',
+  brickFrameOrnamentsRow: 'frameOrnaments', // ornament-families (Fred 2026-12-31): the stone families' picks
   // (Strokes: the raised mode's row left with it -- Fred 2026-12-27, the Grout cut is a tool; the Brick stroke's Lift and
   // Stripes are its top-bar options, read per stroke)
 });
@@ -4972,7 +5261,7 @@ export function initBrickPanel() {
   // the Remove row + the stale-records note follow every canvas change (a stroke's redraw, Undo / Redo, a restored board)
   onPageEvent('removeRowCommit', 'editorCommit', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
   onPageEvent('removeRowRestored', 'brickSettingsRestored', () => queueMicrotask(() => { renderRemoveRow(); _syncLayWarnings(); }));
-  _jointSets = _currentJointSets(); // grout per element: the sets at init are the baseline, not a set change
+  _jointBaseline(); // grout per element: the sets at init are the baseline, not a set change
   onPageEvent('spacingHint', 'bricksGenerated', (e) => updateSpacingHint(e.detail?.groutWidthIn));
   // brick regions (Fred 2026-12-25): a brick row picked in the main app (main/layer-stack.js FEATURE_PANEL_REGIONS.brick
   // event) -- the panel edits that region ('bricks' = General); the editor's own row pick does it there
@@ -5004,6 +5293,8 @@ export function initBrickPanel() {
   document.getElementById('brickFrameBottomEdge_on')?.addEventListener('click', () => setFrameBottomEdge(true)); // Fred 2026-12-27
   document.getElementById('brickFrameBottomEdge_off')?.addEventListener('click', () => setFrameBottomEdge(false));
   document.getElementById('brickFrameSills')?.addEventListener('change', (e) => setFrameSills(e.target.checked));
+  // sill-size (Fred 2026-12-31): the Sill size -- a slider + number pair through the one binder (drag re-lays live, release is one step)
+  bindSlider('brickFrameSillSizeSlider', 'brickFrameSillSize', 'frameSillSizeIn', parseFloat, 'generate');
   renderFrameFanCentreList(document.getElementById('brickFrameFanCentreList')); // T86 item 16e
   document.getElementById('brickFrameOffsetDistance')?.addEventListener('change', (e) => setFrameOffset(e.target.value));
   syncFrameOffsetControl();
@@ -5149,7 +5440,7 @@ export function initBrickPanel() {
   // app-init.js announceBrickSettingsRestored). A load swaps in a NEW object: an armed Brush keeps
   // reading the editor's own reference, so it is re-pointed too.
   onPageEvent('settingsRestored', 'brickSettingsRestored', () => {
-    _jointSets = _currentJointSets(); // a replaced P.brickSettings: its sets are the new baseline, not a set change
+    _jointBaseline(); // a replaced P.brickSettings: its sets are the new baseline, not a set change
     const editor = typeof window !== 'undefined' ? window.svgEditor : null;
     if (editor && editor._brickSettings) editor._brickSettings = P.brickSettings;
     // the Area brush width (its own undo step, seat D 2026-10-09): the brush's live width and its chips follow too

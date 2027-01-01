@@ -1,7 +1,7 @@
 // Brick matrix group 'wall': the Wall tool's editor rows (+ its Generate re-lay row).
 // Declared rows / constants for this group live HERE; run.mjs only drives them (tools/brick-matrix/groups/index.mjs).
 
-import { E, RED_SET, ROCK_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, set } from './_shared.mjs';
+import { E, RED_SET, AT_ONCE, LAYOUT, LEVEL, SURFACE, click, set } from './_shared.mjs';
 
 const WORN = { wearIn: 0.02 }; // the seed rows' Wear (below)
 export const rows = [
@@ -23,10 +23,13 @@ export const rows = [
   // Wall presets (Fred picked B + C off the 2026-12-28 sheet): the European fan (a tile) and the Banded running bond
   { name: 'Wall pattern: European fan', kind: 'editor', tool: 'wall', do: click('brickPattern_european_fan'), expect: LAYOUT },
   { name: 'Wall pattern: Banded running bond', kind: 'editor', tool: 'wall', do: click('brickPattern_banded_running'), expect: LAYOUT },
-  { name: 'Wall pattern: Fieldstone', kind: 'editor', tool: 'wall', do: click('brickPattern_fieldstone'), expect: { ...LAYOUT, sets: { wall: 3 }, reads: { brickGroutWidth: ROCK_SET.grout.widthIn } } },
+  // preset-layout-only (be5728d3, Fred 2026-12-31 "joint size either": the joint is not part of the brick type): the Fieldstone
+  // pick makes the wall rock (Set 3) but KEEPS the joint it had (Red Brick's), never the rock set's own wider one
+  { name: 'Wall pattern: Fieldstone', kind: 'editor', tool: 'wall', do: click('brickPattern_fieldstone'), expect: { ...LAYOUT, sets: { wall: 3 }, reads: { brickGroutWidth: RED_SET.grout.widthIn } } },
   // per-element joint: the Frame tool shows the frame's own (Red Brick) joint while the wall is rock
   { name: 'Frame tool shows its own joint', kind: 'editor', tool: 'wall', do: click('region:frame'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: RED_SET.grout.widthIn } }, introducedBy: '1404b72' },
-  { name: 'Back to the Wall tool', kind: 'editor', tool: 'wall', do: click('region:wall'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: ROCK_SET.grout.widthIn } }, introducedBy: '1404b72' },
+  // the wall's own joint again: the one it kept through the Fieldstone pick (be5728d3), not the rock set's
+  { name: 'Back to the Wall tool', kind: 'editor', tool: 'wall', do: click('region:wall'), expect: { ...E(false, false, false), commit: 'at once', reads: { brickGroutWidth: RED_SET.grout.widthIn } }, introducedBy: '1404b72' },
   // shown only for a fieldstone wall (White Rocks or the Fieldstone pattern) -- hence right after the row above
   { name: 'Large stones 0.6 (Fieldstone)', kind: 'editor', tool: 'wall', do: set('brickLargeStones', 0.6), expect: LAYOUT, introducedBy: '88c7616' },
   // brick type everywhere (advisor 2026-12-28: White rocks and Grey stone carved pixel-identical): Grey stone re-lays the

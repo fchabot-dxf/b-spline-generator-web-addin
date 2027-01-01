@@ -442,11 +442,14 @@ try {
   await openBrickTool('wall');
   for (let i = 0; i < 30 && !(await js('!!window.svgEditor?._sketchLayer')); i++) await sleep(1000);
   for (const pin of (GROUP_SETUP[arg('group')] || []).filter((p) => p.brickSeed == null)) { // a group's declared setup (its groups/<group>.mjs `setup`), before the baseline lay
-    // `brickSizes`: each element's size (per element since 2026-10-11, brick-panel.js setBrickSize), else one field's value
+    // `brickSizes`: each element's size (per element since 2026-10-11, brick-panel.js setBrickSize); `pick`: a segmented group's
+    // button (the real tap: #<pick> [data-value=<value>]); else one field's value
     const r = pin.brickSizes
       ? await js(`import('./main/brick-panel.js').then((m) => { for (const [k, v] of Object.entries(${JSON.stringify(pin.brickSizes)})) m.setBrickSize(v, 'generate', k); return 'ok'; })`)
-      : await setValue(pin.set, pin.value, pin.event);
-    console.log(`setup pin ${pin.brickSizes ? 'brickSizes=' + JSON.stringify(pin.brickSizes) : `${pin.set}=${pin.value}`}: ${r} (${pin.why})`); await sleep(1500);
+      : pin.pick
+        ? await js(`(()=>{ const b=document.querySelector(${JSON.stringify(`#${pin.pick} [data-value="${pin.value}"]`)}); if(!b) return 'MISSING'; if(b.disabled) return 'DISABLED'; b.click(); return 'ok'; })()`)
+        : await setValue(pin.set, pin.value, pin.event);
+    console.log(`setup pin ${pin.brickSizes ? 'brickSizes=' + JSON.stringify(pin.brickSizes) : `${pin.pick || pin.set}=${pin.value}`}: ${r} (${pin.why})`); await sleep(1500);
   }
   await click('brickGenerate', 1800);
   await openBrickTool('frame');

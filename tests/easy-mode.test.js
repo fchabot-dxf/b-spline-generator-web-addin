@@ -237,7 +237,7 @@ describe('the mode: per device, writes nothing to the board', () => {
 });
 
 describe('layout B, generated from SIDEBAR_TABS', () => {
-  it('its tabs are SIDEBAR_TABS (ids, labels, order) and each tab\'s chips are that branch\'s sections, in order; a one-panel tab shows no chip row (Fred 2026-12-28)', () => {
+  it('its tabs are SIDEBAR_TABS (ids, labels, order) and each tab\'s section TABS are that branch\'s sections, in order; a one-panel tab shows its single tab (Fred 2026-12-31)', () => {
     boot();
     initEasyMode();
     initEasyView();
@@ -246,34 +246,59 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     expect(tabs.map((b) => b.querySelector('span').textContent)).toEqual(SIDEBAR_TABS.map((t) => t.label));
     for (const t of SIDEBAR_TABS) {
       $(`easyTab_${t.id}`).click();
-      // a tab of ONE panel (the Features tab since the Mesh settings section retired, Fred 2026-12-28: "just show the feature
-      // list"): no chip row at all; its panel opens with the tab
+      // one section tab per declared section (a tab of ONE panel shows its single tab as the header)
       const chipped = branchSections(t).length >= EASY_CHIPS_MIN;
-      expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(chipped ? branchSections(t) : []);
-      expect($('easyChips').hidden, t.id).toBe(!chipped);
+      expect(chipped, t.id).toBe(true);
+      expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(branchSections(t));
+      expect($('easyChips').hidden, t.id).toBe(false);
       // the tab's first panel opens: the REAL panel, the only one open, in its sidebar home (never moved or copied)
       const open = [...document.querySelectorAll('.cad-sidebar .panel[data-easy-open]')];
       expect(open.map((p) => sectionKey(p.classList))).toEqual([branchSections(t)[0]]);
       expect(open[0].closest('.cad-sidebar-sections')).not.toBeNull();
     }
-    // a chip opens its panel; the sheet's title is the panel's own name; ids stay unique
-    expect(SIDEBAR_TABS.filter((t) => branchSections(t).length < EASY_CHIPS_MIN).map((t) => t.id)).toEqual(['layers']); // the only chip-less tab
+    // a section tab opens its panel and is the header (the panel's own name); ids stay unique
     $('easyTab_layers').click();
     expect(easyViewState()).toMatchObject({ tab: 'layers', open: 'panel-layers' });
     $('easyTab_board').click();
-    expect($('easyChips').hidden).toBe(false); // back on a tab of several panels: its chips again
+    expect($('easyChips').hidden).toBe(false);
     $('easyChip_panel-frame').click();
     expect(easyViewState()).toMatchObject({ tab: 'board', open: 'panel-frame' });
-    expect($('easySheetHead').textContent).toContain('Wood frame');
+    expect($('easyChip_panel-frame').textContent).toContain('Wood frame');
+    expect($('easyChip_panel-frame').getAttribute('aria-selected')).toBe('true');
     $('easyTab_shape').click();
     $('easyChip_panel-skeleton').click();
-    expect($('easySheetHead').textContent).toContain('Terrain Shape');
+    expect($('easyChip_panel-skeleton').textContent).toContain('Terrain Shape');
     const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
     expect(ids.length).toBe(new Set(ids).size);
     // Full: no panel is marked open, the view's layout class is off
     $('uiTierFull').click();
     expect(document.querySelectorAll('.cad-sidebar .panel[data-easy-open]').length).toBe(0);
     expect(document.body.classList.contains('easy-sheet-open')).toBe(false);
+  });
+
+  it('section TABS (Fred 2026-12-31): no pills, no separate header bar; Generate sits above the tab strip, the strip above the sheet; a tab shows its section and hides the others', () => {
+    boot();
+    initEasyMode();
+    initEasyView();
+    expect(document.querySelector('.easy-sheet-head, #easySheetHead')).toBeNull();
+    const view = $('easyView');
+    const order = [...view.children].map((c) => c.id);
+    expect(order).toEqual(['easyTabs', 'easyActions', 'easyChips']); // main tabs, Generate, the section tabs
+    for (const t of SIDEBAR_TABS) {
+      $(`easyTab_${t.id}`).click();
+      const strip = $('easyChips');
+      expect($('easyActions').compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING, t.id).toBeTruthy();
+      expect(strip.compareDocumentPosition($('easyMore')) & Node.DOCUMENT_POSITION_FOLLOWING, t.id).toBeTruthy();
+      const secs = branchSections(t);
+      const tabs = [...strip.querySelectorAll('[role="tab"]')];
+      expect(tabs.map((b) => b.dataset.section), t.id).toEqual(secs);
+      for (const k of secs) {
+        $(`easyChip_${k}`).click();
+        const shown = [...document.querySelectorAll('.cad-sidebar .panel[data-easy-open]')].map((p) => sectionKey(p.classList));
+        expect(shown, `${t.id}/${k}`).toEqual([k]);
+        expect([...strip.querySelectorAll('[aria-selected="true"]')].map((b) => b.dataset.section)).toEqual([k]);
+      }
+    }
   });
 
   it('under each tab name, one row of its panels\' icons: its SIDEBAR_TABS sections in order, the same icon its chip shows (Fred 2026-12-26)', () => {
@@ -288,8 +313,7 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
       expect($(`easyTab_${t.id}`).textContent, t.id).not.toMatch(/panels?\b/);
       $(`easyTab_${t.id}`).click();
       for (const i of icons) {
-        // (a one-panel tab has no chip: its open sheet's title line wears the same icon)
-        const chipIcon = ($(`easyChip_${i.dataset.section}`) || $('easySheetHead')).querySelector('.easy-chip-icon');
+        const chipIcon = $(`easyChip_${i.dataset.section}`).querySelector('.easy-chip-icon');
         // (an SVG's clip-path ids carry a per-copy counter, so ids stay unique: compare without it)
         const same = (e) => e.innerHTML.replace(/-c\d+\b/g, '-c#');
         expect(same(i), i.dataset.section).toBe(same(chipIcon));
@@ -421,14 +445,14 @@ describe('a new panel or category in SIDEBAR_TABS appears in B with no other edi
     $('easyTab_board').click();
     expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section)).toEqual(['panel-stock', 'panel-frame', 'panel-fixture']);
     $('easyChip_panel-fixture').click();
-    expect($('easySheetHead').textContent).toContain('Fixture Panel');
+    expect($('easyChip_panel-fixture').textContent).toContain('Fixture Panel');
     expect(document.querySelector('.panel.panel-fixture').hasAttribute('data-easy-open')).toBe(true);
     $('easyTab_extra').click();
-    // a branch of ONE panel: no chip row (Fred 2026-12-28, "just show the feature list"), its panel open with the tab
-    expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section)).toEqual([]);
-    expect($('easyChips').hidden).toBe(true);
+    // a branch of ONE panel: its single tab is the header (Fred 2026-12-31), its panel open with the tab
+    expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section)).toEqual(['panel-fixture2']);
+    expect($('easyChips').hidden).toBe(false);
     expect(document.querySelector('.panel.panel-fixture2').hasAttribute('data-easy-open')).toBe(true);
-    expect($('easySheetHead').textContent).toContain('Second Fixture');
+    expect($('easyChip_panel-fixture2').textContent).toContain('Second Fixture');
     vi.doUnmock('../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js');
   });
 });

@@ -543,7 +543,8 @@ describe('runMigrations: removed-noise-type-to-default (T78 item 10: Biomechanic
     // (2026-12-25 .. 2026-12-26: 'anatomy-chest-link-off' wrote anatomyChestLink false; removed with the chest filter)
     // (2026-12-27: 'texture-over-cover' gives a board saved without them the Anatomy / Plant Over of before, 'cover';
     // 'stl-fit-on-insert-legacy' gives a board saved without stlFitOnInsert the old behaviour, off)
-    expect(P).toEqual({ noiseType: 'faceted', filterTweaks: { faceted: { facetSize: 0.2 } }, terrainFit: 'legacy', stlFitOnInsert: false,
+    // (2026-12-31: 'board-resize-keep-legacy' gives a board saved without boardResizeMode Keep sizes, as before the choice)
+    expect(P).toEqual({ noiseType: 'faceted', filterTweaks: { faceted: { facetSize: 0.2 } }, terrainFit: 'legacy', stlFitOnInsert: false, boardResizeMode: 'keep',
       jobTimeline: { order: ['stock', 'seed', 'skeleton', 'filter', 'sculptTop', 'back'], head: 0 }, anatomyOver: 'cover', plantOver: 'cover' });
   });
 });

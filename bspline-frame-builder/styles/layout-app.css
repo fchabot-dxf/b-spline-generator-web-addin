@@ -1558,17 +1558,33 @@ body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle { overflow: hidden; backgr
 body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle > button { font-weight: var(--easy-card-weight); }
 body[data-ui-tier="easy"] .cad-navbar .ui-tier-toggle > button[aria-pressed="true"] { background: var(--cad-accent-blue); color: #fff; }
 
-#easyView, #easyMore { display: none; }
-body[data-ui-tier="easy"] #easyView {
+/* ONE sidebar UI for both modes (Fred 2026-12-31: "its only one shared ui"): the category tabs, Generate, the section tabs and
+   the open section -- Full and Easy alike (main/easy-view.js). Easy only simplifies the rows inside a section (and folds the
+   rest under "N more settings"); the tree's own chrome (branch heads, carets) is hidden in both, its ids stay for code. */
+#easyMore { display: none; }
+/* a narrow sidebar (Full's one column, 260 px): the five category names stay whole */
+#easyView { container-type: inline-size; }
+#easyView {
     display: block; position: sticky; top: -14px; z-index: 20;
     margin: -14px calc(-1 * var(--sidebar-pad)) 0; padding: 10px var(--sidebar-pad) 0; background: var(--surface);
 }
-body[data-ui-tier="easy"] .cad-sidebar > .sticky-actions { display: none; }
-body[data-ui-tier="easy"] .cad-sidebar .sidebar-branch-head,
-body[data-ui-tier="easy"] .cad-sidebar .sidebar-group-head { display: none; }
-body[data-ui-tier="easy"] .cad-sidebar .sidebar-branch-body,
-body[data-ui-tier="easy"] .cad-sidebar .sidebar-branch-body[hidden],
-body[data-ui-tier="easy"] .cad-sidebar .sidebar-group[hidden] { display: block; padding-left: 0; --panel-edge-gap: var(--sidebar-pad); }
+.cad-sidebar > .sticky-actions { display: none; } /* Generate is the strip's own button (EASY_EVERY_TAB_ACTIONS) */
+.cad-sidebar .sidebar-branch-head,
+.cad-sidebar .sidebar-group-head { display: none; }
+.cad-sidebar .sidebar-branch-body,
+.cad-sidebar .sidebar-branch-body[hidden],
+.cad-sidebar .sidebar-group[hidden] { display: block; padding-left: 0; --panel-edge-gap: var(--sidebar-pad); }
+/* the section the tabs show (data-tab-open, both modes); a pinned section stays where it is pinned. In Full its own header
+   shrinks to its Reset + Pin buttons (the tab is its title); Easy hides the header whole (rule below). */
+.cad-sidebar-sections :is(.sidebar-branch-body, .sidebar-group) > .panel:not([data-tab-open]) { display: none; }
+.cad-sidebar .panel[data-tab-open] { margin-top: 0; }
+.cad-sidebar .panel[data-tab-open] > .panel-body.hidden { display: block !important; }
+body:not([data-ui-tier="easy"]) .cad-sidebar .sidebar-branch-body .panel[data-tab-open] > .panel-header,
+body:not([data-ui-tier="easy"]) .cad-sidebar .sidebar-group .panel[data-tab-open] > .panel-header {
+    font-size: 0; min-height: 0; padding: 2px 0; background: none; border: 0; box-shadow: none; justify-content: flex-end; cursor: default; }
+body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header::before { display: none; } /* (its fold chevron) */
+body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header > :not(.panel-reset):not(.panel-pin) { display: none; }
+body:not([data-ui-tier="easy"]) .cad-sidebar .panel[data-tab-open] > .panel-header > button { font-size: 13px; min-width: 28px; min-height: 28px; }
 body[data-ui-tier="easy"] .cad-sidebar-sections[data-mc-columns] { column-count: 1; }
 body[data-ui-tier="easy"] .cad-sidebar-sections :is(#sidebarPinned, .sidebar-branch-body, .sidebar-group) > .panel:not([data-easy-open]) { display: none; }
 body[data-ui-tier="easy"] .cad-sidebar .panel[data-easy-open] { margin-top: 0; }
@@ -1592,27 +1608,33 @@ body[data-ui-tier="easy"] .cad-sidebar .panel [data-tier="full"]:not([data-easy-
 .easy-tab-icons > .easy-chip-icon :is(svg, img) { width: 13px; height: 13px; }
 .easy-tab[aria-selected="true"] { background: var(--cad-accent-blue); border-color: var(--cad-accent-blue); color: #fff; }
 .easy-tab[aria-selected="true"] > small { opacity: 1; }
-.easy-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
-.easy-chips[hidden] { display: none; } /* a one-panel category (main/easy-view.js EASY_CHIPS_MIN) */
-.easy-chips[hidden] + .easy-actions { padding-top: 8px; } /* the chips' own gap under the tabs, kept */
-.easy-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px;
-    border: 1.5px solid transparent; background: var(--easy-body); color: var(--easy-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.easy-chip[aria-selected="true"] { background: var(--easy-header); border-color: var(--easy-stripe); }
+@container (max-width: 330px) {
+    .easy-tabs { gap: 3px; }
+    .easy-tab { padding: 2px 0; font-size: 9.5px; letter-spacing: -0.3px; }
+    .easy-tab > span { text-overflow: clip; }
+    .easy-tab-icons { gap: 1px; }
+}
+.easy-chips { display: flex; align-items: flex-end; margin: 0 calc(-1 * var(--sidebar-pad)); padding: 0 var(--sidebar-pad); border-bottom: 3px solid var(--easy-stripe, var(--cad-border-standard)); }
+.easy-chips[hidden] { display: none; } /* only a category with no panel (main/easy-view.js EASY_CHIPS_MIN) */
+/* the section TABS (Fred 2026-12-31, folder tabs under Generate): each tab wears its section's tint; the open one is raised,
+   square at the bottom, covers the strip's baseline and so joins the sheet under it. They scroll sideways when they do not fit. */
+.easy-chips-scroll { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding-top: 4px; scrollbar-width: none; }
+.easy-chips-scroll::-webkit-scrollbar { display: none; }
+.easy-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 12px 12px 0 0;
+    border: 1.5px solid rgba(0, 0, 0, 0.08); border-bottom: 0; background: var(--easy-body); color: var(--easy-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.easy-chip[aria-selected="true"] { position: relative; min-height: 42px; margin-bottom: -3px; padding-bottom: 3px; background: var(--easy-header); border-color: var(--easy-header); border-top: 3px solid var(--easy-stripe); font-size: 15px; font-weight: 700; }
 .easy-chip-icon { display: inline-flex; align-items: center; font-size: 15px; line-height: 1; }
 .easy-chip-icon svg, .easy-chip-icon img { width: 1.2em; height: 1.2em; }
-.easy-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 8px; }
+.easy-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 6px; }
 .easy-actions[hidden] { display: none; }
 .easy-action { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; font-size: 13px; font-weight: 600; }
 .easy-action .ui-icon svg { width: 16px; height: 16px; }
 /* EASY_EVERY_TAB_ACTIONS' primary (Generate new seed): the pinned #btnRandomSeed's own green (palette inline style + hover) */
 .easy-actions .easy-action-primary { flex-basis: 100%; background: #4caf50; color: #ffffff; border: 1px solid #388e3c; } /* its own full row, as pinned in Full */
 .easy-actions .easy-action-primary:hover { background: #43a047; border-color: #2e7d32; }
-.easy-sheet-head { display: flex; align-items: center; gap: 8px; margin: 0 calc(-1 * var(--sidebar-pad)); padding: 8px var(--sidebar-pad);
-    background: var(--easy-header); border-top: 3px solid var(--easy-stripe); color: var(--easy-text); font-size: 15px; font-weight: 700; }
-.easy-sheet-head[hidden] { display: none; }
-.easy-sheet-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.easy-sheet-close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 auto;
+.easy-sheet-close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 auto; margin: 0 0 3px 6px;
     border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.75); color: inherit; cursor: pointer; }
+.easy-sheet-close[hidden] { display: none; }
 .easy-sheet-close svg { width: 16px; height: 16px; }
 body[data-ui-tier="easy"] #easyMore:not([hidden]) { display: flex; align-items: center; gap: 8px; padding: 10px 0 4px; font-size: 12px; }
 .easy-more-text { flex: 1 1 auto; opacity: 0.8; }

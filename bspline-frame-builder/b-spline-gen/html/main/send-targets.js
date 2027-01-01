@@ -23,6 +23,13 @@ export const SEND_TARGETS = Object.freeze([
   Object.freeze({ id: 'overlay', label: 'Add on top (aligned)', title: "A new board on top of this project's board, same position, to check they line up (the old one is kept)", ready: true, inMenu: false }),
 ]);
 export const DEFAULT_SEND_TARGET = 'replace';
+/** The Send ▾ menu's entries that are NOT a Send of the board (they build nothing of it, clear nothing): listed after the
+ *  targets, each run by the handler main.js names for its id (main/header-controls.js bindSendTargetMenu `actions`).
+ *   plotLines  (Fred 2026-12-31) every visible Plot pen's lines, draped on the relief, as sketch curves in the carving body's
+ *              component of this project's board (main/plot-send.js sendPlotsToFusion; the add-in's 'send_plot') */
+export const SEND_MENU_ACTIONS = Object.freeze([
+  Object.freeze({ id: 'plotLines', label: 'Send Plot lines', title: "The Plots' pen lines as curves on the carved board already in Fusion, one sketch per pen, for a CAM Trace" }),
+]);
 export const BOARD_ID_LENGTH = 8;
 
 /** A fresh board id: BOARD_ID_LENGTH lowercase letters / digits, starting with a letter (it becomes a Fusion

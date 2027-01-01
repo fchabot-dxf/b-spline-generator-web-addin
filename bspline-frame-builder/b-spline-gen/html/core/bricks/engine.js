@@ -27,6 +27,7 @@ import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
 import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
+import { applyOrnamentFamilies } from './ornament-families.js'; // ornament-families (Fred 2026-12-31): one pick per stone family
 
 /**
  * @param {object} input
@@ -124,7 +125,8 @@ export function generateBricks(input) {
     // Fred 2026-12-27 (portal look): frame.openBottom -- the band ring open at the board's bottom edge (contour-bands.js
     // opts.openBottom), the wall down to that edge; sent only when the Brick frame's Bottom edge is off (absent = closed)
     // + frame.sills: a sill block at the foot of each side (contour-bands.js / arch-surround.js opts.sills)
-    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true } : {}) } : {};
+    // + frame.sillSizeIn (sill-size, Fred 2026-12-31): the Sill size -- the band's sill block and the arch's sill stone; absent = their own
+    const openBottom = frame.openBottom ? { openBottom: true, ...(frame.sills ? { sills: true, ...(frame.sillSizeIn > 0 ? { sillSizeIn: frame.sillSizeIn } : {}) } : {}) } : {};
     const plan = bricksContourBands(frame.primitives, frame.bands || [], { set: frameSet, seed, scale, bandFit: input.bandFit, planOnly: true, ...openBottom, ...presetScaleOpt });
     interiorOutline = plan.innerPath;
     frameBoard = plan.board || null;
@@ -296,6 +298,13 @@ export function generateBricks(input) {
     if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
     if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
     if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
+  }
+  // ornament-families (Fred 2026-12-31, the approved mockup): input.frame.ornaments -- each frame / arch piece takes its
+  // family's motif or fill (Blocks, Curve stones, Bands: ornament-families.js, the one table and resolver), after every
+  // other step (a piece's role is its tags; its height rule reads the look / ornament). Absent = no call, laid as before
+  if (frame && frame.ornaments) {
+    frameBricks = applyOrnamentFamilies(frameBricks, frame.ornaments, frame.primitives);
+    if (archBricks) archBricks = applyOrnamentFamilies(archBricks, frame.ornaments, frame.primitives);
   }
   // T86 item 13: the app's own stub (editor-brick-tool.js dropExcludedWallBricks) stands down when this is set
   const notes = { ...(bandsReduced ? { bandsReduced } : {}), ...(input.wallRegion ? { wallRegionApplied: true } : {}), ...(surround ? { surroundBricks } : {}),

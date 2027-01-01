@@ -28,6 +28,7 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameSolidSpec } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { frameLoopsWorld } from '../bspline-frame-builder/b-spline-gen/html/core/preview/frame-mesh.js';
 import { FakeTHREE, carvedPanel } from './helpers/drawn-panel.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -326,4 +327,28 @@ describe('the field and the overlay mesh (core/preview/selection-outline.js, Ter
     h.setSelectionOutline(null);
     expect([...scene.objs].filter((o) => o.name === 'selection-outline')).toHaveLength(0);
   });
+});
+
+describe('the 2D outline clip follows the frame region along its true curves (Fred 2026-12-31, "why is the outline so wrong")', () => {
+  const W = 6, H = 8, TOL = 0.03; // inches
+  const dSeg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0; return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+  const distTo = (p, loop) => { let m = Infinity; for (let i = 0; i < loop.length; i++) m = Math.min(m, dSeg(p, loop[i], loop[(i + 1) % loop.length])); return m; };
+  /** The laid outline, sampled finely and independently of the clip (the primitives' own parameter walk at 0.005 in). */
+  const truth = (tpl) => {
+    const spec = frameSolidSpec(FRAME_DEFS, normalizeFrameRecord({ templateId: tpl }), { widthIn: W, heightIn: H });
+    const n = Math.ceil(Math.max(W, H) / 0.005) + 1;
+    return frameLoopsWorld(spec, { W, H, nx: n, nz: n }).panel.map((p) => ({ x: p.x + W / 2, y: H / 2 - p.y }));
+  };
+  for (const tpl of ['template_16', 'template_10', 'template_18']) {
+    it(`${tpl}: the clip's points stay within ${TOL} in of the frame outline, the arch top included`, () => {
+      P.widthIn = W; P.heightIn = H;
+      const ctx = { defs: FRAME_DEFS, record: normalizeFrameRecord({ templateId: tpl }) };
+      const loop = SO.selectionTrimLoop(ctx), ref = truth(tpl);
+      const worst = (a, b) => Math.max(...a.map((p) => distTo(p, b)));
+      expect(worst(loop, ref)).toBeLessThan(TOL); // no chord cuts across a curve
+      expect(worst(ref, loop)).toBeLessThan(TOL); // nothing of the outline (the arch) is left out
+      expect(loop.length).toBeGreaterThan(100); // sampled on the curves, not a handful of corners
+      expect(Math.min(...loop.map((p) => p.y))).toBeCloseTo(Math.min(...ref.map((p) => p.y)), 1); // the top of the arch is inside the clip
+    });
+  }
 });

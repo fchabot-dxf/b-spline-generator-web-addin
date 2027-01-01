@@ -1,0 +1,625 @@
+{
+  "out": [
+    {
+      "where": "editor arch_banded_all_easy_desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1352,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 2892,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "editor arch_banded_all_easy_desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        494,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 3546,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "editor arch_banded_all_easy_desktop named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        494,
+        381
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 631,
+        "scrollH": 2892,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=65 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=39 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=103 disp=flex"
+      ]
+    },
+    {
+      "where": "card arch_banded_all_easy_desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        697,
+        113
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 964,
+        "scrollH": 2105,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=41 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=60 disp=flex"
+      ]
+    },
+    {
+      "where": "card arch_banded_all_easy_desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1295,
+        113
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 964,
+        "scrollH": 2703,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=41 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=60 disp=flex"
+      ]
+    },
+    {
+      "where": "editor arch_banded_all_easy_390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        2639,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2893,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor arch_banded_all_easy_390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 3551,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor arch_banded_all_easy_390 named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2893,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card arch_banded_all_easy_390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1056,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 503,
+        "scrollH": 2213,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card arch_banded_all_easy_390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1714,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 503,
+        "scrollH": 2871,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        -174,
+        439
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 539,
+        "scrollH": 3114,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=81 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=125 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        511,
+        439
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 539,
+        "scrollH": 3772,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=81 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=125 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_desktop named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        511,
+        439
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorBrickPanel",
+        "clientH": 539,
+        "scrollH": 3114,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=81 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=125 disp=flex"
+      ]
+    },
+    {
+      "where": "card plain_soldier_1_easy_desktop named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        733,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 947,
+        "scrollH": 2338,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card plain_soldier_1_easy_desktop custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1391,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar sidebar-desktop",
+        "clientH": 947,
+        "scrollH": 2996,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        -138,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2974,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 3632,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "editor plain_soldier_1_easy_390 named again",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        615,
+        341
+      ],
+      "chain": [
+        "brickFrameSection",
+        "brickBranch_frame_body",
+        "brickBranch_frame",
+        "brickDrawerTree",
+        "",
+        "editorBrickPanel",
+        "editorDrawerBody",
+        "editorDrawerContent"
+      ],
+      "scroller": {
+        "id": "editorDrawerContent",
+        "clientH": 116,
+        "scrollH": 2974,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=59 disp=block",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card plain_soldier_1_easy_390 named",
+      "quoin": "long_short",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1021,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 503,
+        "scrollH": 2294,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    },
+    {
+      "where": "card plain_soldier_1_easy_390 custom",
+      "quoin": "custom",
+      "inlineDisplay": "",
+      "hiddenBy": [],
+      "rect": [
+        1679,
+        135
+      ],
+      "chain": [
+        "layer-card-group-body",
+        "layer-card-group",
+        "panel-body layer-card-body",
+        "panel layer-card-section layer-card-laye",
+        "panel layer-card layer-card-detail layer",
+        "layerStackCard",
+        "layerStackPane",
+        "panel panel-layers section-themed"
+      ],
+      "scroller": {
+        "id": "cad-sidebar",
+        "clientH": 503,
+        "scrollH": 2952,
+        "overflowY": "auto"
+      },
+      "rows": [
+        "brickGroutDepthRow: in brickSec_frame_grout h=61 disp=block",
+        "brickGroutWidthRow: in brickSec_frame_grout h=0 disp=none",
+        "brickGroutPaintRow: in brickSec_frame_grout h=62 disp=flex"
+      ]
+    }
+  ],
+  "errors": []
+}

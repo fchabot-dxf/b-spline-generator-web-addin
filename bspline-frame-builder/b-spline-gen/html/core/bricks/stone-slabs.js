@@ -105,7 +105,8 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
 }
 export const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
 /** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
- *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
+ *  (an arc meeting a straight, smoothly). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped.
+ *  Each { p, kind, k }: k the primitive the joint ends (it meets primitive k + 1). */
 export function contourJoints(primitives) {
   const tan = (pr, end) => {
     if (pr.type === 'line') { const dx = pr.p1.x - pr.p0.x, dy = pr.p1.y - pr.p0.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; }
@@ -120,8 +121,8 @@ export function contourJoints(primitives) {
     const p = endsOf(a)[1], q = endsOf(b)[0];
     if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) continue;
     const turn = (Math.acos(Math.max(-1, Math.min(1, ta.x * tb.x + ta.y * tb.y))) * 180) / Math.PI;
-    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner' });
-    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd' });
+    if (turn > CORNER_TURN_DEG) out.push({ p, kind: 'corner', k });
+    else if ((a.type === 'arc') !== (b.type === 'arc')) out.push({ p, kind: 'curveEnd', k });
   }
   return out;
 }

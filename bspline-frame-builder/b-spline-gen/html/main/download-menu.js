@@ -36,6 +36,8 @@ export const DOWNLOAD_MENU_ID = 'downloadFormatMenu';
  *   lattice  Lattice: the same SVG download of its kind layers only (Rails, Ties, Nodes, a Shape Lattice's Contour), each
  *            piece in the colour it is drawn in;
  *   height   Pixel: the patch's 16-bit grey heightmap PNG (main/height-panel.js exportHeightmap, `patchId`; its own card).
+ *   plot     Plot: its pens' ink as a Pen Plotter plot file (main/plot-send.js plotFeatureSvg: core/plot/shared/svg renderPlotSvg,
+ *            the board as the sheet), which '+ Add feature' > Plot reads back as the same pens.
  * Not here: Mesh (STL) -- the app does not keep the imported file's bytes (only a decimated copy in the record and, this
  * session only, the welded mesh), so there is no original to give back; a type absent here shows no Download entry.
  *   ext / type  the file's extension and MIME type
@@ -56,6 +58,9 @@ export const FEATURE_DOWNLOADS = Object.freeze({
     const hp = await import('./height-panel.js');
     const out = await hp.exportHeightmap({ patchId: f.patchId, download: false });
     return out ? out.bytes : null;
+  } }),
+  plot: Object.freeze({ ext: 'svg', type: SVG_TYPE, stage: 'featureDownload', async make(f) {
+    return (await import('./plot-send.js')).plotFeatureSvg(f.key);
   } }),
 });
 /** The menu entry's label. */

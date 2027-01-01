@@ -674,6 +674,7 @@ export async function executeExport(preview, options = null, isAppend = false, f
                 widthIn: P.widthIn,
                 heightIn: P.heightIn,
                 carveZ: P.carveZ,
+                thickness: P.thickness, // the Clean top stays this far past the shared back (stepWriter cleanTopOnBack)
                 nx: lastResult.nx,
                 nz: lastResult.nz,
                 orientation: P.exportOrientation,

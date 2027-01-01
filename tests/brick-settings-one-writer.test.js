@@ -9,6 +9,8 @@
  *   3. every stored path of a board (core/state.js DEFAULT.brickSettings, flattened) has a writer, or sits in UNWRITTEN below;
  *   4. no two rows writing different paths carry the same label (two "Accent lift (in)" rows were two settings).
  * Every allowlist entry is a decision or a known, named overlap: shrink them, never grow one without the owner's yes.
+ * ornament-families (2026-12-31): the Frame card's Ornaments row is the one writer of frameOrnaments (FAILS on stone-fills
+ * fcc09265: no such row).
  * FAILS on 48a760e0 (the base of settings-overlap): Finish also wrote the joints (groutProfileByElement.*, the remembered
  * groutProfileBeforeStyle) and the retired crumble (suppression); two rows were labelled "Accent lift (in)" (the Wall's
  * accent.levelIn and the frame's frameAccentLiftIn), beside each band's and the strokes' own level boxes.
@@ -82,14 +84,13 @@ const SIDE_WRITES = Object.freeze({
   // the pickers' side writes (audit overlaps.md #18, pre-existing, detection only -- not decided)
   brickWallPatternRow: { pattern: 'the picker itself', 'setIds.wall': 'the type follows the pick (_typeFollowsPick)', accent: 'a pattern that cannot take the accent drops it',
     'patternParams': 'a pattern\'s declared params' },
-  brickSharedSet: { setIds: 'the type itself', groutByElement: 'a new type resets its joint width (_resetJointsOnSetChange)', wallStoneSetId: 'a stone wall\'s type',
+  brickSharedSet: { setIds: 'the type itself', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width', wallStoneSetId: 'a stone wall\'s type',
     frameBandPatterns: 'a rock set on the frame' },
-  brickFramePresetRow: { frameBandPreset: 'the picker itself', 'setIds.frame': 'the type follows the pick', frameQuoin: 'a preset\'s default corner',
-    frameBandAccents: 'FRAME_PRESET_DROPS', frameBandPatterns: 'FRAME_PRESET_DROPS', frameBandRows: 'FRAME_PRESET_DROPS', frameBandRidgeAngle: 'FRAME_PRESET_DROPS',
-    frameCorner: 'FRAME_PRESET_DROPS', frameOrnamentProfile: 'FRAME_PRESET_DROPS', frameOrnamentRelief: 'FRAME_PRESET_DROPS' },
-  brickFrameOptionsRow: { frameBandPreset: 'an option is the preset\'s axis', 'setIds.frame': 'the type follows the pick', frameQuoin: 'a preset\'s default corner',
-    frameBandAccents: 'FRAME_PRESET_DROPS', frameBandPatterns: 'FRAME_PRESET_DROPS', frameBandRows: 'FRAME_PRESET_DROPS', frameBandRidgeAngle: 'FRAME_PRESET_DROPS',
-    frameCorner: 'FRAME_PRESET_DROPS', frameOrnamentProfile: 'FRAME_PRESET_DROPS', frameOrnamentRelief: 'FRAME_PRESET_DROPS' },
+  brickFramePresetRow: { frameBandPreset: 'the picker itself', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+  brickFrameOptionsRow: { frameBandPreset: 'an option is the preset\'s axis', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+  brickWallRotationRow: { groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickColourRow: { colourByElement: 'the colours themselves', lookMode: 'a colour option shows the Colour look (audit overlaps.md #18)' },
   brickFrameCrumbleRow: { suppressFrame: 'its checkbox', frameSuppression: 'its value, written on check' },
   brickSeedRow: { seed: 'the seed' },
@@ -97,9 +98,9 @@ const SIDE_WRITES = Object.freeze({
   brickAccentActionsRow: { accent: 'Custom... opens the builder: its live tile', pattern: 'a custom bond' },
   brickFrameBandPatternRow: { frameBandPatterns: 'a band\'s pattern', frameBandRows: 'its courses', frameBandAccents: 'its accent pick (preset / clicks: no level)',
     frameBandRidgeAngle: 'its ridge angle', 'setIds.frame': 'a band pattern implies its set' },
-  brickBrushAccentRow: { brushAccent: 'the strokes\' accent pick (preset / clicks: no level)' },
+  brickBrushAccentRow: { brushAccent: 'the strokes\' accent pick (preset / clicks: no level)', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickGroutPaintRow: { groutPaintByElement: 'the layer\'s grout colour', groutPaint: 'the board\'s, with no layer' },
-  brickFrameQuoinRow: { frameQuoin: 'the Corners pick and its params' },
+  brickFrameQuoinRow: { frameQuoin: 'the Corners pick and its params', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickFrameBottomEdgeRow: { frameBottomEdge: 'its toggle', frameSills: 'its Sills box' },
   brickTopModeRow: { brickTopMode: 'its own' },
   // rows with no data-brick-setting of their own (Easy's "N changed" does not count them): their own field
@@ -114,10 +115,11 @@ const SHARED = Object.freeze({
   'setIds.frame': 'Brick type, and the frame picks the type follows (_typeFollowsPick)',
   'setIds.wall': 'Brick type, and the Wall pattern the type follows (_typeFollowsPick)',
   frameQuoin: 'Corners, and a frame preset\'s default corner',
-  frameBandAccents: 'a band\'s accent pick, dropped by a new preset (FRAME_PRESET_DROPS)',
-  frameBandPatterns: 'a band\'s pattern, dropped by a new preset; a rock type on the frame',
+    frameBandPatterns: 'a band\'s pattern, reset by a new preset; a rock type on the frame',
   frameBandRows: 'a band\'s courses, dropped by a new preset', frameBandRidgeAngle: 'a band\'s ridge angle, dropped by a new preset',
-  frameCorner: 'a legacy corner, dropped by a new preset', frameOrnamentProfile: 'dropped by a new preset', frameOrnamentRelief: 'dropped by a new preset',
+  sizeByElement: 'the size box, and a preset pick freezing the frame\'s (FRAME_PRESET_KEEPS)', groutByElement: 'the joint width, and a type change / preset pick keeping it',
+  groutDepthByElement: 'the joint depth, and a preset pick keeping it', groutProfileByElement: 'the joint profile, and a preset pick keeping it',
+  edgeByElement: 'the Edge taper, and a preset pick keeping the frame\'s', colourByElement: 'the colours, and a preset pick keeping the frame\'s',
   surfaceWear: 'the Wear slider, and the Finish that sets the surface / wear pair',
   wearIn: 'the Wear slider and the Finish (the pair), and the retired Wear depth row (shown only on a saved board off the line)',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
@@ -127,6 +129,7 @@ const SHARED = Object.freeze({
 });
 /** A stored path with no panel control, and why. */
 const UNWRITTEN = Object.freeze({
+  frameBandAccents: 'the band accent picks (a preset pick keeps them: Fred 2026-12-31 accents are separate)',
   heights: 'the editor\'s Heights tool (canvas picks)', removals: 'the editor\'s Remove tool', frameBlocks: 'the editor\'s Blocks tool',
   wallAreaWidthIn: 'the editor\'s Area brush chips', userPatterns: 'the pattern builder\'s Save (a library, not a carve)',
   'accent.clicks': 'Pick accent bricks (canvas taps)', 'brushAccent.clicks': 'Pick accent bricks (canvas taps)',
@@ -251,6 +254,14 @@ describe('one stored brick field, one control (measured on the real panel)', () 
     for (const x of (await measureAll())) if (x.label) (byLabel[x.label] ||= new Map()).set(x.row, x.norm);
     const clash = Object.entries(byLabel).filter(([, rows]) => new Set(rows.values()).size > 1).map(([l, rows]) => `${l}: ${[...rows.keys()].join(', ')}`);
     expect(clash).toEqual([]);
+  });
+  it('ornament-families (Fred 2026-12-31): the Ornaments row writes frameOrnaments, and no other row writes a stone motif', async () => {
+    const w = (await measureAll());
+    const orn = w.filter((x) => x.paths.some((p) => under(p, 'frameOrnaments')));
+    expect(orn.length).toBeGreaterThan(0);
+    expect(new Set(orn.map((x) => x.row))).toEqual(new Set(['brickFrameOrnamentsRow']));
+    // (the Corners Custom motif / fill rows retired: Blocks replaced them)
+    expect(w.flatMap((x) => x.paths).filter((p) => /^frameQuoin\.motif/.test(p))).toEqual([]);
   });
   it('the one Accent lift: its row writes accentLiftIn, and no other control writes an accent height', async () => {
     const w = (await measureAll());

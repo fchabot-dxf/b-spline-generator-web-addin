@@ -1,0 +1,40 @@
+﻿
+ RUN  v4.1.10 D:/APPS/b-spline-generator-web-addin-wt/frame-outline-select
+
+ ❯ tests/piece-hover-outline.test.js (4 tests | 3 failed) 17ms
+     × curve-end stone: a 2 px line on the piece's own points, no opaque fill 8ms
+     × corner stone: a 2 px line on the piece's own points, no opaque fill 3ms
+     × arch voussoir / fan slice: a 2 px line on the piece's own points, no opaque fill 2ms
+     ✓ a stroked line keeps its stroke-width + the pad (a Lattice rail is unchanged) 2ms
+npx.cmd : 
+At line:1 char:662
++ ... ine-select; npx.cmd vitest run tests/piece-hover-outline.test.js *> . ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/piece-hover-outline.test.js > hover on a filled, stroke-less piece draws its outline (editor/editor-ui.js 
+setHover) > curve-end stone: a 2 px line on the piece's own points, no opaque fill
+ FAIL  tests/piece-hover-outline.test.js > hover on a filled, stroke-less piece draws its outline (editor/editor-ui.js 
+setHover) > corner stone: a 2 px line on the piece's own points, no opaque fill
+ FAIL  tests/piece-hover-outline.test.js > hover on a filled, stroke-less piece draws its outline (editor/editor-ui.js 
+setHover) > arch voussoir / fan slice: a 2 px line on the piece's own points, no opaque fill
+AssertionError: expected 0.6 to be close to 0.02, received difference is 0.58, but expected 5e-7
+ ❯ tests/piece-hover-outline.test.js:42:33
+     40|       const h = ed._hoverHighlight._store;
+     41|       expect(h.points).toBe(pts); // the true polygon, not a re-derive…
+     42|       expect(h['stroke-width']).toBeCloseTo(2 * PX, 6); // 0.02 in her…
+       |                                 ^
+     43|       expect(h['stroke-width']).toBeLessThan(0.1);
+     44|       expect(h.fill === 'none' || h.fill.opacity <= 0.2).toBe(true); /…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  17:19:02
+   Duration  1.97s (transform 1.17s, setup 65ms, import 1.45s, tests 17ms, environment 284ms)
+

@@ -136,14 +136,15 @@ export function sendFusionMeshPreview(preview) {
 
 /**
  * Streams large payloads in 256KB chunks to bypass Fusion-web bridge limits.
+ * `action` = the add-in handler the joined message is for (b-spline-gen.py CHUNKED_ACTIONS); absent = the Send ('generate').
  */
-export async function sendFusionPayloadChunked(payloadString, { beforeFinish } = {}) {
+export async function sendFusionPayloadChunked(payloadString, { beforeFinish, action = null } = {}) {
     const CHUNK_SIZE = FUSION_MESSAGE_MAX_CHARS;
     const totalChunks = Math.ceil(payloadString.length / CHUNK_SIZE);
 
     fusLog(`[COORD_STD] sendFusionPayloadChunked: starting chunked send (${payloadString.length} chars, ${totalChunks} chunks)`);
     try {
-        adsk.fusionSendData('generate_start', JSON.stringify({ totalChunks }));
+        adsk.fusionSendData('generate_start', JSON.stringify(action ? { totalChunks, action } : { totalChunks }));
         for (let i = 0; i < totalChunks; i++) {
             const chunk = payloadString.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
             const progress = Math.round(((i + 1) / totalChunks) * 100);

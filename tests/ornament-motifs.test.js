@@ -10,6 +10,8 @@ import {
   ornamentIconSvg, ornamentFrame,
 } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
 
+// the stone fills (Fred 2026-12-31, core/bricks/stone-fills.js): one tile each, fit 'clip', after the wall photo's tiles
+const STONE_FILLS = ['fill_vermiculated', 'fill_diaper', 'fill_diaper_course', 'fill_hex_star', 'fill_dots', 'fill_fish_scale', 'fill_woven', 'fill_hazarbaf_pinwheel', 'fill_hazarbaf_stars', 'fill_star_lattice', 'fill_star_rosettes', 'fill_girih8', 'fill_girih12', 'fill_girih8_filled', 'fill_arabesque', 'fill_floral', 'fill_vine', 'fill_fan', 'fill_fan_v', 'fill_reeding'];
 const square = (x0, y0, s) => [{ x: x0, y: y0 }, { x: x0 + s, y: y0 }, { x: x0 + s, y: y0 + s }, { x: x0, y: y0 + s }];
 const oblong = (x0, y0, w, h) => [{ x: x0, y: y0 }, { x: x0 + w, y: y0 }, { x: x0 + w, y: y0 + h }, { x: x0, y: y0 + h }];
 /** every grid point of a piece: [min, max] of the motif's cut there, and how much of it is cut at all */
@@ -46,11 +48,12 @@ describe('every motif cuts DOWN from the face, never above it', () => {
 });
 
 describe('the declared style defaults', () => {
-  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip), plus the Bead border (the first outline motif), plus the wall photo\'s six tiles (2026-12-30)', () => {
+  it('phase 1 set: bold, medium, strips and Fleur cross (with the Bead strip), plus the Bead border (the first outline motif), plus the wall photo\'s six tiles (2026-12-30), plus the stone fills (2026-12-31)', () => {
     expect(Object.keys(ORNAMENT_MOTIFS).sort()).toEqual(['acanthus_rosette', 'bead', 'bead_border', 'bead_reel', 'bold_rosette', 'egg_dart', 'five_petal', 'fleur_cross',
-      'four_flowers', 'four_scrolls', 'layered_daisy', 'leaf_cross', 'lozenge', 'palmette', 'quatrefoil', 'rosette', 'sawtooth', 'tudor_rose', 'whirl_rosette']);
+      'four_flowers', 'four_scrolls', 'layered_daisy', 'leaf_cross', 'lozenge', 'palmette', 'quatrefoil', 'rosette', 'sawtooth', 'tudor_rose', 'whirl_rosette',
+      ...STONE_FILLS].sort());
     expect(ORNAMENT_TILE_IDS).toEqual(['leaf_cross', 'tudor_rose', 'quatrefoil', 'bold_rosette', 'rosette', 'lozenge', 'fleur_cross', 'bead_border',
-      'layered_daisy', 'whirl_rosette', 'four_scrolls', 'palmette', 'four_flowers', 'acanthus_rosette']);
+      'layered_daisy', 'whirl_rosette', 'four_scrolls', 'palmette', 'four_flowers', 'acanthus_rosette', ...STONE_FILLS]);
   });
   it('fine motifs default to Beveled; Fleur cross is Beveled only (a Rounded override lays Beveled)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) expect(ornamentProfileOf(id), id).toBe(m.group === 'fine' ? 'beveled' : 'rounded');
@@ -104,7 +107,8 @@ describe('minimum size: the note under it (DETECTION ONLY)', () => {
   it('every motif declares a measured minimum for each allowed profile, both reliefs (the wall photo\'s tiles: none)', () => {
     for (const [id, m] of Object.entries(ORNAMENT_MOTIFS)) for (const r of ['raised', 'incised']) for (const p of m.profiles || ['rounded', 'beveled']) {
       // the wall photo's tiles declare no minimum (Fred 2026-12-30, "I have many bits, don't block this by size")
-      if (m.source === 'wall photo 2026-12-30') expect(m.minIn[r][p], `${id} ${r} ${p}`).toBe(null);
+      // nor the stone fills (Fred 2026-12-31, "Oublie la limite de la mèche": no tool limit)
+      if (m.source === 'wall photo 2026-12-30' || m.fit === 'clip') expect(m.minIn[r][p], `${id} ${r} ${p}`).toBe(null);
       else expect(m.minIn[r][p], `${id} ${r} ${p}`).toBeGreaterThan(0);
     }
   });

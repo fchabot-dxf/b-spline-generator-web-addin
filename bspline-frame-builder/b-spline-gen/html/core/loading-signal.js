@@ -65,6 +65,7 @@ export const LOADING_STAGES = {
   // a picture traced into pen shapes (main/plot-trace-widget.js: its decode + first trace, and each trace after a control changes)
   plotTrace: { group: 'computing', label: 'tracing the picture', surface: 'card' },
   plotDrape: { group: 'computing', label: 'drawing the plot on the relief', surface: 'card' },
+  plotSend: { group: 'computing', label: 'draping the Plot lines for Fusion', surface: 'card' }, // Send Plot lines (main/plot-send.js)
   stlBuild: { group: 'computing', label: 'building the STL', surface: 'card' }, // the STL download (main/export-flow.js exportStl)
   featureDownload: { group: 'computing', label: 'writing the file', surface: 'card' }, // one feature's file (main/download-menu.js FEATURE_DOWNLOADS)
   // item 70: a Send from the Fusion palette -- the palette's own steps, then Fusion's (data/fusion-send-stages.js,

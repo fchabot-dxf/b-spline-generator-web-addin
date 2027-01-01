@@ -1,0 +1,426 @@
+{
+ "requiresSource": "app (main/brick-control-requires.js)",
+ "rows": [
+  {
+   "name": "Presets: no corner picker in the frame picker (no Quoin tile); the Corners picker lists None + the quoin types + Custom + Generate",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "0 corner buttons, chips none,plain,apron,twin,english,dentil,zigzag,diaper,chequer,dogtooth,bullnose,arch,arch_head,arch_alt,arch_gauged,arch_banded,arch_stepped,arch_bead,arch_all,arch_head_all,arch_alt_all,arch_gauged_all,arch_banded_all,arch_stepped_all,arch_bead_all,ornamental,ornamental_bold,ornamental_beveled (picker none,plain,apron,twin,english,dentil,zigzag,diaper,chequer,dogtooth,bullnose,arch,arch_head,arch_alt,arch_gauged,arch_banded,arch_stepped,arch_bead,arch_all,arch_head_all,arch_alt_all,arch_gauged_all,arch_banded_all,arch_stepped_all,arch_bead_all,ornamental,ornamental_bold,ornamental_beveled), 14/14 cornered presets older, Corners shown: none,plain,long_short,raised,rusticated,bevelled,cushion,rosette,custom,generate"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 68855
+  },
+  {
+   "name": "Corners: plain re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"plain\", preset plain_soldier_1, chip \"Plain\", 232 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2568
+  },
+  {
+   "name": "Corners: the corner stones wear the frame’s height greys",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "0 of 232 frame bricks neither their layer's greys nor neutral"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 0
+  },
+  {
+   "name": "Corners: long_short re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"long_short\", preset plain_soldier_1, chip \"Long & short\", 190 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2586
+  },
+  {
+   "name": "Corners: raised re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"raised\", preset plain_soldier_1, chip \"Raised\", 218 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2566
+  },
+  {
+   "name": "Corners: rusticated re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"rusticated\", preset plain_soldier_1, chip \"Rusticated\", 190 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2543
+  },
+  {
+   "name": "Corners: bevelled re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"bevelled\", preset plain_soldier_1, chip \"Bevelled\", 218 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2551
+  },
+  {
+   "name": "Corners: cushion re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"cushion\", preset plain_soldier_1, chip \"Cushion\", 218 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2542
+  },
+  {
+   "name": "Corners: rosette re-lays the frame at once and is the board's pick",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "re-laid true, pick \"rosette\", preset plain_soldier_1, chip \"Rosette\", 218 frame bricks, 0 not grey"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2543
+  },
+  {
+   "name": "Presets: a preset pick drops a legacy explicit corner",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "pick null, corner mitre (preset's own mitre)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3527
+  },
+  {
+   "name": "Accents: band 1 checker marks band 1 only, 3D moves",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "band 1 outlined 19/38, band 0 outlined 0, 3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 31200
+  },
+  {
+   "name": "Accents: the one Accent lift -1/16 moves band 1's relief (no level box of its own)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "level box gone, 3D changed"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 11018
+  },
+  {
+   "name": "Accents: a new frame preset drops the band accents",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "band accents [], 0/142 frame bricks outlined"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7415
+  },
+  {
+   "name": "Accents: a Wall preset (Checkerboard) reaches the top third of the wall",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "27 outlined wall bricks in the top third (of 143)"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 3306
+  },
+  {
+   "name": "Accents: brush checker outlines brush bricks",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "2/3 brush bricks outlined"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5979
+  },
+  {
+   "name": "Presets: a board saved on butt_frame restores on its own preset and corner",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "preset butt_frame, corner butt (its own butt), pick null, active butt_frame"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 9359
+  },
+  {
+   "name": "Presets: a board saved on quoin_corners restores as Soldier + the Corners pick Plain (its L wrap kept)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "preset single_soldier, Corners {\"type\":\"plain\",\"size\":null,\"wrap\":\"L\"} (\"Plain\"), active single_soldier, 106 frame bricks"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 9350
+  },
+  {
+   "name": "Presets: a corner chip is greyed exactly where its corner re-lays the identical frame (T18 7x9, 1.25 in)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "butt greyed, lay identical; block live, lay differs; lapped greyed, lay identical (mitre live; tooltip \"No square corner here is long enough at this brick size\")"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 42838
+  },
+  {
+   "name": "Fan centre: its own section (Corners retired), Needle | Eye | Stone, Needle active",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "More opened; shown true, own section true, 3 buttons, active needle, pick null"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 310
+  },
+  {
+   "name": "Fan centre: Eye re-lays the frame at once",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "frame changed, active eye, 89 -> 89 pieces"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2906
+  },
+  {
+   "name": "Fan centre: Stone re-lays at once, one stone per fan (4)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "frame changed, active stone, 89 -> 93 pieces"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2906
+  },
+  {
+   "name": "Fan centre: a pick is one undo step (Undo back to Eye, Redo to Stone)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "undo: Eye frame, active eye; redo: Stone frame, active stone"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5007
+  },
+  {
+   "name": "Fan centre: greyed with no fan corner (template_9), the Needle live",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "eye greyed, stone greyed, needle live; tooltip \"This frame has no fan corner at this brick size\""
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 6845
+  },
+  {
+   "name": "Sill size: hidden until Sills is ticked, then shows 1.1 in inside its range (one brick .. the laid stack)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "Sills off: row hidden; on: row shown, value null, slider 1.1, box 1.1, range 1.1..1.6, 2 sill nodes"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 18013
+  },
+  {
+   "name": "Sill size: the slider's ends re-lay the sills, the bigger end bigger (the box follows)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "min 1.1: value 1.1, sill area 2.713; max 1.6: value 1.6, box 1.6, sill area 4.647"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 5006
+  },
+  {
+   "name": "Sill size: unticking Sills hides the row again (the board keeps its size)",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "row hidden, 0 sill nodes, value 1.6"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 2506
+  },
+  {
+   "name": "Card suits: T21 Spade then T22 Diamond from the Frame picker (7x9, default bars) draw, Generate passes, no warning",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "template_21: pick ok, on template_21, drawn true, Generate ok (new seed), checks pass, warning none; template_22: pick ok, on template_22, drawn true, Generate ok (new seed), checks pass, warning none"
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 22253
+  },
+  {
+   "name": "Card suits: the spade's Neck width dragged to 0.35 at a 0.75 in bar shows the \"too thick\" line, not clamped",
+   "kind": "frame-ui",
+   "result": "ok",
+   "observed": {
+    "detail": "pick ok, handle found, bar 0.75, neck default -> 0.350 (aimed 0.35), warning \"The bars are too thick for 2 corners: no true mitre there (Fusion may build it differently). Widen the neck or use thinner bars.\""
+   },
+   "verdict": {
+    "pending": "n/a",
+    "canvas": "n/a",
+    "threeD": "n/a",
+    "check": "PASS"
+   },
+   "elapsedMs": 7634
+  }
+ ],
+ "pageErrors": []
+}

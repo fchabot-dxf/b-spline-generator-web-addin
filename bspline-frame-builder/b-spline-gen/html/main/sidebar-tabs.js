@@ -120,7 +120,7 @@ export function initSidebarTabs(doc = document) {
   _state = {
     open: initialOpenBranches(read(SIDEBAR_OPEN_STORAGE_KEY, null), read(SIDEBAR_LEGACY_TAB_STORAGE_KEY, null), read(SIDEBAR_SEEN_STORAGE_KEY, null)),
     pinned: Array.isArray(savedPinned) ? savedPinned.filter((k) => panels.some((p) => sectionKey(p.classList) === k)) : [],
-    panels, sections, branches: new Map(),
+    panels, sections, branches: new Map(), doc,
   };
 
   const pinnedBox = doc.createElement('div');
@@ -220,6 +220,17 @@ function setOpen(id, open) {
   s.open = SIDEBAR_TABS.map((t) => t.id).filter((x) => (x === id ? open : s.open.includes(x)));
   write(SIDEBAR_OPEN_STORAGE_KEY, s.open);
   write(SIDEBAR_SEEN_STORAGE_KEY, SIDEBAR_TABS.map((t) => t.id));
+  apply();
+  // the shared tab view (main/easy-view.js) follows a branch opened by code or a tap on its (hidden) label
+  if (open && typeof CustomEvent === 'function') s.doc.dispatchEvent(new CustomEvent('sidebar-branch-open', { detail: { id } }));
+}
+
+/** The shared tab view's CURRENT category is the one open branch (Fred 2026-12-31, one UI for Easy and Full): the open set
+ *  becomes exactly [id], in memory only (the device's saved set is not rewritten by a view following its own state). */
+export function setSidebarCurrent(id) {
+  const s = _state;
+  if (!s || !s.branches.has(id) || (s.open.length === 1 && s.open[0] === id)) return;
+  s.open = [id];
   apply();
 }
 

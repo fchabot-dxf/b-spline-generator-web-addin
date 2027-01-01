@@ -21,7 +21,7 @@ import { renderJobStrips } from './job-timeline-strip.js';
 import { onClearFusionDesign } from './export-flow.js';
 import { copyLogToClipboard, copyProjectLink, syncProjectLinkButton } from './copy-log.js';
 import { pullSketchFromFusion } from '../core/fusion-bridge.js';
-import { offeredSendTargets } from './send-targets.js';
+import { offeredSendTargets, SEND_MENU_ACTIONS } from './send-targets.js';
 import { DOWNLOAD_FORMATS, DOWNLOAD_MENU_ID, downloadItemId } from './download-menu.js';
 import { bindAddinDownloadButton, renderAddinInstallSection } from './addin-download.js';
 import { bindEspPanelSwitch } from './esp-panel-switch.js';
@@ -29,13 +29,13 @@ import { bindGamepadSwitch } from './gamepad-switch.js';
 import { bindFullscreenButton } from './fullscreen-button.js';
 import { mountSettingsTabs } from './settings-tabs.js';
 
-export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStep, onDownloadStl, onDownloadSvg, onWizardCancel }) {
+export function bindHeaderAndSettings(preview, { onGenerate, onFusionApply, onWizardExport, onDownloadStep, onDownloadStl, onDownloadSvg, onWizardCancel, onSendPlotLines }) {
     // Fusion: the one Send. The website: the Download ▾ menu (STEP opens the export dialog, as this button did before)
     const btnDownload = document.getElementById('btnDownload');
     if (btnDownload) btnDownload.addEventListener('click', () => { if (isFusionMode) onFusionApply(preview); });
     bindDownloadMenu({ step: () => onDownloadStep(preview, 'default'), stepAll: () => onDownloadStep(preview, 'all'), stepPick: () => onGenerate(preview), stl: onDownloadStl, svg: onDownloadSvg });
 
-    bindSendTargetMenu(preview, onFusionApply);
+    bindSendTargetMenu(preview, onFusionApply, { plotLines: onSendPlotLines });
 
     const btnWizardExport = document.getElementById('btnWizardExport');
     if (btnWizardExport) btnWizardExport.addEventListener('click', onWizardExport);
@@ -133,10 +133,12 @@ export function bindHeaderMenu(toggle, menu, items, { idPrefix, onPick, when = (
 }
 
 /** Send targets (seat A 2026-10-14): the Send ▾ menu -- one entry per offered target (main/send-targets.js), each a
- *  Send to that target; the Send button itself stays "replace". */
-export function bindSendTargetMenu(preview, onFusionApply) {
-    bindHeaderMenu(document.getElementById('btnSendMenu'), document.getElementById('sendTargetMenu'), offeredSendTargets(), {
-        idPrefix: 'sendTarget_', onPick: (t) => onFusionApply(preview, { sendTarget: t.id }),
+ *  Send to that target; the Send button itself stays "replace". Then the menu's other actions (SEND_MENU_ACTIONS: Send
+ *  Plot lines), each with a handler in `actions` ({ [id]: (preview) => ... }); one without a handler is not listed. */
+export function bindSendTargetMenu(preview, onFusionApply, actions = {}) {
+    const extras = SEND_MENU_ACTIONS.filter((a) => typeof actions[a.id] === 'function');
+    bindHeaderMenu(document.getElementById('btnSendMenu'), document.getElementById('sendTargetMenu'), [...offeredSendTargets(), ...extras], {
+        idPrefix: 'sendTarget_', onPick: (t) => (extras.includes(t) ? actions[t.id](preview) : onFusionApply(preview, { sendTarget: t.id })),
     });
 }
 
