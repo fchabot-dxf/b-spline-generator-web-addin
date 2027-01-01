@@ -245,7 +245,9 @@ describe('Finish is the ONE row (the Surface row retired 2026-12-29: Finish New 
       // the hashes are the ones before (e2f7ae7d9618 / 82f0532d4590)
       // re-pinned (batch-1231c): + sill-size's frameSillSizeIn (a DEFAULT key, corners-row-curve-ends) -- MEASURED, without it the
       // hashes are ornament-families' 2d51a5f53a42 / 375e51137702
-      expect(hash(P.brickSettings), want).toBe({ WEATHERED: '4c43ea37e72f', CLEAN: 'a265538e36c5' }[want]);
+      // re-pinned (bricks-ui-cleanup item 14, 2027-01-01): DEFAULT no longer carries invert (the Height is signed) -- MEASURED, with
+      // invert: false put back after reliefIn the hashes are the ones before (4c43ea37e72f / a265538e36c5)
+      expect(hash(P.brickSettings), want).toBe({ WEATHERED: '3b155de4f857', CLEAN: '326c0cdde8ff' }[want]);
     }
   });
 });

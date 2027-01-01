@@ -14,6 +14,8 @@
  * "levelIn":0.0625 twice; the base SVG with those keys taken out is byte-identical to the branch's (measured, all 4 boards).
  * ornament-families (2026-12-31): each frame / arch piece carries its editor-only data-brick-ornament-role and the record a
  * frameOrnaments (null); the branch's SVG with those taken out matched the old digests on all 4 boards (measured), re-taken.
+ * bricks-ui-cleanup item 14 (2027-01-01): DEFAULT no longer carries invert (the Height is signed), so each record loses
+ * "invert":false; with it put back after reliefIn the SVG matched the old digests on all 4 boards (measured), re-taken.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
