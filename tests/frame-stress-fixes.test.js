@@ -2,15 +2,22 @@
  * Frame stress sweep fixes (Fred 2027-01-01, the sweep's triage): each confirmed bug on the real board it was found on, laid
  * through the app's own path (DEFAULT.brickSettings -> frameBandsOf -> brickLayInput -> generateBricks, as a generate lays).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// (the sets' photo detail is an image load: none here, as tests/brick-top-flat.test.js)
+vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({ preloadSetDetail: vi.fn(async () => {}), sampleDetailAtFor: vi.fn(() => undefined) }));
+
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { buildRibbonPrimitives, frameBandsOf, brickLayInput, BRICK_GEN_ATTR } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { insetWindowOuterRect, rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
 import { polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
+import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
+import { applyStampLayers, STAMP_PASS_KIND } from '../bspline-frame-builder/b-spline-gen/html/core/engine/apply-stamp-layers.js';
+import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
 import { bricksContourBands } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 
 const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });
@@ -123,4 +130,54 @@ describe('frame stress fixes: an arch run with no room for a row lays as an empt
     const again = lay({ tpl: 'template_8', W, H, preset }).r;
     expect([...again.frameBricks, ...(again.archBricks || [])].map((b) => b.polygon)).toEqual(frame.map((b) => b.polygon));
   });
+});
+
+describe('frame stress fixes: a joint beside big Flat stones does not stand above them on curved ground', () => {
+  // Fred 2027-01-01 (his Hourglass 4.5x6.5, Arch head all around, Flat tops): the joint between the two 1 in waist stones
+  // stood as a ridge above both. A Flat stone stands on the plane fitted under it; the joint stood on the draped ground,
+  // which leaves that plane where the ground curves -- by more than the joint's depth under a big stone.
+  const W = 4.5, H = 6.5, G = 0.015, NX = Math.round(W / G) + 1, NZ = Math.round(H / G) + 1;
+  const compose = async (ground) => {
+    const c = { tpl: 'template_1', W, H, preset: 'arch_head_all', size: 0.75 }, { s, r } = lay(c);
+    s.brickTopMode = 'flat';
+    const pieces = [...r.frameBricks, ...(r.archBricks || [])], root = document.createElement('div');
+    pieces.forEach((b, k) => {
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      poly.setAttribute('points', b.polygon.map((p) => `${p.x},${p.y}`).join(' '));
+      for (const [a, v] of [['data-layer', 'L'], [BRICK_GEN_ATTR, '1'], ['data-brick', 'frame'], ['data-brick-set', String(b.setId || s.setIds.frame || 1)], ['data-brick-seed', String(s.seed || 1)],
+        ['data-brick-id', `p${k}`], ['data-brick-height-offset', String(b.heightOffset || 0)]]) poly.setAttribute(a, v);
+      root.appendChild(poly);
+    });
+    document.body.appendChild(root);
+    let m;
+    try { m = await rasterizeBrickHeightMask({ _sketchLayer: { node: root } }, { id: 'L', depth: s.reliefIn }, NX, NZ, W, H, brickMaskOptions(s)); } finally { root.remove(); }
+    const t = new Float32Array(NX * NZ);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) t[j * NX + i] = ground((i / (NX - 1)) * W, H * (1 - j / (NZ - 1)));
+    const z = applyStampLayers(t, [{ enabled: true, svg: '<svg/>', mask: m, depth: s.reliefIn, kind: STAMP_PASS_KIND.bricks }], NX, NZ);
+    // every joint point touching a stone: its height over the highest stone point it touches
+    const { brickOf } = m.flatTop, over = [];
+    for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
+      const k = j * NX + i;
+      if (!m.isStamped[k] || brickOf[k] >= 0) continue;
+      let top = -Infinity;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = (j + dj) * NX + i + di; if (brickOf[q] >= 0) top = Math.max(top, z[q]); }
+      if (top > -Infinity) over.push(z[k] - top);
+    }
+    return { m, s, pieces, over };
+  };
+  const curved = (x, y) => 0.1 * x + 0.25 * Math.sin(1.8 * x) * Math.cos(1.5 * y); // rolling ground: slopes under 0.6 in/in, never a plane under a 1 in stone
+  it('Arch head all around on template_1 4.5x6.5: on a curved slope no joint point stands above the stone it touches', async () => {
+    const { m, s, pieces, over } = await compose(curved);
+    expect(m.stand).toBe(true); // a new board's height model
+    expect(pieces.filter((b) => b.part === 'springer' && areaOf(b.polygon) > 0.3).length).toBeGreaterThanOrEqual(4); // the big waist stones are laid
+    expect(over.length).toBeGreaterThan(5000);
+    expect(over.filter((d) => d > 1e-4).length).toBe(0);
+    expect(s.reliefIn).toBeGreaterThan(0);
+  }, 60000);
+  it('... and on a plane (flat, or a plain slope) the joints sit where they did: the joint depth below the tops', async () => {
+    for (const ground of [() => 0, (x, y) => 0.3 * x + 0.2 * (H - y)]) {
+      const { over } = await compose(ground);
+      expect(Math.max(...over)).toBeLessThan(-0.005); // below every stone they touch
+    }
+  }, 60000);
 });
