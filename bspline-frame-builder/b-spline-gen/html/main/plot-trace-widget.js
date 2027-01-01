@@ -173,9 +173,11 @@ export async function openPlotTrace(file) {
   function render() {
     renderControls();
     const box = tracedPane.querySelector('.plot-trace-canvas'), svg = outSvg();
-    box.innerHTML = svg; // the tracer's own markup: paths of numbers
+    box.innerHTML = svg; // core/plot/trace-pens.js shapesSvg's markup: paths of numbers
     const root = box.querySelector('svg');
     if (root) { root.removeAttribute('width'); root.removeAttribute('height'); root.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
+    // the pens sit on the paper they were found on while it is skipped (a white pen on dark paper shows); nothing skipped: the pane's own ground
+    box.style.background = S.res && S.res.paper && S.off.has(S.res.paper) ? S.res.paper : '';
     for (const v of [picPane, tracedPane]) v.classList.toggle('shown', v.dataset.plotTracePane === S.view);
     for (const b of tabs.children) { const on = b.dataset.plotTraceView === S.view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
     const n = kept().length, shapes = (svg.match(/<path\b/g) || []).length;

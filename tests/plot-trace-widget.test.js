@@ -28,8 +28,7 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
 import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
-import { TRACE_CONTROLS, TRACE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace/index.js';
+import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
 import { initPlotController, openPlotImport, setActivePlot, syncPlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
 
@@ -172,6 +171,18 @@ describe('a picture opens the tracing widget', () => {
     $(PLOT_TRACE_IDS.add).click();
     await finished;
     expect(P.plotLayers[0].pens.map((p) => p.colour)).toEqual(['#000000']);
+  });
+
+  it('the Traced view sits on the skipped paper colour (a white pen on dark paper shows); the paper ticked: the plain ground', async () => {
+    pick(PNG);
+    await until(() => overlay() && penRows().length === 4);
+    const box = overlay().querySelector('[data-plot-trace-pane="traced"] .plot-trace-canvas');
+    const paper = penRows().find((r) => !r.checked);
+    expect(hexToRgb(paper.dataset.plotTracePen)).toEqual({ r: 255, g: 255, b: 255 });
+    expect(box.style.background).toMatch(/#ffffff|rgb\(255, 255, 255\)/i);
+    paper.click();
+    expect(box.style.background).toBe('');
+    $(PLOT_TRACE_IDS.cancel).click();
   });
 
   it('a control changed traces again: 2 pens asked gives 2 colours', async () => {
