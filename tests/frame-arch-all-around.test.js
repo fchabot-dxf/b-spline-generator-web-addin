@@ -12,6 +12,7 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { scaledSet, brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
+import { CURVE_END_STONE_RULES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
 import { quoinLookOf, quoinParamsOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
 import { brickRoleOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/colour-roles.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput, frameTakesQuoinFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
@@ -49,7 +50,8 @@ describe('all-around frames: no thin row -- the band below the springers is the 
     const sprs = arch.filter((b) => b.part === 'springer');
     // (curve-end-wider, Fred 2026-12-31 "2 mitred stones": each curve end's springer is two -- the straight's and the curve's,
     // mitred; an S-bend too short for two curve stones shares one between its ends, stone-slabs.js abutPairsOf)
-    expect(sprs.filter((b) => b.mitreStone === 'straight').length).toBe(4);
+    // (Fred 2026-12-31, the strict rule: only the two tight lower ends take a pair; the gentle upper ends fan)
+    expect(sprs.filter((b) => b.mitreStone === 'straight').length).toBe(2);
     expect(sprs.every((b) => b.mitreStone), 'every springer mitred').toBe(true);
     const low = sprs.filter((b) => bbox(b.polygon).x0 < X0 + 1e-3).reduce((a, b) => (bbox(b.polygon).y1 > bbox(a.polygon).y1 ? b : a));
     const left = bbox(low.polygon), headDepth = footW(low.polygon); // the springer's foot: the head's full depth
@@ -114,7 +116,8 @@ describe('all-around frames: the full Arch (Keystone) all around honours Corners
     // the short straight as the head arches' are -- the next describes)
     // (curve-end-wider, "2 mitred stones": each curve end's springer the straight's and the curve's -- four straights' stones)
     expect(stones.filter((b) => b.part === 'sillBlock').length).toBe(2);
-    expect(stones.filter((b) => b.mitreStone === 'straight').length).toBe(4);
+    // (Fred 2026-12-31, the strict rule: the two tight lower ends' pairs; the gentle upper ends fan)
+    expect(stones.filter((b) => b.mitreStone === 'straight').length).toBe(2);
     expect(stones.filter((b) => b.part === 'springer').every((b) => b.mitreStone)).toBe(true);
     const tops = all.filter((b) => b.part === 'cornerStone');
     expect(tops.length).toBe(2);
@@ -161,6 +164,12 @@ const arcEnds = arcs.flatMap((p) => [{ x: p.cx + p.r * Math.cos(p.theta1), y: p.
 // a curve's end: an arc end that is also a line's end (the two arcs of each S meet each other, not a straight)
 const lineEnds = primitives.filter((p) => p.type === 'line').flatMap((p) => [p.p0, p.p1]);
 const CURVE_ENDS = arcEnds.filter((e) => lineEnds.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < 1e-6));
+// (curve-end-wider, Fred 2026-12-31 on template_2 gauged, "should the curve really have stone there": a curve end is TIGHT when its
+// tighter edge's radius is under tightMax x the band's depth -- the arc's centre on the band's side: the inner edge, R - depth;
+// else the outer, R -- and only a tight end takes the stone pair; a gentle end's bricks fan. template_2 9x12 at 1 in: the
+// lower ends are tight, the upper ones (where the curves leave the short straights) gentle)
+const arcAt = (e) => arcs.find((a) => [a.theta1, a.theta2].some((t) => Math.hypot(a.cx + a.r * Math.cos(t) - e.x, a.cy + a.r * Math.sin(t) - e.y) < 1e-6));
+const tightAt = (e, D) => { const a = arcAt(e), ix = e.x < W / 2 ? 1 : -1, bandSide = (a.cx - e.x) * ix > 0; return (bandSide ? a.r - D : a.r) / D < CURVE_END_STONE_RULES.band.tightMax; };
 const inside = (q, pt) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], b = q[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; };
 const ALL7 = ['arch_keystone', ...HEADS];
 // a point's distance to a polygon (0 inside)
@@ -187,10 +196,15 @@ describe('all-around frames round 2: a stone at every corner of the frame (top a
 describe('all-around frames round 2: each curve has a springer at BOTH ends, centred on the joint', () => {
   it.each(ALL7)('%s_all + Rusticated', (id) => {
     const { arch } = lay({ frameBandPreset: `${id}_all`, frameQuoin: RUST });
-    const stones = arch.filter((b) => STONES.has(b.part));
+    const stones = arch.filter((b) => STONES.has(b.part)), D0 = Math.max(...stones.filter((x) => x.mitreStone === 'straight').map((x) => footW(x.polygon)));
+    expect(CURVE_ENDS.filter((e) => tightAt(e, D0)).length, `${id}_all: template_2's tight ends`).toBe(2);
     for (const e of CURVE_ENDS) {
       const ix = e.x < W / 2 ? 1 : -1; // the band lies towards the centre: both joints here are on vertical tangents
       const pt = { x: e.x + 0.1 * ix, y: e.y };
+      if (!tightAt(e, D0)) { // (a gentle end: no stone, its bricks fan -- Fred 2026-12-31)
+        expect(stones.filter((b) => b.part === 'springer' && (inside(b.polygon, pt) || distToPoly(b.polygon, pt) < J)).length, `${id}_all: no stone on the gentle end (${e.x.toFixed(2)}, ${e.y.toFixed(2)})`).toBe(0);
+        continue;
+      }
       // (curve-end-wider: a mitre through the curve end itself -- template_2's upper ends, square to the contour there -- puts
       // the point in the joint: the stones a joint from it)
       const st = stones.filter((b) => inside(b.polygon, pt) || distToPoly(b.polygon, pt) < J);
@@ -235,7 +249,7 @@ describe('all-around frames round 3: each curve end\'s straight stone is at leas
       const len = alongOuter(st.polygon);
       expect(len, `${id}_all: the straight's stone ${len.toFixed(3)} along, band ${D.toFixed(3)}`).toBeGreaterThanOrEqual(0.5 * D - 2 * J);
       const cv = arch.filter((b) => b.mitreStone === 'curve').reduce((a, b) => (Math.min(...b.polygon.map((p) => distToPoly(st.polygon, p))) < Math.min(...a.polygon.map((p) => distToPoly(st.polygon, p))) ? b : a));
-      // (a curve stone shared by two curve ends -- a short S-bend, stone-slabs.js fitStones shareTurn -- is each one's partner)
+      // (a short S-bend: 2 or 3 curve stones mitred to each other, never one shared -- stone-slabs.js meetPlanOf; the nearest is its own)
       const ratio = area(st.polygon) / area(cv.polygon);
       expect(ratio, `${id}_all: the straight's stone ${area(st.polygon).toFixed(3)} sq in, its curve partner's ${area(cv.polygon).toFixed(3)}`).toBeGreaterThan(0.5);
       expect(ratio, `${id}_all: the straight's stone ${area(st.polygon).toFixed(3)} sq in, its curve partner's ${area(cv.polygon).toFixed(3)}`).toBeLessThan(2);
@@ -257,6 +271,17 @@ describe('all-around frames round 4: a short straight holds whole bricks between
     for (const c of CORNERS.slice(0, 2)) {
       const e = CURVE_ENDS.find((q) => Math.abs(q.x - c.x) < 1e-3), ix = c.ix;
       const corner = stones.find((b) => inside(b.polygon, { x: c.x + 0.08 * ix, y: c.y + 0.08 }));
+      // (Fred 2026-12-31, the strict rule: template_2's upper curve ends are gentle -- no pair there, the corner stone keeps its
+      // square, the band's depth down the short straight, and bricks run from it to the curve's fan)
+      const D1 = Math.max(...stones.filter((b) => b.mitreStone === 'straight').map((b) => footW(b.polygon)));
+      if (!tightAt(e, D1)) {
+        expect(corner && corner.part, `${id}_all: the corner stone at x ${c.x.toFixed(2)}`).toBe('cornerStone');
+        expect(stones.some((b) => b.part === 'springer' && distToPoly(b.polygon, { x: e.x + 0.1 * ix, y: e.y }) < J), `${id}_all: no springer on the gentle end at x ${c.x.toFixed(2)}`).toBe(false);
+        const cb = bbox(corner.polygon), leg = Math.max(...onX(corner.polygon, c.x).map((p) => p.y)) - c.y;
+        expect(Math.abs(leg - (cb.x1 - cb.x0)), `${id}_all: the corner stone square, leg ${leg.toFixed(3)}`).toBeLessThan(2 * J);
+        expect(bricks.some((b) => { const q = cen(b.polygon); return q.y > c.y + leg && q.y < e.y && Math.abs(q.x - c.x) < cb.x1 - cb.x0; }), `${id}_all: bricks down the short straight`).toBe(true);
+        continue;
+      }
       // (curve-end-wider: the pair's straight stone, the corner stone's side of the mitre -- a joint from the curve end at worst)
       const spr = stones.find((b) => b.part === 'springer' && b.mitreStone === 'straight' && (inside(b.polygon, { x: e.x + 0.1 * ix, y: e.y }) || distToPoly(b.polygon, { x: e.x + 0.1 * ix, y: e.y }) < J));
       expect(corner && spr, `${id}_all: a corner stone and a springer at x ${c.x.toFixed(2)}`).toBeTruthy();

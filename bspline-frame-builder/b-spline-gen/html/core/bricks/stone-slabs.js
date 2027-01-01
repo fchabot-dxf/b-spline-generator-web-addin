@@ -9,8 +9,8 @@
  * sides), the joints that take a stone (contourJoints), the fit along the edge (fitStones), and the declared sizes both
  * lays read (WAIST_STONE, KEYSTONE_HALF_IN, STONE_FIT, waistAlongOf).
  */
-import { polygonIntersection, polygonDifference, signedArea, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon } from './geometry.js';
-import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: an S-bend's shared curve stone, abutPairsOf)
+import { polygonIntersection, polygonDifference, signedArea, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon, offsetPathInward, inwardSignFor } from './geometry.js';
+import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: a straight stone's short grain, mitreSidesOf)
 
 export const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
 
@@ -50,9 +50,10 @@ export const CURVE_END_STONE_RULES = Object.freeze({
   // claude 64: 2 x the depth, half each side)
   // mitre (Fred 2026-12-31, "2 mitred stones" -- "this allows a concave shape that isn't fragile"; every bar-to-bar joint
   // mitred): that stretch is two stones, one on the straight and one on the curve, their shared face the MITRE where the
-  // straight band meets the curved one -- 'radial' (Fred 2026-12-31, his red lines: "l'onglet entre deux pierres doit etre
-  // en ligne avec le centre de la courbe"): on the curve's radius through the curve end, from the outer edge across the band
-  // (curveEndMitreOf) -- a joint between them (splitAtMitre); the straight one's far face a course joint, the curve one's a
+  // straight band meets the curved one -- 'turn' (Fred 2026-12-31, his red lines: "l'onglet entre deux pierres doit etre en
+  // ligne avec le centre de la courbe"; then: no square butt joint on a curve, always mitred): on the radius of the curve
+  // end's own arc at half its sweep, at most turnMaxDeg into it, through that arc's centre, across the band
+  // (curveEndMitreOf, turnMitreAt) -- a joint between them (splitAtMitre); the straight one's far face a course joint, the curve one's a
   // ring joint (radial: the contour's normal). pairSize 'area' (Fred: "les deux pierres devraient etre de meme forme, ou
   // presque" -- not twins, one curved and one straight, but about the same size): the straight one the depth long, the
   // curve one as long as makes it about the straight one's area (mitredSidesOf); curveMinShare: the curve one shortened
@@ -75,12 +76,27 @@ export const CURVE_END_STONE_RULES = Object.freeze({
   // motifUp: which way a stone's face motif points (Fred 2026-12-31, claude 13: "the ornements should face inward") --
   // 'inward': every corner and curve-end stone's motif turns, in quarter turns, to face the opening (motifUpOf); absent = up
   // the board, as every board laid before (height-profile.js QUOIN_MOTIF_UP)
-  // fillet: 'bisector' -- a curve end whose first arc is a fillet (a rounding tighter than the band is deep: its centre inside
-  // the band, as template_10's waist) has its mitre on that fillet's own radius at its mid-angle, through the fillet's centre
-  // (Fred 2026-12-31, drawn on the three_band 10x14 waist: MEASURED 36.3 deg, 0.002 in off the fillet centre; the fillet's
-  // mid-angle radius 36.3 deg) -- the curve-end pair is the fillet's bend, the ring bricks the curve's; no fillet (claude
-  // 13): 'radial'
-  band: Object.freeze({ ref: 'depth', scale: 2, lead: 0.5, fullDepth: true, joinClear: true, motifUp: 'inward', noMerge: true, minAlongL: 0.25, snap: true, mitre: 'radial', fillet: 'bisector', pairSize: 'area', mitreMinShare: 0.5, curveMinShare: 0.4 }),
+  // (a fillet -- a rounding tighter than the band is deep, its centre inside the band, as template_10's waist -- is the
+  // turn's own case: Fred drew it on the three_band 10x14 waist, MEASURED 36.3 deg, the fillet's mid-angle radius; the
+  // radius through the curve end itself, square to the straight, read as a butt joint: claude 13, template_2 gauged)
+  // (a gentle curve end fans, always -- even in a short S beside a tight one: Fred 2026-12-31 on template_2 9x12 gauged's
+  // upper curve, R/depth 1.35, "should the curve really have stone there" -- no; the tight end's curve stone ends on the
+  // fan's radial joint)
+  // endClear: a curve stone ending at its tight arc's end (curveEndMitreOf E) whose arc's centre is in the band has its face
+  // there moved on, radial to the gentle arc, till it misses that centre by endClear x the depth (no pie slice to a point)
+  // pairMax: a lone pair, or a met pair's straight, whose stones are over pairMax x each other's area has the larger one
+  // shortened toward its mitre (fitStones balancePair) and no snap takes it back out (snapStones)
+  // tightMax (Fred 2026-12-31, "add curve miter block only at a certain tightness of radius ... other than that the brick
+  // fan"): a curve end takes its stones only where its curve is tight -- the band's tighter edge's radius (the inner edge,
+  // R - depth, where the arc's centre is on the band's side; else the outer edge, R) under tightMax x the depth; at or over
+  // it the ring bricks fan round the curve (curveEndLays). 0.5: a radial ring brick's narrow end is r / (r + 1) of its wide
+  // one (r = that radius / depth), so under 0.5 it is under a third -- Fred's short grain (FAN_MIN_TIP_OF_HEIGHT), a needle
+  band: Object.freeze({ ref: 'depth', scale: 2, lead: 0.5, fullDepth: true, joinClear: true, motifUp: 'inward', noMerge: true, minAlongL: 0.25, snap: true, mitre: 'turn', turnMaxDeg: 45, pairSize: 'area', mitreMinShare: 0.5, curveMinShare: 0.4, tightMax: 0.5, pairMax: 2, absorbSlivers: 1.1, endClear: 0.25, fallback: 'bandFan' }),
+  // fallback (Fred 2026-12-31 via the advisor: a board the lay before laid must still lay): an arch none of whose rungs lays
+  // with its rule's stones lays with its `fallback` rule -- 'bandFan': the band rule with no curve-end stone, every curve
+  // end's ring bricks fanning (MEASURED template_19 9x12 / 10x14 all around: no rung laid with them); that failing too, as
+  // before (no rule: arch-surround.js layArch)
+  bandFan: Object.freeze({ ref: 'depth', scale: 2, lead: 0.5, fullDepth: true, joinClear: true, motifUp: 'inward', noMerge: true, minAlongL: 0.25, snap: true, mitre: 'turn', turnMaxDeg: 45, pairSize: 'area', mitreMinShare: 0.5, curveMinShare: 0.4, tightMax: -Infinity, pairMax: 2, absorbSlivers: 1.1, endClear: 0.25 }),
 });
 /** The face an irregular stone (a mitred curve-end stone: not a rectangle) takes for its Corners pick's face -- one that
  *  follows any outline (height-profile.js quoinTopHeight: tooled, rock, pillow and diamond read the distance to the stone's
@@ -94,64 +110,145 @@ export const curveEndMitreMin = (rule) => (curveEndMitres(rule) && CURVE_END_STO
 export const curveEndMitres = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].mitre);
 /** Pure (curve-end-wider, the rule's mitre): the mitre of the curve end `jt` (contourJoints) of the band `archOuter` (its
  *  outer edge Po, `openingEdge` its inner edge, `depth` deep) -- { I (on the inner edge), M (on the outer), d (unit, I -> M),
- *  ref (a point on the straight's side) } -- 'radial' (Fred 2026-12-31, his red lines): from the band's inner corner at the
- *  curve end (the inner edge's point across the band from it) on the line through the curve's centre (of `jt.arcs`, the
- *  nearest one curving away from the band -- its centre off the band's side, as claude 64's waist and claude 13's S-bend:
- *  the fillets into it, or the S's other arc, are not the curve; none such: the widest), across the band to the outer edge;
- *  null: no mitre. */
+ *  ref (a point on the straight's side), c (the arc's centre), turn: true } -- 'turn': turnMitreAt; null: no mitre. */
 export function curveEndMitreOf(rule, jt, Po, archOuter, openingEdge, depth) {
   if (!curveEndMitres(rule) || !jt || !jt.into || !jt.arcs || !jt.arcs.length || !openingEdge || openingEdge.length < 3) return null;
   const p = jt.p; let n = { x: -jt.into.y, y: jt.into.x };
   if (!pointInPolygon(p.x + n.x * 1e-3, p.y + n.y * 1e-3, archOuter)) n = { x: -n.x, y: -n.y };
-  const q = { x: p.x + n.x * depth, y: p.y + n.y * depth }, E = openingEdge;
-  let I = null, dI = Infinity;
-  for (let i = 0; i < E.length; i++) {
-    const a = E[i], b = E[(i + 1) % E.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-    if (!(l2 > 0)) continue;
-    const u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)), pt = { x: a.x + u * dx, y: a.y + u * dy }, d = Math.hypot(pt.x - q.x, pt.y - q.y);
-    if (d < dI) { dI = d; I = pt; }
-  }
-  if (!I) return null;
-  const fm = CURVE_END_STONE_RULES[rule].fillet === 'bisector' && filletMitreOf(jt, p, n, archOuter, E, depth);
-  if (fm) return fm;
-  const c = jt.arcs.find((a) => !pointInPolygon(a.x, a.y, archOuter)) || jt.arcs.reduce((a, b) => (b.r > a.r ? b : a)), l = Math.hypot(c.x - I.x, c.y - I.y);
-  if (!(l > 1e-9)) return null;
-  // the outer point: where the line from I through the centre (or away from it: a centre on the opening's side) first meets
-  // the outer edge round the curve end
-  const sp = Po.nearest(p), path = Po.sub(Po.wrap(sp - 3 * depth), sp + 3 * depth);
-  const hit = (u) => {
-    let M = null, tM = Infinity;
-    for (let i = 0; i + 1 < path.length; i++) {
-      const X = segmentCross(I, { x: I.x + u.x * 4 * depth, y: I.y + u.y * 4 * depth }, path[i], path[i + 1]);
-      if (X) { const t = (X.x - I.x) * u.x + (X.y - I.y) * u.y; if (t > 1e-6 && t < tM) { tM = t; M = X; } }
+  const m = turnMitreAt(jt, p, n, archOuter, openingEdge, depth, CURVE_END_STONE_RULES[rule].turnMaxDeg || 45);
+  // (`E`: the tight arc's far end where the curve goes on into a gentle arc -- the curve stone ends there, on the radial joint
+  // the two arcs share, and the gentle arc fans: Fred 2026-12-31, template_2 9x12 gauged, "should the curve really have stone
+  // there" -- mitredSidesOf, curveEndPairOf)
+  const [a0, a1] = jt.arcs;
+  if (m && a1 && a0.ends && !curveEndLays(rule, { arcs: [a1] }, depth, archOuter)) {
+    const [e0, e1] = a0.ends; m.E = Math.hypot(e0.x - p.x, e0.y - p.y) > Math.hypot(e1.x - p.x, e1.y - p.y) ? e0 : e1;
+    // (the tight arc's centre in the band -- tighter than the band is deep: a face at E runs through it, as the mitre does, and
+    // the curve stone between them is a pie slice to a point -- MEASURED template_2 9x12 banded, a 1.7 x short-grain needle:
+    // then the face moves on into the gentle arc, radial to it, till it misses that centre by endClear x the depth)
+    const k = CURVE_END_STONE_RULES[rule].endClear || 0, c = { x: a0.x, y: a0.y };
+    if (k > 0 && pointInPolygon(c.x, c.y, archOuter) && a0.r - depth < k * depth) { // (its centre in the band, or its inner edge tighter than endClear x the depth)
+      const sE = Po.nearest(m.E), dir = (() => { let v = sE - Po.nearest(m.M); while (v > Po.per / 2) v -= Po.per; while (v <= -Po.per / 2) v += Po.per; return v >= 0 ? 1 : -1; })();
+      const miss = (sv) => { const q = Po.at(sv), t = Po.trueTan && Po.tan ? Po.tan(sv) : q.t; return Math.abs((c.x - q.p.x) * t.x + (c.y - q.p.y) * t.y); };
+      for (let x = 0, step = depth / 40; x <= 2 * depth; x += step) { const sv = Po.wrap(sE + dir * x); if (miss(sv) >= k * depth) { m.E = Po.at(sv).p; break; } }
     }
-    return M;
-  };
-  const u = { x: (c.x - I.x) / l, y: (c.y - I.y) / l }, M = hit(u) || hit({ x: -u.x, y: -u.y });
-  if (!M) return null;
-  const lm = Math.hypot(M.x - I.x, M.y - I.y) || 1;
-  return { I, M, P: p, d: { x: (M.x - I.x) / lm, y: (M.y - I.y) / lm }, ref: { x: p.x - jt.into.x * depth * 0.5 + n.x * depth * 0.5, y: p.y - jt.into.y * depth * 0.5 + n.y * depth * 0.5 } };
+  }
+  return m;
 }
-/** Pure (curve-end-wider, the rule's fillet 'bisector'): the mitre of the curve end `jt` (at `p`, `n` its normal into the band
- *  `archOuter`, `E` its inner edge, `depth` deep) on its fillet's radius at the fillet's mid-angle -- from the fillet's arc,
- *  through its centre, to the inner edge; null: its first arc is no fillet or the line misses. */
-function filletMitreOf(jt, p, n, archOuter, E, depth) {
+/** Pure (curve-end-wider): the stretch of fan beside a curve stone that ends at its tight arc's end (mitre.E; curveEndMitreOf)
+ *  -- { s: E's s on Po, dir: +1 / -1, the way into the fan (away from the mitre), end: the gentle curve's far end, its
+ *  length from E along Po } -- or null (no E). */
+export function fanStretchOf(mitre, jt, Po) {
+  if (!mitre || !mitre.E || !jt || !jt.arcs || jt.arcs.length < 2) return null;
+  const sE = Po.nearest(mitre.E), d = (a, b) => { let v = a - b; while (v > Po.per / 2) v -= Po.per; while (v <= -Po.per / 2) v += Po.per; return v; };
+  const dir = d(sE, Po.nearest(mitre.M)) >= 0 ? 1 : -1, last = jt.arcs[jt.arcs.length - 1], prev = jt.arcs[jt.arcs.length - 2];
+  const [f0, f1] = last.ends, near = (v, a) => Math.min(...a.ends.map((u) => Math.hypot(u.x - v.x, u.y - v.y)));
+  const F = near(f0, prev) > near(f1, prev) ? f0 : f1, end = d(Po.nearest(F), sE) * dir;
+  return end > 0 ? { s: sE, dir, end } : null;
+}
+/** Pure (curve-end-wider; Fred 2026-12-31: where the fan meets a tight end's curve stone, "the fan's bricks are sized to fill
+ *  the gentle arc exactly: even widths, no sliver, no needle"): `pieces` ({ polygon, bandIndex }) relaid over the stretch
+ *  `st` (fanStretchOf) -- each row (bandIndex) from a joint past the stones' face to the gentle curve's far end (past it to
+ *  the far face of the course piece that crosses it -- a joint on the straight; short of the next stone by a joint) cut into
+ *  as many pieces as its own laid ones' pitch makes, even along Po, each face Po's normal (fanSlabOf: radial on the arc).
+ *  `outer`: the band's outer edge polygon (the rows are its inward offsets); `others`: pieces of other lists; a row whose new
+ *  pieces fail, or cross a piece or stone left, keeps its pieces. New array. */
+export function relayFanStretch(pieces, stones, st, { Po, outer, inner, depth, J, others: more = [] }) {
+  if (!st || !pieces.length || !inner || inner.length < 3) return pieces;
+  const A = (q) => Math.abs(signedArea(q)), wr = (x) => { while (x > Po.per / 2) x -= Po.per; while (x <= -Po.per / 2) x += Po.per; return x; };
+  const off = (v) => wr(Po.nearest(v) - st.s) * st.dir, dist = (v) => { const q = Po.at(Po.nearest(v)).p; return Math.hypot(q.x - v.x, q.y - v.y); };
+  // (a piece's span: its vertices unwrapped from its first -- one far round the loop, opposite E, never spans the whole loop)
+  const reach = 2 * depth + st.end, sp = (q) => { const s0 = Po.nearest(q[0]), b = off(q[0]), o = q.map((v) => b + st.dir * wr(Po.nearest(v) - s0)); return [Math.min(...o), Math.max(...o)]; };
+  const stoneSp = stones.map((q) => sp(q)).filter(([a, b]) => b > -depth && a < reach);
+  const start = Math.max(0, ...stoneSp.filter(([a]) => a < J).map(([, b]) => b)) + J;
+  const nextStone = Math.min(reach, ...stoneSp.filter(([a]) => a >= J).map(([a]) => a)) - J;
+  const keyOf = (b) => (b.rowKey != null ? b.rowKey : b.bandIndex), rows = new Map(); // (rowKey: a band of several rows -- the Corners pick)
+  pieces.forEach((b, i) => {
+    const [a, z] = sp(b.polygon);
+    if (z <= start || a >= Math.min(st.end, nextStone) || z > nextStone + 1e-6 || Math.max(...b.polygon.map(dist)) > depth + 2 * J) return;
+    if (!rows.has(keyOf(b))) rows.set(keyOf(b), []);
+    rows.get(keyOf(b)).push(i);
+  });
+  const grow = (q) => offsetPathInward(q, J, -inwardSignFor(q)), inward = inwardSignFor(outer);
+  let out = pieces.map((b, i) => ({ b, i })); // (the pieces as they stand: a relaid row's new pieces in place of its old)
+  for (const [key, idx] of rows) {
+    const whole = Math.max(...idx.map((i) => A(pieces[i].polygon)));
+    // (the short course pieces just past the curve's end, on the straight, join the stretch: its last piece ends on a whole
+    // course joint -- MEASURED claude 13: two half courses above the upper curve)
+    for (let more2 = true; more2;) {
+      const zEnd = Math.max(...idx.map((i) => sp(pieces[i].polygon)[1]));
+      const k = pieces.findIndex((b, i) => { if (keyOf(b) !== key || idx.includes(i)) return false; const [a, z] = sp(b.polygon); return a >= zEnd - J && a <= zEnd + 3 * J && A(b.polygon) < 0.75 * whole && z <= nextStone + 1e-6; });
+      more2 = k >= 0; if (more2) idx.push(k);
+    }
+    const end = Math.min(nextStone, Math.max(...idx.map((i) => sp(pieces[i].polygon)[1])));
+    if (!(end - start > J)) continue;
+    const d0 = Math.min(...idx.flatMap((i) => pieces[i].polygon.map(dist))), d1 = Math.max(...idx.flatMap((i) => pieces[i].polygon.map(dist)));
+    // (even along the row's own mid line -- Po's stretch is shorter than an inner row's on a curve bending away from the band
+    // -- each cut mapped back to Po, whose normal there is the face: radial on the arc, square on the straight)
+    const Pm = polyParam(offsetPathInward(outer, (d0 + d1) / 2, inward));
+    const tA = Pm.nearest(Po.at(Po.wrap(st.s + st.dir * start)).p), tB = Pm.nearest(Po.at(Po.wrap(st.s + st.dir * end)).p), lenM = wr2(tB - tA, Pm.per), dm = Math.sign(lenM) || 1;
+    const n = Math.max(1, Math.round((Math.abs(lenM) + J) / (whole / Math.max(1e-6, d1 - d0) + J))), w = (Math.abs(lenM) - (n - 1) * J) / n;
+    const sOf = (t) => Po.nearest(Pm.at(Pm.wrap(tA + dm * t)).p);
+    // (each piece: the band between its two faces, less every other piece and stone a joint round -- the row's own bounds, as
+    // laid -- the part over the row's old pieces)
+    const taken = idx.map((i) => pieces[i].polygon), nb = [...stones, ...more, ...out.filter(({ i }) => !idx.includes(i)).map(({ b }) => b.polygon)].map(grow);
+    const made = [];
+    for (let k = 0; k < n; k++) {
+      const sa = sOf(k * (w + J)), sb = sOf(k * (w + J) + w), dl = wr(sb - sa), lo = Po.wrap(dl >= 0 ? sa : sb), hi = lo + Math.abs(dl), path = Po.sub(lo, hi);
+      const e0 = fanEndOf(Po, outer, lo, 3 * depth), e1 = fanEndOf(Po, outer, hi, 3 * depth), X = segmentCross(e0.p, e0.f, e1.p, e1.f);
+      let parts = polygonIntersection([...path, ...(X ? [X] : [e1.f, e0.f])], outer); parts = parts.length >= 3 ? polygonDifference(parts, inner) : [];
+      for (const g of nb) parts = parts.flatMap((q) => (q.length >= 3 ? polygonDifference(q, g) : []));
+      const over = (q) => taken.reduce((t, o) => { const x = polygonIntersection(q, o); return t + (x.length >= 3 ? A(x) : 0); }, 0);
+      const best = parts.filter((q) => q && q.length >= 3).map((q) => [q, over(q)]).sort((u, v) => v[1] - u[1])[0];
+      made.push(best && best[1] > 0.5 * A(best[0]) ? best[0] : null);
+    }
+    const was = taken.reduce((t, q) => t + A(q), 0), now = made.reduce((t, q) => t + (q ? A(q) : 0), 0);
+    // (it covers what its old pieces covered -- their area, give or take a joint each for the count's change: no bare ground --
+    // and evenly, or it keeps its pieces: a row past a tight arc's centre -- the Corners pick's inner bands -- maps unevenly)
+    const expect = was + (idx.length - n) * J * (d1 - d0);
+    if (made.some((q) => !q) || Math.abs(now - expect) > 0.02 * was || Math.min(...made.map(A)) < 0.75 * Math.max(...made.map(A))) continue;
+    const first = pieces[idx[0]];
+    out = [...out.filter(({ i }) => !idx.includes(i)), ...made.map((polygon, k) => ({ b: { ...first, id: `${first.id}~f${k}`, polygon }, i: -1 }))];
+  }
+  return out.map(({ b }) => b);
+}
+const wr2 = (v, per) => { while (v > per / 2) v -= per; while (v <= -per / 2) v += per; return v; };
+/** Pure (curve-end-wider): a lone mitred pair's slab `polygon` cut at its `mitre` (splitAtMitre) -- and, where its curve stone
+ *  ends at the tight arc's end (mitre.E) and is over the rule's pairMax x the straight's area, that curve stone cut in two on
+ *  the radius midway between the mitre and E, across the tight arc only (Fred 2026-12-31, his red line across template_2
+ *  9x12 banded's long curve stone). [straight, curve, (curve)] or null. */
+export function curveEndPairOf(rule, polygon, mitre, J, depth) {
+  const two = splitAtMitre(polygon, mitre, J, depth), R = CURVE_END_STONE_RULES[rule];
+  if (!two || !mitre.E || !(R && R.pairMax) || Math.abs(signedArea(two[1])) <= R.pairMax * Math.abs(signedArea(two[0]))) return two;
+  const { c, M, E } = mitre, aM = Math.atan2(M.y - c.y, M.x - c.x); let dA = Math.atan2(E.y - c.y, E.x - c.x) - aM;
+  while (dA > Math.PI) dA -= 2 * Math.PI; while (dA <= -Math.PI) dA += 2 * Math.PI;
+  const th = aM + dA / 2, cut = splitAtMitre(two[1], { I: c, d: { x: Math.cos(th), y: Math.sin(th) }, ref: M }, J, depth);
+  return cut ? [two[0], ...cut] : two;
+}
+/** Pure (curve-end-wider, the rule's mitre 'turn'): the mitre of the curve end `jt` (at `p`, `n` its normal into the band
+ *  `archOuter`, `E` its inner edge, `depth` deep) across the turn: on the radius of its own arc (jt.arcs[0], the one meeting
+ *  the straight) at half that arc's sweep, at most `maxDeg` into it, from the outer edge across the band to the inner edge --
+ *  the straight's stone takes that much of the turn (Fred 2026-12-31: every joint on a curve mitred, never a square butt: the
+ *  curve end's own radius is square to the straight, MEASURED claude 13's upper pair and template_2 9x12 gauged's lower end;
+ *  the fillet of claude 64 / three_band 10x14: its mid-angle, 36.3 deg MEASURED on his redline). Its centre on the band's
+ *  side: the line runs through it (a fillet's centre is inside the band: to the inner-edge crossing nearest the centre; in the
+ *  opening: the first crossing); off it (the curve bending away from the band): outward from the centre. null: a miss. */
+function turnMitreAt(jt, p, n, archOuter, E, depth, maxDeg) {
   const f = jt.arcs[0];
-  // (a fillet: its centre inside the band -- a rounding tighter than the band is deep; claude 13's S-bend arc, and a rounding
-  // as wide as the band (template_11 9x12 dentil_cornice: r 0.935 on a 0.933 band, its centre just in the opening), are curves)
-  if (!f || !f.ends || !(f.r > 0) || jt.arcs.length < 2 || !pointInPolygon(f.x, f.y, archOuter) || pointInPolygon(f.x, f.y, E)) return null;
+  if (!f || !f.ends || !(f.r > 0)) return null;
   const [e0, e1] = f.ends, q = Math.hypot(e0.x - p.x, e0.y - p.y) > Math.hypot(e1.x - p.x, e1.y - p.y) ? e0 : e1;
-  const bx = (p.x - f.x) + (q.x - f.x), by = (p.y - f.y) + (q.y - f.y), bl = Math.hypot(bx, by);
-  if (!(bl > 1e-9)) return null;
-  const u = { x: bx / bl, y: by / bl }, M = { x: f.x + u.x * f.r, y: f.y + u.y * f.r }, far = { x: f.x - u.x * 4 * depth, y: f.y - u.y * 4 * depth };
+  const a0 = Math.atan2(p.y - f.y, p.x - f.x), sg = (p.x - f.x) * jt.into.y - (p.y - f.y) * jt.into.x >= 0 ? 1 : -1; // (the arc's turn from p, +1 ccw)
+  let sw = sg * (Math.atan2(q.y - f.y, q.x - f.x) - a0); while (sw < 0) sw += 2 * Math.PI; while (sw >= 2 * Math.PI) sw -= 2 * Math.PI;
+  const th = a0 + sg * Math.min(sw / 2, (maxDeg * Math.PI) / 180), u = { x: Math.cos(th), y: Math.sin(th) }, M = { x: f.x + u.x * f.r, y: f.y + u.y * f.r };
+  const onSide = pointInPolygon(f.x, f.y, archOuter), inBand = onSide && !pointInPolygon(f.x, f.y, E);
+  const far = onSide ? { x: f.x - u.x * 4 * depth, y: f.y - u.y * 4 * depth } : { x: M.x + u.x * 4 * depth, y: M.y + u.y * 4 * depth }, from = inBand ? f : M;
   let I = null, tI = Infinity;
   for (let i = 0; i < E.length; i++) {
-    const X = segmentCross(M, far, E[i], E[(i + 1) % E.length]); // (the inner-edge crossing nearest the centre: it may sit just past it)
-    if (X) { const t = Math.hypot(X.x - f.x, X.y - f.y); if (t < tI) { tI = t; I = X; } }
+    const X = segmentCross(M, far, E[i], E[(i + 1) % E.length], 1e-9);
+    if (X) { const t = Math.hypot(X.x - from.x, X.y - from.y); if (t < tI) { tI = t; I = X; } }
   }
   if (!I) return null;
   const lm = Math.hypot(M.x - I.x, M.y - I.y) || 1;
-  return { I, M, P: p, c: { x: f.x, y: f.y }, fillet: true, d: { x: (M.x - I.x) / lm, y: (M.y - I.y) / lm }, ref: { x: p.x - jt.into.x * depth + n.x * depth * 0.5, y: p.y - jt.into.y * depth + n.y * depth * 0.5 } };
+  return { I, M, P: p, c: { x: f.x, y: f.y }, turn: true, d: { x: (M.x - I.x) / lm, y: (M.y - I.y) / lm }, ref: { x: p.x - jt.into.x * depth + n.x * depth * 0.5, y: p.y - jt.into.y * depth + n.y * depth * 0.5 } };
 }
 /** Pure (curve-end-wider, the rule's pairSize 'area'): a mitred pair's stretch [r0, r1] round its mitre at `r` (an edge
  *  parametrised by r, `toS` its point's s on Po; `curveHi`: the curve on the higher r) -- the straight's side `depth` long,
@@ -163,6 +260,20 @@ export function mitredSidesOf(rule, { mitre, Po, outer, openingEdge, depth, J, r
   const tS = Po.at(Po.nearest(mitre.P)).t, lean = Math.abs((mitre.M.x - mitre.I.x) * tS.x + (mitre.M.y - mitre.I.y) * tS.y);
   let toP = Po.nearest(mitre.P) - Po.nearest(mitre.M); while (toP > Po.per / 2) toP -= Po.per; while (toP <= -Po.per / 2) toP += Po.per;
   const ls = lsAt != null ? lsAt : Math.max(depth, Math.abs(toP) + depth / 2, lean + depth / 2), A = (q) => Math.abs(signedArea(q)), span = (lc) => (curveHi ? [r - ls, r + lc] : [r - lc, r + ls]);
+  // (a curve going on into a gentle arc: the curve stone ends at the tight arc's end, E -- curveEndMitreOf)
+  // (a curve going on into a gentle arc: the curve stone ends at the tight arc's end, E -- curveEndMitreOf; a tight arc too short
+  // for a curve stone of at least 1 / (0.8 pairMax) of the straight's area has its face moved on into the gentle arc, radial to
+  // it, till it is: MEASURED template_1 / template_4 head all around, 0.15 sq in curve stones beside 0.33 sq in straights)
+  if (mitre.E) {
+    let toE = Po.nearest(mitre.E) - Po.nearest(mitre.M); while (toE > Po.per / 2) toE -= Po.per; while (toE <= -Po.per / 2) toE += Po.per;
+    const lcE = Math.abs(toE), pm = 0.8 * ((CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].pairMax) || Infinity);
+    const short = (lc) => { const [a, b] = span(lc), sl = fanSlabOf(Po, outer, openingEdge, depth, toS((a + b) / 2), b - a), h = sl && splitAtMitre(sl.polygon, mitre, J, depth); return !h || A(h[1]) * pm < A(h[0]); };
+    if (!Number.isFinite(pm) || !short(lcE)) return span(lcE);
+    let lo = lcE, hi = lcE + 2 * depth;
+    if (short(hi)) return span(lcE);
+    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (short(m)) lo = m; else hi = m; }
+    return span(hi);
+  }
   const gap = (lc) => { const [a, b] = span(lc), sl = fanSlabOf(Po, outer, openingEdge, depth, toS((a + b) / 2), b - a), h = sl && splitAtMitre(sl.polygon, mitre, J, depth); return h ? A(h[1]) - A(h[0]) : null; };
   let a = 0.75 * depth, b = 3 * depth;
   const gb = gap(b);
@@ -172,24 +283,50 @@ export function mitredSidesOf(rule, { mitre, Po, outer, openingEdge, depth, J, r
   for (let k = 0; k < 16; k++) { const m = (a + b) / 2, g = gap(m); if (g != null && g >= 0) b = m; else a = m; }
   return span(b);
 }
-/** Pure (curve-end-wider, an S-bend's shared curve stone -- fitStones shareTurn): the stretch its two straights' stones take
- *  to be about its size (pairSize 'area', Fred 2026-12-31 "same size as their partner") -- [the lower pair's r0, the higher
- *  pair's r1]: the curve stone cut from one slab at both mitres (`ma` at r `ra`, `mb` at `rb`), each straight's side as
- *  long as makes its stone that stone's area, up to 4 x the depth; null: a cut misses. Only ever grown from (fitStones). */
-export function shareSizesOf({ ma, mb, ra, rb, Po, outer, openingEdge, depth, J, toS }) {
+/** Pure (curve-end-wider, a short S-bend -- fitStones; Fred 2026-12-31 "they should miter", "sometimes 2 curves follow each
+ *  other and could warrant having 3 stones mitered with each other"): the curved run between two mitred pairs' mitres (`ma`
+ *  at r `ra`, the lower pair's; `mb` at `rb`) cut into 2 or 3 curve stones of about equal area, each joint square to the band
+ *  (a joint within a tenth of the run's area of an S's turn -- `turns`, r -- taken to the turn); each straight's stone as
+ *  long as makes it about its own curve stone's area (3/4 to 3 x the depth, mitredSidesOf's bounds; at least `lsMin` [lower,
+ *  higher]). The count whose stones are nearest their straights' size: the worst of each end's straight / curve and the
+ *  middle stone / the straights' mean, as a log ratio. { joints: [r], r0: the lower straight's end, r1: the higher's } or
+ *  null (a cut misses). */
+export function meetPlanOf({ ma, mb, ra, rb, turns = [], lsMin = [0, 0], Po, outer, openingEdge, depth, J, toS }) {
   const A = (q) => Math.abs(signedArea(q)), slab = (r0, r1) => { const sl = fanSlabOf(Po, outer, openingEdge, depth, toS((r0 + r1) / 2), r1 - r0); return sl && sl.polygon; };
   const w = slab(ra - depth, rb + depth), x = w && splitAtMitre(w, ma, J, depth), y = x && splitAtMitre(x[1], mb, J, depth);
   if (!y) return null;
   const T = A(y[1]);
-  const len = (m, r, hi) => { // (hi: the straight on the higher r)
-    const at = (ls) => { const q = slab(hi ? r - depth : r - ls, hi ? r + ls : r + depth), h = q && splitAtMitre(q, m, J, depth); return h ? A(h[0]) : null; };
-    let lo = depth / 4, up = 4 * depth;
-    const top = at(up);
-    if (top == null || top < T) return up;
-    for (let k = 0; k < 16; k++) { const mid = (lo + up) / 2, v = at(mid); if (v != null && v >= T) up = mid; else lo = mid; }
+  const F = (r) => { const q = slab(ra - depth, r), h = q && splitAtMitre(q, ma, J, depth); return h ? A(h[1]) : 0; }; // (the run's area from a's mitre to r)
+  const rAt = (v) => { let lo = ra, up = rb; for (let k = 0; k < 20; k++) { const m = (lo + up) / 2; if (F(m) >= v) up = m; else lo = m; } return up; };
+  const sArea = (m, r, hi, ls) => { const q = slab(hi ? r - depth : r - ls, hi ? r + ls : r + depth), h = q && splitAtMitre(q, m, J, depth); return h ? A(h[0]) : null; }; // (hi: the straight on the higher r)
+  const sLen = (m, r, hi, Tc, least) => {
+    // (a slab that fails -- null: past a corner stone or the band's end -- is never read as too small: MEASURED claude 13,
+    // the straight's stone then ran 3 x the depth, to the corner stone)
+    let lo = Math.max(0.5 * depth, least), up = Math.max(3 * depth, lo);
+    const bot = sArea(m, r, hi, lo);
+    if (bot == null || bot >= Tc) return lo;
+    const top = sArea(m, r, hi, up);
+    if (top != null && top < Tc) return up;
+    for (let k = 0; k < 16; k++) { const mid = (lo + up) / 2, v = sArea(m, r, hi, mid); if (v == null || v >= Tc) up = mid; else lo = mid; }
     return up;
   };
-  return [ra - len(ma, ra, false), rb + len(mb, rb, true)];
+  const inRun = turns.filter((t) => t > ra + J && t < rb - J).map((t) => ({ t, v: F(t) }));
+  // (the straights at their least: a run too short for curve stones as large as them shares it in their proportion -- each end
+  // curve stone its straight's share, a middle one their mean's -- MEASURED claude 13's short S, equal shares left the curve
+  // stones 0.4 x the straights)
+  const la0 = sLen(ma, ra, false, 0, lsMin[0]), lb0 = sLen(mb, rb, true, 0, lsMin[1]), sA0 = sArea(ma, ra, false, la0), sB0 = sArea(mb, rb, true, lb0);
+  let best = null;
+  for (const n of [2, 3]) {
+    const k = sA0 && sB0 ? T / ((sA0 + sB0) * (n / 2)) : 1, share = k < 1 ? [k * sA0, ...Array(n - 2).fill((k * (sA0 + sB0)) / 2), k * sB0] : Array(n).fill(T / n), js = [];
+    for (let i = 1, acc = 0; i < n; i++) { acc += share[i - 1]; const near = inRun.find((u) => Math.abs(u.v - acc) < 0.1 * T); js.push(near ? near.t : rAt(acc)); }
+    const vs = js.map(F), cA = vs[0], cB = T - vs[vs.length - 1], mids = vs.slice(1).map((v, i) => v - vs[i]);
+    if (!(cA > 0 && cB > 0) || mids.some((v) => !(v > 0))) continue;
+    const la = sLen(ma, ra, false, cA, lsMin[0]), lb = sLen(mb, rb, true, cB, lsMin[1]), sA = sArea(ma, ra, false, la), sB = sArea(mb, rb, true, lb);
+    if (!sA || !sB) continue;
+    const score = Math.max(Math.abs(Math.log(sA / cA)), Math.abs(Math.log(sB / cB)), ...mids.map((v) => Math.abs(Math.log(v / ((sA + sB) / 2)))));
+    if (!best || score < best.score - 1e-9) best = { score, joints: js, r0: ra - la, r1: rb + lb };
+  }
+  return best && { joints: best.joints, r0: best.r0, r1: best.r1 };
 }
 /** Pure: where the contour `primitives` turns the other way -- each point two arcs meet, one bending toward the band
  *  `archOuter` and the other away (an S-bend's inflection) -- as Po parameters (fitStones noMerge.turns, through `toR`). */
@@ -257,12 +394,12 @@ export function mitreSidesOf(mitre, Po, jt, cs, mm, minEnd, mc = mm) {
   // end, then on until the straight's inner side is half the band's depth past the mitre's inner point (MEASURED claude 64
   // 10x14 bead: lean + minEnd left the inner side 0.17 in, a wedge))
   let s = Math.max(mm, lean + minEnd);
-  if (mitre && mitre.fillet) {
+  if (mitre && mitre.turn) {
     let a = Po.nearest(mitre.P) - Po.nearest(mitre.M); while (a > Po.per / 2) a -= Po.per; while (a <= -Po.per / 2) a += Po.per;
     const past = Math.max(0, -((mitre.I.x - mitre.P.x) * jt.into.x + (mitre.I.y - mitre.P.y) * jt.into.y)), across = Math.abs((mitre.M.x - mitre.I.x) * t.y - (mitre.M.y - mitre.I.y) * t.x);
-    s = Math.max(mm, Math.abs(a) + past + Math.max(minEnd, across / 2));
+    s = Math.max(mm, Math.abs(a) + past + minEnd);
   }
-  return { ...(cs === 1 ? { mmLo: s, mmHi: mc } : { mmLo: mc, mmHi: s }), ...(mitre && mitre.fillet ? { fillet: true } : {}) };
+  return { ...(cs === 1 ? { mmLo: s, mmHi: mc } : { mmLo: mc, mmHi: s }), ...(mitre && mitre.turn ? { turn: true } : {}) };
 }
 /** `rule`'s least curve stone of a mitred pair as a share of the depth (curveMinShare; else mitreMinShare). */
 export const curveEndCurveMin = (rule) => (curveEndMitres(rule) && (CURVE_END_STONE_RULES[rule].curveMinShare || CURVE_END_STONE_RULES[rule].mitreMinShare)) || 0;
@@ -274,44 +411,34 @@ export function turnMitreOf(Po, Pi, sTurn, sRef) {
   const T = Po.at(sTurn).p, I = Pi.at(Pi.nearest(T)).p, l = Math.hypot(T.x - I.x, T.y - I.y) || 1;
   return { I, M: T, d: { x: (T.x - I.x) / l, y: (T.y - I.y) / l }, ref: Po.at(sRef).p };
 }
-/** Pure (curve-end-wider): the fitted stones (fitStones) two curve stones of which meet at one joint (abutHi / abutLo, an
- *  S-bend too short for both and a brick) -- each such pair cut from ONE slab over both (`slabOf(r0, r1)`: a polygon or
- *  null): at each pair's own mitre (`mitreOf(g)`) and between the two curve stones along the joint at the turn (`turnOf(r,
- *  rRef)`: turnMitreOf). Where that joint would meet the inner edge nearer a mitre's inner corner than Fred's short grain
- *  (FAN_MIN_TIP_OF_HEIGHT x `brickH`: the curve stone a wedge to it -- MEASURED T2 9x12 1 in, 0.06 in) the two curve ends
- *  share ONE curve stone between their straights' stones instead. A Map: group -> { polygon (the pair's stretch, for
- *  clearing), pieces: [{ polygon, mitre: 'straight' | 'curve' }] }; a pair whose slab or cuts fail is absent (as before). */
-export function abutPairsOf(groups, { slabOf, turnOf, mitreOf, joinOf = null, J, depth, brickH }) {
-  const out = new Map(), minEnd = FAN_MIN_TIP_OF_HEIGHT * brickH, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Pure (curve-end-wider): the fitted stones (fitStones) two curve stones of which meet (abutHi / abutLo, an S-bend too short
+ *  for both and a brick) -- each such pair cut from ONE slab over both (`slabOf(r0, r1)`: a polygon or null) at each pair's
+ *  own mitre (`mitreOf(g)`) and into 2 or 3 curve stones mitred to each other at `g.meetAt` (fitStones meetPlan; none: one
+ *  joint midway), each joint square to the band (`turnOf(r, rRef)`: turnMitreOf -- radial to a local arc). Fred 2026-12-31:
+ *  "they should miter", "sometimes 2 curves follow each other and could warrant having 3 stones mitered with each other" --
+ *  never one merged curve stone. A Map: group -> { polygon (the pair's stretch, for clearing), pieces: [{ polygon, mitre:
+ *  'straight' | 'curve' }] } (a middle curve stone is the lower group's); a pair whose slab or cuts fail is absent. */
+export function abutPairsOf(groups, { slabOf, turnOf, mitreOf, joinOf = null, J, depth }) {
+  const out = new Map();
   // (a group joined to a corner or fixed stone at one joint -- fitStones' join, `joinAt` -- is that stone's piece cut off
-  // first, square at the joint: `joinOf(group, polygon)` -> [the pair's side, the joined stone's]; Fred 2026-12-31, advisor:
-  // the S-bend's shared curve stone and a straight joined to its corner stone at once, template_2)
+  // first, square at the joint: `joinOf(group, polygon)` -> [the pair's side, the joined stone's]; template_2)
   const lone = (x) => x.parts.length === 1 || (x.joinAt != null && !!joinOf);
   const peel = (x, q) => { if (!q || x.joinAt == null) return q && { rest: q, corner: [] }; const c = joinOf(x, q); return c && { rest: c[0], corner: [{ polygon: c[1], corner: true }] }; };
   for (let i = 0; i + 1 < groups.length; i++) {
     const g = groups[i], h = groups[i + 1];
     if (!(g.abutHi && h.abutLo) || !lone(g) || !lone(h)) continue;
-    const whole = slabOf(g.r0, h.r1), mg = mitreOf(g), mh = mitreOf(h), t = turnOf((g.r1 + h.r0) / 2, (g.r0 + g.r1) / 2);
+    const whole = slabOf(g.r0, h.r1), mg = mitreOf(g), mh = mitreOf(h);
     if (!whole || !mg || !mh) continue;
-    const share = () => { // one curve stone for both
-      const pg = peel(g, whole), ph = pg && peel(h, pg.rest);
-      const x = ph && splitAtMitre(ph.rest, mg, J, depth), y = x && splitAtMitre(x[1], mh, J, depth);
-      if (!y) return false;
-      out.set(g, { polygon: whole, pieces: [...pg.corner, { polygon: x[0], mitre: 'straight' }, { polygon: y[1], mitre: 'curve' }] });
-      out.set(h, { polygon: whole, pieces: [{ polygon: y[0], mitre: 'straight' }, ...ph.corner] });
-      return true;
-    };
-    const meet = () => { // two curve stones meeting at the turn
-      const cut = splitAtMitre(whole, t, J, depth), pg = cut && peel(g, cut[0]), ph = cut && peel(h, cut[1]);
-      const hg = pg && splitAtMitre(pg.rest, mg, J, depth), hh = ph && splitAtMitre(ph.rest, mh, J, depth);
-      if (!hg || !hh) return false;
-      for (const [x, q, two, pc] of [[g, cut[0], hg, pg.corner], [h, cut[1], hh, ph.corner]]) out.set(x, { polygon: q, pieces: [...pc, { polygon: two[0], mitre: 'straight' }, { polygon: two[1], mitre: 'curve' }] });
-      return true;
-    };
-    // (the turn's joint near a mitre's inner corner: shared; else meeting -- or shared, when a curve stone would be lost to
-    // its neighbour's: a mitre that reaches the outer edge near the turn, claude 13's S-bend)
-    // (fitStones' shareTurn: too short for two curve stones their straights' size -- shared)
-    if (g.shareTurn || h.shareTurn) { if (!share()) meet(); } else if (far(t.I, mg.I) < minEnd || far(t.I, mh.I) < minEnd) share(); else if (!meet()) share();
+    const joints = g.meetAt && g.meetAt.length ? g.meetAt : [(g.r1 + h.r0) / 2];
+    // (cut at each joint in turn, the lower side first: [g's, the middle ones..., h's])
+    const parts = []; let rest = whole, prev = g.r0;
+    for (const r of joints) { const c = rest && splitAtMitre(rest, turnOf(r, (prev + r) / 2), J, depth); if (!c) { rest = null; break; } parts.push(c[0]); rest = c[1]; prev = r; }
+    if (!rest) continue;
+    const pg = peel(g, parts[0]), ph = peel(h, rest);
+    const hg = pg && splitAtMitre(pg.rest, mg, J, depth), hh = ph && splitAtMitre(ph.rest, mh, J, depth);
+    if (!hg || !hh) continue;
+    out.set(g, { polygon: parts[0], pieces: [...pg.corner, { polygon: hg[0], mitre: 'straight' }, { polygon: hg[1], mitre: 'curve' }, ...parts.slice(1).map((polygon) => ({ polygon, mitre: 'curve' }))] });
+    out.set(h, { polygon: rest, pieces: [...ph.corner, { polygon: hh[0], mitre: 'straight' }, { polygon: hh[1], mitre: 'curve' }] });
   }
   return out;
 }
@@ -331,6 +458,30 @@ export const curveEndSpanOf = (rule, r, len, t, into, leadIn = null) => {
   return t.x * into.x + t.y * into.y >= 0 ? [r - lead * len, r + (1 - lead) * len] : [r - (1 - lead) * len, r + lead * len];
 };
 /** Whether `rule` never joins two stones (CURVE_END_STONE_RULES noMerge), and its curve-end stone's least length in brick lengths. */
+/** `rule`'s fallback rule when no rung lays with it (CURVE_END_STONE_RULES fallback; undefined: none). */
+export const curveEndFallbackOf = (rule) => CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].fallback;
+/** Pure (curve-end-wider, the rule's pairMax): fitStones' noMerge.halves for a mitred pair -- [the straight stone's area, the
+ *  curve one's] of its stretch r0..r1 (`slabOf(r0, r1)`: a polygon; `mitreOf(jt)`), null on a miss -- and the rule's pairMax. */
+export const pairHalvesOf = (rule, slabOf, mitreOf, J, depth) => ({ pairMax: (CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].pairMax) || 0,
+  halves: (g, r0, r1) => { const jp = g.parts.find((c) => c.jt), m = jp && mitreOf(jp.jt), q = m && slabOf(r0, r1), h = q && curveEndPairOf(rule, q, m, J, depth); return h ? [Math.abs(signedArea(h[0])), Math.max(...h.slice(1).map((x) => Math.abs(signedArea(x)))), !!m.E] : null; } }); // ([2]: the curve stone ends at E, never moved -- curveEndMitreOf)
+/** The width under which a piece beside a stone is a sliver, absorbed: CURVE_END_STONE_RULES absorbSlivers x Fred's short grain
+ *  (1/3 of the brick height `H`, FAN_MIN_TIP_OF_HEIGHT; 1.1: a piece right at the minimum goes too -- MEASURED a ring course cut
+ *  to 1.01 x short grain under a springer stone, template_1 10 x 14 keystone all around); 0: none, as before. */
+export const curveEndSliverW = (rule, H) => ((CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].absorbSlivers) || 0) * FAN_MIN_TIP_OF_HEIGHT * H;
+/** Pure: whether a disc `w` wide fits anywhere inside `poly` (a grid a quarter of `w` apart; false: a sliver). */
+export function discFits(poly, w) {
+  if (!poly || poly.length < 3 || !(w > 0)) return true;
+  const xs = poly.map((v) => v.x), ys = poly.map((v) => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (x1 - x0 < w || y1 - y0 < w) return false;
+  const st = Math.max(w / 4, Math.sqrt(((x1 - x0) * (y1 - y0)) / 2500)), r2 = (w / 2) * (w / 2);
+  for (let x = x0 + w / 2; x <= x1 - w / 2; x += st) for (let y = y0 + w / 2; y <= y1 - w / 2; y += st) {
+    if (!pointInPolygon(x, y, poly)) continue;
+    let ok = true;
+    for (let i = 0; i < poly.length && ok; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)), ex = x - a.x - t * dx, ey = y - a.y - t * dy; if (ex * ex + ey * ey < r2) ok = false; }
+    if (ok) return true;
+  }
+  return false;
+}
 export const curveEndNoMerge = (rule) => !!(CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].noMerge);
 export const curveEndMinAlongL = (rule) => (CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].minAlongL) || 0;
 /** Whether `rule` snaps a curve-end stone's ends to the courses' joints (CURVE_END_STONE_RULES snap). */
@@ -362,7 +513,10 @@ export function snapToJoint(r, joints, reach, dir = 0) {
  *  the nearest joint of `jr` within `reach` -- outward while the neighbour keeps `fit` of room, else inward while the stone
  *  still covers its curve end (`ceAt`, two joints past it) -- so its faces are the course's joints; else the end as fitted.
  *  `fits(r0, r1)` (curveEndFits): a snap that would leave the stone short of the band's depth is not taken. */
-export function snapStones(st, jr, fit, reach, J, fits = () => true) {
+export function snapStones(st, jr, fit, reach, J, fits = () => true, noMerge = null) {
+  // (curve-end-wider, the rule's pairMax: a lone mitred pair's snap that would take its two stones out of pairMax x each
+  // other -- noMerge.halves -- is not taken while one that keeps them in is; none keeps them in: the fitted ends stay)
+  const inPair = (c, a, b) => { if (!noMerge || !noMerge.halves || !noMerge.pairMax || c.mt == null || c.parts.length !== 1 || (c.abutHi && c.abutLo) || c.joinAt != null) return true; const h = noMerge.halves(c, a, b); return !h || Math.max(h[0] / h[1], h[1] / h[0]) <= noMerge.pairMax; };
   const out = st.map((c) => ({ ...c }));
   for (let i = 0; i < out.length; i++) {
     const c = out[i];
@@ -378,7 +532,7 @@ export function snapStones(st, jr, fit, reach, J, fits = () => true) {
     const e0 = c.abutLo || c.joinCurve === 'hi' ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
     const e1 = c.abutHi || c.joinCurve === 'lo' ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
     const pairs = [...e0.flatMap((a) => e1.map((b) => [a, b])), ...e0.map((a) => [a, c.r1]), ...e1.map((b) => [c.r0, b])];
-    const pick = pairs.find(([a, b]) => b - a > 4 * J && fits(a, b));
+    const pick = pairs.find(([a, b]) => b - a > 4 * J && fits(a, b) && inPair(c, a, b)) || (inPair(c, c.r0, c.r1) ? null : pairs.find(([a, b]) => b - a > 4 * J && fits(a, b)));
     if (pick) [c.r0, c.r1] = pick;
   }
   return out;
@@ -481,12 +635,13 @@ export const endsOf = (pr) => (pr.type === 'line' ? [pr.p0, pr.p1]
   : [{ x: pr.cx + pr.r * Math.cos(pr.theta1), y: pr.cy + pr.r * Math.sin(pr.theta1) }, { x: pr.cx + pr.r * Math.cos(pr.theta2), y: pr.cy + pr.r * Math.sin(pr.theta2) }]);
 
 
-/** Pure: where segments ab and cd cross (null: they do not). */
-export function segmentCross(a, b, c, d) {
+/** Pure: where segments ab and cd cross (null: they do not; `eps`: cd's ends counted in, a line through a vertex of a
+ *  polygon's edges crosses it -- curve-end-wider turnMitreAt, MEASURED template_2 9x12 gauged: none found on one side). */
+export function segmentCross(a, b, c, d, eps = 0) {
   const r = { x: b.x - a.x, y: b.y - a.y }, q = { x: d.x - c.x, y: d.y - c.y }, den = r.x * q.y - r.y * q.x;
   if (Math.abs(den) < 1e-12) return null;
   const t = ((c.x - a.x) * q.y - (c.y - a.y) * q.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
-  return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
+  return t > 0 && t < 1 && u > -eps && u < 1 + eps ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
 }
 
 /** Pure: a stone `len` long round the outer edge Po centred at `so`: its sides the contour's NORMALS at its two ends (a
@@ -546,6 +701,16 @@ export function curveEndStoneSpan(rule, { r, len, t, into, toS, Po, archOuter, d
   return span(len, hi);
 }
 export const CORNER_TURN_DEG = 20; // a joint of the contour turning more than this is a corner (template_2's are 90; T10's top 24)
+/** Pure (curve-end-wider, the rule's tightMax): whether curve end `jt` takes its stones -- its own arc (the one meeting the
+ *  straight) tight: the band's tighter edge's radius over `depth` under tightMax (the outer edge `outer`: the arc's centre
+ *  inside it, the inner edge is the tighter, R - depth); a gentle one fans, always (Fred 2026-12-31). No tightMax, or no
+ *  arc: true (as before). */
+export function curveEndLays(rule, jt, depth, outer) {
+  const R = CURVE_END_STONE_RULES[rule], max = R && R.tightMax, arcs = jt && jt.arcs;
+  if (max == null || !arcs || !arcs.length || !(depth > 0)) return true;
+  const tight = (a) => ((pointInPolygon(a.x, a.y, outer) ? a.r - depth : a.r) / depth) < max;
+  return tight(arcs[0]);
+}
 /** Pure: the contour's joints that take a stone -- a 'corner' (the direction turns more than CORNER_TURN_DEG) or a 'curveEnd'
  *  (an arc meeting a straight, smoothly; `into`: the unit tangent at p pointing into the arc -- curve-end-wider's stone runs
  *  that way). Two arcs meeting smoothly are one curve (no joint). Unknown primitives: skipped. */
@@ -553,7 +718,7 @@ export const CORNER_TURN_DEG = 20; // a joint of the contour turning more than t
 // its centre among them)
 function curveArcsOf(primitives, k, step) {
   const out = [];
-  for (let n = 0, i = k; n < primitives.length && primitives[i].type === 'arc'; n++, i = (i + step + primitives.length) % primitives.length) out.push({ x: primitives[i].cx, y: primitives[i].cy, r: primitives[i].r, ends: endsOf(primitives[i]) });
+  for (let n = 0, i = k; n < primitives.length && primitives[i].type === 'arc'; n++, i = (i + step + primitives.length) % primitives.length) out.push({ x: primitives[i].cx, y: primitives[i].cy, r: primitives[i].r, sweep: Math.abs(primitives[i].theta2 - primitives[i].theta1), ends: endsOf(primitives[i]) });
   return out;
 }
 export function contourJoints(primitives) {
@@ -584,7 +749,11 @@ export function contourJoints(primitives) {
  *  each one's members. */
 export function fitStones(cands, mode, L, J, noMerge = null) {
   const fit = (mode.fitL || 0) * L + 2 * J, minLeg = (mode.cornerMinL || 0) * L;
-  const st = cands.map((c) => ({ ...c, parts: [c] })).sort((a, b) => a.r0 - b.r0);
+  // (in order of where each stands -- a mitred pair's mitre, a corner's own place, else its middle: two overlapping pairs across a
+  // short S, sorted by r0, came the wrong way round and never met -- MEASURED template_2 9x12 three_band, a straight stone
+  // over the whole head)
+  const key = (c) => (c.mt != null ? c.mt : c.at != null ? c.at : (c.r0 + c.r1) / 2);
+  const st = cands.map((c) => ({ ...c, parts: [c] })).sort((a, b) => key(a) - key(b));
   // curve-end-wider (`noMerge`: { minAlong, fits } -- CURVE_END_STONE_RULES noMerge; null = as before): never one stone with a
   // curve-end stone (`ce`). Too close to its neighbour, a corner stone's leg gives first (down to cornerMinL, as before); then
   // the curve-end stone moves off the neighbour -- slid whole along its edge while it stays over its own curve end (`ceAt`, two
@@ -600,27 +769,22 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
       if (a.side !== b.side || a.mt == null || b.mt == null || a.cs !== 1 || b.cs !== -1 || b.r0 - a.r1 >= fit) continue;
       const room = b.mt - a.mt;
       const ma = a.mmHi != null ? a.mmHi : mm, mb = b.mmLo != null ? b.mmLo : mm; // (each curve stone's least, mitreSidesOf)
-      // (Fred 2026-12-31, "same size as their partner" -- advisor, on claude 13's precedent: a short S-bend whose two curve
-      // stones, a whole brick between them, would each get under half the length that makes it its straight's size
-      // (noMerge.balance) is ONE curve stone shared by both ends -- abutPairsOf share)
+      // (Fred 2026-12-31, "same size as their partner", "they should miter", "sometimes 2 curves ... 3 stones mitered with each
+      // other": a short S-bend whose two curve stones, a whole brick between them, would each get under half the length that
+      // makes it its straight's size (noMerge.balance) -- and any too short for a brick at all -- is 2 or 3 curve stones mitred
+      // to each other (noMerge.meetPlan: meetPlanOf; abutPairsOf cuts them), each straight about its own curve stone's size)
       const sa = noMerge.balance && noMerge.balance(a), sb = noMerge.balance && noMerge.balance(b);
-      if (sa && sb && (room - fit) / Math.max(1e-9, (sa[1] - a.mt) + (b.mt - sb[0])) < 0.5) {
-        const turn = (noMerge.turns || []).filter((t) => t > a.mt + J && t < b.mt - J).sort((u, v) => Math.abs(u - (a.mt + b.mt) / 2) - Math.abs(v - (a.mt + b.mt) / 2))[0];
-        const mid = turn != null ? turn : (a.mt + b.mt) / 2;
-        Object.assign(a, { r1: mid - J / 2, abutHi: true, shareTurn: true }); Object.assign(b, { r0: mid + J / 2, abutLo: true, shareTurn: true });
-        // (each straight's stone grown to the shared curve stone's size -- room taken from its neighbours below, the corner's leg
-        // down to its least or one joint with it, as any pair's; template_2 9x12: 1.25 / 2.69 and 1.04 / 2.69 before)
-        const gz = noMerge.shareSizes && noMerge.shareSizes(a, b);
-        if (gz) { a.r0 = Math.min(a.r0, gz[0]); b.r1 = Math.max(b.r1, gz[1]); }
-        continue;
-      }
+      const meetAll = () => {
+        const lsA = a.mmLo != null ? a.mmLo : mm, lsB = b.mmHi != null ? b.mmHi : mm;
+        const plan = noMerge.meetPlan && noMerge.meetPlan(a, b, (noMerge.turns || []), [lsA, lsB]);
+        const js = plan ? plan.joints : [(() => { const t = (noMerge.turns || []).filter((u) => u > a.mt + J && u < b.mt - J).sort((u, v) => Math.abs(u - (a.mt + b.mt) / 2) - Math.abs(v - (a.mt + b.mt) / 2))[0]; return t != null ? t : (a.mt + b.mt) / 2; })()];
+        Object.assign(a, { r1: js[0] - J / 2, abutHi: true, meetAt: js }); Object.assign(b, { r0: js[js.length - 1] + J / 2, abutLo: true });
+        if (plan) { a.r0 = Math.min(plan.r0, a.mt - lsA); b.r1 = Math.max(plan.r1, b.mt + lsB); }
+      };
+      if ((sa && sb && (room - fit) / Math.max(1e-9, (sa[1] - a.mt) + (b.mt - sb[0])) < 0.5)) { meetAll(); continue; }
       if (room - fit >= ma + mb) { const h = (room - fit - ma - mb) / 2; a.r1 = Math.min(a.r1, a.mt + ma + h); b.r0 = Math.max(b.r0, b.mt - mb - h); }
       else if (room - fit >= 2 * mm) { const h = (room - fit) / 2; a.r1 = Math.min(a.r1, a.mt + h); b.r0 = Math.max(b.r0, b.mt - h); } // (no room for that: mitreMin)
-      else {
-        const turn = (noMerge.turns || []).filter((t) => t > a.mt + J && t < b.mt - J).sort((u, v) => Math.abs(u - (a.mt + b.mt) / 2) - Math.abs(v - (a.mt + b.mt) / 2))[0];
-        const mid = turn != null ? turn : (a.mt + b.mt) / 2;
-        Object.assign(a, { r1: mid - J / 2, abutHi: true }); Object.assign(b, { r0: mid + J / 2, abutLo: true });
-      }
+      else meetAll();
     }
     const leg = (c, hiEnd) => (c.at != null && !c.ce ? Math.max(0, hiEnd ? c.r1 - (c.at + minLeg) : c.at - minLeg - c.r0) : 0);
     // (c's end facing its neighbour moved t off it -- hiEnd: its r1 down -- within [lo, hi], the other neighbours' room)
@@ -700,11 +864,32 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
   const out = [];
   for (const c of st) {
     const m = out[out.length - 1];
-    if (m && m.side === c.side && (m.joinTo === c || c.joinTo === m)) Object.assign(m, { r1: Math.max(m.r1, c.r1), parts: [...m.parts, ...c.parts], joinAt: (m.joinTo === c ? m : c).joinAt, joinCurve: m.joinTo === c ? 'lo' : 'hi', ...(c.joinTo === m ? { abutHi: c.abutHi, shareTurn: c.shareTurn } : {}) }); // (curve-end-wider: a joined pair, one group)
+    if (m && m.side === c.side && (m.joinTo === c || c.joinTo === m)) Object.assign(m, { r1: Math.max(m.r1, c.r1), parts: [...m.parts, ...c.parts], joinAt: (m.joinTo === c ? m : c).joinAt, joinCurve: m.joinTo === c ? 'lo' : 'hi', ...(c.joinTo === m ? { abutHi: c.abutHi, meetAt: c.meetAt } : {}) }); // (curve-end-wider: a joined pair, one group)
     else if (m && m.side === c.side && c.r0 - m.r1 < fit - 1e-9 && !(noMerge && (m.ce || c.ce))) Object.assign(m, { r1: Math.max(m.r1, c.r1), parts: [...m.parts, ...c.parts] });
     else out.push(c);
   }
+  if (noMerge && noMerge.halves && noMerge.pairMax) for (const g of out) balancePair(g, noMerge.halves, noMerge.mitreMin || 0, noMerge.pairMax);
   return out;
+}
+/** Pure (curve-end-wider, the rule's pairMax -- Fred: "same size as their partner"; the advisor 2026-12-31: a pair in 0.5 -
+ *  2 x): a lone fitted mitred pair `g` (fitStones) one of whose stones is over `max` x the other's area (`halves(g, r0, r1)`:
+ *  [the straight's, the curve's] or null) has the larger one's far end moved in -- toward its mitre, down to its least
+ *  (mmLo / mmHi, else `mm`) -- until it is 1.3 x the other's, or as near as its least lets it (MEASURED the sweep: a straight
+ *  stone round a turn mitre, its curve stone held short by a neighbour, up to 3.4 x). In place. */
+function balancePair(g, halves, mm, max) {
+  if (g.parts.length !== 1 || g.mt == null || (g.abutHi && g.abutLo) || g.joinAt != null) return;
+  const h = halves(g, g.r0, g.r1);
+  if (!h || !(h[0] > 0 && h[1] > 0)) return;
+  const big = h[0] > max * h[1] ? 0 : h[1] > max * h[0] ? 1 : -1;
+  // (a pair whose curve stone meets the next one's -- fitStones meetPlan -- has only its straight's far end free)
+  if (big < 0 || ((g.abutHi || g.abutLo) && big !== 0) || (big === 1 && h[2])) return;
+  // (the moving end: the straight's is r0 when the curve is on the higher r -- cs 1 -- else r1; the curve's the other)
+  const hiEnd = (big === 0) === (g.cs !== 1), far0 = hiEnd ? g.r1 : g.r0, least = hiEnd ? g.mt + (g.mmHi != null ? g.mmHi : mm) : g.mt - (g.mmLo != null ? g.mmLo : mm);
+  const at = (e) => (hiEnd ? halves(g, g.r0, e) : halves(g, e, g.r1)), ok = (e) => { const q = at(e); return !!q && q[big] <= 1.3 * q[1 - big]; };
+  if ((hiEnd ? least >= far0 : least <= far0) || !at(least)) return;
+  let good = least, bad = far0;
+  if (ok(least)) for (let k = 0; k < 16; k++) { const m = (good + bad) / 2; if (ok(m)) good = m; else bad = m; }
+  if (hiEnd) g.r1 = good; else g.r0 = good;
 }
 
 /** Pure: the stretch of the outer edge `Po` a laid stone covers -- the arclength span of its vertices on the edge (within
@@ -731,7 +916,7 @@ function edgeSpanOf(Po, poly, tol) {
  * Returns [{ polygon, p (the join), merged }] -- a curve end a fixed stone already covers lays none.
  */
 export function planCurveEndStones({ primitives, outer, openingEdge, depth, fixed = [], L, J, len = CURVE_END_STONE_IN, rule = null, runs = null, brickH = L / 3 }) {
-  const joints = contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd');
+  const joints = contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd' && curveEndLays(rule, jt, depth, outer)); // (a gentle curve: its ring bricks fan, no stone -- tightMax)
   if (!joints.length || !outer || outer.length < 3) return [];
   const Po = { ...polyParam(outer), trueTan: curveEndMitres(rule) }, h = len / 2; // (the mitre rule's stones: sides square to the true curve, polyParam tan)
   const spans = fixed.map((poly) => edgeSpanOf(Po, poly, J / 2)).filter(Boolean).map((sp) => ({ ...sp, fixed: true }));
@@ -754,17 +939,18 @@ export function planCurveEndStones({ primitives, outer, openingEdge, depth, fixe
     })];
   // curve-end-wider (the band rule's noMerge / snap): never one stone with a neighbour (moved off it or shortened instead), then
   // the stone's ends on the outer course's joints (`runs`: its pieces; snapStones); absent = as before
-  const noMerge = curveEndNoMerge(rule) ? { minAlong: curveEndMinAlongL(rule) * L, fits: curveEndFits(Po, outer, (x) => Po.wrap(origin + x), depth, J), mitreMin: curveEndMitreMin(rule) * depth, turns: contourTurnsOf(primitives, Po, outer).map(rel),
+  const noMerge = curveEndNoMerge(rule) ? { rule, depth, outer, ...pairHalvesOf(rule, (a, b) => { const sl = fanSlabOf(Po, outer, openingEdge, depth, Po.wrap(origin + (a + b) / 2), b - a); return sl && sl.polygon; }, (jt) => curveEndMitreOf(rule, jt, Po, outer, openingEdge, depth), J, depth), minAlong: curveEndMinAlongL(rule) * L, fits: curveEndFits(Po, outer, (x) => Po.wrap(origin + x), depth, J), mitreMin: curveEndMitreMin(rule) * depth, turns: contourTurnsOf(primitives, Po, outer).map(rel),
     join: true, balance: (c) => { const mitre = c.jt && curveEndMitreOf(rule, c.jt, Po, outer, openingEdge, depth); return mitre ? mitredSidesOf(rule, { mitre, Po, outer, openingEdge, depth, J, r: c.mt, toS: (x) => Po.wrap(origin + x), curveHi: c.cs === 1, ls: c.cs === 1 ? c.mt - c.r0 : c.r1 - c.mt }) : null; },
-    shareSizes: (a, b) => { const ma = a.jt && curveEndMitreOf(rule, a.jt, Po, outer, openingEdge, depth), mb = b.jt && curveEndMitreOf(rule, b.jt, Po, outer, openingEdge, depth); return ma && mb ? shareSizesOf({ ma, mb, ra: a.mt, rb: b.mt, Po, outer, openingEdge, depth, J, toS: (x) => Po.wrap(origin + x) }) : null; } } : null; // (join / balance / shareSizes: fitStones, a fillet pair meeting a fixed stone)
+    meetPlan: (a, b, turns, lsMin) => { const ma = a.jt && curveEndMitreOf(rule, a.jt, Po, outer, openingEdge, depth), mb = b.jt && curveEndMitreOf(rule, b.jt, Po, outer, openingEdge, depth); return ma && mb ? meetPlanOf({ ma, mb, ra: a.mt, rb: b.mt, turns, lsMin, Po, outer, openingEdge, depth, J, toS: (x) => Po.wrap(origin + x) }) : null; } } : null; // (join / balance / meetPlan: fitStones, a fillet pair meeting a fixed stone)
   const jr = curveEndSnaps(rule) && runs && runs.length ? edgeJointsOf(Po, runs, J).map((s) => rel(s)) : null;
   let fitted = fitStones(cands, STONE_FIT, L, J, noMerge);
-  if (jr) fitted = snapStones(fitted, jr, (STONE_FIT.fitL || 0) * L + 2 * J, L / 2, J, noMerge && noMerge.fits);
+  if (jr) fitted = snapStones(fitted, jr, (STONE_FIT.fitL || 0) * L + 2 * J, L / 2, J, noMerge && noMerge.fits, noMerge);
   const out = [], Pi = curveEndMitres(rule) && openingEdge && openingEdge.length >= 3 ? polyParam(openingEdge) : null;
+  out.fans = []; // (curve-end-wider: the fan stretches beside curve stones ending at their tight arc's end, fanStretchOf)
   // (curve-end-wider: an S-bend's two curve stones that meet -- one slab cut at the turn, abutPairsOf)
   const abut = Pi ? abutPairsOf(fitted, { slabOf: (a, b) => { const sl = fanSlabOf(Po, outer, openingEdge, depth, Po.wrap(origin + (a + b) / 2), b - a); return sl && sl.polygon; },
     turnOf: (r, rRef) => turnMitreOf(Po, Pi, Po.wrap(origin + r), Po.wrap(origin + rRef)), mitreOf: (g) => { const jp = g.parts.find((c) => c.jt); return jp ? curveEndMitreOf(rule, jp.jt, Po, outer, openingEdge, depth) : null; },
-    joinOf: (g, q) => { const jp = g.parts.find((c) => c.jt); return jp ? splitAtJoin(q, { Po, toS: (x) => Po.wrap(origin + x), joinAt: g.joinAt, pairHi: jp.r0 > g.joinAt, J, depth }) : null; }, J, depth, brickH }) : new Map();
+    joinOf: (g, q) => { const jp = g.parts.find((c) => c.jt); return jp ? splitAtJoin(q, { Po, toS: (x) => Po.wrap(origin + x), joinAt: g.joinAt, pairHi: (jp.mt != null ? jp.mt : jp.r0) > g.joinAt, J, depth }) : null; }, J, depth }) : new Map();
   for (const g of fitted) {
     const own = g.parts.filter((c) => !c.fixed);
     if (!own.length) continue;
@@ -780,7 +966,8 @@ export function planCurveEndStones({ primitives, outer, openingEdge, depth, fixe
       const sl = fanSlabOf(Po, outer, openingEdge, depth, Po.wrap(origin + (a + b) / 2), b - a);
       if (!sl) continue;
       // (curve-end-wider, the rule's mitre: a lone curve-end stone is two, the straight's and the curve's)
-      const two = own.length === 1 && own[0].jt && (g.parts.length === 1 || g.joinAt != null) ? splitAtMitre(sl.polygon, curveEndMitreOf(rule, own[0].jt, Po, outer, openingEdge, depth), J, depth) : null;
+      const gm = own.length === 1 && own[0].jt && (g.parts.length === 1 || g.joinAt != null) ? curveEndMitreOf(rule, own[0].jt, Po, outer, openingEdge, depth) : null, two = gm ? curveEndPairOf(rule, sl.polygon, gm, J, depth) : null;
+      if (two && gm.E) { const f = fanStretchOf(gm, own[0].jt, Po); if (f) out.fans.push(f); } // (the gentle arc beyond: the caller relays it, relayFanStretch)
       if (two) two.forEach((polygon, k) => out.push({ polygon, p: own[0].p, merged: false, mitre: k ? 'curve' : 'straight' }));
       else out.push({ polygon: sl.polygon, p: own[0].p, merged: g.parts.length > 1 });
     }

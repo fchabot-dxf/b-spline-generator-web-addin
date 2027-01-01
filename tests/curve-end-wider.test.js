@@ -20,7 +20,7 @@ import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
-import { contourJoints } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
+import { contourJoints, CURVE_END_STONE_RULES } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
 import { FAN_MIN_TIP_OF_HEIGHT } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/fan-centre.js';
 import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { signedArea, pointInPolygon, polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
@@ -98,7 +98,7 @@ function curveEnds(size, settings, before = false) {
   const { r, primitives } = lay(size, settings, before), J = settings.groutByElement.frame ?? 0.03; // (claude 13: the set's own joint; a tolerance)
   const outer = sampleLoop(primitives), pieces = [...r.frameBricks, ...(r.archBricks || [])];
   const inward = (p) => { const c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 }, l = Math.hypot(c.x - p.x, c.y - p.y); return { x: (c.x - p.x) / l, y: (c.y - p.y) / l }; };
-  const ends = contourJoints(primitives).filter((j) => j.kind === 'curveEnd').map(({ p }) => {
+  const ends = contourJoints(primitives).filter((j) => j.kind === 'curveEnd').map(({ p, arcs }) => {
     const n = inward(p), q = { x: p.x + n.x * 4 * J, y: p.y + n.y * 4 * J };
     const piece = pieces.find((b) => pointInPolygon(q.x, q.y, b.polygon));
     const eps = 2 * J + 0.005, on = (v) => distTo(v, outer) <= eps, poly = piece ? piece.polygon : [];
@@ -109,7 +109,10 @@ function curveEnds(size, settings, before = false) {
     }
     const reach = Math.max(0, ...poly.map((v) => distTo(v, outer))), R = 2 * reach;
     const near = pieces.filter((b) => b !== piece && b.polygon.some((v) => Math.hypot(v.x - p.x, v.y - p.y) <= R));
-    return { p, piece, along, reach, depth: Math.max(0, ...near.flatMap((b) => b.polygon.filter((v) => Math.hypot(v.x - p.x, v.y - p.y) <= R).map((v) => distTo(v, outer)))) };
+    const depth = Math.max(0, ...near.flatMap((b) => b.polygon.filter((v) => Math.hypot(v.x - p.x, v.y - p.y) <= R).map((v) => distTo(v, outer))));
+    // (tight: its own arc's tighter edge under tightMax x the depth -- the band rule lays it its pair; a gentle one fans)
+    const a = arcs[0], tight = (((pointInPolygon(a.x, a.y, outer) ? a.r - depth : a.r) / depth) < CURVE_END_STONE_RULES.band.tightMax);
+    return { p, piece, along, reach, depth, tight };
   });
   return { r, J, ends, pieces, outer, primitives };
 }
@@ -175,8 +178,11 @@ function stoneOf(x, piece, sAt) {
     const i = on.indexOf(o), n = on.length, sd = [1, -1].find((k) => !on[(i + k + n) % n].on);
     if (sd == null) return { o: o.v, q: null, skew: 90 };
     let q = on[(i + sd + n) % n].v;
+    // (in line with its FIRST edge: a fine-tessellated arc after the face -- the tight arc's inner edge on a straight stone,
+    // claude 13 -- turns under 2 deg a vertex and crept in as the face when each step was read against the last)
+    const a = Math.atan2(q.y - o.v.y, q.x - o.v.x);
     for (let k = i + 2 * sd; Math.abs(k - i) < n; k += sd) {
-      const w = on[((k % n) + n) % n].v, a = Math.atan2(q.y - o.v.y, q.x - o.v.x), b = Math.atan2(w.y - o.v.y, w.x - o.v.x);
+      const w = on[((k % n) + n) % n].v, b = Math.atan2(w.y - o.v.y, w.x - o.v.x);
       if (Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) > (2 * Math.PI) / 180 || Math.hypot(w.x - o.v.x, w.y - o.v.y) <= Math.hypot(q.x - o.v.x, q.y - o.v.y)) break;
       q = w;
     }
@@ -226,14 +232,19 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
       const set = settingsAt(size, over), was = curveEnds(size, set, true), now = curveEnds(size, set), J = now.J, L = set.sizeByElement.frame; // the frame's brick
       const bs = brickSetById(set.setIds.frame), minW = (FAN_MIN_TIP_OF_HEIGHT * L * bs.brickHeightIn) / bs.brickLengthIn; // Fred's short grain: the least end
       expect(now.ends.length).toBe(4);
+      // (Fred 2026-12-31, template_2 9x12 gauged: "should the curve really have stone there" -- only a tight curve end takes its
+      // pair; a gentle one fans, always: claude 13's upper curves, R/depth 0.62)
+      const tightEnds = now.ends.filter((e) => e.tight);
       const mitred = now.pieces.filter((b) => b.mitreStone), corners = now.pieces.filter(isCorner);
-      // (claude 13's S-bends: one curve stone between the two straights of each, stone-slabs.js abutPairsOf share -- 6)
+      // (claude 13's S-bends: Fred 2026-12-31 "I dont like that stone merge, they should miter" -- never one curve stone for two
+      // curve ends: 2 or 3 curve stones mitred to each other between the two straights, stone-slabs.js meetPlanOf / abutPairsOf)
       const s13 = size === 'claude 13';
-      expect(mitred.length).toBe(s13 ? 6 : 8);
+      if (s13) { expect(tightEnds.length).toBe(2); expect(mitred.length).toBeGreaterThanOrEqual(4); expect(mitred.length).toBeLessThanOrEqual(6); } else expect(mitred.length).toBe(8);
       const near = (e, kind) => mitred.filter((b) => b.mitreStone === kind).reduce((m, b) => { const d = Math.min(...b.polygon.map((v) => Math.hypot(v.x - e.p.x, v.y - e.p.y))); return d < m.d ? { d, b } : m; }, { d: Infinity, b: null }).b;
-      const pairs = now.ends.map((e) => ({ e, st: near(e, 'straight'), cv: near(e, 'curve') }));
-      expect(new Set(pairs.map((x) => x.st)).size).toBe(4); // each curve end its own straight stone
-      expect(new Set(pairs.map((x) => x.cv)).size).toBe(s13 ? 2 : 4); // and its own curve stone (an S-bend's shared)
+      const pairs = tightEnds.map((e) => ({ e, st: near(e, 'straight'), cv: near(e, 'curve') }));
+      expect(new Set(pairs.map((x) => x.st)).size).toBe(tightEnds.length); // each tight curve end its own straight stone
+      expect(new Set(pairs.map((x) => x.cv)).size).toBe(tightEnds.length); // and its own curve stone (never an S-bend's shared one)
+      for (const cv of mitred.filter((b) => b.mitreStone === 'curve')) expect(mitred.filter((b) => b.mitreStone === 'straight' && Math.min(...b.polygon.flatMap((u) => cv.polygon.map((v) => Math.hypot(u.x - v.x, u.y - v.y)))) < 2 * J).length, `${cv.id}: straights it meets`).toBeLessThanOrEqual(1);
       const vdist = (a, b) => Math.min(...a.polygon.flatMap((u) => b.polygon.map((v) => Math.hypot(u.x - v.x, u.y - v.y))));
       for (const { e, st, cv } of pairs) {
         const at = `${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}) depth ${e.depth.toFixed(3)} ${st.id} + ${cv.id}`;
@@ -250,8 +261,8 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
         // (within 5 deg: the stones' sides are the normals of the band's sampled outer edge -- up to 4.2 deg off the true radius
         // MEASURED on claude 64's 0.58 in arc at 4.5x6.5)
         // (an S-bend's two curve stones share their far face, at the curve's turn: no ring there to be square to)
-        // (or share one: claude 13 -- its far face the other straight's mitre)
-        const sBend = pairs.some((x) => x.cv !== cv && alongGap(now, cv, x.cv) < 2 * J) || pairs.some((x) => x.e !== e && x.cv === cv);
+        // (or a middle curve stone between them: claude 13 may take 3 -- its far face that stone's)
+        const sBend = mitred.some((x) => x !== cv && x.mitreStone === 'curve' && alongGap(now, cv, x) < 2 * J);
         expect(sFar.skew, faces).toBeLessThan(5);
         if (!sBend) expect(cFar.skew, faces).toBeLessThan(5);
         // the mitre: the two near faces one line, a joint apart
@@ -261,7 +272,10 @@ describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays
         expect(gapM, faces).toBeGreaterThan(0.5 * J);
         expect(gapM, faces).toBeLessThan(2 * J + 1e-3);
         // each about the depth along the outer edge, at least half of it (mitreMinShare)
-        for (const f of [fs, fc]) expect(f.r1 - f.r0, faces).toBeGreaterThanOrEqual(0.5 * e.depth - 2 * J);
+        // (an S-bend's curve stones are cut by area -- 2 or 3 mitred to each other, meetPlanOf -- so one on the outer side of
+        // the turn can be short along the outer edge: instead about its straight's size, 0.5 - 2 x its area)
+        for (const f of sBend ? [fs] : [fs, fc]) expect(f.r1 - f.r0, faces).toBeGreaterThanOrEqual(0.5 * e.depth - 2 * J);
+        if (sBend) { const q = Math.abs(signedArea(st.polygon)) / Math.abs(signedArea(cv.polygon)); expect(q, `${at} straight / curve area`).toBeGreaterThan(0.5); expect(q, `${at} straight / curve area`).toBeLessThan(2); }
         // at least a brick along the edge from every other stone -- but two curve stones of an S-bend too short for both and a
         // brick, which meet at one joint
         // (an S-bend's other pair whose curve stone abuts this one's: no brick between them at all, so not measured)
@@ -332,7 +346,7 @@ describe('curve-end-wider: every motif faces the opening (Fred: "the ornements s
 describe('curve-end-wider: claude 13 -- two mitred stones at each curve end, no ornament on them; the corner motifs face in', () => {
   it('the mitred stones are plain (Palmette is a square tile); every motif faces the opening, the corners on the vertical axis', () => {
     const { motifs, mitred } = motifsAndMitres(lay('claude 13', settingsAt('claude 13')).r, { x: 2.25, y: 3.25 });
-    expect(mitred.length).toBe(6); // (each S-bend: straight, one shared curve stone, straight)
+    expect(mitred.length).toBeGreaterThanOrEqual(4); // (each S-bend's tight end: its straight and curve stone; its gentle end fans -- Fred 2026-12-31)
     for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain');
     expect(motifs.length).toBeGreaterThanOrEqual(2);
     for (const b of motifs) if (b.part === 'cornerStone') expect(b.quoinLook.motifUp.x, b.id).toBe(0); // corners face on the vertical axis
