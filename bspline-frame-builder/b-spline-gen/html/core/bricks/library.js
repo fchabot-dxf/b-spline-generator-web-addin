@@ -946,6 +946,9 @@ export function framePickPreset(entryId, want = {}) {
  *             look: the mix, the motif, the quoins -- MEASURED: a Quoin in stone rings lays no quoin, piece for piece Plain's).
  *   legacy -- a Brick frame preset no picker option names: the sets it offered before (a bond set, or a set laying rings).
  *   anyOf  -- a list of rows: a set fits when it fits one of them (a row two trait sets make).
+ *   maxScale -- the set fits only while the board's ONE Brick size (general-size, editor-brick-tool.js brickSizeOf: the size the
+ *             lay uses) is at most this many times the set's own brickLengthIn -- MEASURED per row (a size-bound lay, e.g. an
+ *             arch head's jamb stack that no longer fits); absent = any size.
  * Read by brickTypesFor only (editor-brick-tool.js elementSetId, main/brick-panel.js's Brick type row); null = no type (None).
  */
 const ALL_FACES = Object.freeze(['brick', 'block', 'square']);
@@ -957,9 +960,14 @@ const BRICK_COURSES = Object.freeze({ faces: Object.freeze(['brick']) });
 // (tests/arch-tiles-every-type.test.js) -- a brick face and White rocks (a stone RING set: its arch is laid in brick) lay the
 // head everywhere a brick does; Grey stone (block faces) never lays one (archTooNarrow: tryHeadStack's no-overlap / wall-depth
 // rules); Grey ashlar (square faces, courses) lays the Alternating / Banded / Bead heads at its own size on 7x10 and 9x12,
-// the Head / Gauged / Stepped never at its own size (the Head only at half of it)
-const ARCH_HEAD_TYPES = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, Object.freeze({ faces: Object.freeze(['square']), rings: true })]) });
-const ARCH_HEAD_SQUARE = Object.freeze({ faces: Object.freeze(['brick', 'square']) });
+// the Head / Gauged / Stepped never at its own size (the Head only at half of it).
+// general-size (2027-01-01): the frame lays at the board's ONE Brick size (1 1/4 in on a new board, was the preset's bestSize
+// 1 in) -- MEASURED on the same boards: Grey ashlar's Alternating / Banded / Bead heads lay at its own 1 in and at none from
+// 1.1-1.25 in up (archTooNarrow: its 1:1 blocks make the jamb stack too deep), so it is offered there up to its own size only
+const WHITE_ROCKS_RING = Object.freeze({ faces: Object.freeze(['square']), rings: true }); // a stone RING set: its arch is laid in brick
+const ARCH_HEAD_TYPES = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, WHITE_ROCKS_RING]) });
+const ARCH_HEAD_SQUARE = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, WHITE_ROCKS_RING,
+  Object.freeze({ faces: Object.freeze(['square']), rings: false, maxScale: 1 })]) });
 export const BRICK_TYPE_FITS = Object.freeze({
   wall: Object.freeze({ none: null, bond: KEEPS_A_BOND, weave: KEEPS_A_BOND, tiles: ANY_TYPE, stone: ANY_TYPE }),
   frame: Object.freeze({
@@ -991,10 +999,11 @@ export function laysFrameRings(set) {
   const name = set && (set.bandLayout || set.layout);
   return !!(name && BRICK_PATTERNS[name] && BRICK_PATTERNS[name].bandCapable);
 }
-function typeFits(row, set) {
+function typeFits(row, set, sizeIn) {
   if (!row) return false;
-  if (row.anyOf) return row.anyOf.some((r) => typeFits(r, set));
+  if (row.anyOf) return row.anyOf.some((r) => typeFits(r, set, sizeIn));
   if (row.legacy) return set.layout === 'bond' || laysFrameRings(set);
+  if (row.maxScale && sizeIn > 0 && set.brickLengthIn > 0 && sizeIn / set.brickLengthIn > row.maxScale + 1e-9) return false;
   return !!set.faces && row.faces.includes(set.faces) && (row.rings === undefined || laysFrameRings(set) === row.rings);
 }
 /** A Wall pattern's row in BRICK_TYPE_FITS.wall, from its declaration: none | stone (the fieldstone family) | tiles | bond (a
@@ -1025,10 +1034,11 @@ export function brickTypesAnywhere(sets = BRICK_SETS) {
   const rows = Object.values(BRICK_TYPE_FITS).flatMap((r) => Object.values(r));
   return sets.filter((set) => rows.some((row) => typeFits(row, set))).map((set) => set.id);
 }
-/** The brick types (BRICK_SETS ids, declaration order) layer `kind` offers with these settings; [] = none (None). */
-export function brickTypesFor(kind, settings, sets = BRICK_SETS) {
+/** The brick types (BRICK_SETS ids, declaration order) layer `kind` offers with these settings; [] = none (None). `sizeIn`: the
+ *  board's one Brick size the lay uses (a row's maxScale reads it; editor-brick-tool.js brickTypesFor passes brickSizeOf). */
+export function brickTypesFor(kind, settings, sets = BRICK_SETS, sizeIn = null) {
   const row = brickTypeRowOf(kind, settings);
-  return sets.filter((set) => typeFits(row, set)).map((set) => set.id);
+  return sets.filter((set) => typeFits(row, set, sizeIn)).map((set) => set.id);
 }
 
 /** A Wall course pattern (Stretcher, the weaves...) lays type `set` as a bond of its own faces when the table lists the type

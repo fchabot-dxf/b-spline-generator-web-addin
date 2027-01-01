@@ -66,7 +66,7 @@ import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, BRICK_PATTERN_DEFAULTS, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, BRICK_PATTERN_DEFAULTS, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor as brickTypesAtSize, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -765,8 +765,8 @@ export function frameModeOfSet(id) {
 /** The sets the Frame's Set row offers (every band-capable set), in declaration order. */
 export const FRAME_SET_IDS = Object.freeze(BRICK_SETS.filter((s) => frameModeOfSet(s.id)).map((s) => s.id));
 /** Brick type everywhere (Fred 2026-12-28): the types a layer's Brick type row offers -- library.js BRICK_TYPE_FITS, the one
- *  table (by the layer's pattern / picker entry), read through brickTypesFor. */
-export { brickTypesFor };
+ *  table (by the layer's pattern / picker entry), at the board's one Brick size the lay uses (general-size: a row's maxScale). */
+export function brickTypesFor(kind, settings, sets = BRICK_SETS) { return brickTypesAtSize(kind, settings, sets, brickSizeOf(settings || {})); }
 /** A Wall pattern that is a STONE pattern (fieldstone / coursed rubble / rough ashlar): its type is the layer's own pick for
  *  stone patterns (`settings.wallStoneSetId`, absent on every board saved before = the pattern's own set, patternSetId),
  *  kept apart from the type the bonds lay (setIds.wall) so each comes back with its pattern. */
