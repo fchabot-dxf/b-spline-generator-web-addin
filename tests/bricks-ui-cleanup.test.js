@@ -87,4 +87,11 @@ describe('items 11 / 12 / 2: Strokes shows only what the stroke reads', () => {
     expect(inEditor('brickBrushOrientationRow')).toBe(true);
     $('brickBtnProfileStripped').click();
   });
+  it('item 12: Stripes is hidden on the 3-band pattern (it lays its own three), shown on Stretcher', () => {
+    $('brickBrushPreset_flemish_soldier_flemish_3').click();
+    expect(inEditor('brickBrushStripesRow')).toBe(false);
+    $('brickBrushPreset_stretcher_1').click();
+    expect(inEditor('brickBrushStripesRow')).toBe(true);
+    BP.selectBrickRegion('wall');
+  });
 });

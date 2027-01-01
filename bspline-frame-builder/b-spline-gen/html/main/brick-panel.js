@@ -1422,8 +1422,9 @@ export function brushStripesIconSvg(n) {
   const bars = Array.from({ length: n }, (_, i) => `<rect x="1.5" y="${(1 + i * (h + gap)).toFixed(2)}" width="21" height="${h.toFixed(2)}" rx="0.8" fill="currentColor"/>`).join('');
   return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${bars}<text x="12" y="22.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${n}</text></svg>`;
 }
-/** Brick polish item 7's rule: an inert control says why ON its row -- Stripes set the courses of a Striped, one-band pattern. */
-export const STRIPES_INERT_NOTE = 'Striped, one-band patterns only';
+/** Stripes set the courses of a Striped, one-band pattern: elsewhere (Continuous, a multi-band pattern such as Flemish /
+ *  Soldier / Flemish) they do nothing, so the row is HIDDEN there (bricks-ui-cleanup 2027-01-01: was greyed with a note). The
+ *  value is kept. */
 function syncBrushStripes() {
   if (typeof document === 'undefined') return;
   const shown = P.brickSettings.profile === 'continuous' ? null : brushStripesShown(P.brickSettings);
@@ -1431,10 +1432,9 @@ function syncBrushStripes() {
     const btn = document.getElementById(`brickBrushStripes_${n}`);
     if (!btn) continue;
     btn.classList.toggle('active', shown === n);
-    btn.disabled = shown == null;
   }
-  const note = document.getElementById('brickBrushStripesNote');
-  if (note) { note.textContent = shown == null ? STRIPES_INERT_NOTE : ''; note.style.display = shown == null ? '' : 'none'; }
+  const row = document.getElementById('brickBrushStripesRow');
+  if (row) row.style.display = shown == null ? 'none' : '';
 }
 export function setBrushStripes(n) {
   if (!BRUSH_STRIPES.choices.includes(n)) return;
