@@ -43,3 +43,8 @@ def tree(g, d=0):  # the browser's sketch groups: Plot > Fill / Outline > the sk
 tree(carved.sketchGroups)
 print(json.dumps({k: check[k] for k in ('samples', 'misses', 'maxMm', 'p99Mm', 'meanMm', 'worst', 'pens')}, indent=1))
 # expected: misses 0; between fit points |dz| <= 0.05 mm (DESIGN.md); the back-left cross starts at x -1.92126 in, y 2.80315 in
+# STILL TO RUN (2027-01-01, plot-layers: Fusion stood at 9.8 GB private, the probes' 10 GB ceiling, with Fred at the machine):
+#   1. this file with the payload of the layers build (one Fill + outline layer = two rows, '<name> fill' in Fill and
+#      '<name> outline' in Outline; made by core/plot/plot-send.js plotCurvesPayload on a flat 4 x 5 in board);
+#   2. CAM on a grouped curve: in Manufacture, a Trace operation whose curve selection holds one curve of a sketch that sits in
+#      Plot > Outline, and ui.activeSelections.add(curve) in Design. Only the curve's entityToken lookup was run so far.
