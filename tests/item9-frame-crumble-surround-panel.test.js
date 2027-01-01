@@ -15,7 +15,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
-import { initBrickPanel, revealBrickControl, activeBrickTab, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { setFrameRecord, getFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
@@ -35,44 +35,10 @@ beforeAll(() => {
   selectBrickRegion('frame');
 });
 
-describe('item 9: Crumble frame too (Frame tab)', () => {
-  it('sits in the Frame section; the amount is greyed while off', () => {
-    expect($('brickFrameSection').contains($('brickSuppressFrame'))).toBe(true);
-    expect($('brickFrameSection').contains($('brickFrameSuppression'))).toBe(true);
-    expect(P.brickSettings.suppressFrame).toBeFalsy();
-    expect($('brickFrameSuppression').disabled).toBe(true);
-  });
-  it('on writes the switch + the amount (default 0.3) and frees the amount; off keeps the amount', () => {
-    $('brickSuppressFrame').click();
-    expect(P.brickSettings.suppressFrame).toBe(true);
-    expect(P.brickSettings.frameSuppression).toBe(0.3);
-    expect($('brickFrameSuppression').disabled).toBe(false);
-    $('brickFrameSuppression').value = '0.6';
-    $('brickFrameSuppression').dispatchEvent(new Event('change'));
-    expect(P.brickSettings.frameSuppression).toBe(0.6);
-    $('brickSuppressFrame').click();
-    expect(P.brickSettings.suppressFrame).toBe(false);
-    expect(P.brickSettings.frameSuppression).toBe(0.6);
-    expect($('brickFrameSuppression').disabled).toBe(true);
-  });
-  it('Clumping (General) is live while the frame crumbles, even at wall Suppression 0', () => {
-    $('brickSuppression').value = '0';
-    $('brickSuppression').dispatchEvent(new Event('change'));
-    expect($('brickClumping').disabled).toBe(true);
-    $('brickSuppressFrame').click();
-    expect($('brickClumping').disabled).toBe(false);
-    $('brickSuppressFrame').click();
-    expect($('brickClumping').disabled).toBe(true);
-  });
-  it('a restored settings step (undo) shows on the controls', () => {
-    P.brickSettings.suppressFrame = true;
-    P.brickSettings.frameSuppression = 0.45;
-    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
-    expect($('brickSuppressFrame').checked).toBe(true);
-    expect($('brickFrameSuppression').value).toBe('0.45');
-    P.brickSettings.suppressFrame = false;
-    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
-    expect($('brickSuppressFrame').checked).toBe(false);
+describe('item 9: Crumble frame too and Crumble top bias are gone (bricks-ui-cleanup 2027-01-01, retired 2026-12-28)', () => {
+  it('no Crumble frame too, no frame amount, no Crumble top bias in the page or the sections', () => {
+    for (const id of ['brickFrameCrumbleRow', 'brickSuppressFrame', 'brickFrameSuppression', 'brickTopBiasRow', 'brickTopBias']) expect($(id), id).toBeNull();
+    for (const def of Object.values(BRICK_TAB_SECTIONS)) for (const sec of def.sections) expect(sec.rows).not.toContain('brickTopBiasRow');
   });
 });
 
@@ -114,26 +80,5 @@ describe('item 9: the Window surround block (Frame tab)', () => {
     expect(P.brickSettings.windowSurround).toEqual({ preset: 'follow' });
     expect($('brickSurroundPreset_follow').classList.contains('active')).toBe(true);
     setFrameRecord({ insetWindow: { ...getFrameRecord().insetWindow, enabled: false } });
-  });
-});
-
-describe('item 9: Crumble top bias (General only)', () => {
-  it("lives in the feature block's More (the Bricks regroup 2026-12-28), labelled, with the tooltip naming the wall and frame crumble", () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').rows).toContain('brickTopBiasRow');
-    expect($('brickSec_general_more').contains($('brickTopBias'))).toBe(true);
-    const label = document.querySelector('label[for="brickTopBias"]');
-    expect(label.textContent).toBe('Crumble top bias');
-    expect(label.title).toMatch(/wall and frame crumble/);
-    expect($('brickFrameSection').querySelector('#brickTopBias')).toBeNull();
-    revealBrickControl('brickTopBias');
-    expect($('brickBranch_general').classList.contains('open')).toBe(true); // phase 4: General is a branch of the drawer tree
-  });
-  it('an absent field shows 0.8; an edit writes the value', () => {
-    delete P.brickSettings.topBias;
-    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
-    expect($('brickTopBias').value).toBe('0.8');
-    $('brickTopBias').value = '0.25';
-    $('brickTopBias').dispatchEvent(new Event('change'));
-    expect(P.brickSettings.topBias).toBe(0.25);
   });
 });

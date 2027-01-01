@@ -92,7 +92,6 @@ const SIDE_WRITES = Object.freeze({
     frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
   brickWallRotationRow: { groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
   brickColourRow: { colourByElement: 'the colours themselves', lookMode: 'a colour option shows the Colour look (audit overlaps.md #18)' },
-  brickFrameCrumbleRow: { suppressFrame: 'its checkbox', frameSuppression: 'its value, written on check' },
   brickSeedRow: { seed: 'the seed' },
   brickWallAccentRow: { accent: 'the accent pick (its preset, its tile)' },
   brickAccentActionsRow: { accent: 'Custom... opens the builder: its live tile', pattern: 'a custom bond' },
@@ -124,8 +123,6 @@ const SHARED = Object.freeze({
   wearIn: 'the Wear slider and the Finish (the pair), and the retired Wear depth row (shown only on a saved board off the line)',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
   accent: 'the Raised pattern, and its builder (Custom...)', pattern: 'the Wall pattern, and a custom bond the builder saves',
-  lookMode: 'the 2D look, and a colour option (audit overlaps.md #18)',
-  suppression: 'none: the Feature\'s Missing bricks only (Finish no longer writes it)',
 });
 /** A stored path with no panel control, and why. */
 const UNWRITTEN = Object.freeze({
@@ -141,8 +138,8 @@ const UNWRITTEN = Object.freeze({
   grout: 'the board-wide grout of a saved board (MIGRATIONS grout-per-element / brick-size-per-element)',
   reliefRule: 'MIGRATIONS new-brick-heights: every board opens on it', uniformBricks: 'MIGRATIONS new-brick-heights', heightModel: 'MIGRATIONS new-brick-heights',
   setShapes: 'MIGRATIONS set-shapes-v1 (a new board is 2)', windowSurround: 'Window surround (Full, More): its picker', frameFanCentre: 'Fan centre (Full, More)',
-  frameOffset: 'Offset (Full, More)', clumping: 'Clumping (kept with the crumble)', largeStones: 'Large stones (fieldstone only)',
-  'elementLevelIn.wall': 'Wall lift (retired, kept on a saved board)', cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
+  frameOffset: 'Offset (Full, More)',  largeStones: 'Large stones (fieldstone only)',
+   cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
   patternParams: 'a pattern\'s own params', frameSills: 'Sills (portal only)',
   wallStoneSetId: 'a fieldstone wall\'s stone type (Brick type, on a stone pattern only: this board is brick)',
   groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',
@@ -151,6 +148,11 @@ const UNWRITTEN = Object.freeze({
   // bricks-ui-cleanup (2027-01-01, the owner's "one setting, one place" via the advisor): rows removed for good -- a saved board
   // keeps its value (it still carves), nothing edits it
   edgeByElement: 'Edge rounding (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s own shoulder, kept',
+  suppression: 'Missing bricks (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s crumble, kept (it still lays)',
+  clumping: 'Clumping (with Missing bricks: gone 2027-01-01)', topBias: 'Crumble top bias (with Missing bricks: gone 2027-01-01)',
+  suppressFrame: 'Crumble frame too (gone 2027-01-01): a saved board\'s, kept', frameSuppression: 'its amount (gone 2027-01-01)',
+  lookMode: 'the 2D look (retired 2026-12-28, its row gone 2027-01-01): a saved Height grey board\'s; a colour pick sets Colour',
+  'elementLevelIn.wall': 'the Wall\'s Lift (retired 2026-12-28, its row gone 2027-01-01): a saved board\'s, kept (it still carves)',
 });
 
 let saved;

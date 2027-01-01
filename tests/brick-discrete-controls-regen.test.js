@@ -49,7 +49,7 @@ import { FRAME_NEEDS_A_FRAME, FRAME_OFFSET_RANGE } from '../bspline-frame-builde
 import { setFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { FRAME_PRESETS, FRAME_PICKER } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { showToast } from '../bspline-frame-builder/b-spline-gen/html/core/toast.js';
-import { deselectTool, BRICK_GENERAL_TAB } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { deselectTool, BRICK_GENERAL_TAB, setGroutPaint } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { setEditorTab } from '../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js';
 import { FRAME_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 
@@ -85,8 +85,7 @@ const FIXTURE = `
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
   <div id="brickAccentLiftRow" style="display:none;"><input type="number" id="brickAccentLift" value="0.025"></div>
   <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
-  <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
-  <input id="brickClumpingSlider" type="range"><input id="brickClumping">
+  <button id="brickGroutColorNone"></button><div><input type="number" id="brickGroutEdge"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
   <!-- item 33's #brickFrameCornerList is retired (2026-10-11: a preset bundles its corner) -->
 `;
@@ -789,15 +788,6 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
     setProf('flush');
     setup('wall');
   });
-  it('Clumping (both inputs) is disabled at Suppression 0, with the reason; Suppression > 0 enables it', () => {
-    expect($('brickClumpingSlider').disabled).toBe(true);
-    expect($('brickClumping').disabled).toBe(true);
-    expect($('brickClumping').title).toMatch(/Missing bricks 0/); // the reason names the control by its label (Suppression -> 'Remove bricks', Fred 2026-11-22 -> 'Crumble', 2026-12-26; the regroup's mock 2026-12-28 -> 'Missing bricks')
-    fire('brickSuppressionSlider', 0.3, 'input');
-    fire('brickSuppressionSlider', 0.3, 'change');
-    expect($('brickClumpingSlider').disabled).toBe(false);
-    expect($('brickClumping').title).toBe('');
-  });
   it('Joint depth is never greyed (owner 2026-12-28: the one joint setting, 0 = flush): live at Flush and at a recess', () => {
     window.svgEditor._notifyChange = vi.fn();
     expect($('brickGroutDepth').disabled).toBe(false);
@@ -810,18 +800,20 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
   // field's -/+ stepper (ui-bindings.js attachNumberSteppers' wrapper, buttons without ids) follows the field's rule
   it('a greyed number field greys its -/+ stepper too, with the same reason', () => {
     window.svgEditor._notifyChange = vi.fn();
-    // (was Grout depth under Flush; that rule left with the Recessed / Flush pair, 2026-12-28 -- Clumping at Missing bricks 0 now)
-    const input = $('brickClumping');
+    // (was Grout depth under Flush, then Clumping at Missing bricks 0 -- its row went 2027-01-01, bricks-ui-cleanup; the grout
+    // paint's Edge with no grout colour now)
+    const input = $('brickGroutEdge');
     const wrap = document.createElement('div'); wrap.className = 'cad-stepper';
     input.parentNode.insertBefore(wrap, input);
     const minus = document.createElement('button'), plus = document.createElement('button');
     wrap.append(minus, input, plus);
-    fire('brickSuppressionSlider', 0.3, 'change');
-    fire('brickSuppressionSlider', 0, 'change');
+    setGroutPaint({ color: '#123456' });
+    setGroutPaint({ color: null });
     expect([minus.disabled, plus.disabled]).toEqual([true, true]);
-    expect(plus.title).toMatch(/Missing bricks 0/);
-    fire('brickSuppressionSlider', 0.3, 'change');
+    expect(plus.title).toMatch(/pick a grout colour first/);
+    setGroutPaint({ color: '#123456' });
     expect([minus.disabled, plus.disabled]).toEqual([false, false]);
+    setGroutPaint({ color: null });
   });
 });
 

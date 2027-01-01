@@ -57,11 +57,9 @@ describe('the row -> icon table', () => {
   });
 
   it('the same meaning wears the same icon on every layer', () => {
-    const lifts = ['brickAccentLiftRow', 'brickLevelRow_wall', 'brickLevelRow_frame', 'brickRaisedLevelRow'].map(nameOf);
+    const lifts = ['brickAccentLiftRow', 'brickLevelRow_frame', 'brickRaisedLevelRow'].map(nameOf); // (the Wall's Lift went, bricks-ui-cleanup)
     expect(new Set(lifts)).toEqual(new Set(['lift']));
     expect(UI_ICONS.lift.lucide).toBe('move-vertical');
-    expect(nameOf('brickSuppressionRow')).toBe('brick-missing');
-    expect(nameOf('brickFrameCrumbleRow')).toBe('brick-missing');
     expect(new Set(['brickRusticRow_wall', 'brickRusticRow_frame', 'brickRusticRow_brush'].map(nameOf))).toEqual(new Set(['uneven-lengths']));
     expect(nameOf('brickFrameOptionGroup_bands')).toBe(nameOf('brickFrameBandPatternRow'));
     expect(UI_ICONS.bands.lucide).toBe('square-square');
@@ -105,12 +103,6 @@ describe('the page', () => {
     const head = $('brickColourRow').querySelector('.brick-row-head');
     expect(head && head.textContent).toBe('Colours');
     expect(head.querySelector('.brick-row-icon')).toBeTruthy();
-  });
-
-  it('"Crumble frame too": the icon goes BEFORE the checkbox', () => {
-    const label = $('brickSuppressFrame').closest('label');
-    expect(label.firstElementChild.classList.contains('brick-row-icon')).toBe(true);
-    expect(label.querySelector('.brick-row-icon').compareDocumentPosition($('brickSuppressFrame')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the Seed row\'s dice button is refresh-cw like Easy\'s Generate new seed', () => {

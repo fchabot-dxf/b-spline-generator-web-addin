@@ -12,8 +12,8 @@ describe('BRICK_CONTROL_REQUIRES', () => {
   it('imports only DOM-free declared data (Node-importable)', () => {
     const src = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js', 'utf8');
     const imports = src.split(/\r?\n/).filter((l) => /^\s*import\s/.test(l));
-    // + the 2D look's mode reader (core/bricks/palette.js lookModeOf, DOM-free): the kept-row facts (retired rows, 2026-12-28)
-    expect(imports).toEqual(["import { FRAME_PRESETS, BRICK_SETS, BRICK_PATTERNS } from '../core/bricks/library.js';", "import { lookModeOf } from '../core/bricks/palette.js';"]);
+    // (the 2D look's mode reader left with the kept-row facts: the retired rows went for good, bricks-ui-cleanup 2027-01-01)
+    expect(imports).toEqual(["import { FRAME_PRESETS, BRICK_SETS, BRICK_PATTERNS } from '../core/bricks/library.js';"]);
   });
   it('every id is a real palette control, every satisfied form is supported', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -60,8 +60,9 @@ describe('BRICK_CONTROL_REQUIRES', () => {
     expect(requirementMet(rule, null, ctx)).toBe(false);
     expect(requirementMet(rule, null, { elementOf: () => null })).toBe(true); // nothing on the page: met
   });
-  it('item 9: Clumping is live with wall Suppression > 0 OR "Crumble frame too" on', () => {
-    const rule = BRICK_CONTROL_REQUIRES.find((r) => r.controls.includes('brickClumping'));
+  it('the anyOf form: met while ANY member is met (item 9\'s Clumping rule, whose row went with the crumble rows, 2027-01-01)', () => {
+    const rule = { requires: { anyOf: [{ control: 'brickSuppression', satisfied: { gt: 0 } }, { control: 'brickSuppressFrame', satisfied: { checked: true } }] } };
+    expect(BRICK_CONTROL_REQUIRES.some((r) => r.controls.includes('brickClumping'))).toBe(false);
     const els = { brickSuppression: { value: '0' }, brickSuppressFrame: { checked: false } };
     const met = () => requirementMet(rule.requires, null, { elementOf: (id) => els[id] || null });
     expect(met()).toBe(false);

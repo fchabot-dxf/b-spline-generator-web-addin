@@ -193,7 +193,7 @@ describe('the card rows in each type\'s open card', () => {
     // the Bricks regroup (Fred 2026-12-28): the Bricks' Raised / Carved and Over features below are its feature block's own
     // hosted rows ("Bricks are", "Over features below"); its card rows sit in that block's More (BRICK_TAB_SECTIONS general
     // more.cardRows, built in the brick sections: tests/bricks-regroup.test.js)
-    expect(Object.keys(FEATURE_TYPES.brick.rows).sort()).toEqual(['ground', 'soften', 'strength', 'zOffset']);
+    expect(Object.keys(FEATURE_TYPES.brick.rows).sort()).toEqual([]); // (its last rows -- Overall %, Soften outline, Lift, Smooth ground -- went, bricks-ui-cleanup 2027-01-01)
     const OWN = { draw: FOLLOWS, lattice: FOLLOWS, height: FOLLOWS, stl: GROUND };
     for (const [type, key] of [['draw', 'layer:0'], ['lattice', 'layer:1'], ['height', 'height:h1'], ['stl', 'stl:s1']]) {
       const own = OWN[type];
@@ -259,7 +259,7 @@ describe('the card rows in each type\'s open card', () => {
     expect(editor._layers[0].depth).toBe(-0.25);
     expect(activeRelief('layer:0')).toEqual(['carved']);
   });
-  it('Z offset: Draw layer.zOffset (0 removes it); STL position.z; Height rec.zOffset; Bricks P.brickSettings.zOffset (\'surface\')', async () => {
+  it('Z offset: Draw layer.zOffset (0 removes it); STL position.z; Height rec.zOffset (the Bricks\' row went, bricks-ui-cleanup)', async () => {
     openLayerStackItem('layer:0');
     await setRow('zOffset', 'layer:0', 0.1); expect(editor._layers[0].zOffset).toBe(0.1);
     await setRow('zOffset', 'layer:0', 0); expect(editor._layers[0]).not.toHaveProperty('zOffset');
@@ -268,13 +268,8 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('height:h1');
     await setRow('zOffset', 'height:h1', 0.1);
     await vi.waitFor(() => expect(P.heightLayers[0].zOffset).toBe(0.1));
-    // the Bricks' row (its feature block's More, the regroup 2026-12-28): the row's own write
-    const brickRow = async (row, v) => { await FEATURE_TYPES.brick.rows[row].set(stackItems().find((i) => i.type === 'brick'), v); await tick(); };
-    await brickRow('zOffset', 0.1); expect(P.brickSettings.zOffset).toBe(0.1);
-    expect(commitBrickSetting).toHaveBeenLastCalledWith('surface');
-    await brickRow('zOffset', 0); expect(P.brickSettings).not.toHaveProperty('zOffset');
   });
-  it('Soften edges: STL softness; Draw its Edge fillet (inches); Height and Bricks their new softness', async () => {
+  it('Soften edges: STL softness; Draw its Edge fillet (inches); Height its new softness (the Bricks\' row went, bricks-ui-cleanup)', async () => {
     openLayerStackItem('layer:0');
     await setRow('soften', 'layer:0', 0.2); expect(editor._layers[0].edgeFilletRadius).toBe(0.2);
     expect(editor._layers[0].blur).toBe(0); // its Blur untouched
@@ -283,16 +278,10 @@ describe('the card rows in each type\'s open card', () => {
     openLayerStackItem('height:h1');
     await setRow('soften', 'height:h1', 0.2);
     await vi.waitFor(() => expect(P.heightLayers[0].softness).toBe(0.2));
-    const brickRow = async (row, v) => { await FEATURE_TYPES.brick.rows[row].set(stackItems().find((i) => i.type === 'brick'), v); await tick(); };
-    await brickRow('soften', 0.2); expect(P.brickSettings.softness).toBe(0.2);
-    await brickRow('soften', 0); expect(P.brickSettings).not.toHaveProperty('softness');
   });
-  it('Ground under it: Bricks every brick layer\'s suppression in ONE step; STL suppression (0 removes)', async () => {
+  it('Ground under it: STL suppression (0 removes); the Bricks\' row went (bricks-ui-cleanup 2027-01-01)', async () => {
     // Fred 2026-12-27: a Vector's and a Pixel's became Organic <-> Flat + Texture (tests/layer-surface-follow-ui.test.js)
-    editor.pushState.mockClear();
-    await FEATURE_TYPES.brick.rows.ground.set(stackItems().find((i) => i.type === 'brick'), 60); await tick(); // (its feature block's More)
-    expect([editor._layers[2].suppression, editor._layers[3].suppression]).toEqual([0.6, 0.6]);
-    expect(editor.pushState).toHaveBeenCalledTimes(1);
+    expect(FEATURE_TYPES.brick.rows.ground).toBeUndefined();
     openLayerStackItem('stl:s1');
     await setRow('ground', 'stl:s1', 50); expect(P.stlLayers[0].suppression).toBe(0.5);
     await setRow('ground', 'stl:s1', 0); expect(P.stlLayers[0]).not.toHaveProperty('suppression');

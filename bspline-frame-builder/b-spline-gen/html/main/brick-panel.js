@@ -30,13 +30,13 @@ import {
   syncRunAccentHighlight,
   elementGroutWidth, JOINT_ELEMENT, patternParamsFor,
   elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
-  topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
+  windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
   FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic, strokeLayRules,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
   heightPickBricks, showHeightPicks, frameBlockAt, frameBrickAt, showBlockMarks, blocksRefusal,
-  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, frameSillSizeOf, frameSillRangeFor, SILL_SIZE_DEFAULT, TOP_BIAS_DEFAULT, FRAME_SUPPRESSION_DEFAULT,
+  frameOptionFitFor, frameBandRowsOf, frameBandRowsShown, frameBottomEdgeOf, frameArchOf, frameSillsOf, frameSillSizeOf, frameSillRangeFor, SILL_SIZE_DEFAULT,
   BRUSH_STRIPES, brushStripesShown, deleteBrushStroke,
   quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
@@ -57,7 +57,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT, KEPT_FACT, keptRowFacts } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -1515,27 +1515,8 @@ function syncToolSections() {
 /** F35 item 21: the Large stones row shows only while the Wall's layout is fieldstone. */
 const _hiddenUntilMet = (id) => {
   const rule = BRICK_CONTROL_REQUIRES.find((r) => r.hides && r.controls.includes(id));
-  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS, facts: keptRowFacts(P.brickSettings) });
+  return !!rule && !requirementMet(rule.requires, document.getElementById(rule.requires.control), { engineOptions: ENGINE_OPTIONS });
 };
-/** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, main/brick-control-requires.js KEPT_FACT: the 2D look, Missing
- *  bricks + Clumping + Crumble top bias, Crumble frame too, the Wall's Lift, Edge rounding): shown only while the board holds a value they set, then with
- *  that value (a saved board loaded, an undo, a write from elsewhere). Display only: nothing is written. */
-const KEPT_FACTS = new Set(Object.values(KEPT_FACT));
-const KEPT_ROW_IDS = BRICK_CONTROL_REQUIRES.filter((r) => r.hides && KEPT_FACTS.has(r.requires.fact)).flatMap((r) => r.controls);
-function syncKeptRows() {
-  if (typeof document === 'undefined') return;
-  for (const id of KEPT_ROW_IDS) { const row = document.getElementById(id); if (row) row.style.display = _hiddenUntilMet(id) ? 'none' : ''; }
-  const s = P.brickSettings;
-  if (!_hiddenUntilMet('brickLookModeRow')) syncLookModeRow();
-  if (!_hiddenUntilMet('brickSuppressionRow')) {
-    setPair('brickSuppressionSlider', 'brickSuppression', s.suppression);
-    setPair('brickClumpingSlider', 'brickClumping', s.clumping);
-    setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s));
-  }
-  if (!_hiddenUntilMet('brickFrameCrumbleRow')) syncFrameCrumble();
-  if (!_hiddenUntilMet('brickLevelRow_wall')) syncElementLevels();
-}
-
 /** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
  *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
  *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
@@ -1602,11 +1583,6 @@ function syncControlsFromState() {
   syncElementLevels();
   syncAccentControls();
   setPair('brickReliefHeightSlider', 'brickReliefHeight', s.reliefIn);
-  setPair('brickSuppressionSlider', 'brickSuppression', s.suppression);
-  setPair('brickClumpingSlider', 'brickClumping', s.clumping);
-  setPair('brickTopBiasSlider', 'brickTopBias', topBiasOf(s)); // item 9
-  syncFrameCrumble();
-  syncKeptRows();
   syncWindowSurround();
   document.getElementById('brickSeed').value = s.seed;
   syncProfileToggle();
@@ -1830,12 +1806,6 @@ function _paletteChanged() {
   commitBrickSetting('settings'); // one undo step; applyBrickPalette runs at its start
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(BRICK_PALETTE_CHANGED));
 }
-export function setLookMode(mode) {
-  if (mode !== 'colour' && mode !== 'height') return;
-  P.brickSettings.lookMode = mode;
-  syncLookModeRow();
-  _paletteChanged();
-}
 /** `kind` = one element or a list of them (the sidebar's quick Brick colour: every element at once, one commit). */
 export function setElementColour(kind, role, hex) {
   if (hex != null && !/^#[0-9a-f]{6}$/i.test(String(hex))) return false;
@@ -1845,11 +1815,6 @@ export function setElementColour(kind, role, hex) {
   renderColourRow();
   _paletteChanged();
   return true;
-}
-function syncLookModeRow() {
-  const mode = lookModeOf(P.brickSettings);
-  document.getElementById('brickLook_colour')?.classList.toggle('active', mode === 'colour');
-  document.getElementById('brickLook_height')?.classList.toggle('active', mode === 'height');
 }
 export function renderColourRow() {
   const host = typeof document !== 'undefined' ? document.getElementById('brickColourRow') : null;
@@ -1998,7 +1963,6 @@ function _commitBrickSetting(commit, phase, strokeValues) {
 }
 function syncSurfaceRows() {
   syncFinishRow(); // a Surface / Wear / Wear depth / Crumble write elsewhere: the Finish row reads the board again
-  syncKeptRows(); // a retired row a saved board still uses: shown while it holds a value the row sets (the Overall % rule)
   syncWearDepthRow(); // (the same writes: the retired Wear depth row shows only while the pair is off the line)
 }
 let _stackStalePending = false;
@@ -3630,19 +3594,6 @@ export function setFrameFanCentre(centreId, commit = 'generate') {
   commitBrickSetting(commit);
 }
 
-/** Item 9: "Crumble frame too" -- on writes the amount the frame crumbles by (its own, else the declared default) so the
- *  slider shows what is laid; off drops nothing but the switch (the amount comes back with it). One undo step. */
-export function setFrameCrumble(on, commit = 'generate') {
-  P.brickSettings.suppressFrame = !!on;
-  if (on) P.brickSettings.frameSuppression = frameSuppressionOf(P.brickSettings);
-  syncFrameCrumble();
-  commitBrickSetting(commit);
-}
-function syncFrameCrumble() {
-  const box = document.getElementById('brickSuppressFrame');
-  if (box) box.checked = !!P.brickSettings.suppressFrame;
-  setPair('brickFrameSuppressionSlider', 'brickFrameSuppression', frameSuppressionOf(P.brickSettings));
-}
 
 /** Item 9: the Window surround rows -- the Frame's own preset list (its empty 'none' preset = no surround) and icons,
  *  then the corners (SURROUND_CORNER_LIST, the Frame's own corner icons). Shown while the frame's inset window is on,
@@ -4864,7 +4815,7 @@ export const BRICK_QUICK_SETTINGS = [
     mixed: { label: 'Mixed', title: 'The elements have different brick colours (picked per element in the Brick tab); a pick here applies to every element',
       when: () => new Set(PALETTE_KINDS.map(_ownFieldColour)).size > 1 },
     isCurrent: (c) => PALETTE_KINDS.every((k) => _ownFieldColour(k) === c.color),
-    apply: (c) => { if (c.color && lookModeOf(P.brickSettings) !== 'colour') { P.brickSettings.lookMode = 'colour'; syncLookModeRow(); } setElementColour(PALETTE_KINDS, 'field', c.color); } },
+    apply: (c) => { if (c.color && lookModeOf(P.brickSettings) !== 'colour') { P.brickSettings.lookMode = 'colour'; } setElementColour(PALETTE_KINDS, 'field', c.color); } },
   // F35 item 55: the board-wide grout colour (paint only, nothing re-lays); any other hex from the Brick tab's picker
   { id: 'groutColor', label: UI_LABELS.groutColourAll, host: 'brickBoardGroutRow', stage: 'heightMask', choices: () => GROUT_COLOR_CHOICES, iconFor: _groutSwatchSvg, // paint only: the re-mask
     isCurrent: (c) => c.color === ((P.brickSettings.groutPaint || {}).color ?? null), apply: (c) => setGroutPaint({ color: c.color }, null) },
@@ -5209,8 +5160,6 @@ function updateSpacingHint(groutWidthIn) {
  *  layer-stack.js BRICK_ROWS `setting`. A control not listed is counted, never marked changed. */
 export const BRICK_SETTING_OF = Object.freeze({
   // General: Look, Crumble (+ the Bricks card's hosted Wear)
-  brickLookModeRow: 'lookMode',
-  brickSuppressionRow: 'suppression', brickClumpingRow: 'clumping', brickTopBiasRow: `topBias|=${TOP_BIAS_DEFAULT}`,
   brickSurfaceWearRow: 'surfaceWear',
   // the regroup (owner 2026-12-28): Brick top's and On the surface's rows, now panel rows in every card
   brickWearInRow: 'wearIn', brickTopRoundRow: 'topRoundIn',
@@ -5219,7 +5168,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
   brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
-  brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
+  brickLevelRow_frame: 'elementLevelIn.frame',
   brickFrameSillSizeRow: 'frameSillSizeIn', // sill-size (Fred 2026-12-31): the Sill size
   brickAccentLiftRow: 'accentLiftIn', // settings-overlap: the ONE Accent lift -- absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Size & joint, the grout's colour (the element's own, else the board's)
@@ -5229,7 +5178,6 @@ export const BRICK_SETTING_OF = Object.freeze({
   // Frame: Offset, Fan centre, Frame crumble, Window surround
   brickFrameOffsetRow: `frameOffset.distance|=${LEGACY_FRAME_OFFSET.distance}`,
   brickFrameFanCentreRow: 'frameFanCentre',
-  brickSuppressFrame: 'suppressFrame|=false', brickFrameSuppressionRow: `frameSuppression|=${FRAME_SUPPRESSION_DEFAULT}`,
   brickWindowSurroundRow: 'windowSurround',
   brickFrameOrnamentsRow: 'frameOrnaments', // ornament-families (Fred 2026-12-31): the stone families' picks
   // (Strokes: the raised mode's row left with it -- Fred 2026-12-27, the Grout cut is a tool; the Brick stroke's Lift and
@@ -5316,9 +5264,6 @@ export function initBrickPanel() {
   document.getElementById('brickGroutColorNone')?.addEventListener('click', () => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: null })));
   document.getElementById('brickGroutEdge')?.addEventListener('change', (e) => setGroutPaint({ paintInsetIn: e.target.value }));
   syncGroutPaintRow();
-  document.getElementById('brickLook_colour')?.addEventListener('click', () => setLookMode('colour'));
-  document.getElementById('brickLook_height')?.addEventListener('click', () => setLookMode('height'));
-  syncLookModeRow();
   renderColourRow();
   applyBrickPalette(P.brickSettings);
   // F35 item 18: the joint recess depth, height-only (per element); owner 2026-12-28: the one joint setting, 0 = flush
@@ -5368,12 +5313,8 @@ export function initBrickPanel() {
   bindSlider('brickReliefHeightSlider', 'brickReliefHeight', 'reliefIn', parseFloat, 'auto');
   // F35 item 21: a LAYOUT setting -- the editor marks it pending (Generate)
   bindSlider('brickLargeStonesSlider', 'brickLargeStones', 'largeStones', (v) => Math.max(0, Math.min(1, parseFloat(v))));
-  bindSlider('brickSuppressionSlider', 'brickSuppression', 'suppression');
-  bindSlider('brickClumpingSlider', 'brickClumping', 'clumping');
-  // item 9: the crumble's top bias (General), the frame's own crumble + the window surround (Frame tab)
-  bindSlider('brickTopBiasSlider', 'brickTopBias', 'topBias');
-  bindSlider('brickFrameSuppressionSlider', 'brickFrameSuppression', 'frameSuppression');
-  document.getElementById('brickSuppressFrame')?.addEventListener('change', (e) => setFrameCrumble(e.target.checked));
+  // item 9: the window surround (Frame tab). (Missing bricks, Clumping, Crumble top bias and Crumble frame too went 2027-01-01,
+  // bricks-ui-cleanup: a saved board's crumble still lays, nothing edits it)
   renderWindowSurround();
   onPageEvent('windowSurround', 'frameRecordChanged', () => syncWindowSurround());
   const settleSeed = settleAfterTyping('generate'); // item 27: a typed seed re-lays once the typing pauses

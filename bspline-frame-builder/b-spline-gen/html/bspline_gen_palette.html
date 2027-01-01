@@ -3050,13 +3050,6 @@
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_wall" value="0" min="0" max="1" step="0.05"></div>
                 </div>
               </div>
-              <!-- F35 item 16: LEVEL, this element's height offset (+ proud / - recessed), 3D only. Retired 2026-12-28 (it does
-                   what Height does; the Brick frame's own Lift stays): shown only on a saved board whose Wall lift is not 0
-                   (main/brick-control-requires.js KEPT_FACT) -->
-              <div id="brickLevelRow_wall" class="brick-level-row" style="margin-bottom:12px;">
-                <label class="cad-label"><span data-ui-label="wallLift">Wall lift (in)</span></label>
-                <input type="number" id="brickLevel_wall" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
-              </div>
             </div>
 
             <!-- F35 item 16 follow-up: shown only while Frame is the active tool (syncFrameSection). -->
@@ -3166,19 +3159,6 @@
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
               </div>
 
-              <!-- item 9: the frame crumbles by the wall's rule (General's Clumping + Crumble top bias), by its own amount;
-                   main/brick-panel.js setFrameCrumble. Off = the engine is not asked. -->
-              <div id="brickFrameCrumbleRow">
-              <label class="cad-label" style="display:flex; flex-direction:row; align-items:center; gap:6px; margin-bottom:4px;">
-                <input type="checkbox" id="brickSuppressFrame" style="width:auto; margin:0;"> Crumble frame too
-              </label>
-              <label class="cad-label" id="brickFrameSuppressionLabel" style="margin-bottom:4px;">Missing bricks (fraction)</label>
-              <div class="cad-slider-row" id="brickFrameSuppressionRow"style="margin-bottom:12px;">
-                <input type="range" id="brickFrameSuppressionSlider" class="cad-slider" min="0" max="1" step="0.01" value="0.3" title="How much of the frame crumbles away">
-                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickFrameSuppression" value="0.3" min="0" max="1" step="0.01"></div>
-              </div>
-              </div>
-
               <!-- item 9: the inset window's brick surround, part of the Frame element (main/brick-panel.js
                    renderWindowSurround: None + the frame band presets, then the engine's SURROUND_CORNERS) -->
               <div id="brickWindowSurroundRow">
@@ -3231,15 +3211,8 @@
             </div>
             <!-- F35 item 55: the grout PAINT (main/brick-panel.js setGroutPaint): colour (None = the board shows through) +
                  Edge (each brick's painted face inset; paint only). Edits the element Select picked, else every element. -->
-            <!-- Fred 2026-10-15 (colour plan): the 2D look, board-wide (General), and each element's Colour section
-                 (main/brick-panel.js renderColourRow: its roles' colours, then its grout colour below) -->
-            <div id="brickLookModeRow" style="margin-bottom:8px;">
-              <label class="cad-label" style="font-size:11px;">2D look</label>
-              <div class="cad-toggle-group" style="display:flex; gap:4px;">
-                <button type="button" id="brickLook_colour" class="cad-btn" title="The bricks in their colours (each element's Colour section)">Colour</button>
-                <button type="button" id="brickLook_height" class="cad-btn" title="The bricks in greys by their height (the carve's view)">Height grey</button>
-              </div>
-            </div>
+            <!-- Fred 2026-10-15 (colour plan): each element's Colour section (main/brick-panel.js renderColourRow: its roles'
+                 colours, then its grout colour below). (The 2D look row went 2027-01-01, bricks-ui-cleanup: the 2D is in colour.) -->
             <div id="brickColourRow" style="margin-bottom:6px;"></div>
             <div id="brickGroutPaintRow" style="display:flex; gap:4px; align-items:flex-end; margin-bottom:6px;">
               <div style="flex:1;">
@@ -3259,30 +3232,6 @@
                  user is most likely to be looking when grout width changes. -->
             <div id="brickGroutSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
 
-            <div id="brickSuppressionRow">
-            <label class="cad-label"><span data-ui-label="crumble">Missing bricks (fraction)</span></label>
-            <div class="cad-slider-row" style="margin-bottom:10px;">
-              <input type="range" id="brickSuppressionSlider" class="cad-slider" min="0" max="0.9" step="0.01" value="0">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSuppression" value="0"></div>
-            </div>
-            </div>
-
-            <div id="brickClumpingRow">
-            <label class="cad-label">Clumping</label>
-            <div class="cad-slider-row" style="margin-bottom:10px;">
-              <input type="range" id="brickClumpingSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.3">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickClumping" value="0.3"></div>
-            </div>
-            </div>
-
-            <!-- item 9 (Fred: General only): where the crumble starts, for the wall AND the frame crumble -->
-            <div id="brickTopBiasRow">
-            <label class="cad-label" for="brickTopBias" title="Applies to the wall and frame crumble: 1 = the top crumbles first, 0 = anywhere">Crumble top bias</label>
-            <div class="cad-slider-row" style="margin-bottom:10px;">
-              <input type="range" id="brickTopBiasSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.8" title="Applies to the wall and frame crumble: 1 = the top crumbles first, 0 = anywhere">
-              <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickTopBias" value="0.8" min="0" max="1" step="0.05" title="Applies to the wall and frame crumble: 1 = the top crumbles first, 0 = anywhere"></div>
-            </div>
-            </div>
             <div id="brickSeedRow">
             <label class="cad-label">Seed</label>
             <div class="brick-seed-row" style="display:flex; gap:6px; margin-bottom:4px;">

@@ -68,9 +68,10 @@ async function release(key, v) {
 }
 
 describe('the declared row', () => {
-  it('one Strength row, 0..100 %; every one of the five types declares its get / set', () => {
+  it('one Strength row, 0..100 %; every carving type but the Bricks declares its get / set (their Overall % went, bricks-ui-cleanup)', () => {
     expect(FEATURE_CARD_ROWS.find((r) => r.id === 'strength')).toMatchObject({ kind: 'slider', min: 0, max: 100, unit: '%' });
-    for (const t of ['brick', 'draw', 'lattice', 'height', 'stl']) {
+    expect(FEATURE_TYPES.brick.rows.strength).toBeUndefined();
+    for (const t of ['draw', 'lattice', 'height', 'stl']) {
       expect(typeof FEATURE_TYPES[t].rows.strength.get, t).toBe('function');
       expect(typeof FEATURE_TYPES[t].rows.strength.set, t).toBe('function');
     }
@@ -137,18 +138,6 @@ describe('each type\'s open card shows the slider; 40 stores 0.4 on its own reco
   });
   // the Bricks regroup (Fred 2026-12-28, "Remove Overall % only"): the row is retired -- not shown at 100 % (every new board);
   // a saved board with another value shows it (its feature block's More) and it still writes the same field
-  it('Bricks: P.brickSettings.strength through the brick commit (a 3D-only setting: \'surface\'); retired: shown only off 100 %', async () => {
-    const row = FEATURE_TYPES.brick.rows.strength, item = stackItems().find((i) => i.type === 'brick');
-    expect(row.get(item)).toBe(100);
-    expect(row.hidden()).toBe(true);
-    await row.set(item, 40);
-    expect(P.brickSettings.strength).toBe(0.4);
-    expect(commitBrickSetting).toHaveBeenLastCalledWith('surface');
-    expect(row.hidden()).toBe(false);
-    await row.set(item, 100);
-    expect(P.brickSettings).not.toHaveProperty('strength');
-    expect(row.hidden()).toBe(true);
-  });
 });
 
 describe('shown only while the layer carves 3D', () => {

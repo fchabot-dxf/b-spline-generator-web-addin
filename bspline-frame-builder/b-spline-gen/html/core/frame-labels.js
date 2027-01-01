@@ -18,7 +18,7 @@ export const FRAME_LABELS = Object.freeze({
  *   brickHeight      the Bricks' height (was "Max Height (in)")       brickTop / brickTopFollow   was "Brick top" / "Organic"
  *   brickOverall     the Bricks card's Strength (was "Strength")      brickLift   its Z offset (was "Z offset")
  *   brickSmoothGround   the card's ground blend (was "Ground under it")
- *   crumble          General's amount (was "Remove bricks (fraction)")   (brickSoftenOutline / wallLift: retired rows, a saved board only)
+ *   (crumble / wallLift / softenEdge / brickSoftenOutline's rows: gone, bricks-ui-cleanup 2027-01-01)
  *   liftIn           the Brick frame's own offset (was "Level (in)"; the Wall's retired 2026-12-28)   accentLift   was "Accent level (in)"
  *   strokeLift / strokeStripes    the Brick stroke's raise (was "Raised (in, ...)", then "Lift (in, ...)") and its parallel courses
  *   unevenLengths    the Wall's / a stroke's varied brick lengths (was "Rustic")   pickAccentBricks   was "Pick bricks"
@@ -45,8 +45,6 @@ export const UI_LABELS = Object.freeze({
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline', // retired 2026-12-28: shown only on a saved board that has a softness
   brickSmoothGround: 'Smooth ground',
-  wallLift: 'Wall lift (in)', // retired 2026-12-28: shown only on a saved board whose Wall lift is not 0
-  crumble: 'Missing bricks (fraction)', // the regroup (owner 2026-12-28, the mock): was 'Crumble (fraction)'
   liftIn: 'Frame lift (in)', // owner 2026-12-28 (naming): was 'Lift (in)' -- the Brick frame's own (the Wall's retired)
   accentLift: 'Accent lift (in)', // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE row, General
   strokeLift: 'Stroke lift (in)', // owner 2026-12-28 (naming): was 'Lift (in, proud of the other bricks · 0 = a plain stroke)'

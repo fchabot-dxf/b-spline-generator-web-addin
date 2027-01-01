@@ -18,7 +18,6 @@
  * never sees a tooltip) = an inline note on the control's row that shows `why` while the rule is unmet, hidden while met.
  */
 import { FRAME_PRESETS, BRICK_SETS, BRICK_PATTERNS } from '../core/bricks/library.js';
-import { lookModeOf } from '../core/bricks/palette.js';
 
 /** A frame lay with no contour to follow (the frame's outline can't carry bands): the toast's words, and the
  *  sidebar Frame bands row's reason while it is greyed (item 63). No template is the board rectangle (item 66). */
@@ -59,59 +58,19 @@ export const PICKED_STROKE_RUSTIC_OLD = 'This stroke was drawn before strokes la
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
-/** The crumble is on: the wall's (Crumble > 0) or the frame's ("Crumble frame too") -- what Clumping and the top bias shape. */
-const CRUMBLE_ON = Object.freeze({ anyOf: Object.freeze([
-  Object.freeze({ control: 'brickSuppression', satisfied: Object.freeze({ gt: 0 }) }),
-  Object.freeze({ control: 'brickSuppressFrame', satisfied: Object.freeze({ checked: true }) })]) });
 const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
   'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 
-/** RETIRED ROWS A SAVED BOARD STILL USES (owner 2026-12-28, the Overall % precedent): gone from new boards, shown only while
- *  the board holds a value the row sets -- a saved board keeps it, lays / carves / looks as before, and can set it back (at
- *  the new-board value the row goes again). Nothing rewrites a loaded board. The facts come from the settings
- *  (keptRowFacts); their `hides` rules are in BRICK_CONTROL_REQUIRES below, applied by main/brick-panel.js syncKeptRows. */
-export const KEPT_FACT = Object.freeze({
-  heightGrey: 'keepsHeightGrey', // the 2D look's Height grey (a new board's 2D preview is always Colour)
-  crumble: 'keepsCrumble', // Missing bricks > 0, or the frame crumbles: Missing bricks, Clumping, Crumble top bias
-  frameCrumble: 'keepsFrameCrumble', // "Crumble frame too" on: its row (the switch + the frame's Missing bricks)
-  softness: 'keepsSoftness', // Soften outline > 0 (the Bricks card's row; main/layer-stack.js BRICK_ROWS.soften reads it)
-  wallLift: 'keepsWallLift', // the Wall's own Lift not 0
-});
-export function keptRowFacts(settings) {
-  const s = settings || {};
-  return {
-    [KEPT_FACT.heightGrey]: lookModeOf(s) === 'height',
-    [KEPT_FACT.crumble]: Number(s.suppression) > 0 || s.suppressFrame === true,
-    [KEPT_FACT.frameCrumble]: s.suppressFrame === true,
-    [KEPT_FACT.softness]: Number(s.softness) > 0,
-    [KEPT_FACT.wallLift]: (Number((s.elementLevelIn || {}).wall) || 0) !== 0,
-  };
-}
-const KEPT_RULES = [
-  { controls: ['brickLookModeRow'], requires: { fact: KEPT_FACT.heightGrey }, hides: true,
-    why: 'The 2D look retired (owner 2026-12-28): a new board\'s 2D preview is in colour; shown only on a saved Height grey board' },
-  { controls: ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow'], requires: { fact: KEPT_FACT.crumble }, hides: true,
-    why: 'Missing bricks retired (owner 2026-12-28): shown only on a saved board whose bricks crumble' },
-  { controls: ['brickFrameCrumbleRow'], requires: { fact: KEPT_FACT.frameCrumble }, hides: true,
-    why: '"Crumble frame too" retired (owner 2026-12-28): shown only on a saved board whose frame crumbles' },
-  { controls: ['brickLevelRow_wall'], requires: { fact: KEPT_FACT.wallLift }, hides: true,
-    why: 'The Wall\'s Lift retired (owner 2026-12-28: Height does it): shown only on a saved board whose Wall lift is not 0' },
-];
-
+/* (RETIRED ROWS A SAVED BOARD STILL USED -- the 2D look, Missing bricks + Clumping + Crumble top bias, Crumble frame too, the
+ * Wall's Lift, Edge rounding, and the Bricks card's Overall % / Soften outline / Lift / Smooth ground -- are gone for good,
+ * bricks-ui-cleanup 2027-01-01, the owner's 2026-12-31 ruling: a saved board may change. Their stored values stay on a saved
+ * board and keep doing what they did; nothing edits them.) */
 export const BRICK_CONTROL_REQUIRES = [
-  // item 9: Clumping also shapes the frame's crumble ("Crumble frame too")
-  { controls: ['brickClumping', 'brickClumpingSlider'], requires: CRUMBLE_ON,
-    why: 'Clumping only shapes which bricks the crumble removes -- no effect at Missing bricks 0 with the frame crumble off' },
-  // the regroup (owner 2026-12-28; audit 2: top bias at Crumble 0 changed 0 cells while Clumping was greyed): the same rule
-  { controls: ['brickTopBias', 'brickTopBiasSlider'], requires: CRUMBLE_ON,
-    why: 'Crumble top bias only says where the crumble starts -- no effect at Missing bricks 0 with the frame crumble off' },
   // the regroup (audit 2: Grout Edge changed 0 cells in 3D and stayed live with no grout colour): the paint inset shows only
   // over a grout colour (2D, the drape, the SVG) -- greyed while the grout colour is None
   { controls: ['brickGroutEdge'], requires: { control: 'brickGroutColorNone', satisfied: { active: false } },
     why: 'Edge insets the painted brick faces over a grout colour (2D / print only) -- pick a grout colour first' },
-  { controls: ['brickFrameSuppression', 'brickFrameSuppressionSlider'], requires: { control: 'brickSuppressFrame', satisfied: { checked: true } },
-    why: 'The frame crumbles only with "Crumble frame too" on' },
   // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)
   { controls: ['brickLargeStonesRow'], requires: { engineOption: 'largeStones' }, hides: true,
     why: 'Large stones needs the fieldstone engine option (seat B, T86 item 17) -- hidden until the engine reads it' },
@@ -148,7 +107,6 @@ export const BRICK_CONTROL_REQUIRES = [
   { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: STROKE_RUSTIC_FACT }, why: STROKE_RUSTIC_INERT, note: 'brickRusticNote_brush' },
   // + a picked stroke drawn before strokes laid Rustic (its lay keeps the old rule)
   { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: PICKED_STROKE_RUSTIC_FACT }, why: PICKED_STROKE_RUSTIC_OLD, note: 'brickRusticNote_brush' },
-  ...KEPT_RULES, // last: a control's own greying rule (Clumping's crumble, above) is the one the brick matrix finds first
 ];
 
 /** Is `requires` met, given the DOM node of its control? (null control = met: never grey on a missing node) */

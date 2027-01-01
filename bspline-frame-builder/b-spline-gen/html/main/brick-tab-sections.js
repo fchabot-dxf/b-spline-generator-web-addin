@@ -50,15 +50,13 @@ const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 
   FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
 // 4 On the surface: board-wide, Easy shows Raised | Carved
 const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickReliefRow', 'brickTopModeRow', 'brickCoverRow'], FULL(['brickReliefRow']));
-// 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several); `cardRows` = the
-// feature card's own rows shown here (main/layer-stack.js renders them in the card's More group; the editor has none):
-// Overall % and Soften outline (retired: shown only on a saved board that kept another value), Lift and Smooth ground (a saved
-// 'legacy' board's).
-export const MORE_CARD_ROWS = Object.freeze(['strength', 'soften', 'zOffset', 'ground']);
+// 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several). A section may take
+// `cardRows` = the feature card's own rows shown in it (main/layer-stack.js renders them in the card's More group); none now:
+// Overall %, Soften outline, Lift and Smooth ground went 2027-01-01 (bricks-ui-cleanup: retired rows a saved board only).
 const MORE = (rows, extra = {}) => sec('more', 'More', 'brick-more', rows, { ...FULL(), folded: true, ...extra });
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
-  // the FEATURE block (the Bricks row): the board-wide rows only -- Finish, Height, Missing bricks, the On-the-surface rows. The
+  // the FEATURE block (the Bricks row): the board-wide rows only -- Finish, Height, the On-the-surface rows. The
   // set and the colours are each layer's own, picked in its block only (owner 2026-12-28, "Layer only": the all-layer pickers,
   // main/brick-panel.js BRICK_QUICK_SETTINGS, have no host on the page any more); no Grout section of its own (the grout is a
   // layer's: a saved board's board-wide grout colour still shows through every layer that has none of its own)
@@ -66,9 +64,9 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     TOP(),
     // settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE Accent lift, board-wide (every layer's accents),
     // so General's, under the Height it follows; Easy too, as the frame's Accent lift was
-    sec('bricks', 'Bricks', 'brick-bricks', [HEIGHT_ROW, 'brickAccentLiftRow', 'brickSuppressionRow'], FULL([HEIGHT_ROW, 'brickAccentLiftRow'])),
+    sec('bricks', 'Bricks', 'brick-bricks', [HEIGHT_ROW, 'brickAccentLiftRow'], FULL([HEIGHT_ROW, 'brickAccentLiftRow'])),
     SURFACE(),
-    MORE(['brickTopRoundRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickSeedRow', 'brickLookModeRow'], { cardRows: MORE_CARD_ROWS }),
+    MORE(['brickTopRoundRow', 'brickSeedRow']),
   ]) }),
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
@@ -77,7 +75,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
       'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', ...SIZE, 'brickColourRow'],
     FULL(['brickSharedSet', 'brickWallPatternRow', ...SIZE, 'brickColourRow'])),
     GROUT(),
-    MORE(['brickRusticRow_wall', 'brickLevelRow_wall']), // (the Wall's Lift retired 2026-12-28: a saved board's only; the Brick frame keeps its own)
+    MORE(['brickRusticRow_wall']), // (the Wall's Lift went 2027-01-01, bricks-ui-cleanup; the Brick frame keeps its own)
   ]) }),
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame', sections: Object.freeze([
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
@@ -85,7 +83,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
     // (its Accent lift moved to General, settings-overlap: one Accent lift for every layer's accents)
     sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow',
-      'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', ...SIZE, 'brickFrameCrumbleRow', 'brickColourRow'],
+      'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', ...SIZE, 'brickColourRow'],
     FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', ...SIZE, 'brickColourRow'])),
     GROUT(),
     // Fred 2026-12-28: Uneven lengths (rusticByElement.frame) beside the Lift, as the Wall's Rustic is (the Recessed / Flush row: gone, joint-depth-single)
@@ -105,7 +103,7 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
 /**
  * THE ROW -> ICON TABLE (owner 2026-12-28, "A: an icon beside EVERY Bricks setting label", the 21 custom drawings approved): one
  * entry per declared brick setting row, keyed by the row's element id -- a UI_ICONS name (core/icons.js; one name = one meaning,
- * so the same setting wears the same picture everywhere: every Lift row `lift`, Missing bricks + Crumble frame too `brick-missing`,
+ * so the same setting wears the same picture everywhere: every Lift row `lift`,
  * Uneven lengths `uneven-lengths` on all three layers, Bands + Edit bands `bands`, a frame's Style + a stroke's Orientation
  * `brick-orientation`) -- or `none('why')` for a row that needs none (a picker tile already shows the choice, a notice, a retired
  * row). The page's rows are painted from this table alone (paintBrickRowIcons): never hand-place an icon on a brick row. The
@@ -116,25 +114,24 @@ const none = (why) => Object.freeze({ none: why });
 export const BRICK_ROW_ICONS = Object.freeze({
   // Feature . Bricks (board-wide)
   brickFinishRow: 'brick-finish', brickSurfaceWearRow: 'brick-wear', brickWearInRow: 'brick-wear-depth',
-  brickReliefHeightRow: 'brick-height', brickAccentLiftRow: 'lift', brickSuppressionRow: 'brick-missing',
+  brickReliefHeightRow: 'brick-height', brickAccentLiftRow: 'lift',
   brickReliefRow: 'relief', brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
-  brickTopRoundRow: 'brick-round', brickClumpingRow: 'clumping', brickTopBiasRow: 'crumble-top-bias', brickSeedRow: 'seed', brickLookModeRow: 'look-2d',
+  brickTopRoundRow: 'brick-round', brickSeedRow: 'seed',
   // every layer
   brickSharedSet: 'brick-type', brickSizeBlock: 'brick-size', brickColourRow: 'colours',
   brickGroutDepthRow: 'joint-depth', brickGroutWidthRow: 'joint-width', brickGroutPaintRow: 'grout-colour',
-  brickGroutProfileRow: none('retired: Joint depth 0 = flush replaces it (shown only on a board that kept one)'),
   brickSizeSpacingHint: none('a notice, not a setting'), brickGroutSpacingHint: none('a notice, not a setting'),
   // Wall
   brickWallPatternRow: none('its picker tile already shows the pattern'), brickWallRotationRow: 'rotation', brickLargeStonesRow: 'stones-large',
   brickWallAccentRow: none('its picker tile already shows the accent'),
   brickAccentOptionsRow: none('a holder: the active accent preset\'s own options (Wall presets, renderAccentOptions)'), brickAccentActionsRow: none('buttons that say what they do'),
-  brickPatternBuilder: none('an editor box, not a row'), brickRusticRow_wall: 'uneven-lengths', brickLevelRow_wall: 'lift',
+  brickPatternBuilder: none('an editor box, not a row'), brickRusticRow_wall: 'uneven-lengths',
   // Brick frame
   brickFramePresetRow: none('its picker tile already shows the frame'), brickFrameOptionsRow: none('a holder: its option rows below carry the icons'),
   brickFrameOptionGroup_bands: 'bands', brickFrameOptionGroup_style: 'brick-orientation',
   brickFrameOptionGroup_look: none('each look becomes its own tile (brick-turned-units / quoin-corners)'),
   brickFrameQuoinRow: none('its tiles draw each corner (quoin-corners)'),
-  brickFrameBottomEdgeRow: 'bottom-edge', brickFrameCrumbleRow: 'brick-missing', brickFrameBandsNoteRow: none('a notice, not a setting'),
+  brickFrameBottomEdgeRow: 'bottom-edge', brickFrameBandsNoteRow: none('a notice, not a setting'),
   brickFrameOrnamentsRow: none('a section of its own: each line\'s picker tile shows its motif (ornament-families)'),
   brickFrameOffsetRow: 'frame-offset', brickFrameBandPatternRow: 'bands', brickFrameFanCentreRow: 'fan-centre', brickWindowSurroundRow: 'window-surround',
   brickRusticRow_frame: 'uneven-lengths', brickLevelRow_frame: 'lift', ridgeAngle: 'ridge-angle',
@@ -147,8 +144,7 @@ const ROW_ICON_CLASS = 'brick-row-icon', ROW_LINE_CLASS = 'brick-row-line';
 const _labelIn = (el) => (el && el.matches && el.matches('label, .cad-label') ? el : el && el.querySelector('label.cad-label, .cad-label, label'));
 /** The element the icon goes into, per row: the label's text, wrapped in ONE inline line so the icon shares the text's own
  *  line (a label is a flex column: an icon child would stack above it). Declared special cases: the Colours row has no label
- *  (a small "Colours" heading line is added), Rotation's is a bare span, the option rows' label is the row before the group,
- *  "Crumble frame too": the icon goes BEFORE its checkbox. */
+ *  (a small "Colours" heading line is added), Rotation's is a bare span, the option rows' label is the row before the group. */
 function _paintRowIcon(doc, id, name) {
   const row = doc.getElementById(id);
   if (!row) return; // (on the page: in a section, or a Strokes row hosted in the editor's context bar)
@@ -162,7 +158,6 @@ function _paintRowIcon(doc, id, name) {
     row.prepend(head); // (renderColourRow rebuilds the row's children, then paints again)
     return;
   }
-  if (id === 'brickFrameCrumbleRow') { const l = _labelIn(row); if (l) l.prepend(icon); return; }
   const lab = id.startsWith('brickFrameOptionGroup_') ? row.previousElementSibling : (id === 'brickWallRotationRow' ? row : _labelIn(row));
   if (!lab) return;
   let tgt = id === 'brickWallRotationRow' ? row.querySelector(':scope > span') : (lab.tagName === 'SPAN' ? lab : lab.querySelector(':scope > span'));

@@ -28,14 +28,13 @@ import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel
 import { BRICK_TAB_SECTIONS, sectionDomId, applyBrickTabSections } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import * as SURF from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 import { brickPassFieldsOf } from '../bspline-frame-builder/b-spline-gen/html/core/stamp/pass-fields.js';
-import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, cardRowId } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { initLayerStack, openLayerStackItem, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 const $ = (id) => document.getElementById(id);
 const TABS = ['general', 'wall', 'frame', 'brush'];
-const fire = (id, value, type) => { const e = $(id); e.value = String(value); e.dispatchEvent(new Event(type, { bubbles: true })); };
 const sectionOf = (tab, rowId) => BRICK_TAB_SECTIONS[tab].sections.find((s) => s.rows.includes(rowId))?.id;
 
 const LAYERS = ['wall', 'frame', 'brush'];
@@ -51,9 +50,9 @@ describe('the table: the five sections inside the feature / layer split (owner 2
     const feature = new Set(rowsOf('general'));
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
-  it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
+  it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, the On-the-surface rows (Missing bricks went, bricks-ui-cleanup)', () => {
     for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
-      ['brickSuppressionRow', 'bricks'], ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
+      ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
@@ -65,13 +64,13 @@ describe('the table: the five sections inside the feature / layer split (owner 2
         ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
     }
   });
-  it('the kept rarely-needed controls sit under More, folded: Rustic, both Lifts; the card rows in the feature\'s', () => {
+  it('the kept rarely-needed controls sit under More, folded: Rustic, the Frame lift; no card rows (bricks-ui-cleanup: the retired ones went)', () => {
     expect(sectionOf('wall', 'brickRusticRow_wall')).toBe('more');
-    expect(sectionOf('wall', 'brickLevelRow_wall')).toBe('more');
+    expect(sectionOf('wall', 'brickLevelRow_wall')).toBeUndefined(); // (the Wall's Lift went, bricks-ui-cleanup)
     expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
     for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
     for (const tab of TABS) { const more = BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'more'); if (more) expect(more.folded, tab).toBe(true); }
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toEqual(['strength', 'soften', 'zOffset', 'ground']);
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toBeUndefined();
   });
 });
 
@@ -124,15 +123,6 @@ describe('dependent rows grey through the declared requirements', () => {
   });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; });
 
-  it('Crumble top bias greys at Crumble 0 (like Clumping), with the reason; a crumble enables it', () => {
-    expect($('brickTopBias').disabled).toBe(true);
-    expect($('brickTopBiasSlider').disabled).toBe(true);
-    expect($('brickTopBias').title).toMatch(/Missing bricks 0/);
-    fire('brickSuppressionSlider', 0.3, 'input');
-    fire('brickSuppressionSlider', 0.3, 'change');
-    expect($('brickTopBias').disabled).toBe(false);
-    expect($('brickTopBias').title).not.toMatch(/Missing bricks 0/);
-  });
   it('the grout paint\'s Edge says 2D / print only, and greys while the grout colour is None', () => {
     expect($('brickGroutEdgeRow').textContent).toMatch(/2D \/ print only/);
     expect($('brickGroutColorNone').classList.contains('active')).toBe(true);
@@ -184,20 +174,16 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     expect(brickPassFieldsOf(P.brickSettings)).toEqual(brickPassFieldsOf(loaded));
     expect(brickPassFieldsOf(loaded)).toMatchObject({ strength: 0.5 });
   });
-  it('Overall %, Soften outline, Lift and Smooth ground show their saved values in the card\'s More group', () => {
+  it('Overall %, Soften outline, Lift and Smooth ground have no card row (bricks-ui-cleanup 2027-01-01): their values kept, not editable', () => {
     openLayerStackItem('bricks');
-    const inMore = (row) => document.querySelector(`#layerStackCard [data-card-row-wrap="${row}"]`)?.closest('[data-card-group]')?.dataset.cardGroup;
-    for (const row of ['strength', 'soften', 'zOffset', 'ground']) expect(inMore(row), row).toBe('general_more');
-    expect(Number($(cardRowId('strength', 'bricks', 'number')).value)).toBe(50);
-    expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBeCloseTo(0.2);
-    expect(Number($(cardRowId('zOffset', 'bricks', 'number')).value)).toBeCloseTo(0.05);
+    for (const row of ['strength', 'soften', 'zOffset', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${row}"]`), row).toBeNull();
   });
-  it('Rustic and the Wall\'s Lift show their saved values in the Wall section\'s More; a saved Flush shows Joint depth 0', () => {
+  it('Rustic shows its saved value in the Wall section\'s More (the Wall\'s Lift row went); a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
     const more = $(sectionDomId('wall', 'more'));
-    for (const id of ['brickRusticRow_wall', 'brickLevelRow_wall']) expect(more.contains($(id)), id).toBe(true);
+    expect(more.contains($('brickRusticRow_wall'))).toBe(true);
+    expect($('brickLevelRow_wall')).toBeNull();
     expect(Number($('brickRustic_wall').value)).toBeCloseTo(0.5);
-    expect(Number($('brickLevel_wall').value)).toBeCloseTo(0.05);
     expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0
   });
 });
@@ -223,8 +209,8 @@ describe('Overall % retired (owner 2026-12-28: "Remove Overall % only")', () => 
     expect(open(JSON.parse(JSON.stringify(DEFAULT.brickSettings)))).toBeNull();
     expect(document.querySelector('#layerStackCard [data-card-row-wrap="soften"]')).toBeNull();
   });
-  it('a saved board at 50 % keeps the row (so it can go back to 100 %) and its value', () => {
-    expect(open({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), strength: 0.5 })).not.toBeNull();
+  it('a saved board at 50 % has no row either (bricks-ui-cleanup 2027-01-01); its value is kept (the pass fields above)', () => {
+    expect(open({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), strength: 0.5 })).toBeNull();
     expect(P.brickSettings.strength).toBe(0.5);
   });
 });

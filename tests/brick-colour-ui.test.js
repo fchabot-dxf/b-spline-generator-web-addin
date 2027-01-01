@@ -22,7 +22,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setElementColour, setLookMode, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setElementColour, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 import { groutPaintOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { paletteOf, BRICK_SET_COLOURS, ROLE_DEFAULT_COLOURS, PALETTE_STYLE_ID, BRICK_PALETTE_CHANGED } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js';
@@ -44,7 +44,6 @@ const FIXTURE = `
   <div id="brickGroutWidthRow"><label id="brickGroutWidthLabel">Joint width (in)</label><input id="brickGroutWidth"></div>
   <div id="brickGroutDepthRow"><button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <label id="brickGroutDepthLabel">Joint depth (in)</label><input id="brickGroutDepth"></div>
-  <div id="brickLookModeRow"><button id="brickLook_colour"></button><button id="brickLook_height"></button></div>
   <div id="brickColourRow"></div>
   <div id="brickGroutPaintRow"><span id="brickGroutPaintLabel"></span><span id="brickGroutPaintScope"></span><button id="brickGroutColorSwatch"></button>
   <button id="brickGroutColorNone"></button><input id="brickGroutEdge"></div>
@@ -87,18 +86,10 @@ describe('the look: new boards in Colour, saved boards in Height', () => {
 });
 
 describe('the panel', () => {
-  it('General’s switch sets the look, repaints the 2D rules and asks the 3D drape to repaint', () => {
+  it('the 2D look switch is gone (bricks-ui-cleanup 2027-01-01): the colours repaint the 2D rules', () => {
     setup();
-    const heard = vi.fn();
-    document.addEventListener(BRICK_PALETTE_CHANGED, heard);
-    $('brickLook_height').click();
-    expect(P.brickSettings.lookMode).toBe('height');
-    expect($('brickLook_height').classList.contains('active')).toBe(true);
-    expect($(PALETTE_STYLE_ID)?.textContent || '').toBe('');
-    setLookMode('colour');
+    expect($('brickLookModeRow')).toBeNull();
     expect($(PALETTE_STYLE_ID).textContent).toContain('[data-brick="wall"][data-brick-role="field"]');
-    expect(heard).toHaveBeenCalledTimes(2);
-    document.removeEventListener(BRICK_PALETTE_CHANGED, heard);
   });
 
   it('each element’s Colour section lists its roles in its palette’s colours (the Greek key’s green / white)', () => {

@@ -3,6 +3,7 @@
  *  - Soften outline (the Bricks card's 'soften' row, brickSettings.softness): blurs the joints away; no brick look needs it.
  *  - Lift on the WALL (#brickLevelRow_wall, elementLevelIn.wall): does exactly what Height does. The Brick frame's own Lift stays.
  *  - Soften edge / Edge rounding (#brickEdgeTaperRow, edgeByElement): the per-brick taper, invisible on screen.
+ * bricks-ui-cleanup (2027-01-01): the rows are gone for good; the stored values still shape the masks below (the pins hold).
  * Since the advisor's call (2026-12-28) each row shows only on a saved board that holds a value off the new-board default (the
  * Overall % rule, main/brick-control-requires.js KEPT_FACT), so it can be seen and set back: tests/bricks-kept-rows.test.js.
  * UI ONLY: a saved board keeps its stored values and lays exactly as before -- the brick masks below are built through the app's

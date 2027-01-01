@@ -1,15 +1,13 @@
 /**
- * Retired brick rows a SAVED board still uses (owner 2026-12-28, the Overall % precedent; main/brick-control-requires.js KEPT_FACT):
- *  - the 2D look (#brickLookModeRow, Colour | Height grey): a new board's 2D preview is always Colour;
- *  - Missing bricks (#brickSuppressionRow) + Clumping + Crumble top bias, and the frame's "Crumble frame too" (+ its amount);
- *  - the Finish's Ruin chip (editor/brick-surface-styles.js BRICK_FINISHES `retired`): Finish is New / Weathered;
- *  - (the advisor's call, same day: the same rule as the rows above) Soften outline (the Bricks card's 'soften' row, softness),
- *    the Wall's Lift (#brickLevelRow_wall, elementLevelIn.wall) and Edge rounding (#brickEdgeTaperRow, edgeByElement) -- their
- *    lays / masks stay pinned in tests/bricks-three-retired.test.js.
- * A new board shows none of them. A saved board that uses one shows its row (with its value) and lays exactly as before: the
+ * Retired brick rows (owner 2026-12-28, the Overall % precedent) -- the 2D look (#brickLookModeRow), Missing bricks
+ * (#brickSuppressionRow) + Clumping + Crumble top bias, the frame's "Crumble frame too" (+ its amount), the Wall's Lift
+ * (#brickLevelRow_wall), Edge rounding (#brickEdgeTaperRow) and the Bricks card's Overall % / Soften outline / Lift / Smooth ground
+ * -- were shown only on a saved board that used them. bricks-ui-cleanup (2027-01-01, the owner's 2026-12-31 ruling: saved boards
+ * may change) removed them for good: a saved board that uses one LOADS, keeps its stored value, and lays exactly as before (the
  * lay inputs below go through the app's own editor-brick-tool.js brickLayInput into the REAL engine, hashed on
- * origin/bricks-regroup before the rows went (PIN=1 re-pins tests/fixtures/bricks-kept-rows.json). Loading never rewrites the
- * board. The REAL palette markup and brick panel (the lay stubbed for the panel half).
+ * origin/bricks-regroup before the rows went; PIN=1 re-pins tests/fixtures/bricks-kept-rows.json; the masks of Soften outline,
+ * Wall lift and Edge rounding: tests/bricks-three-retired.test.js). Nothing edits those values any more. Loading never rewrites
+ * the board. The REAL palette markup and brick panel (the lay stubbed for the panel half).
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -30,9 +28,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/engine.js', () => ({ scheduleRebuild: vi.fn(), rebuild: vi.fn() }));
 
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import * as BP from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { initLayerStack, openLayerStackItem, _resetLayerStackForTests, cardRowId } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
+import { initLayerStack, openLayerStackItem, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import { brickLayInput, buildRibbonPrimitives, frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/index.js';
 import { rectToPrimitives } from '../bspline-frame-builder/b-spline-gen/html/core/inset-window.js';
@@ -42,9 +39,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).
   .replace(/^<body[^>]*>/, '').replace(/<\/body>$/, '');
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const shown = (id) => { const e = $(id); expect(e, id).not.toBeNull(); return e.style.display !== 'none'; };
-const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall'];
-const softenRow = () => { openLayerStackItem('bricks'); return document.querySelector('#layerStackCard [data-card-row-wrap="soften"]'); };
+const KEPT_ROWS = ['brickLookModeRow', 'brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall', 'brickEdgeTaperRow'];
 
 // saved boards (a new board's settings + what it was saved with)
 const NEW = () => clone(DEFAULT.brickSettings);
@@ -55,6 +50,7 @@ const SOFT = () => ({ ...NEW(), softness: 0.2 });
 const WALL_LIFT = () => ({ ...NEW(), elementLevelIn: { wall: 0.05, frame: 0 } });
 const EDGE = () => ({ ...NEW(), edgeByElement: { wall: 0.08, frame: null, brush: null } });
 const RUIN = () => ({ ...NEW(), surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
+const STRENGTH = () => ({ ...NEW(), strength: 0.5 });
 
 describe('the rows on screen (main app card + editor: one moved DOM node)', () => {
   let saved;
@@ -80,84 +76,33 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
   });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); _resetLayerStackForTests(); document.body.innerHTML = ''; });
 
-  it('a new board: no 2D look, no Missing bricks / Clumping / Crumble top bias, no Crumble frame too; Finish is New | Weathered', () => {
+  // bricks-ui-cleanup (2027-01-01, the owner's 2026-12-31 ruling "saved boards may change"): the retired rows are gone for good
+  // -- a saved board that uses one LOADS without errors, keeps its stored value (it lays / carves as before: the pins below and
+  // tests/bricks-three-retired.test.js), and nothing edits it. FAILS on origin/main 62819623: every row was in the page.
+  it('no retired row in the page, on a new board or any saved one; the Bricks card has no Overall % / Soften / Lift / Smooth ground', () => {
+    for (const id of KEPT_ROWS) expect($(id), id).toBeNull();
+    for (const make of [NEW, GREY, CRUMBLE, FRAME_CRUMBLE, SOFT, WALL_LIFT, EDGE, RUIN, STRENGTH]) {
+      load(make());
+      for (const id of KEPT_ROWS) expect($(id), id).toBeNull();
+      openLayerStackItem('bricks');
+      for (const r of ['strength', 'soften', 'zOffset', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${r}"]`), r).toBeNull();
+    }
+  });
+  it('a saved board with any retired value loads without errors and keeps it, nothing rewritten', () => {
+    for (const make of [GREY, CRUMBLE, FRAME_CRUMBLE, SOFT, WALL_LIFT, EDGE, STRENGTH]) {
+      const s = make(), was = clone(s);
+      expect(() => load(s)).not.toThrow();
+      expect(P.brickSettings, make.name).toEqual(was);
+    }
+  });
+  it('Finish is New | Weathered on a new board; a saved Ruin board shows its Ruin chip, lit (the Finish row is not in scope)', () => {
     load(NEW());
-    for (const id of KEPT_ROWS) expect(shown(id), id).toBe(false);
     const chips = [...$('brickFinishToggle').querySelectorAll('button')].filter((b) => b.style.display !== 'none').map((b) => b.textContent);
     expect(chips).toEqual(['New', 'Weathered']);
-    expect(softenRow()).toBeNull(); // no Soften outline in the Bricks card
-  });
-  it('a saved board with a Soften outline: the Bricks card shows the row with its value; nothing rewritten', () => {
-    const s = SOFT(), was = clone(s);
-    load(s);
-    expect(softenRow()).not.toBeNull();
-    expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBe(0.2);
-    expect(softenRow().querySelector(':scope > label').childNodes[0].textContent).toBe(`${UI_LABELS.brickSoftenOutline} (in)`);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('a saved board with a Wall lift: its row shows with the value (not Edge rounding); nothing rewritten', () => {
-    const s = WALL_LIFT(), was = clone(s);
-    load(s);
-    expect(shown('brickLevelRow_wall')).toBe(true);
-    expect(Number($('brickLevel_wall').value)).toBe(0.05);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('a saved board with its own Edge rounding loads (no row since bricks-ui-cleanup: its value kept, not editable); nothing rewritten', () => {
-    const s = EDGE(), was = clone(s);
-    load(s);
-    expect($('brickEdgeTaperRow')).toBeNull();
-    expect(shown('brickLevelRow_wall')).toBe(false);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('the Wall lift set back to 0: its row goes', () => {
-    load(WALL_LIFT());
-    const e = $('brickLevel_wall'); e.value = '0'; e.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(P.brickSettings.elementLevelIn.wall).toBe(0);
-    expect(shown('brickLevelRow_wall')).toBe(false);
-  });
-  it('a saved Height grey board: its 2D look row shows, Height grey lit; nothing rewritten', () => {
-    const s = GREY(), was = clone(s);
-    load(s);
-    expect(shown('brickLookModeRow')).toBe(true);
-    expect($('brickLook_height').classList.contains('active')).toBe(true);
-    for (const id of ['brickSuppressionRow', 'brickFrameCrumbleRow']) expect(shown(id), id).toBe(false);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('a saved crumbling board: Missing bricks, Clumping and Crumble top bias show with its values; nothing rewritten', () => {
-    const s = CRUMBLE(), was = clone(s);
-    load(s);
-    for (const id of ['brickSuppressionRow', 'brickClumpingRow', 'brickTopBiasRow']) expect(shown(id), id).toBe(true);
-    expect([$('brickSuppression').value, $('brickClumping').value, $('brickTopBias').value].map(Number)).toEqual([0.3, 0.6, 0.4]);
-    expect(shown('brickFrameCrumbleRow')).toBe(false);
-    expect(shown('brickLookModeRow')).toBe(false);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('a saved board whose frame crumbles: Crumble frame too shows, on, with its amount (and the crumble rows it shapes)', () => {
-    const s = FRAME_CRUMBLE(), was = clone(s);
-    load(s);
-    expect(shown('brickFrameCrumbleRow')).toBe(true);
-    expect($('brickSuppressFrame').checked).toBe(true);
-    expect(Number($('brickFrameSuppression').value)).toBe(0.5);
-    expect(shown('brickClumpingRow')).toBe(true);
-    expect(P.brickSettings).toEqual(was);
-  });
-  it('a saved Ruin board: the Ruin chip shows, lit; Missing bricks shows its 0.3', () => {
     const s = RUIN(), was = clone(s);
     load(s);
-    const ruin = $('brickFinish_ruin');
-    expect(ruin.style.display).not.toBe('none');
-    expect(ruin.classList.contains('active')).toBe(true);
-    expect(Number($('brickSuppression').value)).toBe(0.3);
+    expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
     expect(P.brickSettings).toEqual(was);
-  });
-  it('set back to the new-board value, the row goes (the Overall % rule); a Finish tap never brings Ruin back', () => {
-    load(CRUMBLE());
-    const e = $('brickSuppression'); e.value = '0'; e.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(P.brickSettings.suppression).toBe(0);
-    expect(shown('brickSuppressionRow')).toBe(false);
-    load(RUIN());
-    $('brickFinish_new').click();
-    expect($('brickFinish_ruin').style.display).toBe('none');
   });
 });
 

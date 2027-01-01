@@ -37,8 +37,6 @@ describe('LABELS T: renamed labels (display only)', () => {
     ['stampSmoothingRadius', 'Smoothing radius (grid cells)'],
     ['stampSurfaceFlat', 'Organic ↔ Flat (%)'], // Fred 2026-12-27: replaced "Smooth the terrain under it"
     ['stampSurfaceTexture', 'Texture (%)'],
-    ['brickSuppression', 'Missing bricks (fraction)'], // the layer-card redesign vocabulary (2026-12-26; the regroup's mock 2026-12-28)
-    ['brickFrameSuppression', 'Missing bricks (fraction)'],
     ['stampVBitAngle', 'V-Bit Angle (°)'],
     ['stampEdgeFilletRadius', 'Edge Fillet (in)'],
     ['sculptTopRadius', 'Brush Size (in)'],

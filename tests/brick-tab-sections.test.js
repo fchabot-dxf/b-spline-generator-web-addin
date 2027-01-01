@@ -73,13 +73,15 @@ describe('the declaration', () => {
     // the set and colours picked in each layer's block only (owner 2026-12-28, "Layer only"): no all-layer picker declared
     for (const r of ['brickBoardSetRow', 'brickBoardColourRow', 'brickBoardGroutRow']) expect(tabsWith(r), r).toEqual([]);
     expect(tabsWith('brickSharedSet')).toEqual(['wall', 'frame', 'brush']);
-    for (const r of ['brickTopBiasRow', 'brickClumpingRow', 'brickLookModeRow', 'brickSeedRow']) { expect(secOf('general', r), r).toBe('more'); expect(tabsWith(r), r).toEqual(['general']); }
+    for (const r of ['brickSeedRow']) { expect(secOf('general', r), r).toBe('more'); expect(tabsWith(r), r).toEqual(['general']); }
+    // (the 2D look, Clumping, Crumble top bias: gone, bricks-ui-cleanup 2027-01-01)
+    for (const r of ['brickTopBiasRow', 'brickClumpingRow', 'brickLookModeRow', 'brickSuppressionRow', 'brickFrameCrumbleRow', 'brickLevelRow_wall']) expect(tabsWith(r), r).toEqual([]);
     for (const tab of Object.keys(BRICK_TAB_SECTIONS)) expect(secOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // retired 2026-12-28 (Joint depth 0 = flush)
   });
   it('the five sections in the feature block, the same order in a layer\'s (less On the surface); Fred\'s Frame rows (preset, crumble, window surround) in its Bricks / More', () => {
     for (const [tab, def] of Object.entries(BRICK_TAB_SECTIONS)) expect(def.sections.map((s) => s.title), tab).toEqual([...(tab === 'general' ? ['Brick top'] : []), 'Bricks', ...(tab === 'general' ? ['On the surface'] : ['Grout']), ...(tab === 'brush' ? [] : ['More'])]); // Strokes: no More since its one row (Recessed / Flush) retired, 2026-12-28; a layer: no Brick top since Edge rounding went (bricks-ui-cleanup)
     const frame = BRICK_TAB_SECTIONS.frame.sections;
-    expect(frame.find((s) => s.id === 'bricks').rows).toEqual(expect.arrayContaining(['brickFramePresetRow', 'brickFrameCrumbleRow']));
+    expect(frame.find((s) => s.id === 'bricks').rows).toEqual(expect.arrayContaining(['brickFramePresetRow']));
     expect(frame.find((s) => s.id === 'more').rows).toEqual(expect.arrayContaining(['brickWindowSurroundRow', 'brickFrameFanCentreRow', 'brickFrameOffsetRow']));
   });
 });
@@ -129,7 +131,7 @@ describe('in the panel', () => {
     expect($('brickBranch_general').classList.contains('open')).toBe(true);
     expect(shownSections('general')).toEqual(['top', 'bricks', 'surface', 'more']); // the regroup: the feature's sections (no Grout: a layer's)
     expect($('brickBranch_frame').style.display).toBe('none'); // no region selected: no element's sections
-    expect($(sectionDomId('general', 'more')).contains($('brickLook_colour'))).toBe(true); // the 2D look: More (the mock: the view bar's)
+    expect($(sectionDomId('general', 'more')).contains($('brickSeedRow'))).toBe(true); // (the 2D look went, bricks-ui-cleanup)
     expect($(sectionDomId('general', 'bricks')).contains($('brickReliefHeight'))).toBe(true); // the ONE Height, in Bricks
     // the size in every element's Bricks section, its joint in its Grout (declared; one DOM row moved per tab)
     for (const tab of ['wall', 'frame', 'brush']) {

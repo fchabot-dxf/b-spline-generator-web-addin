@@ -48,7 +48,6 @@ export const CONTROL_HELP = Object.freeze({
   brickGroutDepth: 'How far the joints sit below the brick tops (older boards: below the surface). 0 = flush, for a painted finish.',
   brickTopRound: 'How far each brick\'s top rounds down at its edges, in inches. Not changed by the Height.',
   brickWearIn: 'How deep the worn texture on each brick\'s top goes, in inches (0 = a clean top). Not changed by the Height. Shown only on a saved board that set its own: moving the Wear sets it too.',
-  brickLevel_wall: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickLevel_frame: 'Added to this element\'s brick tops, over the Height: + stands proud of the other bricks, - sits lower.',
   brickAccentLift: 'How far every accent (frame, corners, Raised pattern, band, stroke) stands above its plain bricks: + raises, - sinks.',
   brickRaisedLevel: 'Added to the stroke\'s brick tops, over the Height: + proud of the other bricks, - sunk, 0 = a plain stroke (3D only).',

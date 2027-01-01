@@ -27,9 +27,8 @@
  * Thicken panel retired into the Thicken line (its settings, #thickenSettings, open from it).
  */
 import { surfaceFollowView, surfaceFollowWrite, TEXTURE_NEEDS_FOLLOW, TEXTURE_INERT_WHY, OVER_INERT_WHY, SEAT_CHIPS, seatChipOf, seatChipWrite, getSeatReport, seatShortfall, SEAT_REPORT_EVENT } from '../core/stamp/pass-fields.js'; // Organic <-> Flat + Texture, Sits on the board
-import { requirementMet, greyWithWhy, KEPT_FACT, keptRowFacts } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
+import { requirementMet, greyWithWhy } from './brick-control-requires.js'; // the controls' one `requires` rule form (a card row's `requires`)
 import { P, scheduleSessionSave } from '../core/state.js';
-import { heightModelOf } from '../core/bricks/library.js'; // the bricks' height model (Lift / Smooth ground hidden on 'stand')
 import { scheduleUndoSnapshot, isEditorOpen, recordBoardStep } from '../core/history.js';
 import { placementOf } from '../core/stamp/placement.js';
 import { defaultStackKeys, effectiveOrder, editorLayerKey, isBrickLayerRecord, STACK_BRICKS_KEY, featureIdOf, featureLayersOf, orderAfterSplit } from '../core/stamp/order.js';
@@ -227,42 +226,11 @@ const EDITOR_LAYER_ROWS = Object.freeze({
 /** A Vector's rows: the shared ones (its Surface toggle, the owner 2026-12-26, became Organic <-> Flat, shared with the Lattice
  *  and the Pixel, Fred 2026-12-27). */
 const DRAW_ROWS = EDITOR_LAYER_ROWS;
-/** A brick setting written (absent at its default) and committed as the 3D-only brick setting it is ('surface': re-masks). */
-async function setBrickSurfaceField(field, v) {
-  if (!P.brickSettings) return;
-  if (v === undefined) delete P.brickSettings[field]; else P.brickSettings[field] = v;
-  (await lazy.brickPanel()).commitBrickSetting('surface');
-}
 // the Bricks regroup (owner 2026-12-28, main/brick-tab-sections.js): Relief ("Bricks are") and Over features below are panel rows
-// of the On-the-surface section now (#brickReliefRow / #brickCoverRow: the same fields, the panel's own writes), so the card
-// has no row of its own for them; the rows left here show in the card's More group (MORE_CARD_ROWS)
-const BRICK_ROWS = Object.freeze({
-  // every brick pass at once (the stack shows the bricks as ONE item): P.brickSettings.strength, a 3D-only brick setting
-  // `setting` (EASY MODE's "N changed", main/easy-mode.js BRICK_SETTING_ATTR): the P.brickSettings path the row writes --
-  // absent at its default, as DEFAULT.brickSettings has it (Ground under it: the brick layers' own field, none here)
-  strength: Object.freeze({
-    setting: STAMP_STRENGTH.field,
-    get: () => strengthPercent(brickSettings() && brickSettings().strength),
-    async set(_item, pct) { if (!P.brickSettings) return; writeStrength(P.brickSettings, pct); (await lazy.brickPanel()).commitBrickSetting('surface'); },
-    // retired (owner 2026-12-28, the regroup: "Remove Overall % only" -- the Height gives nearly the same result): not shown at
-    // 100 %, i.e. on every new board; a SAVED board that kept another value still carves with it and shows the row (in More),
-    // so it can be set back -- at 100 % the field is removed (writeStrength) and the row goes
-    hidden: () => strengthPercent(brickSettings() && brickSettings().strength) === 100,
-  }),
-  // `hidden` (owner 2026-12-27): on a 'stand' board (core/bricks/library.js HEIGHT_MODELS) the Height IS where the bricks stand
-  // and 'Wall sits' what they stand on -- Lift and Smooth ground are not shown (their stored values are not read there)
-  zOffset: Object.freeze({ setting: 'zOffset', get: () => num(brickSettings() && brickSettings().zOffset), set: (_item, v) => setBrickSurfaceField('zOffset', unlessZero(v)),
-    hidden: () => heightModelOf(brickSettings()) === 'stand' }),
-  // soften, the whole-outline blur: retired (owner 2026-12-28: it blurs the joints away) -- shown only on a saved board that has
-  // a softness (main/brick-control-requires.js KEPT_FACT, the Overall % rule), which carves with it as before; at 0 the row goes
-  soften: Object.freeze({ setting: 'softness', get: () => num(brickSettings() && brickSettings().softness), set: (_item, v) => setBrickSurfaceField('softness', v > 0 ? v : undefined),
-    hidden: () => !keptRowFacts(brickSettings())[KEPT_FACT.softness] }),
-  ground: Object.freeze({
-    hidden: () => heightModelOf(brickSettings()) === 'stand',
-    get: (item) => Math.round(num((item.ref[0] || {}).suppression) * 100),
-    set: (item, pct) => setLayerStampField(editor(), item.ref.map((l) => l.id), 'suppression', pct / 100), // ONE commit for all
-  }),
-});
+// of the On-the-surface section (#brickReliefRow / #brickCoverRow: the same fields, the panel's own writes), so the card has no
+// row of its own for them. Its last rows -- Overall %, Soften outline, Lift, Smooth ground, retired rows a saved board only --
+// went 2027-01-01 (bricks-ui-cleanup): a saved board keeps their values (strength / softness still carve), nothing edits them.
+const BRICK_ROWS = Object.freeze({});
 const HEIGHT_ROWS = Object.freeze({
   relief: Object.freeze({
     get: (item) => (item.ref.raise === false ? 'carved' : 'raised'),
