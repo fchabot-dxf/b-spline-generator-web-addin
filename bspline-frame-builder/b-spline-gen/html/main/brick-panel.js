@@ -43,7 +43,7 @@ import {
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor,
   boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
 } from '../editor/editor-brick-tool.js';
-import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_RESOLUTION_NOTE, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
+import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
 import { ORNAMENT_FAMILIES, ORNAMENT_ROLES, ORNAMENT_FILL_PARAMS, ORNAMENT_NONE, ORNAMENT_FROM_PRESET, ornamentFamilyMotifs, ornamentPickOf } from '../core/bricks/ornament-families.js'; // ornament-families (Fred 2026-12-31)
 import { QUOIN_TYPES, QUOIN_PARAMS, QUOIN_PARAM_GROUPS, QUOIN_CUSTOM, QUOIN_GENERATED, QUOIN_LEGACY_WRAP, quoinParamsOf, quoinPickId, quoinRowShown, generateGoodQuoin } from '../core/bricks/quoin-types.js';
 import { isUserLocked, toastLayerLocked, BRICK_ELEMENT_ATTR } from '../editor/layers.js';
@@ -2906,8 +2906,7 @@ export function renderFrameOptions(container) {
 /** Ornamental tiles (Fred 2026-12-28, core/bricks/ornaments.js): an ornament frame's two STYLE rows under its options --
  *  Profile (Rounded / Beveled) and Relief (Raised / Incised), each brickSettings.frameOrnamentProfile / frameOrnamentRelief
  *  (absent = the preset band's own, else each motif's own: a saved board never moves). The active button is the override,
- *  else the preset's declared style. The laid ornaments' min-size notes (DETECTION ONLY) and the resolution note join the
- *  options note (`reasons`). */
+ *  else the preset's declared style. The laid ornaments' min-size notes (DETECTION ONLY) join the options note (`reasons`). */
 export const FRAME_ORNAMENT_ROWS = Object.freeze([
   Object.freeze({ key: 'profile', setting: 'frameOrnamentProfile', label: 'Ornament profile', values: ORNAMENT_PROFILES }),
   Object.freeze({ key: 'relief', setting: 'frameOrnamentRelief', label: 'Ornament relief', values: ORNAMENT_RELIEFS }),
@@ -2957,7 +2956,6 @@ function renderFrameOrnamentRows(container, reasons) {
   }
   const now = _frameGeomNow();
   for (const n of frameOrnamentNotesFor(now && now.editor)) reasons.add(n);
-  reasons.add(ORNAMENT_RESOLUTION_NOTE);
 }
 
 /** The quoin system (Fred 2026-12-28, core/bricks/quoin-types.js; quoin-mock-evidence/quoin_corners_ui.png): the Frame card's

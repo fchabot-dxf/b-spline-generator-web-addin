@@ -18,7 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { ORNAMENT_TILE_IDS, ORNAMENT_RESOLUTION_NOTE, ornamentIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { ORNAMENT_TILE_IDS, ornamentIconSvg } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -64,7 +64,7 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
     expect($('brickFrameOrnament_profile')).toBeNull();
     expect($('brickFrameOrnament_relief')).toBeNull();
   });
-  it('each Ornamental tile shows Profile + Relief, the preset\'s own style active, the resolution note', () => {
+  it('each Ornamental tile shows Profile + Relief, the preset\'s own style active, no resolution advice (bricks-ui-cleanup item 6)', () => {
     for (const [tile, profile] of [['ornamental', 'rounded'], ['ornamental_bold', 'rounded'], ['ornamental_beveled', 'beveled']]) {
       setup('plain_soldier_2');
       $(`brickFramePreset_${tile}`).click();
@@ -72,7 +72,7 @@ describe('the Frame card: an ornament frame\'s style rows', () => {
       expect(active('profile'), tile).toEqual([profile]);
       expect(active('relief'), tile).toEqual(['raised']);
       for (const b of document.querySelectorAll('#brickFrameOptionsRow button')) expect(parseInt(b.style.minHeight, 10), b.id).toBeGreaterThanOrEqual(28);
-      expect($('brickFrameOptionsNote').textContent, tile).toContain(ORNAMENT_RESOLUTION_NOTE);
+      expect($('brickFrameOptionsNote').textContent, tile).not.toMatch(/resolution/i); // FAILS on origin/main 62819623: the Masonry ultra advice
       expect(P.brickSettings.frameOrnamentProfile ?? null).toBe(null); // showing the rows writes nothing
       root.remove();
     }

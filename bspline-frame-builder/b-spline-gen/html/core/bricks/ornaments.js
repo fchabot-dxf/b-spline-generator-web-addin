@@ -824,9 +824,8 @@ export function ornamentSizeNote(id, sizeIn, { profile, relief, what } = {}) {
   return `${m.label} needs a ${need} in${piece} ${label}${m.profiles && m.profiles.length === 1 ? ' (its only profile)' : ''} (this one is ${sizeIn.toFixed(2)} in)${tail}.`;
 }
 
-/** The recommendation an ornament board shows (a note, never a forced change): the grid reproduces every motif at Masonry
- *  max, Masonry ultra halves the stair-step on the rounded forms' walls (NOTES.md finding 1). */
-export const ORNAMENT_RESOLUTION_NOTE = 'Ornaments: Masonry ultra resolution carves the rounded forms smoothest.';
+/** (The "Masonry ultra resolution carves the rounded forms smoothest" note left 2027-01-01 with every resolution notice: the
+ *  owner removed them as advice he did not ask for.) */
 
 // ------------------------------------------------------------------------------------------------ the picker icons
 /** The motif's picker icon, generated from its own field: a shaded relief (light from the top left) on `cells` x `cells`
