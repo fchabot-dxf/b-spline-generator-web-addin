@@ -12,6 +12,13 @@
  * Fills are made at the Plot's SIZE (Fred 2026-12-30: "resize unlocked"): the shapes are scaled first, then filled, so a hatch's
  * spacing stays in mm at any scale; a pen's width never scales.
  *
+ * REGIONS (Fred 2026-12-31, an ordinary SVG imported: core/plot/plain-svg.js): a pen whose shapes come with `regions`
+ * ([{ lines: [index, ...], rule }], one per filled SVG shape) fills each SHAPE, not each line: its rings become solid parts and holes
+ * by its fill rule (the shared clip.js regionsFromRings), each part is filled by the shared fill of its outer ring, and the fill's
+ * lines are cut to the part (clipOpenPaths), so a hole stays empty. A pen with no regions (a plot file's, a pen added here) fills
+ * each closed line as before. regionFill is the one place that does it: when Sketch's expandLayerWithFill takes a
+ * { type: 'region', outer, holes } shape (its autofill-1209 branch), regionFill hands the region over instead.
+ *
  * The fills need Clipper (core/plot/shared/vendor/clipper.js, ~200 KB): loaded on first need (loadPlotFills), never at boot.
  * The outlines and the params helper are small and load with this file.
  */
@@ -32,13 +39,15 @@ export const FILL_NONE = Object.freeze({ id: 'none', label: 'None' });
 export const PEN_COLOURS = Object.freeze(['#1f5fbf', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#202020']);
 
 // ── the fills (lazy: Clipper) ─────────────────────────────────────────────────────────────────────────────────────────
-let _fills = null, _loading = null;
+let _fills = null, _clip = null, _loading = null;
 /** The shared fills module once loaded ({ FILL_PATTERNS, fillPattern, expandLayerWithFill }), else null. */
 export const plotFills = () => _fills;
+/** The shared clip module (regionsFromRings, clipOpenPaths, offsetRegions), loaded with the fills (the fills import it too), else null. */
+export const plotClip = () => _clip;
 /** Load the shared fills (once): resolves to that module. */
 export function loadPlotFills() {
-  if (_fills) return Promise.resolve(_fills);
-  if (!_loading) _loading = import('./shared/fills/index.js').then((m) => (_fills = m));
+  if (_fills && _clip) return Promise.resolve(_fills);
+  if (!_loading) _loading = Promise.all([import('./shared/fills/index.js'), import('./shared/clip.js')]).then(([m, c]) => { _clip = c; return (_fills = m); });
   return _loading;
 }
 
@@ -77,13 +86,40 @@ export function penIsPlain(pen) {
 /** The pen needs the shared fills to draw. */
 export const penNeedsFills = (pen) => penFillPattern(pen) !== FILL_NONE.id;
 
+const closedRing = (ring) => {
+  const a = ring[0], b = ring[ring.length - 1];
+  return Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.001 ? ring : [...ring, [a[0], a[1]]];
+};
+/** The fill of ONE region { outer, holes } (closed rings, the Plot's local mm): the shared fill of its outer ring; with holes, the
+ *  fill's lines cut to the region (a hole left empty) and an offset taken on the whole region (offsetRegions, round corners) --
+ *  concentric rings run round the outer ring and are cut at the holes. The switch point for Sketch's region shape (header). */
+export function regionFill(region, fill, fills, clip) {
+  const lines = [];
+  const fillOuter = (outer, f) => {
+    const shape = { type: 'polyline', points: closedRing(outer) };
+    for (const s of fills.expandLayerWithFill({ shapes: [shape], fill: f }).slice(1)) { const p = shapeToPolyline(s); if (p && p.length >= 2) lines.push(p); }
+  };
+  if (!region.holes || !region.holes.length) { fillOuter(region.outer, fill); return lines; }
+  const off = +fill.offset || 0;
+  const parts = off !== 0 && fill.pattern !== 'concentric' ? clip.offsetRegions([region], -off) : [region];
+  const f = off !== 0 && fill.pattern !== 'concentric' ? { ...fill, offset: 0 } : fill;
+  const out = [];
+  for (const part of parts) {
+    lines.length = 0;
+    fillOuter(part.outer, f);
+    for (const l of (part.holes.length ? clip.clipOpenPaths(lines, [part]) : lines)) out.push(l);
+  }
+  return out;
+}
+
 /**
  * What pen `pen` draws: polylines in the Plot's LOCAL frame (mm, Y down), each point of its shapes mapped by `toLocal([x, y])`
  * (the Plot's scale applied: core/plot/plot-place.js) BEFORE the toolpaths run -- so a fill is spaced in real mm at the Plot's
- * size. `shapeLines` = the lines its shapes come from (its own, or its `shapesFrom` pen's). Returns { lines, waiting }: waiting =
- * its fill needs the shared fills, not loaded yet (the lines then hold its outline only; loadPlotFills, then draw again).
+ * size. `shapeLines` = the lines its shapes come from (its own, or its `shapesFrom` pen's); `regions` = those lines' filled shapes
+ * (header: REGIONS; null = each closed line is a shape). Returns { lines, waiting }: waiting = its fill needs the shared fills,
+ * not loaded yet (the lines then hold its outline only; loadPlotFills, then draw again).
  */
-export function penInk(pen, shapeLines, toLocal, fills = _fills) {
+export function penInk(pen, shapeLines, toLocal, fills = _fills, regions = null) {
   const shapes = (shapeLines || []).filter((l) => l && l.length >= 2).map((l) => ({ type: 'polyline', points: l.map(toLocal) }));
   const lines = [];
   const o = penOutline(pen);
@@ -93,10 +129,18 @@ export function penInk(pen, shapeLines, toLocal, fills = _fills) {
   }
   let waiting = false;
   if (penNeedsFills(pen)) {
-    if (!fills) waiting = true;
+    const byRegion = Array.isArray(regions);
+    if (!fills || (byRegion && !_clip)) waiting = true;
     else {
       const fill = penFill(pen, fills);
-      if (fill.pattern !== FILL_NONE.id) {
+      if (fill.pattern !== FILL_NONE.id && byRegion) {
+        const local = (shapeLines || []).map((l) => (l && l.length >= 3 ? l.map(toLocal) : null));
+        for (const g of regions) {
+          const rings = (g && Array.isArray(g.lines) ? g.lines : []).map((i) => local[i]).filter(Boolean);
+          if (!rings.length) continue;
+          for (const region of _clip.regionsFromRings(rings, g.rule === 'nonzero' ? 'nonzero' : 'evenodd')) for (const l of regionFill(region, fill, fills, _clip)) lines.push(l);
+        }
+      } else if (fill.pattern !== FILL_NONE.id) {
         for (const s of fills.expandLayerWithFill({ shapes, fill }).slice(shapes.length)) { const p = shapeToPolyline(s); if (p && p.length >= 2) lines.push(p); }
       }
     }

@@ -110,6 +110,20 @@ describe('importing', () => {
     expect(lastPens()).toEqual([...plotOnBoard(a), ...plotOnBoard(b)]);
   });
 
+  it('an ordinary SVG (a Trace export) is a new Plot too: one pen per colour, fitted to the board, its filled shapes hatched in the 3D view (Fred 2026-12-31)', async () => {
+    const { loadPlotFills } = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js');
+    await loadPlotFills();
+    const rec = importFitted(readFileSync('tests/fixtures/trace-3colour-px.svg', 'utf8'), 'trace.svg');
+    expect(rec.pens.map((p) => [p.name, p.colour, p.fill])).toEqual([
+      ['#c82828', '#c82828', { pattern: 'hatch' }], ['#28a03c', '#28a03c', { pattern: 'hatch' }], ['#1e3cc8', '#1e3cc8', { pattern: 'hatch' }]]);
+    expect(rec.at).toEqual([0, 0]);
+    expect(rec.scale).toBeGreaterThan(5); // a 32 x 24 mm drawing fitted to the 7 x 9 in board
+    const pens = lastPens();
+    expect(pens.map((p) => p.colour)).toEqual(['#c82828', '#28a03c', '#1e3cc8']);
+    expect(pens.map((p) => p.lines.length > rec.pens.find((q) => q.colour === p.colour).lines.length)).toEqual([true, true, true]); // outlines + hatch
+    expect(pens).toEqual(plotOnBoard(rec, (await loadPlotFills())));
+  });
+
   it('a file with no lines is refused and nothing changes', () => {
     expect(() => importPlotFile('<svg width="10mm" height="10mm"></svg>', 'empty.svg')).toThrow('This file has no lines to draw.');
     expect(P.plotLayers).toEqual([]);

@@ -1,0 +1,14 @@
+{
+  "note": "An exact copy of Sketch Studio packages/core/svg-import.js and the one file it imports. Do not edit here: change it in Sketch Studio, then re-run tools/sync-sketch-plot.mjs.",
+  "repo": "fchabot-dxf/Sketch-Studio",
+  "path": "packages/core",
+  "commit": "3e373ada30efa2c8cda79bc7d7d8afd7223508ef",
+  "licence": {
+    "file": "LICENSE.md",
+    "sha256": "39946e64ebb01dfe81c3b71261ef9bbf8d71fce0a9b88dcedfa1d2a42d5ba55e"
+  },
+  "files": {
+    "svg-import.js": "f9ec63c65a758b2d4ada563a512fbd8acb6c4caa0128f290ae750c37dcd28bff",
+    "import-arcs.js": "cc0cfa1fb4a9f486b1d09ecdcc42d171d278049e59dfc76f85afe581387a0658"
+  }
+}
