@@ -2,6 +2,9 @@
  * F35 item 35: the Frame's band-fit note. When the engine reduces a frame stack to fit the board (generateBricks
  * `bandsReduced`, T86 item 28), the Frame section says so in plain words in place of the empty-wall warning (which
  * stays only when the reduced stack still does not fit), and the bands it dropped grey out with why.
+ * bricks-ui-cleanup item 5 (2027-01-01, the owner's "one setting, one place"): the note is said ONCE, where the band count is
+ * picked (the Options note, #brickFrameOptionsNote) -- it showed three times (the lay notes, the Frame note line, the Options
+ * note's own "Lays N of M bands"). The fit itself is unchanged.
  */
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -89,6 +92,7 @@ function setup(tool = 'wall') {
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); engineOpts.extra = []; });
 
 const shown = (id) => $(id).style.display !== 'none';
+const OPTIONS_NOTE = 'brickFrameOptionsNote'; // where the band count is picked (bricks-ui-cleanup item 5)
 
 
 const NOTE_DROP = { requested: 3, kept: 2, steps: [{ band: 2, step: 'row' }, { band: 2, step: 'drop' }], gapIn: 0.1, limitIn: 2, requestedDepthIn: 3, depthIn: 1.9, fits: true };
@@ -106,12 +110,14 @@ describe('F35 item 35: the bands-reduced note', () => {
     expect(bandsReducedText({ requested: 1, kept: 1, steps: [{ band: 0, step: 'narrow', toIn: 0.87 }], fits: true }))
       .toBe('Bands reduced to fit the board: 1 of 1 laid; band 1 narrowed; bricks cut to the row depth.');
   });
-  it('a reduced stack that FITS: the Frame note line, no empty-wall warning; band 3 HIDDEN (Fred: "unused band should just be hidden")', () => {
+  it('a reduced stack that FITS: ONE note, under the Options (the band count), no empty-wall warning; band 3 HIDDEN (Fred: "unused band should just be hidden")', () => {
     setup('frame');
     lay({ wallCount: 12, frameCount: 200, bandsReduced: NOTE_DROP });
-    expect(shown('brickFrameBandsNote')).toBe(true);
-    expect($('brickFrameBandsNote').textContent).toBe('Bands reduced to fit the board: 2 of 3 laid.');
+    expect(shown(OPTIONS_NOTE)).toBe(true);
+    expect($(OPTIONS_NOTE).textContent).toBe('Bands reduced to fit the board: 2 of 3 laid.');
+    expect(shown('brickFrameBandsNote')).toBe(false); // (it said it a second time)
     expect(shown('brickLayWarnings')).toBe(false);
+    expect(document.body.textContent.split('Bands reduced to fit the board').length - 1).toBe(1);
     expect($('brickFrameBandPattern_2_header')).toBe(null); // band 3's pattern row: not there at all
     expect(document.querySelectorAll('[id^="brickFrameBandPattern_2_"]').length).toBe(0);
     expect(document.querySelector('[data-accent-for="band2"]')).toBe(null); // and its accent block
@@ -132,7 +138,7 @@ describe('F35 item 35: the bands-reduced note', () => {
     expect(shown('brickLayWarnings')).toBe(false);
     lay({ wallCount: 0, frameCount: 300, bandsReduced: { ...NOTE_DROP, kept: 1, fits: false } });
     expect(shown('brickLayWarnings')).toBe(true);
-    expect(shown('brickFrameBandsNote')).toBe(true);
+    expect(shown(OPTIONS_NOTE)).toBe(true);
   });
   // T86 item 30: a band NARROWED to fit a feature can leave no wall (T9 7x9 1.5 in: the band fills the web) -- that fit
   // is not item 28's (a wall always remains), so the empty-wall warning shows beside the note (the brick-matrix lay row)
@@ -145,28 +151,30 @@ describe('F35 item 35: the bands-reduced note', () => {
     lay({ wallCount: 0, frameCount: 92, bandsReduced: NARROWED });
     expect(shown('brickLayWarnings')).toBe(true);
     expect($('brickLayWarnings').textContent).toMatch(/no room for the wall/);
-    expect(shown('brickFrameBandsNote')).toBe(true);
+    expect(shown(OPTIONS_NOTE)).toBe(true);
     lay({ wallCount: 40, frameCount: 92, bandsReduced: NARROWED });
     expect(shown('brickLayWarnings')).toBe(false);
   });
-  // A1 (3D-panel audit: a sidebar Frame bands pick that only partly fits said nothing there): the sidebar's note box
-  // lists the Frame section's notes too -- read from the REAL page, not this fixture's copy
-  it('the main sidebar shows the band-fit note too (its box lists the frame notes in the page)', () => {
+  // A1 (3D-panel audit: a sidebar Frame bands pick that only partly fits said nothing there): the Options row is the sidebar
+  // Frame card's too (mirrored) -- so the sidebar's lay-notes box no longer repeats it (bricks-ui-cleanup item 5); read from the
+  // REAL page, not this fixture's copy
+  it('the main sidebar\'s lay-notes box does not repeat the band-fit note (the Options note says it)', () => {
     setup('frame');
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     const real = html.match(/<div id="brickLayWarnings"[^>]*>/)[0];
     const holder = document.createElement('div'); holder.innerHTML = real + '</div>';
     $('brickLayWarnings').replaceWith(holder.firstChild);
     lay({ wallCount: 12, frameCount: 200, bandsReduced: NOTE_DROP });
-    expect(shown('brickLayWarnings')).toBe(true);
-    expect($('brickLayWarnings').textContent).toBe('Bands reduced to fit the board: 2 of 3 laid.');
-    lay({ wallCount: 12, frameCount: 200, bandsReduced: null });
     expect(shown('brickLayWarnings')).toBe(false);
+    expect($(OPTIONS_NOTE).textContent).toBe('Bands reduced to fit the board: 2 of 3 laid.');
+    lay({ wallCount: 12, frameCount: 200, bandsReduced: null });
+    expect(shown(OPTIONS_NOTE)).toBe(false);
   });
   it('a stack laid as requested: no note, nothing greyed', () => {
     setup('frame');
     lay({ wallCount: 40, frameCount: 120 });
     expect(shown('brickFrameBandsNote')).toBe(false);
+    expect(shown(OPTIONS_NOTE)).toBe(false);
     expect($('brickFrameBandPattern_2_header').disabled).toBe(false);
   });
   it('the note row is gated on the engine\u2019s bandFit option (declared like every hidden control)', () => {

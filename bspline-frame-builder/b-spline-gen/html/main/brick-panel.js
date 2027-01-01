@@ -2269,7 +2269,10 @@ export const BRICK_LAY_WARNINGS = Object.freeze([
   { id: 'wallEmpty', text: 'The frame bands cover the whole board -- no room for the wall: fewer bands or smaller bricks.',
     when: (c, kinds, s) => kinds.includes('wall') && s.pattern !== 'none' && c.frameCount > 0 && c.wallCount === 0
       && !(c.bandsReduced && c.bandsReduced.fits && !(c.bandsReduced.steps || []).some((st) => st.step === 'narrow')) },
-  { id: 'bandsReduced', where: 'frame', text: (c) => bandsReducedText(c.bandsReduced),
+  // bricks-ui-cleanup item 5 (2027-01-01, the owner's "one setting, one place"): said ONCE, where the band count is picked --
+  // the Options note (renderFrameOptions reads the last frame lay's _bandsReduced); no note line lists 'bands' (it showed
+  // three times: the lay notes, the Frame note line and the Options note). The lay's toast stays.
+  { id: 'bandsReduced', where: 'bands', text: (c) => bandsReducedText(c.bandsReduced),
     when: (c) => !!c.bandsReduced },
   // 2026-10-11: the Frame preset's arch (Arch + keystone) found no place in this frame -- detection only, nothing changes
   // Fred 2026-10-18: a mid-course block a saved board declares that places nothing (core/bricks/frame-blocks.js blocksSkipped) -- said,
@@ -2330,13 +2333,13 @@ function _layBricks(editor, frameGeom, kinds, { amend = null, generateBefore = n
     && brickLaySignature(editor) === generateBefore) showToast(GENERATE_SAME_NOTE, 'info');
   // F35 item 35: a frame lay's band-fit note decides which band rows are greyed (only a frame lay changes it)
   if (counts && (kinds || BRICK_KINDS).includes('frame')) {
+    const next = counts.bandsReduced || null, changed = JSON.stringify(next) !== JSON.stringify(_bandsReduced);
+    _bandsReduced = next; // (before the options: their note says it -- bricks-ui-cleanup item 5)
     renderFrameOptions(document.getElementById('brickFrameOptionsList')); // brick frame redo: each option's fit on this board
     syncFrameQuoinRow(); // the quoin system: the Corners row shows while the laid frame has a corner that takes a stone
     syncAccentLiftRow(); // corners-form-audit: the Accent lift row follows the laid frame's accent pieces
     syncFrameOrnamentsRow(); // ornament-families: the Ornaments lines follow the laid frame's stone families
-    const next = counts.bandsReduced || null;
-    if (JSON.stringify(next) !== JSON.stringify(_bandsReduced)) {
-      _bandsReduced = next;
+    if (changed) {
       renderFrameBandPatternList(document.getElementById('brickFrameBandPatternList'));
       syncFrameBandPatternButtons();
     }
@@ -2800,8 +2803,14 @@ export function renderFrameOptions(container) {
   const { entry, option } = framePickOf(P.brickSettings.frameBandPreset);
   const row = document.getElementById('brickFrameOptionsRow');
   const reasons = new Set();
+  // bricks-ui-cleanup item 5: the last frame lay's band-fit note, said here only (BRICK_LAY_WARNINGS 'bandsReduced'); it
+  // stands in for the detection's "Lays N of M bands" of the picked option (one sentence, not two). Only while it is this
+  // stack's (a pick re-renders before its lay: the previous stack's note would be stale)
+  const laidFit = _bandsReduced && _bandsReduced.requested === frameBandsOf(P.brickSettings).length ? bandsReducedText(_bandsReduced) : '';
+  const bandsShort = (fit) => !!(fit && !fit.archFit && fit.kept < fit.requested);
+  if (laidFit) reasons.add(laidFit);
   // a tile with no axes (None, a look, Arch) has no rows, but still says why it will not lay as declared (the arch)
-  if (entry && !entry.axes.length) { const r = frameOptionReason(_optionFit(P.brickSettings.frameBandPreset)); if (r) reasons.add(r); }
+  if (entry && !entry.axes.length) { const fit = _optionFit(P.brickSettings.frameBandPreset), r = frameOptionReason(fit); if (r && !(laidFit && bandsShort(fit))) reasons.add(r); }
   const ornaments = presetHasOrnament(P.brickSettings.frameBandPreset);
   const show = !!(entry && (entry.axes.length || reasons.size || ornaments));
   if (row) row.style.display = show ? '' : 'none';
@@ -2826,8 +2835,8 @@ export function renderFrameOptions(container) {
       // audit N10: a button carries its name as the tooltip -- the frame this option lays (+ why it will not lay as declared)
       const name = FRAME_PRESET_LABELS[id] || axis.labels[k];
       btn.title = name;
-      const reason = frameOptionReason(_optionFit(id));
-      if (reason) { btn.classList.add('unfit'); btn.style.opacity = '0.55'; btn.title = `${name}: ${reason}`; btn.dataset.unfit = reason; if (option[axis.key] === value || axis.values.length === 1) reasons.add(reason); }
+      const fit = _optionFit(id), reason = frameOptionReason(fit);
+      if (reason) { btn.classList.add('unfit'); btn.style.opacity = '0.55'; btn.title = `${name}: ${reason}`; btn.dataset.unfit = reason; if ((option[axis.key] === value || axis.values.length === 1) && !(laidFit && bandsShort(fit))) reasons.add(reason); }
       btn.addEventListener('click', () => {
         if (id !== 'none') requestLay('frame');
         setFrameBandPreset(id);

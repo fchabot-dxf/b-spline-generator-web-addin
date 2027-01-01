@@ -26,14 +26,16 @@ export const QUICK_FRAME_LAYS = {
   template: 'template_18', pick: 'brickFramePreset_single_soldier', row: 'brickFramePresetList', // brick regions: the main app's
   noTemplatePick: 'brickFramePreset_double_course', introducedBy: 'item 63', card: 'sidebar:frame', // Frame card (quick row retired)
   // A1 (3D-panel audit): a stack that only partly fits says so in the SIDEBAR too (T18 7x9: 1 of 3 laid, measured)
-  reducedPick: 'brickFramePreset_three_band', sidebarNote: 'brickLayWarnings', reducedText: 'Bands reduced to fit the board:',
+  // bricks-ui-cleanup item 5 (2027-01-01): said ONCE, where the band count is picked -- the Options note (the sidebar Frame
+  // card's too), no longer the lay-notes box
+  reducedPick: 'brickFramePreset_three_band', sidebarNote: 'brickFrameOptionsNote', reducedText: 'Bands reduced to fit the board:',
 };
 
 // ---- bands reduced to fit (T86 item 28 engine `bandsReduced`; F35 item 35 note, seat 37 fb-app 21a1ffd): on T1 7x9
 // at the 1.25 in default, 3-band keeps 1 band -- the wall stays, the note says so, the dropped bands' rows are disabled.
 export const BANDS_NOTE = {
   template: 'template_1', tooDeep: 'brickFramePreset_three_band', fits: 'brickFramePreset_single_soldier',
-  note: 'brickFrameBandsNote', text: 'Bands reduced to fit the board: 1 of 3 laid.',
+  note: 'brickFrameOptionsNote', text: 'Bands reduced to fit the board: 1 of 3 laid.', // (bricks-ui-cleanup item 5: the one place)
   // Fred 2026-10-10 ("unused band should just be hidden"): the bands not laid (2 and 3) have no controls; band 1 keeps its own
   unlaid: '[id^="brickFrameBandPattern_1_"], [id^="brickFrameBandPattern_2_"]', laid: '[id^="brickFrameBandPattern_0_"]',
   emptyWarning: 'brickEditorLayWarnings', introducedBy: '21a1ffd',
