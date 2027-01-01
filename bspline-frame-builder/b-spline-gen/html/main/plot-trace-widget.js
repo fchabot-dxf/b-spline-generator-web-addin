@@ -181,7 +181,7 @@ export async function openPlotTrace(file) {
     for (const v of [picPane, tracedPane]) v.classList.toggle('shown', v.dataset.plotTracePane === S.view);
     for (const b of tabs.children) { const on = b.dataset.plotTraceView === S.view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
     const n = kept().length, shapes = (svg.match(/<path\b/g) || []).length;
-    sum.textContent = `${n} pen${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}`;
+    sum.textContent = `${n} layer${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}`;
     addBtn.disabled = !n;
   }
 
