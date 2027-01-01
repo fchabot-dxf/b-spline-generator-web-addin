@@ -135,6 +135,11 @@ describe('B1: a lay that leaves ZERO wall bricks says so', () => {
     expect(w.when({ wallCount: 0, frameCount: 9 }, ['frame'], s)).toBe(false); // no wall asked for: nothing missing
     expect(w.when({ wallCount: 0, frameCount: 0 }, ['wall'], s)).toBe(false); // no frame: not the bands' doing
     expect(w.when({ wallCount: 0, frameCount: 9 }, ['wall', 'frame'], { pattern: 'none' })).toBe(false); // no wall wanted
+    // a stack reduced to FIT says it in its own note -- unless the fit is to a feature (a narrowed band, a motif band cut to whole rows)
+    const fitted = (step) => ({ wallCount: 0, frameCount: 9, bandsReduced: { requested: 1, kept: 1, fits: true, steps: [step] } });
+    expect(w.when(fitted({ band: 0, step: 'row' }), ['wall', 'frame'], s)).toBe(false);
+    expect(w.when(fitted({ band: 0, step: 'narrow', toIn: 1 }), ['wall', 'frame'], s)).toBe(true);
+    expect(w.when(fitted({ band: 0, step: 'row', rows: 8, of: 12, toFeature: true }), ['wall', 'frame'], s)).toBe(true);
   });
 
   it('a toast when it happens + the sidebar note while it lasts; gone once the wall is back', () => {
