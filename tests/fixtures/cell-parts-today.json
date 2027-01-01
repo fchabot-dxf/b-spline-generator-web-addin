@@ -709,7 +709,7 @@
  },
  "template_18 stretcher 1.25": {
   "wall": "21:7b87c19041624652",
-  "frame": "89:e766d9d84d4b63ff"
+  "frame": "95:8465a6ef60b326c2"
  },
  "template_18 stack 0.75": {
   "wall": "111:a61f0d4e152c62c8",
@@ -717,7 +717,7 @@
  },
  "template_18 stack 1.25": {
   "wall": "20:a4d612e92478e451",
-  "frame": "89:e766d9d84d4b63ff"
+  "frame": "95:8465a6ef60b326c2"
  },
  "template_18 soldier 0.75": {
   "wall": "105:10c6973803179462",
@@ -725,7 +725,7 @@
  },
  "template_18 soldier 1.25": {
   "wall": "15:68a5d6c81917e88e",
-  "frame": "89:cc59a9f30f653829"
+  "frame": "95:1780ceaa9b568a08"
  },
  "template_18 header 0.75": {
   "wall": "295:05ed19cbe32f71c7",
@@ -733,7 +733,7 @@
  },
  "template_18 header 1.25": {
   "wall": "42:0f93b20b35de4d8a",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 flemish 0.75": {
   "wall": "151:32ff49375ca63504",
@@ -741,7 +741,7 @@
  },
  "template_18 flemish 1.25": {
   "wall": "26:9aa3c061a47bbff9",
-  "frame": "89:cfc111b67e567dd4"
+  "frame": "95:6db4a0f7efe6968d"
  },
  "template_18 english 0.75": {
   "wall": "205:8a04643680ee731b",
@@ -749,7 +749,7 @@
  },
  "template_18 english 1.25": {
   "wall": "30:29a6cf8257d8db64",
-  "frame": "89:1ab162a0f01abb91"
+  "frame": "95:7ed13291c40e7b17"
  },
  "template_18 monk 0.75": {
   "wall": "134:ef4cb06e6f0d44dd",
@@ -757,7 +757,7 @@
  },
  "template_18 monk 1.25": {
   "wall": "20:ec69183a3b4524a5",
-  "frame": "89:e766d9d84d4b63ff"
+  "frame": "95:8465a6ef60b326c2"
  },
  "template_18 herringbone 0.75": {
   "wall": "116:c902b38be8cb7fea",
@@ -765,7 +765,7 @@
  },
  "template_18 herringbone 1.25": {
   "wall": "18:56732e85e80be0ae",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 double_herringbone 0.75": {
   "wall": "116:9f99d682750f320f",
@@ -773,7 +773,7 @@
  },
  "template_18 double_herringbone 1.25": {
   "wall": "21:559f14ec68fa5993",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 basketweave 0.75": {
   "wall": "103:5bb7247ecf3142a7",
@@ -781,7 +781,7 @@
  },
  "template_18 basketweave 1.25": {
   "wall": "17:70edb7aa1a6b7a4b",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 windmill 0.75": {
   "wall": "91:8b819f95124db54a",
@@ -789,7 +789,7 @@
  },
  "template_18 windmill 1.25": {
   "wall": "13:3a0fb0787aba7d2e",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 stacked_horizontal 0.75": {
   "wall": "102:175fea38b52eca38",
@@ -797,7 +797,7 @@
  },
  "template_18 stacked_horizontal 1.25": {
   "wall": "16:15fa684fbca9b6a5",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 chevron 0.75": {
   "wall": "113:83853600f7569a51",
@@ -805,7 +805,7 @@
  },
  "template_18 chevron 1.25": {
   "wall": "21:62b4a3238ab65a15",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 stacked_variation 0.75": {
   "wall": "99:9ae03ababc3034b5",
@@ -813,7 +813,7 @@
  },
  "template_18 stacked_variation 1.25": {
   "wall": "16:2a1de9bc4d378a76",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 basketweave_variation 0.75": {
   "wall": "96:af6df44d5a4941f8",
@@ -821,7 +821,7 @@
  },
  "template_18 basketweave_variation 1.25": {
   "wall": "13:4659b7a23bbbd0dc",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 basketweave_stacked 0.75": {
   "wall": "106:520bce05fd72fb7c",
@@ -829,7 +829,7 @@
  },
  "template_18 basketweave_stacked 1.25": {
   "wall": "17:0f3f052b8ec11370",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 square_grid 0.75": {
   "wall": "38:e33ae40d45973993",
@@ -837,7 +837,7 @@
  },
  "template_18 square_grid 1.25": {
   "wall": "7:09201f46dda4eefd",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 square_diamond 0.75": {
   "wall": "63:875bd04aa6e9f7b6",
@@ -845,7 +845,7 @@
  },
  "template_18 square_diamond 1.25": {
   "wall": "10:576ad156c482ebe7",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 octagon_square 0.75": {
   "wall": "73:af937fe5b5bb76e1",
@@ -853,7 +853,7 @@
  },
  "template_18 octagon_square 1.25": {
   "wall": "14:0d506e3bb346b835",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 hexagon 0.75": {
   "wall": "42:065feec3564e6df0",
@@ -861,7 +861,7 @@
  },
  "template_18 hexagon 1.25": {
   "wall": "11:9609d0a4fb05acdb",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 lozenge 0.75": {
   "wall": "53:248bf72ff928f563",
@@ -869,7 +869,7 @@
  },
  "template_18 lozenge 1.25": {
   "wall": "12:294443f7513b2b1e",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_18 framed_square 0.75": {
   "wall": "68:5267d0d2b987beac",
@@ -877,7 +877,7 @@
  },
  "template_18 framed_square 1.25": {
   "wall": "9:8bf76d74602f6907",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  },
  "template_6 banded_running 0.75": {
   "wall": "168:f060d272131bc8a6",
@@ -949,7 +949,7 @@
  },
  "template_18 banded_running 1.25": {
   "wall": "19:66b8bee83a9d8ad3",
-  "frame": "89:cc59a9f30f653829"
+  "frame": "95:1780ceaa9b568a08"
  },
  "template_18 european_fan 0.75": {
   "wall": "228:c4d72eea420ea312",
@@ -957,6 +957,6 @@
  },
  "template_18 european_fan 1.25": {
   "wall": "37:9ac9114c08195bfa",
-  "frame": "89:9f3d7bbc588e06aa"
+  "frame": "95:2257b3d366cdbf2e"
  }
 }

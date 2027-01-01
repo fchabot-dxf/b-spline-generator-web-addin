@@ -209,7 +209,7 @@ const HOURGLASS_MOTIF_PINS = {
   'zigzag_band 1.25': '292/60:6b2df264e0df90dd:6171fbf826925560',
   'diaper_lattice 1': '471/87:26af24e55a297175:d5f48152dd306675',
   'diaper_lattice 1.25': '292/60:15052a7329b1ee14:6171fbf826925560',
-  'soldier_string 1': '140/92:af6949b24c9c3e7f:1b6f873402b60592',
+  'soldier_string 1': '144/92:f2525150605778b8:1b6f873402b60592',
   'soldier_string 1.25': '30/125:db191b5822d336d8:2049573017f99ee8',
   'dentil_cornice 1': '168/94:9f706c5a12533073:1703c7d3f3d1f1d7',
   'dentil_cornice 1.25': '112/71:e51a3a915cda8a91:9286457346640f97',

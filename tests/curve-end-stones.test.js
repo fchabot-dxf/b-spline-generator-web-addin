@@ -118,8 +118,8 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
 const BASE = {
   'dentil_cornice|null': '157/0:10cbeb3dfd9ab085:97d170e1550eee4a', 'dentil_cornice|"long_short"': '127/0:46aec0ae9b7dfa08:97d170e1550eee4a',
   'dentil_cornice|"rusticated"': '129/0:db95505a960b0689:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '136/0:660a2e18c5718760:97d170e1550eee4a',
-  'three_band|null': '99/0:bbf716d39a5219bb:97d170e1550eee4a', 'three_band|"long_short"': '72/0:4d60c40acd635c45:97d170e1550eee4a',
-  'three_band|"rusticated"': '70/0:af86ce66e99ceaeb:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '84/0:7ba97678ad0b617a:97d170e1550eee4a',
+  'three_band|null': '107/0:24dd5717246b299a:97d170e1550eee4a', 'three_band|"long_short"': '74/0:ec6a2ef57472e490:97d170e1550eee4a',
+  'three_band|"rusticated"': '72/0:eefdd1553148a072:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '92/0:0757fbe8d6e2ad82:97d170e1550eee4a',
   'florentine_architrave|null': '124/0:c13db8375aa63fbd:97d170e1550eee4a', 'florentine_architrave|"long_short"': '97/0:317f173cedae81ae:97d170e1550eee4a',
   'florentine_architrave|"rusticated"': '99/0:f38f9d1f218a627b:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '112/0:f13ded8768dc4c06:97d170e1550eee4a',
   'arch_banded_all|null': '111/0:0d36b5f5e6cbfe1b:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:b32959ff125ab262:97d170e1550eee4a',

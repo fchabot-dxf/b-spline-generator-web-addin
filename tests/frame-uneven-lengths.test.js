@@ -35,7 +35,7 @@ const lay = (preset, frame, board = BOARD_RECT, over = {}) => layBoard({ ...sett
 const PINS = {
   'plain_soldier_1 rect': '244/210:a43730cccabdb7db:ab8b146749bf70aa',
   'three_band rect': '160/103:99852e78367f5d39:61584d0b642a2236',
-  'soldier_stretcher template_2': '128/102:7a211a3368a2fd53:4766a21e7fdae265',
+  'soldier_stretcher template_2': '130/102:1a2de4612d7705ab:4766a21e7fdae265',
   'dentil_corbel rect': '264/120:1bbc575624fc86b1:9dee5f53213866a0',
   'craftsman_apron rect': '260/84:3603da3b37fd6d69:0cf4c1b7159a2691',
   'three_band 0.75 rect': '438/99:18a5bdc8854da5f3:cb2620c234adc2b3', // 0.75 in: all three bands fit 9 x 12 (1.25 drops the inner)
