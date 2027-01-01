@@ -5,8 +5,8 @@
  * (Fred 2026-12-30: a red repaint read as a red pen, a yellow band as the stroke itself, "very bad"). The STEEP SPOTS (the
  * relief steeper than PLOT_DRAPE.steepDeg: a spring pen may skid) are counted by the 3D view's steep-spot pill
  * (core/preview/leader-lines.js STEEP_SPOT_BADGE) and their marks -- small dark dots BESIDE the line, never over or under it --
- * show only while that pill is on (the group's 'Steep marks' child, hidden by default). The pen-up travel between two lines is
- * a faint dashed arc up to its local hop height. Never carved, never exported: display only (main/plot-controller.js hands the pens in from the Plot features,
+ * show only while that pill is on (the group's 'Steep marks' child, hidden by default). No pen-up travel is drawn: Fusion's CAM orders the paths and lifts the pen itself (core/plot/plot-send.js).
+ * Never carved, never exported: display only (main/plot-controller.js hands the pens in from the Plot features,
  * P.plotLayers, which are saved with the board).
  *
  * The height is the carved one (the STEP's top B-spline, reliefSampler); the 3D view's own triangles run through the
@@ -22,7 +22,6 @@ export const PLOT_LOOK = Object.freeze({
   // a steep spot's marks (only while the steep-spot pill is on): dark dots this many px wide, this far beside the line's edge,
   // one every steepDotEveryMm along the steep run (at least one per run)
   steepColour: 0x1b1b1b, steepDotPx: 2.5, steepGapMm: 1.2, steepDotEveryMm: 6,
-  hopColour: 0x202020, hopOpacity: 0.55, hopDashIn: 0.04, hopGapIn: 0.035, hopSegments: 24,
 });
 
 /** The relief samplers of the 3D view's grid { heights, nx, nz, W, H }: `sample` the carved surface, `showZ` where the ink
@@ -94,8 +93,8 @@ export function steepMarkPositions(spots, widthOf, showZ) {
 }
 
 /**
- * The overlay group for draped pens `draped` (drapeForView's result): per pen one mesh of its whole ribbons in its colour and
- * its hops as dashed lines; and ONE 'Steep marks' child (steepMarkPositions: dark dots beside the steep runs), shown only when
+ * The overlay group for draped pens `draped` (drapeForView's result): per pen one mesh of its whole ribbons in its colour;
+ * and ONE 'Steep marks' child (steepMarkPositions: dark dots beside the steep runs), shown only when
  * `opt.steepMarks` (the 3D view's steep-spot pill; toggled later through its `visible`).
  * `showZ(x, y)` = where the ink is drawn. Returns a THREE.Group named 'plotOverlay'.
  */
@@ -117,15 +116,6 @@ export function plotOverlayGroup(THREE, draped, showZ, opt = {}) {
     for (const d of pen.draped) if (d.length >= 2) addRibbon(ink, d, w, showZ); // the whole line in its own colour
     const colour = /^#[0-9a-f]{6}$/i.test(pen.colour || '') ? parseInt(pen.colour.slice(1), 16) : 0x202020;
     if (ink.idx.length) { const m = meshOf(ink, colour); m.name = `Pen · ${pen.name}`; group.add(m); }
-    for (const h of pen.hops) {
-      const za = h.a.surfaceZ, zb = h.b.surfaceZ, k2 = h.top - (za + zb) / 2, pts = [], n = PLOT_LOOK.hopSegments;
-      for (let s = 0; s <= n; s++) { const t = s / n; pts.push(new THREE.Vector3(h.a.x + (h.b.x - h.a.x) * t, h.a.y + (h.b.y - h.a.y) * t, za + (zb - za) * t + k2 * 4 * t * (1 - t))); }
-      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineDashedMaterial({ color: PLOT_LOOK.hopColour, dashSize: PLOT_LOOK.hopDashIn, gapSize: PLOT_LOOK.hopGapIn, transparent: true, opacity: PLOT_LOOK.hopOpacity }));
-      line.computeLineDistances();
-      line.name = `Hop · ${pen.name}`;
-      group.add(line);
-    }
   }
   const marks = steepMarkPositions(steepSpots(draped), widthMmOf, showZ);
   if (marks.length) {
