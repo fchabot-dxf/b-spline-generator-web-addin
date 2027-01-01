@@ -96,7 +96,6 @@ export const rows = [
   { name: 'Joint width 0: the bricks touch', kind: 'editor', tool: 'wall', do: set('brickGroutWidth', 0, 'input'), expect: LAYOUT },
   { name: 'Grout width 0.08', kind: 'editor', tool: 'wall', do: set('brickGroutWidth', 0.08, 'input'), expect: LAYOUT },
   // F35 item 55 (seat E): the grout PAINT -- the canvas changes (the grout node's d / fill), the 3D heights must NOT (paint only)
-  { name: 'Grout edge 0.03 (paint only)', kind: 'editor', tool: 'wall', do: set('brickGroutEdge', 0.03), expect: { ...E(false, true, false), ...AT_ONCE }, introducedBy: '3a10b65' },
   // seat D (measured): the baseline's Generate re-rolls the brick seed (F35 item 39), and on some seeds the top bias
   // (0.8 x course height vs 0.2 x noise, core/bricks/suppression.js) removes the same top pieces whatever the noise
   // scale -- Clumping is then a genuine no-op and its row failed at random (same canvas as the row before). A declared

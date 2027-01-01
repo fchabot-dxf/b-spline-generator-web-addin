@@ -23,8 +23,6 @@
  * Everything is read off the drawing and its layers' cached masks (as the height mask itself is): no app state.
  */
 import { isBrickToolNode, isExported, BRICK_RECORD_ATTR, BRICK_OWNER_ATTR, BRICK_ELEMENT_ATTR } from './layers.js';
-import { GROUT_INSET_ATTR } from './editor-brick-tool.js';
-import { insetFace } from '../core/bricks/grout-shape.js';
 import { greyOfHeight, NEUTRAL_BRICK_GREY, NEUTRAL_GROUT_GREY } from '../core/bricks/height-grey.js';
 import { frameVectorParts } from './editor-frame-profile.js';
 import { stripSvgjsAttributes } from '../core/svg-utils.js';
@@ -123,9 +121,9 @@ function _groutGrey(editor, layerId) {
   return Number.isFinite(j) ? greyOfHeight((Number(l._brickDepth) < 0 ? -1 : 1) * j) : NEUTRAL_GROUT_GREY;
 }
 
-function _brickPath(n, inset, style, faceHeights, settings) {
-  const face = insetFace(_points(n), inset);
-  if (!face) return ''; // an Edge that swallows the brick: no face, all joint
+function _brickPath(n, style, faceHeights, settings) {
+  const face = _points(n);
+  if (face.length < 3) return '';
   const owner = n.getAttribute(BRICK_OWNER_ATTR) || n.getAttribute('data-brick');
   const brickId = n.getAttribute('data-brick-id') || '';
   const setId = n.getAttribute('data-brick-set') || '';
@@ -160,8 +158,7 @@ export function svgDownloadGroups(editor, styleId = SVG_BRICK_EXPORT.default, { 
       return nodes.length ? [layerGroup(`art:${layer.id}`, layer.name || `Layer ${layer.id}`, stripSvgjsAttributes(nodes.map((n) => n.outerHTML).join('')))] : [];
     },
     bricks: (layer) => elements.filter((e) => layerOf(e) === String(layer.id)).map((e) => {
-      const inset = e.grout ? Number(e.grout.getAttribute(GROUT_INSET_ATTR)) || 0 : 0;
-      return layerGroup(`bricks:${e.id}`, e.label, e.bricks.map((n) => _brickPath(n, inset, style, faceHeights, brickSettings)).join(''));
+      return layerGroup(`bricks:${e.id}`, e.label, e.bricks.map((n) => _brickPath(n, style, faceHeights, brickSettings)).join(''));
     }),
     grout: (layer) => elements.filter((e) => e.grout && layerOf(e) === String(layer.id)).map((e) => {
       const g = e.grout;

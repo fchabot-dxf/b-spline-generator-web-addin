@@ -267,13 +267,12 @@ function drawBricks(editor, layer, bricks, kind, setId, seed, reliefIn, ownerId 
  *  element's region minus its painted brick faces (core/bricks/grout-shape.js groutShapeOf, even-odd), drawn ABOVE its
  *  bricks so a coloured grout also covers each face's inset rim. PAINT only: it has no data-brick-set (the height mask
  *  skips it), Send's Bricks sketch skips its kind (layers.js BRICK_SEND_SKIP), and it is LOCKED (layers.js LOCKED_ATTR:
- *  no art tool picks, moves, restyles or deletes it). Its region is kept on the node, so a paint change (colour, edge)
+ *  no art tool picks, moves, restyles or deletes it). Its region is kept on the node, so a paint change (colour)
  *  repaints it without a re-lay (repaintGrout). A Brush stroke's region is its ribbon (the engine's ribbonOutline, one
  *  per chain), its node redrawn with the stroke (regenerateOwnedBrickElements). */
 export const GROUT_KIND = 'grout';
 export const GROUT_OF_ATTR = 'data-brick-grout-of'; // the element KIND it belongs to: wall | frame
 export const GROUT_REGION_ATTR = 'data-grout-region'; // its region [{ outer, holes }], JSON, board inches
-export const GROUT_INSET_ATTR = 'data-grout-inset'; // item 56: its element's Edge when painted (the SVG download insets the faces by it)
 // Fred 2026-12-28 (the Remove tool): the polygons of the element's bricks its removal records took out on its last lay, JSON
 // [[{ x, y }...]...], board inches. Absent with none (every board before: the node byte for byte as it was). The joint keeps
 // its hole there, as a Delete left it (the spot shows the ground, as it carves), and the Remove tool finds the spot by it.
@@ -282,16 +281,16 @@ export const GROUT_REMOVED_ATTR = 'data-grout-removed';
 // its nearest brick (core/bricks/height-records.js matchRemovalPoint) -- the stale check and a tap-back read them.
 export const GROUT_REMOVED_BY_ATTR = 'data-grout-removed-by';
 export const GROUT_ELEMENT_KINDS = Object.freeze(['wall', 'frame', 'brush']);
-/** The paint a NEW board starts with, and what a saved board without the keys reads: no colour, no inset. */
-export const GROUT_PAINT_DEFAULT = Object.freeze({ color: null, paintInsetIn: 0 });
+/** The paint a NEW board starts with, and what a saved board without the keys reads: no colour. */
+export const GROUT_PAINT_DEFAULT = Object.freeze({ color: null });
 /** An element's grout paint: its own (`groutPaintByElement[kind]`, the Raised brush shares the Brush's) field by
  *  field over the board-wide `groutPaint`, over GROUT_PAINT_DEFAULT. null / missing = inherit (groutByElement's rule). */
 export function groutPaintOf(settings, kind) {
   const base = (settings && settings.groutPaint) || {};
   const own = (settings && settings.groutPaintByElement && settings.groutPaintByElement[JOINT_ELEMENT[kind] || kind]) || {};
   const pick = (k) => (k in own ? own[k] : k in base ? base[k] : GROUT_PAINT_DEFAULT[k]);
-  const color = pick('color'), inset = Number(pick('paintInsetIn'));
-  return { color: typeof color === 'string' && color ? color : null, paintInsetIn: Number.isFinite(inset) && inset > 0 ? inset : 0 };
+  const color = pick('color');
+  return { color: typeof color === 'string' && color ? color : null };
 }
 const _isGrout = (n) => n.getAttribute(BRICK_ATTR) === GROUT_KIND;
 /** An element's laid brick polygons (its faces before the inset). */
@@ -332,13 +331,12 @@ function _paintGroutNode(editor, n, settings) {
   try { region = JSON.parse(n.getAttribute(GROUT_REGION_ATTR) || '[]'); } catch { region = []; }
   const paint = groutPaintOf(settings, kind);
   // + the bricks its removal records took out (the Remove tool): their faces stay holes in the joint, as a Delete left them
-  const shape = groutShapeOf({ id, region, faces: [..._ownedBrickPolys(editor, id), ..._removedOfNode(n)], cutouts: _groutCutouts(editor, kind, id), insetIn: paint.paintInsetIn });
+  const shape = groutShapeOf({ id, region, faces: [..._ownedBrickPolys(editor, id), ..._removedOfNode(n)], cutouts: _groutCutouts(editor, kind, id) });
   n.setAttribute('d', shape ? shape.d : '');
   n.setAttribute('id', groutIdOf(id));
   // no colour of its own: the joint shows its depth (the layer's height greys, brick-height-grey.js) once known
   n.setAttribute('fill', paint.color || heightGreyPaintFor(editor, n.getAttribute('data-layer')) || 'none');
   n.setAttribute('fill-rule', 'evenodd');
-  n.setAttribute(GROUT_INSET_ATTR, String(paint.paintInsetIn));
   return shape;
 }
 const _roundRegion = (region) => region.map((r) => ({
@@ -3042,7 +3040,7 @@ export function regenerateOwnedBrickElements(editor) {
   for (const g of editor._sketchLayer.node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="brush"]`)) {
     if (isOnUserLockedLayer(editor, g)) continue; // layer lock: a locked stroke keeps its grout too
     const fill = g.getAttribute('fill');
-    groutPaint.set(g.getAttribute(BRICK_OWNER_ATTR), { color: fill && fill !== 'none' ? fill : null, paintInsetIn: Number(g.getAttribute(GROUT_INSET_ATTR)) || 0 });
+    groutPaint.set(g.getAttribute(BRICK_OWNER_ATTR), { color: fill && fill !== 'none' ? fill : null });
     g.remove();
   }
 

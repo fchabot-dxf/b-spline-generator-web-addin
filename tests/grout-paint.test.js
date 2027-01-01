@@ -4,7 +4,7 @@
  *  - generateBricks returns `interiorOutline` (additive; every other field as before);
  *  - each laid Wall / Frame element gets ONE grout node `<element id>:grout` (data-brick="grout"), locked, no
  *    data-brick-set (the height mask never reads it), drawn above its bricks; paint = groutPaintOf (per element over the
- *    board-wide value over the defaults: no colour, no inset);
+ *    board-wide value over the defaults: no colour);
  *  - a paint change repaints only: the brick polygons, the height mask and Send's Bricks sketch are byte-identical;
  *  - art tools cannot pick / select it (layers.js LOCKED_ATTR); the Brick tab's Select picks it on a joint.
  */
@@ -16,7 +16,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.
   sampleDetailAtFor: vi.fn(() => undefined),
 }));
 
-import { groutShapeOf, insetFace, pointOnGrout, groutIdOf, primitivesOutline } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/grout-shape.js';
+import { groutShapeOf, pointOnGrout, groutIdOf, primitivesOutline } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/grout-shape.js';
 import { ribbonEdge } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ribbon-outline.js';
 import { bricksContourBands } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 import { BRUSH_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
@@ -44,25 +44,10 @@ describe('groutShapeOf: the region minus the painted faces, one even-odd path', 
     expect(pointOnGrout(g, 1.5, 1.5)).toBe(false);
     expect(g.d.match(/M/g)).toHaveLength(2);
   });
-  it('the Edge insets the face (paint only): a point just inside the brick edge becomes grout', () => {
-    const g0 = groutShapeOf({ id: 'w', region, faces: [sq(1, 1, 2, 2)], insetIn: 0 });
-    const g1 = groutShapeOf({ id: 'w', region, faces: [sq(1, 1, 2, 2)], insetIn: 0.1 });
-    expect(pointOnGrout(g0, 1.05, 1.5)).toBe(false);
-    expect(pointOnGrout(g1, 1.05, 1.5)).toBe(true);
-    expect(pointOnGrout(g1, 1.5, 1.5)).toBe(false);
-  });
-  it('a cut piece with an edge SHORTER than the inset keeps its face (measured: 17 of 147 faces dropped at 0.02)', () => {
-    // a live T1 7x9 wall piece cut at the waist: a 0.006 in edge between two longer ones
-    const piece = [{ x: 4.672, y: 3.67 }, { x: 3.426, y: 3.67 }, { x: 3.426, y: 3.3367 }, { x: 4.676, y: 3.3367 }, { x: 4.676, y: 3.6626 }];
-    const face = insetFace(piece, 0.02);
-    expect(face).not.toBeNull();
-    const xs = face.map((p) => p.x), ys = face.map((p) => p.y);
-    expect(Math.min(...xs)).toBeCloseTo(3.446, 3);
-    expect(Math.max(...ys)).toBeCloseTo(3.65, 2);
-  });
-  it('an inset that swallows the brick leaves no face (the whole brick reads as joint)', () => {
-    expect(insetFace(sq(0, 0, 0.1, 0.1), 0.06)).toBeNull();
-    expect(insetFace(sq(0, 0, 1, 1), 0)).toEqual(sq(0, 0, 1, 1));
+  it('the painted faces are the bricks themselves: a point just inside the brick edge is not grout', () => {
+    const g = groutShapeOf({ id: 'w', region, faces: [sq(1, 1, 2, 2)] });
+    expect(pointOnGrout(g, 1.05, 1.5)).toBe(false);
+    expect(pointOnGrout(g, 0.95, 1.5)).toBe(true);
   });
   it('a face crossing the region edge is cut to the region (nothing painted outside it)', () => {
     const g = groutShapeOf({ id: 'w', region, faces: [sq(3, 1, 5, 2)] });
@@ -71,7 +56,7 @@ describe('groutShapeOf: the region minus the painted faces, one even-odd path', 
     expect(pointOnGrout(g, 3.5, 2.5)).toBe(true);
   });
   it('cutouts (another element’s bricks) are never painted over, and are not inset', () => {
-    const g = groutShapeOf({ id: 'w', region, faces: [], cutouts: [sq(1, 1, 2, 2)], insetIn: 0.2 });
+    const g = groutShapeOf({ id: 'w', region, faces: [], cutouts: [sq(1, 1, 2, 2)] });
     expect(pointOnGrout(g, 1.05, 1.5)).toBe(false);
   });
   it('a hole in the region (a frame ring) is not grout', () => {
@@ -109,17 +94,17 @@ describe('generateBricks: interiorOutline is ADDITIVE', () => {
 });
 
 describe('groutPaintOf: per element over the board-wide value over the defaults', () => {
-  it('a saved board without the keys reads no colour, no inset', () => {
-    expect(groutPaintOf({}, 'wall')).toEqual({ color: null, paintInsetIn: 0 });
-    expect(GROUT_PAINT_DEFAULT).toEqual({ color: null, paintInsetIn: 0 });
-    expect(P.brickSettings.groutPaint).toEqual({ color: null, paintInsetIn: 0 });
+  it('a saved board without the keys reads no colour', () => {
+    expect(groutPaintOf({}, 'wall')).toEqual({ color: null });
+    expect(GROUT_PAINT_DEFAULT).toEqual({ color: null });
+    expect(P.brickSettings.groutPaint).toEqual({ color: null });
     expect(P.brickSettings.groutPaintByElement).toEqual({ wall: null, frame: null, brush: null });
   });
   it('null = inherit the board-wide value; an element’s own wins; the Raised brush shares the Brush’s', () => {
-    const s = { groutPaint: { color: '#cfc6b4', paintInsetIn: 0.02 }, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b', paintInsetIn: 0 }, brush: { color: null, paintInsetIn: 0.01 } } };
-    expect(groutPaintOf(s, 'wall')).toEqual({ color: '#cfc6b4', paintInsetIn: 0.02 });
-    expect(groutPaintOf(s, 'frame')).toEqual({ color: '#3b3b3b', paintInsetIn: 0 });
-    expect(groutPaintOf(s, 'raisedBrush')).toEqual({ color: null, paintInsetIn: 0.01 });
+    const s = { groutPaint: { color: '#cfc6b4' }, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b' }, brush: { color: null } } };
+    expect(groutPaintOf(s, 'wall')).toEqual({ color: '#cfc6b4' });
+    expect(groutPaintOf(s, 'frame')).toEqual({ color: '#3b3b3b' });
+    expect(groutPaintOf(s, 'raisedBrush')).toEqual({ color: null });
   });
 });
 
@@ -220,15 +205,15 @@ describe('the lay draws one LOCKED grout node per Wall / Frame element', () => {
     const mask0 = await rasterizeBrickHeightMask(ed, { id: layerId }, 40, 50, 7, 9);
     const wallG = () => q(ed, '[data-brick="grout"][data-brick-grout-of="wall"]')[0];
     const d0 = wallG().getAttribute('d');
-    const painted = { ...settings, groutPaint: { color: '#cfc6b4', paintInsetIn: 0.03 } };
+    const painted = { ...settings, groutPaint: { color: '#cfc6b4' } };
     expect(repaintGrout(ed, painted)).toBe(2);
     expect(wallG().getAttribute('fill')).toBe('#cfc6b4');
-    expect(wallG().getAttribute('d')).not.toBe(d0); // the faces are inset
+    expect(wallG().getAttribute('d')).toBe(d0); // the painted grout is always exactly the carved joint
     expect(bricksHtml(ed)).toBe(before);
     const mask1 = await rasterizeBrickHeightMask(ed, { id: layerId }, 40, 50, 7, 9);
     expect(Buffer.from(mask1.body.buffer).equals(Buffer.from(mask0.body.buffer))).toBe(true);
     // the per-element override: the frame alone goes charcoal
-    repaintGrout(ed, { ...painted, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b', paintInsetIn: 0 } } });
+    repaintGrout(ed, { ...painted, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b' } } });
     expect(wallG().getAttribute('fill')).toBe('#cfc6b4');
     expect(q(ed, '[data-brick="grout"][data-brick-grout-of="frame"]')[0].getAttribute('fill')).toBe('#3b3b3b');
   });
@@ -360,13 +345,13 @@ describe('Brush stroke grout: the engine ribbon + one node per stroke', () => {
     }
     expect(brickElementAt(ed, { x: 1.5, y: 1 })).toEqual({ id: 'st1', kind: 'brush' });
     // paint it, move the stroke: its new node keeps the paint (never frozen into the stroke's snapshot)
-    repaintGrout(ed, { ...P.brickSettings, groutPaintByElement: { brush: { color: '#3b3b3b', paintInsetIn: 0.02 } } });
+    repaintGrout(ed, { ...P.brickSettings, groutPaintByElement: { brush: { color: '#3b3b3b' } } });
     s1.setAttribute('x1', '0.5');
     forceRegenerateOwnedBrickElements(ed);
     const again = q(ed, '[data-brick="grout"]');
     expect(again).toHaveLength(1);
     expect(again[0].getAttribute('fill')).toBe('#3b3b3b');
-    expect(again[0].getAttribute('data-grout-inset')).toBe('0.02');
+    expect(again[0].hasAttribute('data-grout-inset')).toBe(false);
     // the stroke deleted: its grout goes with it
     q(ed, '[data-brick="brush-spine"]').forEach((n) => n.remove());
     forceRegenerateOwnedBrickElements(ed);

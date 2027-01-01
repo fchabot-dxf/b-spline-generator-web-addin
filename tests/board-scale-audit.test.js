@@ -93,7 +93,6 @@ const BRICK_INCH_FIELDS = {
   groutDepthByElement: { wall: 0.05, frame: 0.05, brush: 0.05 }, edgeByElement: { wall: 0.03, frame: 0.03, brush: 0.03 },
   heights: [{ id: 'h', level: 0.05, pick: 'points', points: [{ x: 1, y: 1 }] }], frameBlocks: [{ id: 'b', x: 1, y: 1 }],
   removals: [{ id: 'r', kind: 'wall', pick: 'points', points: [{ x: 1, y: 1 }] }],
-  groutPaint: { color: null, paintInsetIn: 0.02 }, groutPaintByElement: { wall: { color: null, paintInsetIn: 0.02 }, frame: null, brush: null },
   reliefIn: 0.125, topRoundIn: 0.01, wearIn: 0.01, raisedLevelIn: 0.0625, elementLevelIn: { wall: 0.1, frame: 0.1 }, accentLiftIn: 0.05,
   accent: { preset: 'custom', clicks: [{ x: 1, y: 1 }] }, brushAccent: { preset: 'custom', clicks: [{ x: 1, y: 1 }] },
   frameBandAccents: [{ preset: 'custom', clicks: [{ x: 1, y: 1 }] }], wallAreaWidthIn: 1,

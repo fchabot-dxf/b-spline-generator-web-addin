@@ -125,11 +125,10 @@ export const DEFAULT = {
       // to every lay like the heights -- [{ id, kind: 'wall' | 'frame' | 'brush', pick: 'points', points }] (core/bricks/height-records.js)
       removals: [],
       // F35 item 55: the grout's PAINT (2D + the 3D drape only; geometry, the height mask, Send and CAM never read it):
-      // `color` null = none (the board shows through) or a hex; `paintInsetIn` >= 0 = each brick's painted face inset
-      // from its polygon (the visible joint = joint + 2 x inset). Board-wide here; groutPaintByElement[kind] = that
-      // element's own { color, paintInsetIn }, null = this one (editor-brick-tool.js groutPaintOf). A saved board
-      // without the keys reads the defaults (no colour, no inset): nothing changes on load.
-      groutPaint: { color: null, paintInsetIn: 0 },
+      // `color` null = none (the board shows through) or a hex. The painted grout is always exactly the carved joint (Fred
+      // 2027-01-01 retired the Edge inset; an old saved inset key is ignored). Board-wide here; groutPaintByElement[kind] =
+      // that element's own { color }, null = this one (editor-brick-tool.js groutPaintOf).
+      groutPaint: { color: null },
       groutPaintByElement: { wall: null, frame: null, brush: null },
       // Fred 2026-10-15 (colour plan, fork 1): a NEW board opens in the Colour look (core/bricks/palette.js); a saved
       // board without the key keeps the Height look, today's view (main/app-init.js MIGRATIONS 'brick-look-mode').

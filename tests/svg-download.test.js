@@ -7,6 +7,7 @@
  * at a pattern the file lacks (seat C's measurement: 151 fills -> 0 embedded patterns).
  */
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({
@@ -51,7 +52,7 @@ function fakeEditor() {
   };
 }
 const RECT = [[0, 0, 7, 0], [7, 0, 7, 9], [7, 9, 0, 9], [0, 9, 0, 0]].map(([a, b, c, d]) => ({ type: 'line', p0: { x: a, y: b }, p1: { x: c, y: d } }));
-function laidBoard(paint = { color: '#cfc6b4', paintInsetIn: 0 }) {
+function laidBoard(paint = { color: '#cfc6b4' }) {
   // the Height look (a saved board's; Fred 2026-10-15: a NEW board opens in Colour, pinned in brick-palette.test.js) --
   // the download's greys below are that look's
   P.brickSettings.lookMode = 'height';
@@ -177,18 +178,22 @@ describe('the download: one file, named groups, flat bricks', () => {
     expect([...parse(await saveSvgDownload(ed)).querySelectorAll('path')].find((p) => p.id === key(walls[0])).getAttribute('fill')).toBe(greyOfHeight(-0.19));
   });
 
-  it('the Edge insets each painted face (the joint = joint + 2 x Edge); the drawing’s own polygons are untouched', async () => {
+  it('Edge is retired (Fred 2027-01-01): a saved paintInsetIn is ignored, the faces are the brick outlines and the grout node carries no inset', async () => {
     const ed = laidBoard({ color: '#cfc6b4', paintInsetIn: 0.03 });
-    const before = [...ed._sketchLayer.node.querySelectorAll('[data-brick="wall"]')].map((n) => n.getAttribute('points'));
     const root = parse(await saveSvgDownload(ed));
     const wall0 = ed._sketchLayer.node.querySelector('[data-brick="wall"]');
     const owner = wall0.getAttribute('data-brick-owner'), bid = wall0.getAttribute('data-brick-id');
     const path = [...root.querySelectorAll('path')].find((p) => p.id === `${owner}:${bid}`);
     const out = path.getAttribute('d').replace(/[MZ]/g, '').split('L').map((q) => q.split(',').map(Number));
     const src = wall0.getAttribute('points').trim().split(/\s+/).map((q) => q.split(',').map(Number));
-    expect(bbox(src).w - bbox(out).w).toBeCloseTo(0.06, 3);
-    expect(bbox(src).h - bbox(out).h).toBeCloseTo(0.06, 3);
-    expect([...ed._sketchLayer.node.querySelectorAll('[data-brick="wall"]')].map((n) => n.getAttribute('points'))).toEqual(before);
+    expect(bbox(out).w).toBeCloseTo(bbox(src).w, 3);
+    expect(bbox(out).h).toBeCloseTo(bbox(src).h, 3);
+    expect(ed._sketchLayer.node.querySelector('[data-brick="grout"]').hasAttribute('data-grout-inset')).toBe(false);
+  });
+
+  it('the palette has no grout Edge control', () => {
+    const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
+    expect(html).not.toContain('id="brickGroutEdge"');
   });
 
   it('grout: one group per element, the path `<element>:grout` with its colour; None = the grey of its joints (Fred: different greys for grout and brick)', async () => {
@@ -197,7 +202,7 @@ describe('the download: one file, named groups, flat bricks', () => {
     const grout = [...root.querySelectorAll('g[id^="grout:"] path')];
     expect(grout.map((p) => p.id).sort()).toEqual(['frame', 'wall'].map((k) => `${brickRecordNode(ed, k).getAttribute('data-brick-element')}:grout`).sort());
     expect(grout.every((p) => p.getAttribute('fill') === '#cfc6b4' && p.getAttribute('fill-rule') === 'evenodd')).toBe(true);
-    const noneEd = laidBoard({ color: null, paintInsetIn: 0 });
+    const noneEd = laidBoard({ color: null });
     const groutFills = async () => [...parse(await saveSvgDownload(noneEd)).querySelectorAll('g[id^="grout:"] path')].map((p) => p.getAttribute('fill'));
     expect((await groutFills()).every((f) => f === NEUTRAL_GROUT_GREY)).toBe(true); // no mask yet: the ramp's low end
     for (const l of noneEd._layers) { l._brickMask = { faces: {}, jointIn: -0.05 }; l._brickDepth = 0.125; }

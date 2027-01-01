@@ -1814,7 +1814,6 @@ function _groutPaintTarget() {
 }
 export function setGroutPaint(patch, target = _groutPaintTarget()) {
   const p = { ...patch };
-  if ('paintInsetIn' in p) { const v = Number(p.paintInsetIn); if (!Number.isFinite(v) || v < 0) return false; p.paintInsetIn = v; }
   if ('color' in p && p.color != null && !/^#[0-9a-f]{3,8}$/i.test(String(p.color))) return false;
   const s = P.brickSettings;
   if (target) s.groutPaintByElement = { ...(s.groutPaintByElement || {}), [target]: { ...groutPaintOf(s, target), ...p } };
@@ -1914,8 +1913,6 @@ function syncGroutPaintRow() {
     swatch.setAttribute('aria-label', base.color ? `Grout colour ${base.color}` : 'Grout colour: none');
   }
   document.getElementById('brickGroutColorNone')?.classList.toggle('active', !base.color);
-  const edge = document.getElementById('brickGroutEdge');
-  if (edge && document.activeElement !== edge) edge.value = String(+(Number(base.paintInsetIn) || 0).toFixed(4));
   const label = document.getElementById('brickGroutPaintLabel');
   if (label) label.textContent = ROLE_LABELS.grout; // the row sits in each element's Colour section (Fred 2026-10-15)
   const scope = document.getElementById('brickGroutPaintScope');
@@ -5126,7 +5123,6 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickEdgeTaperRow: 'edgeByElement.*',
   brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
   brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
-  brickGroutEdge: 'groutPaintByElement.*.paintInsetIn|groutPaint.paintInsetIn',
   // Frame: Offset, Fan centre, Frame crumble, Window surround
   brickFrameOffsetRow: `frameOffset.distance|=${LEGACY_FRAME_OFFSET.distance}`,
   brickFrameFanCentreRow: 'frameFanCentre',
@@ -5205,7 +5201,6 @@ export function initBrickPanel() {
   // matrix blind measured 124 ms frozen before the card at phone CPU x4, as the retired quick row's 'heightMask' stage did)
   swatch?.addEventListener('click', (e) => { e.stopPropagation(); openColorMosaic(swatch, (hex) => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: hex }))); });
   document.getElementById('brickGroutColorNone')?.addEventListener('click', () => withLoadingStageShownFirst('heightMask', () => setGroutPaint({ color: null })));
-  document.getElementById('brickGroutEdge')?.addEventListener('change', (e) => setGroutPaint({ paintInsetIn: e.target.value }));
   syncGroutPaintRow();
   document.getElementById('brickLook_colour')?.addEventListener('click', () => setLookMode('colour'));
   document.getElementById('brickLook_height')?.addEventListener('click', () => setLookMode('height'));

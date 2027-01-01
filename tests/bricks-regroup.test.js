@@ -132,15 +132,6 @@ describe('dependent rows grey through the declared requirements', () => {
     expect($('brickTopBias').disabled).toBe(false);
     expect($('brickTopBias').title).not.toMatch(/Missing bricks 0/);
   });
-  it('the grout paint\'s Edge says 2D / print only, and greys while the grout colour is None', () => {
-    expect($('brickGroutEdgeRow').textContent).toMatch(/2D \/ print only/);
-    expect($('brickGroutColorNone').classList.contains('active')).toBe(true);
-    expect($('brickGroutEdge').disabled).toBe(true);
-    BP.setGroutPaint({ color: '#808080' });
-    expect($('brickGroutEdge').disabled).toBe(false);
-    BP.setGroutPaint({ color: null });
-    expect($('brickGroutEdge').disabled).toBe(true);
-  });
 });
 
 // a board saved with every kept control off its default (and Overall % 50): loading it, opening the cards and moving the rows into

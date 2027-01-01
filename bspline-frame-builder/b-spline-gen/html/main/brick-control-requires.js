@@ -110,10 +110,6 @@ export const BRICK_CONTROL_REQUIRES = [
   // the regroup (owner 2026-12-28; audit 2: top bias at Crumble 0 changed 0 cells while Clumping was greyed): the same rule
   { controls: ['brickTopBias', 'brickTopBiasSlider'], requires: CRUMBLE_ON,
     why: 'Crumble top bias only says where the crumble starts -- no effect at Missing bricks 0 with the frame crumble off' },
-  // the regroup (audit 2: Grout Edge changed 0 cells in 3D and stayed live with no grout colour): the paint inset shows only
-  // over a grout colour (2D, the drape, the SVG) -- greyed while the grout colour is None
-  { controls: ['brickGroutEdge'], requires: { control: 'brickGroutColorNone', satisfied: { active: false } },
-    why: 'Edge insets the painted brick faces over a grout colour (2D / print only) -- pick a grout colour first' },
   { controls: ['brickFrameSuppression', 'brickFrameSuppressionSlider'], requires: { control: 'brickSuppressFrame', satisfied: { checked: true } },
     why: 'The frame crumbles only with "Crumble frame too" on' },
   // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)

@@ -95,8 +95,8 @@ describe('a real lay honours the records', () => {
     const plainD = () => q(plain, '[data-brick="grout"][data-brick-grout-of="wall"]')[0].getAttribute('d');
     expect(loopsOf(g.getAttribute('d'))).toEqual(loopsOf(plainD()));
     // a paint change (a repaint from the node) keeps the hole too
-    repaintGrout(ed, { ...P.brickSettings, groutPaint: { color: '#cfc6b4', paintInsetIn: 0.02 } });
-    repaintGrout(plain, { ...P.brickSettings, groutPaint: { color: '#cfc6b4', paintInsetIn: 0.02 } });
+    repaintGrout(ed, { ...P.brickSettings, groutPaint: { color: '#cfc6b4' } });
+    repaintGrout(plain, { ...P.brickSettings, groutPaint: { color: '#cfc6b4' } });
     expect(loopsOf(g.getAttribute('d'))).toEqual(loopsOf(plainD()));
     // 3D: the cell at the record point carries no brick body (bare ground), as Delete measured 0.632 -> 0.537 in there
     const layerId = q(ed, '[data-brick="wall"]')[0].getAttribute('data-layer');

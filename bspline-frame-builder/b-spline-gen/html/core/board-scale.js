@@ -127,12 +127,6 @@ export function scaleBrickSettings(bs, ctx, resolve) {
   if (out.grout && finite(out.grout.widthIn)) out.grout = { ...out.grout, widthIn: out.grout.widthIn * ctx.s };
   if (finite(out.wallAreaWidthIn)) out.wallAreaWidthIn *= ctx.s;
   if (finite(out.frameSillSizeIn)) out.frameSillSizeIn *= ctx.s; // the Sill size (sill-size, Fred 2026-12-31): a plane length
-  if (out.groutPaint && finite(out.groutPaint.paintInsetIn)) out.groutPaint = { ...out.groutPaint, paintInsetIn: out.groutPaint.paintInsetIn * ctx.s };
-  if (out.groutPaintByElement) {
-    for (const [k, v] of Object.entries(out.groutPaintByElement)) {
-      if (v && finite(v.paintInsetIn)) out.groutPaintByElement[k] = { ...v, paintInsetIn: v.paintInsetIn * ctx.s };
-    }
-  }
   return out;
 }
 
@@ -236,7 +230,6 @@ export const SVG_DATA_SCALES = Object.freeze({
   'data-grout-removed-by': 'points', // the record points that took each one out [[{ x, y }...]]
   'data-brick-settings': 'brickSettings', // a brick record's / spine's settings snapshot
   'data-override-width': 'length', // a lattice piece's own width
-  'data-grout-inset': 'length', // a painted joint's inset
   'data-original-svg': 'drawing', // the pre-Expand source of an expanded piece
   'data-original-text-svg': 'drawing',
 });
@@ -384,7 +377,7 @@ export const BOARD_NO_SCALE_KEYS = Object.freeze({
 export const BRICK_SCALE_FIELDS = Object.freeze({
   ...Object.fromEntries(BRICK_POINT_FIELDS.map((f) => [f, 'points'])),
   ...Object.fromEntries(BRICK_ELEMENT_LENGTHS.map(({ map }) => [map, 'plane'])),
-  grout: 'plane', groutPaint: 'plane', groutPaintByElement: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
+  grout: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
   frameSillSizeIn: 'plane', // the Sill size (sill-size, Fred 2026-12-31)
   presetScale: 'presets', // the preset-declared inches (library.js presetScaleOf)
 });
