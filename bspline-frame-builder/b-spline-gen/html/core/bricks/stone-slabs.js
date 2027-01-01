@@ -537,8 +537,8 @@ export function snapStones(st, jr, fit, reach, J, fits = () => true, noMerge = n
     // the fan beyond is relaid from it at even widths, relayFanStretch -- MEASURED claude 13, the snap took it a ring brick on
     // into the gentle arc, 0.60 sq in beside a 0.29 straight)
     const hE = noMerge && noMerge.halves && c.mt != null && c.parts.length === 1 && c.cs != null ? noMerge.halves(c, c.r0, c.r1) : null, atE = hE && hE[2];
-    const e0 = c.abutLo || c.joinCurve === 'hi' || (atE && c.cs !== 1) ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
-    const e1 = c.abutHi || c.joinCurve === 'lo' || (atE && c.cs === 1) ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
+    const e0 = c.abutLo || c.fixLo || c.joinCurve === 'hi' || (atE && c.cs !== 1) ? [] : [o0 !== c.r0 && o0 >= lo - 1e-9 ? o0 : null, i0 !== c.r0 && i0 <= cm - mLo ? i0 : null].filter((v) => v != null);
+    const e1 = c.abutHi || c.fixHi || c.joinCurve === 'lo' || (atE && c.cs === 1) ? [] : [o1 !== c.r1 && o1 <= hi + 1e-9 ? o1 : null, i1 !== c.r1 && i1 >= cm + mHi ? i1 : null].filter((v) => v != null);
     const pairs = [...e0.flatMap((a) => e1.map((b) => [a, b])), ...e0.map((a) => [a, c.r1]), ...e1.map((b) => [c.r0, b])];
     const pick = pairs.find(([a, b]) => b - a > 4 * J && fits(a, b) && inPair(c, a, b)) || (inPair(c, c.r0, c.r1) ? null : pairs.find(([a, b]) => b - a > 4 * J && fits(a, b)));
     if (pick) [c.r0, c.r1] = pick;
@@ -671,7 +671,12 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
   if (q1.length < 3) return null;
   const parts = polygonDifference(q1, openingEdge).filter((q) => q && q.length >= 3);
   if (!parts.length) return null;
-  const polygon = parts.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
+  // (the part on its own stretch of the edge -- curve-end-wider: across an opening narrower than the fan is long the far band's
+  // part can be the larger, MEASURED template_11 / template_18 4.5x6.5 large bricks, a right-hand curve end's stone laid on
+  // the left band; none on it: the largest, as before)
+  const mid = Po.at(Po.wrap(so)).p, dEdge = (q) => { let d = Infinity; for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length], dx = w.x - u.x, dy = w.y - u.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mid.x - u.x) * dx + (mid.y - u.y) * dy) / l2)); d = Math.min(d, Math.hypot(mid.x - u.x - t * dx, mid.y - u.y - t * dy)); } return d; };
+  const own = parts.length > 1 ? parts.filter((q) => dEdge(q) < 1e-3) : parts;
+  const polygon = (own.length ? own : parts).reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m));
   const a = Math.abs(signedArea(polygon));
   return a > OVERLAP_SQIN && a < 3 * depth * (len + 2 * depth) ? { polygon } : null;
 }
@@ -823,7 +828,7 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
     for (let i = 0; i + 1 < st.length; i++) {
       const a = st[i], b = st[i + 1];
       let need = fit - (b.r0 - a.r1);
-      if (a.side !== b.side || !(need > 0) || !(a.ce || b.ce) || (a.abutHi && b.abutLo)) continue;
+      if (a.side !== b.side || !(need > 0) || !(a.ce || b.ce) || (a.abutHi && b.abutLo) || a.fixHi || b.fixLo) continue; // (fixHi / fixLo: a pair cut back to a joint off a fixed stone -- it meets it there)
       // (curve-end-wider, noMerge.join -- Fred 2026-12-31, "same size as their partner": a mitred pair's
       // straight stone facing a corner or fixed stone, too close for its least with a whole brick between even the corner's leg
       // at its least, takes the room and meets that stone at one joint -- the corner's leg giving down to its least for it --
@@ -869,6 +874,8 @@ export function fitStones(cands, mode, L, J, noMerge = null) {
     const tb = Math.min(capB, need - Math.min(capA, need / 2)), ta = need - tb;
     a.r1 -= ta; b.r0 += tb;
   }
+  // (an end cut back to a joint off a fixed stone -- fixLo / fixHi, its `lim` -- never grows back over it: the join's balance)
+  for (const c of st) if (c.lim) { if (c.fixLo) c.r0 = Math.max(c.r0, c.lim[0]); if (c.fixHi) c.r1 = Math.min(c.r1, c.lim[1]); }
   const out = [];
   for (const c of st) {
     const m = out[out.length - 1];
@@ -892,6 +899,7 @@ function balancePair(g, halves, mm, max) {
   // (a pair whose curve stone meets the next one's -- fitStones meetPlan -- has only its straight's far end free)
   if (big < 0 || ((g.abutHi || g.abutLo) && big !== 0) || (big === 1 && h[2])) return;
   // (the moving end: the straight's is r0 when the curve is on the higher r -- cs 1 -- else r1; the curve's the other)
+  if ((big === 0) === (g.cs !== 1) ? g.fixHi : g.fixLo) return; // (that end meets a fixed stone at one joint: tryStack)
   const hiEnd = (big === 0) === (g.cs !== 1), far0 = hiEnd ? g.r1 : g.r0, least = hiEnd ? g.mt + (g.mmHi != null ? g.mmHi : mm) : g.mt - (g.mmLo != null ? g.mmLo : mm);
   const at = (e) => (hiEnd ? halves(g, g.r0, e) : halves(g, e, g.r1)), ok = (e) => { const q = at(e); return !!q && q[big] <= 1.3 * q[1 - big]; };
   if ((hiEnd ? least >= far0 : least <= far0) || !at(least)) return;

@@ -488,9 +488,27 @@ function tryStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs = nu
       // (a curve end's stone: centred on it, or -- curve-end-wider, the band rule -- from it into the curve; stone-slabs.js curveEndSpanOf)
       const [r0, r1] = jt.kind === 'corner' ? [r - h, r + h]
         : curveEndStoneSpan(layOpts.curveEndStones, { r, len: 2 * h, t: Po.at(so).t, into: jt.into, toS: (x) => Po.wrap(oS + x), Po, archOuter: band, depth, J, mitre: curveEndMitreOf(layOpts.curveEndStones, jt, Po, band, openingEdge, depth), openingEdge });
-      if (r0 < J || r1 > total - J) continue; // over the keystone
-      if (kept.some((v) => r1 > v.r0 - J && r0 < v.r1 + J)) continue; // a sill block there
-      cands.push({ r0, r1, at: jt.kind === 'corner' ? r : null, side: 0, part: jt.kind === 'corner' ? 'cornerStone' : 'springer', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r, jt, ...mitreOf(r, Po.at(so0).t, jt) }) });
+      // (curve-end-wider, a tight curve end always lays its pair where its straight has room -- Fred 2026-12-31, "it grows along
+      // the straight and may meet the corner stone at one joint": over the keystone's end of the run or a sill block it is cut
+      // back to a joint off it (`fixLo` / `fixHi`: that end is not moved again, fitStones / snapStones) while each stone keeps
+      // its least; with no room for that, the stone of the lay before -- plain, centred on the curve end -- as main did,
+      // MEASURED template_4 / template_11 keystone all around: the pair dropped for the sill block under it)
+      const pm = jt.kind === 'corner' ? null : mitreOf(r, Po.at(so0).t, jt);
+      let [c0, c1] = [r0, r1], fix = {};
+      if (pm && pm.mt != null) {
+        if (c0 < J) { c0 = J; fix.fixLo = true; }
+        if (c1 > total - J) { c1 = total - J; fix.fixHi = true; }
+        for (const v of kept) if (c1 > v.r0 - J && c0 < v.r1 + J) { if (pm.mt < v.r0) { c1 = v.r0 - J; fix.fixHi = true; } else if (pm.mt > v.r1) { c0 = v.r1 + J; fix.fixLo = true; } }
+        const least = c1 - pm.mt >= (pm.mmHi != null ? pm.mmHi : pm.mm) - 1e-9 && pm.mt - c0 >= (pm.mmLo != null ? pm.mmLo : pm.mm) - 1e-9;
+        if (!least) {
+          const re = rel(so0), hb = isWaist(jt.p) ? waistAlongOf(aMode, spec, 2 * hsBefore) / 2 : hsBefore, [p0, p1] = [re - hb, re + hb];
+          if (!(p0 < J || p1 > total - J || kept.some((v) => p1 > v.r0 - J && p0 < v.r1 + J))) cands.push({ r0: p0, r1: p1, at: null, side: 0, part: 'springer', ce: true, ceAt: re });
+          continue;
+        }
+      }
+      if (c0 < J || c1 > total - J) continue; // over the keystone
+      if (kept.some((v) => c1 > v.r0 - J && c0 < v.r1 + J)) continue; // a sill block there
+      cands.push({ r0: c0, r1: c1, ...fix, ...(fix.fixLo || fix.fixHi ? { lim: [c0, c1] } : {}), at: jt.kind === 'corner' ? r : null, side: 0, part: jt.kind === 'corner' ? 'cornerStone' : 'springer', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r, jt, ...pm }) });
     }
     const partOf = (m) => (m.some((v) => v.part === 'sillBlock') ? 'sillBlock' : m.some((v) => v.part === 'cornerStone') ? 'cornerStone' : 'springer');
     const laid = [];
@@ -848,8 +866,16 @@ function tryHeadStack(spec, rung, { primitives, fb, plan, layOpts, s, tb, jambs,
       // (`least`: a mitred pair's only -- a stone of the lay before, no rule and no mitre, is never dropped for it: MEASURED claude 64
       // 4.5x6.5 bare, its curve-end springers gone and the head on its next rung)
       const least = !hm || hm.mt == null || c1 - hm.mt >= (hm.mmHi != null ? hm.mmHi : 0) && hm.mt - c0 >= (hm.mmLo != null ? hm.mmLo : 0);
-      if ((hm && !least) || cands.slice(0, 2).some((c) => c1 > c.r0 - J && c0 < c.r1 + J && !(mtHere != null && ((c.mt == null && c.at != null && noMergeJoin) || (c.mt != null && Math.abs(mtHere - c.mt) >= 2 * mmHere + J))))) continue;
-      if (c1 > rT - kh && c0 < rT + kh) continue;
+      const lowHit = (a0, a1, pair) => cands.slice(0, 2).some((c) => a1 > c.r0 - J && a0 < c.r1 + J && !(pair && mtHere != null && ((c.mt == null && c.at != null && noMergeJoin) || (c.mt != null && Math.abs(mtHere - c.mt) >= 2 * mmHere + J))));
+      if ((hm && !least) || lowHit(c0, c1, true) || (c1 > rT - kh && c0 < rT + kh)) {
+        // (a tight curve end whose pair has no room -- its curve stone under its least beside the keystone, MEASURED template_8
+        // 4.5x6.5 head all around, 0.216 of 0.25 in -- keeps the stone of the lay before: plain, centred on the curve end, as main)
+        if (hm && hm.mt != null) {
+          const re = rel(so), [p0, p1] = [re - springerBefore / 2, re + springerBefore / 2];
+          if (p0 > 0 && p1 < total && !lowHit(p0, p1, false) && !(p1 > rT - kh && p0 < rT + kh)) cands.push({ r0: p0, r1: p1, at: null, low: null, side: re < rT ? 'A' : 'Z', ce: true, ceAt: re });
+        }
+        continue;
+      }
       cands.push({ r0: c0, r1: c1, at: jt.kind === 'corner' ? r : null, low: null, side: r < rT ? 'A' : 'Z', ...(jt.kind === 'corner' ? {} : { ce: true, ceAt: r, jt, ...hm }) });
     }
     // (curve-end-wider, the band rule's noMerge: a curve-end stone too near its neighbour is shortened, never joined to it --

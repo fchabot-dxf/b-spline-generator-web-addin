@@ -55,6 +55,10 @@ const SIZES = Object.freeze({
   '4.5x6.5': { W: 4.5, H: 6.5, record: { templateId: 'template_10', params: { boundingboxoffset: 0.1125, frame_thickness: 0.3375 } }, k: 1 },
   '10x14': { W: 10, H: 14, record: { templateId: 'template_10' }, k: 1 / S },
   'claude 13': { W: 4.5, H: 6.5, record: C13_RECORD, k: 1, base: C13 },
+  // (the sweep's boards: a template at its own params, claude 64's bricks at `kb` x 0.1225 x the board's width)
+  't11 4.5 large': { W: 4.5, H: 6.5, record: { templateId: 'template_11' }, k: (0.1225 * 4.5 * 1.35) / 0.55125 },
+  't4 4.5 large': { W: 4.5, H: 6.5, record: { templateId: 'template_4' }, k: (0.1225 * 4.5 * 1.35) / 0.55125 },
+  't8 4.5': { W: 4.5, H: 6.5, record: { templateId: 'template_8' }, k: (0.1225 * 4.5) / 0.55125 },
 });
 const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
@@ -70,7 +74,7 @@ const primsOf = (size, off) => {
 /** The board laid as the app lays it; `before`: the same input without the curve-end rule (the lay of before). */
 const lay = (size, settings, before = false) => {
   const { W, H } = SIZES[size], primitives = primsOf(size, (settings.frameOffset || {}).distance || 0);
-  const input = brickLayInput(editorOf(W, H), settings, { primitives, bands: frameBandsOf(settings), templateId: 'template_10' });
+  const input = brickLayInput(editorOf(W, H), settings, { primitives, bands: frameBandsOf(settings), templateId: SIZES[size].record.templateId });
   if (before) for (const k of ['frame', 'arch']) if (input[k]) delete input[k].curveEndStones;
   return { r: generateBricks(input), primitives };
 };
@@ -363,5 +367,54 @@ describe('curve-end-wider: the app lays every board with the rule, saved ones to
     const input = brickLayInput(editorOf(10, 14), s, { primitives: primsOf('10x14', 0.0625), bands: frameBandsOf(s), templateId: 'template_10' });
     expect(input.frame.curveEndStones).toBe('band');
     expect(input.arch && input.arch.curveEndStones).toBe('band');
+  });
+});
+
+/** Fred 2026-12-31, the rules: a tight curve end gets its pair; the straight stone "may meet the corner stone at one joint"; if
+ *  stones can't fit, "fall back to fan or main's lay". The sweep's boards where a tight end had lost the stone main had. */
+describe('curve-end-wider: a tight curve end keeps a stone wherever main had one -- its pair where its straight has room, else main\'s stone', () => {
+  const STONES = new Set(['keystone', 'springer', 'sillBlock', 'voussoirStone', 'cornerStone']);
+  const dp = (q, p) => { if (pointInPolygon(p.x, p.y, q)) return 0; let d = Infinity; for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length], dx = w.x - u.x, dy = w.y - u.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / l2)); d = Math.min(d, Math.hypot(p.x - u.x - t * dx, p.y - u.y - t * dy)); } return d; };
+  const gap = (a, b) => Math.min(...a.flatMap((u) => [dp(b, u)]), ...b.flatMap((u) => [dp(a, u)]));
+  const laid = (size, preset) => {
+    const set = settingsAt(size, { frameBandPreset: preset }), { r, primitives } = lay(size, set), pieces = [...r.frameBricks, ...(r.archBricks || [])];
+    const bs = brickSetById(set.setIds.frame), J = set.groutByElement.frame, ends = contourJoints(primitives).filter((j) => j.kind === 'curveEnd');
+    return { r, pieces, ends, J, stones: pieces.filter((b) => b.mitreStone || STONES.has(b.part)), W: SIZES[size].W, bs };
+  };
+  it('template_11 4.5x6.5, large bricks, Arch banded all around: all four tight ends their pair, each on its own side of the opening', () => {
+    // (the upper right end's slab folded across the narrow opening onto the left band -- one 1.3 sq in stone there, none on the
+    // right: stone-slabs.js fanSlabOf takes the part on its own stretch of the edge)
+    const { r, ends, pieces, W } = laid('t11 4.5 large', 'arch_banded_all');
+    expect(r.archFit).toBeUndefined();
+    expect(ends.length).toBe(4);
+    for (const e of ends) {
+      const near = (kind) => pieces.filter((b) => b.mitreStone === kind).sort((a, b) => dp(a.polygon, e.p) - dp(b.polygon, e.p))[0];
+      const st = near('straight'), cv = near('curve'), at = `end (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`;
+      expect(st && dp(st.polygon, e.p), `${at} straight stone`).toBeLessThan(0.2);
+      expect(cv && dp(cv.polygon, e.p), `${at} curve stone`).toBeLessThan(0.4);
+      for (const b of [st, cv]) for (const v of b.polygon) expect((v.x - W / 2) * (e.p.x - W / 2), `${at} ${b.id} on its side`).toBeGreaterThan(0);
+      const q = Math.abs(signedArea(st.polygon)) / Math.abs(signedArea(cv.polygon));
+      expect(q, `${at} straight / curve area`).toBeGreaterThan(0.5); expect(q, `${at} straight / curve area`).toBeLessThan(2);
+    }
+  });
+  it('template_4 4.5x6.5, large bricks, Arch keystone all around: the lowest tight end\'s pair meets the sill block at one joint', () => {
+    // (the pair's straight reached the sill block under it and the pair was dropped: it is cut back to a joint off it)
+    const { r, ends, pieces, J } = laid('t4 4.5 large', 'arch_keystone_all');
+    expect(r.archFit).toBeUndefined();
+    const sills = pieces.filter((b) => b.part === 'sillBlock'), low = ends.filter((e) => e.p.y > 4.5); // (the right side's lower end, at (4.19, 4.72): the template's sides differ)
+    expect(sills.length).toBe(2); expect(low.length).toBe(1);
+    for (const e of low) {
+      const st = pieces.filter((b) => b.mitreStone === 'straight').sort((a, b) => dp(a.polygon, e.p) - dp(b.polygon, e.p))[0], at = `end (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`;
+      expect(st && dp(st.polygon, e.p), `${at} straight stone`).toBeLessThan(0.2);
+      const g = Math.min(...sills.map((b) => gap(st.polygon, b.polygon)));
+      expect(g, `${at} joint to the sill block`).toBeGreaterThan(0.5 * J); expect(g, `${at} joint to the sill block`).toBeLessThan(2 * J);
+    }
+  });
+  it('template_8 4.5x6.5, Arch head all around: the tight end beside the keystone, no room for its curve stone, keeps main\'s stone', () => {
+    const { r, ends, stones } = laid('t8 4.5', 'arch_head_all');
+    expect(r.archFit).toBeUndefined();
+    const top = ends.filter((e) => e.p.y < 1);
+    expect(top.length).toBe(2);
+    for (const e of top) expect(Math.min(...stones.map((b) => dp(b.polygon, e.p))), `a stone at (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)})`).toBeLessThan(0.15);
   });
 });
