@@ -94,4 +94,15 @@ describe('items 11 / 12 / 2: Strokes shows only what the stroke reads', () => {
     expect(inEditor('brickBrushStripesRow')).toBe(true);
     BP.selectBrickRegion('wall');
   });
+  it('item 2: one Stretcher pick (the 1-wide / 2-wide names were Stripes 1 / 2); a pick never writes the Stripes', () => {
+    load(NEW());
+    BP.selectBrickRegion('strokes');
+    expect($('brickBrushPreset_stretcher_2_running')).toBeNull();
+    expect($('brickBrushPreset_stretcher_1').textContent).toBe('Stretcher');
+    const before = P.brickSettings.brushStripes;
+    $('brickBrushPreset_flemish_soldier_flemish_3').click();
+    $('brickBrushPreset_stretcher_1').click();
+    expect(P.brickSettings.brushStripes).toBe(before);
+    BP.selectBrickRegion('wall');
+  });
 });

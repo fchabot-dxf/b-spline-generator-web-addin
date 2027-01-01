@@ -1,4 +1,6 @@
 /**
+ * bricks-ui-cleanup item 2 (2027-01-01, the owner's "one setting, one place"): the 1-wide / 2-wide picks only wrote Stripes 1 / 2
+ * (audit bug 2's fix, below) -- they merged into ONE Stretcher pick; the course count is the Stripes row's alone.
  * Bricks audit bug 2 (owner 2026-12-28, "Bug, fix them"; audit on batch-1227f: a stroke re-picked "2-wide (Running bond)" on
  * the Strokes layer carved a heightmap identical to its 1-wide one, both boards). Cause: the Brush presets declare their band
  * WIDTH in inches (core/bricks/library.js BRUSH_PRESETS: 1-wide 0.2 in, 2-wide 0.4 in) and the rows are that width over the
@@ -42,29 +44,43 @@ beforeAll(() => {
   selectBrickRegion('strokes');
 });
 
-describe('the Brush "Width / pattern" picks lay the courses they name (audit bug 2)', () => {
+describe('one Stretcher pick, the Stripes row the one course count (bricks-ui-cleanup item 2; audit bug 2 before it)', () => {
   beforeEach(() => { P.brickSettings.sizeByElement = { ...(P.brickSettings.sizeByElement || {}), brush: null }; }); // the default size
-  it('at the Brush\'s default size: 1-wide lays 1 course, 2-wide lays 2', () => {
+  it('the picker lists the patterns only: Stretcher and Flemish / Soldier / Flemish (no 1-wide / 2-wide names for Stripes 1 / 2)', () => {
+    const picks = [...document.querySelectorAll('#brickBrushPresetList [id^="brickBrushPreset_"]')].map((b) => b.id.replace('brickBrushPreset_', ''));
+    expect(picks).toEqual(['stretcher_1', 'flemish_soldier_flemish_3']); // FAILS on origin/main 62819623: + stretcher_2_running
+    expect($('brickBrushPreset_stretcher_1').textContent).toBe('Stretcher');
+  });
+  it('at the Brush\'s default size: Stretcher + Stripes 1 lays 1 course, Stripes 2 lays 2; the pick never writes the Stripes', () => {
     expect(elementSize(P.brickSettings, 'brush')).toBe(1.25); // the default the audit measured on
     $('brickBrushPreset_stretcher_1').click();
+    $('brickBrushStripes_1').click();
     expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
-    $('brickBrushPreset_stretcher_2_running').click();
-    expect(P.brickSettings.brushBandPreset).toBe('stretcher_2_running');
+    $('brickBrushStripes_2').click();
     expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(2);
-    expect($(`brickBrushStripes_2`).classList.contains('active')).toBe(true); // the Stripes row shows the courses laid
-  });
-  it('1-wide stays one course at a small size too (0.375 in: the 0.2 in band snapped to 2 courses)', () => {
-    P.brickSettings.sizeByElement = { ...(P.brickSettings.sizeByElement || {}), brush: 0.375 };
-    $('brickBrushPreset_stretcher_1').click();
-    expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
-  });
-  it('the 3-band preset sets no Stripes (its bands are its pattern); a saved stroke without Stripes lays as before', () => {
     $('brickBrushPreset_flemish_soldier_flemish_3').click();
-    expect(P.brickSettings[BRUSH_STRIPES.key]).toBeUndefined();
-    // a saved 2-wide stroke (no Stripes frozen): its preset's own width snap, exactly as laid before this fix -- 1 course at 1.25 in
+    $('brickBrushPreset_stretcher_1').click();
+    expect(P.brickSettings[BRUSH_STRIPES.key]).toBe(2); // kept: one setting, one control
+    expect($('brickBrushStripes_2').classList.contains('active')).toBe(true);
+  });
+  it('the 3-band preset: its Stripes row hides (it does nothing there), the value kept; a saved stroke without Stripes lays as before', () => {
+    $('brickBrushStripes_3').click();
+    $('brickBrushPreset_flemish_soldier_flemish_3').click();
+    expect($('brickBrushStripesRow').style.display).toBe('none');
+    expect(P.brickSettings[BRUSH_STRIPES.key]).toBe(3);
+    $('brickBrushPreset_stretcher_1').click();
+    expect($('brickBrushStripesRow').style.display).toBe('');
+    // a saved 2-wide stroke (no Stripes frozen): its preset's own width snap, exactly as laid before -- 1 course at 1.25 in
     const saved = { ...frozen(), brushBandPreset: 'stretcher_2_running' };
     delete saved[BRUSH_STRIPES.key];
     expect(rowsOf(bricksForStroke(STROKE, saved))).toBe(1);
+  });
+  it('a saved board on the 2-wide preset reads as Stretcher (its preset kept, nothing rewritten)', () => {
+    P.brickSettings = { ...P.brickSettings, brushBandPreset: 'stretcher_2_running' };
+    document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect($('brickBrushPreset_stretcher_1').classList.contains('active')).toBe(true);
+    expect(P.brickSettings.brushBandPreset).toBe('stretcher_2_running');
+    P.brickSettings.brushBandPreset = 'stretcher_1';
   });
 });
 

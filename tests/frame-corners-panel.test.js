@@ -320,18 +320,18 @@ describe('item 68: a next-stroke setting is its own undo step', () => {
     $('brickBtnProfileContinuous').click();
     expect(P.brickSettings.profile).toBe('continuous');
     expect(pushState).toHaveBeenCalledTimes(1);
-    $('brickBrushPreset_stretcher_2_running').click();
+    $('brickBrushPreset_flemish_soldier_flemish_3').click();
     expect(pushState).toHaveBeenCalledTimes(2);
     expect(runBricks).not.toHaveBeenCalled();
     $('brickBtnProfileStripped').click();
   });
   it('a settings restore (Undo) re-syncs the brush preset buttons', () => {
     setup('brush');
-    $('brickBrushPreset_stretcher_2_running').click();
+    $('brickBrushPreset_flemish_soldier_flemish_3').click();
     P.brickSettings = { ...P.brickSettings, brushBandPreset: 'stretcher_1' }; // what Undo puts back
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
     expect($('brickBrushPreset_stretcher_1').classList.contains('active')).toBe(true);
-    expect($('brickBrushPreset_stretcher_2_running').classList.contains('active')).toBe(false);
+    expect($('brickBrushPreset_flemish_soldier_flemish_3').classList.contains('active')).toBe(false);
   });
 });
 

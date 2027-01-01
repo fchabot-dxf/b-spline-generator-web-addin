@@ -14,8 +14,10 @@ export const rows = [
   { name: 'Brush profile: Continuous', kind: 'brush', do: click('brickBtnProfileContinuous'), expect: E(false, true, null) },
   { name: 'Brush orientation: Soldier', kind: 'brush', do: click('brickBtnOrientationSoldier'), expect: E(false, true, null) },
   { name: 'Brush profile: Stripped', kind: 'brush', do: click('brickBtnProfileStripped'), expect: E(false, true, null) },
-  { name: 'Brush preset: 2-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_2_running'), expect: E(false, true, null) },
-  { name: 'Brush preset: 1-wide', kind: 'brush', do: click('brickBrushPreset_stretcher_1'), expect: E(false, true, null) },
+  // bricks-ui-cleanup item 2 (2027-01-01): the 1-wide / 2-wide picks merged into ONE Stretcher pick; the Stripes chips set the courses
+  { name: 'Brush stripes: 2', kind: 'brush', do: click('brickBrushStripes_2'), expect: E(false, true, null) },
+  { name: 'Brush preset: Flemish / Soldier / Flemish', kind: 'brush', do: click('brickBrushPreset_flemish_soldier_flemish_3'), expect: E(false, true, null) },
+  { name: 'Brush preset: Stretcher', kind: 'brush', do: click('brickBrushPreset_stretcher_1'), expect: E(false, true, null) },
   // (the Stripe panel's brick-style rows left with the Brick Stripe tool -- Fred 2026-12-27, "Stripe is stupid")
   // F35 item 16 (seat 37): the Raised brush -- its Level lifts each new stroke's bricks (data-brick-height-offset);
   // its Grout mode waits for the engine's groutCut (main/brick-control-requires.js hides it until then).

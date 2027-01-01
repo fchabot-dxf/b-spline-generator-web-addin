@@ -3663,10 +3663,9 @@ function renderBrushPresetList(container) {
     btn.textContent = preset.label;
     btn.style.cssText = 'height:auto; min-height:22px; white-space:normal; line-height:1.25; padding:3px 6px;'; // audit v3 #2
     btn.addEventListener('click', () => {
+      // bricks-ui-cleanup (2027-01-01): a pick writes the PATTERN only -- the course count is the Stripes row's alone (one
+      // setting, one control; the 1-wide / 2-wide picks were two names for Stripes 1 / 2)
       P.brickSettings.brushBandPreset = preset.id;
-      // audit bug 2: the courses the pick names (its declared `stripes`) -- a preset's band width alone snapped 1- and
-      // 2-wide to the same one course at the Brush's 1.25 in default; a multi-band preset's bands are its own (no Stripes)
-      if (preset.stripes) P.brickSettings[BRUSH_STRIPES.key] = preset.stripes; else delete P.brickSettings[BRUSH_STRIPES.key];
       syncBrushPresetButtons();
       commitBrickSetting('settings');
     });
@@ -3676,8 +3675,9 @@ function renderBrushPresetList(container) {
 }
 
 function syncBrushPresetButtons() {
+  const own = P.brickSettings.brushBandPreset, shown = BRUSH_PRESET_FOLDS[own] || own;
   for (const preset of BRUSH_PRESET_LIST) {
-    document.getElementById(`brickBrushPreset_${preset.id}`)?.classList.toggle('active', preset.id === P.brickSettings.brushBandPreset);
+    document.getElementById(`brickBrushPreset_${preset.id}`)?.classList.toggle('active', preset.id === shown);
   }
   syncBrushStripes(); // the Stripes a preset lays (one band: its own courses; several: inert)
 }
@@ -4943,16 +4943,17 @@ function syncQuickSettings() {
   syncSizeFields(); // both size boxes: the current size, the default marked (every size or pattern sync ends here)
 }
 
-/** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys (the 3
- *  combinations Fred actually asked for -- "maybe 2 and 3 bricks wide"). */
-/** `stripes` (audit bug 2, owner 2026-12-28): the courses a one-band pick lays -- written into the Stripes
- *  (editor-brick-tool.js BRUSH_STRIPES) with the pick, so "N-wide" is N courses at every brick size; a saved stroke keeps
- *  its own frozen settings. */
+/** T86 item 7: labels for core/bricks/library.js's own declared BRUSH_PRESETS keys -- the stroke's PATTERNS. bricks-ui-cleanup
+ *  (2027-01-01, the owner's "one setting, one place"): "1-wide (Stretcher)" and "2-wide (Running bond)" were two names for
+ *  Stripes 1 and 2 (the same bricks at the same Stripes, measured) -- one Stretcher pick now, the count is the Stripes row's.
+ *  Flemish / Soldier / Flemish is its own three-band layout (its Stripes row hides: it does nothing there). */
 const BRUSH_PRESET_LIST = [
-  { id: 'stretcher_1', label: '1-wide (Stretcher)', stripes: 1 },
-  { id: 'stretcher_2_running', label: '2-wide (Running bond)', stripes: 2 },
-  { id: 'flemish_soldier_flemish_3', label: '3-wide (Flemish / Soldier / Flemish)' },
+  { id: 'stretcher_1', label: 'Stretcher' },
+  { id: 'flemish_soldier_flemish_3', label: 'Flemish / Soldier / Flemish' },
 ];
+/** A saved stroke / board on a preset whose pick left the list reads as the pick it is (read only: nothing is rewritten, the
+ *  preset stays declared in library.js BRUSH_PRESETS and lays as before). */
+const BRUSH_PRESET_FOLDS = Object.freeze({ stretcher_2_running: 'stretcher_1' });
 
 /** The current frame's own contour, as `{primitives, bands}` for
  *  generateBricks/bricksContourBands -- or null when no real frame resolves (no template selected,
