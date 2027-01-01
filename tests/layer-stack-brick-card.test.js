@@ -79,26 +79,19 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
 // owner 2026-12-27 (the bricks' height model, core/bricks/library.js HEIGHT_MODELS): on a 'stand' board (a new one) the Height IS
 // where the bricks stand and 'Wall sits' what they stand on -- the card shows no Lift and no Smooth ground; a saved board
 // ('legacy') keeps both rows
-describe('Lift and Smooth ground on the Bricks card follow the height model', () => {
+// bricks-ui-cleanup item 10 (2027-01-01): the retired Lift and Smooth ground rows went -- a saved ('legacy') board keeps their
+// values (they still carve), nothing shows or edits them
+describe('Lift and Smooth ground on the Bricks card: retired on either height model', () => {
   const rowsShown = () => ['zOffset', 'ground'].map((r) => !!$(cardRowId(r, 'bricks')) && card().contains($(cardRowId(r, 'bricks'))));
-  it('a stand board: neither row; a legacy board: both', () => {
+  it('a stand board: neither row; a legacy board: neither row either, its values kept', () => {
     P.brickSettings.heightModel = 'stand';
     openLayerStackItem('frame'); openLayerStackItem('bricks');
     expect(rowsShown()).toEqual([false, false]);
-    P.brickSettings.heightModel = 'legacy';
-    openLayerStackItem('frame'); openLayerStackItem('bricks');
-    expect(rowsShown()).toEqual([true, true]);
-  });
-  it('the open card follows a board change in place (a saved board loaded after a new one): no re-pick needed', () => {
-    P.brickSettings.heightModel = 'stand';
+    P.brickSettings.heightModel = 'legacy'; P.brickSettings.zOffset = 0.02;
     openLayerStackItem('frame'); openLayerStackItem('bricks');
     expect(rowsShown()).toEqual([false, false]);
-    P.brickSettings.heightModel = 'legacy';
-    refreshLayerStack();
-    expect(rowsShown()).toEqual([true, true]);
-    P.brickSettings.heightModel = 'stand';
-    refreshLayerStack();
-    expect(rowsShown()).toEqual([false, false]);
+    expect(P.brickSettings.zOffset).toBe(0.02);
+    delete P.brickSettings.zOffset;
   });
 });
 
