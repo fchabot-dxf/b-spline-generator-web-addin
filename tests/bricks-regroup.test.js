@@ -4,7 +4,7 @@
  * surface, More). Brick top is the one Wear (its Finish row removed 2027-01-01, Fred: one Wear slider), the set is picked
  * in one place, one Height, the dependent rows grey through the declared requirements (main/brick-control-requires.js).
  * Measured before retiring (owner "Don't remove important ones"): only Overall % went (the Height gives nearly the same); Soften
- * outline, Recessed / Flush, both Lifts, Rustic and Smooth ground keep their own effect and stay, under More. A saved board keeps
+ * outline, Recessed / Flush, both Lifts, Rustic (Uneven lengths, General's one since general-size 2027-01-01) and Smooth ground keep their own effect and stay, under More. A saved board keeps
  * every value and carves with it -- nothing here writes a setting the user did not touch.
  * The REAL palette markup and the REAL brick panel (the lay stubbed).
  */
@@ -42,30 +42,31 @@ const LAYERS = ['wall', 'frame', 'brush'];
 const rowsOf = (tab) => BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
 
 describe('the table: the five sections inside the feature / layer split (owner 2026-12-28, "I don\'t want that")', () => {
-  it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
+  it('the same section order in both blocks: a layer has no Grout and no On the surface (the feature\'s one each, general-size 2027-01-01)', () => {
+    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'grout', 'surface', 'more']);
     // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]);
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['top', 'bricks', ...(tab === 'brush' ? [] : ['more'])]);
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
-  it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, Missing bricks, the On-the-surface rows', () => {
-    for (const [row, sec] of [['brickSurfaceWearRow', 'top'], ['brickReliefHeightRow', 'bricks'],
+  it('the board-wide rows are the feature block\'s: Wear, the ONE size and Height, Missing bricks, the Grout, the On-the-surface rows', () => {
+    for (const [row, sec] of [['brickSurfaceWearRow', 'top'], ['brickSizeBlock', 'bricks'], ['brickReliefHeightRow', 'bricks'],
+      ['brickGroutDepthRow', 'grout'], ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout'], ['brickUnevenRow', 'more'],
       ['brickSuppressionRow', 'bricks'], ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
   });
-  it('a layer\'s own rows are its block\'s: Edge rounding, its Brick type, size, joint, grout colour', () => {
+  it('a layer\'s own rows are its block\'s: Edge rounding, its Brick type (its size, joint and grout colour: General\'s one each)', () => {
     for (const tab of LAYERS) {
-      for (const [row, sec] of [['brickEdgeTaperRow', 'top'], ['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
-        ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
+      for (const [row, sec] of [['brickEdgeTaperRow', 'top'], ['brickSharedSet', 'bricks']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
+      for (const row of ['brickSizeBlock', 'brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow', 'brickUnevenRow']) expect(sectionOf(tab, row), `${tab}/${row}`).toBeUndefined();
     }
   });
-  it('the kept rarely-needed controls sit under More, folded: Rustic, both Lifts; the card rows in the feature\'s', () => {
-    expect(sectionOf('wall', 'brickRusticRow_wall')).toBe('more');
+  it('the kept rarely-needed controls sit under More, folded: Uneven lengths (General\'s), both Lifts; the card rows in the feature\'s', () => {
+    expect(sectionOf('general', 'brickUnevenRow')).toBe('more');
     expect(sectionOf('wall', 'brickLevelRow_wall')).toBe('more');
     expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
     for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
@@ -128,12 +129,15 @@ describe('dependent rows grey through the declared requirements', () => {
 
 // a board saved with every kept control off its default (and Overall % 50): loading it, opening the cards and moving the rows into
 // the five sections writes nothing; every value shows where the user can change it back
-const SAVED = () => ({
-  ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)),
-  heightModel: 'legacy', strength: 0.5, softness: 0.2, zOffset: 0.05,
-  groutProfileByElement: { wall: 'flush', frame: null, brush: null },
-  elementLevelIn: { wall: 0.05, frame: 0.03 }, rusticByElement: { wall: 0.5, brush: 0 },
-});
+// (saved before general-size: no board-wide size / joint / Uneven lengths fields -- a load replaces brickSettings whole)
+const SAVED = () => {
+  const b = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)),
+    heightModel: 'legacy', strength: 0.5, softness: 0.2, zOffset: 0.05,
+    groutProfileByElement: { wall: 'flush', frame: null, brush: null },
+    elementLevelIn: { wall: 0.05, frame: 0.03 }, rusticByElement: { wall: 0.5, brush: 0 } };
+  for (const k of ['brickSizeIn', 'groutWidthIn', 'groutDepthIn', 'unevenLengths']) delete b[k];
+  return b;
+};
 
 describe('a saved board with the kept / retired controls off their defaults', () => {
   let saved, loaded;
@@ -174,11 +178,11 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     expect(Number($(cardRowId('soften', 'bricks', 'number')).value)).toBeCloseTo(0.2);
     expect(Number($(cardRowId('zOffset', 'bricks', 'number')).value)).toBeCloseTo(0.05);
   });
-  it('Rustic and the Wall\'s Lift show their saved values in the Wall section\'s More; a saved Flush shows Joint depth 0', () => {
+  it('Uneven lengths (General\'s More, the Wall\'s saved value folded) and the Wall\'s Lift (its More) show their saved values; a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
-    const more = $(sectionDomId('wall', 'more'));
-    for (const id of ['brickRusticRow_wall', 'brickLevelRow_wall']) expect(more.contains($(id)), id).toBe(true);
-    expect(Number($('brickRustic_wall').value)).toBeCloseTo(0.5);
+    expect($(sectionDomId('general', 'more')).contains($('brickUnevenRow'))).toBe(true);
+    expect($(sectionDomId('wall', 'more')).contains($('brickLevelRow_wall'))).toBe(true);
+    expect(Number($('brickUneven').value)).toBeCloseTo(0.5);
     expect(Number($('brickLevel_wall').value)).toBeCloseTo(0.05);
     expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0
   });

@@ -62,7 +62,7 @@ describe('the row -> icon table', () => {
     expect(UI_ICONS.lift.lucide).toBe('move-vertical');
     expect(nameOf('brickSuppressionRow')).toBe('brick-missing');
     expect(nameOf('brickFrameCrumbleRow')).toBe('brick-missing');
-    expect(new Set(['brickRusticRow_wall', 'brickRusticRow_frame', 'brickRusticRow_brush'].map(nameOf))).toEqual(new Set(['uneven-lengths']));
+    expect(nameOf('brickUnevenRow')).toBe('uneven-lengths'); // (the board's one Uneven lengths, general-size 2027-01-01)
     expect(nameOf('brickFrameOptionGroup_bands')).toBe(nameOf('brickFrameBandPatternRow'));
     expect(UI_ICONS.bands.lucide).toBe('square-square');
     expect(nameOf('brickFrameOptionGroup_style')).toBe(nameOf('brickBrushOrientationRow'));
@@ -131,9 +131,9 @@ describe('the Editor\'s Strokes toolbar rows (Fred 2026-12-28: "same style", the
   const rows = hosts(EDITOR_TOOL_BAR.brick.brush).filter((id) => !id.startsWith('brickSubTools_'));
 
   it('every Strokes toolbar row has an icon entry in BRICK_ROW_ICONS (a picker tile is an explicit none)', () => {
-    expect(rows.length).toBeGreaterThanOrEqual(5);
+    expect(rows.length).toBeGreaterThanOrEqual(4); // (its Uneven lengths row left for General's one, general-size 2027-01-01)
     for (const id of rows) expect(BRICK_ROW_ICONS[id], `${id} has no entry`).toBeTruthy();
-    expect(rows.filter((id) => typeof BRICK_ROW_ICONS[id] === 'string').length).toBeGreaterThanOrEqual(5);
+    expect(rows.filter((id) => typeof BRICK_ROW_ICONS[id] === 'string').length).toBeGreaterThanOrEqual(4);
   });
 
   it('each iconed toolbar row is painted with its icon, outside any section', () => {

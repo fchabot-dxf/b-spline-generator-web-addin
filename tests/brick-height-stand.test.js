@@ -139,6 +139,8 @@ const planeResidual = (g, ks, z) => {
   return Math.max(...ks.map((k) => Math.abs(pl.eval(k % g.nx, Math.floor(k / g.nx)) - z[k])));
 };
 
+// general-size (Fred 2027-01-01, re-pinned): a saved board's per-element size and joint fold into the board's one (the Wall's,
+// else the frame's: this Pascal-like board lays every brick at the frame's 0.4 in, its joints at the Wall's depth / profile)
 describe('a saved board opens on the stand model (MIGRATIONS brick-height-legacy, then new-brick-heights)', () => {
   const g = grid(4, 6, 0.05);
   const cases = {

@@ -70,8 +70,11 @@ describe('a saved White rocks / Grey stone board keeps its set shapes (MIGRATION
     for (const model of ['legacy', 'stand']) {
       it(`set ${setId}, ${model} board: the mask as pinned`, async () => {
         // a board saved before the set shapes: no setShapes (a stand board too: saved between the two changes)
+        // general-size (Fred 2027-01-01, re-pinned): the board's ONE brick size, the 1 1/4 in its wall laid at -- the Soldier frame
+        // a null preset lays takes it too (it was 0.4 in, pascalLike's frame), so the wall's region and its count moved
         const p = { brickSettings: pascalLike({ pattern: PATTERN[setId], frameBandPreset: null, setIds: { wall: setId, frame: 4, brush: 4, raisedBrush: 4 },
-          ...(model === 'stand' ? { heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 } : {}) }) };
+          brickSizeIn: 1.25, ...(model === 'stand' ? { heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 } : {}) }) };
+        delete p.brickSettings.sizeByElement;
         runMigrations(p);
         const s = p.brickSettings;
         const bricks = wallOf(s);

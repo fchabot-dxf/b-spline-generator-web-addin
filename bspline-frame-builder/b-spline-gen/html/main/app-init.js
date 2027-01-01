@@ -958,7 +958,8 @@ export const MIGRATIONS = [
     id: 'grout-per-element',
     // the one board-wide joint width -> a joint per element (groutByElement). A saved board keeps its exact width
     // on every element (it lays as before); a new board starts at each element's set's joint (null).
-    when: (p) => p.brickSettings && !p.brickSettings.groutByElement,
+    // general-size (2027-01-01): a board with the general joint (groutWidthIn, a key every board since holds) is past this
+    when: (p) => p.brickSettings && !p.brickSettings.groutByElement && !('groutWidthIn' in p.brickSettings),
     apply: (p) => {
       const b = p.brickSettings;
       const w = b.grout && Number.isFinite(b.grout.widthIn) ? b.grout.widthIn : null;
@@ -972,7 +973,8 @@ export const MIGRATIONS = [
     // null = the element's pattern's declared default. A saved board copies its OWN values into every element as the
     // user's overrides, so it lays byte-identical; a new board starts on the defaults (its brickSettings carry the maps).
     // A save with no size key laid at scale 1 -- each element at its own set's length -- and keeps exactly that.
-    when: (p) => p.brickSettings && !p.brickSettings.sizeByElement,
+    // general-size (2027-01-01): a board with the general size (brickSizeIn, a key every board since holds) is past this
+    when: (p) => p.brickSettings && !p.brickSettings.sizeByElement && !('brickSizeIn' in p.brickSettings),
     apply: (p) => {
       const b = p.brickSettings;
       const L = Number.isFinite(b.brickLengthIn) && b.brickLengthIn > 0 ? b.brickLengthIn : null;

@@ -28,10 +28,10 @@ import {
   accentIconSvg, syncAccentHighlight, wallBrickPolygons,
   BRICK_SET_IDS, brickTypesFor, isStoneWallPattern, frameModeOfSet, elementSetId, isRockFrame, brickRecordNode, BRICK_LAID_ATTR, brickElementAt, showElementSelection, isRunningBond,
   syncRunAccentHighlight,
-  elementGroutWidth, elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
-  elementSize, elementGroutDepth, elementGroutProfile, elementOverride, elementPatternDefaults, ELEMENT_LOOK_MAPS, GROUT_PROFILES,
+  elementEdgeRadius, JOINT_ELEMENT, patternParamsFor,
+  brickSizeOf, brickSizeDefault, groutWidthOf, jointDepthOf, unevenLengthsOf, writeBoardLook, boardStrokeFields, BOARD_LOOKS,
   topBiasOf, frameSuppressionOf, windowSurroundOf, SURROUND_NONE, SURROUND_FOLLOW, SURROUND_CORNER_LIST, frameBandsOf, frameCornerIconSvg, framePresetIconSvg, framePresetTileSvg, wallPatternTileSvg, frameCornerEffectFor,
-  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor, strokeLaysRustic, strokeLayRules,
+  FRAME_FAN_CENTRES, frameFanCentreOf, fanCentreIconSvg, frameHasFanFor,
   addWallAreaStroke, clearWallAreas, wallAreaRecords, withWallFields, patternSetId,
   brushStrokeSettings, restyleBrushStroke, groutCutPolylines, strokesFollowGlobals, STROKE_FOLLOWS_GLOBAL, STROKE_FOLLOWS_QUICK_SET,
   groutPaintOf, repaintGrout, GROUT_ELEMENT_KINDS, GROUT_PAINT_DEFAULT, elementsWithoutGrout, forceRegenerateOwnedBrickElements,
@@ -57,7 +57,7 @@ import {
 } from '../editor/brick-accents.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { registerUndoPart } from '../editor/undo-parts.js';
-import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, STROKE_RUSTIC_FACT, PICKED_STROKE_RUSTIC_FACT, KEPT_FACT, keptRowFacts } from './brick-control-requires.js';
+import { BRICK_CONTROL_REQUIRES, requirementMet, FRAME_NEEDS_A_FRAME, cornerFact, FAN_FACT, FRAME_BANDS_FACT, KEPT_FACT, keptRowFacts } from './brick-control-requires.js';
 import { ENGINE_OPTIONS } from '../core/bricks/index.js';
 import { frameContext } from '../editor/editor-frame-profile.js';
 import { frameContourSilhouette, hasFrame } from '../editor/contour-from-frame.js';
@@ -181,7 +181,7 @@ export const brickTabs = () => BRICK_TOOLS.filter((t) => t.tab).sort((a, b) => a
  *  own "Look" section and Suppression .. Seed its Crumble / Randomness sections (main/brick-tab-sections.js), so the
  *  Grout and Scatter blocks -- the only 'both' and the other 'global' scope -- are gone. */
 export const BRICK_ROW_SCOPES = Object.freeze({
-  brickSharedSet: 'element', brickSizeBlock: 'element', brickGroutWidthRow: 'element', brickGroutDepthRow: 'element', // Fred 2026-10-11: size + joint per element
+  brickSharedSet: 'element', // (the size and the joint: General's sections' rows since general-size, Fred 2027-01-01)
 });
 
 let _activeTool = null;
@@ -373,7 +373,7 @@ function syncSetPicker() {
  *  0.12in vs Set 1's measured 0.06in) -- otherwise the slider would silently
  *  keep showing/using the PREVIOUS set's own width after a switch, which
  *  `toBrickOpts` always applies verbatim regardless of which set is active.
- *  The SIZE (per element since 2026-10-11: sizeByElement, absolute inches) is
+ *  The SIZE (the board's one since general-size: brickSizeIn, absolute inches) is
  *  deliberately NOT reset here: a user who picked "2 inch bricks" means 2
  *  inches regardless of which photo texture is applied. */
 export function selectSet(setId, commit = 'generate', kinds = [_setKind()], { strokes = false } = {}) {
@@ -437,20 +437,13 @@ export const BRICK_SIZE_FIELD = Object.freeze({ minIn: 0.375, maxIn: 8, stepIn: 
 const BRICK_SIZE_MIN_IN = BRICK_SIZE_FIELD.minIn;
 const BRICK_SIZE_MAX_IN = BRICK_SIZE_FIELD.maxIn;
 
-/** Fred 2026-10-11 (per-pattern defaults): every pattern declares its default size and joint (core/bricks/library.js
- *  patternDefaultsOf; a frame preset's bestSize is its default size) and an element lays at them unless the user overrides
- *  a value in its Size & joint section. The old Best-size hint and its [Use it] are retired: a default applies itself.
- *  (Fred 2026-10-14's size dropdown retired 2026-12-25: the size is one stepper, SIZE_FIELD_HOSTS below; the default is
- *  marked on its box.) */
-export const PATTERN_DEFAULT_MARK = Object.freeze({ cls: 'pattern-default', title: "This element's pattern default", suffix: ' · default' });
-export const QUICK_SIZE_ELEMENT = 'wall'; // Fred 2026-10-11: the sidebar quick Size row sets the Wall's size
-/** Fred 2026-12-25 ("These fields are redundant, keep one with steppers"): the size is ONE number stepper (- value +) in
- *  the editor's Size & joint (the active element) and the sidebar quick row (the Wall, QUICK_SIZE_ELEMENT) -- the dropdown
- *  and the editor's log slider retired. The element's default is marked on the box (a green edge, CSS .pattern-default)
- *  whenever the current size equals it. */
-export const SIZE_FIELD_HOSTS = Object.freeze([
-  { numberId: 'brickSize', kind: () => _jointKind() }, // the Brick editor
-]);
+/** GENERAL SIZE (Fred 2027-01-01, "I dont want to decide per element"): the brick size and the joint's width and depth are ONE
+ *  board-wide value each (editor-brick-tool.js BOARD_LOOKS), edited in General only -- no layer card shows them. Each row shows
+ *  the board's value (a saved board's per-element ones folded in: the Wall's, else the Brick frame's); its ↺ shows while the
+ *  board holds its own (or folded) value and puts it back on the new-board default. An edit writes the board field and drops
+ *  a saved board's per-element fields (writeBoardLook). The default is marked on the size box (a green edge, CSS
+ *  .pattern-default) whenever the size equals it. */
+export const PATTERN_DEFAULT_MARK = Object.freeze({ cls: 'pattern-default', title: 'The default size', suffix: ' · default' });
 /** A typed size field carries the declared range (BRICK_SIZE_FIELD). */
 function _applySizeField(input) {
   if (!input) return;
@@ -460,33 +453,25 @@ function _applySizeField(input) {
   input.classList.add('brick-size-field');
 }
 function syncSizeFields() {
-  for (const host of SIZE_FIELD_HOSTS) {
-    const field = document.getElementById(host.numberId);
-    if (!field) continue;
-    const kind = host.kind();
-    const size = elementSize(P.brickSettings, kind), def = elementPatternDefaults(P.brickSettings, kind).sizeIn;
-    const on = size === def;
-    field.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
-    field.title = on ? PATTERN_DEFAULT_MARK.title : '';
-    if (document.activeElement !== field) field.value = String(size);
-  }
+  const field = document.getElementById('brickSize');
+  if (!field) return;
+  const size = brickSizeOf(P.brickSettings), on = size === brickSizeDefault(P.brickSettings);
+  field.classList.toggle(PATTERN_DEFAULT_MARK.cls, on);
+  field.title = on ? PATTERN_DEFAULT_MARK.title : '';
+  if (document.activeElement !== field) field.value = String(size);
 }
-/** The Size & joint section's resets (Fred: an icon only, the tweak rows' own ↺): each shown only while the active
- *  element overrides one of its values, beside its row's label; a click clears those overrides (the
- *  element is back on its pattern's defaults) and commits as the row's own control does. */
-export const ELEMENT_LOOK_RESETS = Object.freeze([
+/** The General rows' resets (an icon only, the tweak rows' own ↺): each shown only while the board holds a value of its own
+ *  for one of its looks (BOARD_LOOKS: the board field, or a saved board's per-element one); a click puts the default back. */
+export const BOARD_LOOK_RESETS = Object.freeze([
   Object.freeze({ id: 'brickLookReset_size', label: 'brickSizeLabel', looks: Object.freeze(['size']), commit: 'generate' }),
   Object.freeze({ id: 'brickLookReset_groutWidth', label: 'brickGroutWidthLabel', looks: Object.freeze(['groutWidth']), commit: 'generate' }),
-  Object.freeze({ id: 'brickLookReset_groutDepth', label: 'brickGroutDepthLabel', looks: Object.freeze(['groutDepth', 'groutProfile']), commit: 'surface' }),
+  Object.freeze({ id: 'brickLookReset_groutDepth', label: 'brickGroutDepthLabel', looks: Object.freeze(['groutDepth']), commit: 'surface' }),
 ]);
-export const LOOK_RESET_TITLE = 'Reset to pattern default';
-/** Writes the active element's value (null = back to the pattern's default) into a per-element map. */
-function _setElementLook(look, value, kind = _jointKind()) {
-  const map = ELEMENT_LOOK_MAPS[look];
-  P.brickSettings[map] = { ...(P.brickSettings[map] || {}), [JOINT_ELEMENT[kind] || kind]: value };
-}
+export const LOOK_RESET_TITLE = 'Reset to the default';
+/** The board holds a value of its own for `look` (its field, or a saved board's per-element one). */
+const _boardLookOwn = (s, look) => { const spec = BOARD_LOOKS[look]; return s[spec.key] != null || spec.legacy.some((m) => s[m] != null); };
 function _renderLookResets() {
-  for (const r of ELEMENT_LOOK_RESETS) {
+  for (const r of BOARD_LOOK_RESETS) {
     if (document.getElementById(r.id)) continue;
     const anchor = document.getElementById(r.label);
     if (!anchor) continue;
@@ -498,7 +483,7 @@ function _renderLookResets() {
     btn.title = LOOK_RESET_TITLE;
     btn.setAttribute('aria-label', LOOK_RESET_TITLE);
     btn.addEventListener('click', () => {
-      for (const look of r.looks) _setElementLook(look, null);
+      for (const look of r.looks) writeBoardLook(P.brickSettings, look, null);
       syncElementLook();
       commitBrickSetting(r.commit);
     });
@@ -511,71 +496,48 @@ function _renderLookResets() {
     row.append(anchor, btn);
   }
 }
-/** The active element's size and joint shown in its section, the default chip marked, each reset shown iff overridden. */
+/** The board's size and joint shown in General, the default marked, each reset shown iff the board holds its own. */
 function syncElementLook() {
   renderColourRow(); // the active element's colours (Fred 2026-10-15)
   syncGroutPaintRow();
-  const s = P.brickSettings, kind = _jointKind();
-  syncBrickSizeControls(elementSize(s, kind));
+  const s = P.brickSettings;
+  syncBrickSizeControls(brickSizeOf(s));
   syncBrickSizePresetButtons();
   syncGroutWidthBox();
   const depth = document.getElementById('brickGroutDepth');
-  if (depth) depth.value = String(shownJointDepth(s, kind));
-  for (const r of ELEMENT_LOOK_RESETS) {
+  if (depth) depth.value = String(jointDepthOf(s));
+  for (const r of BOARD_LOOK_RESETS) {
     const btn = document.getElementById(r.id);
     // inline-flex: the tweak-reset class is a flex box, which would put it on a line of its own inside the label
-    if (btn) btn.style.display = r.looks.some((look) => elementOverride(s, ELEMENT_LOOK_MAPS[look], kind) != null) ? 'inline-flex' : 'none';
+    if (btn) btn.style.display = r.looks.some((look) => _boardLookOwn(s, look)) ? 'inline-flex' : 'none';
   }
 }
 
 function syncBrickSizePresetButtons() {
-  syncQuickSettings(); // ends with syncSizeFields (both size boxes)
+  syncQuickSettings(); // ends with syncSizeFields
 }
 
-/** An element's size (Fred 2026-10-11: per element, its override; `kind` the active element unless given). */
-export function setBrickSize(lengthIn, commit = 'generate', kind = _jointKind()) {
+/** The board's one brick size (general-size: every element's). */
+export function setBrickSize(lengthIn, commit = 'generate') {
   const v = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, lengthIn));
-  _setElementLook('size', v, kind);
+  writeBoardLook(P.brickSettings, 'size', v);
   syncElementLook();
   commitBrickSetting(commit);
 }
 
-/** Writes the real inches value `v` to the editor's size box. */
+/** Writes the real inches value `v` to the size box. */
 function syncBrickSizeControls(v) {
   const number = document.getElementById('brickSize');
   if (number) number.value = String(v);
 }
 
-/** An element's joint profile (Fred 2026-10-11: per element); the active element's unless `kind` is given. Written by a
- *  Surface style's declared swap (Weathered -> Recessed) and by the Joint depth field (setJointDepth). */
-function _writeGroutProfile(profile, kind = _jointKind()) {
-  _setElementLook('groutProfile', profile, kind);
-  syncElementLook();
-}
-
 /** ONE joint setting (owner 2026-12-28: "make the joint depth the single setting"; the Recessed / Flush pair retired):
- *  Joint depth (in), 0 = flush (a painted finish). The stored keys stay as they were (groutDepthByElement +
- *  groutProfileByElement, so every saved board lays as before, no MIGRATIONS entry): a Flush element SHOWS 0; a typed 0
- *  writes profile 'flush' and keeps the stored depth (a style's Recessed swap still finds it); a typed depth > 0 writes the
- *  depth and profile 'recessed'. The profile is written only when it changes (an untouched default stays null). */
-export function shownJointDepth(settings, kind) {
-  return elementGroutProfile(settings, kind) === 'flush' ? 0 : elementGroutDepth(settings, kind);
-}
-function _writeJointDepth(v, kind = _jointKind()) {
-  const s = P.brickSettings, profile = v > 0 ? 'recessed' : 'flush';
-  if (v > 0) _setElementLook('groutDepth', v, kind);
-  if (elementGroutProfile(s, kind) !== profile) _setElementLook('groutProfile', profile, kind);
-}
-export function setJointDepth(v, commit = 'surface', kind = _jointKind()) {
-  _writeJointDepth(Math.max(0, Number(v) || 0), kind);
+ *  Joint depth (in), 0 = flush (a painted finish) -- the board's one since general-size (brickSettings.groutDepthIn,
+ *  editor-brick-tool.js boardJointOf: a saved board's per-element depth / profile folded in). */
+function _writeJointDepth(v) { writeBoardLook(P.brickSettings, 'groutDepth', Math.max(0, v)); }
+export function setJointDepth(v, commit = 'surface') {
+  _writeJointDepth(Math.max(0, Number(v) || 0));
   syncElementLook();
-  commitBrickSetting(commit);
-}
-
-/** The per-element looks' elements (the Raised brush shares the Brush's). */
-const GROUT_LOOK_KINDS = Object.freeze(['wall', 'frame', 'brush']);
-export function setGroutProfile(profile, commit = 'surface') { // F35 item 18: height-only (the joint recess); the active element's
-  _writeGroutProfile(profile);
   commitBrickSetting(commit);
 }
 
@@ -1486,32 +1448,21 @@ function syncKeptRows() {
   if (!_hiddenUntilMet('brickEdgeTaperRow')) syncEdgeTaperRow();
 }
 
-/** F35 item 29 (a): the Rustic rows -- hidden until the engine lists 'rustic'; the Wall's only for a running bond
- *  (isRunningBond), the Brush's always (a stroke is a run). One value per element: rusticByElement.
- *  Fred 2026-12-28: + the Brick frame's Uneven lengths, only on a preset that takes it (library.js frameTakesUnevenLengths --
- *  hidden on a motif / quoin / arch / alternating-bond preset, as the Wall's is off a running bond). */
-const RUSTIC_ELEMENTS = ['wall', 'brush', 'frame'];
-const RUSTIC_APPLIES = Object.freeze({
-  wall: (s) => isRunningBond(s.pattern),
-  brush: () => true,
-  frame: (s) => frameTakesUnevenLengths(frameBandsOf(s), frameArchOf(s)),
-});
-const _rustic = (kind) => Number((P.brickSettings.rusticByElement || {})[kind]) || 0;
+/** F35 item 29 (a): UNEVEN LENGTHS (was Rustic) -- hidden until the engine lists 'rustic'. general-size (Fred 2027-01-01, "I
+ *  dont want to decide per element"): ONE board-wide value (brickSettings.unevenLengths, editor-brick-tool.js BOARD_LOOKS; a saved
+ *  board's per-element rusticByElement folded in), in General's More; each element lays it where its lay reads it (a running
+ *  bond Wall, a Brick frame preset that takes it -- library.js frameTakesUnevenLengths --, a Striped stroke). */
 function syncRusticRows() {
-  for (const kind of RUSTIC_ELEMENTS) {
-    const row = document.getElementById(`brickRusticRow_${kind}`);
-    const applies = RUSTIC_APPLIES[kind](P.brickSettings);
-    if (row) row.style.display = applies && !_hiddenUntilMet(`brickRusticRow_${kind}`) ? '' : 'none';
-    setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, _rustic(kind));
-  }
+  const row = document.getElementById('brickUnevenRow');
+  if (row) row.style.display = _hiddenUntilMet('brickUnevenRow') ? 'none' : '';
+  setPair('brickUnevenSlider', 'brickUneven', unevenLengthsOf(P.brickSettings));
 }
-export function setRustic(kind, value, phase = 'onRelease') {
+export function setUnevenLengths(value, phase = 'onRelease') {
   const v = Math.max(0, Math.min(1, Number(value)));
-  if (!Number.isFinite(v) || !RUSTIC_ELEMENTS.includes(kind)) return;
-  P.brickSettings.rusticByElement = { ...(P.brickSettings.rusticByElement || {}), [kind]: v };
-  setPair(`brickRusticSlider_${kind}`, `brickRustic_${kind}`, v);
-  // the Wall / Brick frame re-lay; a Brush value only applies to strokes drawn from now on (each freezes its own)
-  if (kind !== 'brush') commitBrickSetting('generate', phase); else commitBrickSetting('settings', phase);
+  if (!Number.isFinite(v)) return;
+  writeBoardLook(P.brickSettings, 'uneven', v);
+  setPair('brickUnevenSlider', 'brickUneven', v);
+  commitBrickSetting('generate', phase); // the Wall / Brick frame re-lay; the drawn strokes follow (STROKE_FOLLOWS_GLOBAL)
 }
 
 function syncLargeStonesRow() {
@@ -1722,13 +1673,13 @@ function _restoreBrickSettings(snap) {
 }
 registerUndoPart('brickSettings', { take: _takeBrickSettings, restore: _restoreBrickSettings });
 
-/** Grout per element: the Grout box shows + edits the ACTIVE element's joint (the Raised brush shares the Brush's;
- *  no element tool = the Wall's). */
+/** The ACTIVE element (the Raised brush shares the Brush's; no element tool = the Wall's): the Edge taper and the colours it
+ *  shows. The joint is the board's one (general-size): the Grout width box shows + edits it. */
 const JOINT_ELEMENTS = ['wall', 'frame', 'brush'];
 const _jointKind = () => JOINT_ELEMENT[_setKind()] || 'wall';
 function syncGroutWidthBox() {
   const box = document.getElementById('brickGroutWidth');
-  if (box) box.value = String(+elementGroutWidth(P.brickSettings, _jointKind()).toFixed(4));
+  if (box) box.value = String(+groutWidthOf(P.brickSettings).toFixed(4));
 }
 /** Fred 2026-10-11 (EDGE TAPER): the Edge taper row shows + edits the ACTIVE element's shoulder width, as the Grout box
  *  its joint (core/bricks/library.js EDGE_TAPER; untouched = the element's set's own). 3D only: a re-mask, no re-lay.
@@ -1743,29 +1694,21 @@ export function setElementEdge(kind, edgeIn, phase = 'onRelease') {
   syncEdgeTaperRow();
   commitBrickSetting('surface', phase);
 }
-export function setElementGrout(kind, widthIn, phase = 'onRelease') {
+/** The board's one joint width (general-size: every element's). */
+export function setGroutWidth(widthIn, phase = 'onRelease') {
   const v = Number(widthIn);
   if (!Number.isFinite(v) || v < 0) return;
-  P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [JOINT_ELEMENT[kind] || kind]: v };
+  writeBoardLook(P.brickSettings, 'groutWidth', v);
   commitBrickSetting('generate', phase);
 }
-/** F35 item 55: the grout PAINT (colour + Edge) -- the selected Wall / Frame element's own (groutPaintByElement) when
- *  Select picked one, else the board-wide one (groutPaint, the General value every element inherits). Paint only: the
- *  grout nodes repaint (editor-brick-tool.js repaintGrout), nothing re-lays, one undo step. */
-function _groutPaintTarget() {
-  // Fred 2026-10-15 (colour plan): the grout colour sits in each element's Colour section -- the selected element's, else
-  // the armed element's (its branch in the drawer tree); the board-wide groutPaint stays the fallback an untouched element
-  // reads (groutPaintOf)
-  const picked = _selectedElement && (JOINT_ELEMENT[_selectedElement.kind] || _selectedElement.kind);
-  const kind = picked || (_activeTool ? JOINT_ELEMENT[_activeTool] || _activeTool : null);
-  return kind && GROUT_ELEMENT_KINDS.includes(kind) ? kind : null;
-}
-export function setGroutPaint(patch, target = _groutPaintTarget()) {
+/** F35 item 55: the grout PAINT -- the board's ONE (general-size, Fred 2027-01-01: General's Grout colour, every element's;
+ *  editor-brick-tool.js groutPaintOf folds a saved board's per-element paint in, dropped here as the user picks). Paint only:
+ *  the grout nodes repaint (editor-brick-tool.js repaintGrout), nothing re-lays, one undo step. */
+export function setGroutPaint(patch) {
   const p = { ...patch };
   if ('color' in p && p.color != null && !/^#[0-9a-f]{3,8}$/i.test(String(p.color))) return false;
   const s = P.brickSettings;
-  if (target) s.groutPaintByElement = { ...(s.groutPaintByElement || {}), [target]: { ...groutPaintOf(s, target), ...p } };
-  else s.groutPaint = { ...GROUT_PAINT_DEFAULT, ...(s.groutPaint || {}), ...p };
+  writeBoardLook(s, 'groutPaint', { ...GROUT_PAINT_DEFAULT, ...groutPaintOf(s), ...p });
   syncGroutPaintRow();
   syncControlRequires(); // the grout paint's Edge greys while the colour is None (brick-control-requires.js): None <-> a colour re-reads it
   const editor = typeof window !== 'undefined' ? window.svgEditor : null;
@@ -1852,9 +1795,7 @@ export function renderColourRow() {
 }
 
 function syncGroutPaintRow() {
-  const target = _groutPaintTarget();
-  const paint = groutPaintOf(P.brickSettings, target || 'wall');
-  const base = target ? paint : { ...GROUT_PAINT_DEFAULT, ...(P.brickSettings.groutPaint || {}) };
+  const base = groutPaintOf(P.brickSettings);
   const swatch = document.getElementById('brickGroutColorSwatch');
   if (swatch) {
     swatch.style.background = base.color || 'repeating-linear-gradient(45deg, #ddd 0 4px, #fff 4px 8px)';
@@ -1862,28 +1803,23 @@ function syncGroutPaintRow() {
   }
   document.getElementById('brickGroutColorNone')?.classList.toggle('active', !base.color);
   const label = document.getElementById('brickGroutPaintLabel');
-  if (label) label.textContent = ROLE_LABELS.grout; // the row sits in each element's Colour section (Fred 2026-10-15)
+  if (label) label.textContent = ROLE_LABELS.grout;
   const scope = document.getElementById('brickGroutPaintScope');
-  if (scope) scope.textContent = target ? `this ${ELEMENT_LABELS[target] || target}` : 'every element';
+  if (scope) scope.textContent = ''; // (general-size: the one grout colour, General's -- no per-layer scope to name)
 }
 
-/** An element whose SET changed (the Set picker, the quick Set, a Fieldstone pick making it rock) KEEPS its joint (Fred 2026-12-31:
- *  "joint size either" -- the joint is not part of the brick type): its joint width as it was under the old set is written into its own
- *  override, so the new set's declared joint no longer takes over. (Depth and profile never came from the set.) Watched here, in the
- *  one commit entry point, so every path that changes a set is covered without each one remembering to. The baseline (_jointSets +
- *  _jointWidths) is reset on init and on a loaded board, so a load never writes. */
-let _jointSets = null, _jointWidths = null;
-const _currentJointSets = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementSetId(P.brickSettings, k)]));
-const _currentJointWidths = () => Object.fromEntries(JOINT_ELEMENTS.map((k) => [k, elementGroutWidth(P.brickSettings, k)]));
-function _jointBaseline() { _jointSets = _currentJointSets(); _jointWidths = _currentJointWidths(); }
+/** A SET change (the Set picker, the quick Set, a Fieldstone pick making it rock) KEEPS the joint (Fred 2026-12-31: "joint size
+ *  either" -- the joint is not part of the brick type): the board's untouched joint (the default: the Wall's type's declared one)
+ *  that the change would move is written as the board's own (general-size: the one joint, editor-brick-tool.js groutWidthOf).
+ *  Watched here, in the one commit entry point, so every path that changes a set is covered without each one remembering to.
+ *  The baseline (_jointSets + _jointWidth) is reset on init and on a loaded board, so a load never writes. */
+let _jointSets = null, _jointWidth = null;
+const _currentJointSets = () => JSON.stringify(JOINT_ELEMENTS.map((k) => elementSetId(P.brickSettings, k)));
+function _jointBaseline() { _jointSets = _currentJointSets(); _jointWidth = groutWidthOf(P.brickSettings); }
 function _resetJointsOnSetChange() {
-  const now = _currentJointSets();
-  if (_jointSets && _jointWidths) {
-    for (const k of JOINT_ELEMENTS) {
-      if (now[k] === _jointSets[k]) continue;
-      const own = elementOverride(P.brickSettings, ELEMENT_LOOK_MAPS.groutWidth, k);
-      if (own == null) P.brickSettings.groutByElement = { ...(P.brickSettings.groutByElement || {}), [k]: _jointWidths[k] };
-    }
+  const own = P.brickSettings[BOARD_LOOKS.groutWidth.key]; // the board's own joint: a set change never moves it
+  if (_jointSets !== null && _currentJointSets() !== _jointSets && !(Number.isFinite(own) && own >= 0) && groutWidthOf(P.brickSettings) !== _jointWidth) {
+    writeBoardLook(P.brickSettings, 'groutWidth', _jointWidth);
   }
   _jointBaseline();
   syncElementLook();
@@ -1924,8 +1860,8 @@ function _commitBrickSetting(commit, phase, strokeValues) {
   if (phase === 'onRelease') { const all = _allStrokesEdit(); if (all) strokeValues = { ...all, ...(strokeValues || {}) }; }
   const oneStroke = _isStroke(_selectedElement);
   const strokeKeys = [...(oneStroke ? [] : STROKE_FOLLOWS_GLOBAL), ...Object.keys(strokeValues || {})];
-  // the size a stroke follows is the BRUSH element's (per-pattern defaults: override ?? the brush preset's default)
-  const strokesMoved = editor ? strokesFollowGlobals(editor, { ...P.brickSettings, brickLengthIn: elementSize(P.brickSettings, 'brush'), ...(strokeValues || {}) }, strokeKeys) : 0;
+  // the size, joint and Uneven lengths a stroke follows are the board's one (general-size: boardStrokeFields)
+  const strokesMoved = editor ? strokesFollowGlobals(editor, { ...P.brickSettings, ...boardStrokeFields(P.brickSettings), ...(strokeValues || {}) }, strokeKeys) : 0;
   const relayCommits = strokesMoved > 0 && _kindsToLay(editor, resolveFrameGeom(editor)).length > 0;
   const entry = BRICK_COMMIT[commit] || BRICK_COMMIT.generate;
   // a release that runs behind its own stage (stagesRelease): the requires sync and the stack's summary are marked BEFORE it
@@ -2028,13 +1964,6 @@ function syncControlRequiresSoon() {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
 }
 
-/** Fred 2026-12-28: whether the picked stroke (if any) lays its Rustic -- its own frozen lay's rule (STROKE_LAY_RULES rustic);
- *  true with no stroke picked (the Strokes row / a new stroke: the lay every stroke is drawn with now). */
-function _pickedStrokeLaysRustic(editor) {
-  const snap = editor && _isStroke(_selectedElement) ? brushStrokeSettings(editor, _selectedElement.id) : null;
-  return !snap || strokeLayRules(snap).rustic === 'uneven';
-}
-
 /** Audit (88's matrix): grey out every control whose declared requirement is unmet
  *  (main/brick-control-requires.js) -- disabled, with the reason as its tooltip. */
 function syncControlRequires() {
@@ -2044,8 +1973,6 @@ function syncControlRequires() {
   // bricks audit 2: the Set row's Frame has bands for a pattern set (White rocks) to write on -- met off the Frame
   const frameBands = _frameBandsApplied = _frameBandsMet();
   const ctx = { engineOptions: ENGINE_OPTIONS, facts: { bricksLaid: _bricksLaid(), [FRAME_BANDS_FACT]: frameBands,
-    [STROKE_RUSTIC_FACT]: strokeLaysRustic(P.brickSettings.profile === 'continuous' ? 'continuous' : 'bricks'), // audit bug 3
-    [PICKED_STROKE_RUSTIC_FACT]: _pickedStrokeLaysRustic(editor), // a picked stroke drawn before lay 3 keeps its lay
     ...(editor ? { frameContour: !!frameBandContour(editor), ...cornerFacts(editor), ...fanFacts(editor) } : {}) } };
   // a control under several rules is greyed while ANY is unmet (the first unmet rule's reason shows)
   const unmet = new Map(), ruled = new Set(), whys = new Set();
@@ -2100,7 +2027,7 @@ const BRUSH_ONLY_SETTING_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile'
  *  changing them never makes the Wall/Frame layout pending either. Committed with 'surface'. */
 // (Level, elementLevelIn, left this list for audit v2 N6: an editor Level change re-lays like a layout setting)
 const SURFACE_ONLY_SETTING_KEYS = ['brickTopMode', 'placement', 'surfaceStyle', // 'placement': Fred 2026-11-23, Before / After thicken (core/stamp/placement.js); surfaceStyle + wearIn: a saved board's, folded into the Wear
-   'surfaceWear', 'accent', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
+   'surfaceWear', 'accent', 'groutDepthIn', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement', 'heights',
    'strength', 'zOffset', 'softness', // Fred 2026-11-27, the layer stack's card rows (core/stamp/strength.js, pass-fields.js)
    'heightModel', 'topRoundIn', 'wearIn']; // owner 2026-12-27: the bricks' height model, its top rounding + wear (library.js HEIGHT_MODELS)
 /** The same, inside the grout group: only the joint recess reads them (turn 181); grout WIDTH stays layout. */
@@ -2507,36 +2434,32 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
 /** HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27, "as we reduce the size of bricks it should also reduce their height"): a user's
  *  Brick size change (the size box only -- never a load, an undo or a reset) scales the board's Height (brickSettings
  *  .reliefIn) by the same ratio, from the values the edit started at (`from`: { sizeIn, reliefIn }); the Height controls
- *  show it. The Height is board-wide, so ANY element's size change moves it (it sits under every element's size). Set
- *  directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's reliefMaxIn.
- *  Bricks audit bug 4 (owner 2026-12-28; the rule, from the layer block's own words "this layer only": a layer's setting
- *  changes only its own layer): the Height is the FEATURE's, so a layer's size moves it only while no OTHER layer has bricks
- *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
- *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
+ *  show it. Set directly afterwards, it stays as set. No clamp added: the height engine already caps a brick at its set's
+ *  reliefMaxIn. general-size (Fred 2027-01-01): the size is the board's one, like the Height -- every layer's bricks take the
+ *  new size, so the Height always follows it (bricks audit bug 4's "another layer's bricks would move" rule left with the
+ *  per-layer size). A user edit only: a load never runs this. */
 function heightFollowsSize(from, sizeIn) {
   if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
-  if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
   setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
 }
 
-/** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
+/** Brick size's own binder: the board's one size (general-size), clamped to the declared range, from the
  *  number box -- typing / a stepper tick re-lays live ('input'), its 'change' commits. */
 function bindBrickSizeControls(commit = 'generate') {
   const number = document.getElementById('brickSize');
   _applySizeField(number);
-  let follow = null; // HEIGHT_FOLLOWS_SIZE: the element, size and Height this edit started from (every typing tick scales from it)
+  let follow = null; // HEIGHT_FOLLOWS_SIZE: the size and Height this edit started from (every typing tick scales from it)
   const apply = (v) => {
     if (!Number.isFinite(v)) return false;
     const clamped = Math.min(BRICK_SIZE_MAX_IN, Math.max(BRICK_SIZE_MIN_IN, v));
     if (number) number.value = String(clamped);
     // a new edit (or one left open by typing that never committed, then the Height or the element changed): start here
-    const kind = _jointKind();
-    if (!follow || follow.kind !== kind || follow.wrote !== P.brickSettings.reliefIn) {
-      follow = { kind, sizeIn: elementSize(P.brickSettings, kind), reliefIn: P.brickSettings.reliefIn };
+    if (!follow || follow.wrote !== P.brickSettings.reliefIn) {
+      follow = { sizeIn: brickSizeOf(P.brickSettings), reliefIn: P.brickSettings.reliefIn };
     }
-    _setElementLook('size', clamped);
+    writeBoardLook(P.brickSettings, 'size', clamped); // the board's one size (general-size)
     heightFollowsSize(follow, clamped);
     follow.wrote = P.brickSettings.reliefIn;
     syncSizeFields(); // the default mark follows a typed size
@@ -2549,8 +2472,8 @@ function bindBrickSizeControls(commit = 'generate') {
   number?.addEventListener('change', (e) => release(parseFloat(e.target.value)));
 }
 
-/** A per-element look's number field (the joint depth): the active element's value (ELEMENT_LOOK_MAPS[look]). */
-function bindGroutField(id, look, commit = 'generate', writeLook = (v) => _setElementLook(look, v)) {
+/** A board look's number field (the joint depth): `writeLook` writes the board's value. */
+function bindGroutField(id, commit, writeLook) {
   const write = (e, phase) => {
     const v = parseFloat(e.target.value);
     if (!Number.isFinite(v)) return;
@@ -3486,14 +3409,18 @@ export const FRAME_PRESET_LAYOUT_RESETS = Object.freeze({ frameBandPatterns: () 
 export const FRAME_PRESET_DROPS = Object.freeze({ frameCorner: () => null, frameBandAccents: () => [], ...FRAME_PRESET_LAYOUT_RESETS,
   frameOrnamentProfile: () => null, frameOrnamentRelief: () => null });
 /** What a preset pick must NOT move (Fred 2026-12-31): the element's EFFECTIVE value is written into the board's own override
- *  field BEFORE the switch, so the preset's own size / joint / colours (patternDefaultsOf) no longer show through. One row per
- *  value: the override map, and how to read the effective value under the current preset. Colours: see _frozenFrameColours. */
+ *  field BEFORE the switch, so the preset's own defaults (patternDefaultsOf) no longer show through. One row per value: the
+ *  override map, and how to read the effective value under the current preset. Colours: see _frozenFrameColours. */
 export const FRAME_PRESET_KEEPS = Object.freeze([
-  { map: ELEMENT_LOOK_MAPS.size, read: (s) => elementSize(s, 'frame') },
-  { map: ELEMENT_LOOK_MAPS.groutWidth, read: (s) => elementGroutWidth(s, 'frame') },
-  { map: ELEMENT_LOOK_MAPS.groutDepth, read: (s) => elementGroutDepth(s, 'frame') },
-  { map: ELEMENT_LOOK_MAPS.groutProfile, read: (s) => elementGroutProfile(s, 'frame') },
   { map: 'edgeByElement', read: (s) => elementEdgeRadius(s, 'frame') }, // the brick TOP's edge rounding: the one top value with its own override field (Fred 2026-12-31: the top is not part of the type)
+]);
+/** general-size: the board's ONE size / joint a preset pick must not move either -- on a board with no Wall their default is
+ *  the Brick frame preset's own (editor-brick-tool.js boardLookElement), so an untouched one the pick would change is written as
+ *  the board's value (BOARD_LOOKS key) before the switch. */
+export const FRAME_PRESET_KEEPS_BOARD = Object.freeze([
+  { look: 'size', read: (s) => brickSizeOf(s) },
+  { look: 'groutWidth', read: (s) => groutWidthOf(s) },
+  { look: 'groutDepth', read: (s) => jointDepthOf(s) },
 ]);
 /** The colour roles either preset brings its own colours for (FRAME_PRESET_DEFAULTS), frozen at their effective value. */
 function _frozenFrameColours(toId) {
@@ -3507,6 +3434,10 @@ function _frozenFrameColours(toId) {
 function _freezeFrameLook(toId) {
   const s = P.brickSettings, frozen = FRAME_PRESET_KEEPS.map((k) => [k.map, k.read(s)]), colours = _frozenFrameColours(toId);
   for (const [map, v] of frozen) s[map] = { ...(s[map] || {}), frame: (s[map] || {}).frame ?? v };
+  for (const k of FRAME_PRESET_KEEPS_BOARD) {
+    const key = BOARD_LOOKS[k.look].key, was = k.read(s); // (a user pick, never a load)
+    if (s[key] == null && k.read({ ...s, frameBandPreset: toId }) !== was) writeBoardLook(s, k.look, was);
+  }
   if (colours) s.colourByElement = { ...(s.colourByElement || {}), frame: colours };
 }
 
@@ -3550,7 +3481,7 @@ export function syncFramePresetButtons() {
   syncFrameBottomEdge(); // Fred 2026-12-27 (portal look)
   syncAccentLiftRow(); // settings-overlap: shown only while the board lays an accent (the frame's among them)
   syncFrameFanCentreRow();
-  syncRusticRows(); // Fred 2026-12-28: Uneven lengths shows only on a preset that takes it
+  syncRusticRows(); // Uneven lengths (the board's one since general-size)
   syncQuickSettings();
 }
 
@@ -4213,7 +4144,7 @@ const ELEMENT_LABELS = { wall: 'Wall', frame: FRAME_LABELS.brick, brush: 'stroke
  *  Brush tool freezes a new one ({ ...P.brickSettings, ...its strokeOverrides }). */
 export const STROKE_FIELDS = Object.freeze([
   ['brushBandPreset', 'brushBandPreset'], [BRUSH_STRIPES.key, BRUSH_STRIPES.key], ['profile', 'profile'], ['orientation', 'orientation'], ['brushAccent', 'brushAccent'],
-  ['rusticByElement.brush', 'rustic'], ['groutByElement.brush', 'grout.widthIn'], ['setIds.{kind}', 'setId'],
+  ['setIds.{kind}', 'setId'], // (its joint and Uneven lengths: the board's one, general-size -- every stroke follows them)
   [BRUSH_RAISED.levelKey, 'levelIn'], [BRUSH_RAISED.modeKey, 'strokeMode'], // the merged Raised brush (brick regions)
 ]);
 const _getPath = (o, path) => path.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o);
@@ -4242,8 +4173,7 @@ function _strokeFieldsNow() {
   // stroke"), a tool's behaviour -- on All strokes it rewrote every drawn brick stroke as a grout cut (ASUS matrix, brush
   // group, on 618f0795). One stroke picked on the board still edits its own mode (STROKE_FIELDS, restyleSelectedStroke).
   return { brushBandPreset: s.brushBandPreset, [BRUSH_STRIPES.key]: s[BRUSH_STRIPES.key], profile: s.profile, orientation: s.orientation, brushAccent: s.brushAccent,
-    rustic: _rustic('brush'), setId: elementSetId(s, 'brush'), grout: { ...s.grout, widthIn: elementGroutWidth(s, 'brush') },
-    levelIn: raised.levelIn };
+    setId: elementSetId(s, 'brush'), levelIn: raised.levelIn };
 }
 let _strokesBase = null; // the Strokes panel's fields when last read (null: not on the Strokes row)
 let _allStrokesHold = null; // the All-strokes settings kept while ONE stroke is edited (P holds that stroke's meanwhile)
@@ -4260,7 +4190,7 @@ function _allStrokesEdit() {
   for (const k of new Set([...Object.keys(now), ...Object.keys(before)])) if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) out[k] = now[k];
   return Object.keys(out).length ? out : null;
 }
-const ALL_STROKES_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile', 'orientation', 'brushAccent', 'rusticByElement', 'groutByElement', 'setIds', 'sizeByElement',
+const ALL_STROKES_KEYS = ['brushBandPreset', BRUSH_STRIPES.key, 'profile', 'orientation', 'brushAccent', 'setIds',
   BRUSH_RAISED.levelKey, BRUSH_RAISED.modeKey];
 function _holdAllStrokes() { if (!_allStrokesHold) _allStrokesHold = JSON.parse(JSON.stringify(Object.fromEntries(ALL_STROKES_KEYS.map((k) => [k, P.brickSettings[k]])))); }
 function _releaseAllStrokes() {
@@ -4711,9 +4641,8 @@ function selectTool(id, { keepSelection = false } = {}) {
   if (id === 'brush' || (tool && tool.variantOf === 'brush')) {
     editor._brickSettings = P.brickSettings; // same object, mutated in place -- see header
     // turn 201: a variant's own stroke fields; item 23: + the tool's own set, frozen into each stroke
-    editor._brickStrokeOverrides = () => ({ setId: elementSetId(P.brickSettings, tool.id), rustic: _rustic('brush'),
-      brickLengthIn: elementSize(P.brickSettings, tool.id), // the Brush's size (it follows it: STROKE_FOLLOWS_GLOBAL)
-      grout: { ...P.brickSettings.grout, widthIn: elementGroutWidth(P.brickSettings, tool.id) }, // its own joint, frozen
+    editor._brickStrokeOverrides = () => ({ setId: elementSetId(P.brickSettings, tool.id),
+      ...boardStrokeFields(P.brickSettings), // the board's size, joint and Uneven lengths (it follows them: STROKE_FOLLOWS_GLOBAL)
       ...(tool.strokeOverrides ? tool.strokeOverrides() : {}) });
     setEditorMode(editor, 'brickBrush');
     if (!keepSelection) { _subTool = 'draw'; _syncSubTools(); } // F35 item 36: a brush opens on Draw
@@ -5052,10 +4981,6 @@ function resolveFrameGeom(editor) {
   return { primitives, bands: frameBandsOf(P.brickSettings), insetRect: _insetWindowRect(editor) };
 }
 
-/** The elements with laid bricks on the board (the Raised brush's are the Brush's). */
-const LAID_FACE_KIND = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
-const laidBrickKinds = () => [...new Set([...document.querySelectorAll('[data-brick-gen="1"][data-brick]')]
-  .map((n) => LAID_FACE_KIND[n.getAttribute('data-brick')]).filter(Boolean))];
 /** EASY MODE's "N more settings - N changed" (main/easy-mode.js controlChanged, detection only): each brick control's -- or
  *  its row's -- P.brickSettings path, compared with core/state.js DEFAULT.brickSettings at that path (BRICK_SETTING_ATTR's
  *  syntax: '*' = the element of the section the row sits in, a shared row's current tab; '|' an alternative read when the
@@ -5073,14 +4998,17 @@ export const BRICK_SETTING_OF = Object.freeze({
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
-  brickRusticRow_wall: 'rusticByElement.wall', brickRusticRow_brush: 'rusticByElement.brush', brickRusticRow_frame: 'rusticByElement.frame',
+  brickUnevenRow: 'unevenLengths|rusticByElement.wall|rusticByElement.frame', // general-size: the board's one (a saved board's folded)
   brickLevelRow_wall: 'elementLevelIn.wall', brickLevelRow_frame: 'elementLevelIn.frame',
   brickFrameSillSizeRow: 'frameSillSizeIn', // sill-size (Fred 2026-12-31): the Sill size
   brickAccentLiftRow: 'accentLiftIn', // settings-overlap: the ONE Accent lift -- absent on a new board too (its value = the rule's step), so only a set value counts as changed
   // the shared rows (the active element's): Edge taper, Size & joint, the grout's colour (the element's own, else the board's)
   brickEdgeTaperRow: 'edgeByElement.*',
-  brickGroutWidthRow: 'groutByElement.*', brickGroutDepth: 'groutDepthByElement.*|groutProfileByElement.*', // the one joint setting: its depth or Flush (0)
-  brickGroutColorSwatch: 'groutPaintByElement.*.color|groutPaint.color', brickGroutColorNone: 'groutPaintByElement.*.color|groutPaint.color',
+  // general-size (Fred 2027-01-01): General's size and joint, the board's one each (a saved board's per-element value folded)
+  brickSizeBlock: 'brickSizeIn|sizeByElement.wall|sizeByElement.frame',
+  brickGroutWidthRow: 'groutWidthIn|groutByElement.wall|groutByElement.frame',
+  brickGroutDepth: 'groutDepthIn|groutDepthByElement.wall|groutProfileByElement.wall|groutDepthByElement.frame|groutProfileByElement.frame', // 0 = flush
+  brickGroutColorSwatch: 'groutPaint.color|groutPaintByElement.wall.color|groutPaintByElement.frame.color', brickGroutColorNone: 'groutPaint.color|groutPaintByElement.wall.color|groutPaintByElement.frame.color',
   // Frame: Offset, Fan centre, Frame crumble, Window surround
   brickFrameOffsetRow: `frameOffset.distance|=${LEGACY_FRAME_OFFSET.distance}`,
   brickFrameFanCentreRow: 'frameFanCentre',
@@ -5147,11 +5075,11 @@ export function initBrickPanel() {
   renderSetRow(document.getElementById('brickSetRow')); // item 23: from the brick sets' declarations
 
   bindBrickSizeControls();
-  // the joint WIDTH is per element (setElementGrout); depth + profile stay board-wide (bindGroutField)
+  // the joint WIDTH and depth: the board's one (general-size, setGroutWidth / bindGroutField)
   const groutBox = document.getElementById('brickGroutWidth');
   const groutSettle = settleAfterTyping('generate');
-  groutBox?.addEventListener('input', (e) => { setElementGrout(_jointKind(), e.target.value, 'onDrag'); groutSettle(); });
-  groutBox?.addEventListener('change', (e) => setElementGrout(_jointKind(), e.target.value, 'onRelease'));
+  groutBox?.addEventListener('input', (e) => { setGroutWidth(e.target.value, 'onDrag'); groutSettle(); });
+  groutBox?.addEventListener('change', (e) => setGroutWidth(e.target.value, 'onRelease'));
   // F35 item 55: the grout paint -- the app's colour mosaic, None, and the Edge (paint inset)
   const swatch = document.getElementById('brickGroutColorSwatch');
   // paint only: the re-mask's loading card first (the Bricks regroup 2026-12-28: the layer's grout colour is the only one now --
@@ -5165,8 +5093,8 @@ export function initBrickPanel() {
   renderColourRow();
   applyBrickPalette(P.brickSettings);
   // F35 item 18: the joint recess depth, height-only (per element); owner 2026-12-28: the one joint setting, 0 = flush
-  bindGroutField('brickGroutDepth', 'groutDepth', 'surface', (v) => _writeJointDepth(v));
-  _renderLookResets(); // the Size & joint section's ↺ (ELEMENT_LOOK_RESETS)
+  bindGroutField('brickGroutDepth', 'surface', (v) => _writeJointDepth(v));
+  _renderLookResets(); // General's size / joint ↺ (BOARD_LOOK_RESETS)
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
   document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
   document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
@@ -5207,11 +5135,9 @@ export function initBrickPanel() {
   // release is one step); the raised <-> sunk icons follow in syncAccentLiftRow, which every commit runs
   bindSlider('brickAccentLiftSlider', 'brickAccentLift', 'accentLiftIn', parseFloat, 'generate');
   syncAccentLiftRow();
-  // F35 item 29 (a): Rustic per element -- applies on release / Enter (the Wall re-lays; Brush = next strokes)
-  for (const kind of RUSTIC_ELEMENTS) {
-    document.getElementById(`brickRusticSlider_${kind}`)?.addEventListener('change', (e) => setRustic(kind, e.target.value));
-    document.getElementById(`brickRustic_${kind}`)?.addEventListener('change', (e) => setRustic(kind, e.target.value));
-  }
+  // F35 item 29 (a): Uneven lengths, the board's one (general-size) -- applies on release / Enter (every element re-lays)
+  document.getElementById('brickUnevenSlider')?.addEventListener('change', (e) => setUnevenLengths(e.target.value));
+  document.getElementById('brickUneven')?.addEventListener('change', (e) => setUnevenLengths(e.target.value));
   document.getElementById('brickBtnProfileStripped')?.addEventListener('click', () => setProfile('bricks'));
   document.getElementById('brickBtnProfileContinuous')?.addEventListener('click', () => setProfile('continuous'));
   renderBrushStripesRow(document.getElementById('brickBrushStripesToggle')); // the Brick stroke's Stripes chips

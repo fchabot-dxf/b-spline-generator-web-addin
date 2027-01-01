@@ -100,18 +100,16 @@ export const DEFAULT = {
       // brick type everywhere (Fred 2026-12-28): the Wall's type on a STONE pattern (fieldstone / coursed rubble / rough
       // ashlar), apart from setIds.wall (the bonds'); null / absent (every board saved before) = the pattern's own set
       wallStoneSetId: null,
-      // Fred 2026-10-11 (per-pattern defaults: "patterns aren't all bricks"): the brick SIZE (real inches) and the
-      // joint's width / depth / profile are PER ELEMENT, each null = the element's pattern's declared default
-      // (core/bricks/library.js patternDefaultsOf; editor-brick-tool.js elementSize / elementGroutWidth / ...). A number
-      // (a profile name) = the user's override in that element's Size & joint section. They replace the one global
-      // brickLengthIn and the board-wide grout depth / profile; a saved board's own values become every element's
-      // overrides on load (main/app-init.js MIGRATIONS 'brick-size-per-element'), so it lays as before.
-      sizeByElement: { wall: null, frame: null, brush: null },
+      // GENERAL SIZE (Fred 2027-01-01, "I dont want to decide per element"): the brick SIZE (real inches) and the joint's WIDTH
+      // and DEPTH (inches, 0 = flush) are the board's ONE each, General's rows (editor-brick-tool.js BOARD_LOOKS: brickSizeOf /
+      // groutWidthOf / boardJointOf); null = the default (size 1 1/4 in; width the Wall's type's declared joint; depth Set 1's,
+      // Recessed). A board saved before holds per-element maps instead (sizeByElement, groutByElement, groutDepthByElement,
+      // groutProfileByElement): folded in on read (the Wall's, else the Brick frame's), never written again -- the user's edit of
+      // the general row drops them. No MIGRATIONS entry (AGENTS 3).
+      brickSizeIn: null,
       grout: {},
-      // advisor (Fred: rubble gets wider joints): a joint width per element; null = the pattern's default, else the set's
-      groutByElement: { wall: null, frame: null, brush: null },
-      groutDepthByElement: { wall: null, frame: null, brush: null },
-      groutProfileByElement: { wall: null, frame: null, brush: null },
+      groutWidthIn: null,
+      groutDepthIn: null,
       // Fred 2026-10-11 (EDGE TAPER, core/bricks/library.js EDGE_TAPER): a shoulder width per element, in inches; null =
       // that element's set's own heightProfile.edgeRadiusIn. 3D only (the height mask); a saved board without it = null
       edgeByElement: { wall: null, frame: null, brush: null },
@@ -126,10 +124,9 @@ export const DEFAULT = {
       removals: [],
       // F35 item 55: the grout's PAINT (2D + the 3D drape only; geometry, the height mask, Send and CAM never read it):
       // `color` null = none (the board shows through) or a hex. The painted grout is always exactly the carved joint (Fred
-      // 2027-01-01 retired the Edge inset; an old saved inset key is ignored). Board-wide here; groutPaintByElement[kind] =
-      // that element's own { color }, null = this one (editor-brick-tool.js groutPaintOf).
+      // 2027-01-01 retired the Edge inset; an old saved inset key is ignored). The board's ONE (general-size, Fred 2027-01-01);
+      // a saved board's per-element groutPaintByElement is folded in on read (editor-brick-tool.js groutPaintOf)
       groutPaint: { color: null },
-      groutPaintByElement: { wall: null, frame: null, brush: null },
       // Fred 2026-10-15 (colour plan, fork 1): a NEW board opens in the Colour look (core/bricks/palette.js); a saved
       // board without the key keeps the Height look, today's view (main/app-init.js MIGRATIONS 'brick-look-mode').
       // colourByElement[kind][role] = the user's own colour, absent / null = the element's palette default.
@@ -187,9 +184,10 @@ export const DEFAULT = {
       // by the height mask; in the laid key (audit v2 N6: an editor change re-lays at once, item 27). A saved
       // session without it is level 0.
       elementLevelIn: { wall: 0, frame: 0 },
-      // F35 item 29 (a): RUSTIC 0..1 per element (Wall, Brush) -- how irregular a running bond is laid; read by the
-      // engine once it lists 'rustic' (seat B, T86 item 22); 0 = today's clean coursing. Hidden until then.
-      rusticByElement: { wall: 0, brush: 0, frame: 0 }, // + frame (Fred 2026-12-28, Uneven lengths on the Brick frame; absent = 0)
+      // F35 item 29 (a): UNEVEN LENGTHS (was Rustic) 0..1 -- how irregular a running bond / a frame band / a Striped stroke is
+      // laid; 0 = clean coursing. The board's ONE since general-size (Fred 2027-01-01): a saved board's per-element
+      // rusticByElement is folded in on read (editor-brick-tool.js unevenLengthsOf: the Wall's, else the Brick frame's)
+      unevenLengths: 0,
       // F35 item 15: RAISED ACCENTS on the Wall -- `preset` = an editor/brick-accents.js ACCENT_PRESETS id,
       // 'custom' (the bricks under `clicks`, wall-local board points, re-mapped after every re-lay) or
       // 'none'. 3D-only (never re-lays). A saved session without it has no accents. How far they stand: the board's ONE

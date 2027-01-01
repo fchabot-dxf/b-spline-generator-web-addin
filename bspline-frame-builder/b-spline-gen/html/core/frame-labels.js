@@ -90,7 +90,7 @@ export const UI_LABELS = Object.freeze({
   fillBorder: 'Fill border (in)',
   fillBorderTitle: 'The plain margin between the edge and the fill (0 = to the edge; empty = auto)',
   layerScope: 'Layer',
-  unevenLengths: 'Uneven lengths', // Fred 2026-12-28: the Brick frame's row (rusticByElement.frame; the Wall / Strokes' 'Rustic')
+  unevenLengths: 'Uneven lengths', // Fred 2026-12-28 (was 'Rustic'); general-size 2027-01-01: General's one row (brickSettings.unevenLengths)
   layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',

@@ -12,15 +12,15 @@ import { P, preDelta, postDelta, lastNx, lastNz, setPreDelta, setPostDelta, setL
 import { resolveGrid } from '../core/terrain.js';
 import { applyParam, clampStockIn } from './param-manager.js';
 import { fitScaleStep, boardScaleContext, scaleBoardContent, scaleBoardGrid, resizeModeOf, BOARD_RESIZE_MODES, BOARD_SCALE_TYPES, BOARD_GRID_TYPES } from '../core/board-scale.js';
-import { elementSize, elementGroutWidth, elementEdgeRadius } from '../editor/editor-brick-tool.js';
+import { brickSizeOf, groutWidthOf, elementEdgeRadius } from '../editor/editor-brick-tool.js';
 import { ensureUndoBaseline, scheduleUndoSnapshot, isRestoring, isEditorOpen, historyEpoch, ensureEditorSessionBaseline } from '../core/history.js';
 import { getFrameRecord, setFrameRecord, normalizeFrameRecord } from '../core/frame-record.js';
 import { syncUItoParam } from '../core/ui-utils.js';
 import { reopenKeepingLocks } from '../editor/layers.js';
 import { AppState } from './app-state.js';
 
-/** The brick resolvers the scale makes explicit (an unset size / joint / shoulder = its pattern's or set's default). */
-const BRICK_RESOLVE = Object.freeze({ elementSize, elementGroutWidth, elementEdgeRadius });
+/** The brick resolvers the scale makes explicit (an unset size / joint / shoulder = its default). */
+const BRICK_RESOLVE = Object.freeze({ brickSizeOf, groutWidthOf, elementEdgeRadius });
 /** The size keys and the board side each one is. */
 export const BOARD_SIZE_KEYS = Object.freeze({ widthIn: 'w', heightIn: 'h' });
 export const BOARD_SCALE_STEP_LABEL = 'Board size (scale to fit)';

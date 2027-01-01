@@ -74,6 +74,10 @@ const C64_SIZES = Object.freeze(['4.5x6.5', '10x14']);
 const settingsAt = (size, over = {}) => {
   const b = { ...(SIZES[size].base || C64)(), ...over }, k = SIZES[size].k;
   for (const g of ['sizeByElement', 'groutByElement']) b[g] = Object.fromEntries(Object.entries(b[g]).map(([e, v]) => [e, v == null ? v : v * k]));
+  // general-size (Fred 2027-01-01): the board's ONE size and joint -- each board laid at its FRAME's, as these cases were found
+  // (claude 13 lays a Wall, whose own 0.482 in / 0.022 in joint the saved-board fold would give every element)
+  b.brickSizeIn = b.sizeByElement.frame;
+  b.groutWidthIn = b.groutByElement.frame ?? brickSetById(b.setIds.frame).grout.widthIn;
   return b;
 };
 const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });

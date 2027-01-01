@@ -1329,9 +1329,9 @@ export const BRUSH_PRESETS = Object.freeze({
 /**
  * PATTERN DEFAULTS (Fred 2026-10-11: "patterns aren't all bricks" -- pavers, blocks, mosaics): every pattern declares its
  * default SIZE (in, the absolute size the element lays at: scaleFor = size / its set's own length) and GROUT (joint width,
- * depth, profile). An element (Wall / Brick frame / Brush) lays at its pattern's defaults unless the user overrides a value
- * in that element's Size & joint section (brickSettings.sizeByElement / groutByElement / groutDepthByElement /
- * groutProfileByElement, null = the default). BRICK_PATTERN_DEFAULTS is the fallback every pattern starts from; each table
+ * depth, profile). GENERAL SIZE (Fred 2027-01-01): the size and the joint are the board's ONE each (brickSettings.brickSizeIn /
+ * groutWidthIn / groutDepthIn, editor-brick-tool.js BOARD_LOOKS), their default BRICK_PATTERN_DEFAULTS' -- a pattern's own size /
+ * joint rows no longer reach them (a frame preset's bestSize stays a hint). BRICK_PATTERN_DEFAULTS is the fallback every pattern starts from; each table
  * below lists only what a pattern changes. groutWidthIn null = the element's brick set's own declared joint.
  */
 // size: Fred 2026-10-05's new-board 1 1/4 in; the joint depth is Set 1's own declared one (audit C4: never a second guess);

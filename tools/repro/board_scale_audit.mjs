@@ -133,7 +133,7 @@ export async function measure(tag) {
   const bs = P.brickSettings;
   return JSON.stringify({ tag, board: [W, Hh], ref: P.boardScaleRef, mode: P.boardResizeMode, carveZ: P.carveZ, spacing: P.spacing,
     frame: P.frame && { templateId: P.frame.templateId, params: P.frame.params, panelLip: P.frame.panelLip, frameBottomZ: P.frame.frameBottomZ },
-    sizes: Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k, { size: tool.elementSize(bs, k), joint: tool.elementGroutWidth(bs, k), depth: tool.elementGroutDepth(bs, k), shoulder: tool.elementEdgeRadius(bs, k) }])),
+    sizes: Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k, { size: tool.brickSizeOf(bs), joint: tool.groutWidthOf(bs), depth: tool.boardJointOf(bs).depthIn, shoulder: tool.elementEdgeRadius(bs, k) }])),
     reliefIn: bs.reliefIn, topRoundIn: bs.topRoundIn, rimWidthIn: P.rimWidthIn, presetScale: bs.presetScale ?? null, stampEdgeFilletRadius: P.stampEdgeFilletRadius,
     frameQuoin: bs.frameQuoin, frameBandPreset: bs.frameBandPreset, frameBandAccents: bs.frameBandAccents, heights: bs.heights, removals: bs.removals,
     sculpt, roster, spines, kinds, off, keystones, quoins, axisOff, nPieces: pcs.length,
@@ -162,7 +162,7 @@ export async function singleEditTruth(p0json, to) {
   const B = await imp('core/board-scale.js'), T = await imp('editor/editor-brick-tool.js');
   const p0 = JSON.parse(p0json), from = { w: +p0.widthIn, h: +p0.heightIn };
   const s = Math.min(to.w / from.w, to.h / from.h);
-  const out = B.scaleBoardContent(p0, B.boardScaleContext(s, from, to), { elementSize: T.elementSize, elementGroutWidth: T.elementGroutWidth, elementEdgeRadius: T.elementEdgeRadius });
+  const out = B.scaleBoardContent(p0, B.boardScaleContext(s, from, to), { brickSizeOf: T.brickSizeOf, groutWidthOf: T.groutWidthOf, elementEdgeRadius: T.elementEdgeRadius });
   const { P } = await imp('core/state.js');
   const cmp = {};
   for (const k of Object.keys(out)) { if (k === 'editorSvg') continue; cmp[k] = JSON.stringify(out[k]) === JSON.stringify(P[k]); }

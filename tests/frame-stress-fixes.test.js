@@ -8,6 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({ preloadSetDetail: vi.fn(async () => {}), sampleDetailAtFor: vi.fn(() => undefined) }));
 
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
@@ -25,11 +26,13 @@ const areaOf = (P) => { if (!P || P.length < 3) return 0; let a = 0; for (let i 
 const rectPoly = (r, d = 0) => [{ x: r.x1 + d, y: r.y1 + d }, { x: r.x2 - d, y: r.y1 + d }, { x: r.x2 - d, y: r.y2 - d }, { x: r.x1 + d, y: r.y2 - d }];
 const overlap = (a, b) => areaOf(polygonIntersection(a, b));
 
-/** A new board's settings with the case's picks, as the Brick tab writes them. */
+/** A new board's settings with the case's picks, as the Brick tab writes them. The board's ONE brick size (general-size, Fred
+ *  2027-01-01): `size`, else the preset's best size -- the size each sweep case was found at (the frame laid at its preset's
+ *  bestSize beside the Wall then; a new board's default is now 1 1/4 in for every element). */
 function settingsOf({ preset, size = null, offset = 0, surround = null }) {
   const s = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
   s.frameBandPreset = preset;
-  s.sizeByElement = { ...s.sizeByElement, frame: size };
+  s.brickSizeIn = size ?? (FRAME_PRESETS[preset].bestSize || 1.25);
   s.frameOffset = { on: true, distance: offset };
   if (surround) s.windowSurround = { ...surround };
   return s;

@@ -20,7 +20,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', ()
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { sectionDomId } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
-import { elementSize } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickSizeOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { globalHistoryLog, globalRedoLog, takeSnapshot } from '../bspline-frame-builder/b-spline-gen/html/core/history.js';
 import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
@@ -62,19 +62,20 @@ describe('the Height row: one, in the feature block\'s Bricks section (Fred 2026
 describe('Height follows Brick size', () => {
   beforeEach(() => {
     selectBrickRegion('wall');
-    P.brickSettings.sizeByElement = { wall: 1, frame: null, brush: null };
+    delete P.brickSettings.sizeByElement;
+    P.brickSettings.brickSizeIn = 1; // the board's one size (general-size, Fred 2027-01-01)
     P.brickSettings.reliefIn = 0.125;
   });
   it('size 1 -> 0.5 halves the Height, the Height box shows it, and it is ONE undo step with the size', () => {
     resetHistory();
     type('brickSize', 0.5);
-    expect(elementSize(P.brickSettings, 'wall')).toBe(0.5);
+    expect(brickSizeOf(P.brickSettings)).toBe(0.5);
     expect(P.brickSettings.reliefIn).toBe(0.0625);
     expect($('brickReliefHeight').value).toBe('0.0625');
     expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting']);
     const [before, after] = globalHistoryLog.map((s) => s.P.brickSettings);
-    expect([before.sizeByElement.wall, before.reliefIn]).toEqual([1, 0.125]); // Undo takes both back
-    expect([after.sizeByElement.wall, after.reliefIn]).toEqual([0.5, 0.0625]);
+    expect([before.brickSizeIn, before.reliefIn]).toEqual([1, 0.125]); // Undo takes both back
+    expect([after.brickSizeIn, after.reliefIn]).toEqual([0.5, 0.0625]);
   });
   it('typing ticks scale from where the edit started (no drift), and a Height set directly afterwards is kept', () => {
     for (const v of ['0', '0.', '0.7', '0.75']) { $('brickSize').value = v; $('brickSize').dispatchEvent(new Event('input', { bubbles: true })); }
@@ -99,11 +100,10 @@ describe('Height follows Brick size', () => {
   });
 });
 
-// Bricks audit bug 4 (owner 2026-12-28, "Bug, fix them"; audit on batch-1227f: the Strokes layer's Brick size 0.75 moved
-// 88.4 % of the board's cells, the Wall's included). Rule (advisor, from the layer block's own words "this layer only"): a
-// layer's setting changes only its own layer. The Height is the feature's (board-wide), so a layer's size moves it only
-// while that layer is the only one with bricks laid -- then the Height reaches that layer's bricks alone.
-describe('Height follows a layer\'s size only when no other layer\'s bricks would move (audit bug 4)', () => {
+// Bricks audit bug 4 (owner 2026-12-28): a LAYER's size moved the Height only while no other layer had bricks laid. general-size
+// (Fred 2027-01-01, "I dont want to decide per element"): the size is the board's one -- every layer's bricks take it, so the
+// board-wide Height follows it whatever is laid (the per-layer rule's premise is gone).
+describe('Height follows the board\'s one size, whatever layers are laid (general-size)', () => {
   const laid = (...kinds) => {
     document.querySelectorAll('[data-test-brick]').forEach((n) => n.remove());
     for (const kind of kinds) {
@@ -113,35 +113,21 @@ describe('Height follows a layer\'s size only when no other layer\'s bricks woul
     }
   };
   beforeEach(() => {
-    P.brickSettings.sizeByElement = { wall: 1, frame: 1, brush: 1 };
+    delete P.brickSettings.sizeByElement;
+    P.brickSettings.brickSizeIn = 1;
     P.brickSettings.reliefIn = 0.125;
   });
   afterEach(() => laid());
-  it('Wall + strokes laid: the Strokes layer\'s size 1 -> 0.75 leaves the Height (the Wall keeps its height)', () => {
-    laid('wall', 'brush');
-    selectBrickRegion('strokes');
-    const box = $('brickReliefHeight').value;
-    type('brickSize', 0.75);
-    expect(elementSize(P.brickSettings, 'brush')).toBe(0.75);
-    expect(P.brickSettings.reliefIn).toBe(0.125);
-    expect($('brickReliefHeight').value).toBe(box); // the Height box never moved
-  });
-  it('Wall + Frame laid: the Wall\'s size leaves the Height too (the Frame keeps its height)', () => {
-    laid('wall', 'frame');
-    selectBrickRegion('wall');
-    type('brickSize', 0.5);
-    expect(elementSize(P.brickSettings, 'wall')).toBe(0.5);
-    expect(P.brickSettings.reliefIn).toBe(0.125);
-  });
-  it('only that layer laid: its size still scales the Height (Fred 2026-12-27) -- the Strokes alone, the Wall alone', () => {
-    laid('brush');
+  it('Wall + Frame + strokes laid: size 1 -> 0.5 halves the Height, from any region', () => {
+    laid('wall', 'frame', 'brush');
     selectBrickRegion('strokes');
     type('brickSize', 0.5);
+    expect(brickSizeOf(P.brickSettings)).toBe(0.5);
     expect(P.brickSettings.reliefIn).toBe(0.0625);
-    laid('wall');
+    expect($('brickReliefHeight').value).toBe('0.0625');
     selectBrickRegion('wall');
-    type('brickSize', 0.5);
-    expect(P.brickSettings.reliefIn).toBe(0.03125);
+    type('brickSize', 1);
+    expect(P.brickSettings.reliefIn).toBe(0.125);
   });
 });
 

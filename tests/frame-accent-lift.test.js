@@ -27,12 +27,15 @@ const check = (key, value) => {
   expect(value, key).toBe(pinned[key]);
 };
 const PIN_BOARD = { templateId: 'template_10', W: 10, H: 14 };
-/** A board on `rule` with `preset` (Set 1 at the preset's best size, Max Height 0.125 in, no wall pattern) + `over`. */
-const pinBoard = (preset, rule, over = {}) => ({
-  ...pascalLike({ frameBandPreset: preset, frameBandPatterns: [], pattern: 'none', reliefIn: 0.125, setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 },
-    sizeByElement: { wall: 0.75, frame: FRAME_PRESETS[preset].bestSize || 1.25, brush: 0.75 }, ...over }),
-  uniformBricks: true, reliefRule: rule,
-});
+/** A board on `rule` with `preset` (Set 1 at the preset's best size, Max Height 0.125 in, no wall pattern) + `over`. The board's
+ *  ONE brick size (general-size, Fred 2027-01-01) is the preset's best size: the frame lays as pinned; a Wall added by `over`
+ *  (the dogtooth case) lays at it too (its half re-pinned, it was 0.75 in). */
+const pinBoard = (preset, rule, over = {}) => {
+  const s = pascalLike({ frameBandPreset: preset, frameBandPatterns: [], pattern: 'none', reliefIn: 0.125, setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 },
+    brickSizeIn: FRAME_PRESETS[preset].bestSize || 1.25, ...over });
+  delete s.sizeByElement;
+  return { ...s, uniformBricks: true, reliefRule: rule };
+};
 const PIN_CASES = Object.freeze([
   ['arch_banded', {}],
   ['arch_bead', {}],

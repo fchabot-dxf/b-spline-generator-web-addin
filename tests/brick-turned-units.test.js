@@ -94,7 +94,8 @@ function dogtoothTopRun(r) {
 }
 
 describe('Dogtooth band', () => {
-  const s = newBoard({ frameBandPreset: 'dogtooth_band' });
+  // at the preset's best size, 1 in (general-size, Fred 2027-01-01: the board's ONE brick size; a new board's default is 1 1/4 in)
+  const s = newBoard({ frameBandPreset: 'dogtooth_band', brickSizeIn: 1 });
   const r = lay(s);
   const J = (() => { const { rows } = dogtoothTopRun(r); return box(rows[0][1]).x0 - box(rows[0][0]).x1; })();
 
