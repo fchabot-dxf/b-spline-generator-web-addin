@@ -684,14 +684,14 @@ export function fanSlabOf(Po, archOuter, openingEdge, depth, so, len) {
   // (curve-end-wider, under the mitre rule -- Po.trueTan: a stone is the band under its own stretch of the edge, no further from it
   // than the band is deep. A slab that runs on past that -- at a jamb's foot, between the opening and the sill, a strip a tenth of
   // an inch high and 1.5 in long: MEASURED template_4 4.5x6.5 head all around and template_18 9x12 three band -- is cut back to
-  // the band's depth and a joint from its stretch; one that stays within 1.15 x the depth is left as it is)
+  // the band's depth (and a hundredth) from its stretch; one that stays within 1.15 x the depth is left as it is)
   if (Po.trueTan) {
     const far = (v) => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) { const u = path[i], w = path[i + 1], dx = w.x - u.x, dy = w.y - u.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((v.x - u.x) * dx + (v.y - u.y) * dy) / l2)); d = Math.min(d, Math.hypot(v.x - u.x - t * dx, v.y - u.y - t * dy)); } return d; };
     if (path.length >= 2 && polygon.some((v) => far(v) > 1.15 * depth)) {
-      const J2 = depth / 50, d = (depth + J2) / Math.cos(Math.PI / 16), step = Math.max(1, Math.ceil(path.length / 8));
+      const d = (1.01 * depth) / Math.cos(Math.PI / 32), step = Math.max(1, Math.ceil(path.length / 8));
       let rest = [polygon];
       for (let i = 0; i + 1 < path.length; i += step) {
-        const reach = hullOf(path.slice(i, i + step + 1).flatMap((p) => Array.from({ length: 16 }, (_, k) => ({ x: p.x + d * Math.cos((k * Math.PI) / 8), y: p.y + d * Math.sin((k * Math.PI) / 8) }))));
+        const reach = hullOf(path.slice(i, i + step + 1).flatMap((p) => Array.from({ length: 32 }, (_, k) => ({ x: p.x + d * Math.cos((k * Math.PI) / 16), y: p.y + d * Math.sin((k * Math.PI) / 16) }))));
         rest = rest.flatMap((q) => polygonDifference(q, reach)).filter((q) => q && q.length >= 3);
       }
       for (const r of rest) { const left = polygonDifference(polygon, r).filter((q) => q && q.length >= 3); if (left.length) polygon = left.reduce((m, q) => (Math.abs(signedArea(q)) > Math.abs(signedArea(m)) ? q : m)); }
