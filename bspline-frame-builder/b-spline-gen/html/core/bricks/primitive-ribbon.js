@@ -447,6 +447,18 @@ function jointFor(joint, idx) {
 }
 
 const QUOIN_SET = brickSetById(3);
+/** corner-stones-full-size (Fred 2027-01-01: "C'est a moi d'etre vigilant" -- a corner stone too big for its corner is no
+ *  longer skipped): how a corner stone (the Corners pick's, or a preset's own) is laid, declared once and read by each step.
+ *    fit   'full'      -- always at the size set, no skip and no shrink (buildBlockJoint; 'fits': only where both sides are
+ *                         longer than the stone and a joint, else the mitre -- the rule before)
+ *    meet  'crossings' -- two corner stones that overlap are split by a straight joint on the line through the two points
+ *                         where their outlines cross, each keeping its own side (contour-bands.js jointMeetingStones)
+ *    absorbSlivers 1.1 -- a piece the stone cuts to a sliver or a needle (no room for a disc this many short grains wide, or
+ *                         a narrow end past it) joins its row neighbour, as any remnant of the cut does -- the number
+ *                         the curve-end stones use (stone-slabs.js CURVE_END_STONE_RULES absorbSlivers)
+ *  What lies under a stone gives way (contour-bands.js cutUnderQuoins) and the frame outline trims it (clipPiecesToBoard),
+ *  as under every corner stone before. */
+export const CORNER_STONE_RULES = Object.freeze({ fit: 'full', meet: 'crossings', absorbSlivers: 1.1 });
 /** the quoin unit (in): a corner's block, a curved block, a mid-course block (frame-blocks.js) -- read from QUOIN_SET, declared once */
 export const QUOIN_BLOCK_IN = QUOIN_SET.brickLengthIn;
 // (QUOIN_SET's own note follows) // "White rocks" (library.js:181) -- already declared for exactly
@@ -475,7 +487,7 @@ export const QUOIN_BLOCK_IN = QUOIN_SET.brickLengthIn;
  * uses, for the exact same reason: an id assigned here could collide with one the main loop hands
  * out later).
  */
-function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn = null) {
+export function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, blockIn = null) {
   const tPrev = tangentAt(primitives[prevIdx], o);
   const tCur = tangentAt(primitives[curIdx], o);
   const dot = Math.abs(tPrev.x * tCur.x + tPrev.y * tCur.y);
@@ -503,8 +515,11 @@ function buildBlockJoint(primitives, prevIdx, curIdx, o, nominalJoint, d1, block
   // 21b: each run must be longer than the block plus a joint, or its cut lands past its own end and its pieces
   // lie under the block (T5 quoin 0.75 in: a 0.139 sq in overlap at each bottom corner, the bottom line shorter
   // than the 1.1 in block) -- such a corner takes the mitre
+  // corner-stones-full-size (Fred 2027-01-01, CORNER_STONE_RULES.fit 'full'): the stone is laid at the size set on a side
+  // of any length -- a run shorter than it lays no piece (its cut is past its end), and what lies under the stone past
+  // that side gives way (contour-bands.js cutUnderQuoins); 'fits' = the rule before (such a corner took the mitre)
   const lenOf = (p) => Math.hypot(p.p1.x - p.p0.x, p.p1.y - p.p0.y);
-  if (lenOf(prevPrim) < sizePrev + nominalJoint + MIN_LINE_RUN_IN || lenOf(curPrim) < sizeCur + nominalJoint + MIN_LINE_RUN_IN) return null;
+  if (CORNER_STONE_RULES.fit === 'fits' && (lenOf(prevPrim) < sizePrev + nominalJoint + MIN_LINE_RUN_IN || lenOf(curPrim) < sizeCur + nominalJoint + MIN_LINE_RUN_IN)) return null;
   // The block's OWN face sits exactly `blockSize` from the corner (a quoin unit's own declared size,
   // unaffected by grout). The SURROUNDING band's own cut stops `nominalJoint` further out still,
   // leaving a real mortar-width gap between the block's own face and the band's own first piece --
@@ -1242,6 +1257,18 @@ export function ribbonJoints(primitives, d0, d1, pitch, nominalJoint, cornerStyl
     if (droppedIdx !== null && (!o || !q) && primitives[droppedIdx].type === 'line') {
       const notch = buildNotchJoint(primitives, prevIdx, droppedIdx, curIdx, d0, d1, pitch, nominalJoint, d1 - d0, sequence, forcedFStart);
       if (notch) return notch;
+    }
+    // corner-stones-full-size (Fred 2027-01-01, template_18's two bottom corners: "the other side is fine"): the walk above
+    // meets the dropped chain from ONE end, so a side line + its shoulder arc took the notch on the left (the line first) and
+    // the patch's needle fan on the right (the arc first) -- the mirror image of one corner laid two ways. The chain read from
+    // its OTHER end too: a dropped line met first from there takes the same notch
+    if (droppedIdx !== null && (!o || !q) && primitives[droppedIdx].type !== 'line') {
+      let lastIdx = null;
+      for (let idx = (curIdx - 1 + n) % n; idx !== prevIdx; idx = (idx - 1 + n) % n) if (primitiveLiveAtDepth(primitives, idx, d0, closed)) { lastIdx = idx; break; }
+      if (lastIdx !== null && lastIdx !== droppedIdx && primitives[lastIdx].type === 'line') {
+        const notch = buildNotchJoint(primitives, prevIdx, lastIdx, curIdx, d0, d1, pitch, nominalJoint, d1 - d0, sequence, forcedFStart);
+        if (notch) return notch;
+      }
     }
     // T86 item 21b: two or more primitives dropped between the neighbours (T8 1.25 in: a fillet + the line after it)
     // can leave the neighbours' own d0 offsets with no crossing at all (`o` null), and returning null here left the

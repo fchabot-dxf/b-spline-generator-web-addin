@@ -281,9 +281,10 @@ export const QUOIN_RISKS = Object.freeze([
   Object.freeze({ id: 'motifSmall', note: motifNote, test: (q, c) => !!motifNote(q, c) }),
   Object.freeze({ id: 'recessedV', note: 'Recessed with a V-joint: the V sits below the band and reads as a hole.', test: (q) => q.relief === 'recessed' && q.edge === 'vjoint' }),
   Object.freeze({ id: 'oblongLong', note: 'An oblong side over 3 in: a short side takes the mitre there.', test: (q, c) => q.shape === 'oblong' && q.longShare * c.s > 3 }),
-  // corners-form-audit (Fred 2026-12-31): a stone longer than the frame's sides lays nowhere (primitive-ribbon.js
-  // buildBlockJoint: a side shorter than the stone and a joint takes the mitre) -- then every row reads as doing nothing
-  Object.freeze({ id: 'noRoom', note: 'No corner of this frame has room for this stone (its sides are shorter): the corners stay mitred. A smaller size, or Square, lays it.', test: (q, c) => c.cornersLaid === 0 }),
+  // corners-form-audit (Fred 2026-12-31): a pick that lays no stone reads as every row doing nothing -- the card says so.
+  // corner-stones-full-size (Fred 2027-01-01): a stone is laid at its size on a side of any length (primitive-ribbon.js
+  // CORNER_STONE_RULES), so none is laid only on a frame with no square corner (a stone longer than the sides was the case before)
+  Object.freeze({ id: 'noRoom', note: 'This frame has no square corner to stand a corner stone on: the corners stay mitred.', test: (q, c) => c.cornersLaid === 0 }),
 ]);
 /** The stone a frame LAYS, read off its laid quoin pieces' outlines (the smallest one's inscribed circle, across: a square
  *  stone's side) -- for the slot whose stone does not follow `size` (QUOIN_SLOTS.springer: the arch's full depth). 0 = none. */

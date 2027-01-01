@@ -35,11 +35,11 @@
  */
 import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
 import { radialSignAt } from './arc-voussoir.js';
-import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN } from './primitive-ribbon.js';
+import { ribbonPieces, ribbonJoints, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint } from './primitive-ribbon.js';
 import { placeFrameBlocks } from './frame-blocks.js'; // Fred 2026-10-15: mid-course blocks
 import { openRibbonOutline } from './ribbon-outline.js'; // F35 item 55 (seat E): a Brush stroke's grout region
 import { scaledSet, BRICK_PATTERNS, bandTakesUnevenLengths, QUOIN_TYPES, ridgeAngleOf, RELIEF_LEVELS } from './library.js';
-import { narrowEndOf, NEEDLE_END, contourJoints, planCurveEndStones, curveEndLays, curveEndSliverW, discFits, relayFanStretch, polyParam, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear, curveEndSnaps } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
+import { cornerStoneSliverW, narrowEndOf, NEEDLE_END, contourJoints, planCurveEndStones, curveEndLays, curveEndSliverW, discFits, relayFanStretch, polyParam, CURVE_END_STONE_IN, curveEndAlongOf, curveEndSpanOf, curveEndJoinClear, curveEndSnaps } from './stone-slabs.js'; // curve-end-stones: the Corners pick's stones at curve ends
 import { quoinLayOf, QUOIN_LEGACY_WRAP } from './quoin-types.js'; // the quoin system (Fred 2026-12-28): the Corners pick's bundle, opts.quoin
 import { minPieceAreaOf, LAID_BY_COURSES } from './piece-floor.js';
 import { bricksFillShape } from './fill-shape.js';
@@ -607,7 +607,7 @@ function mergeRemnant(remnant, pieces, candidates, clear, live, joint) {
   }
   return null;
 }
-function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0) {
+function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = null, sliverW = 0, besideStones = null) {
   const quoins = new Set(ribbons.flat().map((q) => q.at));
   const own = [...quoins].map((at) => bricks[at].polygon);
   const grown = own.map((p) => offsetPathInward(p, joint, -inwardSignFor(p)));
@@ -629,6 +629,10 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
   // cuts a piece of the inner course in TWO, and the smaller part (beside the stone's curve-side face) was lost -- bare
   // ground (MEASURED claude 64 10x14 three_band: 0.031 sq in each side)
   const sideStones = intoStones ? ribbons.flat().filter((q) => intoStones.has(q.key)).map((q) => q.at) : [];
+  // corner-stones-full-size (`besideStones`: the brick indices of the corner stones, CORNER_STONE_RULES.absorbSlivers): a piece
+  // a full-size corner stone cuts to a sliver or a needle is a remnant the same way (it joins its row neighbour, steps 1 - 4)
+  // -- but it never joins the stone (step 5 is the curve-end stones')
+  const cutBy = [...sideStones, ...(besideStones || [])];
   const ownAt = [...quoins], extras = []; // [brick index, a part the cut left beside a side stone]
   const rowOf = (b) => `${b.bandIndex}:${b.rowIndex}`, rowWhole = new Map();
   if (sliverW > 0) for (const b of bricks) { const a = Math.abs(signedArea(b.polygon)); if (a > (rowWhole.get(rowOf(b)) || 0)) rowWhole.set(rowOf(b), a); }
@@ -642,7 +646,8 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
     // place the disc fits, stone-slabs.js narrowEndOf: MEASURED template_4 10x14 three band, 1.35 bricks, a fan brick cut by
     // the curve stone's face to 0.30 sq in of a 0.72 row, 4.0 x)
     const needle = sliverW > 0 && poly && discFits(poly, sliverW) && Math.abs(signedArea(poly)) < 0.5 * (rowWhole.get(rowOf(bricks[i])) || 0) && narrowEndOf(poly, sliverW) > NEEDLE_END;
-    const sliver = sliverW > 0 && poly && (needle || !discFits(poly, sliverW)) && discFits(before, sliverW) && sideStones.some((j) => { const k = ownAt.indexOf(j); return boxesMeet(boxOfPoly(before), gBox[k]) && overlapArea(before, own[k]) > MEDIAL_OVERLAP_SQIN; });
+    const overAny = (list) => list.some((j) => { const k = ownAt.indexOf(j); return k >= 0 && boxesMeet(boxOfPoly(before), gBox[k]) && overlapArea(before, own[k]) > MEDIAL_OVERLAP_SQIN; });
+    const sliver = sliverW > 0 && poly && (needle || !discFits(poly, sliverW)) && discFits(before, sliverW) && overAny(cutBy);
     for (const j of sideStones) {
       const k = ownAt.indexOf(j);
       if (!boxesMeet(boxOfPoly(before), gBox[k]) || overlapArea(before, own[k]) <= MEDIAL_OVERLAP_SQIN) continue;
@@ -714,6 +719,83 @@ function cutUnderQuoins(bricks, ribbons, joint, minArea, wallZone, intoStones = 
     }
   }
   return keep.filter((i) => !dropped.has(i)).sort((a, b) => a - b);
+}
+/** corner-stones-full-size (CORNER_STONE_RULES.meet 'crossings'): the points where the outlines of `A` and `B` cross -- an
+ *  edge of one crossing an edge of the other inside both, and the middle of a stretch two edges share (two stones on one
+ *  short side share its line: their outer edges, and their inner ones, lie on each other). */
+function outlineCrossings(A, B) {
+  const pts = [], E = 1e-7;
+  for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
+    const a0 = A[i], a1 = A[(i + 1) % A.length], b0 = B[j], b1 = B[(j + 1) % B.length];
+    const rx = a1.x - a0.x, ry = a1.y - a0.y, qx = b1.x - b0.x, qy = b1.y - b0.y, wx = b0.x - a0.x, wy = b0.y - a0.y;
+    const lr = Math.hypot(rx, ry), lq = Math.hypot(qx, qy), den = rx * qy - ry * qx;
+    if (lr < 1e-9 || lq < 1e-9) continue;
+    if (Math.abs(den) > 1e-9 * lr * lq) {
+      const t = (wx * qy - wy * qx) / den, u = (wx * ry - wy * rx) / den;
+      if (t > E && t < 1 - E && u > E && u < 1 - E) pts.push({ x: a0.x + rx * t, y: a0.y + ry * t });
+    } else if (Math.abs(wx * ry - wy * rx) < 1e-6 * lr) { // on one line: the middle of the stretch they share
+      const t0 = (wx * rx + wy * ry) / (lr * lr), t1 = ((b1.x - a0.x) * rx + (b1.y - a0.y) * ry) / (lr * lr);
+      const lo = Math.max(0, Math.min(t0, t1)), hi = Math.min(1, Math.max(t0, t1));
+      if ((hi - lo) * lr > 1e-6) pts.push({ x: a0.x + (rx * (lo + hi)) / 2, y: a0.y + (ry * (lo + hi)) / 2 });
+    }
+  }
+  return pts.filter((p, k) => !pts.slice(0, k).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1e-6));
+}
+const centroidOf = (P) => { let a = 0, x = 0, y = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], c = p.x * q.y - q.x * p.y; a += c; x += (p.x + q.x) * c; y += (p.y + q.y) * c; } return Math.abs(a) > 1e-12 ? { x: x / (3 * a), y: y / (3 * a) } : { x: P[0].x, y: P[0].y }; };
+/** corner-stones-full-size (Fred 2027-01-01, rule 3: "make a joint connecting the intersections"): two corner stones that
+ *  overlap are split by ONE straight joint -- the line through the two points where their outlines cross (outlineCrossings:
+ *  the two farthest apart), each stone keeping its own side of it, half a joint back. Only the ground the other stone takes
+ *  (it, a joint round) is cut off a stone: the rest of it stays as laid. Fewer than two crossings, or no line through them
+ *  that leaves the two stones' corners (`refs`, one per stone) on opposite sides: the line through the overlap's middle,
+ *  square to the line between the two corners. Two stones closer than a joint are split the same way (their outlines read half a
+ *  joint larger). `ats`: the brick indices of the stones; `bricks` is updated in place. `trim` (a brick -> it, trimmed to the outline): applied to each stone first.
+ *  Returns the pairs split (additive: the sweep counts them). */
+function jointMeetingStones(bricks, ats, joint, refs = [], trim = null) {
+  const BIG = 1e3; let pairs = 0;
+  // each pair's joint is read from the two stones AS SET, not from what an earlier pair left of them: three or four stones
+  // that all overlap (a stone wider than half the board) are parted by the same lines whatever the order (MEASURED plain
+  // board 3 x 4, Plain 4x: read from the cut outlines, the later joints ran skew and two stones still overlapped 2.2 sq in)
+  const asSet = ats.map((at) => bricks[at].polygon);
+  // the outline trims a stone before it is cut (`trim`, rule 2): a stone keeps the largest part a cut leaves, which must be one
+  // on the board (MEASURED same board: the 5 in stones hang 2 in off it, and three of the four kept the part off the board)
+  if (trim) for (const at of ats) bricks[at] = trim(bricks[at]);
+  for (let a = 0; a < ats.length; a++) for (let b = a + 1; b < ats.length; b++) {
+    const A = asSet[a], B = asSet[b];
+    if (!boxesMeet(boxOfPoly(A), boxOfPoly(B))) continue;
+    // (two stones closer than a joint meet too: read half a joint larger each, their joint lands between them)
+    const area = (P) => (P.length >= 3 ? Math.abs(signedArea(P)) : 0), grow = (P) => offsetPathInward(P, joint / 2, -inwardSignFor(P));
+    const over = area(polygonIntersection(A, B)) > MEDIAL_OVERLAP_SQIN, eA = over ? A : grow(A), eB = over ? B : grow(B);
+    const I = over ? polygonIntersection(A, B) : polygonIntersection(eA, eB);
+    if (area(I) <= MEDIAL_OVERLAP_SQIN) continue;
+    // each stone's own side: its corner's (`refs`; none given: its middle). The crossings' lines, the longest first: the first
+    // that leaves the two corners on opposite sides (two stones as wide as their short side are one square: its four sides'
+    // middles cross, and only one of the two lines through them parts the corners)
+    const cA = refs[a] || centroidOf(A), cB = refs[b] || centroidOf(B), X = outlineCrossings(eA, eB), lines = [];
+    for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) { const l = Math.hypot(X[i].x - X[j].x, X[i].y - X[j].y); if (l > 1e-6) lines.push({ l, p: X[i], d: { x: (X[j].x - X[i].x) / l, y: (X[j].y - X[i].y) / l } }); }
+    lines.sort((u, v) => v.l - u.l);
+    const sideOf = (p, d, c) => (c.x - p.x) * -d.y + (c.y - p.y) * d.x;
+    const parts = (ln) => sideOf(ln.p, ln.d, cA) * sideOf(ln.p, ln.d, cB) < -1e-12;
+    let { p: p0, d } = lines.find(parts) || {};
+    if (!d) { // no crossing line parts them: the line square to the one between the two corners, through the overlap's middle
+      const l = Math.hypot(cB.x - cA.x, cB.y - cA.y);
+      if (l < 1e-9) continue; // (two stones on one corner: no line between them)
+      p0 = centroidOf(I); d = { x: -(cB.y - cA.y) / l, y: (cB.x - cA.x) / l };
+    }
+    const sA = Math.sign(sideOf(p0, d, cA)) || 1, n = { x: -d.y * sA, y: d.x * sA }; // the line's normal, toward A's side
+    // the ground stone `k` gives up: the other stone (a joint round) on the other's side of the line, from half a joint on k's side
+    const given = (toward, other) => {
+      const o = { x: p0.x + toward.x * (joint / 2), y: p0.y + toward.y * (joint / 2) };
+      const half = [{ x: o.x - d.x * BIG, y: o.y - d.y * BIG }, { x: o.x + d.x * BIG, y: o.y + d.y * BIG }, { x: o.x + d.x * BIG - toward.x * BIG, y: o.y + d.y * BIG - toward.y * BIG }, { x: o.x - d.x * BIG - toward.x * BIG, y: o.y - d.y * BIG - toward.y * BIG }];
+      return polygonIntersection(half, offsetPathInward(other, joint, -inwardSignFor(other)));
+    };
+    const gA = given(n, B), gB = given({ x: -n.x, y: -n.y }, A);
+    const curA = bricks[ats[a]].polygon, curB = bricks[ats[b]].polygon;
+    const nA = gA.length >= 3 ? largestOf(polygonDifference(curA, gA)) : curA, nB = gB.length >= 3 ? largestOf(polygonDifference(curB, gB)) : curB;
+    if (!nA || !nB) continue;
+    bricks[ats[a]] = { ...bricks[ats[a]], polygon: nA }; bricks[ats[b]] = { ...bricks[ats[b]], polygon: nB };
+    pairs++;
+  }
+  return pairs;
 }
 /** QUOIN_INNER_WRAP: the inner ribbons' corners whose piece (an L by now) still overlaps another quoin -- per ribbon key
  *  (`band:row`), the corner indices `ribbonPieces` lays as the mitre instead (its `blockOff`) */
@@ -1380,6 +1462,14 @@ export function bricksContourBands(primitives, bands, opts) {
   // how far a piece may lengthen (it is clipped to the zone anyway): enough for a column that starts up the band's edge
   const tipReach = lastCourseBand >= 0 ? 2 * (Math.max(...tipZones.map((z) => z.depthIn)) + set.brickLengthIn) : 0;
   let tipRow = null;
+  // corner-stones-full-size: the square corners of the frame's own outline that a row's joints laid no block at (`laidAt`: the
+  // corners it did) -- [{ k, joint }], `joint` the block stood on the true corner (buildBlockJoint). A closed frame's rows only
+  const missedCorners = (laidAt, d1, blockIn, off) => (CORNER_STONE_RULES.fit !== 'full' || !closed || open || opts.centered || opts.startDepthIn > 0 ? [] : enriched.map((cur, k) => {
+    const prevIdx = (k - 1 + enriched.length) % enriched.length, prev = enriched[prevIdx];
+    if (laidAt.has(k) || cur.type !== 'line' || prev.type !== 'line' || (off && off.has(k))) return null;
+    const joint = buildBlockJoint(enriched, prevIdx, k, cur.p0, set.grout.widthIn, d1, blockIn);
+    return joint ? { k, joint } : null; // (null: not a square, convex corner -- the mitre, as before)
+  }).filter(Boolean));
   bands.forEach((band, bandIndex) => {
     // T86 item 2: read the SAME declared pitch/cross axes + stagger `layouts/bond.js`'s own
     // Wall-side rows already use (`axisLen`/`courseHeightFor`, imported not re-derived) instead of
@@ -1440,6 +1530,8 @@ export function bricksContourBands(primitives, bands, opts) {
       if (opts.cornerCutsOnly) { // item 74b (frameCornerEffect): this row's joints only, no pieces
         const { joints } = ribbonJoints(rowPrims, d0, d1, pitch, set.grout.widthIn, cornerStyle, bandIndex, rowSequence, forcedFStart, rowClosed, null, typedBlockIn || blockInOf(band));
         cornerCuts += joints.filter((j) => j && (j.isButt || j.isBlock)).length;
+        // (+ the corners the lay stands a stone on with no block joint -- missedCorners: the count is held to the lay)
+        if (cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9) cornerCuts += missedCorners(new Set(joints.filter((j) => j && j.isBlock).map((j) => j.curIdx)), d1, typedBlockIn || blockInOf(band), null).length;
         fanCorners += joints.filter((j) => j && j.q && j.kiteFan && j.kiteFan.length).length;
         continue;
       }
@@ -1489,10 +1581,24 @@ export function bricksContourBands(primitives, bands, opts) {
       // seam sweep (tests/bricks-seam-sweep.test.js) measures the fan-to-run joints by it
       const ribbonQuoins = [];
       sources.forEach((src, i) => { if (src === QUOIN) ribbonQuoins.push({ at: bricks.length + i, square: pieces[i].polygon, corner: fanSides[i] ? fanSides[i][1] : null, key: ribbonKey, curved: !!pieces[i].curved }); });
-      if (ribbonQuoins.length) quoinRibbons.push(ribbonQuoins);
       bricks.push(...pieces.map((piece, i) => (sources[i] === FAN ? { ...piece, fan: true } : piece)));
       // T86 item 30: a fan slice also records its corner (the two primitives it sits between), for the fan-vs-fan split
       sources.forEach((src, i) => origins.push(src === FAN && fanSides && fanSides[i] ? { src, sides: fanSides[i] } : { src }));
+      // corner-stones-full-size (CORNER_STONE_RULES.fit 'full'; Fred 2027-01-01, "always laid"): the row at the frame's own
+      // outline lays its stone at EVERY square corner -- a corner one of whose sides is too short to live at this row's depth
+      // (its two mitres eat it: ribbonJoints joins its neighbours over it, a fan or a notch, and no block) takes the same
+      // block, stood on the true corner; the pieces laid under it give way (cutUnderQuoins, below)
+      if (cornerStyle === 'block' && row === 0 && Math.abs(d0) < 1e-9 && laidRow.pieces.length) {
+        const like = ribbonQuoins.length ? bricks[ribbonQuoins[0].at] : null;
+        for (const { k, joint } of missedCorners(new Set(ribbonQuoins.map((q) => q.corner)), d1, typedBlockIn || blockInOf(band), rowBlockOff)) {
+          const base = like || (quoinType ? tagQuoins([laidRow.pieces[0]], [QUOIN], quoinType)[0] : laidRow.pieces[0]);
+          ribbonQuoins.push({ at: bricks.length, square: joint.blockPolygon, corner: k, key: ribbonKey, curved: false });
+          bricks.push({ ...base, id: `frame-corner-${k}`, polygon: joint.blockPolygon });
+          origins.push({ src: QUOIN });
+          if (stoneCorners) stoneCorners.add(k);
+        }
+      }
+      if (ribbonQuoins.length) quoinRibbons.push(ribbonQuoins);
       nextId = afterId;
     }
     depthSoFar += naturalWidth * rows;
@@ -1505,6 +1611,12 @@ export function bricksContourBands(primitives, bands, opts) {
     const curveEnds = closed && plannedBands.length ? contourJoints(primitives).filter((jt) => jt.kind === 'curveEnd' && runs(jt.k)).length : 0;
     return { cornerCuts, fanCorners, curveEnds };
   }
+  // corner-stones-full-size (CORNER_STONE_RULES): the corner stones of the outermost band that laid any -- each at the size
+  // set, so two on one short side overlap: split by a joint through their outlines' crossings (jointMeetingStones)
+  const cornerStoneOf = new Map((quoinRibbons[0] || []).filter((q) => q.corner != null && !q.curved).map((q) => [bricks[q.at].id, q.corner]));
+  let stonesJointed = 0;
+  if (CORNER_STONE_RULES.meet === 'crossings' && cornerStoneOf.size > 1) { const qs = quoinRibbons[0].filter((q) => cornerStoneOf.has(bricks[q.at].id));
+    stonesJointed = jointMeetingStones(bricks, qs.map((q) => q.at), set.grout.widthIn, qs.map((q) => q.square[0]), fitBoard ? (b) => clipPiecesToBoard([b], fitBoard, 0)[0] || b : null); }
   if (QUOIN_INNER_WRAP === 'L' && quoinRibbons.length > 1) {
     wrapInnerQuoins(bricks, quoinRibbons, set.grout.widthIn);
     // an inner L that cannot fit (it still meets another quoin: two corners closer than its arms, a notch's short
@@ -1596,10 +1708,26 @@ export function bricksContourBands(primitives, bands, opts) {
       let from = -1, best = 0;
       bricks.forEach((b, k) => { if (b.bandIndex !== 0) return; const x = polygonIntersection(b.polygon, st.polygon); const a = x.length >= 3 ? Math.abs(signedArea(x)) : 0; if (a > best) { best = a; from = k; } });
       if (from < 0) return; // (no band under it: nothing to take its look from)
+      // corner-stones-full-size: a corner stone standing over the whole of it wins (rule 2) -- no curve-end stone under a stone
+      if (cornerStoneOf.size && !fixed.reduce((rest, f) => (rest && overlapArea(rest, f) > MEDIAL_OVERLAP_SQIN ? largestOf(polygonDifference(rest, offsetPathInward(f, Jg, -inwardSignFor(f)))) : rest), st.polygon)) return;
       bricks.push({ ...bricks[from], id: `quoin-curve-end-${ci}`, polygon: st.polygon, curveEnd: true, ...(st.mitre ? { mitreStone: st.mitre } : {}) });
       origins.push({ src: QUOIN });
       quoinRibbons.push([{ at: bricks.length - 1, square: st.polygon, corner: null, key: 'curveEnds', curved: true }]);
     });
+  }
+  // (a curve-end stone is fitted among the corner stones -- `fixed`, above; one that still overlaps a corner stone meets it
+  // on the same joint, rule 3)
+  if (CORNER_STONE_RULES.meet === 'crossings' && withCurveEnds && cornerStoneOf.size) {
+    const all = quoinRibbons.flat(), ce = all.filter((q) => q.key === 'curveEnds'), cs = all.filter((q) => cornerStoneOf.has(bricks[q.at].id));
+    for (const c of cs) for (const e of ce) {
+      stonesJointed += jointMeetingStones(bricks, [c.at, e.at], set.grout.widthIn, [c.square[0], null]);
+      // no joint parted them (the curve-end stone lies inside the corner stone, a stone several bricks wide): the corner stone
+      // wins over what is under it (rule 2) -- the curve-end stone keeps what lies clear of it, a joint off
+      const C = bricks[c.at].polygon, E = bricks[e.at].polygon, x = polygonIntersection(C, E);
+      if (x.length < 3 || Math.abs(signedArea(x)) <= MEDIAL_OVERLAP_SQIN) continue;
+      const rest = largestOf(polygonDifference(E, offsetPathInward(C, set.grout.widthIn, -inwardSignFor(C))));
+      if (rest) bricks[e.at] = { ...bricks[e.at], polygon: rest };
+    }
   }
   const quoinIds = new Set(quoinRibbons.flat().map((q) => bricks[q.at].id)); // the result's `quoins` (below)
   // the quoin system: each quoin piece's part -- 'stone' (an outer corner stone, a chain stone: the face and the edge) or
@@ -1621,7 +1749,9 @@ export function bricksContourBands(primitives, bands, opts) {
     // soldier_stretcher: an arc piece's hull took the chord across its curved inner edge, 0.02 sq in into the wall)
     const wallZone = innerPath.length >= 3 ? offsetPathInward(innerPath, halfJoint, -inwardSignFor(innerPath)) : null;
     const keep = cutUnderQuoins(bricks, quoinRibbons, set.grout.widthIn, minArea, wallZone, withCurveEnds && curveEndJoinClear(opts.curveEndStones) ? new Set(['curveEnds']) : null,
-      withCurveEnds ? curveEndSliverW(opts.curveEndStones, ((plannedBands[0] && plannedBands[0].scaledL) || set.brickLengthIn) * set.brickHeightIn / set.brickLengthIn) : 0);
+      withCurveEnds ? curveEndSliverW(opts.curveEndStones, ((plannedBands[0] && plannedBands[0].scaledL) || set.brickLengthIn) * set.brickHeightIn / set.brickLengthIn)
+        : cornerStoneOf.size ? cornerStoneSliverW(((plannedBands[0] && plannedBands[0].scaledL) || set.brickLengthIn) * set.brickHeightIn / set.brickLengthIn) : 0,
+      cornerStoneOf.size && CORNER_STONE_RULES.absorbSlivers > 0 ? quoinRibbons.flat().filter((q) => cornerStoneOf.has(bricks[q.at].id)).map((q) => q.at) : null);
     if (keep.length !== bricks.length) { const b = keep.map((i) => bricks[i]), o = keep.map((i) => origins[i]); bricks.length = 0; bricks.push(...b); origins.length = 0; origins.push(...o); }
   }
   // (curve-end-wider: the fan beside a curve stone that ends at its tight arc's end -- even pieces over the gentle arc; Fred
@@ -1652,6 +1782,7 @@ export function bricksContourBands(primitives, bands, opts) {
     // stack into the wall's region (a 1.1 in block on a thinner stack) and leaves them out of that region
     ...(quoinIds.size ? { quoins: laid.filter((b) => quoinIds.has(b.id)).map((b) => b.polygon) } : {}),
     ...(blocksSkipped ? { blocksSkipped } : {}), ...(sillsSkipped ? { sillsSkipped } : {}), ...(quoinChainSkipped ? { quoinChainSkipped } : {}), // a block with no run of the outer band under it (frame-blocks.js), additive
+    ...(stonesJointed ? { cornerStonesJointed: stonesJointed } : {}), // corner-stones-full-size: the pairs of stones split by a joint, additive
     // F35 item 55 (seat E): an open centred ribbon's outline (a Brush stroke's grout region), additive
     ...(!closed && opts.centered ? { ribbonOutline: openRibbonOutline(enriched, ribbonStartDepth, depthSoFar) } : {}) };
 }

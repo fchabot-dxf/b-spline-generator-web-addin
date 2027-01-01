@@ -11,6 +11,7 @@
  */
 import { hullOf, polygonIntersection, polygonDifference, signedArea, loopSpan, sameParam, PARAM_TIE_IN, pointInPolygon, offsetPathInward, inwardSignFor } from './geometry.js';
 import { FAN_MIN_TIP_OF_HEIGHT } from './fan-centre.js'; // (curve-end-wider: a straight stone's short grain, mitreSidesOf)
+import { CORNER_STONE_RULES } from './primitive-ribbon.js'; // corner-stones-full-size: the corner stones' sliver width (cornerStoneSliverW)
 
 export const OVERLAP_SQIN = 1e-4; // two pieces sharing more than this are a collision (the rings meeting in a narrow neck)
 
@@ -563,6 +564,9 @@ export const curveEndFallbackOf = (rule) => CURVE_END_STONE_RULES[rule] && CURVE
  *  curve one's] of its stretch r0..r1 (`slabOf(r0, r1)`: a polygon; `mitreOf(jt)`), null on a miss -- and the rule's pairMax. */
 export const pairHalvesOf = (rule, slabOf, mitreOf, J, depth) => ({ pairMax: (CURVE_END_STONE_RULES[rule] && CURVE_END_STONE_RULES[rule].pairMax) || 0,
   halves: (g, r0, r1) => { const jp = g.parts.find((c) => c.jt), m = jp && mitreOf(jp.jt), q = m && slabOf(r0, r1), h = q && curveEndPairOf(rule, q, m, J, depth); return h ? [Math.abs(signedArea(h[0])), Math.max(...h.slice(1).map((x) => Math.abs(signedArea(x)))), !!m.E] : null; } }); // ([2]: the curve stone ends at E, never moved -- curveEndMitreOf)
+/** corner-stones-full-size: the same width for a piece a full-size corner stone cuts (primitive-ribbon.js
+ *  CORNER_STONE_RULES absorbSlivers x Fred's short grain, `H` the frame brick's height; 0: none). */
+export const cornerStoneSliverW = (H) => (CORNER_STONE_RULES.absorbSlivers || 0) * FAN_MIN_TIP_OF_HEIGHT * H;
 /** The width under which a piece beside a stone is a sliver, absorbed: CURVE_END_STONE_RULES absorbSlivers x Fred's short grain
  *  (1/3 of the brick height `H`, FAN_MIN_TIP_OF_HEIGHT; 1.1: a piece right at the minimum goes too -- MEASURED a ring course cut
  *  to 1.01 x short grain under a springer stone, template_1 10 x 14 keystone all around); 0: none, as before. */

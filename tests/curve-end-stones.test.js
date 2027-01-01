@@ -113,12 +113,13 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
 // Off (absent / 'off', every saved board): byte-identical to origin/main's lay (quoin-layout 8459ce41 hole fill included; repinned from main 108bcfa3, first pinned from 652303bf) -- digests from that lay, the
 // all-around arches included (their stones moved to stone-slabs.js unchanged; curve-end-wider 2026-12-31 repinned the two
 // all-around arches -- their curve ends are always the band rule's two mitred stones, Corners' curve ends or not; Fred: saved
-// boards may change)
+// boards may change; corner-stones-full-size 2027-01-01 repinned three_band long_short / rusticated: the two wedge pairs the
+// bottom corner stones cut to needles, just above each stone, are now joined into one piece each -- 2 pieces fewer, measured)
 const BASE = {
   'dentil_cornice|null': '157/0:a66805af2cb52c63:97d170e1550eee4a', 'dentil_cornice|"long_short"': '126/0:656d568c1a77a80a:97d170e1550eee4a',
   'dentil_cornice|"rusticated"': '129/0:1821be5bccef4d59:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:54238b498bf6ef98:97d170e1550eee4a',
-  'three_band|null': '103/0:738c68e6c7d36213:97d170e1550eee4a', 'three_band|"long_short"': '77/0:d025a289a69f8812:97d170e1550eee4a',
-  'three_band|"rusticated"': '75/0:26e070ea9b18eff1:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
+  'three_band|null': '103/0:738c68e6c7d36213:97d170e1550eee4a', 'three_band|"long_short"': '75/0:5cdae05534d79c7f:97d170e1550eee4a',
+  'three_band|"rusticated"': '73/0:12bb26c08d702519:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
   'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
   'florentine_architrave|"rusticated"': '101/0:26da8cbc1d86027f:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '117/0:3433adcb3c51cd62:97d170e1550eee4a',
   'arch_banded_all|null': '111/0:0d36b5f5e6cbfe1b:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:b32959ff125ab262:97d170e1550eee4a',

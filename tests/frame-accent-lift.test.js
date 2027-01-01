@@ -320,9 +320,10 @@ describe('the Accent lift row follows the LAID frame: hidden = one height, shown
     const flo = pinBoard('florentine_architrave', 'ratio');
     expect(frameLaysAccents(flo)).toBe(true); // the declared data still lists the raised band
     expect(judge(flo, PIN_BOARD)).toEqual({ faults: [], row: false });
-    // Fred's Oblong-up raised stone on a 4 x 6 portal with one soldier band: no corner has room, nothing raised is laid
+    // Fred's Oblong-up raised stone on a 4 x 6 portal with one soldier band: the stone is laid at the size set (corner stones
+    // at full size, Fred 2027-01-01; it was skipped for lack of room before), so the raised stones move with the lift
     const noRoom = portal('plain_soldier_1', { ...quoinParamsOf('plain'), type: 'custom', size: 1.25, shape: 'oblong', longShare: 2, longArm: 'vertical', stones: 0, curveEnds: 'off', relief: 'raised', edge: 'chamfer', edgeIn: 0.04, face: 'plain' });
     expect(frameLaysAccents(noRoom)).toBe(true);
-    expect(judge(noRoom, { templateId: 'template_2', W: 4, H: 6 })).toEqual({ faults: [], row: false });
+    expect(judge(noRoom, { templateId: 'template_2', W: 4, H: 6 })).toEqual({ faults: [], row: true });
   });
 });
