@@ -64,7 +64,10 @@ export const lineTracerSource = {
 };
 let _lines = null, _loading = null;
 /** Load the line tracer, once (a promise). Its upstream build is for Node (a CommonJS file that reads its .wasm with `fs`): it
- *  runs here unedited, handed `exports` and a `require` whose readFileSync gives the fetched bytes. */
+ *  runs here unedited, handed `exports` and a `require` whose readFileSync gives the fetched bytes.
+ *  Kept on purpose (looked at again 2027-01-01): the package publishes only this Node build (pkg/vtracer_wasm.js), so it cannot be
+ *  imported as an ES module; as a plain <script> it would need window.exports / require / __dirname set around it and would leave
+ *  its top-level names on the page; a web build means compiling the Rust ourselves, and the file would no longer be upstream's. */
 export function loadLineTracer() {
   if (_lines) return Promise.resolve();
   if (!_loading) {
