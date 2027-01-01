@@ -18,6 +18,13 @@ import {
 
 let _sculptStrokeDirty = false;
 
+/** The ground under the features (terrain + the Top sculpt): a result's cleanHeights when it has them on its grid, else its
+ *  heights. Read by the Top brush (Smooth averages it) and by the stroke cache (the live ground during a drag). */
+function groundOf(result) {
+    const c = result && result.cleanHeights;
+    return c && result.heights && c.length === result.heights.length ? c : result.heights;
+}
+
 /**
  * Compute all grid positions that should receive a stroke given a primary
  * position (ci, cj) and the current terrain symmetry setting.
@@ -67,7 +74,10 @@ export function onSculptStroke(layer, ci, cj, screenDY, scheduleRebuild) {
     const dZ = -screenDY * strength;
     const absZ = new Float32Array(nx * nz);
     if (layer === 'top') {
-        absZ.set(lastResult.heights);
+        // the GROUND the Top sculpt shapes (Fred 2026-12-31, claude 64: "I should be able to adjust with sculpt and not see the
+        // ridge"): terrain + sculpt before any feature (lastResult.cleanHeights), so Smooth beside the frame never averages the
+        // brick tops in and pulls the ground up to them; a result without it (none built yet): the heights, as before
+        absZ.set(groundOf(lastResult));
     } else if (P.thickenEnabled && lastResult.thickenData?.offsetPts) {
         const offsetPts = lastResult.thickenData.offsetPts;
         for(let k = 0; k < nx * nz; k++) absZ[k] = offsetPts[k * 3 + 2];
@@ -115,14 +125,19 @@ export function onSculptStart(layer) {
     if (layer === 'top' && lastResult?.heights && lastResult?.nx && lastResult?.nz) {
         const n = lastResult.heights.length;
         const baseStamped = new Float32Array(n);
+        // the ground without the sculpt too, so each tick's live ground = baseClean + preDelta (the Smooth brush reads it)
+        const ground = groundOf(lastResult);
+        const baseClean = new Float32Array(n);
         if (preDelta && preDelta.length === n) {
-            for (let k = 0; k < n; k++) baseStamped[k] = lastResult.heights[k] - preDelta[k];
+            for (let k = 0; k < n; k++) { baseStamped[k] = lastResult.heights[k] - preDelta[k]; baseClean[k] = ground[k] - preDelta[k]; }
         } else {
             baseStamped.set(lastResult.heights);
+            baseClean.set(ground);
         }
         setStrokeCache({
             layer,
             baseStamped,
+            baseClean,
             baseHeights: lastResult.baseHeights ? new Float32Array(lastResult.baseHeights) : null,
             thickenData: lastResult.thickenData || null,   // shared ref — reused, not copied
             nx: lastResult.nx,

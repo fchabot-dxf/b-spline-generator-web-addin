@@ -358,12 +358,18 @@ function handleStrokeFastPath(preview, nx, nz) {
         for (let k = 0; k < heights.length; k++) heights[k] += preDelta[k];
     }
     clipToStockTop(heights, P); // a sculpt stroke's live top: the same cutoff as the full build (core/clip-stock-top.js)
+    // the live GROUND (terrain + sculpt, no feature): what the Smooth brush averages on the next tick (core/sculpt-interaction.js)
+    let cleanHeights = heights;
+    if (strokeCache.baseClean && strokeCache.baseClean.length === heights.length) {
+        cleanHeights = new Float32Array(strokeCache.baseClean);
+        if (preDelta && preDelta.length === cleanHeights.length) for (let k = 0; k < cleanHeights.length; k++) cleanHeights[k] += preDelta[k];
+    }
     const thickenData = strokeCache.thickenData;
     const baseHeights = strokeCache.baseHeights ?? heights;
     setLastResult({
         ...(lastResult || {}),
         heights,
-        cleanHeights: heights, // approximate during stroke; recomputed on release
+        cleanHeights, // the ground during the stroke; the whole build recomputes it on release
         baseHeights,
         nx, nz,
         thickenData,
