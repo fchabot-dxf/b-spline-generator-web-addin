@@ -1566,13 +1566,13 @@ export function bricksContourBands(primitives, bands, opts) {
     const Jg = set.grout.widthIn, outer = wallRegionAtDepth(enriched, 0), wallAt = wallRegionAtDepth(enriched, depthSoFar + halfJoint);
     const fixed = quoinRibbons.flat().map((q) => bricks[q.at].polygon);
     const stones = outer.length >= 3 && wallAt.length >= 3 ? planCurveEndStones({ primitives, outer, openingEdge: offsetPathInward(wallAt, Jg, -inwardSignFor(wallAt)),
-      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones,
+      depth: stackDepth, fixed, L: plannedBands[0].scaledL || set.brickLengthIn, J: Jg, len: ceLen, rule: opts.curveEndStones, brickH: ((plannedBands[0].scaledL || set.brickLengthIn) * set.brickHeightIn) / set.brickLengthIn,
       ...(curveEndSnaps(opts.curveEndStones) ? { runs: bricks.filter((b) => b.bandIndex === 0 && !(b.rowIndex > 0) && !quoinRibbons.flat().some((q) => bricks[q.at] === b)).map((b) => b.polygon) } : {}) }) : [];
     stones.forEach((st, ci) => {
       let from = -1, best = 0;
       bricks.forEach((b, k) => { if (b.bandIndex !== 0) return; const x = polygonIntersection(b.polygon, st.polygon); const a = x.length >= 3 ? Math.abs(signedArea(x)) : 0; if (a > best) { best = a; from = k; } });
       if (from < 0) return; // (no band under it: nothing to take its look from)
-      bricks.push({ ...bricks[from], id: `quoin-curve-end-${ci}`, polygon: st.polygon, curveEnd: true });
+      bricks.push({ ...bricks[from], id: `quoin-curve-end-${ci}`, polygon: st.polygon, curveEnd: true, ...(st.mitre ? { mitreStone: st.mitre } : {}) });
       origins.push({ src: QUOIN });
       quoinRibbons.push([{ at: bricks.length - 1, square: st.polygon, corner: null, key: 'curveEnds', curved: true }]);
     });

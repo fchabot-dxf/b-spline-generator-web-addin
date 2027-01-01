@@ -62,7 +62,9 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
   for (const preset of PRESETS) {
     it(`${preset}: a stone at each of the 4 curve ends, the corner stones' relief, none dropped`, () => {
       const frame = frameOf(layOf(preset, LS(true))), ce = frame.filter((b) => b.curveEnd);
-      expect(ce).toHaveLength(4);
+      // (curve-end-wider, Fred 2026-12-31 "2 mitred stones": each curve end's stone is two, the straight's and the curve's)
+      expect(ce.filter((b) => b.mitreStone === 'straight')).toHaveLength(4);
+      expect(ce.every((b) => b.mitreStone), 'every curve-end stone mitred').toBe(true);
       const corner = cornerStones(frame)[0];
       for (const b of ce) { expect(b.quoinPart).toBe('stone'); expect(b.relief ?? null).toBe(corner.relief ?? null); }
     });
@@ -76,35 +78,42 @@ describe('template_11 9 x 12, Long & short 1.5 + Stones at curve ends', () => {
       expect(thin(on).filter((id) => !thin(off).includes(id))).toEqual([]);
     });
   }
-  // fitStones: a straight that cannot hold a whole brick between the curve-end stone and the corner stone is one stone -- the
-  // curve-end stone runs to a joint off the corner stone (Cornice dentil: was a 0.25 in strip, its outer brick dropped; Three
-  // band: the stone overlapped the 1.9 in corner stone and was not laid)
+  // fitStones: no band strip between the curve-end stone and the corner stone -- a whole brick, else the stone runs to a joint
+  // off the corner stone (Cornice dentil: was a 0.25 in strip, its outer brick dropped; Three band: the stone overlapped the 1.9
+  // in corner stone and was not laid; curve-end-wider, Fred 2026-12-31 "same size as their partner": a fillet pair's straight
+  // stone too short for its size with a brick between meets the corner stone at a joint)
   for (const preset of ['three_band', 'dentil_cornice']) {
-    it(`${preset}: each lower curve-end stone stands a joint off its corner stone (no band strip between)`, () => {
+    it(`${preset}: each lower curve-end stone stands a joint off its corner stone, or a whole brick (no band strip between)`, () => {
       const frame = frameOf(layOf(preset, LS(true))), corners = cornerStones(frame);
-      const lower = frame.filter((b) => b.curveEnd && cy(b.polygon) > 8);
+      const lower = frame.filter((b) => b.curveEnd && b.mitreStone === 'straight' && cy(b.polygon) > 8); // (curve-end-wider: the pair's straight stone, beside the corner)
       expect(lower).toHaveLength(2);
       for (const c of lower) {
-        const gap = Math.min(...corners.map((k) => polyDist(c.polygon, k.polygon)));
+        const k = corners.reduce((m, q) => (polyDist(c.polygon, q.polygon) < polyDist(c.polygon, m.polygon) ? q : m)), gap = polyDist(c.polygon, k.polygon);
         expect(gap, c.id).toBeGreaterThan(0.01);
-        expect(gap, c.id).toBeLessThan(0.1); // a joint: no brick fits there
+        // (a joint -- no brick fits there -- or every band piece between them a whole brick: none under half the brick's face)
+        const between = frame.filter((b) => !b.curveEnd && b.quoinPart !== 'stone' && polyDist(b.polygon, c.polygon) < 0.1 && polyDist(b.polygon, k.polygon) < gap + 0.1);
+        if (gap >= 0.1) { expect(between.length, c.id).toBeGreaterThan(0); for (const b of between) expect(width(b.polygon), `${c.id} ${b.id}`).toBeGreaterThanOrEqual(SLIVER_IN); }
       }
     });
   }
-  it('florentine_architrave: the chain stops a joint before a curve-end stone (the shoulder corners keep 1 stone, not 2)', () => {
+  // (curve-end-wider: the pair's straight stone, about the depth past its mitre, takes the bottom arms' room -- their chain
+  // stones give way to it, never lapped; the top corner, no curve end near, keeps its 2)
+  it('florentine_architrave: the chain stops a joint before a curve-end stone (the shoulder corners give way to the pair)', () => {
     const arms = (frame) => { const n = new Map(); for (const b of frame) if (b.quoinChain) { const k = `${b.quoinChain.corner}${b.quoinChain.arm}`; n.set(k, (n.get(k) || 0) + 1); } return n; };
     const on = frameOf(layOf('florentine_architrave', LS(true))), off = frameOf(layOf('florentine_architrave', LS(false)));
     const chain = on.filter((b) => b.quoinChain), ce = on.filter((b) => b.curveEnd);
     expect(chain.length).toBeGreaterThan(0);
     for (const c of ce) for (const k of chain) expect(polyDist(c.polygon, k.polygon), `${c.id} - ${k.id}`).toBeGreaterThan(0.01);
-    expect(Math.max(...arms(on).values())).toBe(2); // the top corner keeps its 2
-    expect([...arms(on).values()].filter((n) => n === 1).length).toBe(4); // the two bottom corners: 1 per arm (off: 2)
     expect([...arms(off).values()].every((n) => n === 2)).toBe(true);
+    expect(Math.max(...arms(on).values())).toBe(2); // the top corner keeps its 2
+    expect(arms(on).size).toBeLessThan(arms(off).size); // the two bottom corners' arms: none (the lay before the pair: 1 each)
   });
 });
 
 // Off (absent / 'off', every saved board): byte-identical to origin/main's lay (quoin-layout 8459ce41 hole fill included; repinned from main 108bcfa3, first pinned from 652303bf) -- digests from that lay, the
-// all-around arches included (their stones moved to stone-slabs.js unchanged)
+// all-around arches included (their stones moved to stone-slabs.js unchanged; curve-end-wider 2026-12-31 repinned the two
+// all-around arches -- their curve ends are always the band rule's two mitred stones, Corners' curve ends or not; Fred: saved
+// boards may change)
 const BASE = {
   'dentil_cornice|null': '157/0:a66805af2cb52c63:97d170e1550eee4a', 'dentil_cornice|"long_short"': '126/0:656d568c1a77a80a:97d170e1550eee4a',
   'dentil_cornice|"rusticated"': '129/0:1821be5bccef4d59:97d170e1550eee4a', 'dentil_cornice|{"type":"plain","size":1.25,"wrap":"L"}': '137/0:54238b498bf6ef98:97d170e1550eee4a',
@@ -112,8 +121,8 @@ const BASE = {
   'three_band|"rusticated"': '75/0:26e070ea9b18eff1:97d170e1550eee4a', 'three_band|{"type":"plain","size":1.25,"wrap":"L"}': '87/0:83522833e934b87f:97d170e1550eee4a',
   'florentine_architrave|null': '126/0:e1c51fa18d420e8a:97d170e1550eee4a', 'florentine_architrave|"long_short"': '99/0:778c601ca1aec2f1:97d170e1550eee4a',
   'florentine_architrave|"rusticated"': '101/0:26da8cbc1d86027f:97d170e1550eee4a', 'florentine_architrave|{"type":"plain","size":1.25,"wrap":"L"}': '117/0:3433adcb3c51cd62:97d170e1550eee4a',
-  'arch_banded_all|null': '135/0:157a8d11e5dc9b47:97d170e1550eee4a', 'arch_banded_all|"long_short"': '135/0:40b8a4fc2bee585e:97d170e1550eee4a',
-  'arch_head_all|null': '127/0:4d97c67d7ab38c3e:97d170e1550eee4a', 'arch_head_all|"long_short"': '127/0:56daded685d60b49:97d170e1550eee4a',
+  'arch_banded_all|null': '111/0:1deb9be760777439:97d170e1550eee4a', 'arch_banded_all|"long_short"': '111/0:3ddfaa6564f50e9f:97d170e1550eee4a',
+  'arch_head_all|null': '103/0:4e279af470e3afd0:97d170e1550eee4a', 'arch_head_all|"long_short"': '103/0:6606fce2163d37d0:97d170e1550eee4a',
 };
 describe('Off = the lay before (template_11 9 x 12)', () => {
   for (const [key, digest] of Object.entries(BASE)) {

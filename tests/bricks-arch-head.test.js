@@ -65,7 +65,7 @@ describe('the declaration', () => {
   it('the editor sends it with the Frame element', () => {
     const editor = { _mW: 7, _mH: 10, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] };
     const settings = { frameBandPreset: 'arch_head', seed: 1, setId: 1, brickLengthIn: 1 };
-    expect(brickLayInput(editor, settings, { primitives: rectPrims(7, 10), bands: [], insetRect: null }).arch).toEqual({ spec: 'arch_head' });
+    expect(brickLayInput(editor, settings, { primitives: rectPrims(7, 10), bands: [], insetRect: null }).arch).toEqual({ spec: 'arch_head', curveEndStones: 'band' }); // (curve-end-wider: every lay takes the band rule, Fred 2026-12-31)
   });
 });
 

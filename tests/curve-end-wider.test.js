@@ -1,10 +1,13 @@
 /**
- * curve-end-wider (Fred 2026-12-31, claude 64 10x14: "stone at curve end, can we make stones wider", his red outline; option B):
- * each curve-end stone covers the end of the curve AND runs onto the straight, its curve-side face a ring joint (square to the
- * arc), its straight-side face a course joint (square to the straight), the band's full depth; never one stone with a corner
- * stone or another curve end's (no S-stone) -- too close, it is moved or shortened so a brick stays between
- * (core/bricks/stone-slabs.js CURVE_END_STONE_RULES 'band', fitStones noMerge, snapStones). The app lays EVERY board with it,
- * saved ones too (Fred 2026-12-31: "saved boards, I don't care, stop trying to save them"; editor-brick-tool.js _layInput).
+ * curve-end-wider (Fred 2026-12-31, claude 64 10x14, his red outline "2 mitred stones" -- "this allows a concave shape that
+ * isn't fragile"; every bar-to-bar joint mitred): at every curve end two stones, one on the straight and one on the curve,
+ * their shared face the MITRE where the straight band meets the curved one (through the band's inner corner along the
+ * bisector of its angle, out to the outer edge), a joint between them; the straight one's far face a course joint, the curve
+ * one's a ring joint (radial), both the band's full depth, about the depth along the outer edge each, never one stone with a
+ * corner stone or another curve end's; no piece round the corner with a needle end or a sliver (the narrowest end at least
+ * FAN_MIN_TIP_OF_HEIGHT of the brick height). Neither takes a square ornament tile: an outline face (stone-slabs.js
+ * IRREGULAR_STONE_FACE -- Fred: "irregular stones need their own set of patterns"). The app lays EVERY board with it, saved
+ * ones too (Fred 2026-12-31: "saved boards, I don't care, stop trying to save them"; editor-brick-tool.js _layInput).
  * SYNTHETIC boards shaped like claude 64 (its saved brickSettings written out below, never the owner's file): template_10,
  * arch_bead_all / three_band, Corners pick Rosette with Stones at curve ends on, at 4.5x6.5 (Scale to fit 0.45 from 10x14) and
  * 10x14; and like claude 13 (template_2, Arch keystone all around, Corners Square + Palmette). Laid through the app's own
@@ -18,6 +21,8 @@ import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/ht
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
 import { buildRibbonPrimitives, frameBandsOf, brickLayInput } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { contourJoints } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/stone-slabs.js';
+import { FAN_MIN_TIP_OF_HEIGHT } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/fan-centre.js';
+import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { signedArea, pointInPolygon, polygonIntersection } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
@@ -165,12 +170,22 @@ function stoneOf(x, piece, sAt) {
   const on = poly.map((v) => { const a = at(v); return { v, ...a, r: rel(a.s), on: a.d <= eps }; });
   const outerOnes = on.filter((o) => o.on);
   const lo = outerOnes.reduce((m, o) => (o.r < m.r ? o : m)), hi = outerOnes.reduce((m, o) => (o.r > m.r ? o : m));
+  // (a face: from its outer corner along the stone's side, over every vertex in line with it (within 2 deg), to its inner corner)
   const face = (o) => {
-    const i = on.indexOf(o), n = on.length, q = [on[(i + 1) % n], on[(i - 1 + n) % n]].find((w) => !w.on);
-    if (!q) return { skew: 90, arc: null };
-    const dx = q.v.x - o.v.x, dy = q.v.y - o.v.y, l = Math.hypot(dx, dy) || 1;
-    const arc = x.primitives.reduce((m, pr) => { const d = distTo(o.v, pr.type === 'line' ? [pr.p0, pr.p1] : sampleLoop([pr])); return d < m.d ? { d, arc: pr.type === 'arc' } : m; }, { d: Infinity, arc: null }).arc;
-    return { skew: (Math.asin(Math.min(1, Math.abs((dx * o.t.x + dy * o.t.y) / l))) * 180) / Math.PI, arc };
+    const i = on.indexOf(o), n = on.length, sd = [1, -1].find((k) => !on[(i + k + n) % n].on);
+    if (sd == null) return { o: o.v, q: null, skew: 90 };
+    let q = on[(i + sd + n) % n].v;
+    for (let k = i + 2 * sd; Math.abs(k - i) < n; k += sd) {
+      const w = on[((k % n) + n) % n].v, a = Math.atan2(q.y - o.v.y, q.x - o.v.x), b = Math.atan2(w.y - o.v.y, w.x - o.v.x);
+      if (Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) > (2 * Math.PI) / 180 || Math.hypot(w.x - o.v.x, w.y - o.v.y) <= Math.hypot(q.x - o.v.x, q.y - o.v.y)) break;
+      q = w;
+    }
+    // (skew off the contour's own normal there: the arc's radius, the line's normal -- not a sampled chord's)
+    const pr = x.primitives.reduce((m, c) => { const d = distTo(o.v, c.type === 'line' ? [c.p0, c.p1] : sampleLoop([c])); return d < m.d ? { d, c } : m; }, { d: Infinity, c: null }).c;
+    const t = pr && pr.type === 'arc' ? (() => { const rx = o.v.x - pr.cx, ry = o.v.y - pr.cy, l = Math.hypot(rx, ry) || 1; return { x: -ry / l, y: rx / l }; })()
+      : pr ? (() => { const lx = pr.p1.x - pr.p0.x, ly = pr.p1.y - pr.p0.y, l = Math.hypot(lx, ly) || 1; return { x: lx / l, y: ly / l }; })() : o.t;
+    const dx = q.x - o.v.x, dy = q.y - o.v.y, l = Math.hypot(dx, dy) || 1;
+    return { o: o.v, q, skew: (Math.asin(Math.min(1, Math.abs((dx * t.x + dy * t.y) / l))) * 180) / Math.PI };
   };
   return { r0: lo.r, r1: hi.r, faces: [face(lo), face(hi)] };
 }
@@ -180,6 +195,19 @@ const alongGap = (x, a, b) => {
   for (const u of sp(a)) for (const v of sp(b)) { const d = Math.abs(u - v); g = Math.min(g, d, per - d); }
   return g;
 };
+
+/** A piece's narrowest end against the least width `w` (Fred's short grain: no needle tip, no sliver): from each corner, how
+ *  far in (in w) before the piece is w wide -- the nearest point a disc w across fits in it (Infinity: nowhere, a sliver).
+ *  A square or mitred corner of a whole piece is under 1.5; a needle end, or a flat end narrower than w, is more. */
+function narrowEndOf(poly, w) {
+  const xs = poly.map((v) => v.x), ys = poly.map((v) => v.y), st = w / 8, centres = [];
+  const edgeDist = (q) => { let d = Infinity; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)); d = Math.min(d, Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy)); } return d; };
+  for (let x = Math.min(...xs) + st / 2; x < Math.max(...xs); x += st) for (let y = Math.min(...ys) + st / 2; y < Math.max(...ys); y += st) {
+    if (pointInPolygon(x, y, poly) && edgeDist({ x, y }) >= w / 2) centres.push({ x, y });
+  }
+  if (!centres.length) return Infinity;
+  return Math.max(...poly.map((v) => Math.min(...centres.map((c) => Math.hypot(c.x - v.x, c.y - v.y))))) / w;
+}
 
 const CASES = Object.freeze([
   ['arch_bead_all + Rosette, curve ends on', {}],
@@ -192,31 +220,68 @@ const B_CASES = Object.freeze([
   ...C64_SIZES.flatMap((size) => casesAt(size).map(([name, over]) => [size, `claude 64 ${size}: ${name}`, over])),
   ['claude 13', 'claude 13 4.5x6.5: Arch keystone all around, portal, Square + Palmette, curve ends off', {}],
 ]);
-describe('curve-end-wider (Fred 2026-12-31, option B): every board lays every curve end its own full-depth stone, its faces on joints', () => {
+describe('curve-end-wider (Fred 2026-12-31, "2 mitred stones"): every board lays every curve end two full-depth stones, mitred where the bands meet', () => {
   for (const [size, name, over] of B_CASES) {
     it(name, () => {
-      const was = curveEnds(size, settingsAt(size, over), true), now = curveEnds(size, settingsAt(size, over)), J = now.J;
-      const L = settingsAt(size, over).sizeByElement.frame; // the frame's brick
+      const set = settingsAt(size, over), was = curveEnds(size, set, true), now = curveEnds(size, set), J = now.J, L = set.sizeByElement.frame; // the frame's brick
+      const bs = brickSetById(set.setIds.frame), minW = (FAN_MIN_TIP_OF_HEIGHT * L * bs.brickHeightIn) / bs.brickLengthIn; // Fred's short grain: the least end
       expect(now.ends.length).toBe(4);
-      const ceStones = new Set(now.ends.map((e) => e.piece).filter(Boolean)), corners = now.pieces.filter(isCorner);
-      for (const e of now.ends) {
-        const at = `${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}): along ${e.along.toFixed(3)} reach ${e.reach.toFixed(3)} depth ${e.depth.toFixed(3)} ${e.piece && e.piece.id}`;
-        expect(e.piece, at).toBeTruthy();
-        // never one stone with a corner stone, never one over two curve ends (no S-stone)
-        expect(isCorner(e.piece), at).toBe(false);
-        expect(now.ends.filter((f) => f.piece === e.piece).length, at).toBe(1);
-        expect(e.reach, at).toBeGreaterThanOrEqual(e.depth - 2 * J); // the band's whole depth
-        // over the curve's end and onto the straight: one face a ring joint (square to the arc), the other a course joint
-        // (square to the straight)
-        const st = stoneOf(now, e.piece, loopParam(now.outer).at(e.p).s), faces = `${at} faces ${JSON.stringify(st)}`;
-        expect(st.r0 < -J && st.r1 > J, faces).toBe(true);
-        expect(st.faces.map((x) => x.arc).sort(), faces).toEqual([false, true]);
-        for (const x of st.faces) expect(x.skew, faces).toBeLessThan(3);
-        // at least a brick along the edge from every other stone; shorter than the band is deep only where that brick needs it
-        // (no room for a second one: its ends on the course's joints may take up to a joint's pitch more)
-        const gaps = [...corners, ...[...ceStones].filter((o) => o !== e.piece)].map((o) => alongGap(now, e.piece, o)), gap = Math.min(...gaps);
-        expect(gap, `${at} gap ${gap.toFixed(3)} (L ${L})`).toBeGreaterThanOrEqual(L - J);
-        if (e.along < e.depth - J) expect(gap, `${at} shortened, gap ${gap.toFixed(3)}`).toBeLessThan(2 * L);
+      const mitred = now.pieces.filter((b) => b.mitreStone), corners = now.pieces.filter(isCorner);
+      // (claude 13's S-bends: one curve stone between the two straights of each, stone-slabs.js abutPairsOf share -- 6)
+      const s13 = size === 'claude 13';
+      expect(mitred.length).toBe(s13 ? 6 : 8);
+      const near = (e, kind) => mitred.filter((b) => b.mitreStone === kind).reduce((m, b) => { const d = Math.min(...b.polygon.map((v) => Math.hypot(v.x - e.p.x, v.y - e.p.y))); return d < m.d ? { d, b } : m; }, { d: Infinity, b: null }).b;
+      const pairs = now.ends.map((e) => ({ e, st: near(e, 'straight'), cv: near(e, 'curve') }));
+      expect(new Set(pairs.map((x) => x.st)).size).toBe(4); // each curve end its own straight stone
+      expect(new Set(pairs.map((x) => x.cv)).size).toBe(s13 ? 2 : 4); // and its own curve stone (an S-bend's shared)
+      const vdist = (a, b) => Math.min(...a.polygon.flatMap((u) => b.polygon.map((v) => Math.hypot(u.x - v.x, u.y - v.y))));
+      for (const { e, st, cv } of pairs) {
+        const at = `${name} @ (${e.p.x.toFixed(2)}, ${e.p.y.toFixed(2)}) depth ${e.depth.toFixed(3)} ${st.id} + ${cv.id}`;
+        const sAt = loopParam(now.outer).at(e.p).s;
+        for (const b of [st, cv]) {
+          expect(isCorner(b), at).toBe(false); // never with a corner stone
+          expect(Math.max(...b.polygon.map((v) => distTo(v, now.outer))), `${at} ${b.id} reach`).toBeGreaterThanOrEqual(e.depth - 2 * J); // the band's whole depth
+          expect(b.quoinLook ? b.quoinLook.face : 'plain', at).not.toBe('motif'); // no square ornament tile on an irregular stone
+        }
+        // the straight one's far face a course joint, the curve one's a ring joint: square to the outer edge (its normal: radial on the curve)
+        const fs = stoneOf(now, st, sAt), fc = stoneOf(now, cv, sAt), faces = `${at} ${JSON.stringify({ fs, fc })}`;
+        const far = (f, other) => (vdist({ polygon: [f.faces[0].o] }, other) > vdist({ polygon: [f.faces[1].o] }, other) ? [f.faces[0], f.faces[1]] : [f.faces[1], f.faces[0]]);
+        const [sFar, sNear] = far(fs, cv), [cFar, cNear] = far(fc, st);
+        // (within 5 deg: the stones' sides are the normals of the band's sampled outer edge -- up to 4.2 deg off the true radius
+        // MEASURED on claude 64's 0.58 in arc at 4.5x6.5)
+        // (an S-bend's two curve stones share their far face, at the curve's turn: no ring there to be square to)
+        // (or share one: claude 13 -- its far face the other straight's mitre)
+        const sBend = pairs.some((x) => x.cv !== cv && alongGap(now, cv, x.cv) < 2 * J) || pairs.some((x) => x.e !== e && x.cv === cv);
+        expect(sFar.skew, faces).toBeLessThan(5);
+        if (!sBend) expect(cFar.skew, faces).toBeLessThan(5);
+        // the mitre: the two near faces one line, a joint apart
+        const ang = (f) => Math.atan2(f.q.y - f.o.y, f.q.x - f.o.x), dA = Math.abs(Math.atan2(Math.sin(ang(sNear) - ang(cNear)), Math.cos(ang(sNear) - ang(cNear))));
+        expect(Math.min(dA, Math.PI - dA) * 180 / Math.PI, faces).toBeLessThan(3);
+        const ux = Math.cos(ang(sNear)), uy = Math.sin(ang(sNear)), gapM = Math.abs((cNear.o.x - sNear.o.x) * -uy + (cNear.o.y - sNear.o.y) * ux);
+        expect(gapM, faces).toBeGreaterThan(0.5 * J);
+        expect(gapM, faces).toBeLessThan(2 * J + 1e-3);
+        // each about the depth along the outer edge, at least half of it (mitreMinShare)
+        for (const f of [fs, fc]) expect(f.r1 - f.r0, faces).toBeGreaterThanOrEqual(0.5 * e.depth - 2 * J);
+        // at least a brick along the edge from every other stone -- but two curve stones of an S-bend too short for both and a
+        // brick, which meet at one joint
+        // (an S-bend's other pair whose curve stone abuts this one's: no brick between them at all, so not measured)
+        // (a fillet pair's straight stone too close to a corner stone for its size and a brick between meets it at one joint --
+        // Fred 2026-12-31, "same size as their partner": fitStones join -- so a corner stone a joint off the straight one is too)
+        const abutting = pairs.filter((x) => x.cv !== cv && alongGap(now, cv, x.cv) < 2 * J);
+        const others = [...corners, ...pairs.filter((x) => x.cv !== cv && !abutting.includes(x)).flatMap((x) => [x.st, x.cv])];
+        for (const o of others) {
+          const g = Math.min(alongGap(now, st, o), alongGap(now, cv, o)), joined = corners.includes(o) && alongGap(now, st, o) < 2 * J && alongGap(now, cv, o) >= L - J;
+          if (!joined) expect(g, `${at} gap to ${o.id} ${g.toFixed(3)} (L ${L})`).toBeGreaterThanOrEqual(L - J);
+        }
+      }
+      // at every corner -- the two stones and every piece beside them within the band's depth of the curve end -- no needle
+      // end and no sliver: its narrowest end at least minW (Fred: "a concave shape that isn't fragile", his short grain; the
+      // lay before had up to 5.4 x minW there: the old wedge stones and the bits round them)
+      const round = now.pieces.filter((b) => (mitred.includes(b) || mitred.some((m) => vdist(b, m) < 2 * J)) && pairs.some(({ e }) => b.polygon.some((v) => Math.hypot(v.x - e.p.x, v.y - e.p.y) < e.depth)));
+      for (const b of round) {
+        const n = narrowEndOf(b.polygon, minW);
+        if (process.env.TIPS && n > 1.2) console.log('TIP', name, b.id, b.mitreStone || b.part || '', n.toFixed(2), JSON.stringify(b.polygon.map((v) => [+v.x.toFixed(3), +v.y.toFixed(3)])));
+        expect(n, `${name} ${b.id} narrowest end (minW ${minW.toFixed(3)})`).toBeLessThanOrEqual(1.5);
       }
       expect(overlaps(now.pieces)).toEqual([]);
       expect(now.r.archStep || 0).toBe(was.r.archStep || 0); // the arch keeps its rung
@@ -228,39 +293,49 @@ describe('curve-end-wider (Fred 2026-12-31, option B): every board lays every cu
   }
 });
 
-describe('curve-end-wider: every board turns every stone motif to face the opening (Fred: "the ornements should face inward")', () => {
+const centreOf = (poly) => poly.reduce((a, p) => ({ x: a.x + p.x / poly.length, y: a.y + p.y / poly.length }), { x: 0, y: 0 });
+/** Every motif stone faces the opening (a board axis, toward the centre); no mitred stone carries a motif -- Fred: "irregular
+ *  stones need their own set of patterns": a mitred stone takes the face that follows any outline (stone-slabs.js
+ *  irregularFaceOf), the square ornament stays on the rectangular corner stones. */
+function motifsAndMitres(r, c) {
+  const pieces = [...r.frameBricks, ...(r.archBricks || [])], motifs = pieces.filter((b) => b.quoinLook && b.quoinLook.face === 'motif');
+  for (const b of motifs) {
+    const u = b.quoinLook.motifUp, at = `${b.id} ${JSON.stringify(u)}`, m = centreOf(b.polygon);
+    expect(u, at).toBeTruthy();
+    expect(Math.abs(u.x) + Math.abs(u.y), at).toBe(1); // a quarter turn: a board axis
+    expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), at).toBeGreaterThan(0); // toward the inside
+    expect(b.mitreStone, at).toBeFalsy();
+  }
+  return { motifs, mitred: pieces.filter((b) => b.mitreStone) };
+}
+describe('curve-end-wider: every motif faces the opening (Fred: "the ornements should face inward"); the mitred stones take an outline face', () => {
   for (const size of C64_SIZES) for (const [name, over] of CASES) {
     it(`claude 64 ${size}: ${name}`, () => {
-      const motifs = (s, before) => { const r = lay(size, s, before).r; return [...r.frameBricks, ...(r.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif'); };
-      const now = motifs(settingsAt(size, over)), c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 };
-      expect(now.length).toBeGreaterThanOrEqual(4);
-      for (const b of now) {
-        const u = b.quoinLook.motifUp, at = `${b.id} ${JSON.stringify(u)}`;
-        expect(u, at).toBeTruthy();
-        expect(Math.abs(u.x) + Math.abs(u.y), at).toBe(1); // a quarter turn: a board axis
-        const m = b.polygon.reduce((a, p) => ({ x: a.x + p.x / b.polygon.length, y: a.y + p.y / b.polygon.length }), { x: 0, y: 0 });
-        expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), at).toBeGreaterThan(0); // toward the inside
-      }
+      const c = { x: SIZES[size].W / 2, y: SIZES[size].H / 2 }, { motifs, mitred } = motifsAndMitres(lay(size, settingsAt(size, over)).r, c);
+      expect(motifs.length).toBeGreaterThanOrEqual(2); // the corner stones keep the Rosette
+      expect(mitred.length).toBe(8);
+      for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain'); // Rosette -> plain (no outline face implied)
       // the lay of before: up the board (no motifUp: height-profile.js QUOIN_MOTIF_UP)
-      expect(motifs(settingsAt(size, over), true).filter((b) => b.quoinLook.motifUp)).toEqual([]);
+      const was = lay(size, settingsAt(size, over), true).r;
+      expect([...was.frameBricks, ...(was.archBricks || [])].filter((b) => b.quoinLook && b.quoinLook.face === 'motif' && b.quoinLook.motifUp)).toEqual([]);
+    });
+  }
+  for (const size of C64_SIZES) {
+    it(`claude 64 ${size}: Corners Cushion -- both mitred stones of each curve end take the cushion's pillow face`, () => {
+      const { mitred } = motifsAndMitres(lay(size, settingsAt(size, { frameQuoin: { type: 'cushion', curveEnds: 'on' } })).r, { x: SIZES[size].W / 2, y: SIZES[size].H / 2 });
+      expect(mitred.length).toBe(8);
+      for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('pillow');
     });
   }
 });
 
-describe('curve-end-wider: claude 13 -- its curve-end stones are bigger blocks, keep the motif, every motif facing in', () => {
-  it('each curve end: a motif stone at least as long as the band is deep (Fred: "or make them bigger"); every motif faces the opening, the corners on the vertical axis', () => {
-    const now = curveEnds('claude 13', settingsAt('claude 13'));
-    for (const e of now.ends) {
-      expect(e.piece && e.piece.quoinLook && e.piece.quoinLook.face, e.piece && e.piece.id).toBe('motif'); // a real block: it keeps the motif
-      expect(e.along, `${e.piece.id} along ${e.along.toFixed(3)} depth ${e.depth.toFixed(3)}`).toBeGreaterThanOrEqual(e.depth - now.J);
-    }
-    const c = { x: 2.25, y: 3.25 }, motifs = now.pieces.filter((b) => b.quoinLook && b.quoinLook.face === 'motif');
-    for (const b of motifs) {
-      const u = b.quoinLook.motifUp, m = b.polygon.reduce((a, p) => ({ x: a.x + p.x / b.polygon.length, y: a.y + p.y / b.polygon.length }), { x: 0, y: 0 });
-      expect(u, b.id).toBeTruthy();
-      expect(u.x * (c.x - m.x) + u.y * (c.y - m.y), b.id).toBeGreaterThan(0);
-      if (b.part === 'cornerStone') expect(u.x, b.id).toBe(0); // corners face on the vertical axis
-    }
+describe('curve-end-wider: claude 13 -- two mitred stones at each curve end, no ornament on them; the corner motifs face in', () => {
+  it('the mitred stones are plain (Palmette is a square tile); every motif faces the opening, the corners on the vertical axis', () => {
+    const { motifs, mitred } = motifsAndMitres(lay('claude 13', settingsAt('claude 13')).r, { x: 2.25, y: 3.25 });
+    expect(mitred.length).toBe(6); // (each S-bend: straight, one shared curve stone, straight)
+    for (const b of mitred) expect(b.quoinLook && b.quoinLook.face, b.id).toBe('plain');
+    expect(motifs.length).toBeGreaterThanOrEqual(2);
+    for (const b of motifs) if (b.part === 'cornerStone') expect(b.quoinLook.motifUp.x, b.id).toBe(0); // corners face on the vertical axis
   });
 });
 
