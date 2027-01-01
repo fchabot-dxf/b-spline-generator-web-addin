@@ -45,14 +45,16 @@ async function load(w, h, mobile) {
 
 const V = `await import('/b-spline-gen/html/main/easy-view.js')`;
 const tier = (t) => ev(`(async()=>{ document.getElementById(${JSON.stringify(t === 'easy' ? 'uiTierEasy' : 'uiTierFull')}).click(); await new Promise(r=>setTimeout(r,700)); return document.body.dataset.uiTier; })()`);
-const open = (t, k) => ev(`(async()=>{ const v=(${V}); v.openEasyTab(${JSON.stringify(t)}); ${k ? `v.openEasySection(${JSON.stringify(k)});` : ''} await new Promise(r=>setTimeout(r,600)); return 1; })()`);
+const MODE = process.argv[6] || 'easy';
+const ST_TABS = `await import('/b-spline-gen/html/main/sidebar-tabs.js')`;
+const open = (t, k) => ev(`(async()=>{ const v=(${V}); const T=(${ST_TABS}); ${MODE === 'full' ? `T.setSidebarTab(${JSON.stringify(t)}); ${k ? `T.revealSidebarSection(${JSON.stringify(k)});` : ''}` : `v.openEasyTab(${JSON.stringify(t)}); ${k ? `v.openEasySection(${JSON.stringify(k)});` : ''}`} await new Promise(r=>setTimeout(r,600)); return 1; })()`);
 const PREFIX = process.argv[5] || 'after';
 for (const [w, h, mobile, tag] of [[390, 844, true, 'phone'], [1280, 800, false, 'desktop']]) {
   await load(w, h, mobile);
-  await tier('easy');
+  await tier(MODE);
   for (const [t, k, name] of [['board', 'panel-stock', 'board'], ['shape', 'panel-sculpt-top', 'shape'], ['output', 'panel-export', 'output'], ['layers', null, 'features']]) {
     await open(t, k);
-    await shot(`${PREFIX}-${name}-${tag}`);
+    await shot(`${PREFIX}-${MODE}-${name}-${tag}`);
   }
 }
 console.log('errors', JSON.stringify(errors));

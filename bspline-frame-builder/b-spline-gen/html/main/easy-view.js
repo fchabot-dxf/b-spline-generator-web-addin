@@ -18,7 +18,7 @@
  * EASY_EVERY_TAB_ACTIONS (the ones every category shows: Generate new seed).
  * Which tab and panel are open is device UI state (localStorage EASY_VIEW_STORAGE_KEY), never the board.
  */
-import { SIDEBAR_TABS, SIDEBAR_SECTION_FEATURES, sectionKey, tabOfSection, declaredSectionOrder } from './sidebar-tabs.js';
+import { SIDEBAR_TABS, SIDEBAR_SECTION_FEATURES, sectionKey, tabOfSection, declaredSectionOrder, setSidebarCurrent } from './sidebar-tabs.js';
 import { SECTION_ICONS, themeEasyEl } from './section-themes.js';
 import { featureIconSvg } from './feature-icons.js';
 import { libIcons } from '../core/lib-icons.js';
@@ -121,7 +121,10 @@ export function initEasyView(doc = document) {
   const saved = readState() || {};
   _v = { doc, sidebar, sections, view, tabs, chips, chipScroll, close, actions, more, tab: saved.tab || null, open: saved.open === undefined ? undefined : saved.open, showAll: new Set() };
   onUiTierChange(() => render());
-  doc.addEventListener('sidebar-section-reveal', (e) => { if (getUiTier() === 'easy' && e.detail && e.detail.key) openEasySection(e.detail.key); });
+  // ONE sidebar UI for both modes (Fred 2026-12-31: "its only one shared ui"): a section revealed by code, or a branch opened
+  // (its hidden label tapped, setSidebarTab), moves the tabs in Easy and in Full alike
+  doc.addEventListener('sidebar-section-reveal', (e) => { if (e.detail && e.detail.key) openEasySection(e.detail.key); });
+  doc.addEventListener('sidebar-branch-open', (e) => { if (e.detail && e.detail.id && _v && _v.tab !== e.detail.id) openEasyTab(e.detail.id); });
   // a value typed in the sheet may change what "N changed" says
   sections.addEventListener('change', () => {
     if (getUiTier() !== 'easy') return;
@@ -188,18 +191,18 @@ function render() {
   const { doc } = v;
   const panels = pageSections(doc);
   const easy = getUiTier() === 'easy';
-  for (const [k, p] of panels) {
-    const on = easy && k === v.open;
-    p.toggleAttribute('data-easy-open', on);
-    p.toggleAttribute('data-easy-all', easy && v.showAll.has(k));
-  }
-  if (!easy) { v.sidebar.removeAttribute('data-easy-tab'); setLayout(false, false); return; }
   const all = easyTabs(doc);
   if (!all.some((t) => t.id === v.tab)) v.tab = (all.find((t) => t.sections.length) || all[0]).id;
   const tab = all.find((t) => t.id === v.tab);
   if (v.open === undefined) v.open = tab.sections[0] || null; // a device's first look: the first panel open
   if (v.open && !tab.sections.includes(v.open)) v.open = tab.sections[0] || null;
-  for (const [k, p] of panels) p.toggleAttribute('data-easy-open', k === v.open);
+  // data-tab-open: the panel the tabs show (both modes); data-easy-open / data-easy-all: Easy's own simplification of it
+  for (const [k, p] of panels) {
+    p.toggleAttribute('data-tab-open', k === v.open);
+    p.toggleAttribute('data-easy-open', easy && k === v.open);
+    p.toggleAttribute('data-easy-all', easy && v.showAll.has(k));
+  }
+  setSidebarCurrent(v.tab); // the tree's open branch follows (the brick matrix and code still read it)
   v.sidebar.dataset.easyTab = v.tab;
 
   // the category tabs
@@ -247,9 +250,9 @@ function render() {
     return b;
   }));
   v.actions.hidden = !acts.length;
-  if (v.open) stampTiers(doc, panels.get(v.open));
+  if (easy && v.open) stampTiers(doc, panels.get(v.open));
   renderMore();
-  setLayout(true, !!v.open);
+  setLayout(easy, !!v.open);
 }
 
 /** THE "N more settings" FOOT (one builder): `box` filled with "N more settings - N changed  Show" for `info` ({ count, changed }:
@@ -340,7 +343,7 @@ function renderMore() {
   v.more.replaceChildren();
   v.more.hidden = true;
   v.moreSig = null;
-  if (!panel) return;
+  if (!panel || getUiTier() !== 'easy') return; // Full shows every row: no fold
   const showing = v.showAll.has(v.open);
   const info = sheetInfo(panel);
   v.moreSig = moreSig(v, info);

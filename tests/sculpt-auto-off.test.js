@@ -11,7 +11,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (ori
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { applyParam } from '../bspline-frame-builder/b-spline-gen/html/main/param-manager.js';
 import { bindControls } from '../bspline-frame-builder/b-spline-gen/html/main/ui-bindings.js';
-import { initSidebarTabs, toggleSidebarBranch } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
+import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { initEasyMode, setUiTier, _resetEasyModeForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { initEasyView, openEasySection, openEasyTab, closeEasySheet, _resetEasyViewForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
 
@@ -30,6 +30,8 @@ async function boot() {
   document.body.innerHTML = PAGE;
   window.togglePanel = (h) => { h.classList.toggle('collapsed'); h.nextElementSibling.classList.toggle('hidden'); };
   initSidebarTabs();
+  initEasyMode(); initEasyView(); // the one shared tab UI (both modes): only the open tab's section is shown
+  openEasySection('panel-sculpt-top');
   // Sculpt Top's panel body open, as the user has it while sculpting (Full)
   const body = document.querySelector('.panel-sculpt-top > .panel-body');
   P.activeSculptLayer = null;
@@ -48,20 +50,19 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
     expect(on()).toBe('top');
   });
 
-  it('Full: folding the panel itself turns it off (the old trigger, kept)', async () => {
-    panel().querySelector(':scope > .panel-body').classList.add('hidden');
+  it('Full: another tab of the shared tab strip turns it off (the panel is no longer shown)', async () => {
+    openEasyTab('output');
     await tick();
     expect(on()).toBe(null);
   });
 
-  it('Full: folding the Shape section (the category split) turns it off', async () => {
-    toggleSidebarBranch('shape');
+  it('Full: another section tab of the same category turns it off', async () => {
+    openEasySection('panel-sculpt-bot');
     await tick();
     expect(on()).toBe(null);
   });
 
   it('Easy: closing the sheet (its X) turns it off', async () => {
-    initEasyMode(); initEasyView();
     setUiTier('easy');
     openEasySection('panel-sculpt-top');
     await tick();
@@ -72,7 +73,6 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
   });
 
   it('Easy: opening another chip turns it off', async () => {
-    initEasyMode(); initEasyView();
     setUiTier('easy');
     openEasySection('panel-sculpt-top');
     await tick();
@@ -82,7 +82,6 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
   });
 
   it('Easy: switching to another tab turns it off', async () => {
-    initEasyMode(); initEasyView();
     setUiTier('easy');
     openEasySection('panel-sculpt-top');
     await tick();
@@ -92,7 +91,6 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
   });
 
   it('Easy -> Full with the Shape section folded turns it off; with it open it stays on', async () => {
-    initEasyMode(); initEasyView();
     setUiTier('easy');
     openEasySection('panel-sculpt-top');
     await tick();
@@ -106,7 +104,6 @@ describe('Sculpt turns off whenever its panel is no longer shown', () => {
   });
 
   it('Easy: Sculpt Bottom stays on while its own sheet is open, off when it closes', async () => {
-    initEasyMode(); initEasyView();
     setUiTier('easy');
     applyParam('activeSculptLayer', 'bot');
     openEasySection('panel-sculpt-bot');
