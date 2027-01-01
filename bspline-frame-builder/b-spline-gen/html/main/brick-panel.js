@@ -41,7 +41,7 @@ import {
   quoinIconSvg, frameQuoinRisksFor, frameQuoinRiskCtx, frameQuoinOf, frameLaidStackDepthFor, frameQuoinBoardFor, frameCornerStonesFor, frameQuoinStoneInFor,
   removableAt, removedBrickPolygons, removedBrickMatches, showRemovedSpots, setBrickRemovalsSource,
   presetHasOrnament, motifHasOrnament, frameOrnamentStyleOf, frameOrnamentNotesFor, frameOrnamentRolesFor, brickColourRolesFor,
-  boardLaysAccents, accentLiftOf, frameLaidAccentsOf,
+  boardLaysAccents, accentLiftOf, frameLaidAccentsOf, brickDepth,
 } from '../editor/editor-brick-tool.js';
 import { ORNAMENT_PROFILES, ORNAMENT_RELIEFS, ORNAMENT_AXIS_LABELS, ORNAMENT_MOTIFS, isFillMotif, ornamentIconSvg } from '../core/bricks/ornaments.js';
 import { ORNAMENT_FAMILIES, ORNAMENT_ROLES, ORNAMENT_FILL_PARAMS, ORNAMENT_NONE, ORNAMENT_FROM_PRESET, ornamentFamilyMotifs, ornamentPickOf } from '../core/bricks/ornament-families.js'; // ornament-families (Fred 2026-12-31)
@@ -579,17 +579,8 @@ export function setGroutProfile(profile, commit = 'surface') { // F35 item 18: h
   commitBrickSetting(commit);
 }
 
-function syncReliefToggle() {
-  const inverted = !!P.brickSettings.invert;
-  document.getElementById('brickBtnReliefRaised')?.classList.toggle('active', !inverted);
-  document.getElementById('brickBtnReliefCarved')?.classList.toggle('active', inverted);
-}
-
-export function setInvert(on, commit = 'generate') {
-  P.brickSettings.invert = on;
-  syncReliefToggle();
-  commitBrickSetting(commit);
-}
+/* (bricks-ui-cleanup item 14, 2027-01-01: the "Bricks are: Raised | Carved" toggle -- setInvert / syncReliefToggle -- went. The
+ * Height is signed: editor-brick-tool.js brickDepth; a saved board's invert folds in on read, the Height row drops it.) */
 
 /** 'Wall sits' (owner 2026-12-27, core/bricks/library.js WALL_SITS; was F35 item 18's Top Follow | Flat): one button per
  *  declared choice, the stored brickTopMode's lit. On a 'stand' board (library.js HEIGHT_MODELS) its top rounding + wear
@@ -1565,7 +1556,6 @@ function syncControlsFromState() {
   syncElementLook(); // the active element's size + joint, its default chip, its resets
   syncGroutPaintRow(); // item 55
   syncFrameOffsetControl();
-  syncReliefToggle();
   syncControlRequires();
   syncRaisedSection();
   syncBrickTopToggle();
@@ -1574,7 +1564,7 @@ function syncControlsFromState() {
   syncCoverToggle();
   syncElementLevels();
   syncAccentControls();
-  setPair('brickReliefHeightSlider', 'brickReliefHeight', s.reliefIn);
+  setPair('brickReliefHeightSlider', 'brickReliefHeight', brickDepth(s)); // the signed Height (a saved Carved board: below 0)
   syncWindowSurround();
   document.getElementById('brickSeed').value = s.seed;
   syncProfileToggle();
@@ -2494,7 +2484,8 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
     if (slider) slider.value = String(v);
     if (number) number.value = String(v);
     P.brickSettings[key] = v;
-    if (also) Object.assign(P.brickSettings, also(v));
+    // `also`: the fields written with it (a value undefined = the key dropped: a retired one the move supersedes)
+    if (also) for (const [k, w] of Object.entries(also(v))) { if (w === undefined) delete P.brickSettings[k]; else P.brickSettings[k] = w; }
     return true;
   };
   const drag = (raw) => { if (apply(raw)) commitBrickSetting(commit, 'onDrag'); };
@@ -2516,11 +2507,12 @@ export function bindSlider(sliderId, numberId, key, parse = parseFloat, commit =
  *  laid -- then it reaches that layer's bricks alone. Measured before: the Strokes' size 0.75 moved 88.4 % of the board's
  *  cells, the Wall's included. A user edit only: a load never runs this, so a saved board lays exactly as before. */
 function heightFollowsSize(from, sizeIn) {
-  if (!(from.sizeIn > 0) || !(from.reliefIn > 0) || !(sizeIn > 0)) return;
+  // (a carved board's Height is below 0 since bricks-ui-cleanup item 14: it scales the same, its sign kept)
+  if (!(from.sizeIn > 0) || !(Math.abs(from.reliefIn) > 0) || !(sizeIn > 0)) return;
   if (laidBrickKinds().some((k) => k !== from.kind)) return; // another layer's bricks would move with the board-wide Height
   const reliefIn = Math.round((from.reliefIn * sizeIn / from.sizeIn) * 1e6) / 1e6; // (float noise off the number box)
   P.brickSettings.reliefIn = reliefIn;
-  setPair('brickReliefHeightSlider', 'brickReliefHeight', reliefIn);
+  setPair('brickReliefHeightSlider', 'brickReliefHeight', brickDepth(P.brickSettings));
 }
 
 /** Brick size's own binder: the active element's size (a per-element look), clamped to the declared range, from the
@@ -5190,7 +5182,7 @@ export const BRICK_SETTING_OF = Object.freeze({
   brickSurfaceWearRow: 'surfaceWear',
   // the regroup (owner 2026-12-28): Brick top's and On the surface's rows, now panel rows in every card
   brickWearInRow: 'wearIn', brickTopRoundRow: 'topRoundIn',
-  brickReliefRow: 'invert', brickTopModeRow: 'brickTopMode|="organic"', brickCoverRow: 'cover',
+  brickTopModeRow: 'brickTopMode|="organic"', brickCoverRow: 'cover', // (brickReliefRow 'invert' went: item 14)
   // Wall: Pattern, Accent relief, Height
   brickWallRotationRow: 'wallRotationDeg', brickLargeStonesRow: 'largeStones',
   brickWallAccentRow: 'accent.preset', brickAccentOptionsRow: 'accent.params',
@@ -5297,8 +5289,6 @@ export function initBrickPanel() {
   bindGroutField('brickGroutDepth', 'groutDepth', 'surface', (v) => _writeJointDepth(v));
   _renderLookResets(); // the Size & joint section's ↺ (ELEMENT_LOOK_RESETS)
   // F35 item 18 (3): Relief + Max Height moved to the main sidebar -- 'auto' there (re-lay at once)
-  document.getElementById('brickBtnReliefRaised')?.addEventListener('click', () => setInvert(false, 'auto'));
-  document.getElementById('brickBtnReliefCarved')?.addEventListener('click', () => setInvert(true, 'auto'));
   for (const w of WALL_SITS) document.getElementById(WALL_SITS_BUTTON[w.id])?.addEventListener('click', () => setBrickTopMode(w.id));
   document.getElementById('brickRaisedLevel')?.addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
@@ -5337,7 +5327,8 @@ export function initBrickPanel() {
   renderBrushStripesRow(document.getElementById('brickBrushStripesToggle')); // the Brick stroke's Stripes chips
   document.getElementById('brickBtnOrientationStretcher')?.addEventListener('click', () => setOrientation('stretcher'));
   document.getElementById('brickBtnOrientationSoldier')?.addEventListener('click', () => setOrientation('soldier'));
-  bindSlider('brickReliefHeightSlider', 'brickReliefHeight', 'reliefIn', parseFloat, 'auto');
+  // bricks-ui-cleanup item 14: the SIGNED Height (below 0 = carved); a move drops a saved board's retired Raised | Carved key
+  bindSlider('brickReliefHeightSlider', 'brickReliefHeight', 'reliefIn', parseFloat, 'auto', () => ({ invert: undefined }));
   // F35 item 21: a LAYOUT setting -- the editor marks it pending (Generate)
   bindSlider('brickLargeStonesSlider', 'brickLargeStones', 'largeStones', (v) => Math.max(0, Math.min(1, parseFloat(v))));
   // item 9: the window surround (Frame tab). (Missing bricks, Clumping, Crumble top bias and Crumble frame too went 2027-01-01,

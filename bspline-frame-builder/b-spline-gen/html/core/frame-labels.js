@@ -94,7 +94,6 @@ export const UI_LABELS = Object.freeze({
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
   // the Bricks regroup (owner 2026-12-28, the audit mock's five sections; main/brick-tab-sections.js): the rows' words there
   brickFinish: 'Finish', // Easy's New / Weathered (Ruin retired 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES)
-  brickRelief: 'Bricks are', // Raised | Carved (was the card's 'Relief')
   brickSurface: 'Surface',
   brickSetRow: 'Brick type', // the set row (was the section title 'Bricks' over it)
   // the feature block's all-layer pickers (main/brick-panel.js BRICK_QUICK_SETTINGS; the regroup keeps the feature / layer split,

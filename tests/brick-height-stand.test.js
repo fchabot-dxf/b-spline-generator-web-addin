@@ -157,6 +157,15 @@ describe('a saved board opens on the stand model (MIGRATIONS brick-height-legacy
       expect(s.heightModel).toBe('stand');
     });
   }
+  // bricks-ui-cleanup item 14 (2027-01-01): "Bricks are: Raised | Carved" went -- the Height is signed. A board at Height
+  // -0.065 (no toggle) stamps EXACTLY what the Carved board (invert + 0.065) stamped: the pin above, taken before the change
+  it('a signed Height -0.065 (no Raised | Carved toggle) stamps the pinned Carved board\'s heights', async () => {
+    const s = saved({ reliefIn: -0.065, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } });
+    expect(s.invert).toBe(false); // (the helper's saved board: the toggle off, the sign on the Height)
+    const laid = piecesOf(s, layBoard(s));
+    const { z } = await stamp(s, laid, g, hills(g));
+    expect(digest(z)).toBe(pinned['pascal carved flush']);
+  });
   it('two overlapping region layers on a saved board: as pinned (the stand model sets each pass, never stacks)', async () => {
     const s = saved({ zOffset: 0.1 });
     const laid = piecesOf(s, layBoard(s));

@@ -25,7 +25,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.lastIndexOf('</body>') + 7).
 const $ = (id) => document.getElementById(id);
 // (the Bricks regroup, owner 2026-12-28: the board-wide rows in their three hosts, + Finish and Over features below -- every one in
 // the Bricks row's five sections, mirrored into its card)
-const FIELDS = ['brickFinishToggle', 'brickBtnCoverCover', 'brickLayWarnings', 'brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic',
+const FIELDS = ['brickFinishToggle', 'brickBtnCoverCover', 'brickLayWarnings', 'brickBtnTopOrganic',
   'brickBtnTopFlat', 'brickFinishToggle', 'brickSurfaceWear', 'brickReliefHeight', 'brickReliefHeightSlider'];
 const card = () => document.querySelector('#layerStackCard [data-card-key="bricks"]'); // the selected row's card, under the list
 let saved;
@@ -64,13 +64,14 @@ describe('the Brick card holds the old Brick panel\'s fields', () => {
       expect(card().contains($(id)), `${id} in the Brick card`).toBe(true);
     }
   });
-  it('the fields still write the brick settings: Carved, Raised, Flat top', () => {
+  it('the fields still write the brick settings: a carved (below 0) Height, a raised one, Flat top', () => {
     openLayerStackItem('bricks');
-    $('brickBtnReliefCarved').click();
-    expect(P.brickSettings.invert).toBe(true);
+    const height = (v) => { const e = $('brickReliefHeightSlider'); e.value = String(v); e.dispatchEvent(new Event('change')); };
+    height(-0.125); // (the Raised | Carved pair went: bricks-ui-cleanup item 14)
+    expect(P.brickSettings.reliefIn).toBe(-0.125);
     expect(card().querySelector('.layer-card-summary').textContent).toMatch(/^Wall — Carved /);
-    $('brickBtnReliefRaised').click();
-    expect(P.brickSettings.invert).toBe(false);
+    height(0.125);
+    expect(P.brickSettings.reliefIn).toBe(0.125);
     $('brickBtnTopFlat').click();
     expect(P.brickSettings.brickTopMode).toBe('flat');
   });

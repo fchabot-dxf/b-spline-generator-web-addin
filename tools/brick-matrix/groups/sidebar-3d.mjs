@@ -9,8 +9,9 @@ import { SURFACE, click, set } from './_shared.mjs';
 const SAVED_BOARD_ONLY = { setting: 'heightModel', satisfied: { not: 'stand' }, why: 'A new board stands its bricks Height above the surface: no Lift / Smooth ground (a saved board keeps them)' };
 const SAVED_BOARD = { heightModel: 'legacy' };
 export const rows = [
-  { name: 'Relief: Carved', kind: 'sidebar', do: click('brickBtnReliefCarved'), expect: SURFACE },
-  { name: 'Relief: Raised', kind: 'sidebar', do: click('brickBtnReliefRaised'), expect: SURFACE },
+  // bricks-ui-cleanup item 14 (2027-01-01): the Raised | Carved toggle went -- a Height below 0 carves, above 0 raises
+  { name: 'Height -0.125 (carved)', kind: 'sidebar', do: set('brickReliefHeight', -0.125), expect: SURFACE },
+  { name: 'Height 0.125 (raised)', kind: 'sidebar', do: set('brickReliefHeight', 0.125), expect: SURFACE },
   // turn 207: each pair first moves AWAY from the new-board default (core/state.js) -- Wall sits starts Smooth since 2026-12-27
   { name: 'Brick top: Organic', kind: 'sidebar', do: click('brickBtnTopOrganic'), expect: SURFACE },
   { name: 'Brick top: Flat', kind: 'sidebar', do: click('brickBtnTopFlat'), expect: SURFACE },

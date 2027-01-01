@@ -52,7 +52,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   });
   it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, the On-the-surface rows (Missing bricks went, bricks-ui-cleanup)', () => {
     for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
-      ['brickReliefRow', 'surface'], ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
+      ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);

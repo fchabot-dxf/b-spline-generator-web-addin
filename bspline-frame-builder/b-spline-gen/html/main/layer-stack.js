@@ -53,6 +53,7 @@ import { STACK_UNFOLDED_EVENT } from '../editor/editor-drawer.js';
 import { makeSplitter } from '../editor/splitter.js';
 import { commitEdit } from '../editor/editor-commit.js';
 import { clearBrickElements } from '../editor/editor-clear.js';
+import { brickDepth } from '../editor/editor-brick-tool.js'; // the Bricks' signed Height (their summary line)
 import { themeSectionEl, themeColorEl, themeEasyEl, SECTION_ICONS } from './section-themes.js';
 import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
@@ -163,7 +164,7 @@ const unlessZero = (v) => (v === 0 ? undefined : v);
  * Each type's CARD ROWS (FEATURE_CARD_ROWS ids): { get(item), set(item, v) } -- the value in the row's own unit (Raised /
  * Carved: 'raised' | 'carved'; % / in). Where the type ALREADY has the field, the row edits THAT field through the type's
  * existing write (no second copy); only the fields a type lacked are new (core/stamp/strength.js, pass-fields.js).
- *   relief    Draw / Lattice: the sign of layer.depth; Bricks: P.brickSettings.invert (the Brick panel's setInvert);
+ *   relief    Draw / Lattice: the sign of layer.depth; Bricks: the sign of its Height (editor-brick-tool.js brickDepth);
  *             STL / Height: the record's raise (the panels' own 'raise' control)
  *   strength  NEW everywhere: layer.strength / P.brickSettings.strength / rec.strength
  *   zOffset   STL: position.z (the panel's Z control, the pass's zOffset); Height: rec.zOffset (its Z offset control);
@@ -227,7 +228,8 @@ const EDITOR_LAYER_ROWS = Object.freeze({
  *  and the Pixel, Fred 2026-12-27). */
 const DRAW_ROWS = EDITOR_LAYER_ROWS;
 // the Bricks regroup (owner 2026-12-28, main/brick-tab-sections.js): Relief ("Bricks are") and Over features below are panel rows
-// of the On-the-surface section (#brickReliefRow / #brickCoverRow: the same fields, the panel's own writes), so the card has no
+// of the On-the-surface section (#brickCoverRow: the same field, the panel's own write; "Bricks are" went 2027-01-01, the Height
+// is signed), so the card has no
 // row of its own for them. Its last rows -- Overall %, Soften outline, Lift, Smooth ground, retired rows a saved board only --
 // went 2027-01-01 (bricks-ui-cleanup): a saved board keeps their values (strength / softness still carve), nothing edits them.
 const BRICK_ROWS = Object.freeze({});
@@ -374,7 +376,8 @@ export const FEATURE_TYPES = Object.freeze({
       const s = brickSettings() || {};
       // its layers named in the order its rows list them (subRows: top first -- Strokes, Brick frame, Wall)
       const parts = [...item.ref].reverse().map((l) => l.name).filter(Boolean).join(' · ');
-      return `${parts ? `${parts} — ` : ''}${s.invert ? 'Carved' : 'Raised'} ${inches(s.reliefIn)} in`;
+      const d = brickDepth(s); // the signed Height (bricks-ui-cleanup item 14; a saved board's Carved folded in)
+      return `${parts ? `${parts} — ` : ''}${d < 0 ? 'Carved' : 'Raised'} ${inches(Math.abs(d))} in`;
     },
     placement: () => placementOf(brickSettings() && brickSettings().placement),
     async setPlacement(_item, v) {

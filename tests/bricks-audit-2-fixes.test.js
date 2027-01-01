@@ -112,15 +112,7 @@ describe('7. the lit choice tapped again rebuilds nothing', () => {
     $(lit).click(); // back
     expect(stages).toEqual(['heightMask']);
   });
-  it('Relief (a re-lay): the lit one again stages nothing, the other one its rebuild', () => {
-    const relief = $('brickBtnReliefRaised').classList.contains('active') ? ['brickBtnReliefRaised', 'brickBtnReliefCarved'] : ['brickBtnReliefCarved', 'brickBtnReliefRaised'];
-    $(relief[0]).click();
-    expect(stages).toEqual([]);
-    $(relief[1]).click();
-    expect(stages.length).toBe(1);
-    stages.length = 0;
-    $(relief[0]).click();
-  });
+  // (the Relief Raised | Carved pair went: bricks-ui-cleanup item 14 -- the Height's sign carves)
 });
 
 describe('8. White rocks on a band-less frame preset (the Arch): greyed, why shown', () => {

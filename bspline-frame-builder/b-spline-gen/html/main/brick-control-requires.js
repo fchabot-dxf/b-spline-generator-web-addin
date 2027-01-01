@@ -58,7 +58,7 @@ export const PICKED_STROKE_RUSTIC_OLD = 'This stroke was drawn before strokes la
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
-const SIDEBAR_BRICK_CONTROLS = ['brickBtnReliefRaised', 'brickBtnReliefCarved', 'brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
+const SIDEBAR_BRICK_CONTROLS = ['brickBtnTopOrganic', 'brickBtnTopFlat', 'brickBtnTopSmooth',
   'brickTopRound', 'brickTopRoundSlider', 'brickWearIn', 'brickWearInSlider',
   'brickSurfaceWear', 'brickSurfaceWearSlider', 'brickReliefHeight', 'brickReliefHeightSlider'];
 

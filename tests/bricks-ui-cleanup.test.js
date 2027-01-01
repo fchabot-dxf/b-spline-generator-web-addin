@@ -219,3 +219,28 @@ describe('item 9: Custom corners Face is a tile picker (its nine words overlappe
     BP.selectBrickRegion('wall');
   });
 });
+
+describe('item 14: no "Bricks are: Raised | Carved" -- the Height is signed', () => {
+  const height = () => Number($('brickReliefHeight').value);
+  const move = (v) => { const e = $('brickReliefHeightSlider'); e.value = String(v); e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); };
+  it('no Raised | Carved row; the Height runs from -max to +max (the max mirrored)', () => {
+    load(NEW());
+    expect($('brickReliefRow')).toBeNull();
+    expect($('brickBtnReliefCarved')).toBeNull();
+    for (const id of ['brickReliefHeightSlider', 'brickReliefHeight']) expect([$(id).min, $(id).max], id).toEqual(['-0.25', '0.25']);
+    expect('invert' in NEW()).toBe(false); // a new board carries no toggle
+  });
+  it('a saved Carved board (invert + 0.125) loads showing Height -0.125, nothing rewritten', () => {
+    const s = { ...NEW(), invert: true, reliefIn: 0.125 }, was = clone(s);
+    load(s);
+    expect(height()).toBe(-0.125);
+    expect(P.brickSettings).toEqual(was);
+  });
+  it('moving the Height writes the signed value and drops the retired key', () => {
+    move(-0.1);
+    expect(P.brickSettings.reliefIn).toBe(-0.1);
+    expect('invert' in P.brickSettings).toBe(false);
+    move(0.15);
+    expect(P.brickSettings.reliefIn).toBe(0.15);
+  });
+});

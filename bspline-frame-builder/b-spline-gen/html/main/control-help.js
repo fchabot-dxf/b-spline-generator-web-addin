@@ -44,7 +44,7 @@ export const CONTROL_HELP = Object.freeze({
   sculptTopHardness: 'Height per pixel you drag (in), added to the top surface under the brush: drag up raises, down lowers.',
   sculptBotHardness: 'Height per pixel you drag (in), added to the back (the underside) under the brush: up raises it.',
   // ── Bricks (3D + the editor's Brick tab) ──
-  brickReliefHeight: 'How high the bricks stand above the surface; on a new board their joints too (Carved: how deep they cut in).',
+  brickReliefHeight: 'How high the bricks stand above the surface (on a new board their joints too); below 0 they are carved in, that deep.',
   brickGroutDepth: 'How far the joints sit below the brick tops (older boards: below the surface). 0 = flush, for a painted finish.',
   brickTopRound: 'How far each brick\'s top rounds down at its edges, in inches. Not changed by the Height.',
   brickWearIn: 'How deep the worn texture on each brick\'s top goes, in inches (0 = a clean top). Not changed by the Height. Shown only on a saved board that set its own: moving the Wear sets it too.',

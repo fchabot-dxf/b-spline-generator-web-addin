@@ -40,7 +40,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import {
-  initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setInvert, setSeed, generateBricks,
+  initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setSeed, generateBricks,
   setBrickTopMode, setFinish, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
@@ -84,7 +84,7 @@ const FIXTURE = `
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
   <div id="brickAccentLiftRow" style="display:none;"><input type="number" id="brickAccentLift" value="0.025"></div>
-  <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
+  <input id="brickReliefHeightSlider" type="range" min="-1" max="1" step="0.001"><input id="brickReliefHeight">
   <button id="brickGroutColorNone"></button><div><input type="number" id="brickGroutEdge"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
   <!-- item 33's #brickFrameCornerList is retired (2026-10-11: a preset bundles its corner) -->
@@ -244,7 +244,7 @@ describe("Main sidebar ('auto'): the same setters re-lay straight away", () => {
     ['frame band preset', () => setFrameBandPreset('three_band', 'auto')],
     ['set', () => selectSet(1, 'auto')],
     ['brick size', () => setBrickSize(1.5, 'auto')],
-    ['relief', () => setInvert(true, 'auto')],
+    ['a carved Height (bricks-ui-cleanup item 14: the sign of the Height)', () => { const e = $('brickReliefHeightSlider'); e.value = '-0.1'; e.dispatchEvent(new Event('change')); }],
     ['seed', () => setSeed(7, 'auto')],
   ])('%s', (_name, change) => {
     change();
@@ -366,10 +366,10 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
     expect(runBricks.mock.calls[0][1].reliefIn).toBe(0.2);
     expect(pending()).toBe(false);
   });
-  it('the Raised/Carved relief toggle (moved to the sidebar) re-lays at once', () => {
-    $('brickBtnReliefCarved').click();
+  it('a carved Height (below 0: bricks-ui-cleanup item 14, the Raised / Carved toggle went) re-lays at once', () => {
+    fire('brickReliefHeightSlider', -0.125, 'change');
     expect(runBricks).toHaveBeenCalledTimes(1);
-    expect(runBricks.mock.calls[0][1].invert).toBe(true);
+    expect(runBricks.mock.calls[0][1].reliefIn).toBe(-0.125);
     expect(pending()).toBe(false);
   });
   // brick regions (Fred 2026-12-25): the quick Brick size / Wall pattern / Frame bands rows moved to their region panels
@@ -986,20 +986,20 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
 
   it('N5: no Wall/Frame bricks -> the sidebar BRICK controls are greyed with a visible reason; a Generate enables them', () => {
     setup('brush');
-    expect($('brickBtnReliefCarved').disabled).toBe(true);
+    expect($('brickReliefHeight').disabled).toBe(true);
     // (the board-wide quick Set left the page: the Bricks regroup, Fred 2026-12-28 -- Brick type is per layer only)
-    expect($('brickBtnReliefCarved').title).toMatch(/No bricks on this board yet/);
+    expect($('brickReliefHeight').title).toMatch(/No bricks on this board yet/);
     expect(shown('brickSidebarNoBricks')).toBe(true);
     selectBrickRegion('wall');
     $('brickGenerate').click();
-    expect($('brickBtnReliefCarved').disabled).toBe(false);
+    expect($('brickReliefHeight').disabled).toBe(false);
     expect(shown('brickSidebarNoBricks')).toBe(false);
   });
 
   it('N5: a reloaded board whose saved drawing has wall bricks counts as laid before the editor loads it', () => {
     P.editorSvg = '<svg><polygon data-brick-gen="1" data-brick="wall" points="0,0 1,0 1,1"/></svg>';
     setup('brush');
-    expect($('brickBtnReliefCarved').disabled).toBe(false);
+    expect($('brickReliefHeight').disabled).toBe(false);
   });
 
   it("N7: Scissors hides the shared rows too (a cut keeps each piece's draw-time settings)", () => {

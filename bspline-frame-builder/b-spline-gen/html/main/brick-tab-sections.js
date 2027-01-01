@@ -31,7 +31,7 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  *   1 Brick top       Finish and its Wear (Easy) + the top's look (Full): Wear depth; a layer's Edge rounding
  *   2 Bricks          what is laid: the set, the pattern / bands, size, the ONE Height, missing bricks, colour
  *   3 Grout           a layer's depth, width, colour (+ its print-only Edge)
- *   4 On the surface  Bricks are Raised | Carved, Wall sits, Over features below
+ *   4 On the surface  Wall sits, Over features below (Bricks are Raised | Carved went: the Height is signed)
  *   5 More            one fold (folded) for the rarely needed
  * KEPT APART (owner 2026-12-28, "I don't want that" -- the 2026-12-26 split stays): the FEATURE block (the Bricks row, General:
  * "applies to all brick layers") holds only the board-wide values (brickSettings' own fields); a LAYER block (Wall / Brick frame / Strokes) holds only that layer's own (the per-element fields: pattern, its set,
@@ -49,8 +49,9 @@ const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brick
 // 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutSpacingHint', 'brickGroutPaintRow'],
   FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
-// 4 On the surface: board-wide, Easy shows Raised | Carved
-const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickReliefRow', 'brickTopModeRow', 'brickCoverRow'], FULL(['brickReliefRow']));
+// 4 On the surface: board-wide (Full only: "Bricks are Raised | Carved", its one Easy row, went 2027-01-01 -- bricks-ui-cleanup
+// item 14, the Height is signed)
+const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickTopModeRow', 'brickCoverRow'], FULL());
 // 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several). A section may take
 // `cardRows` = the feature card's own rows shown in it (main/layer-stack.js renders them in the card's More group); none now:
 // Overall %, Soften outline, Lift and Smooth ground went 2027-01-01 (bricks-ui-cleanup: retired rows a saved board only).
@@ -120,7 +121,7 @@ export const BRICK_ROW_ICONS = Object.freeze({
   // Feature . Bricks (board-wide)
   brickFinishRow: 'brick-finish', brickSurfaceWearRow: 'brick-wear', brickWearInRow: 'brick-wear-depth',
   brickReliefHeightRow: 'brick-height', brickAccentLiftRow: 'lift',
-  brickReliefRow: 'relief', brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
+  brickTopModeRow: 'wall-sits', brickCoverRow: 'over-features',
   brickTopRoundRow: 'brick-round', brickSeedRow: 'seed',
   // every layer
   brickSharedSet: 'brick-type', brickSizeBlock: 'brick-size', brickColourRow: 'colours',

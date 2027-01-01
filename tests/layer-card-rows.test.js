@@ -9,9 +9,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
-vi.mock('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', async (orig) => ({ ...(await orig()), commitBrickSetting: vi.fn(), setInvert: vi.fn() }));
+vi.mock('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', async (orig) => ({ ...(await orig()), commitBrickSetting: vi.fn() }));
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { commitBrickSetting, setInvert } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { applyStampLayers, flatBrickPlaneHeights } from '../bspline-frame-builder/b-spline-gen/html/core/engine/apply-stamp-layers.js';
 import { _collectStampPasses } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { gaussianSmooth } from '../bspline-frame-builder/b-spline-gen/html/core/gaussian.js';
@@ -178,7 +178,7 @@ describe('the card rows in each type\'s open card', () => {
     for (const f of ['strength', 'zOffset', 'softness']) delete P.brickSettings[f];
     _resetStlPanelForTests(); _resetLayerStackForTests();
     renderStlPanel($('stlLayerBody')); bindStlPanel(); initLayerStack();
-    commitBrickSetting.mockClear(); setInvert.mockClear();
+    commitBrickSetting.mockClear();
   });
   afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
@@ -204,7 +204,7 @@ describe('the card rows in each type\'s open card', () => {
       expect([...card(key).querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap), type).toEqual(shown);
     }
   });
-  it('Raised / Carved: Draw flips the sign of its depth; Bricks the Brick panel\'s setInvert; Height and STL their raise', async () => {
+  it('Raised / Carved: Draw flips the sign of its depth; Height and STL their raise (the Bricks: the sign of their Height, bricks-ui-cleanup item 14)', async () => {
     openLayerStackItem('layer:0');
     $(cardRowId('relief', 'layer:0') + '_carved').click(); await tick();
     expect(editor._layers[0].depth).toBe(-0.25);

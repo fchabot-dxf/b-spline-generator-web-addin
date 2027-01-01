@@ -139,7 +139,7 @@ const UNWRITTEN = Object.freeze({
   reliefRule: 'MIGRATIONS new-brick-heights: every board opens on it', uniformBricks: 'MIGRATIONS new-brick-heights', heightModel: 'MIGRATIONS new-brick-heights',
   setShapes: 'MIGRATIONS set-shapes-v1 (a new board is 2)', windowSurround: 'Window surround (Full, More): its picker', frameFanCentre: 'Fan centre (Full, More)',
   frameOffset: 'Offset (Full, More)',  largeStones: 'Large stones (fieldstone only)',
-   cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
+   cover: 'Over features below', invert: 'the retired Bricks are: Raised | Carved (bricks-ui-cleanup item 14): a saved Carved board reads as a negative Height; a Height move drops it', wallRotationDeg: 'Rotation',
   patternParams: 'a pattern\'s own params', frameSills: 'the Sill size > 0 (portal only: bricks-ui-cleanup item 13)',
   wallStoneSetId: 'a fieldstone wall\'s stone type (Brick type, on a stone pattern only: this board is brick)',
   groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',

@@ -12,7 +12,7 @@ const ruleFor = (id) => BRICK_CONTROL_REQUIRES.find((r) => r.controls.includes(i
 // N3's White Rocks rules were retired by F35 item 23 (White Rocks left the Set row; the Fieldstone pattern implies it).
 describe('N5: the sidebar BRICK controls need laid bricks (a board fact)', () => {
   it('a fact requirement is met unless the fact is false; a missing fact (e.g. the Node matrix) counts as met', () => {
-    const rule = ruleFor('brickBtnReliefCarved');
+    const rule = ruleFor('brickReliefHeight'); // (the Raised / Carved pair went: bricks-ui-cleanup item 14)
     expect(rule.requires).toEqual({ fact: 'bricksLaid' });
     // the Bricks regroup (owner 2026-12-28): the board-wide rows in three hosts, + the Finish and Over-features-below pairs
     expect(rule.within).toEqual(['brickFinishToggle', 'brickCoverToggle']);

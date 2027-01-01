@@ -151,8 +151,7 @@ export const DEFAULT = {
       // ADD -- a wall shows the drawing raised on its bricks, as before (Vector / Lattice / Pixel / Mesh stay on Cover); a saved
       // board without the key reads Add too (only === true is Cover)
       cover: false,
-      reliefIn: 0.125,
-      invert: false,
+      reliefIn: 0.125, // the SIGNED Height: below 0 carved (bricks-ui-cleanup item 14: "Bricks are Raised | Carved" / invert went)
       // F35 item 18 (1): 'organic' = each brick's top drapes over the terrain under it (the original
       // behaviour); 'flat' = each brick is a rigid block on the least-squares plane of the terrain
       // under its footprint (core/engine/apply-stamp-layers.js). Grout stays draped in both. Fred (turn 207):

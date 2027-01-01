@@ -868,14 +868,8 @@
         <div class="relief-toggle" id="brickFinishToggle" style="margin-bottom:6px;"></div>
         <div id="brickFinishNote" class="brick-inline-note" role="note" style="font-size:11px; opacity:0.7; margin:0 0 12px;"></div>
         </div>
-        <!-- 4 On the surface: Bricks are Raised | Carved (P.brickSettings.invert) -->
-        <div id="brickReliefRow">
-        <label class="cad-label"><span data-ui-label="brickRelief">Bricks are</span></label>
-        <div class="relief-toggle" id="brickReliefToggle" style="margin-bottom:12px;">
-          <button type="button" class="relief-toggle-btn active" id="brickBtnReliefRaised" title="Bricks raised above the surface"><span>Raised</span></button>
-          <button type="button" class="relief-toggle-btn" id="brickBtnReliefCarved" title="Bricks carved into the surface"><span>Carved</span></button>
-        </div>
-        </div>
+        <!-- (4 On the surface: "Bricks are Raised | Carved" went 2027-01-01, bricks-ui-cleanup item 14 -- the Height is signed:
+             below 0 carved, above 0 raised) -->
         <!-- 4 On the surface: Over features below, Cover | Add (P.brickSettings.cover: explicit true / false, main/brick-panel.js setBrickCover;
              was the card's 'over' row -- the same field, the same write) -->
         <div id="brickCoverRow">
@@ -892,8 +886,8 @@
         <div id="brickReliefHeightRow">
         <label class="cad-label"><span data-ui-label="brickHeight">Height (in)</span></label>
         <div class="cad-slider-row" style="margin-bottom:12px;">
-          <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="0.01" max="0.25" step="0.005" value="0.125">
-          <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="0.01" max="0.25" step="0.005"></div>
+          <input type="range" id="brickReliefHeightSlider" class="cad-slider" min="-0.25" max="0.25" step="0.005" value="0.125">
+          <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickReliefHeight" value="0.125" min="-0.25" max="0.25" step="0.005" title="Above 0: the bricks stand up from the surface; below 0: they are carved into it"></div>
         </div>
         </div>
         <!-- settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the ONE ACCENT LIFT -- how far every accent stands

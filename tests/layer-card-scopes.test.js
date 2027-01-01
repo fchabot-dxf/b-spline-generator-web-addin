@@ -68,7 +68,7 @@ describe('a feature row: its feature-wide block only', () => {
     // More (Overall % retired: no row at 100 %)
     expect(rowsIn(feat)).toEqual([]); // (its card rows went, bricks-ui-cleanup 2027-01-01)
     expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
-    expect(feat.contains($('brickReliefHeight')) && feat.contains($('brickTopModeToggle')) && feat.contains($('brickBtnReliefCarved'))).toBe(true);
+    expect(feat.contains($('brickReliefHeight')) && feat.contains($('brickTopModeToggle'))).toBe(true);
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
   });
   it('a several-layer Vector: its feature row shows its feature-wide rows only (Strength, Z offset); its layers\' own settings are not there', async () => {

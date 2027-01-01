@@ -59,8 +59,9 @@ export const SIDEBAR_UNDO = {
 // `steps` = [control id, what it writes]; each `read` key of P.brickSettings is compared after every Undo / Redo.
 export const MAIN_BRICK_UNDO = {
   card: 'sidebar:general', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
-  steps: [['brickBtnReliefCarved', 'Relief Carved'], ['brickFinish_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
-  read: ['invert', 'surfaceStyle', 'brickTopMode'],
+  // (bricks-ui-cleanup item 14: the Relief Carved tap is a carved Height now -- a step's third entry = the value it sets)
+  steps: [['brickReliefHeight', 'Height carved', -0.125], ['brickFinish_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
+  read: ['reliefIn', 'surfaceStyle', 'brickTopMode'],
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by
@@ -182,13 +183,13 @@ async function runSegmentAuto() {
 // bricks UI review B1 (MAIN_BRICK_UNDO above): every brick setting change in the main app is its own global step
 async function runMainBrickUndo() {
   const U = MAIN_BRICK_UNDO;
-  const name = 'Main app: three brick changes = three Undos, three Redos (Relief, Surface, Brick top)';
+  const name = 'Main app: three brick changes = three Undos, three Redos (Height, Surface, Brick top)';
   await reloadWithStorage({});
   await click(U.card, 1200);
   const read = () => jsJSON(`import('./core/state.js').then((m) => JSON.stringify(${JSON.stringify(U.read)}.map((k) => String(m.P.brickSettings[k] ?? ''))))`);
   const seen = [await read()];
   const acts = [];
-  for (const [id] of U.steps) { acts.push(await click(id, 2500)); await heightsSettled(null, 20000, 1500); seen.push(await read()); }
+  for (const [id, , value] of U.steps) { acts.push(value === undefined ? await click(id, 2500) : await setValue(id, value, 'change')); await heightsSettled(null, 20000, 1500); seen.push(await read()); }
   const back = [], fwd = [];
   for (let i = 0; i < U.steps.length; i++) { await click(U.undo, 2500); await heightsSettled(null, 20000, 1500); back.push(await read()); }
   for (let i = 0; i < U.steps.length; i++) { await click(U.redo, 2500); await heightsSettled(null, 20000, 1500); fwd.push(await read()); }

@@ -131,12 +131,18 @@ export function layerHasBrickPieces(editor, layerId) {
 export function brickPieceLayers(editor) {
   return ((editor && editor._layers) || []).filter((l) => layerHasBrickPieces(editor, l.id));
 }
-/** The bricks' height scale + direction: the relief, negative when Carved. Not the layer's art depth (slice 3): a
- *  layer holding art AND bricks carves its art at its own depth and its bricks at this. */
+/** The bricks' height scale + direction: the SIGNED Height -- above 0 raised, below 0 carved (bricks-ui-cleanup item 14,
+ *  2027-01-01, the owner's pick: the "Bricks are: Raised | Carved" toggle went, the sign of brickSettings.reliefIn is the one
+ *  source of truth). A saved board's retired toggle (invert: true, with its positive Height) reads as the negative of its
+ *  Height -- a fold on read, nothing rewritten on load; the Height row drops the old key when the user moves it. Not the
+ *  layer's art depth (slice 3): a layer holding art AND bricks carves its art at its own depth and its bricks at this. */
 export function brickDepth(settings) {
   const r = Number(settings && settings.reliefIn) || 0;
-  return settings && settings.invert ? -r : r;
+  return settings && settings.invert === true && r > 0 ? -r : r;
 }
+/** The Height's size (inches, >= 0) -- what the relief rules, the Accent lift and the drawn pieces scale by, whatever its
+ *  sign (a carved board lays the same bricks as a raised one; only the pass's direction differs). */
+export const brickHeightIn = (settings) => Math.abs(brickDepth(settings));
 
 /** Writes this brick-tool run's OWN tooling (depth from reliefIn, grout-
  *  driven profile knobs) onto the Bricks layer -- "editor wins" resolution
@@ -149,7 +155,7 @@ function applyBrickLayerTooling(layer, settings) {
   // item 22 slice 3: only the LEGACY brick layer (a board from before slice 3) keeps its tooling in step with the
   // bricks -- an art layer that holds bricks keeps its own (the bricks' height is brickDepth, not the layer's)
   if (!isBricksLayer(layer)) return;
-  // Raised/Carved (settings.invert, the same Photo-style 2-state toggle):
+  // Carved = a negative Height (brickDepth: the sign of reliefIn; a saved board's retired Raised / Carved folded in):
   // the generic stamp compositor (core/engine/apply-stamp-layers.js) already
   // treats a NEGATIVE layer depth as "carve down from the base" (its own
   // layerSign/filletAmplitude math is explicitly signed, not clamped) -- so
@@ -958,7 +964,7 @@ export const boardLaysAccents = (settings, frameLaid = null) => Object.values(bo
  *  (band-motif.js accentLiftToday: ratio 0.2 x Height, share 0.5 x, absolute 1/8 in) -- the frame's own (negative on a frame
  *  that only recesses) when the frame lays accents, else a raised accent's -- so it follows the Height. { liftIn, todayIn, own }. */
 export function accentLiftOf(settings) {
-  const lv = frameReliefLevels(settings), rule = reliefRuleOf(settings), M = Number(settings && settings.reliefIn) || 0;
+  const lv = frameReliefLevels(settings), rule = reliefRuleOf(settings), M = brickHeightIn(settings); // (the Height's size: item 14)
   const frameLays = lv.has('raised') || lv.has('recessed');
   const todayIn = accentLiftToday(rule, rule === 'absolute' ? 0 : M, frameLays ? lv.has('raised') : true, frameLays && lv.has('recessed'));
   const own = !!settings && typeof settings.accentLiftIn === 'number' && Number.isFinite(settings.accentLiftIn);
@@ -2202,8 +2208,9 @@ function _layInput(editor, settings, frameGeom) {
   };
   // brick frame redo (Fred 2026-12-26, "Share of Max Height"): relief as a share of the board's Max Height -- sent only on
   // a board laid by the share rule (a saved board reads 'absolute', MIGRATIONS 'relief-share-legacy': the lay byte-identical)
-  if (reliefRuleOf(settings) === 'share' && Number(settings.reliefIn) > 0) input.reliefShareOfIn = Number(settings.reliefIn);
-  if (reliefRuleOf(settings) === 'ratio' && Number(settings.reliefIn) > 0) input.reliefRatioOfIn = Number(settings.reliefIn); // brick-relief-ratio
+  // (the Height's size, whatever its sign: bricks-ui-cleanup item 14 -- a carved board lays the raised board's bricks)
+  if (reliefRuleOf(settings) === 'share' && brickHeightIn(settings) > 0) input.reliefShareOfIn = brickHeightIn(settings);
+  if (reliefRuleOf(settings) === 'ratio' && brickHeightIn(settings) > 0) input.reliefRatioOfIn = brickHeightIn(settings); // brick-relief-ratio
   // settings-overlap: the board's ONE Accent lift -- sent only once the user set it (absent = the rule's step, byte-identical)
   if (accentLiftOf(settings).own) input.accentLiftIn = settings.accentLiftIn;
   // board size Scale to fit: the factor the preset-declared inches lay at (the arch's stones, the inset surround's bands; the
@@ -2406,15 +2413,15 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   // ornament-families: the frame's and the arch's pieces carry their role (the window surround's are its own element's)
   const surroundSet = surroundBricks.length ? new Set(surroundBricks) : null;
   const roleOf = (b) => (surroundSet && surroundSet.has(b) ? null : ornamentRoleOf(b));
-  if (lays('frame')) drawBricks(editor, layerOf.frame, frameSplit.kept, 'frame', frameSettings.setId, settings.seed, settings.reliefIn, owner('frame'), roleOf);
-  if (lays('wall') && !areas.length) drawBricks(editor, layerOf.wall, wallSplit.kept, 'wall', wallSettings.setId, settings.seed, settings.reliefIn, owner('wall'));
+  if (lays('frame')) drawBricks(editor, layerOf.frame, frameSplit.kept, 'frame', frameSettings.setId, settings.seed, brickHeightIn(settings), owner('frame'), roleOf);
+  if (lays('wall') && !areas.length) drawBricks(editor, layerOf.wall, wallSplit.kept, 'wall', wallSettings.setId, settings.seed, brickHeightIn(settings), owner('wall'));
   const areaRemoved = new Map();
   for (const { area, settings: s, bricks: ab } of areaLays) {
     const layer = area.layer || layerOf.wall;
     applyBrickLayerTooling(layer, s);
     const split = splitRemoved(ab, settings.removals, 'wall', elementGroutWidth(s, 'wall'));
     areaRemoved.set(area, split);
-    drawBricks(editor, layer, split.kept, 'wall', elementSettings(s, 'wall').setId, settings.seed, settings.reliefIn, area.id);
+    drawBricks(editor, layer, split.kept, 'wall', elementSettings(s, 'wall').setId, settings.seed, brickHeightIn(settings), area.id);
   }
   // F35 item 55: each laid element's grout, once every brick is drawn (an area's cutouts are its neighbours' bricks)
   const interior = result.interiorOutline && result.interiorOutline.length >= 3 ? result.interiorOutline : boardPolygon(editor);
@@ -3099,7 +3106,7 @@ export function regenerateOwnedBrickElements(editor) {
       bricks.forEach((b, i) => {
         if (gone && gone.has(b)) return;
         // + its place on the stroke's own grid (the Brush accent, per stroke)
-        stampRunPlace(drawBrick(editor, layer, b, 'brush', settings.setId, settings.seed, settings.reliefIn).attr(BRICK_OWNER_ATTR, ownerId), b, i);
+        stampRunPlace(drawBrick(editor, layer, b, 'brush', settings.setId, settings.seed, brickHeightIn(settings)).attr(BRICK_OWNER_ATTR, ownerId), b, i);
       });
     });
     const layer = strokeLayer.get(elementId);

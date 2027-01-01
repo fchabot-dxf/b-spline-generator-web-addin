@@ -70,7 +70,7 @@ const FIXTURE = `
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <div id="brickAccentList"></div><button id="brickAccentClick">Click bricks</button>
   <div id="brickAccentLevelRow" style="display:none;"><input id="brickAccentLevel" value="0.0625"></div>
-  <input id="brickReliefHeightSlider" type="range" min="0" max="1" step="0.001"><input id="brickReliefHeight">
+  <input id="brickReliefHeightSlider" type="range" min="-1" max="1" step="0.001"><input id="brickReliefHeight">
   <input id="brickSuppressionSlider" type="range"><input id="brickSuppression">
   <input id="brickClumpingSlider" type="range"><input id="brickClumping">
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
@@ -269,14 +269,15 @@ describe('the sidebar quick Brick colour row', () => {
 // 3D-only ('surface') and next-stroke ('settings') commits none. Every released brick commit is now ONE step of its own.
 describe('B1: every committed brick setting is its own main-app undo step that Redo restores', () => {
   afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
-  const look = (snap) => [snap.P.brickSettings.invert ? 'carved' : 'raised', snap.P.brickSettings.surfaceStyle, snap.P.brickSettings.brickTopMode];
+  // (the Relief Raised | Carved pair went: bricks-ui-cleanup item 14 -- a Height below 0 carves)
+  const look = (snap) => [snap.P.brickSettings.reliefIn < 0 ? 'carved' : 'raised', snap.P.brickSettings.surfaceStyle, snap.P.brickSettings.brickTopMode];
 
-  it('Relief Carved, Surface Weathered, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
-    P.brickSettings.invert = false; P.brickSettings.surfaceStyle = 'clean'; P.brickSettings.brickTopMode = 'organic';
+  it('a carved Height, Surface Weathered, Brick top Flat: three steps; three Undos and three Redos walk them one at a time', () => {
+    delete P.brickSettings.invert; P.brickSettings.reliefIn = 0.125; P.brickSettings.surfaceStyle = 'clean'; P.brickSettings.brickTopMode = 'organic';
     setup();
     resetHistory();
     const tap = (id) => { const b = $(id); b.disabled = false; b.click(); }; // the fixture has no laid bricks (requires greys them); not under test
-    tap('brickBtnReliefCarved');
+    const h = $('brickReliefHeightSlider'); h.disabled = false; h.value = '-0.125'; h.dispatchEvent(new Event('change'));
     tap('brickFinish_weathered');
     tap('brickBtnTopFlat');
     expect(globalHistoryLog.map((s) => s.label)).toEqual(['Initial', 'Bricks: setting', 'Bricks: Finish Weathered', 'Bricks: setting']);
