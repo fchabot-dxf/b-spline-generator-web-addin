@@ -34,13 +34,13 @@ const $ = (id) => document.getElementById(id);
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
 // the Bricks regroup (owner 2026-12-28, the audit mock's Easy card, inside the feature / layer split): the feature block shows
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
-// bands, size, colour, Grout depth and grout colour
+// bands, size, colour, Grout depth and Grout width (Fred 2027-01-01: width Easy, grout colour Full only)
 const EASY_ROWS = Object.freeze({
   general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickAccentLiftRow', 'brickReliefRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was) // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
-  wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
+  wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutWidthRow'],
   frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
-    'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
+    'brickColourRow', 'brickGroutDepthRow', 'brickGroutWidthRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
+  brush: ['brickSharedSet', 'brickSizeBlock', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutWidthRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {

@@ -47,9 +47,10 @@ const SIZE = ['brickSizeBlock']; // a layer's brick size
 // phone: main/easy-mode.js EASY_TIER brickSurfaceWear)
 const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickFinishRow', 'brickSurfaceWearRow', 'brickWearInRow'], FULL(['brickFinishRow', 'brickSurfaceWearRow']));
 const LAYER_TOP = () => sec('top', 'Brick top', 'brick-top', ['brickEdgeTaperRow'], FULL());
-// 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only)
+// 3 Grout: a layer's own joint + its grout colour (the paint row; its Edge is Full, marked in the markup: 2D / print only).
+// Easy: depth and width (Fred 2027-01-01, "grout width should be in easy too"); the grout colour is Full only (Fred 2027-01-01).
 const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow'],
-  FULL(['brickGroutDepthRow', 'brickGroutPaintRow']));
+  FULL(['brickGroutDepthRow', 'brickGroutWidthRow']));
 // 4 On the surface: board-wide, Easy shows Raised | Carved
 const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickReliefRow', 'brickTopModeRow', 'brickCoverRow'], FULL(['brickReliefRow']));
 // 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several); `cardRows` = the
