@@ -37,7 +37,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import {
-  initBrickPanel, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setSeed, generateBricks,
+  initBrickPanel, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setGroutWidth, setUnevenLengths, setSeed, generateBricks,
   setBrickTopMode, setStripeStyle, selectBrickRegion, selectBrickElement, restyleSelectedStroke, commitBrickSetting } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
@@ -69,7 +69,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -150,7 +149,8 @@ const snapOf = (el) => JSON.parse(el.getAttribute('data-brick-settings'));
 describe('A6: the strokes follow the global size, and the quick Set', () => {
   it('declared: size is global; the quick Set adds the set', () => {
     setup('brush');
-    expect(STROKE_FOLLOWS_GLOBAL).toEqual(['brickLengthIn']);
+    // general-size (Fred 2027-01-01): the board's one size, Uneven lengths and joint -- every drawn stroke follows them
+    expect(STROKE_FOLLOWS_GLOBAL).toEqual(['brickLengthIn', 'rustic', 'grout']);
     expect(STROKE_FOLLOWS_QUICK_SET).toEqual(['setId']);
   });
   it('strokesFollowGlobals writes only the given keys into every stroke, once', () => {
@@ -169,6 +169,14 @@ describe('A6: the strokes follow the global size, and the quick Set', () => {
     setBrickSize(0.75, 'auto');
     expect(snapOf(s).brickLengthIn).toBe(0.75);
     expect(commitEdit).toHaveBeenCalledTimes(1);
+  });
+  it('general-size: General\'s joint width and Uneven lengths reach every drawn stroke too', () => {
+    setup('brush');
+    const s = spineIn(window.svgEditor._sketchLayer.node, 's1', { setId: 1, brickLengthIn: 1.25, rustic: 0, grout: { widthIn: 0.034 } });
+    setGroutWidth(0.05, 'onRelease');
+    expect(snapOf(s).grout.widthIn).toBe(0.05);
+    setUnevenLengths(0.4, 'onRelease');
+    expect(snapOf(s).rustic).toBe(0.4);
   });
   it('brick regions: the Strokes row is "All strokes" -- its own Set row reaches EVERY drawn stroke (the quick Set\'s path)', () => {
     setup('wall');

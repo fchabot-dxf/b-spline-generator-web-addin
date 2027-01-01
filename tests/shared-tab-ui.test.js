@@ -60,7 +60,8 @@ describe('Full mode wears the same tab UI as Easy', () => {
     $('sidebarTab_output').click();
     expect(easyViewState().tab).toBe('output');
     expect(sidebarTabState().open).toEqual(['output']);
-    expect(shown()).toEqual([branchSections(SIDEBAR_TABS.find((t) => t.id === 'output'))[0]]);
+    const out = SIDEBAR_TABS.find((t) => t.id === 'output');
+    expect(shown()).toEqual([out.opens || branchSections(out)[0]]); // its declared opening panel (Resolution)
     setSidebarTab('surface');
     expect(easyViewState().tab).toBe('surface');
     expect(sidebarTabState().open).toEqual(['surface']);
@@ -85,5 +86,21 @@ describe('Full mode wears the same tab UI as Easy', () => {
     $('easyTab_output').click();
     expect($('sidebarPinned').querySelector('.panel-stock')).not.toBeNull();
     expect(CSS).not.toMatch(/#sidebarPinned > \.panel:not\(\[data-tab-open\]\)/);
+  });
+});
+
+describe('Output opens on Resolution (Fred 2027-01-01)', () => {
+  it('picking the Output tab shows Resolution, not View; its other sections stay one tap away', () => {
+    $('easyTab_output').click();
+    expect(shown()).toEqual(['panel-resolution']);
+    expect([...$('easyChips').querySelectorAll('[role="tab"]')].map((b) => b.dataset.section)).toEqual(['panel-view', 'panel-export', 'panel-resolution']);
+    $('easyChip_panel-view').click();
+    expect(shown()).toEqual(['panel-view']);
+    $('easyTab_board').click(); $('easyTab_output').click();
+    expect(shown()).toEqual(['panel-resolution']);
+  });
+  it('the View panel has no Environment picker (it drove nothing)', () => {
+    expect(document.getElementById('envMap')).toBeNull();
+    expect(HTML).not.toMatch(/Arctic Snow/);
   });
 });

@@ -96,13 +96,11 @@ describe('the rows on screen (main app card + editor: one moved DOM node)', () =
       expect(P.brickSettings, make.name).toEqual(was);
     }
   });
-  it('Finish is New | Weathered on a new board; a saved Ruin board shows its Ruin chip, lit (the Finish row is not in scope)', () => {
-    load(NEW());
-    const chips = [...$('brickFinishToggle').querySelectorAll('button')].filter((b) => b.style.display !== 'none').map((b) => b.textContent);
-    expect(chips).toEqual(['New', 'Weathered']);
+  it('a saved Ruin board: it loads, its Wear reads its 1 (the one Wear: the Finish row went 2027-01-01); nothing rewritten', () => {
+    expect($('brickFinishToggle')).toBeNull();
     const s = RUIN(), was = clone(s);
     load(s);
-    expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
+    expect($('brickSurfaceWear').value).toBe('1');
     expect(P.brickSettings).toEqual(was);
   });
 });
@@ -136,7 +134,8 @@ describe('saved boards lay exactly as before (hashes taken before the rows went)
   for (const [name, s] of Object.entries(cases)) it(name, () => check(name, lay(s)));
   // item 10 (bricks-ui-cleanup follow-up, 2027-01-01): "Crumble frame too" (suppressFrame + frameSuppression) is INERT at read
   // time -- the stored values stay, the lay ignores them. Re-pinned after measuring: the frame-crumble board lays exactly the new
-  // board (96e8f4b3b222a678e956). Missing bricks / Clumping / top bias stay live (the retired Ruin finish still sets them).
+  // board (96e8f4b3b222a678e956). Missing bricks / Clumping / top bias still lay (a saved board's; no control sets them since the
+  // Finish row and its Ruin chip went, 2027-01-01).
   it('the crumble values still shape the lay (the pins are not blind to them); the frame crumble is inert', () => {
     const v = ['saved board, Missing bricks 0.3 + Clumping 0.6 + top bias 0.4', 'saved board, Missing bricks 0.15 only',
       'saved board, Ruin', 'new board (defaults)'].map((k) => pinned[k]);

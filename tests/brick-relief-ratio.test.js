@@ -92,10 +92,9 @@ describe('a new board lays by the 1.25x rule', () => {
     const over = rows.filter(([, w]) => w > LIMIT);
     expect(over, JSON.stringify(over)).toEqual([]);
     expect(rows.length).toBe(PRESETS.length);
-    // two steps (raised next to recessed in one band: the Cornice dentil's blocks and gaps) are 1.25^2 -- reported,
-    // and only where the motif declares it
-    for (const x of rawRecessed) expect(x).toMatch(/^dentil_cornice(_quoin)?#\d+:1\.5625$/);
-    expect(rawRecessed.length, 'the Cornice dentil band was measured').toBeGreaterThan(0);
+    // two steps (raised next to recessed in one band) would be 1.25^2: none left -- accent-lift-only (Fred 2027-01-01, one
+    // accent level) made the Cornice dentil's gaps plain, so no band lays raised beside recessed
+    expect(rawRecessed).toEqual([]);
     if (process.env.RELIEF_TABLE === '1') console.log('RELIEF_TABLE', JSON.stringify(rows), JSON.stringify(rawRecessed));
   });
 });

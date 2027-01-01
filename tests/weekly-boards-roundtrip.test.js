@@ -14,7 +14,7 @@ import { openHarness } from '../tools/weekly-boards/harness.mjs';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const RECIPE = { name: 'weekly roundtrip test', base: 'new', seed: 4242, board: { widthIn: 4, heightIn: 6 }, frame: 'template_1',
   params: { seed: 777, noiseType: 'stone', symmetry: 'x', carveZ: 1.25 },
-  bricks: { wall: 'none', framePreset: 'plain_soldier_1', size: { frame: 1 }, finish: 'new', corners: null, seed: 10 } };
+  bricks: { wall: 'none', framePreset: 'plain_soldier_1', size: { frame: 1 }, wear: 0.5, corners: null, seed: 10 } };
 
 describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips through the app (real browser)', () => {
   it('the saved project loads back in a fresh page and builds identically', async () => {
@@ -24,7 +24,7 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
       const f = await h.buildBoard(RECIPE, { out, quality: 'preview', verify: true, file: 'rt' });
       expect(f.pageErrors).toEqual([]);
       expect(f.settings).toMatchObject({ widthIn: 4, heightIn: 6, noiseType: 'stone', frameTemplate: 'template_1' });
-      expect(f.settings.bricks).toMatchObject({ framePreset: 'plain_soldier_1', finish: 'new' });
+      expect(f.settings.bricks).toMatchObject({ framePreset: 'plain_soldier_1', wear: 0.5 }); // (the board's one Wear: the Finish row is gone)
       // Fred's rules on the BUILT board: frame bars on, the measured thickness within 1.25 in
       expect(f.settings.frameBars).toBe(true);
       expect(f.thickness.measuredIn).toBeGreaterThan(1);
@@ -50,7 +50,7 @@ describe.skipIf(!existsSync(CHROME))('weekly boards: a recipe round-trips throug
     const h = await openHarness();
     const R = { name: 'weekly thickness test', base: 'new', seed: 1451791458, board: { widthIn: 5.5, heightIn: 10 }, frame: 'template_19',
       params: { seed: 59103, noiseType: 'honeycombRock', symmetry: 'none', carveZ: 1.25, scale: 4.6, peakShape: 1.25, density: 0.74, clustering: 0.08, mapZoom: 1.1 },
-      bricks: { wall: 'none', framePreset: 'plain_header_3', size: { wall: 1, frame: 1 }, finish: 'new', corners: null, seed: 950303 } };
+      bricks: { wall: 'none', framePreset: 'plain_header_3', size: { wall: 1, frame: 1 }, wear: 0, corners: null, seed: 950303 } };
     try {
       const f = await h.buildBoard(R, { out, quality: 'preview', verify: false, file: 'th' });
       expect(f.thicknessFit.length).toBeGreaterThan(0);

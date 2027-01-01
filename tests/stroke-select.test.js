@@ -28,9 +28,9 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import {
-  initBrickPanel, selectBrickElement, selectedBrickElement, restyleSelectedStroke, setRustic, STROKE_FIELDS, STROKE_RESTYLE_SETTLE_MS,
+  initBrickPanel, selectBrickElement, selectedBrickElement, restyleSelectedStroke, commitBrickSetting, STROKE_FIELDS, STROKE_RESTYLE_SETTLE_MS,
 } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { brickElementAt, showElementSelection, brushStrokeSettings, strokeKindOf, elementSize } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickElementAt, showElementSelection, brushStrokeSettings, strokeKindOf, brickSizeOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { commitEdit } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS }); // the declared heavy-test timeout: timed out at 5 s under the fleet's load (turns 261-265)
 
@@ -54,7 +54,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -80,7 +79,7 @@ function highlightLayer() {
   return { added, polygon: (pts) => { const el = { pts, removed: false, fill: () => el, stroke: () => el, attr: () => el, remove: () => { el.removed = true; } }; added.push(el); return el; } };
 }
 // a stroke drawn today freezes the Brush's size (2026-10-11: per element; brick-panel.js _brickStrokeOverrides)
-const BRUSH = { ...P.brickSettings, brickLengthIn: elementSize(P.brickSettings, 'brush'), setId: 1, rustic: 0, grout: { widthIn: 0.034 }, brushBandPreset: 'stretcher_1', profile: 'bricks', orientation: 'stretcher', brushAccent: { preset: 'none', levelIn: 0.0625, clicks: [] } };
+const BRUSH = { ...P.brickSettings, brickLengthIn: brickSizeOf(P.brickSettings), setId: 1, rustic: 0, grout: { widthIn: 0.034 }, brushBandPreset: 'stretcher_1', profile: 'bricks', orientation: 'stretcher', brushAccent: { preset: 'none', levelIn: 0.0625, clicks: [] } };
 const RAISED = { ...BRUSH, levelIn: 0.1, strokeMode: 'bricks', setId: 4 };
 function stroke(node, id, settings, chains, x0) {
   const spine = document.createElement('line');
@@ -164,11 +163,12 @@ describe('item 36: Select a stroke in the panel', () => {
     vi.useFakeTimers();
     setup();
     selectBrickElement({ id: 'beS1', kind: 'brush' });
-    setRustic('brush', 0.3, 'onDrag');
-    setRustic('brush', 0.5, 'onRelease');
+    // (a stroke's own field: its Level -- its Uneven lengths is the board's one since general-size, 2027-01-01)
+    P.brickSettings.brushLevelIn = 0.1; commitBrickSetting('generate', 'onDrag');
+    P.brickSettings.brushLevelIn = 0.2; commitBrickSetting('generate', 'onRelease');
     expect(commitEdit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(STROKE_RESTYLE_SETTLE_MS + 10);
-    expect(spine('beS1').rustic).toBe(0.5);
+    expect(spine('beS1').levelIn).toBe(0.2);
     expect(commitEdit).toHaveBeenCalledTimes(1);
   });
 });

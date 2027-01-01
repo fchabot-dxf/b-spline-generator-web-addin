@@ -1,10 +1,10 @@
 /**
  * The Bricks regroup (owner 2026-12-28, the audit mock; main/brick-tab-sections.js): every brick card -- the Bricks row, Wall,
  * Brick frame, Strokes -- and the editor's Bricks panel read ONE table of five sections (Brick top, Bricks, Grout, On the
- * surface, More). Easy gets "Finish: New / Weathered / Ruin" (editor/brick-surface-styles.js BRICK_FINISHES), the set is picked
+ * surface, More). Brick top is the one Wear (its Finish row removed 2027-01-01, Fred: one Wear slider), the set is picked
  * in one place, one Height, the dependent rows grey through the declared requirements (main/brick-control-requires.js).
  * Measured before retiring (owner "Don't remove important ones"): only Overall % went (the Height gives nearly the same); Soften
- * outline, Recessed / Flush, both Lifts, Rustic and Smooth ground keep their own effect and stay, under More. A saved board keeps
+ * outline, Recessed / Flush, both Lifts, Rustic (Uneven lengths, General's one since general-size 2027-01-01) and Smooth ground keep their own effect and stay, under More. A saved board keeps
  * every value and carves with it -- nothing here writes a setting the user did not touch.
  * The REAL palette markup and the REAL brick panel (the lay stubbed).
  */
@@ -41,31 +41,32 @@ const LAYERS = ['wall', 'frame', 'brush'];
 const rowsOf = (tab) => BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
 
 describe('the table: the five sections inside the feature / layer split (owner 2026-12-28, "I don\'t want that")', () => {
-  it('the same section order in both blocks: the feature has no Grout (a layer\'s own), a layer no On the surface (board-wide)', () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'surface', 'more']);
+  it('the same section order in both blocks: a layer has no Grout and no On the surface (the feature\'s one each, general-size 2027-01-01)', () => {
+    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'grout', 'surface', 'more']);
     // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['bricks', 'grout', ...(tab === 'brush' ? [] : ['more'])]); // (no Brick top: Edge rounding went, bricks-ui-cleanup)
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(tab === 'frame' ? ['bricks', 'more'] : ['bricks']); // (no Brick top: Edge rounding went; no Wall More: its Lift went -- bricks-ui-cleanup)
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
     for (const tab of LAYERS) expect(rowsOf(tab).filter((r) => feature.has(r)), tab).toEqual([]);
   });
-  it('the board-wide rows are the feature block\'s: Finish, Wear, the ONE Height, the On-the-surface rows (Missing bricks went, bricks-ui-cleanup)', () => {
-    for (const [row, sec] of [['brickFinishRow', 'top'], ['brickWearInRow', 'top'], ['brickReliefHeightRow', 'bricks'],
+  it('the board-wide rows are the feature block\'s: Wear, the ONE size and Height, the Grout, the On-the-surface rows (Missing bricks went, bricks-ui-cleanup)', () => {
+    for (const [row, sec] of [['brickSurfaceWearRow', 'top'], ['brickSizeBlock', 'bricks'], ['brickReliefHeightRow', 'bricks'],
+      ['brickGroutDepthRow', 'grout'], ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout'], ['brickUnevenRow', 'more'],
       ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
   });
-  it('a layer\'s own rows are its block\'s: its Brick type, size, joint, grout colour (no Brick top: Edge rounding gone, bricks-ui-cleanup)', () => {
+  it('a layer\'s own rows are its block\'s: its Brick type (no Brick top: Edge rounding gone, bricks-ui-cleanup; its size, joint and grout colour: General\'s one each)', () => {
     for (const tab of LAYERS) {
       expect(BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'top'), tab).toBeUndefined();
-      for (const [row, sec] of [['brickSharedSet', 'bricks'], ['brickSizeBlock', 'bricks'], ['brickGroutDepthRow', 'grout'],
-        ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout']]) expect(sectionOf(tab, row), `${tab}/${row}`).toBe(sec);
+      expect(sectionOf(tab, 'brickSharedSet'), tab).toBe('bricks');
+      for (const row of ['brickSizeBlock', 'brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow', 'brickUnevenRow']) expect(sectionOf(tab, row), `${tab}/${row}`).toBeUndefined();
     }
   });
-  it('the kept rarely-needed controls sit under More, folded: Rustic, the Frame lift; no card rows (bricks-ui-cleanup: the retired ones went)', () => {
-    expect(sectionOf('wall', 'brickRusticRow_wall')).toBe('more');
+  it('the kept rarely-needed controls sit under More, folded: Uneven lengths (General\'s), the Frame lift; no card rows (bricks-ui-cleanup: the retired ones went)', () => {
+    expect(sectionOf('general', 'brickUnevenRow')).toBe('more');
     expect(sectionOf('wall', 'brickLevelRow_wall')).toBeUndefined(); // (the Wall's Lift went, bricks-ui-cleanup)
     expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
     for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
@@ -74,7 +75,7 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   });
 });
 
-describe('Finish: New / Weathered / Ruin -- declared presets over the existing fields', () => {
+describe('Brick top is the one Wear (the Finish row removed, Fred 2027-01-01: "ONE Wear slider")', () => {
   let saved;
   beforeAll(() => {
     saved = P.brickSettings;
@@ -87,61 +88,35 @@ describe('Finish: New / Weathered / Ruin -- declared presets over the existing f
   });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; });
 
-  it('the three finishes are declared, and a new board reads as New (no default changed)', () => {
-    expect(SURF.BRICK_FINISHES.map((f) => f.id)).toEqual(['new', 'weathered', 'ruin']);
-    expect(BP.finishOf(DEFAULT.brickSettings).id).toBe('new');
-    expect(BP.finishOf(P.brickSettings).id).toBe('new');
-    expect($('brickFinish_new').classList.contains('active')).toBe(true);
+  it('no Finish row and no Finish API: the Brick top section is the Wear alone; a new board reads Wear 0', () => {
+    expect($('brickFinishRow')).toBeNull();
+    expect(SURF.BRICK_FINISHES).toBeUndefined();
+    expect(BP.setFinish).toBeUndefined();
+    expect(BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'top').rows).toEqual(['brickSurfaceWearRow']);
+    expect($('brickSurfaceWear').value).toBe('0');
   });
-  it('Ruin writes the weathered surface, full wear, a wear depth and a 30 % crumble; New puts back what it shows (settings-overlap C4)', () => {
-    BP.setFinish('ruin', 'settings');
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 });
-    expect(BP.finishOf(P.brickSettings).id).toBe('ruin');
-    expect($('brickFinish_ruin').classList.contains('active')).toBe(true);
-    BP.setFinish('new', 'settings');
-    // settings-overlap C4 (Fred 2026-12-29, "Finish writes only the fields it shows"): New writes its surface + wear; the crumble
-    // is the Feature's own row (brickSuppressionRow) and keeps its value
-    expect(P.brickSettings).toMatchObject({ surfaceStyle: 'clean', wearIn: 0, suppression: 0.3 });
-    expect(BP.finishOf(P.brickSettings).id).toBe('new');
-  });
-  it('honest names: Clean + a wear depth is not New -- it reads Custom (no finish lit)', () => {
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, wearIn: 0.05 })).toBeNull();
-    expect(BP.finishOf({ ...DEFAULT.brickSettings, surfaceStyle: 'weathered' })).toBeNull();
+  it('a saved Ruin board (its Finish fields) loads: Wear 1, its 30 % crumble kept, nothing rewritten', () => {
+    const ruin = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), surfaceStyle: 'weathered', surfaceWear: 1, wearIn: 0.04, suppression: 0.3 };
+    P.brickSettings = JSON.parse(JSON.stringify(ruin)); document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
+    expect($('brickSurfaceWear').value).toBe('1');
+    expect(P.brickSettings).toEqual(ruin);
   });
 });
 
-describe('dependent rows grey through the declared requirements', () => {
-  let saved;
-  beforeAll(() => {
-    saved = P.brickSettings;
-    P.brickSettings = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
-    localStorage.clear();
-    document.body.innerHTML = BODY;
-    window.svgEditor = { setMode: () => {} };
-    BP.initBrickPanel();
-    BP.selectBrickRegion('wall');
-  });
-  afterAll(() => { P.brickSettings = saved; window.svgEditor = null; });
-
-  it('the grout paint\'s Edge says 2D / print only, and greys while the grout colour is None', () => {
-    expect($('brickGroutEdgeRow').textContent).toMatch(/2D \/ print only/);
-    expect($('brickGroutColorNone').classList.contains('active')).toBe(true);
-    expect($('brickGroutEdge').disabled).toBe(true);
-    BP.setGroutPaint({ color: '#808080' });
-    expect($('brickGroutEdge').disabled).toBe(false);
-    BP.setGroutPaint({ color: null });
-    expect($('brickGroutEdge').disabled).toBe(true);
-  });
-});
+// (the 'dependent rows grey' block went 2027-01-01: its two rows did -- the grout paint's Edge (Edge removal) and Crumble top bias
+// (bricks-ui-cleanup); the remaining greying rules: tests/brick-discrete-controls-regen.test.js)
 
 // a board saved with every kept control off its default (and Overall % 50): loading it, opening the cards and moving the rows into
 // the five sections writes nothing; every value shows where the user can change it back
-const SAVED = () => ({
-  ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)),
-  heightModel: 'legacy', strength: 0.5, softness: 0.2, zOffset: 0.05,
-  groutProfileByElement: { wall: 'flush', frame: null, brush: null },
-  elementLevelIn: { wall: 0.05, frame: 0.03 }, rusticByElement: { wall: 0.5, brush: 0 },
-});
+// (saved before general-size: no board-wide size / joint / Uneven lengths fields -- a load replaces brickSettings whole)
+const SAVED = () => {
+  const b = { ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)),
+    heightModel: 'legacy', strength: 0.5, softness: 0.2, zOffset: 0.05,
+    groutProfileByElement: { wall: 'flush', frame: null, brush: null },
+    elementLevelIn: { wall: 0.05, frame: 0.03 }, rusticByElement: { wall: 0.5, brush: 0 } };
+  for (const k of ['brickSizeIn', 'groutWidthIn', 'groutDepthIn', 'unevenLengths']) delete b[k];
+  return b;
+};
 
 describe('a saved board with the kept / retired controls off their defaults', () => {
   let saved, loaded;
@@ -181,12 +156,11 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     openLayerStackItem('bricks');
     for (const row of ['strength', 'soften', 'zOffset', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${row}"]`), row).toBeNull();
   });
-  it('Rustic shows its saved value in the Wall section\'s More (the Wall\'s Lift row went); a saved Flush shows Joint depth 0', () => {
+  it('Uneven lengths shows its saved value in General\'s More (the Wall\'s saved value folded; the Wall\'s Lift row went); a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
-    const more = $(sectionDomId('wall', 'more'));
-    expect(more.contains($('brickRusticRow_wall'))).toBe(true);
+    expect($(sectionDomId('general', 'more')).contains($('brickUnevenRow'))).toBe(true);
     expect($('brickLevelRow_wall')).toBeNull();
-    expect(Number($('brickRustic_wall').value)).toBeCloseTo(0.5);
+    expect(Number($('brickUneven').value)).toBeCloseTo(0.5);
     expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0
   });
 });

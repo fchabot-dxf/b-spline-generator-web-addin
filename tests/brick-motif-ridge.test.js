@@ -145,7 +145,7 @@ describe('every other motif is byte-identical', () => {
     dentil_corbel: { lay: '27b4b921916da540', mask: 'b261bd5aae07f29e' },
     recessed_panel: { lay: '6865febcdf3653b6', mask: '2d22abdaf8c27097' },
     soldier_string: { lay: '5d2e3cd1a461e5bd', mask: '956975c255e3f0ea' },
-    dentil_cornice: { lay: '86be0f14e8111957', mask: '9798f143b6a7736d' },
+    dentil_cornice: { lay: 'b901651476e4c26d', mask: '95d229ee606dc001' }, // accent-lift-only (2027-01-01): its dentil gaps plain, were recessed
   };
   const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
   it.each(OTHERS)('%s', async (preset) => {

@@ -20,7 +20,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ sho
 
 import { splitRemoved, toggleRemoval, staleRemovals, removalPoint, matchRemovalPoint, REMOVAL_KINDS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-records.js';
 import {
-  runBricks, removableAt, removedBrickPolygons, removedBrickMatches, elementGroutWidth, setBrickRemovalsSource, forceRegenerateOwnedBrickElements, brushExclusions, GROUT_REMOVED_ATTR,
+  runBricks, removableAt, removedBrickPolygons, removedBrickMatches, groutWidthOf, setBrickRemovalsSource, forceRegenerateOwnedBrickElements, brushExclusions, GROUT_REMOVED_ATTR,
   frameBandsOf, repaintGrout,
 } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
@@ -95,8 +95,8 @@ describe('a real lay honours the records', () => {
     const plainD = () => q(plain, '[data-brick="grout"][data-brick-grout-of="wall"]')[0].getAttribute('d');
     expect(loopsOf(g.getAttribute('d'))).toEqual(loopsOf(plainD()));
     // a paint change (a repaint from the node) keeps the hole too
-    repaintGrout(ed, { ...P.brickSettings, groutPaint: { color: '#cfc6b4', paintInsetIn: 0.02 } });
-    repaintGrout(plain, { ...P.brickSettings, groutPaint: { color: '#cfc6b4', paintInsetIn: 0.02 } });
+    repaintGrout(ed, { ...P.brickSettings, groutPaint: { color: '#cfc6b4' } });
+    repaintGrout(plain, { ...P.brickSettings, groutPaint: { color: '#cfc6b4' } });
     expect(loopsOf(g.getAttribute('d'))).toEqual(loopsOf(plainD()));
     // 3D: the cell at the record point carries no brick body (bare ground), as Delete measured 0.632 -> 0.537 in there
     const layerId = q(ed, '[data-brick="wall"]')[0].getAttribute('data-layer');
@@ -219,7 +219,7 @@ describe('a record whose point lands in a joint takes out the nearest brick with
 
   it('brick size 0.8: three records, one of them now in a joint -- 3 of 3 match (none stale); the old size finds the original bricks again', () => {
     const { ed, settings: ws } = layBoard('wallFrame');
-    const at = (size) => ({ ...ws, brickLengthIn: size, sizeByElement: { ...(ws.sizeByElement || {}), wall: size } });
+    const at = (size) => ({ ...ws, brickLengthIn: size, brickSizeIn: size }); // the board's ONE brick size (general-size)
     const lay = (s) => runBricks(ed, s, frameOf(s), { kinds: ['wall', 'frame'] });
     const wallPolys = () => q(ed, '[data-brick-gen="1"][data-brick="wall"]').map(polyOf);
     const before = wallPolys();
@@ -246,12 +246,12 @@ describe('a record whose point lands in a joint takes out the nearest brick with
     const orig = ks.map((k) => JSON.stringify(before[k].map((p) => [+p.x.toFixed(3), +p.y.toFixed(3)]))).sort();
     expect(out).toEqual(orig);
     expect(staleRemovals(removals, removedBrickPolygons(ed), removedBrickMatches(ed))).toEqual([]);
-    expect(elementGroutWidth(s08, 'wall')).toBeGreaterThan(0);
+    expect(groutWidthOf(s08)).toBeGreaterThan(0);
   });
 
   it('a tap on a snapped brick\'s removed spot puts it back (one record dropped)', () => {
     const { ed, settings: ws } = layBoard('wallFrame');
-    const at = (size) => ({ ...ws, brickLengthIn: size, sizeByElement: { ...(ws.sizeByElement || {}), wall: size } });
+    const at = (size) => ({ ...ws, brickLengthIn: size, brickSizeIn: size }); // the board's ONE brick size (general-size)
     const lay = (s) => runBricks(ed, s, frameOf(s), { kinds: ['wall', 'frame'] });
     const pts = q(ed, '[data-brick-gen="1"][data-brick="wall"]').map(polyOf).map((poly) => removalPoint(poly, poly[0]));
     lay(at(0.8));

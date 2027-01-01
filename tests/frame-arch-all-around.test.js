@@ -100,10 +100,11 @@ describe('all-around frames: a square, full-band corner stone at each bottom cor
     }
     for (const s of spr) expect(s.quoinLook).toEqual(look);
   });
-  it('Corners None: the corner stones are still laid, plain (no look, flush)', () => {
+  it('Corners None: the corner stones are still laid, plain (no look), each an accent (accent-lift-only: was flush)', () => {
     const corners = lay({ frameBandPreset: 'arch_head_all' }).arch.filter((b) => b.part === 'cornerStone');
     expect(corners.length).toBe(4); // round 2: the two top corners and the two bottom ones
-    for (const st of corners) { expect(st.quoinLook).toBeUndefined(); expect(st.relief).toBeUndefined(); }
+    // accent-lift-only (Fred 2027-01-01, "should there be a stone lift"): a stone is an accent, the one Accent lift sets it
+    for (const st of corners) { expect(st.quoinLook).toBeUndefined(); expect(st.relief).toBe('raised'); }
   });
 });
 

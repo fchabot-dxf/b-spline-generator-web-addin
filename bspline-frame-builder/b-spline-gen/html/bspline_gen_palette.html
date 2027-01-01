@@ -589,9 +589,9 @@
       onerror="this.style.display='none';">
     <span id="app-splash-name">B-SPLINE GENERATOR</span>
     <div id="app-splash-spinner"></div>
-    <!-- Same 'v1.1.0' fallback literal as Settings > Version (build-badge)
-         -- keep both bumped together with package.json for the web build. -->
-    <span id="app-splash-version">v1.1.0</span>
+    <!-- Same neutral 'v-' fallback as Settings > Version (build-badge); main/build-badge.js loadSiteVersion
+         replaces it from html/version.json (written by the merge gate). -->
+    <span id="app-splash-version">v—</span>
   </div>
 
   <!-- Navigation Header -->
@@ -862,12 +862,7 @@
 
         <!-- Bricks regroup (owner 2026-12-28, the audit's five sections): each row below has its own wrapper id -- main/brick-tab-sections.js
              moves it into its section (1 Brick top, 4 On the surface) in the editor's panel and, mirrored, the main app's card -->
-        <!-- 1 Brick top: Finish, one tap for the declared looks (editor/brick-surface-styles.js BRICK_FINISHES; main/brick-panel.js renderFinishRow) -->
-        <div id="brickFinishRow">
-        <label class="cad-label"><span data-ui-label="brickFinish">Finish</span></label>
-        <div class="relief-toggle" id="brickFinishToggle" style="margin-bottom:6px;"></div>
-        <div id="brickFinishNote" class="brick-inline-note" role="note" style="font-size:11px; opacity:0.7; margin:0 0 12px;"></div>
-        </div>
+        <!-- 1 Brick top: the board's ONE Wear (#brickSurfaceWearRow below; the Finish row removed, Fred 2027-01-01: one Wear slider) -->
         <!-- (4 On the surface: "Bricks are Raised | Carved" went 2027-01-01, bricks-ui-cleanup item 14 -- the Height is signed:
              below 0 carved, above 0 raised) -->
         <!-- 4 On the surface: Over features below, Cover | Add (P.brickSettings.cover: explicit true / false, main/brick-panel.js setBrickCover;
@@ -894,8 +889,9 @@
              above its plain bricks: the frame's raised pieces (motif bands, the arch's raised rows and keystone, raised corners /
              springers), the Wall's Raised pattern, a band's accent row, the strokes' accent; + raises, - sinks
              (brickSettings.accentLiftIn; main/brick-panel.js syncAccentLiftRow). Board-wide: General's Bricks, under the Height.
-             Shown only while the board lays an accent; absent = the relief rule's own step (it follows the Height), the value shown -->
-        <div id="brickAccentLiftRow" style="display:none;">
+             Always shown (accent-lift-only, Fred 2027-01-01: the accents' Raised / Flush / Recessed picks are gone, this is the one
+             control); absent = the relief rule's own step (it follows the Height), the value shown -->
+        <div id="brickAccentLiftRow">
           <label class="cad-label"><span data-ui-label="accentLift">Accent lift (in)</span></label>
           <!-- slider + number pair, as the Height above (main/brick-panel.js bindSlider); range = ACCENT_LEVEL_RANGE (syncAccentLiftRow) -->
           <div class="cad-slider-row" style="margin-bottom:12px;">
@@ -914,7 +910,7 @@
           <button type="button" class="relief-toggle-btn active" id="brickBtnTopOrganic" title="Every point of the bricks follows the terrain under it"><span data-ui-label="brickTopFollow">Follow terrain</span></button>
         </div>
         </div>
-        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding and wear, inches of their own
+        <!-- owner 2026-12-27 (library.js HEIGHT_MODELS 'stand', a new board): each top's rounding, inches of its own
              (never scaled by the Height) -- shown on a 'stand' board only -->
         <div id="brickTopRoundRow" style="display:none;">
           <label class="cad-label"><span data-ui-label="brickTopRound">Top rounding (in)</span></label>
@@ -923,21 +919,15 @@
             <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickTopRound" value="0.01" min="0" max="0.05" step="0.005"></div>
           </div>
         </div>
-        <div id="brickWearInRow" style="display:none;">
-          <label class="cad-label"><span data-ui-label="brickWearIn">Wear depth (in)</span></label>
-          <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="brickWearInSlider" class="cad-slider" min="0" max="0.05" step="0.005" value="0">
-            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickWearIn" value="0" min="0" max="0.05" step="0.005"></div>
-          </div>
-        </div>
 
-        <!-- F35 item 18 (Fred): Weathered's WEAR, one 0..1 slider along the declared ranges
-             (editor/brick-surface-styles.js); shown only while the surface style declares `wear` -->
-        <div id="brickSurfaceWearRow" style="display:none;">
-          <label class="cad-label">Wear <span style="opacity:0.65; font-weight:400;">(0 = crisp, 1 = worn)</span></label>
+        <!-- WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to everything"): the board's ONE Wear, 0..1
+             (brickSettings.surfaceWear, editor/brick-surface-styles.js boardWearOf) -- every brick, stone, ornament and quoin face of
+             every brick layer; always shown -->
+        <div id="brickSurfaceWearRow">
+          <label class="cad-label"><span data-ui-label="brickWear">Wear</span> <span style="opacity:0.65; font-weight:400;">(0 = crisp, 1 = worn)</span></label>
           <div class="cad-slider-row" style="margin-bottom:12px;">
-            <input type="range" id="brickSurfaceWearSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.5">
-            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSurfaceWear" value="0.5" min="0" max="1" step="0.05"></div>
+            <input type="range" id="brickSurfaceWearSlider" class="cad-slider" min="0" max="1" step="0.05" value="0">
+            <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickSurfaceWear" value="0" min="0" max="1" step="0.05" title="Wear: every brick, stone and ornament on the board, all brick layers (0 = crisp, 1 = worn)"></div>
           </div>
         </div>
 
@@ -1577,16 +1567,6 @@
       <div class="panel panel-view">
         <div class="panel-header collapsed" onclick="togglePanel(this)">👁️ VIEW</div>
         <div class="panel-body hidden">
-          <label class="cad-label">Environment</label>
-          <div class="cad-nested-input" style="width:100%; margin-bottom:12px;">
-            <select id="envMap" style="width:100%; border:none; background:transparent; font-size:11px;">
-              <option value="none">Default</option>
-              <option value="studio">Studio Light</option>
-              <option value="sunset">Sunset Gold</option>
-              <option value="arctic">Arctic Snow</option>
-            </select>
-          </div>
-
           <label class="cad-label" style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
             <input type="checkbox" id="showMesh" checked>
             <span>Show Wireframe</span>
@@ -1682,11 +1662,6 @@
           <div class="cad-status-text" style="font-size:10px; opacity:0.6; margin-top:6px;">
             Higher spacing = faster performance, lower detail.
           </div>
-          <!-- F35 (Fred: "resolution is his own responsibility" -- detection only, never changes
-               the value): shown only when bricks exist and the current spacing is too coarse to
-               carve the grout joints cleanly. Populated at runtime by main/brick-panel.js's
-               updateSpacingHint. -->
-          <div id="spacingGroutHint" style="display:none; font-size:10px; color:#b8860b; margin-top:6px;"></div>
 
           <!-- F35 item 16 follow-up (Fred): Display (above) drives the live 3D preview; Export is
                the resolution the B-spline mesh is actually BUILT at for Send/STEP -- the two used to
@@ -1707,10 +1682,6 @@
                 <option value="0.03">Ultimate</option>
               </select>
             </div>
-            <!-- Mirrors #spacingGroutHint above, targeting the EFFECTIVE export resolution instead
-                 of Display -- Send is what actually needs fine enough joints to carve cleanly.
-                 Populated at runtime by main/brick-panel.js's updateSpacingHint. -->
-            <div id="exportSpacingGroutHint" style="display:none; font-size:10px; color:#b8860b; margin-top:6px;"></div>
           </div>
         </div>
       </div>
@@ -1851,7 +1822,7 @@
                main.js 'build_info' wiring -- see that comment's original
                note, moved here unchanged. -->
           <div>
-            <span id="build-badge" class="cad-nav-version" title="">v1.1.0</span>
+            <span id="build-badge" class="cad-nav-version" title="">v—</span>
           </div>
         </div>
       </div>
@@ -2943,16 +2914,6 @@
               <!-- per-element accents (advisor): the Brush's Accent row -- presets + Click bricks + its signed level,
                    on every stroke's own grid (main/brick-panel.js renderAccentRowFor) -->
               <div id="brickBrushAccentRow"></div>
-              <!-- F35 item 29 (a): RUSTIC for the strokes drawn from now on (frozen into each stroke) -->
-              <div id="brickRusticRow_brush" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_brush" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_brush" value="0" min="0" max="1" step="0.05"></div>
-                </div>
-                <!-- bricks audit bug 3: why the row is greyed, ON the row (main/brick-control-requires.js `note`) -->
-                <span id="brickRusticNote_brush" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
-              </div>
               <div id="brickBrushProfileRow">
               <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->
               <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Profile</label>
@@ -3030,15 +2991,6 @@
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickLargeStonesSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.5">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickLargeStones" value="0.5" min="0" max="1" step="0.05"></div>
-                </div>
-              </div>
-              <!-- F35 item 29 (a): RUSTIC for a running bond (main/brick-panel.js syncRusticRows; hidden until the
-                   engine lists 'rustic') -->
-              <div id="brickRusticRow_wall" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_wall" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_wall" value="0" min="0" max="1" step="0.05"></div>
                 </div>
               </div>
             </div>
@@ -3134,15 +3086,6 @@
                    anyway, so remove that"): the bands follow the frame's outer edge, the board rectangle with no template -->
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
                    the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
-              <!-- Fred 2026-12-28: UNEVEN LENGTHS on the Brick frame (brickSettings.rusticByElement.frame; main/brick-panel.js
-                   syncRusticRows -- only on a preset that takes it, library.js frameTakesUnevenLengths) -->
-              <div id="brickRusticRow_frame" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_frame" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_frame" value="0" min="0" max="1" step="0.05"></div>
-                </div>
-              </div>
               <div id="brickLevelRow_frame" class="brick-level-row" style="margin-bottom:12px;">
                 <label class="cad-label"><span data-ui-label="liftIn">Frame lift (in)</span></label>
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
@@ -3164,7 +3107,9 @@
             <!-- F35 item 16 (Fred: "I'd rather they all have the same size"): ONE global brick
                  SIZE in real inches, replacing the old separate Frame-brick-length override and
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
-                 #brickSize (the number box) is real inches, exact. -->
+                 #brickSize (the number box) is real inches, exact. general-size (Fred 2027-01-01): the size, the joint's
+                 width / depth and the grout colour are General's again, the board's one each (brickSettings.brickSizeIn,
+                 groutWidthIn, groutDepthIn, groutPaint). -->
             <div id="brickSharedLayout">
               <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS),
                    each in its own host since the regroup (owner 2026-12-28): Set + Brick colour in the Bricks row's Bricks section, Grout colour in its Grout -->
@@ -3175,10 +3120,6 @@
                  and the log slider retired. Its range / step: main/brick-panel.js BRICK_SIZE_FIELD -->
             <div class="cad-stepper cad-stepper-wide" style="margin-bottom:12px;"><input type="number" id="brickSize" value="0.75" min="0.375" max="8" step="0.025"></div>
             </div>
-            <!-- Fred 2026-12-27 (detection only, like #brickGroutSpacingHint): bricks too small for the resolution to carve
-                 as clean blocks (main/brick-panel.js RESOLUTION_HINTS 'bricks'); shown under Brick size + Height -->
-            <div id="brickSizeSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
-
             <!-- Fred 2026-12-31 ("make the joint width to be like the depth, on same line as its label"): the same row as Joint depth --
                  label left, the compact stepper right -->
             <div id="brickGroutWidthRow" style="margin-bottom:6px;">
@@ -3211,16 +3152,18 @@
                   <button type="button" id="brickGroutColorNone" class="cad-btn" title="No grout colour: the board shows through the joints" style="height:26px;">None</button>
                 </div>
               </div>
-              <div id="brickGroutEdgeRow" data-tier="full" style="flex:1;">
-                <label class="cad-label" style="font-size:11px;"><span data-ui-label="groutEdge">Edge (in · 2D / print only)</span></label>
-                <input type="number" id="brickGroutEdge" value="0" min="0" max="0.25" step="0.005" style="width:100%;" title="Each brick's painted face is inset by this much, so the joint reads wider (paint only: the bricks do not change). Visible with a grout colour; always exact in the SVG.">
+            </div>
+            <!-- general-size (Fred 2027-01-01, "I dont want to decide per element"): UNEVEN LENGTHS, the board's ONE (brickSettings.unevenLengths;
+                 main/brick-panel.js syncRusticRows / setUnevenLengths) -- every element lays it where its lay reads it (a running-bond Wall,
+                 a Brick frame preset that takes it, a Striped stroke). Hidden until the engine lists 'rustic'. (Missing bricks, Clumping and
+                 Crumble top bias went 2027-01-01, bricks-ui-cleanup: retired rows, a saved board's only.) -->
+            <div id="brickUnevenRow" style="display:none;">
+              <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
+              <div class="cad-slider-row" style="margin-bottom:12px;">
+                <input type="range" id="brickUnevenSlider" class="cad-slider" min="0" max="1" step="0.05" value="0">
+                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickUneven" value="0" min="0" max="1" step="0.05"></div>
               </div>
             </div>
-            <!-- F35 (Fred: detection only, never changes the value): the SAME hint as the
-                 Resolution panel's own #spacingGroutHint, shown here too since this is where a
-                 user is most likely to be looking when grout width changes. -->
-            <div id="brickGroutSpacingHint" style="display:none; font-size:11px; color:#b8860b; margin:0 0 12px;"></div>
-
             <div id="brickSeedRow">
             <label class="cad-label">Seed</label>
             <div class="brick-seed-row" style="display:flex; gap:6px; margin-bottom:4px;">

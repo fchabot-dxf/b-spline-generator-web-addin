@@ -3,6 +3,9 @@
  * profile lays BYTE-IDENTICAL after the 'brick-size-per-element' migration made them every element's overrides. The
  * digests were taken on the code before the change (PIN=1 on that commit writes them): the same legacy-shaped boards,
  * through the app's own lay input (brickLayInput) and the engine, across sizes x frame presets x element sets.
+ * general-size (Fred 2027-01-01, re-pinned): the per-element values now fold into the board's ONE size and joint (the Wall's,
+ * else the frame's) -- sets0's Wall takes the frame's 0.05 in joint (it had Red's 0.034 in); 'none arch_keystone sets1' lays the
+ * arch at the Wall's 0.75 in (Brick 2's length; it was White rocks' 1.1 in). sets1's other boards lay no wall: unchanged.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +22,9 @@ const editor = { _mW: 7, _mH: 9 };
 const SIZES = [null, 0.75, 1.25, 3]; // null = a save from before the size key (laid at scale 1)
 const PRESETS = ['single_soldier', 'mixed_bands', 'arch_keystone', 'three_band_quoin'];
 const SETS = [{ wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, { wall: 2, frame: 3, brush: 1, raisedBrush: 1 }];
-const SIZE_KEYS = ['brickLengthIn', 'sizeByElement', 'groutDepthByElement', 'groutProfileByElement', 'scale', 'frameBrickLengthIn'];
+// (+ general-size's board fields, 2027-01-01: a board saved before holds none of them -- a load replaces brickSettings whole)
+const SIZE_KEYS = ['brickLengthIn', 'sizeByElement', 'groutDepthByElement', 'groutProfileByElement', 'scale', 'frameBrickLengthIn',
+  'brickSizeIn', 'groutWidthIn', 'groutDepthIn', 'unevenLengths'];
 
 /** A board as saved before the change: its settings with the one size + the board-wide joint depth / profile. */
 function legacyBoard(size, preset, setIds) {

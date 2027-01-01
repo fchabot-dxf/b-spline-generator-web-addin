@@ -61,8 +61,10 @@ export function pageSections(doc = document) {
  *  sidebar's declared order (a section no branch lists lands where the sidebar puts it). */
 export function easyTabs(doc = document, overrides = EASY_PANEL_OVERRIDES) {
   const keys = declaredSectionOrder([...pageSections(doc).keys()]).filter((k) => !(overrides[k] && overrides[k].hidden));
-  return SIDEBAR_TABS.map((t) => ({ id: t.id, label: t.label, sections: keys.filter((k) => tabOfSection(k) === t.id) }));
+  return SIDEBAR_TABS.map((t) => ({ id: t.id, label: t.label, opens: t.opens, sections: keys.filter((k) => tabOfSection(k) === t.id) }));
 }
+/** The panel a category opens on: its declared `opens` (SIDEBAR_TABS) when on the page, else its first panel. */
+const openingPanel = (t) => (t.opens && t.sections.includes(t.opens) ? t.opens : t.sections[0] || null);
 
 const titleCase = (s) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : s);
 /** A panel's name as its header writes it (its icon, pin, reset and summary left out), else its branch's label. */
@@ -162,7 +164,7 @@ export function openEasyTab(id) {
   if (!_v) return false;
   const t = easyTabs(_v.doc).find((x) => x.id === id);
   if (!t) return false;
-  _v.tab = id; _v.open = t.sections[0] || null;
+  _v.tab = id; _v.open = openingPanel(t);
   writeState({ tab: _v.tab, open: _v.open });
   render();
   return true;
@@ -194,8 +196,8 @@ function render() {
   const all = easyTabs(doc);
   if (!all.some((t) => t.id === v.tab)) v.tab = (all.find((t) => t.sections.length) || all[0]).id;
   const tab = all.find((t) => t.id === v.tab);
-  if (v.open === undefined) v.open = tab.sections[0] || null; // a device's first look: the first panel open
-  if (v.open && !tab.sections.includes(v.open)) v.open = tab.sections[0] || null;
+  if (v.open === undefined) v.open = openingPanel(tab); // a device's first look: the category's opening panel
+  if (v.open && !tab.sections.includes(v.open)) v.open = openingPanel(tab);
   // data-tab-open: the panel the tabs show (both modes); data-easy-open / data-easy-all: Easy's own simplification of it
   for (const [k, p] of panels) {
     p.toggleAttribute('data-tab-open', k === v.open);

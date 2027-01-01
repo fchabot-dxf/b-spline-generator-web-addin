@@ -96,20 +96,25 @@ export function scaleStlLayer(rec, ctx) {
 }
 
 // ── Bricks ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** The brick elements with their own size / joint / shoulder (editor-brick-tool.js JOINT_ELEMENT's targets). */
+/** The brick elements with their own shoulder (editor-brick-tool.js JOINT_ELEMENT's targets). */
 export const BRICK_SCALE_KINDS = Object.freeze(['wall', 'frame', 'brush']);
 /** The brick settings holding board points (editor space) -- every { x, y } inside maps. */
 export const BRICK_POINT_FIELDS = Object.freeze(['heights', 'frameBlocks', 'accent', 'brushAccent', 'removals', 'frameBandAccents']);
-/** Per-element maps of plane lengths, each with the resolver of its effective value (an unset one = the pattern's / set's
- *  default, made explicit at s times that). */
+/** Per-element maps of plane lengths, each with the resolver of its effective value (an unset one = the set's default, made
+ *  explicit at s times that). */
 export const BRICK_ELEMENT_LENGTHS = Object.freeze([
-  { map: 'sizeByElement', resolve: 'elementSize' },
-  { map: 'groutByElement', resolve: 'elementGroutWidth' },
   { map: 'edgeByElement', resolve: 'elementEdgeRadius' },
+]);
+/** The board's ONE plane lengths (general-size, Fred 2027-01-01: editor-brick-tool.js BOARD_LOOKS), each with the resolver of
+ *  its effective value (a saved board's folded per-element one, else the default), made explicit at s times that -- the
+ *  per-element fields a saved board held go (`legacy`). */
+export const BRICK_BOARD_LENGTHS = Object.freeze([
+  { key: 'brickSizeIn', resolve: 'brickSizeOf', legacy: 'sizeByElement' },
+  { key: 'groutWidthIn', resolve: 'groutWidthOf', legacy: 'groutByElement' },
 ]);
 
 /** P.brickSettings (or a record's settings snapshot: the same shape plus its resolved brickLengthIn / grout) at s.
- *  `resolve` = editor-brick-tool.js's { elementSize, elementGroutWidth, elementEdgeRadius }. Depths untouched. */
+ *  `resolve` = editor-brick-tool.js's { brickSizeOf, groutWidthOf, elementEdgeRadius }. Depths untouched. */
 export function scaleBrickSettings(bs, ctx, resolve) {
   if (!bs || typeof bs !== 'object') return bs;
   const out = clone(bs);
@@ -120,6 +125,11 @@ export function scaleBrickSettings(bs, ctx, resolve) {
       for (const k of BRICK_SCALE_KINDS) { const v = resolve[fn](bs, k); if (finite(v)) next[k] = v * ctx.s; }
       out[map] = next;
     }
+    for (const { key, resolve: fn, legacy } of BRICK_BOARD_LENGTHS) {
+      const v = resolve[fn](bs);
+      if (finite(v)) out[key] = v * ctx.s;
+      delete out[legacy];
+    }
   }
   // the inches a band preset / an arch declares (library.js presetScaleOf; absent = 1) follow the bricks: made explicit at s x
   out.presetScale = presetScaleOf(bs) * ctx.s;
@@ -127,12 +137,6 @@ export function scaleBrickSettings(bs, ctx, resolve) {
   if (out.grout && finite(out.grout.widthIn)) out.grout = { ...out.grout, widthIn: out.grout.widthIn * ctx.s };
   if (finite(out.wallAreaWidthIn)) out.wallAreaWidthIn *= ctx.s;
   if (finite(out.frameSillSizeIn)) out.frameSillSizeIn *= ctx.s; // the Sill size (sill-size, Fred 2026-12-31): a plane length
-  if (out.groutPaint && finite(out.groutPaint.paintInsetIn)) out.groutPaint = { ...out.groutPaint, paintInsetIn: out.groutPaint.paintInsetIn * ctx.s };
-  if (out.groutPaintByElement) {
-    for (const [k, v] of Object.entries(out.groutPaintByElement)) {
-      if (v && finite(v.paintInsetIn)) out.groutPaintByElement[k] = { ...v, paintInsetIn: v.paintInsetIn * ctx.s };
-    }
-  }
   return out;
 }
 
@@ -236,7 +240,6 @@ export const SVG_DATA_SCALES = Object.freeze({
   'data-grout-removed-by': 'points', // the record points that took each one out [[{ x, y }...]]
   'data-brick-settings': 'brickSettings', // a brick record's / spine's settings snapshot
   'data-override-width': 'length', // a lattice piece's own width
-  'data-grout-inset': 'length', // a painted joint's inset
   'data-original-svg': 'drawing', // the pre-Expand source of an expanded piece
   'data-original-text-svg': 'drawing',
 });
@@ -384,13 +387,14 @@ export const BOARD_NO_SCALE_KEYS = Object.freeze({
 export const BRICK_SCALE_FIELDS = Object.freeze({
   ...Object.fromEntries(BRICK_POINT_FIELDS.map((f) => [f, 'points'])),
   ...Object.fromEntries(BRICK_ELEMENT_LENGTHS.map(({ map }) => [map, 'plane'])),
-  grout: 'plane', groutPaint: 'plane', groutPaintByElement: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
+  ...Object.fromEntries(BRICK_BOARD_LENGTHS.map(({ key }) => [key, 'plane'])), // general-size: the board's one size and joint width
+  grout: 'plane', wallAreaWidthIn: 'plane', brickLengthIn: 'plane',
   frameSillSizeIn: 'plane', // the Sill size (sill-size, Fred 2026-12-31)
   presetScale: 'presets', // the preset-declared inches (library.js presetScaleOf)
 });
 /** brickSettings inch fields that never scale, each with its one-word reason (the same rule as BOARD_NO_SCALE_KEYS). */
 export const BRICK_NO_SCALE_FIELDS = Object.freeze({
-  groutDepthByElement: 'depth', reliefIn: 'height', raisedLevelIn: 'level', elementLevelIn: 'level', accentLiftIn: 'height',
+  groutDepthIn: 'depth', reliefIn: 'height', raisedLevelIn: 'level', elementLevelIn: 'level', accentLiftIn: 'height',
   wearIn: 'bevel', topRoundIn: 'bevel',
   frameQuoin: 'bevel', // its edgeIn (an edge tool); its size is a multiple of the band stack's depth, which scales
 });

@@ -16,6 +16,16 @@
  * frameOrnaments (null); the branch's SVG with those taken out matched the old digests on all 4 boards (measured), re-taken.
  * bricks-ui-cleanup item 14 (2027-01-01): DEFAULT no longer carries invert (the Height is signed), so each record loses
  * "invert":false; with it put back after reliefIn the SVG matched the old digests on all 4 boards (measured), re-taken.
+ * wear-general (Fred 2027-01-01): DEFAULT's wear fields changed (surfaceStyle / wearIn gone, surfaceWear 0.5 -> 0) and the
+ * data-brick-settings record carries DEFAULT's keys, so the record's text changed (seen in the drawn SVG); no lay code changed
+ * on that branch, re-taken.
+ * batch-0101d (0101b Edge removal + 0101c wear-general merged; AGENTS.md 3): re-taken. Measured against origin/main's base 56f156a0 with the
+ * data-brick-settings text taken out (and again with groutPaint / wear / surface / finish / paintInsetIn keys dropped from it): the
+ * drawn SVG of all 4 boards is byte-identical (same pieces, same paths) except the grout node's data-grout-inset="0" attribute,
+ * which went with the grout paint Edge (DEFAULT.groutPaint.paintInsetIn removed). So frame-stress-fixes moved none of these boards;
+ * only DEFAULT's keys in the record and that one attribute changed.
+ * bricks-ui-cleanup merged with batch-0101f (2027-01-01): re-taken -- with "invert":false put back after reliefIn, the SVG of all
+ * 4 boards equals batch-0101f's digests (measured); only the record lost that key.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

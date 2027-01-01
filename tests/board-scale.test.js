@@ -14,10 +14,10 @@ import { boardToPatchPixel } from '../bspline-frame-builder/b-spline-gen/html/co
 import { defaultFrameRecord, frameParam } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { elementSize, elementGroutWidth, elementEdgeRadius, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickSizeOf, groutWidthOf, elementEdgeRadius, boardJointOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { encodeLayersAttr, decodeLayersAttr } from '../bspline-frame-builder/b-spline-gen/html/editor/layers-attr.js';
 
-const RESOLVE = { elementSize, elementGroutWidth, elementEdgeRadius };
+const RESOLVE = { brickSizeOf, groutWidthOf, elementEdgeRadius }; // main/board-scale.js BRICK_RESOLVE
 const B79 = { w: 7, h: 9 }, B46 = { w: 4, h: 6 };
 const S = 4 / 7; // the tighter side of 7 x 9 -> 4 x 6
 const ctx = boardScaleContext(S, B79, B46);
@@ -79,13 +79,22 @@ describe('Bricks: size, joint, shoulder and every board point scale; depths do n
     frameBlocks: [{ id: 'b1', x: 0.5, y: 8.5 }],
     accent: { preset: 'none', levelIn: 0.0625, clicks: [{ x: 6, y: 1 }] } };
   const out = scaleBrickSettings(bs, ctx, RESOLVE);
-  it('each element lays at s x its effective size / joint / shoulder (unset ones made explicit)', () => {
-    for (const k of ['wall', 'frame', 'brush']) {
-      expect(elementSize(out, k)).toBeCloseTo(elementSize(bs, k) * S, 9);
-      expect(elementGroutWidth(out, k)).toBeCloseTo(elementGroutWidth(bs, k) * S, 9);
-      expect(elementEdgeRadius(out, k)).toBeCloseTo(elementEdgeRadius(bs, k) * S, 9);
-      expect(elementGroutDepth(out, k)).toBe(elementGroutDepth(bs, k)); // a depth
-    }
+  it('the board lays at s x its one size / joint, each element at s x its shoulder (unset ones made explicit)', () => {
+    expect(brickSizeOf(out)).toBeCloseTo(brickSizeOf(bs) * S, 9);
+    expect(out.brickSizeIn).toBeCloseTo(brickSizeOf(bs) * S, 9);
+    expect(groutWidthOf(out)).toBeCloseTo(groutWidthOf(bs) * S, 9);
+    expect(boardJointOf(out)).toEqual(boardJointOf(bs)); // a depth
+    for (const k of ['wall', 'frame', 'brush']) expect(elementEdgeRadius(out, k)).toBeCloseTo(elementEdgeRadius(bs, k) * S, 9);
+  });
+  it('a saved board\'s per-element size and joint (folded) are made the board\'s one at s x, the per-element maps dropped', () => {
+    const saved = { ...bs, brickSizeIn: undefined, groutWidthIn: undefined, pattern: 'stretcher', frameBandPreset: 'three_band',
+      sizeByElement: { wall: null, frame: 0.8, brush: 1.5 }, groutByElement: { wall: 0.02, frame: 0.06, brush: null } };
+    delete saved.brickSizeIn; delete saved.groutWidthIn;
+    const o = scaleBrickSettings(saved, ctx, RESOLVE);
+    expect(o.brickSizeIn).toBeCloseTo(0.8 * S, 9); // the Wall had none: the frame's
+    expect(o.groutWidthIn).toBeCloseTo(0.02 * S, 9); // the Wall's
+    expect(o.sizeByElement).toBeUndefined();
+    expect(o.groutByElement).toBeUndefined();
   });
   it('height records / frame blocks / accent clicks follow the board centre; their levels stay', () => {
     // the 7 x 9 board's centre (3.5, 4.5) is the 4 x 6 board's centre (2, 3)

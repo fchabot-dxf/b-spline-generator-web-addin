@@ -40,7 +40,8 @@ export const SIDEBAR_TABS = Object.freeze([
   // HOSTED); the Mesh settings section (panel-stl, Fred 2026-12-28: "Mesh setting, don't need that, no?") too, into a Mesh card's
   // feature block -- no Mesh on the board, nothing about Mesh shows. One section: Easy shows no chip row here (main/easy-view.js).
   Object.freeze({ id: 'layers', label: 'Features', sections: Object.freeze(['panel-layers']) }),
-  Object.freeze({ id: 'output', label: 'Output', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
+  // opens: the panel a branch's tab shows when picked (default: its first section). Output opens on Resolution (Fred 2027-01-01).
+  Object.freeze({ id: 'output', label: 'Output', opens: 'panel-resolution', sections: Object.freeze(['panel-view', 'panel-export', 'panel-resolution']) }),
 ]);
 /** The sections that are a FEATURE's panel (owner 2026-12-24, "the same icon we use for layers for their panels"): section
  *  -> feature type. Its header shows that feature's icon (main/feature-icons.js FEATURE_ICONS, painted by paintFeatureHeads)

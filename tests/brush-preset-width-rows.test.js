@@ -22,7 +22,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ sho
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { bricksForStroke, elementSize, elementSetId, BRUSH_STRIPES, STROKE_LAY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { bricksForStroke, brickSizeOf, elementSetId, BRUSH_STRIPES, STROKE_LAY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -30,7 +30,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).repl
 const $ = (id) => document.getElementById(id);
 const STROKE = [{ x: 0, y: 0 }, { x: 4, y: 0 }]; // a straight 4 in stroke
 // a stroke frozen from the panel as the Brush tool freezes one (brickBrushHandler.finish: settings + the tool's overrides)
-const frozen = () => ({ ...P.brickSettings, setId: elementSetId(P.brickSettings, 'brush'), brickLengthIn: elementSize(P.brickSettings, 'brush'),
+const frozen = () => ({ ...P.brickSettings, setId: elementSetId(P.brickSettings, 'brush'), brickLengthIn: brickSizeOf(P.brickSettings),
   [STROKE_LAY.key]: STROKE_LAY.current });
 const rowsOf = (bricks) => new Set(bricks.map((b) => Math.round(b.polygon.reduce((s, p) => s + p.y, 0) / b.polygon.length * 100))).size;
 
@@ -45,14 +45,14 @@ beforeAll(() => {
 });
 
 describe('one Stretcher pick, the Stripes row the one course count (bricks-ui-cleanup item 2; audit bug 2 before it)', () => {
-  beforeEach(() => { P.brickSettings.sizeByElement = { ...(P.brickSettings.sizeByElement || {}), brush: null }; }); // the default size
+  beforeEach(() => { P.brickSettings.brickSizeIn = null; delete P.brickSettings.sizeByElement; }); // the default size (the board's one, general-size)
   it('the picker lists the patterns only: Stretcher and Flemish / Soldier / Flemish (no 1-wide / 2-wide names for Stripes 1 / 2)', () => {
     const picks = [...document.querySelectorAll('#brickBrushPresetList [id^="brickBrushPreset_"]')].map((b) => b.id.replace('brickBrushPreset_', ''));
     expect(picks).toEqual(['stretcher_1', 'flemish_soldier_flemish_3']); // FAILS on origin/main 62819623: + stretcher_2_running
     expect($('brickBrushPreset_stretcher_1').textContent).toBe('Stretcher');
   });
   it('at the Brush\'s default size: Stretcher + Stripes 1 lays 1 course, Stripes 2 lays 2; the pick never writes the Stripes', () => {
-    expect(elementSize(P.brickSettings, 'brush')).toBe(1.25); // the default the audit measured on
+    expect(brickSizeOf(P.brickSettings)).toBe(1.25); // the default the audit measured on
     $('brickBrushPreset_stretcher_1').click();
     $('brickBrushStripes_1').click();
     expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
@@ -62,6 +62,12 @@ describe('one Stretcher pick, the Stripes row the one course count (bricks-ui-cl
     $('brickBrushPreset_stretcher_1').click();
     expect(P.brickSettings[BRUSH_STRIPES.key]).toBe(2); // kept: one setting, one control
     expect($('brickBrushStripes_2').classList.contains('active')).toBe(true);
+  });
+  it('Stretcher + Stripes 1 stays one course at a small size too (0.375 in: the 0.2 in band snapped to 2 courses)', () => {
+    P.brickSettings.brickSizeIn = 0.375;
+    $('brickBrushPreset_stretcher_1').click();
+    $('brickBrushStripes_1').click();
+    expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
   });
   it('the 3-band preset: its Stripes row hides (it does nothing there), the value kept; a saved stroke without Stripes lays as before', () => {
     $('brickBrushStripes_3').click();

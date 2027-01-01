@@ -1,8 +1,9 @@
 /**
  * Per-pattern defaults (Fred 2026-10-11: "patterns aren't all bricks"): every pattern declares its default size and joint
  * (core/bricks/library.js patternDefaultsOf; a frame preset's `bestSize` IS its default size) and each element (Wall /
- * Brick frame / Brush) lays at its pattern's defaults unless the user overrides a value in its Size & joint section. The
- * default chip carries a dot; a ↺ (Reset to pattern default) shows only while the element overrides. Replaces the
+ * Brick frame / Brush) lays at its pattern's defaults unless the user overrides a value. General size (Fred 2027-01-01): the
+ * size and the joint are the board's ONE each (General's rows), on the default unless set; the default carries a dot, a ↺ shows
+ * only while the board holds its own. Replaces the
  * 2026-10-10 Best-size hint + [Use it]. The band lists themselves -- and so every lay -- are byte-identical.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -26,8 +27,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setFrameBandPreset, setBrickSize, PATTERN_DEFAULT_MARK, ELEMENT_LOOK_RESETS, LOOK_RESET_TITLE, BRICK_SIZE_FIELD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { frameBandsOf, elementSize, elementGroutDepth, elementGroutProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { initBrickPanel, setFrameBandPreset, setBrickSize, PATTERN_DEFAULT_MARK, BOARD_LOOK_RESETS, LOOK_RESET_TITLE, BRICK_SIZE_FIELD } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { frameBandsOf, brickSizeOf, boardJointOf, elementSettings } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 
 const FIXTURE = `
@@ -52,7 +53,7 @@ const FIXTURE = `
 `;
 const $ = (id) => document.getElementById(id);
 let root;
-function setup({ preset = 'single_soldier', sizes = { wall: null, frame: null, brush: null } } = {}) {
+function setup({ preset = 'single_soldier' } = {}) {
   root = document.createElement('div');
   root.innerHTML = FIXTURE;
   document.body.appendChild(root);
@@ -62,10 +63,9 @@ function setup({ preset = 'single_soldier', sizes = { wall: null, frame: null, b
   P.brickSettings.frameBandPreset = preset;
   P.brickSettings.frameBandPatterns = [];
   P.brickSettings.pattern = 'stretcher';
-  P.brickSettings.sizeByElement = { ...sizes };
-  P.brickSettings.groutByElement = { wall: null, frame: null, brush: null };
-  P.brickSettings.groutDepthByElement = { wall: null, frame: null, brush: null };
-  P.brickSettings.groutProfileByElement = { wall: null, frame: null, brush: null };
+  // general-size (Fred 2027-01-01): the board's ONE size and joint, on their defaults
+  for (const k of ['sizeByElement', 'groutByElement', 'groutDepthByElement', 'groutProfileByElement']) delete P.brickSettings[k];
+  Object.assign(P.brickSettings, { brickSizeIn: null, groutWidthIn: null, groutDepthIn: null });
   initBrickPanel();
   vi.clearAllMocks();
 }
@@ -116,74 +116,67 @@ describe('patternDefaultsOf: the fallback, a frame preset\u2019s bestSize, then 
   });
 });
 
-describe('Size & joint: each element on its pattern\u2019s defaults unless overridden', () => {
-  const [bestId, bestBands] = declared[0];
+describe('Size & joint: the board\u2019s ONE each, on its default unless the user sets it (general-size, Fred 2027-01-01)', () => {
+  const [bestId] = declared;
+  const sizes = () => ['wall', 'frame', 'brush'].map((k) => elementSettings(P.brickSettings, k).brickLengthIn);
 
   // (Fred 2026-12-25: the size dropdowns retired -- the size is one stepper; its box carries the default mark)
-  it('a new board: every element at its pattern\u2019s default; the size box shows and marks it; no ↺', () => {
+  it('a new board: every element at the default; the size box shows and marks it; no \u21ba', () => {
     setup();
-    expect(elementSize(P.brickSettings, 'wall')).toBe(1.25);
+    expect(brickSizeOf(P.brickSettings)).toBe(1.25);
+    expect(sizes()).toEqual([1.25, 1.25, 1.25]);
     expect($('brickSize').value).toBe('1.25');
     expect($('brickSize').title).toBe(PATTERN_DEFAULT_MARK.title);
-    expect(marked()).toEqual(['brickSize']); // brick regions (Fred 2026-12-25): the one size box (the quick Size row moved to the Wall panel)
-    for (const r of ELEMENT_LOOK_RESETS) {
-      expect($(r.id).className, r.id).toBe('tweak-reset'); // the tweak rows' own ↺ icon, its tooltip
+    expect(marked()).toEqual(['brickSize']);
+    for (const r of BOARD_LOOK_RESETS) {
+      expect($(r.id).className, r.id).toBe('tweak-reset'); // the tweak rows' own \u21ba icon, its tooltip
       expect($(r.id).title).toBe(LOOK_RESET_TITLE);
       expect(resetShown(r.id), r.id).toBe(false);
     }
   });
 
-  it('a size pick is the active element\u2019s override: its ↺ shows; the ↺ puts it back on the pattern default', () => {
+  it('a size pick is the board\u2019s: every element takes it, its \u21ba shows; the \u21ba puts the default back', () => {
     setup();
     typeSize('brickSize', 3);
-    expect(P.brickSettings.sizeByElement).toEqual({ wall: 3, frame: null, brush: null }); // the Wall only
+    expect(P.brickSettings.brickSizeIn).toBe(3);
+    expect(sizes()).toEqual([3, 3, 3]);
     expect(resetShown('brickLookReset_size')).toBe(true);
     expect(marked()).toEqual([]); // the current size is not the default
     $('brickLookReset_size').click();
-    expect(P.brickSettings.sizeByElement.wall).toBeNull();
-    expect(elementSize(P.brickSettings, 'wall')).toBe(1.25);
+    expect(P.brickSettings.brickSizeIn).toBeNull();
+    expect(brickSizeOf(P.brickSettings)).toBe(1.25);
     expect(resetShown('brickLookReset_size')).toBe(false);
   });
 
-  it('picking another frame preset keeps the size as it was (Fred 2026-12-31: a preset is layout only); an override stays', () => {
+  it('picking another frame preset keeps the size as it was (Fred 2026-12-31: a preset is layout only); a set size stays', () => {
     setup();
-    const before = elementSize(P.brickSettings, 'frame');
+    const before = brickSizeOf(P.brickSettings);
     setFrameBandPreset(bestId);
-    expect(elementSize(P.brickSettings, 'frame')).toBe(before);
-    setBrickSize(8, 'generate', 'frame');
+    expect(brickSizeOf(P.brickSettings)).toBe(before); // (the Wall lays: its default, never the preset's bestSize)
+    setBrickSize(8, 'generate');
     setFrameBandPreset('single_soldier');
-    expect(elementSize(P.brickSettings, 'frame')).toBe(8);
-    expect(elementSize(P.brickSettings, 'wall')).toBe(1.25); // the Wall never moved
+    expect(sizes()).toEqual([8, 8, 8]);
   });
 
-  it('the joint depth (0 = flush) is per element: the Wall\u2019s edit leaves the Frame on its default', () => {
+  it('the joint depth (0 = flush) is the board\u2019s one: every element takes the edit; one \u21ba puts the default back', () => {
     setup();
     $('brickGroutDepth').value = '0';
     $('brickGroutDepth').dispatchEvent(new Event('change'));
-    expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('flush');
+    expect(boardJointOf(P.brickSettings).profile).toBe('flush');
     $('brickGroutDepth').value = '0.08';
     $('brickGroutDepth').dispatchEvent(new Event('change'));
-    expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('recessed');
-    expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(0.08);
-    expect(elementGroutProfile(P.brickSettings, 'frame')).toBe('recessed');
-    expect(elementGroutDepth(P.brickSettings, 'frame')).toBe(BRICK_PATTERN_DEFAULTS.groutDepthIn);
+    expect(boardJointOf(P.brickSettings)).toEqual({ depthIn: 0.08, profile: 'recessed' });
+    for (const k of ['wall', 'frame', 'brush']) expect(elementSettings(P.brickSettings, k).grout, k).toMatchObject({ depthIn: 0.08, profile: 'recessed' });
     expect(resetShown('brickLookReset_groutDepth')).toBe(true);
-    $('brickLookReset_groutDepth').click(); // one ↺ for the depth and its profile
-    expect(elementGroutProfile(P.brickSettings, 'wall')).toBe('recessed');
-    expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(BRICK_PATTERN_DEFAULTS.groutDepthIn);
-  });
-
-  it('the Wall panel\u2019s Size box sets the WALL\u2019s size (Fred 2026-10-11; the quick Size row moved here, brick regions 2026-12-25)', () => {
-    setup();
-    typeSize('brickSize', 1.5);
-    expect(P.brickSettings.sizeByElement).toEqual({ wall: 1.5, frame: null, brush: null });
+    $('brickLookReset_groutDepth').click(); // one \u21ba for the depth and its profile
+    expect(boardJointOf(P.brickSettings)).toEqual({ depthIn: BRICK_PATTERN_DEFAULTS.groutDepthIn, profile: 'recessed' });
   });
 
   it('a TYPED size equal to the default is marked too; any other typed size is not (Fred 2026-10-14)', () => {
     setup();
     const type = (v) => { $('brickSize').value = String(v); $('brickSize').dispatchEvent(new Event('change')); };
     type(1.3);
-    expect(P.brickSettings.sizeByElement.wall).toBe(1.3);
+    expect(P.brickSettings.brickSizeIn).toBe(1.3);
     expect(marked()).toEqual([]);
     type(1.25);
     expect(marked()).toEqual(['brickSize']);

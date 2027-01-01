@@ -41,7 +41,7 @@ describe('item 1: the lay reports whether it read its seed', () => {
     }
   });
   it('Uneven lengths, a stone pattern, the random heights (uniform off), Missing bricks read it', () => {
-    for (const over of [{ rusticByElement: { wall: 0.5, brush: 0, frame: 0 } }, { pattern: 'fieldstone' }, { uniformBricks: false }, { suppression: 0.3 }]) {
+    for (const over of [{ unevenLengths: 0.5 }, { pattern: 'fieldstone' }, { uniformBricks: false }, { suppression: 0.3 }]) {
       expect(lay(over).seedUsed, JSON.stringify(over)).toBe(true);
       expect(layDigest(lay({ ...over, seed: 1 })), JSON.stringify(over)).not.toBe(layDigest(lay({ ...over, seed: 2 }))); // and it is real
     }
@@ -49,9 +49,10 @@ describe('item 1: the lay reports whether it read its seed', () => {
 });
 
 describe('item 1: the brick mask reports whether it read the seed', () => {
-  it('the new board\'s plain wall: no; Weathered (its chips), a brick wear (the photo detail: each brick\'s seeded sample): yes', async () => {
+  // (wear-general, 2027-01-01: the board's ONE Wear -- its chips and the photo detail's seeded samples come with a Wear above 0)
+  it('the new board\'s plain wall: no; a Wear (its chips, the photo detail: each brick\'s seeded sample): yes', async () => {
     expect((await mask({})).seedUsed).toBe(false);
-    expect((await mask({ surfaceStyle: 'weathered' })).seedUsed).toBe(true);
-    expect((await mask({ wearIn: 0.02 })).seedUsed).toBe(true);
+    expect((await mask({ surfaceWear: 0.5 })).seedUsed).toBe(true);
+    expect((await mask({ surfaceWear: 0.1 })).seedUsed).toBe(true);
   });
 });

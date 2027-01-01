@@ -99,7 +99,7 @@ const PAGE_LIB = String.raw`(() => {
       }]);
       for (const [kind, id] of Object.entries(b.set || {})) steps.push(['brick type ' + kind, async () => (await bp()).selectSet(id, 'generate', [kind])]);
       for (const [kind, len] of Object.entries(b.size || {})) steps.push(['brick size ' + kind, async () => (await bp()).setBrickSize(len, 'generate', kind)]);
-      if (b.finish) steps.push(['finish ' + b.finish, async () => (await bp()).setFinish(b.finish)]);
+      if ('wear' in b) steps.push(['wear ' + b.wear, async () => (await bp()).setWear(b.wear)]); // the board's one Wear
       if ('corners' in b) steps.push(['corners', async () => (await bp()).setFrameQuoin(b.corners || null)]);
     }
     // the board / frame / param writes go in one go (each is a plain applier call; the app coalesces their rebuild), the app
@@ -142,14 +142,13 @@ const PAGE_LIB = String.raw`(() => {
     const brickLayers = ed && ed._layers ? ed._layers.filter((l) => l && l.brickKind).map((l) => ({ kind: l.brickKind, name: l.name })) : [];
     const textOf = (w) => { if (typeof w.text === 'string') return w.text; try { return w.text({ bandsReduced: bp.lastBandsReduced(), blocksSkipped: [] }); } catch (_) { return null; } };
     const warnings = (bp.currentLayWarnings ? bp.currentLayWarnings() : []).map((w) => ({ id: w.id, text: textOf(w) }));
-    const finish = bp.finishOf ? bp.finishOf(bs) : null;
     return {
       settings: {
         widthIn: P.widthIn, heightIn: P.heightIn, carveZ: P.carveZ, spacing: P.spacing, seed: P.seed, noiseType: P.noiseType,
         symmetry: P.symmetry, scale: P.scale, peakShape: P.peakShape, density: P.density, clustering: P.clustering, mapZoom: P.mapZoom,
         anatomy: P.anatomy, plant: P.plant, backMode: P.backMode, frameTemplate: P.frame ? P.frame.templateId : null, frameBars: !!(P.frame && P.frame.templateId) && fr.frameBarsOn(P.frame),
         bricks: brickLayers.length ? { layers: brickLayers, wall: bs.pattern, framePreset: bs.frameBandPreset, setIds: bs.setIds || null,
-          sizes: bs.brickSizes || null, finish: finish ? finish.id : 'custom', corners: bs.frameQuoin || null, seed: bs.seed, reliefIn: bs.reliefIn } : null,
+          sizes: bs.brickSizes || null, wear: bs.surfaceWear ?? null, corners: bs.frameQuoin || null, seed: bs.seed, reliefIn: bs.reliefIn } : null,
       },
       carve: { minIn: Number.isFinite(lo) ? +lo.toFixed(4) : null, maxIn: Number.isFinite(hi) ? +hi.toFixed(4) : null, carveZ: P.carveZ },
       thickness: W.thickness(P),

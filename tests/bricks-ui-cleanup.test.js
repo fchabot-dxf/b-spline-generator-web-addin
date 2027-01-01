@@ -148,22 +148,25 @@ describe('item 7: Brick frame on None shows only its picker', () => {
   let style;
   beforeAll(() => { style = document.createElement('style'); style.textContent = CSS || ''; document.head.appendChild(style); });
   afterAll(() => style.remove());
-  it('None: the preset picker, nothing else -- no size, colours, grout, More (Offset, the fan note, Window surround, Frame lift)', () => {
+  it('None: the preset picker, nothing else -- no colours, no More (Offset, the fan note, Window surround, Frame lift)', () => {
     load({ ...NEW(), frameBandPreset: 'none' });
     BP.selectBrickRegion('frame');
     expect($('brickSec_frame_bricks').style.display).toBe('');
-    for (const sec of ['grout', 'more']) expect($(`brickSec_frame_${sec}`).style.display, sec).toBe('none');
+    expect($('brickSec_frame_more').style.display).toBe('none'); // (no layer Grout since general-size: the joint is General's)
     expect(CSS).toBeTruthy(); // (the one rule that hides the Bricks section's other rows)
     expect(shownStyled('brickFramePresetRow')).toBe(true);
-    for (const id of ['brickSizeBlock', 'brickColourRow']) expect(shownStyled(id), id).toBe(false);
+    expect(shownStyled('brickColourRow')).toBe(false);
+    expect($('brickSec_frame_bricks').contains($('brickSizeBlock'))).toBe(false); // (the size: General's one, general-size)
   });
   it('a preset picked: the whole block is back (nothing was reset)', () => {
     $('brickFramePreset_plain').click();
     expect($('brickSec_frame_bricks').hasAttribute('data-layer-off')).toBe(false);
-    expect(shownStyled('brickSizeBlock')).toBe(true);
-    expect($('brickSec_frame_grout').style.display).toBe('');
+    expect(shownStyled('brickColourRow')).toBe(true);
+    expect($('brickSec_frame_more').style.display).toBe('');
+    load({ ...NEW(), frameBandPreset: 'none' });
+    BP.selectBrickRegion('frame');
     BP.selectBrickRegion('wall');
-    expect(shownStyled('brickSizeBlock')).toBe(true); // a shared row in the Wall's block: never hidden by the frame's None
+    expect(shownStyled('brickColourRow')).toBe(true); // a shared row in the Wall's block: never hidden by the frame's None
   });
 });
 
@@ -216,7 +219,7 @@ describe('item 9: Custom corners Face is a tile picker (its nine words overlappe
     $('brickFrameQuoinParam_face_sunk_panel').click();
     expect(P.brickSettings.frameQuoin.face).toBe('sunk_panel');
     expect(wrap.querySelector('.icon-select-name').textContent).toBe('Sunk panel');
-    expect($('brickFrameQuoinParam_relief').className).toContain('relief-toggle'); // Relief stays a segmented row (accent-lift-only)
+    expect($('brickFrameQuoinParam_relief')).toBeNull(); // (the Corners Relief row went: accent-lift-only, 2027-01-01)
     BP.selectBrickRegion('wall');
   });
 });

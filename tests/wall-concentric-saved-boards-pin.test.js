@@ -5,6 +5,8 @@
  * against digests taken on origin/batch-1228a 4a610152 (PIN=1 writes tests/fixtures/wall-concentric-saved-boards.json):
  * every wall pattern that existed then on the 9 x 12 boards the concentric shots use (rectangle, T16, T1, T6) under a
  * Soldier frame, and every frame preset on T1 and T6 (the existing frame pin covers the arched family and the plain board).
+ * general-size (Fred 2027-01-01, re-pinned): the board's ONE joint is the Wall's type's -- under a stone wall (fieldstone,
+ * coursed_rubble 0.08 in, coursed_ashlar 0.05 in) the Soldier frame now lays with that joint (it had Red's 0.034 in).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -59,9 +59,10 @@ export const SIDEBAR_UNDO = {
 // `steps` = [control id, what it writes]; each `read` key of P.brickSettings is compared after every Undo / Redo.
 export const MAIN_BRICK_UNDO = {
   card: 'sidebar:general', undo: 'btnGlobalUndo', redo: 'btnGlobalRedo',
-  // (bricks-ui-cleanup item 14: the Relief Carved tap is a carved Height now -- a step's third entry = the value it sets)
-  steps: [['brickReliefHeight', 'Height carved', -0.125], ['brickFinish_weathered', 'Surface Weathered'], ['brickBtnTopOrganic', 'Brick top Organic']],
-  read: ['reliefIn', 'surfaceStyle', 'brickTopMode'],
+  // (bricks-ui-cleanup item 14: the Relief Carved tap is a carved Height now -- a step's third entry = the value it sets; its middle
+  // step was Finish Weathered until the Finish row went, 2027-01-01: Over features below is another one-tap card choice)
+  steps: [['brickReliefHeight', 'Height carved', -0.125], ['brickBtnCoverCover', 'Over features below Cover'], ['brickBtnTopOrganic', 'Brick top Organic']],
+  read: ['reliefIn', 'cover', 'brickTopMode'],
 };
 
 // ---- the runner, moved verbatim from run.mjs. Its page / CDP helpers are run.mjs's own, bound once by

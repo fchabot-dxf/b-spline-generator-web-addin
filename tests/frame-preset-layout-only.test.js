@@ -14,8 +14,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js'
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ showToast: vi.fn() }));
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-surface.js', () => ({ preloadSetDetail: vi.fn(async () => {}), sampleDetailAtFor: vi.fn(() => undefined) }));
 
-import { initBrickPanel, setFrameBandPreset, selectSet, FRAME_PRESET_KEEPS, FRAME_PRESET_LAYOUT_RESETS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { elementSize, elementGroutWidth, elementGroutDepth, elementGroutProfile, elementEdgeRadius, elementSetId } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { initBrickPanel, setFrameBandPreset, selectSet, FRAME_PRESET_KEEPS, FRAME_PRESET_KEEPS_BOARD, FRAME_PRESET_LAYOUT_RESETS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { brickSizeOf, groutWidthOf, boardJointOf, elementEdgeRadius, elementSetId } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { paletteOf } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/palette.js';
 import { FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 
@@ -44,10 +44,10 @@ function setup(over = {}) {
   root = document.createElement('div'); root.innerHTML = FIXTURE; document.body.appendChild(root);
   window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
   vi.stubGlobal('requestAnimationFrame', () => 1); vi.stubGlobal('cancelAnimationFrame', () => {});
+  for (const k of ['sizeByElement', 'groutByElement', 'groutDepthByElement', 'groutProfileByElement']) delete P.brickSettings[k];
   Object.assign(P.brickSettings, {
     frameBandPreset: 'plain_stretcher_1', pattern: 'stretcher', frameBandPatterns: ['monk'], frameBandRows: [2], frameBandRidgeAngle: [30],
-    sizeByElement: { wall: null, frame: null, brush: null }, groutByElement: { wall: null, frame: null, brush: null },
-    groutDepthByElement: { wall: null, frame: null, brush: null }, groutProfileByElement: { wall: null, frame: null, brush: null },
+    brickSizeIn: null, groutWidthIn: null, groutDepthIn: null, edgeByElement: { wall: null, frame: null, brush: null }, // general-size: the board's one size / joint
     colourByElement: {}, frameBandAccents: [1, 0, 2], accentLiftIn: 0.05, frameQuoin: { type: 'long_short', size: 1.5 }, frameCorner: 'x',
     frameOrnamentProfile: 'beveled', frameOrnamentRelief: 0.07, ...over,
   });
@@ -56,7 +56,7 @@ function setup(over = {}) {
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 
 const look = () => { const s = P.brickSettings; return {
-  size: elementSize(s, 'frame'), width: elementGroutWidth(s, 'frame'), depth: elementGroutDepth(s, 'frame'), profile: elementGroutProfile(s, 'frame'),
+  size: brickSizeOf(s), width: groutWidthOf(s), depth: boardJointOf(s).depthIn, profile: boardJointOf(s).profile,
   edge: elementEdgeRadius(s, 'frame'), colours: paletteOf(s, 'frame'), quoin: s.frameQuoin, corner: s.frameCorner, accents: s.frameBandAccents, lift: s.accentLiftIn,
   orn: [s.frameOrnamentProfile, s.frameOrnamentRelief] }; };
 
@@ -80,20 +80,30 @@ describe('a new frame preset pick changes the band layout and nothing else', () 
     expect(P.brickSettings.frameQuoin).toEqual({ type: 'long_short', size: 1.5 });
     expect(P.brickSettings.frameBandAccents).toEqual([1, 0, 2]);
   });
-  it('an explicit board override stays; a value the user typed is not re-frozen', () => {
-    setup({ sizeByElement: { wall: null, frame: 3, brush: null }, groutByElement: { wall: null, frame: 0.2, brush: null } });
+  it('an explicit board value stays; a value the user typed is not re-frozen', () => {
+    setup({ brickSizeIn: 3, groutWidthIn: 0.2 });
     setFrameBandPreset('greek_key_mosaic');
-    expect(P.brickSettings.sizeByElement.frame).toBe(3);
-    expect(P.brickSettings.groutByElement.frame).toBe(0.2);
+    expect(P.brickSettings.brickSizeIn).toBe(3);
+    expect(P.brickSettings.groutWidthIn).toBe(0.2);
+  });
+  it('a board with no Wall (its size default is the frame preset\'s bestSize): the pick keeps the size it showed', () => {
+    const [best] = Object.entries(FRAME_PRESETS).find(([id, b]) => b.bestSize && b.bestSize !== 1.25 && id !== 'plain_stretcher_1');
+    setup({ pattern: 'none', frameBandPreset: best, frameBandPatterns: [] });
+    const before = brickSizeOf(P.brickSettings);
+    expect(before).toBe(FRAME_PRESETS[best].bestSize);
+    setFrameBandPreset('single_soldier');
+    expect(brickSizeOf(P.brickSettings)).toBe(before);
+    expect(P.brickSettings.brickSizeIn).toBe(before); // frozen as the board's own
   });
   it('the declared tables: what the pick keeps, what it resets', () => {
-    expect(FRAME_PRESET_KEEPS.map((k) => k.map)).toEqual(['sizeByElement', 'groutByElement', 'groutDepthByElement', 'groutProfileByElement', 'edgeByElement']);
+    expect(FRAME_PRESET_KEEPS.map((k) => k.map)).toEqual([]); // (edgeByElement no longer frozen: bricks-ui-cleanup item 4 -- its row went)
+    expect(FRAME_PRESET_KEEPS_BOARD.map((k) => k.look)).toEqual(['size', 'groutWidth', 'groutDepth']);
     expect(Object.keys(FRAME_PRESET_LAYOUT_RESETS)).toEqual(['frameBandPatterns', 'frameBandRows', 'frameBandRidgeAngle']);
   });
 });
 
 describe('the brick TYPE may follow a preset pick, but the joint and the top stay (Fred 2026-12-31: neither is part of the type)', () => {
-  it('Grey stone on Plain, then Zigzag (cannot lay it): the type moves to Red, the joint width / depth / profile and the edge rounding do not', () => {
+  it('Grey stone on Plain, then Zigzag (cannot lay it): the type moves to Red, the joint width / depth / profile do not', () => {
     setup({ frameBandPreset: 'plain_soldier_1', frameBandPatterns: [] });
     selectSet(5, 'generate', ['frame']);
     expect(elementSetId(P.brickSettings, 'frame')).toBe(5);
@@ -102,7 +112,8 @@ describe('the brick TYPE may follow a preset pick, but the joint and the top sta
     expect(elementSetId(P.brickSettings, 'frame')).toBe(1); // the type follows the pick, as today
     const after = look();
     expect(after.width).toBe(before.width); expect(after.depth).toBe(before.depth); expect(after.profile).toBe(before.profile);
-    expect(after.edge).toBe(before.edge);
+    // (the edge rounding is not frozen any more: bricks-ui-cleanup item 4, 2027-01-01 -- with its row gone, a pick no longer writes
+    // edgeByElement.frame; the edge is the laid set's own shoulder, as on a new board)
   });
 });
 
@@ -118,10 +129,10 @@ describe('a brick type picked BY HAND keeps the joint (it no longer takes the ne
       expect([after.width, after.depth, after.profile]).toEqual([before.width, before.depth, before.profile]);
     });
   }
-  it('an override the user typed is untouched', () => {
-    setup({ frameBandPreset: 'plain_soldier_1', frameBandPatterns: [], groutByElement: { wall: null, frame: 0.2, brush: null } });
+  it('a joint the user typed is untouched', () => {
+    setup({ frameBandPreset: 'plain_soldier_1', frameBandPatterns: [], groutWidthIn: 0.2 });
     selectSet(5, 'generate', ['frame']);
-    expect(P.brickSettings.groutByElement.frame).toBe(0.2);
+    expect(P.brickSettings.groutWidthIn).toBe(0.2);
   });
 });
 

@@ -197,20 +197,26 @@ describe('item 22 step 5: Clear per kind = its records + bricks', () => {
 
 describe('item 29 (a): the Wall’s Rustic reaches the engine for a running bond only', () => {
   it('input.rustic = the wall amount for stretcher; absent for stack, and absent at 0', () => {
-    const lay = (pattern, wall) => { engineGenerate.mockClear(); runBricks(fakeEditor(), { ...P.brickSettings, pattern, rusticByElement: { wall, brush: 0 } }, null, { kinds: ['wall'] }); return engineGenerate.mock.calls[0][0]; };
+    // (general-size 2027-01-01: the board's ONE Uneven lengths, unevenLengths -- was rusticByElement.wall)
+    const lay = (pattern, wall) => { engineGenerate.mockClear(); runBricks(fakeEditor(), { ...P.brickSettings, pattern, unevenLengths: wall }, null, { kinds: ['wall'] }); return engineGenerate.mock.calls[0][0]; };
     expect(lay('stretcher', 0.3).rustic).toBe(0.3);
     expect(lay('stack', 0.3).rustic).toBeUndefined();
     expect(lay('stretcher', 0).rustic).toBeUndefined();
   });
 });
 
-describe('grout per element: each element reaches the engine with its OWN joint', () => {
-  it('a rock wall + a brick frame: the wall set carries the rock joint, the frame set the Red one', () => {
-    engineGenerate.mockClear();
-    runBricks(fakeEditor(), { ...P.brickSettings, pattern: 'fieldstone', groutByElement: { wall: null, frame: 0.05, brush: null } }, { primitives: [], bands: [] });
-    const input = engineGenerate.mock.calls[0][0];
-    expect(input.set.layout).toBe('fieldstone');
-    expect(input.set.grout.widthIn).toBeGreaterThan(0.05); // the rock set's declared joint
-    expect(input.frame.set.grout.widthIn).toBeCloseTo(0.05, 5); // the frame set is pre-scaled; grout is not scaled
+describe('general-size (Fred 2027-01-01): every element reaches the engine with the board\'s ONE joint', () => {
+  it('a rock wall + a brick frame: the wall set and the frame set carry the same joint -- the board\'s own, else the default', () => {
+    const lay = (over) => { engineGenerate.mockClear(); runBricks(fakeEditor(), { ...P.brickSettings, pattern: 'fieldstone', ...over }, { primitives: [], bands: [] }); return engineGenerate.mock.calls[0][0]; };
+    const own = lay({ groutWidthIn: 0.05 });
+    expect(own.set.layout).toBe('fieldstone');
+    expect(own.set.grout.widthIn).toBeCloseTo(0.05, 5);
+    expect(own.frame.set.grout.widthIn).toBeCloseTo(0.05, 5); // the frame set is pre-scaled; grout is not scaled
+    const def = lay({ groutWidthIn: null });
+    expect(def.frame.set.grout.widthIn).toBeCloseTo(def.set.grout.widthIn, 9);
+    // a saved board's per-element joints: the Wall's own (it lays) on both
+    const saved = lay({ groutWidthIn: undefined, groutByElement: { wall: 0.07, frame: 0.02, brush: null } });
+    expect(saved.set.grout.widthIn).toBeCloseTo(0.07, 5);
+    expect(saved.frame.set.grout.widthIn).toBeCloseTo(0.07, 5);
   });
 });

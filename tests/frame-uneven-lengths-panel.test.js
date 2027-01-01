@@ -1,8 +1,8 @@
 /**
- * Fred 2026-12-28 (Uneven lengths on the Brick frame; the advisor relaying Fred: "In preset that cant use it dont show it"):
- * the Brick frame's Uneven lengths row (brickRusticRow_frame, brickSettings.rusticByElement.frame) shows on a preset that takes
- * it (library.js frameTakesUnevenLengths: plain course bands) and is HIDDEN on a motif preset (dentil...), a quoin preset and
- * the arch -- as the Wall's Rustic row is off a running bond. Its value re-lays the frame.
+ * Fred 2026-12-28 (Uneven lengths on the Brick frame): the frame lays Uneven lengths on a preset that takes it (library.js
+ * frameTakesUnevenLengths: plain course bands; tests/frame-uneven-lengths.test.js). general-size (Fred 2027-01-01, "I dont want to
+ * decide per element"): the value is the board's ONE (brickSettings.unevenLengths), General's row (brickUnevenRow, in More) --
+ * the Brick frame's own row (brickRusticRow_frame, shown per preset) left with it. Its value re-lays the frame.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
@@ -26,7 +26,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setRustic, setFrameBandPreset, setFrameBandPattern, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setUnevenLengths, setFrameBandPreset, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
@@ -42,7 +42,7 @@ const FIXTURE = `
   </div>
   <div id="brickFramePresetList"></div>
   <div id="brickBrushPresetList"></div>
-  <div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_frame" style="display:none;"><input type="range" id="brickRusticSlider_frame"><input id="brickRustic_frame"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
+  <div id="brickPatternList"></div><div id="brickUnevenRow" style="display:none;"><input type="range" id="brickUnevenSlider"><input id="brickUneven"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
   <div id="brickSetRow"></div>
   <div id="brickSizePresetList"></div>
@@ -51,7 +51,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -79,7 +78,8 @@ function setup(preset) {
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   P.brickSettings.pattern = 'stretcher';
-  P.brickSettings.rusticByElement = { wall: 0, brush: 0 };
+  delete P.brickSettings.rusticByElement;
+  P.brickSettings.unevenLengths = 0;
   P.brickSettings.frameBandPatterns = [];
   P.brickSettings.frameBandPreset = preset;
   initBrickPanel();
@@ -89,33 +89,31 @@ function setup(preset) {
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
 const shown = (id) => $(id).style.display !== 'none';
 
-describe('Brick frame: Uneven lengths row', () => {
-  it('shown on a plain soldier preset, hidden on dentil presets, a quoin preset and the arch -- following the preset pick', () => {
+describe('Brick frame: Uneven lengths (General\'s one row)', () => {
+  it('the row shows (the engine lists rustic) whatever the frame preset: the value is the board\'s, the Wall and strokes read it too', () => {
     setup('plain_soldier_1');
-    expect(shown('brickRusticRow_frame')).toBe(true);
-    for (const [preset, show] of [['crenellated_battlement', false], ['dentil_corbel', false], ['plain_soldier_2', true], ['arch_keystone', false],
-      ['plain_soldier_1_quoin', false], ['craftsman_apron', true], ['zigzag_band', false], ['plain_header_1', true]]) {
+    expect(shown('brickUnevenRow')).toBe(true);
+    for (const preset of ['dentil_corbel', 'arch_keystone', 'plain_soldier_1_quoin', 'plain_header_1']) {
       setFrameBandPreset(preset);
-      expect(shown('brickRusticRow_frame'), preset).toBe(show);
+      expect(shown('brickUnevenRow'), preset).toBe(true);
     }
+    expect($('brickRusticRow_frame')).toBeNull();
   });
-  it('an Edit-bands change to an alternating bond hides it; back to a course shows it', () => {
+  it('its value is the board\'s one (unevenLengths) and re-lays; the slider shows it; a saved per-element map goes', () => {
     setup('plain_soldier_1');
-    setFrameBandPattern(0, 'flemish');
-    expect(shown('brickRusticRow_frame')).toBe(false);
-    setFrameBandPattern(0, 'stretcher');
-    expect(shown('brickRusticRow_frame')).toBe(true);
-  });
-  it('its value is the frame\'s own (rusticByElement.frame) and re-lays the frame; the slider shows it', () => {
-    setup('plain_soldier_1');
-    setRustic('frame', 0.5);
-    expect(P.brickSettings.rusticByElement).toEqual({ wall: 0, brush: 0, frame: 0.5 });
+    P.brickSettings.rusticByElement = { wall: 0, frame: 0.3, brush: 0 }; // a saved board's
+    setUnevenLengths(0.5);
+    expect(P.brickSettings.unevenLengths).toBe(0.5);
+    expect(P.brickSettings.rusticByElement).toBeUndefined();
     expect(runBricks).toHaveBeenCalledTimes(1);
-    expect(Number($('brickRusticSlider_frame').value)).toBe(0.5);
+    expect(Number($('brickUnevenSlider').value)).toBe(0.5);
   });
-  it('declared: the label from core/frame-labels.js, the row in the Brick frame layer block (More, beside its Lift)', () => {
+  it('declared: the label from core/frame-labels.js, the row in General\'s More; no layer declares it', () => {
     expect(UI_LABELS.unevenLengths).toBe('Uneven lengths');
-    const more = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'more');
-    expect(more.rows.indexOf('brickRusticRow_frame')).toBe(more.rows.indexOf('brickLevelRow_frame') - 1);
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').rows).toContain('brickUnevenRow');
+    for (const tab of ['wall', 'frame', 'brush']) {
+      const rows = BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
+      expect(rows.filter((r) => /Rustic|Uneven/.test(r)), tab).toEqual([]);
+    }
   });
 });

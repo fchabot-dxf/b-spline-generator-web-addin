@@ -11,7 +11,7 @@ import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/
 import { brickTopHeight } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/height-profile.js';
 import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 import { brickSetById } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { surfaceStyleById, styledSet, styleAtWear } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
+import { surfaceStyleById, styledSet, styleAtWear, WEAR_FULL_SHAPE_AT } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 
 const board = [{ x: 0, y: 0 }, { x: 7, y: 0 }, { x: 7, y: 9 }, { x: 0, y: 9 }];
 const DETAIL = () => 0.4; // a fixed photo-detail value: the face is a raised share above its shoulder
@@ -40,9 +40,12 @@ describe('wear on rocks (T86 item 23)', () => {
       expect(heights(set, 0)).toEqual(heights(without(set), 0));
     });
     it(`${set.name}: Wear 1 wears the stone's edge about as much as a brick's`, () => {
-      const stone = maxDiff(heights(set, 0), heights(set, 1));
-      const before = maxDiff(heights(without(set), 0), heights(without(set), 1));
-      const brick = maxDiff(heights(brickSetById(1), 0), heights(brickSetById(1), 1));
+      // (wear-general, Fred 2027-01-01: below WEAR_FULL_SHAPE_AT the style's shape ramps in from the set's own, so the edge wear
+      // alone is measured from there, where the shape is the full Weathered one at both ends as it was from Wear 0 before)
+      const w0 = WEAR_FULL_SHAPE_AT;
+      const stone = maxDiff(heights(set, w0), heights(set, 1));
+      const before = maxDiff(heights(without(set), w0), heights(without(set), 1));
+      const brick = maxDiff(heights(brickSetById(1), w0), heights(brickSetById(1), 1));
       expect(stone).toBeGreaterThan(2 * before); // the face now wears, not just the shape share
       expect(stone).toBeGreaterThan(0.5 * brick);
     });

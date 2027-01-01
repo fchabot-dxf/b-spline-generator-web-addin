@@ -10,7 +10,8 @@
  *   corner stone   contour-bands.js (quoinLayOf -> blockIn) -> primitive-ribbon.js buildBlockJoint / buildCurveBlockJoint
  *   chain stones   contour-bands.js (quoinLayOf .chain) -> frame-blocks.js placeFrameBlocks (whole bricks of the run)
  *   look           height-profile.js quoinTopHeight (the face / edge cut DOWN from the stone's top: the clamp never eats it)
- *   relief         the RELIEF_LEVELS tag every motif piece carries (the board's relief rule reads it)
+ *   relief         no parameter (accent-lift-only, Fred 2027-01-01: "remove the toggle, only keep the accent lift slider"):
+ *                  every corner stone / springer is an ACCENT, tagged QUOIN_RELIEF; the board's ONE Accent lift sets its height
  * Every quoin, named or not, is a bundle of those parameters:
  *   QUOIN_TYPES    the named presets (the picker's tiles): { label, term, params } over QUOIN_DEFAULTS
  *   'custom'       the user's own bundle: frameQuoin = { type: 'custom', ...params }
@@ -69,7 +70,8 @@ export const QUOIN_PARAMS = Object.freeze({
   curveEnds: Object.freeze({ kind: 'enum', group: 'stones', named: true, values: Object.freeze(['off', 'on']), labels: Object.freeze(['Off', 'On']), label: 'Stones at curve ends',
     shownOn: (b) => b.curveEnds !== false, // corners-form-audit: a frame with no curve end (a rectangle) has nowhere to lay one
     title: 'A stone where a straight side flows into a curve' }),
-  relief: Object.freeze({ kind: 'enum', group: 'surface', values: Object.freeze(['raised', 'flush', 'recessed']), labels: Object.freeze(['Raised', 'Flush', 'Recessed']), label: 'Relief' }),
+  // (accent-lift-only, Fred 2027-01-01: the Relief row Raised / Flush / Recessed is retired -- a stone is always an accent,
+  // QUOIN_RELIEF below, and the board's one Accent lift raises or sinks it; a saved bundle's relief is ignored)
   edge: Object.freeze({ kind: 'enum', group: 'surface', values: Object.freeze(['set', 'square', 'chamfer', 'bevel', 'round', 'vjoint']), labels: Object.freeze(['Set', 'Square', 'Chamfer', 'Bevel', 'Round', 'V']), label: 'Edge', title: 'Set = the brick set\'s own worn shoulder' }),
   edgeIn: Object.freeze({ kind: 'number', group: 'surface', min: 0.02, max: 0.12, step: 0.01, label: 'Edge width (in)', shownWhen: (q) => q.edge !== 'set' && q.edge !== 'square' }),
   // stone-fills (Fred 2026-12-31): + the OUTLINE faces, defined by the distance to the stone's edge (height-profile.js
@@ -103,8 +105,12 @@ export function quoinRowShown(key, q, board = null) {
 /** Absent parameter = this. `size` absent from a type = the SLOT's own default (QUOIN_SLOTS sizeDefault). */
 export const QUOIN_DEFAULTS = Object.freeze({
   size: 1.25, shape: 'square', longShare: 1.5, longArm: 'horizontal', stones: 0, course: 1, alternation: 'none', ratio: 2,
-  wrap: 'none', curveEnds: 'off', relief: 'flush', edge: 'set', edgeIn: 0.04, face: 'plain',
+  wrap: 'none', curveEnds: 'off', edge: 'set', edgeIn: 0.04, face: 'plain',
 });
+/** accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): the relief tag EVERY quoin
+ *  piece carries -- a corner stone, its chain, a springer, an all-around frame's corner stone is an ACCENT: it stands the
+ *  board's one Accent lift (brickSettings.accentLiftIn, signed) from its plain bricks (band-motif.js liftAccents). No choice. */
+export const QUOIN_RELIEF = 'raised';
 /** How every quoin board laid before the Corners picker wrapped its inner bands (MIGRATIONS 'quoin-picker' writes it). */
 export const QUOIN_LEGACY_WRAP = 'L';
 
@@ -126,13 +132,13 @@ export const QUOIN_TYPES = Object.freeze({
     // size: Fred 2026-12-30 "just a bit smaller than medium" (was 2; quoin-layout), its slider 1-1.5 ("from 1 to 1.5x")
     // shortDepth: Fred 2026-12-30 ("short is band width"): a short stone is the band stack's depth exactly, a long one the
     // corner size (the slider) -- at 1 the two are flush; `ratio` is then not read (Custom keeps it: no shortDepth there)
-    params: Object.freeze({ size: 1.5, stones: 3, course: 0.75, alternation: 'long_short', ratio: 2, shortDepth: Object.freeze({ ref: 'band', scale: 1 }), relief: 'raised', edge: 'square' }),
+    params: Object.freeze({ size: 1.5, stones: 3, course: 0.75, alternation: 'long_short', ratio: 2, shortDepth: Object.freeze({ ref: 'band', scale: 1 }), edge: 'square' }),
     ranges: Object.freeze({ size: Object.freeze({ min: 1, max: 1.5, step: 0.05 }) }) }),
-  raised: Object.freeze({ label: 'Raised', term: 'proud / projecting quoin', params: Object.freeze({ size: 1.75, relief: 'raised', edge: 'chamfer', edgeIn: 0.05 }) }),
+  raised: Object.freeze({ label: 'Raised', term: 'proud / projecting quoin', params: Object.freeze({ size: 1.75, edge: 'chamfer', edgeIn: 0.05 }) }),
   rusticated: Object.freeze({ label: 'Rusticated', term: 'V-jointed rustication (channelled quoins)',
-    params: Object.freeze({ size: 1.5, stones: 2, course: 1, relief: 'raised', edge: 'vjoint', edgeIn: 0.07, face: 'tooled' }) }),
-  bevelled: Object.freeze({ label: 'Bevelled', term: 'bevelled / diamond-point quoin', params: Object.freeze({ size: 1.75, relief: 'raised', face: 'diamond', edge: 'square' }) }),
-  cushion: Object.freeze({ label: 'Cushion', term: 'cushioned (pulvinated) rustication, rounded arris', params: Object.freeze({ size: 1.75, relief: 'raised', edge: 'round', edgeIn: 0.08, face: 'pillow' }) }),
+    params: Object.freeze({ size: 1.5, stones: 2, course: 1, edge: 'vjoint', edgeIn: 0.07, face: 'tooled' }) }),
+  bevelled: Object.freeze({ label: 'Bevelled', term: 'bevelled / diamond-point quoin', params: Object.freeze({ size: 1.75, face: 'diamond', edge: 'square' }) }),
+  cushion: Object.freeze({ label: 'Cushion', term: 'cushioned (pulvinated) rustication, rounded arris', params: Object.freeze({ size: 1.75, edge: 'round', edgeIn: 0.08, face: 'pillow' }) }),
   // Rosette = the Bold rosette (ornament-mock-evidence NOTES.md: rounded, clean from 0.625 in -- every corner the presets lay)
   // ornament-families (Fred 2026-12-31): the motif is the Ornaments' Blocks pick now, so Rosette is no Corners tile (`hidden`:
   // a saved board's Rosette still lays its 1.75 stones, plain -- its rosette: Ornaments > Blocks > Bold rosette)
@@ -151,9 +157,9 @@ export const QUOIN_CUSTOM = 'custom', QUOIN_GENERATED = 'generated';
  *  wall_edge / block: declared, NOT BUILT (a wall zone's vertical edge: the chain only; the mid-course blocks: the look). */
 export const QUOIN_SLOTS = Object.freeze({
   frame_corner: Object.freeze({ label: 'Frame corners', sizeDefault: 1.25, built: true }),
-  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face']) }),
-  wall_edge: Object.freeze({ label: 'Wall edge', built: false, uses: Object.freeze(['stones', 'course', 'alternation', 'ratio', 'edge', 'edgeIn', 'relief', 'face']) }),
-  block: Object.freeze({ label: 'Mid-course blocks', built: false, uses: Object.freeze(['edge', 'edgeIn', 'relief', 'face']) }),
+  springer: Object.freeze({ label: 'Arch springers', sizeDefault: 1, built: true, uses: Object.freeze(['edge', 'edgeIn', 'face']) }),
+  wall_edge: Object.freeze({ label: 'Wall edge', built: false, uses: Object.freeze(['stones', 'course', 'alternation', 'ratio', 'edge', 'edgeIn', 'face']) }),
+  block: Object.freeze({ label: 'Mid-course blocks', built: false, uses: Object.freeze(['edge', 'edgeIn', 'face']) }),
 });
 
 /** The bundle a SLOT stands for a pick: the slot's own size (sizeDefault, x the band it stands in) and only the parameters it
@@ -162,7 +168,7 @@ export const QUOIN_SLOTS = Object.freeze({
 export function slotQuoinOf(slotId, pick) {
   const slot = QUOIN_SLOTS[slotId], q = quoinParamsOf(pick);
   if (!q || !slot || !slot.uses) return q;
-  const out = { ...QUOIN_DEFAULTS, type: q.type, size: slot.sizeDefault };
+  const out = { ...QUOIN_DEFAULTS, type: q.type, size: slot.sizeDefault, relief: QUOIN_RELIEF };
   for (const k of slot.uses) out[k] = q[k];
   return out;
 }
@@ -173,7 +179,7 @@ export const QUOIN_GENERATE = Object.freeze({
   size: Object.freeze([1.25, 1.5, 1.75, 2, 2.5]), shape: Object.freeze(['square', 'square', 'oblong']), longShare: Object.freeze([1.5, 2]),
   longArm: Object.freeze(['horizontal', 'vertical', 'alternate']), stones: Object.freeze([0, 0, 1, 2, 3]), course: Object.freeze([0.75, 1, 1.25]),
   alternation: Object.freeze(['none', 'long_short']), ratio: Object.freeze([1.5, 2]),
-  edge: Object.freeze(['square', 'chamfer', 'bevel', 'round', 'vjoint']), edgeIn: Object.freeze([0.04, 0.06, 0.08]), relief: Object.freeze(['raised', 'raised', 'flush']),
+  edge: Object.freeze(['square', 'chamfer', 'bevel', 'round', 'vjoint']), edgeIn: Object.freeze([0.04, 0.06, 0.08]),
   // (ornament-families: the motif draw retired with the Custom motif rows -- 'plain' in its slot keeps every other face's draw)
   face: Object.freeze(['plain', 'plain', 'tooled', 'rock', 'pillow', 'diamond', 'plain']),
 });
@@ -188,7 +194,7 @@ export function quoinParamsOf(pick) {
   if (!named && p.type !== QUOIN_CUSTOM && p.type !== QUOIN_GENERATED) return null;
   const own = {};
   for (const k of Object.keys(QUOIN_DEFAULTS)) if (p[k] !== undefined) own[k] = p[k];
-  return { ...QUOIN_DEFAULTS, ...(named && named.params ? named.params : {}), ...own, type: p.type }; // the type rides along: a bundle
+  return { ...QUOIN_DEFAULTS, ...(named && named.params ? named.params : {}), ...own, relief: QUOIN_RELIEF, type: p.type }; // the type rides along: a bundle
 }                                                                                // resolves to itself (quoinBlock, the springer)
 /** The picker tile a pick shows: 'none', a QUOIN_TYPES id, 'custom' or 'generated'. */
 export function quoinPickId(pick) {
@@ -279,7 +285,6 @@ export const QUOIN_RISKS = Object.freeze([
   // ornamental tiles: the motif's MEASURED minimum (ornaments.js minIn, the 1/16 in ball check), e.g. Fleur cross 1 in -- the
   // motif is the Ornaments' Blocks pick now (ornament-families), read from the context
   Object.freeze({ id: 'motifSmall', note: motifNote, test: (q, c) => !!motifNote(q, c) }),
-  Object.freeze({ id: 'recessedV', note: 'Recessed with a V-joint: the V sits below the band and reads as a hole.', test: (q) => q.relief === 'recessed' && q.edge === 'vjoint' }),
   Object.freeze({ id: 'oblongLong', note: 'An oblong side over 3 in: a short side takes the mitre there.', test: (q, c) => q.shape === 'oblong' && q.longShare * c.s > 3 }),
   // corners-form-audit (Fred 2026-12-31): a stone longer than the frame's sides lays nowhere (primitive-ribbon.js
   // buildBlockJoint: a side shorter than the stone and a joint takes the mitre) -- then every row reads as doing nothing

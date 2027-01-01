@@ -955,6 +955,9 @@ export function framePickPreset(entryId, want = {}) {
  *             look: the mix, the motif, the quoins -- MEASURED: a Quoin in stone rings lays no quoin, piece for piece Plain's).
  *   legacy -- a Brick frame preset no picker option names: the sets it offered before (a bond set, or a set laying rings).
  *   anyOf  -- a list of rows: a set fits when it fits one of them (a row two trait sets make).
+ *   maxScale -- the set fits only while the board's ONE Brick size (general-size, editor-brick-tool.js brickSizeOf: the size the
+ *             lay uses) is at most this many times the set's own brickLengthIn -- MEASURED per row (a size-bound lay, e.g. an
+ *             arch head's jamb stack that no longer fits); absent = any size.
  * Read by brickTypesFor only (editor-brick-tool.js elementSetId, main/brick-panel.js's Brick type row); null = no type (None).
  */
 const ALL_FACES = Object.freeze(['brick', 'block', 'square']);
@@ -966,9 +969,14 @@ const BRICK_COURSES = Object.freeze({ faces: Object.freeze(['brick']) });
 // (tests/arch-tiles-every-type.test.js) -- a brick face and White rocks (a stone RING set: its arch is laid in brick) lay the
 // head everywhere a brick does; Grey stone (block faces) never lays one (archTooNarrow: tryHeadStack's no-overlap / wall-depth
 // rules); Grey ashlar (square faces, courses) lays the Alternating / Banded / Bead heads at its own size on 7x10 and 9x12,
-// the Head / Gauged / Stepped never at its own size (the Head only at half of it)
-const ARCH_HEAD_TYPES = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, Object.freeze({ faces: Object.freeze(['square']), rings: true })]) });
-const ARCH_HEAD_SQUARE = Object.freeze({ faces: Object.freeze(['brick', 'square']) });
+// the Head / Gauged / Stepped never at its own size (the Head only at half of it).
+// general-size (2027-01-01): the frame lays at the board's ONE Brick size (1 1/4 in on a new board, was the preset's bestSize
+// 1 in) -- MEASURED on the same boards: Grey ashlar's Alternating / Banded / Bead heads lay at its own 1 in and at none from
+// 1.1-1.25 in up (archTooNarrow: its 1:1 blocks make the jamb stack too deep), so it is offered there up to its own size only
+const WHITE_ROCKS_RING = Object.freeze({ faces: Object.freeze(['square']), rings: true }); // a stone RING set: its arch is laid in brick
+const ARCH_HEAD_TYPES = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, WHITE_ROCKS_RING]) });
+const ARCH_HEAD_SQUARE = Object.freeze({ anyOf: Object.freeze([BRICK_COURSES, WHITE_ROCKS_RING,
+  Object.freeze({ faces: Object.freeze(['square']), rings: false, maxScale: 1 })]) });
 export const BRICK_TYPE_FITS = Object.freeze({
   wall: Object.freeze({ none: null, bond: KEEPS_A_BOND, weave: KEEPS_A_BOND, tiles: ANY_TYPE, stone: ANY_TYPE }),
   frame: Object.freeze({
@@ -1000,10 +1008,11 @@ export function laysFrameRings(set) {
   const name = set && (set.bandLayout || set.layout);
   return !!(name && BRICK_PATTERNS[name] && BRICK_PATTERNS[name].bandCapable);
 }
-function typeFits(row, set) {
+function typeFits(row, set, sizeIn) {
   if (!row) return false;
-  if (row.anyOf) return row.anyOf.some((r) => typeFits(r, set));
+  if (row.anyOf) return row.anyOf.some((r) => typeFits(r, set, sizeIn));
   if (row.legacy) return set.layout === 'bond' || laysFrameRings(set);
+  if (row.maxScale && sizeIn > 0 && set.brickLengthIn > 0 && sizeIn / set.brickLengthIn > row.maxScale + 1e-9) return false;
   return !!set.faces && row.faces.includes(set.faces) && (row.rings === undefined || laysFrameRings(set) === row.rings);
 }
 /** A Wall pattern's row in BRICK_TYPE_FITS.wall, from its declaration: none | stone (the fieldstone family) | tiles | bond (a
@@ -1034,10 +1043,11 @@ export function brickTypesAnywhere(sets = BRICK_SETS) {
   const rows = Object.values(BRICK_TYPE_FITS).flatMap((r) => Object.values(r));
   return sets.filter((set) => rows.some((row) => typeFits(row, set))).map((set) => set.id);
 }
-/** The brick types (BRICK_SETS ids, declaration order) layer `kind` offers with these settings; [] = none (None). */
-export function brickTypesFor(kind, settings, sets = BRICK_SETS) {
+/** The brick types (BRICK_SETS ids, declaration order) layer `kind` offers with these settings; [] = none (None). `sizeIn`: the
+ *  board's one Brick size the lay uses (a row's maxScale reads it; editor-brick-tool.js brickTypesFor passes brickSizeOf). */
+export function brickTypesFor(kind, settings, sets = BRICK_SETS, sizeIn = null) {
   const row = brickTypeRowOf(kind, settings);
-  return sets.filter((set) => typeFits(row, set)).map((set) => set.id);
+  return sets.filter((set) => typeFits(row, set, sizeIn)).map((set) => set.id);
 }
 
 /** A Wall course pattern (Stretcher, the weaves...) lays type `set` as a bond of its own faces when the table lists the type
@@ -1096,7 +1106,7 @@ export const reliefRuleOf = (settings) => (settings && (settings.reliefRule === 
  *  sense to link height and wear, what if there no wear"). 'stand' (a NEW board, core/state.js DEFAULT): the Height
  *  (reliefIn) = how far the bricks AND their grout stand above the surface; the joints sit Grout depth below the brick tops
  *  (Flush: at them); each top rounds over brickSettings.topRoundIn, keeps its set's own crown and wears (photo detail) by
- *  brickSettings.wearIn, inches of their own, never scaled by the Height (editor/editor-brick-height-mask.js standSet); each brick pass is SET over the surface, never added onto
+ *  the board's ONE Wear (brickSettings.surfaceWear, its depth WEAR_DEPTH_PER_WEAR in per unit: editor/brick-surface-styles.js boardWearLook), never scaled by the Height (editor/editor-brick-height-mask.js standSet); each brick pass is SET over the surface, never added onto
  *  the bricks before it (core/engine/apply-stamp-layers.js), so it replaces the bricks' Lift. 'legacy' (a saved board:
  *  main/app-init.js MIGRATIONS 'brick-height-legacy'): the whole top shape scales with the Height over the terrain, joints
  *  recess below the terrain -- today's maths exactly. */
@@ -1180,7 +1190,9 @@ export const ridgeAngleOf = (v) => (Number.isFinite(Number(v)) && v !== null && 
  *  keep their mitres). Each type is data: `relief` = the block's level (RELIEF_LEVELS), `top` = a TOP_PROFILES id or
  *  null (a plain brick top). A new quoin type is one more entry here. */
 export const QUOIN_TYPES = Object.freeze({
-  plain: Object.freeze({ relief: 'flush', top: null }), // a flat square block at the borders' height
+  // accent-lift-only (Fred 2027-01-01): a corner block is a stone, so an ACCENT (was 'flush', at the borders' height): it
+  // stands the board's one Accent lift from the plain bricks, as every Corners pick's stone (quoin-types.js QUOIN_RELIEF)
+  plain: Object.freeze({ relief: 'raised', top: null }), // a flat square block
 });
 /** A motif tile's cell characters (BAND_MOTIFS grid tiles). */
 export const RELIEF_CHARS = Object.freeze({ R: 'raised', '.': 'flush', S: 'recessed' });
@@ -1213,8 +1225,10 @@ export const BAND_MOTIFS = Object.freeze({
     { seq: [[1, 'raised'], [0.75, 'flush']] },
     { offset: 0.25, seq: [[0.5, 'raised'], [1.25, 'flush']] },
   ], ends: 'raised' },
-  // the cornice's dentils: half-brick dentils a course and a half deep, the gaps between them recessed (Ref 3)
-  cornice_dentil: { unit: 'L', rowDepth: 1.5, rows: [{ seq: [[0.5, 'raised'], [0.25, 'recessed']] }], ends: 'raised' },
+  // the cornice's dentils: half-brick dentils a course and a half deep (Ref 3). accent-lift-only (Fred 2027-01-01, "only keep
+  // the accent lift slider"): the gaps between them are plain (were recessed) -- one accent level, the dentils, which the
+  // board's one Accent lift raises or sinks; a recessed gap would have risen with them and hidden the dentils
+  cornice_dentil: { unit: 'L', rowDepth: 1.5, rows: [{ seq: [[0.5, 'raised'], [0.25, 'flush']] }], ends: 'raised' },
   // header grid, raised zigzag 2 squares thick through 4 courses; diamond corner blocks (Ref 2). Fred 2026-10-11 ("looks
   // like scattered light squares"): the period-4 tile read as noise even drawn by relief alone -- now a SYMMETRIC V, period 6
   // (down 3 courses, up 3), its arms 2 cells thick, each course's cells overlapping the next course's (one continuous
@@ -1334,9 +1348,9 @@ export const BRUSH_PRESETS = Object.freeze({
 /**
  * PATTERN DEFAULTS (Fred 2026-10-11: "patterns aren't all bricks" -- pavers, blocks, mosaics): every pattern declares its
  * default SIZE (in, the absolute size the element lays at: scaleFor = size / its set's own length) and GROUT (joint width,
- * depth, profile). An element (Wall / Brick frame / Brush) lays at its pattern's defaults unless the user overrides a value
- * in that element's Size & joint section (brickSettings.sizeByElement / groutByElement / groutDepthByElement /
- * groutProfileByElement, null = the default). BRICK_PATTERN_DEFAULTS is the fallback every pattern starts from; each table
+ * depth, profile). GENERAL SIZE (Fred 2027-01-01): the size and the joint are the board's ONE each (brickSettings.brickSizeIn /
+ * groutWidthIn / groutDepthIn, editor-brick-tool.js BOARD_LOOKS), their default BRICK_PATTERN_DEFAULTS' -- a pattern's own size /
+ * joint rows no longer reach them (a frame preset's bestSize stays a hint). BRICK_PATTERN_DEFAULTS is the fallback every pattern starts from; each table
  * below lists only what a pattern changes. groutWidthIn null = the element's brick set's own declared joint.
  */
 // size: Fred 2026-10-05's new-board 1 1/4 in; the joint depth is Set 1's own declared one (audit C4: never a second guess);

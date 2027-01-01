@@ -26,21 +26,22 @@ export const rows = [
   { name: 'Frame Set: Grey stone (its own stones)', kind: 'editor', tool: 'frame', do: click('brickSet_5'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034' },
   // owner 2026-12-27 (a new board, Wear 0 = the set's shape only): White rocks and Grey stone declare ONE shape (crown 0.1,
   // shoulder 0.05 in), so only their photos' grain -- the Wear -- tells them apart in 3D: these two rows run worn (run.mjs `board`)
-  { name: 'Frame Set: White rocks (the frame turns rock)', kind: 'editor', tool: 'frame', do: click('brickSet_3'), expect: { ...LAYOUT, sets: { frame: 3 } }, introducedBy: '0922034', board: { wearIn: 0.02 } },
+  { name: 'Frame Set: White rocks (the frame turns rock)', kind: 'editor', tool: 'frame', do: click('brickSet_3'), expect: { ...LAYOUT, sets: { frame: 3 } }, introducedBy: '0922034', board: { surfaceWear: 0.5 } },
   // Fred 2026-12-27: joint width 0 is allowed -- the stones touch (a rock frame froze the page: fieldstone.js's pocket scan
   // stepped grout / 4), then back to the rock's own 0.08
   { name: 'Frame joint width 0: the stones touch', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0, 'input'), expect: LAYOUT },
   { name: 'Frame joint width back to 0.08', kind: 'editor', tool: 'frame', do: set('brickGroutWidth', 0.08, 'input'), expect: LAYOUT },
-  { name: 'Band 1 pattern: Soldier, back to Grey stone', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_soldier'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034', board: { wearIn: 0.02 } },
+  { name: 'Band 1 pattern: Soldier, back to Grey stone', kind: 'editor', tool: 'frame', do: click('brickFrameBandPattern_0_soldier'), expect: { ...LAYOUT, sets: { frame: 5 } }, introducedBy: '0922034', board: { surfaceWear: 0.5 } },
   { name: 'Frame Set: Red Brick again', kind: 'editor', tool: 'frame', do: click('brickSet_1'), expect: { ...LAYOUT, sets: { frame: 1 } }, introducedBy: '0922034' },
   // F35 item 66: the 'Frame offset distance / off / on' rows went with the retired Offset-from-frame control
   { name: 'Frame Level -1/8', kind: 'editor', tool: 'frame', do: set('brickLevel_frame', -0.125), expect: LEVEL, introducedBy: '90a1483' },
   { name: 'Frame Level 0', kind: 'editor', tool: 'frame', do: set('brickLevel_frame', 0), expect: LEVEL, introducedBy: '90a1483' },
   { name: 'Frame preset: None', kind: 'editor', tool: 'frame', do: click('brickFramePreset_none'), expect: LAYOUT },
   { name: 'Frame preset: Plain (1 Soldier band)', kind: 'editor', tool: 'frame', do: click('brickFramePreset_plain'), expect: LAYOUT },
-  // Fred 2026-12-28: Uneven lengths on the Brick frame (rusticByElement.frame; shown on Plain) -- the runs' middle pieces re-cut
-  { name: 'Frame Uneven lengths 1', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 1), expect: LAYOUT, introducedBy: 'frame-uneven' },
-  { name: 'Frame Uneven lengths 0', kind: 'editor', tool: 'frame', do: set('brickRustic_frame', 0), expect: LAYOUT, introducedBy: 'frame-uneven' },
+  // Fred 2026-12-28: Uneven lengths on the Brick frame (shown on Plain) -- the runs' middle pieces re-cut; general-size (2027-01-01):
+  // the board's ONE Uneven lengths (General's More, brickSettings.unevenLengths)
+  { name: 'Frame Uneven lengths 1', kind: 'editor', tool: 'frame', do: set('brickUneven', 1), expect: LAYOUT, introducedBy: 'general-size' },
+  { name: 'Frame Uneven lengths 0', kind: 'editor', tool: 'frame', do: set('brickUneven', 0), expect: LAYOUT, introducedBy: 'general-size' },
   // item 9: the inset window's brick surround (part of the Frame element; its rows show while the inset window is on). (The
   // frame's "Crumble frame too" rows retired 2026-12-28 with Missing bricks: shown only on a saved board whose frame crumbles,
   // which lays as before -- tests/bricks-kept-rows.test.js)
@@ -67,7 +68,7 @@ export const rows = [
 // into a fixture, the same class as MIGRATION's neutral set. Applied when the group runs on its own (--parallel = the
 // gate); an all-groups run shares one baseline with the wall group's own size rows, so it is left as is.
 export const setup =
-  [{ brickSizes: { wall: 1, frame: 1, brush: 1 }, why: 'the frame rows were measured at 1 in (every element: the size is per element since 2026-10-11)' },
+  [{ brickSize: 1, why: 'the frame rows were measured at 1 in (the board\'s one size, general-size 2027-01-01)' },
     // 2026-12-27 (the Ally test node; measured here by sweeping seeds at the Clumping row: crumble 0.6 on Plain 1 Soldier, 56
     // frame pieces): Clumping 0.3 -> 0.9 changes 0-9 of them by seed -- seed 31 changes none (the row then FAILS on main too,
     // canvas c1 = the previous row's c1), seed 10 changes 9, the most of seeds 1-40

@@ -251,9 +251,9 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
       expect(chipped, t.id).toBe(true);
       expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(branchSections(t));
       expect($('easyChips').hidden, t.id).toBe(false);
-      // the tab's first panel opens: the REAL panel, the only one open, in its sidebar home (never moved or copied)
+      // the tab's opening panel (its declared `opens`, else its first) opens: the REAL panel, the only one open, in its sidebar home
       const open = [...document.querySelectorAll('.cad-sidebar .panel[data-easy-open]')];
-      expect(open.map((p) => sectionKey(p.classList))).toEqual([branchSections(t)[0]]);
+      expect(open.map((p) => sectionKey(p.classList))).toEqual([t.opens || branchSections(t)[0]]);
       expect(open[0].closest('.cad-sidebar-sections')).not.toBeNull();
     }
     // a section tab opens its panel and is the header (the panel's own name); ids stay unique

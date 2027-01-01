@@ -1,7 +1,7 @@
 /**
  * The CONTEXT BAR on the Brick tab (owner 2026-11-27; main/editor-tool-bar.js EDITOR_TOOL_BAR.brick): the armed tool's
  * sub-tools first, then what its sub-tool or its next stroke uses -- the Area width + Clear areas, the Heights row, the Blocks
- * row, 'Click bricks', the Brush's Profile / Orientation / Width-pattern (its Accent and Rustic in the '⋯'), the Raised brush's
+ * row, 'Click bricks', the Brush's Profile / Orientation / Width-pattern (its Accent in the '⋯'), the Raised brush's
  * Lift (Fred 2026-12-27: the Grout cut is its own tool, the Stripe tool is gone). The Wall / Frame / General settings and the SHARED_ROWS stay in the panel's sections.
  * The REAL palette body, the engine mocked (the brick-tab-sections suite's set-up).
  */
@@ -66,7 +66,7 @@ describe('the Brick rows', () => {
       expect(inBar('brickWallAreaRow')).toBe(true);
     }
     // the Wall's own settings stay in its panel sections
-    for (const id of ['brickWallPatternRow', 'brickWallAccentRow', 'brickRusticRow_wall']) expect(inPanel(id), id).toBe(true); // (the Wall's Lift retired 2026-12-28)
+    for (const id of ['brickWallPatternRow', 'brickWallAccentRow']) expect(inPanel(id), id).toBe(true); // (the Wall's Lift retired 2026-12-28; its Uneven lengths: General's one, general-size 2027-01-01)
   });
   it('Frame: its tools in the tools row; Blocks: the Blocks row; Heights: its own Heights row', () => {
     selectBrickRegion('frame');
@@ -80,13 +80,14 @@ describe('the Brick rows', () => {
     expect(inBar('brickHeightPickRow_frame')).toBe(true);
     expect(inPanel('brickFramePresetRow')).toBe(true);
   });
-  it('Brush: Width-pattern on the bar, Profile + Orientation + Rustic in its \'⋯\', the Accent row (too big) in its panel section; a bar button writes the same setting', () => {
+  it('Brush: Width-pattern on the bar, Profile + Orientation in its \'⋯\' (Uneven lengths: General\'s one), the Accent row (too big) in its panel section; a bar button writes the same setting', () => {
     $('brickTool_brush').click();
     expect(brickToolBarKey()).toBe('brush');
     for (const id of ['brickSubTools_brush', 'brickBrushProfileRow', 'brickBrushOrientationRow', 'brickBrushPresetRow']) { expect(inBar(id), id).toBe(true); expect(inPanel(id), id).toBe(false); }
     const sheet = openToolBarMore();
     // batch-1229b (Select first narrowed the bar): the Profile pair rides in the '⋯' with the Orientation it governs
-    for (const id of ['brickBrushProfileRow', 'brickBrushOrientationRow', 'brickRusticRow_brush']) expect(sheet.contains($(id)), id).toBe(true);
+    for (const id of ['brickBrushProfileRow', 'brickBrushOrientationRow']) expect(sheet.contains($(id)), id).toBe(true);
+    expect($('brickRusticRow_brush')).toBeNull(); // (general-size 2027-01-01: the one Uneven lengths is General's)
     expect(sheet.contains($('brickBrushPresetRow'))).toBe(false);
     expect(inPanel('brickBrushAccentRow')).toBe(true);
     $('brickBtnProfileContinuous').click();
@@ -120,20 +121,23 @@ describe('the Brick rows', () => {
     selectBrickRegion('frame');
     expect($('editorGridGroup').style.display).toBe('none');
   });
-  // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands -- the rule is checked on
-  // the Wall's More, whose one row is Rustic since the Wall's Lift and the layers' Edge rounding retired, 2026-12-28)
-  it('a section with no control on screen hides (the Wall\'s More while its Rustic row is hidden)', async () => {
-    const { syncBrickSectionVisibility, sectionDomId } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
+  // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands; the Wall's More went
+  // 2027-01-01 -- its Uneven lengths to General, general-size; its Lift for good, bricks-ui-cleanup -- so the rule is checked on
+  // the Frame's More with every row of it hidden)
+  it('a section with no control on screen hides (the Frame\'s More while its rows are hidden)', async () => {
+    const { syncBrickSectionVisibility, sectionDomId, BRICK_TAB_SECTIONS } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
+    selectBrickRegion('frame');
+    const rows = BRICK_TAB_SECTIONS.frame.sections.find((x) => x.id === 'more').rows.map((id) => $(id)).filter(Boolean);
+    const was = rows.map((r) => r.style.display);
+    syncBrickSectionVisibility();
+    expect($(sectionDomId('frame', 'more')).style.display).toBe('');
+    rows.forEach((r) => { r.style.display = 'none'; });
+    syncBrickSectionVisibility();
+    expect($(sectionDomId('frame', 'more')).style.display).toBe('none');
+    rows.forEach((r, k) => { r.style.display = was[k]; });
+    syncBrickSectionVisibility();
+    expect($(sectionDomId('frame', 'more')).style.display).toBe('');
     selectBrickRegion('wall');
-    const row = $('brickRusticRow_wall');
-    const was = row.style.display;
-    row.style.display = 'none';
-    syncBrickSectionVisibility();
-    expect($(sectionDomId('wall', 'more')).style.display).toBe('none');
-    row.style.display = '';
-    syncBrickSectionVisibility();
-    expect($(sectionDomId('wall', 'more')).style.display).toBe('');
-    row.style.display = was;
   });
   it('no SHARED_ROWS node is hosted by the bar (they stay in the element sections)', () => {
     const hosted = new Set(toolBarHostIds());

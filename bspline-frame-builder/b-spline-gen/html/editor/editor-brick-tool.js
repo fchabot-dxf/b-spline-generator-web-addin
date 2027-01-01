@@ -66,7 +66,7 @@ import { quoinTopHeight } from '../core/bricks/height-profile.js';
 import FRAME_DEFS from '../data/frame-defs.js';
 import BRICK_ICONS from '../data/brick-icons.js';
 import { frameContourSilhouette } from './contour-from-frame.js';
-import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
+import { brickSetById, BRICK_PATTERNS, BRUSH_PRESETS, FRAME_PRESETS, BAND_MOTIFS, BRICK_SETS, scaledSet, ELEMENT_PATTERN, patternDefaultsOf, BRICK_PATTERN_DEFAULTS, uniformSet, reliefRuleOf, shapedSet, setShapesOf, frameTakesUnevenLengths, brickTypesFor as brickTypesAtSize, laysWallBond, presetScaleOf, bandsAtPresetScale, PRESET_SCALE_DEFAULT } from '../core/bricks/library.js';
 import { rectToPrimitives } from '../core/inset-window.js';
 import { SURROUND_CORNERS } from '../core/bricks/inset-surround.js';
 import { NEUTRAL_BRICK_GREY } from '../core/bricks/height-grey.js';
@@ -273,13 +273,12 @@ function drawBricks(editor, layer, bricks, kind, setId, seed, reliefIn, ownerId 
  *  element's region minus its painted brick faces (core/bricks/grout-shape.js groutShapeOf, even-odd), drawn ABOVE its
  *  bricks so a coloured grout also covers each face's inset rim. PAINT only: it has no data-brick-set (the height mask
  *  skips it), Send's Bricks sketch skips its kind (layers.js BRICK_SEND_SKIP), and it is LOCKED (layers.js LOCKED_ATTR:
- *  no art tool picks, moves, restyles or deletes it). Its region is kept on the node, so a paint change (colour, edge)
+ *  no art tool picks, moves, restyles or deletes it). Its region is kept on the node, so a paint change (colour)
  *  repaints it without a re-lay (repaintGrout). A Brush stroke's region is its ribbon (the engine's ribbonOutline, one
  *  per chain), its node redrawn with the stroke (regenerateOwnedBrickElements). */
 export const GROUT_KIND = 'grout';
 export const GROUT_OF_ATTR = 'data-brick-grout-of'; // the element KIND it belongs to: wall | frame
 export const GROUT_REGION_ATTR = 'data-grout-region'; // its region [{ outer, holes }], JSON, board inches
-export const GROUT_INSET_ATTR = 'data-grout-inset'; // item 56: its element's Edge when painted (the SVG download insets the faces by it)
 // Fred 2026-12-28 (the Remove tool): the polygons of the element's bricks its removal records took out on its last lay, JSON
 // [[{ x, y }...]...], board inches. Absent with none (every board before: the node byte for byte as it was). The joint keeps
 // its hole there, as a Delete left it (the spot shows the ground, as it carves), and the Remove tool finds the spot by it.
@@ -288,16 +287,17 @@ export const GROUT_REMOVED_ATTR = 'data-grout-removed';
 // its nearest brick (core/bricks/height-records.js matchRemovalPoint) -- the stale check and a tap-back read them.
 export const GROUT_REMOVED_BY_ATTR = 'data-grout-removed-by';
 export const GROUT_ELEMENT_KINDS = Object.freeze(['wall', 'frame', 'brush']);
-/** The paint a NEW board starts with, and what a saved board without the keys reads: no colour, no inset. */
-export const GROUT_PAINT_DEFAULT = Object.freeze({ color: null, paintInsetIn: 0 });
-/** An element's grout paint: its own (`groutPaintByElement[kind]`, the Raised brush shares the Brush's) field by
- *  field over the board-wide `groutPaint`, over GROUT_PAINT_DEFAULT. null / missing = inherit (groutByElement's rule). */
-export function groutPaintOf(settings, kind) {
+/** The paint a NEW board starts with, and what a saved board without the keys reads: no colour. */
+export const GROUT_PAINT_DEFAULT = Object.freeze({ color: null });
+/** The board's ONE grout paint (general-size, Fred 2027-01-01: BOARD_LOOKS.groutPaint), every element's: a saved board's
+ *  per-element paint folded in (BOARD_LOOK_FOLD: groutPaintByElement, never written again) field by field
+ *  over the board-wide `groutPaint`, over GROUT_PAINT_DEFAULT. */
+export function groutPaintOf(settings) {
   const base = (settings && settings.groutPaint) || {};
-  const own = (settings && settings.groutPaintByElement && settings.groutPaintByElement[JOINT_ELEMENT[kind] || kind]) || {};
+  const own = _foldedLegacy(settings, 'groutPaintByElement', (v) => typeof v === 'object') || {};
   const pick = (k) => (k in own ? own[k] : k in base ? base[k] : GROUT_PAINT_DEFAULT[k]);
-  const color = pick('color'), inset = Number(pick('paintInsetIn'));
-  return { color: typeof color === 'string' && color ? color : null, paintInsetIn: Number.isFinite(inset) && inset > 0 ? inset : 0 };
+  const color = pick('color');
+  return { color: typeof color === 'string' && color ? color : null };
 }
 const _isGrout = (n) => n.getAttribute(BRICK_ATTR) === GROUT_KIND;
 /** An element's laid brick polygons (its faces before the inset). */
@@ -336,15 +336,14 @@ function _paintGroutNode(editor, n, settings) {
   const kind = n.getAttribute(GROUT_OF_ATTR), id = n.getAttribute(BRICK_OWNER_ATTR);
   let region = [];
   try { region = JSON.parse(n.getAttribute(GROUT_REGION_ATTR) || '[]'); } catch { region = []; }
-  const paint = groutPaintOf(settings, kind);
+  const paint = groutPaintOf(settings);
   // + the bricks its removal records took out (the Remove tool): their faces stay holes in the joint, as a Delete left them
-  const shape = groutShapeOf({ id, region, faces: [..._ownedBrickPolys(editor, id), ..._removedOfNode(n)], cutouts: _groutCutouts(editor, kind, id), insetIn: paint.paintInsetIn });
+  const shape = groutShapeOf({ id, region, faces: [..._ownedBrickPolys(editor, id), ..._removedOfNode(n)], cutouts: _groutCutouts(editor, kind, id) });
   n.setAttribute('d', shape ? shape.d : '');
   n.setAttribute('id', groutIdOf(id));
   // no colour of its own: the joint shows its depth (the layer's height greys, brick-height-grey.js) once known
   n.setAttribute('fill', paint.color || heightGreyPaintFor(editor, n.getAttribute('data-layer')) || 'none');
   n.setAttribute('fill-rule', 'evenodd');
-  n.setAttribute(GROUT_INSET_ATTR, String(paint.paintInsetIn));
   return shape;
 }
 const _roundRegion = (region) => region.map((r) => ({
@@ -428,7 +427,7 @@ export const BRICK_AREA_SEQ_ATTR = 'data-brick-area-seq';
 /** The settings each wall area keeps as its OWN (its layout); everything else (size, grout depth, relief, seed,
  *  suppression, accent, level) stays shared by every wall. 'a.b' = key b of group a. */
 export const WALL_AREA_FIELDS = Object.freeze(['pattern', 'patternParams', 'wallRotationDeg', 'largeStones',
-  'setIds.wall', 'wallStoneSetId', 'rusticByElement.wall', 'groutByElement.wall']);
+  'setIds.wall', 'wallStoneSetId']); // (its joint and Uneven lengths: the board's one, general-size 2027-01-01)
 /** A WALL_AREA_FIELDS key an area snapshot taken before it existed lacks: the snapshot reads it as this (never the shared
  *  wall's) -- brick type everywhere: an older area's stone pattern keeps its own set. */
 export const WALL_AREA_ABSENT = Object.freeze({ wallStoneSetId: null });
@@ -710,7 +709,7 @@ function pathMiddle(points) {
 /** Fred 2026-12-28: the Uneven lengths a stroke lays -- its frozen Rustic, on a lay whose rule reads it (STROKE_LAY_RULES
  *  rustic 'uneven'), seeded per stroke (`STROKE_RUSTIC_KEY`, its element and part, set by the regenerate pass); {} = none.
  *  A Striped stroke only: a Continuous one is one unbroken band with no joints (MEASURED 2026-12-28, its segments re-cut at
- *  Rustic 1 drew the identical band in 2D), so it has no lengths to show -- its row greys and says so (strokeLaysRustic). */
+ *  Rustic 1 drew the identical band in 2D), so it has no lengths to show (the board's one Uneven lengths, general-size 2027-01-01). */
 export const STROKE_RUSTIC_KEY = 'rusticKey';
 function strokeUnevenOpts(settings, opts) {
   const r = Number(opts.rustic);
@@ -772,8 +771,8 @@ export function frameModeOfSet(id) {
 /** The sets the Frame's Set row offers (every band-capable set), in declaration order. */
 export const FRAME_SET_IDS = Object.freeze(BRICK_SETS.filter((s) => frameModeOfSet(s.id)).map((s) => s.id));
 /** Brick type everywhere (Fred 2026-12-28): the types a layer's Brick type row offers -- library.js BRICK_TYPE_FITS, the one
- *  table (by the layer's pattern / picker entry), read through brickTypesFor. */
-export { brickTypesFor };
+ *  table (by the layer's pattern / picker entry), at the board's one Brick size the lay uses (general-size: a row's maxScale). */
+export function brickTypesFor(kind, settings, sets = BRICK_SETS) { return brickTypesAtSize(kind, settings, sets, brickSizeOf(settings || {})); }
 /** A Wall pattern that is a STONE pattern (fieldstone / coursed rubble / rough ashlar): its type is the layer's own pick for
  *  stone patterns (`settings.wallStoneSetId`, absent on every board saved before = the pattern's own set, patternSetId),
  *  kept apart from the type the bonds lay (setIds.wall) so each comes back with its pattern. */
@@ -958,7 +957,7 @@ export function boardAccents(settings, frameLaid = null) {
 export const boardLaysAccents = (settings, frameLaid = null) => Object.values(boardAccents(settings, frameLaid)).some(Boolean); // frameLaid: frameLaidAccentsOf
 /** frame-accent-lift -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE ACCENT LIFT --
  *  brickSettings.accentLiftIn (inches, signed): how far every accent stands above its plain bricks -- the frame's raised
- *  pieces (motifs, arch rows / keystone / springers, raised corners: engine.js liftAccents, the recessed ones mirrored), a
+ *  pieces (motifs, arch rows / keystone / springers, every corner stone: engine.js liftAccents, every accent the same signed lift), a
  *  wall panel's raised units, and the accent bricks of the Wall's Raised pattern, a band's accent row and the strokes'
  *  accent (the height mask adds it). Absent (a board that never set it) = the step the board's relief rule lays today
  *  (band-motif.js accentLiftToday: ratio 0.2 x Height, share 0.5 x, absolute 1/8 in) -- the frame's own (negative on a frame
@@ -1033,11 +1032,7 @@ export function elementSetId(settings, kind) {
   const own = settings.setIds && settings.setIds[kind];
   return own ?? settings.setId ?? BRICK_SET_IDS[0] ?? 1;
 }
-/** The settings an element is laid with: the shared ones, with that element's own set. */
-/** Grout per ELEMENT (advisor, Fred: rubble gets wider joints; a rock frame + a brick wall on one board need two
- *  joints): `settings.groutByElement = { wall, frame, brush }` (the Raised brush shares the Brush's). A number =
- *  the user's own joint; null / missing = the element's CURRENT set's declared joint (Red 0.034, the rock set its
- *  wider one) -- so a set change falls back to the new set's joint (main/brick-panel.js clears the override). */
+/** The Raised brush paints the Brush's element (its set, edge taper, colours, accents). */
 export const JOINT_ELEMENT = Object.freeze({ wall: 'wall', frame: 'frame', brush: 'brush', raisedBrush: 'brush' });
 /** Fred 2026-10-11 (per-pattern defaults): the element's pattern's declared defaults (library.js patternDefaultsOf) --
  *  the Wall's pattern, the Brick frame's preset, the Brush's preset (the Raised brush paints the Brush's). */
@@ -1045,35 +1040,92 @@ export function elementPatternDefaults(settings, kind) {
   const k = JOINT_ELEMENT[kind] || kind, spec = ELEMENT_PATTERN[k];
   return patternDefaultsOf(k, settings && spec ? settings[spec.key] : null);
 }
-/** The user's own value for an element in one of the per-element maps (null / missing = none: the pattern's default). */
-export function elementOverride(settings, map, kind) {
-  const v = settings && settings[map] && settings[map][JOINT_ELEMENT[kind] || kind];
-  return v == null ? null : v;
-}
-/** The per-element values the Size & joint section edits, each `override ?? the pattern's default`. */
-export const ELEMENT_LOOK_MAPS = Object.freeze({
-  size: 'sizeByElement', groutWidth: 'groutByElement', groutDepth: 'groutDepthByElement', groutProfile: 'groutProfileByElement',
+/** GENERAL SIZE (Fred 2027-01-01, "I dont want to decide per element"): the brick SIZE, the joint's WIDTH and DEPTH (0 = flush),
+ *  the GROUT COLOUR and UNEVEN LENGTHS are ONE board-wide value each -- General's rows, read by every element (Wall, Brick
+ *  frame, strokes, the window surround). Each entry: the board field (`key`; null / absent = the default below) and the
+ *  per-element fields a board saved before may still hold (`legacy`). A saved board's per-element values are FOLDED in on read
+ *  -- the Wall's own value when the Wall lays, else the Brick frame's own when the board has one (BOARD_LOOK_FOLD), else the
+ *  default (the LOOK ELEMENT's pattern default: boardLookElement) -- and never written again: the user's edit of the general
+ *  control drops them (dropBoardLookLegacy). No MIGRATIONS entry (AGENTS 3: a saved board's layout may change). */
+export const BOARD_LOOKS = Object.freeze({
+  size: Object.freeze({ key: 'brickSizeIn', legacy: Object.freeze(['sizeByElement']) }),
+  groutWidth: Object.freeze({ key: 'groutWidthIn', legacy: Object.freeze(['groutByElement']) }),
+  groutDepth: Object.freeze({ key: 'groutDepthIn', legacy: Object.freeze(['groutDepthByElement', 'groutProfileByElement']) }),
+  groutPaint: Object.freeze({ key: 'groutPaint', legacy: Object.freeze(['groutPaintByElement']) }),
+  uneven: Object.freeze({ key: 'unevenLengths', legacy: Object.freeze(['rusticByElement']) }),
 });
-export const GROUT_PROFILES = Object.freeze(['recessed', 'flush']);
-export function elementSize(settings, kind) {
-  const v = elementOverride(settings, ELEMENT_LOOK_MAPS.size, kind);
-  return Number.isFinite(v) && v > 0 ? v : elementPatternDefaults(settings, kind).sizeIn;
+/** The elements a saved board's per-element value folds from, in order, each while it lays: the Wall (its pattern is not
+ *  None), then the Brick frame (its preset is not None: a board saved with no preset lays Soldier, frameBandsOwn). */
+export const BOARD_LOOK_FOLD = Object.freeze([
+  Object.freeze({ kind: 'wall', lays: (s) => s.pattern !== 'none' }),
+  Object.freeze({ kind: 'frame', lays: (s) => s.frameBandPreset !== 'none' }),
+]);
+/** A saved board's per-element value of map `map`: the first laid BOARD_LOOK_FOLD element's own value passing `ok`, else undefined. */
+function _foldedLegacy(settings, map, ok) {
+  const m = settings && settings[map];
+  if (!m || typeof m !== 'object') return undefined;
+  for (const { kind, lays } of BOARD_LOOK_FOLD) if (lays(settings) && m[kind] != null && ok(m[kind])) return m[kind];
+  return undefined;
 }
-export function elementGroutWidth(settings, kind) {
-  const v = elementOverride(settings, ELEMENT_LOOK_MAPS.groutWidth, kind);
-  if (Number.isFinite(v)) return v;
-  const declared = elementPatternDefaults(settings, kind).groutWidthIn;
+/** The element a board's one look defaults to: the first BOARD_LOOK_FOLD element that lays, else the Wall. */
+export function boardLookElement(settings) {
+  const s = settings || {};
+  return (BOARD_LOOK_FOLD.find((e) => e.lays(s)) || BOARD_LOOK_FOLD[0]).kind;
+}
+/** The user's general edit of `look`: its board field takes `value` and the per-element fields a saved board held go. */
+export function writeBoardLook(settings, look, value) {
+  const spec = BOARD_LOOKS[look];
+  settings[spec.key] = value;
+  dropBoardLookLegacy(settings, look);
+}
+export function dropBoardLookLegacy(settings, look) { for (const map of BOARD_LOOKS[look].legacy) delete settings[map]; }
+const _len = (v) => Number.isFinite(v) && v > 0;
+const _depth = (v) => Number.isFinite(v) && v >= 0;
+/** The look element's pattern defaults (library.js patternDefaultsOf: 1 1/4 in; a Brick frame preset's bestSize when the
+ *  frame is the look element). */
+const _lookDefaults = (settings) => elementPatternDefaults(settings, boardLookElement(settings));
+/** The brick size every element lays at (inches): the board's own, else a saved board's folded one, else the look element's
+ *  pattern default. Stones keep their own sizes (the quoin unit, an arch's keystone / springer inches, a sill's); a stone that
+ *  spans a band follows the band. */
+export const brickSizeDefault = (settings) => _lookDefaults(settings).sizeIn;
+export function brickSizeOf(settings) {
+  const own = settings && settings[BOARD_LOOKS.size.key];
+  if (_len(own)) return own;
+  return _foldedLegacy(settings, 'sizeByElement', _len) ?? brickSizeDefault(settings);
+}
+/** The joint width every element lays with: the board's own, else a saved board's folded one, else the look element's
+ *  declared joint (its pattern's, else its brick set's: Red 0.034, a stone set's wider). */
+export function groutWidthDefault(settings) {
+  const declared = _lookDefaults(settings).groutWidthIn;
   if (Number.isFinite(declared)) return declared;
-  const set = setForId(elementSetId(settings || {}, kind));
+  const set = setForId(elementSetId(settings || {}, boardLookElement(settings)));
   return (set && set.grout && set.grout.widthIn) ?? 0.034;
 }
-export function elementGroutDepth(settings, kind) {
-  const v = elementOverride(settings, ELEMENT_LOOK_MAPS.groutDepth, kind);
-  return Number.isFinite(v) && v >= 0 ? v : elementPatternDefaults(settings, kind).groutDepthIn;
+export function groutWidthOf(settings) {
+  const own = settings && settings[BOARD_LOOKS.groutWidth.key];
+  if (_depth(own)) return own;
+  return _foldedLegacy(settings, 'groutByElement', _depth) ?? groutWidthDefault(settings);
 }
-export function elementGroutProfile(settings, kind) {
-  const v = elementOverride(settings, ELEMENT_LOOK_MAPS.groutProfile, kind);
-  return GROUT_PROFILES.includes(v) ? v : elementPatternDefaults(settings, kind).groutProfile;
+export const GROUT_PROFILES = Object.freeze(['recessed', 'flush']);
+/** The one joint, as the engine and the height mask read it: { depthIn, profile }. The board's own groutDepthIn (0 = flush),
+ *  else a saved board's folded depth and profile, else the look element's pattern default (Recessed, Set 1's depth). */
+export function boardJointOf(settings) {
+  const def = _lookDefaults(settings);
+  const own = settings && settings[BOARD_LOOKS.groutDepth.key];
+  if (_depth(own)) return own > 0 ? { depthIn: own, profile: 'recessed' } : { depthIn: def.groutDepthIn, profile: 'flush' };
+  const d = _foldedLegacy(settings, 'groutDepthByElement', _depth);
+  const p = _foldedLegacy(settings, 'groutProfileByElement', (x) => GROUT_PROFILES.includes(x));
+  return { depthIn: d ?? def.groutDepthIn, profile: p ?? def.groutProfile };
+}
+/** The Joint depth row's value: the depth, 0 when flush. */
+export function jointDepthOf(settings) { const j = boardJointOf(settings); return j.profile === 'flush' ? 0 : j.depthIn; }
+/** Uneven lengths (0..1) every element lays with where its lay reads it (a running-bond Wall, a Brick frame preset that takes
+ *  it, a Striped stroke): the board's own, else a saved board's folded one, else 0. */
+export function unevenLengthsOf(settings) {
+  const own = settings && settings[BOARD_LOOKS.uneven.key];
+  if (Number.isFinite(own) && own >= 0) return Math.min(1, own);
+  const v = _foldedLegacy(settings, 'rusticByElement', (x) => Number(x) >= 0);
+  return v == null ? 0 : Math.min(1, Number(v));
 }
 /** Fred 2026-10-11 (EDGE TAPER): an element's shoulder width, `settings.edgeByElement = { wall, frame, brush }` (the
  *  Raised brush shares the Brush's) -- a number = the user's own; null / missing = the element's set's own
@@ -1084,12 +1136,16 @@ export function elementEdgeRadius(settings, kind) {
   const set = shapedSet(setForId(elementSetId(settings || {}, kind)), setShapesOf(settings)); // the board's shape version
   return (set && set.heightProfile && set.heightProfile.edgeRadiusIn) ?? 0;
 }
-/** The settings an element is laid with: the shared ones, with that element's own set, size and joint. */
+/** The board's size, joint and Uneven lengths as a stroke's snapshot holds them (STROKE_FOLLOWS_GLOBAL's fields): a new stroke
+ *  freezes them, every drawn stroke follows them (strokesFollowGlobals). */
+export const boardStrokeFields = (settings) => ({ brickLengthIn: brickSizeOf(settings), rustic: unevenLengthsOf(settings),
+  grout: { ...((settings && settings.grout) || {}), widthIn: groutWidthOf(settings) } });
+/** The settings an element is laid with: the shared ones, with that element's own set, and the board's one size and joint. */
 export const elementSettings = (settings, kind) => ({
   ...settings,
   setId: elementSetId(settings, kind),
-  brickLengthIn: elementSize(settings, kind),
-  grout: { ...(settings.grout || {}), widthIn: elementGroutWidth(settings, kind), depthIn: elementGroutDepth(settings, kind), profile: elementGroutProfile(settings, kind) },
+  brickLengthIn: brickSizeOf(settings),
+  grout: { ...(settings.grout || {}), widthIn: groutWidthOf(settings), ...boardJointOf(settings) },
 });
 
 /** F35 item 29 (a): a RUNNING bond -- a coursed pattern whose courses stagger (BRICK_PATTERNS staggerFrac > 0:
@@ -2057,8 +2113,10 @@ export function restyleBrushStroke(editor, id, settings) {
  *  Seat E (advisor ruling, the per-element model): the SIZE -- since 2026-10-11 the BRUSH element's (per-pattern
  *  defaults; the caller passes it as brickLengthIn) -- every stroke follows; the
  *  SET is per element, so a stroke keeps its own -- except through the sidebar's quick Set, which applies to ALL elements
- *  (STROKE_FOLLOWS_QUICK_SET, passed as `keys` by that one control). Drafted by seat D (bb), A6_tool.diff. */
-export const STROKE_FOLLOWS_GLOBAL = Object.freeze(['brickLengthIn']);
+ *  (STROKE_FOLLOWS_QUICK_SET, passed as `keys` by that one control). Drafted by seat D (bb), A6_tool.diff.
+ *  general-size (Fred 2027-01-01, "I dont want to decide per element"): + the board's ONE joint (`grout`: its width) and Uneven
+ *  lengths (`rustic`) -- General's values, every stroke's (BOARD_LOOKS); the caller passes them resolved. */
+export const STROKE_FOLLOWS_GLOBAL = Object.freeze(['brickLengthIn', 'rustic', 'grout']);
 export const STROKE_FOLLOWS_QUICK_SET = Object.freeze(['setId']);
 export function strokesFollowGlobals(editor, settings, keys = STROKE_FOLLOWS_GLOBAL) {
   const node = editor && editor._sketchLayer && editor._sketchLayer.node;
@@ -2066,7 +2124,7 @@ export function strokesFollowGlobals(editor, settings, keys = STROKE_FOLLOWS_GLO
   let changed = 0;
   for (const s of node.querySelectorAll(`[${BRICK_ATTR}="${SPINE_KIND}"]`)) {
     const snap = decodeBrickSettings(s.getAttribute(BRICK_SETTINGS_ATTR));
-    if (!snap || keys.every((k) => snap[k] === settings[k])) continue;
+    if (!snap || keys.every((k) => JSON.stringify(snap[k]) === JSON.stringify(settings[k]))) continue; // (a group, the joint: by value)
     for (const k of keys) snap[k] = settings[k];
     s.setAttribute(BRICK_SETTINGS_ATTR, JSON.stringify(snap));
     changed++;
@@ -2237,9 +2295,9 @@ function _layInput(editor, settings, frameGeom) {
   // Fred 2026-10-15: the Frame's mid-course blocks (core/bricks/frame-blocks.js) -- sent only when there are some (none = the lay
   // byte-identical); no Frame element, none
   if (frameGeom && !frameGeom.noFrameElement && Array.isArray(settings.frameBlocks) && settings.frameBlocks.length) input.frame.blocks = settings.frameBlocks;
-  // Fred 2026-12-28: the Brick frame's Uneven lengths (rusticByElement.frame) -- sent only > 0 and on a preset that takes it
-  // (library.js frameTakesUnevenLengths, the row's own rule: hidden there, never laid); 0 / absent = the lay byte-identical
-  const frameUneven = Number(settings.rusticByElement && settings.rusticByElement.frame) || 0;
+  // Fred 2026-12-28: the Brick frame's Uneven lengths (the board's one since general-size) -- sent only > 0 and on a preset that
+  // takes it (library.js frameTakesUnevenLengths); 0 = the lay byte-identical
+  const frameUneven = unevenLengthsOf(settings);
   if (frameUneven > 0 && frameGeom && !frameGeom.noFrameElement && frameTakesUnevenLengths(frameGeom.bands, frameArchOf(settings))) input.frame.unevenLengths = frameUneven;
   // the quoin system (Fred 2026-12-28): the Corners pick's bundle (core/bricks/quoin-types.js) -- the corner stones' shape, chain,
   // look and relief; the arch head's springers stand it too. None (absent) = unsent, the lay byte-identical
@@ -2257,7 +2315,7 @@ function _layInput(editor, settings, frameGeom) {
   // F35 item 21: the fieldstone layout's share of large stones (d3's T86 item 17 reads it; inert until then)
   if (wallLayoutFor(settings) === 'fieldstone') input.largeStones = Number.isFinite(settings.largeStones) ? settings.largeStones : 0.5;
   // F35 item 29 (a): the Wall's Rustic amount, for a running bond only (0 = absent = today's clean coursing)
-  const rustic = Number(settings.rusticByElement && settings.rusticByElement.wall) || 0;
+  const rustic = unevenLengthsOf(settings); // (the board's one Uneven lengths, general-size)
   if (rustic > 0 && isRunningBond(settings.pattern)) input.rustic = rustic;
   // T86 item 10: the Raised brush's grout-mode strokes cut joints through the laid Wall / Frame (none = absent = as before)
   const cuts = groutCutPolylines(editor);
@@ -2408,8 +2466,8 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   // Their polygons ride on the element's grout node (its joint keeps the hole). No record = the same arrays, as before.
   // a point in a joint (a size change) takes out the nearest brick within one joint width of it (the element's own joint)
   const removedPolys = (split) => split.removed.map((b) => b.polygon);
-  const frameSplit = splitRemoved(frameBricks, settings.removals, 'frame', elementGroutWidth(settings, 'frame'));
-  const wallSplit = splitRemoved(bricks, settings.removals, 'wall', elementGroutWidth(settings, 'wall'));
+  const frameSplit = splitRemoved(frameBricks, settings.removals, 'frame', groutWidthOf(settings));
+  const wallSplit = splitRemoved(bricks, settings.removals, 'wall', groutWidthOf(settings));
   // ornament-families: the frame's and the arch's pieces carry their role (the window surround's are its own element's)
   const surroundSet = surroundBricks.length ? new Set(surroundBricks) : null;
   const roleOf = (b) => (surroundSet && surroundSet.has(b) ? null : ornamentRoleOf(b));
@@ -2419,7 +2477,7 @@ function _generateAndDraw(editor, settings, frameGeom, kinds = BRICK_KINDS) {
   for (const { area, settings: s, bricks: ab } of areaLays) {
     const layer = area.layer || layerOf.wall;
     applyBrickLayerTooling(layer, s);
-    const split = splitRemoved(ab, settings.removals, 'wall', elementGroutWidth(s, 'wall'));
+    const split = splitRemoved(ab, settings.removals, 'wall', groutWidthOf(s));
     areaRemoved.set(area, split);
     drawBricks(editor, layer, split.kept, 'wall', elementSettings(s, 'wall').setId, settings.seed, brickHeightIn(settings), area.id);
   }
@@ -2524,7 +2582,7 @@ export function runBricksOutlinePreview(editor) {
 function notifyBricksGenerated(settings) {
   if (typeof document === 'undefined' || typeof CustomEvent === 'undefined') return;
   // the hint aims at the NARROWEST joint on the board (every element's own, item: grout per element)
-  document.dispatchEvent(new CustomEvent('bricksGenerated', { detail: { groutWidthIn: Math.min(...BRICK_KINDS.map((k) => elementGroutWidth(settings, k))) } }));
+  document.dispatchEvent(new CustomEvent('bricksGenerated', { detail: { groutWidthIn: groutWidthOf(settings) } }));
 }
 
 /** primitives (contour-from-frame.js's own {type:'L'|'A', ...} loop) -> a
@@ -2946,22 +3004,6 @@ export function bricksForStroke(points, settings, out = null, cutEnds = null) {
   return level ? bricks.map((b) => ({ ...b, heightOffset: (b.heightOffset || 0) + level })) : bricks;
 }
 
-/** Bricks audit bug 3 (owner 2026-12-28): does a stroke of this profile lay RUSTIC lengths at all? Asked of the engine itself
- *  (a stroke of the current lay laid at Rustic 0 and 1, compared), the frameHasFan precedent -- MEASURED 2026-12-28: neither
- *  profile did; Fred's "Make it work": lay 3 lays them on a Striped stroke (STROKE_LAY_RULES rustic 'uneven'), so this is true
- *  there; a Continuous stroke has no joints (no lengths to vary): false. Detection only: the Strokes layer's Rustic row greys with its reason while false (main/brick-control-requires.js
- *  STROKE_RUSTIC_FACT). Memoized per profile (the answer is the code's, not the board's). */
-const _strokeRusticLays = new Map();
-export function strokeLaysRustic(profile = 'bricks') {
-  if (!_strokeRusticLays.has(profile)) {
-    const pts = [{ x: 0, y: 0 }, { x: 6, y: 0 }];
-    const s = { setId: 1, brickLengthIn: 0.75, seed: 1, profile, [STROKE_LAY.key]: STROKE_LAY.current };
-    const key = (rustic) => JSON.stringify(bricksForStroke(pts, { ...s, rustic }).map((b) => b.polygon));
-    _strokeRusticLays.set(profile, key(0) !== key(1));
-  }
-  return _strokeRusticLays.get(profile);
-}
-
 /** T86 item 5 (Fred's crossing rule, core/bricks/crossings.js): the strokes, in creation order, laid as drawn, then each
  *  one CUT where another stroke runs through it (an X: the earlier; a T / an end-touch: the stroke that ends stops) or
  *  where it meets the frame (the frame always runs through) -- split there and laid again part by part, each part ending
@@ -3061,7 +3103,7 @@ export function regenerateOwnedBrickElements(editor) {
   for (const g of editor._sketchLayer.node.querySelectorAll(`[${BRICK_ATTR}="${GROUT_KIND}"][${GROUT_OF_ATTR}="brush"]`)) {
     if (isOnUserLockedLayer(editor, g)) continue; // layer lock: a locked stroke keeps its grout too
     const fill = g.getAttribute('fill');
-    groutPaint.set(g.getAttribute(BRICK_OWNER_ATTR), { color: fill && fill !== 'none' ? fill : null, paintInsetIn: Number(g.getAttribute(GROUT_INSET_ATTR)) || 0 });
+    groutPaint.set(g.getAttribute(BRICK_OWNER_ATTR), { color: fill && fill !== 'none' ? fill : null });
     g.remove();
   }
 
@@ -3102,7 +3144,7 @@ export function regenerateOwnedBrickElements(editor) {
       const layer = strokeLayer.get(elementId);
       if (!layer) return;
       // the Remove tool: a removed brick is not drawn; the others keep their place on the grid (the accent reads it)
-      const split = splitRemoved(bricks, strokeRemovals, 'brush', (settings.grout && settings.grout.widthIn) || elementGroutWidth(settings, 'brush'));
+      const split = splitRemoved(bricks, strokeRemovals, 'brush', (settings.grout && settings.grout.widthIn) || groutWidthOf(settings));
       const gone = split.removed.length ? new Set(split.removed) : null;
       if (gone) { removed.push(...split.removed.map((b) => b.polygon)); removedBy.push(...split.by); }
       bricks.forEach((b, i) => {
@@ -3114,7 +3156,7 @@ export function regenerateOwnedBrickElements(editor) {
     const layer = strokeLayer.get(elementId);
     if (layer && region.length) {
       const kept = groutPaint.get(elementId);
-      const paint = kept ? { groutPaintByElement: { brush: kept } } : (editor._brickSettings || segs[0].settings);
+      const paint = kept ? { groutPaint: kept } : (editor._brickSettings || segs[0].settings);
       drawElementGrout(editor, layer, 'brush', elementId, region, paint, removed, removedBy);
     }
   }

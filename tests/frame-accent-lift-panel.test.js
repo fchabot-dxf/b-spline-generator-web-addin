@@ -2,14 +2,14 @@
  * frame-accent-lift (Fred 2026-12-29, the Banded arch's raised band and keystone: "these should be considered accents, and
  * adjustable") -> settings-overlap (Fred 2026-12-29, "un seul accent lift pour tout"): the board's ONE Accent lift row
  * (brickAccentLiftRow, brickSettings.accentLiftIn) shows while the board lays any accent -- the frame's (every arch, a motif
- * band, a raised Corners pick), the Wall's Raised pattern, a band's accent row, the strokes' accent -- and is hidden
- * otherwise; an untouched row shows the step the board's relief rule lays today and writes nothing; a value re-lays the
+ * band, a raised Corners pick), the Wall's Raised pattern, a band's accent row, the strokes' accent -- accent-lift-only (Fred
+ * 2027-01-01): now ALWAYS shown, the accents' Raised / Flush / Recessed picks gone; an untouched row shows the step the board's relief rule lays today and writes nothing; a value re-lays the
  * frame. Declared in General's Bricks section, under the Height (Easy too), with the accentLift label and the lift icon. The
  * per-element level boxes (the Wall's brickAccentLevelRow, a band's / the strokes' brickAccentLevel_<key>) are gone.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js', async (importOriginal) => {
   const actual = await importOriginal();
@@ -79,9 +79,9 @@ const FIXTURE = `
 `;
 const $ = (id) => document.getElementById(id);
 let root;
-function setup(preset, over = {}) {
+function setup(preset, over = {}, liftRow = null) {
   root = document.createElement('div');
-  root.innerHTML = FIXTURE;
+  root.innerHTML = liftRow ? FIXTURE.replace(/<div id="brickAccentLiftRow"[\s\S]*?<\/div>\n/, `${liftRow}\n`) : FIXTURE;
   document.body.appendChild(root);
   window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
   vi.stubGlobal('requestAnimationFrame', () => 1);
@@ -105,35 +105,32 @@ const shown = (id) => $(id).style.display !== 'none';
 
 
 describe('the ONE Accent lift row (General)', () => {
-  it('shown on the arch / motif presets, hidden on plain bands and None -- following the preset pick', () => {
+  // accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): the accents' Raised / Flush /
+  // Recessed picks are gone, so the row is the one control and is ALWAYS shown -- it hid while the board laid no accent
+  it('a New board with bricks (core/state.js DEFAULT, Plain soldier, no accent anywhere) shows it, from the palette\'s own markup', () => {
+    const page = new DOMParser().parseFromString(readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8'), 'text/html');
+    const rowHtml = page.getElementById('brickAccentLiftRow').outerHTML;
+    const fresh = JSON.parse(JSON.stringify(DEFAULT.brickSettings));
+    setup(fresh.frameBandPreset, { ...fresh, reliefIn: 0.125 }, rowHtml);
+    expect(P.brickSettings.accent.preset).toBe('none');
+    expect(P.brickSettings.frameQuoin).toBe(null);
+    expect(shown('brickAccentLiftRow')).toBe(true);
+    expect('accentLiftIn' in P.brickSettings).toBe(false); // shown, nothing written
+  });
+  it('shown on every preset pick, with or without a Corners pick or any accent pattern', () => {
     setup('arch_banded');
     expect(shown('brickAccentLiftRow')).toBe(true);
-    for (const [preset, show] of [['single_soldier', false], ['arch_bead', true], ['plain_stretcher_2', false], ['arch_keystone', true],
-      ['dogtooth_band', true], ['none', false], ['crenellated_battlement', true], ['ornamental_band', false]]) {
+    for (const preset of ['single_soldier', 'arch_bead', 'plain_stretcher_2', 'arch_keystone', 'dogtooth_band', 'none', 'crenellated_battlement', 'ornamental_band']) {
       setFrameBandPreset(preset);
-      expect(shown('brickAccentLiftRow'), preset).toBe(show);
+      expect(shown('brickAccentLiftRow'), preset).toBe(true);
     }
-  });
-  it('a raised Corners pick shows it on plain bands; back to None hides it', () => {
-    setup('single_soldier');
-    expect(shown('brickAccentLiftRow')).toBe(false);
     setFrameQuoin({ type: 'long_short' });
     expect(shown('brickAccentLiftRow')).toBe(true);
     setFrameQuoin(null);
-    expect(shown('brickAccentLiftRow')).toBe(false);
-  });
-  it('the Wall\'s Raised pattern, a band\'s accent and the strokes\' accent each show it on a plain frame -- and None hides it again', () => {
-    setup('three_band');
-    expect(shown('brickAccentLiftRow')).toBe(false);
+    expect(shown('brickAccentLiftRow')).toBe(true);
     setAccentPreset('checker');
-    expect(shown('brickAccentLiftRow')).toBe(true);
     setAccentPreset('none');
-    expect(shown('brickAccentLiftRow')).toBe(false);
-    setElementAccent({ kind: 'frameBand', band: 1 }, { preset: 'checker' });
-    expect(shown('brickAccentLiftRow')).toBe(true);
     setElementAccent({ kind: 'frameBand', band: 1 }, { preset: 'none' });
-    expect(shown('brickAccentLiftRow')).toBe(false);
-    setElementAccent({ kind: 'brush' }, { preset: 'checker' });
     expect(shown('brickAccentLiftRow')).toBe(true);
   });
   it('no level box of their own: a band\'s accent row and the strokes\' have none, and a patch\'s levelIn is never written', () => {
@@ -193,7 +190,7 @@ describe('the ONE Accent lift row (General)', () => {
     expect(BRICK_ROW_ICONS).not.toHaveProperty('brickFrameAccentLiftRow');
     expect(BRICK_ROW_ICONS).not.toHaveProperty('brickAccentLevelRow');
     const bricks = BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'bricks');
-    expect(bricks.rows.slice(0, 2)).toEqual(['brickReliefHeightRow', 'brickAccentLiftRow']);
+    expect(bricks.rows.slice(0, 3)).toEqual(['brickSizeBlock', 'brickReliefHeightRow', 'brickAccentLiftRow']); // (the board's one size first, general-size 2027-01-01)
     expect(bricks.easyRows).toContain('brickAccentLiftRow');
     for (const layer of ['wall', 'frame', 'brush']) {
       const rows = BRICK_TAB_SECTIONS[layer].sections.flatMap((x) => x.rows);
@@ -217,26 +214,11 @@ describe('the Accent lift row reads the laid frame (the canvas record), else the
     window.svgEditor._frameLaidAccents = { key, value };
     return rec;
   };
-  it('Florentine architrave whose raised band the board dropped: declared shows it, the laid frame (no accent) hides it', () => {
+  it('a laid frame with no accent piece (Florentine architrave whose raised band the board dropped) still shows it', () => {
     setup('florentine_architrave');
-    expect(shown('brickAccentLiftRow')).toBe(true); // no lay yet: the declared data (a raised soldier band)
-    const rec = lay('k1', false);
-    syncAccentLiftRow();
-    expect(shown('brickAccentLiftRow')).toBe(false);
-    rec.setAttribute(BRICK_LAID_ATTR, 'k2'); // the canvas now holds another lay (undo, a load): the fact is stale -> declared
-    syncAccentLiftRow();
     expect(shown('brickAccentLiftRow')).toBe(true);
-  });
-  it('a plain band whose laid frame holds an accent piece shows it; another element\'s accent still shows it on a no-accent frame', () => {
-    setup('single_soldier');
-    expect(shown('brickAccentLiftRow')).toBe(false);
-    lay('k1', true);
+    lay('k1', false);
     syncAccentLiftRow();
-    expect(shown('brickAccentLiftRow')).toBe(true);
-    window.svgEditor._frameLaidAccents = { key: 'k1', value: false };
-    syncAccentLiftRow();
-    expect(shown('brickAccentLiftRow')).toBe(false);
-    setAccentPreset('checker'); // the Wall's Raised pattern: the one row is the board's, not the frame's only
-    expect(shown('brickAccentLiftRow')).toBe(true);
+    expect(shown('brickAccentLiftRow')).toBe(true); // accent-lift-only: always shown
   });
 });

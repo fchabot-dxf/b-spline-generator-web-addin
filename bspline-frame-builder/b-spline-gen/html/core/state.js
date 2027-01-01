@@ -100,18 +100,16 @@ export const DEFAULT = {
       // brick type everywhere (Fred 2026-12-28): the Wall's type on a STONE pattern (fieldstone / coursed rubble / rough
       // ashlar), apart from setIds.wall (the bonds'); null / absent (every board saved before) = the pattern's own set
       wallStoneSetId: null,
-      // Fred 2026-10-11 (per-pattern defaults: "patterns aren't all bricks"): the brick SIZE (real inches) and the
-      // joint's width / depth / profile are PER ELEMENT, each null = the element's pattern's declared default
-      // (core/bricks/library.js patternDefaultsOf; editor-brick-tool.js elementSize / elementGroutWidth / ...). A number
-      // (a profile name) = the user's override in that element's Size & joint section. They replace the one global
-      // brickLengthIn and the board-wide grout depth / profile; a saved board's own values become every element's
-      // overrides on load (main/app-init.js MIGRATIONS 'brick-size-per-element'), so it lays as before.
-      sizeByElement: { wall: null, frame: null, brush: null },
+      // GENERAL SIZE (Fred 2027-01-01, "I dont want to decide per element"): the brick SIZE (real inches) and the joint's WIDTH
+      // and DEPTH (inches, 0 = flush) are the board's ONE each, General's rows (editor-brick-tool.js BOARD_LOOKS: brickSizeOf /
+      // groutWidthOf / boardJointOf); null = the default (size 1 1/4 in; width the Wall's type's declared joint; depth Set 1's,
+      // Recessed). A board saved before holds per-element maps instead (sizeByElement, groutByElement, groutDepthByElement,
+      // groutProfileByElement): folded in on read (the Wall's, else the Brick frame's), never written again -- the user's edit of
+      // the general row drops them. No MIGRATIONS entry (AGENTS 3).
+      brickSizeIn: null,
       grout: {},
-      // advisor (Fred: rubble gets wider joints): a joint width per element; null = the pattern's default, else the set's
-      groutByElement: { wall: null, frame: null, brush: null },
-      groutDepthByElement: { wall: null, frame: null, brush: null },
-      groutProfileByElement: { wall: null, frame: null, brush: null },
+      groutWidthIn: null,
+      groutDepthIn: null,
       // Fred 2026-10-11 (EDGE TAPER, core/bricks/library.js EDGE_TAPER): a shoulder width per element, in inches; null =
       // that element's set's own heightProfile.edgeRadiusIn. 3D only (the height mask); a saved board without it = null
       edgeByElement: { wall: null, frame: null, brush: null },
@@ -125,12 +123,10 @@ export const DEFAULT = {
       // to every lay like the heights -- [{ id, kind: 'wall' | 'frame' | 'brush', pick: 'points', points }] (core/bricks/height-records.js)
       removals: [],
       // F35 item 55: the grout's PAINT (2D + the 3D drape only; geometry, the height mask, Send and CAM never read it):
-      // `color` null = none (the board shows through) or a hex; `paintInsetIn` >= 0 = each brick's painted face inset
-      // from its polygon (the visible joint = joint + 2 x inset). Board-wide here; groutPaintByElement[kind] = that
-      // element's own { color, paintInsetIn }, null = this one (editor-brick-tool.js groutPaintOf). A saved board
-      // without the keys reads the defaults (no colour, no inset): nothing changes on load.
-      groutPaint: { color: null, paintInsetIn: 0 },
-      groutPaintByElement: { wall: null, frame: null, brush: null },
+      // `color` null = none (the board shows through) or a hex. The painted grout is always exactly the carved joint (Fred
+      // 2027-01-01 retired the Edge inset; an old saved inset key is ignored). The board's ONE (general-size, Fred 2027-01-01);
+      // a saved board's per-element groutPaintByElement is folded in on read (editor-brick-tool.js groutPaintOf)
+      groutPaint: { color: null },
       // Fred 2026-10-15 (colour plan, fork 1): a NEW board opens in the Colour look (core/bricks/palette.js); a saved
       // board without the key keeps the Height look, today's view (main/app-init.js MIGRATIONS 'brick-look-mode').
       // colourByElement[kind][role] = the user's own colour, absent / null = the element's palette default.
@@ -161,20 +157,17 @@ export const DEFAULT = {
       // 'organic'; a saved board keeps its own (absent = organic)
       brickTopMode: 'smooth',
       // Owner 2026-12-27 (the bricks' height model, library.js HEIGHT_MODELS): a NEW board stands its bricks and grout Height
-      // above the surface, its tops rounded topRoundIn, worn wearIn (inches, never scaled by the Height); a saved board has no
-      // heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
+      // above the surface, its tops rounded topRoundIn (inches, never scaled by the Height; its wear is the ONE Wear below); a saved
+      // board has no heightModel (MIGRATIONS 'brick-height-legacy' writes 'legacy': today's maths)
       heightModel: 'stand',
       topRoundIn: 0.01,
-      wearIn: 0,
       // owner 2026-12-28 (library.js SET_SHAPES): the sets' shape version -- 2 = White rocks round, Grey stone a leaning slab;
       // a saved board has none (MIGRATIONS 'set-shapes-v1' writes 1: the sets as declared)
       setShapes: 2,
-      // F35 item 18 (2): the brick SURFACE STYLE, an editor/brick-surface-styles.js key ('clean' |
-      // 'weathered'). Clean = the set's own declared look; a saved session without the key is Clean.
-      surfaceStyle: 'clean',
-      // F35 item 18: the Wear slider (0..1) of a style that declares `wear` (Weathered); 0.5 = the
-      // declared default (edge wear 0.02 in, pit gain 2.5). Read by the height mask only.
-      surfaceWear: 0.5,
+      // WEAR GENERAL (Fred 2027-01-01, "a general feature slider that applies to everything"): the board's ONE Wear, 0..1 --
+      // every brick, stone, ornament and quoin face of every brick layer (editor/brick-surface-styles.js boardWearOf). A new board
+      // is New: Wear 0. (A saved board's surfaceStyle / wearIn are folded into it on read, never written again.)
+      surfaceWear: 0,
       // F35 item 21: the fieldstone wall's share of LARGE stones, 0..1 (d3's engine option, T86 item 17).
       // A layout setting (it is in the laid key). A saved session without it reads 0.5.
       largeStones: 0.5,
@@ -190,9 +183,10 @@ export const DEFAULT = {
       // by the height mask; in the laid key (audit v2 N6: an editor change re-lays at once, item 27). A saved
       // session without it is level 0.
       elementLevelIn: { wall: 0, frame: 0 },
-      // F35 item 29 (a): RUSTIC 0..1 per element (Wall, Brush) -- how irregular a running bond is laid; read by the
-      // engine once it lists 'rustic' (seat B, T86 item 22); 0 = today's clean coursing. Hidden until then.
-      rusticByElement: { wall: 0, brush: 0, frame: 0 }, // + frame (Fred 2026-12-28, Uneven lengths on the Brick frame; absent = 0)
+      // F35 item 29 (a): UNEVEN LENGTHS (was Rustic) 0..1 -- how irregular a running bond / a frame band / a Striped stroke is
+      // laid; 0 = clean coursing. The board's ONE since general-size (Fred 2027-01-01): a saved board's per-element
+      // rusticByElement is folded in on read (editor-brick-tool.js unevenLengthsOf: the Wall's, else the Brick frame's)
+      unevenLengths: 0,
       // F35 item 15: RAISED ACCENTS on the Wall -- `preset` = an editor/brick-accents.js ACCENT_PRESETS id,
       // 'custom' (the bricks under `clicks`, wall-local board points, re-mapped after every re-lay) or
       // 'none'. 3D-only (never re-lays). A saved session without it has no accents. How far they stand: the board's ONE
@@ -626,7 +620,7 @@ export const SLIDER_PAIRS = {
 
 // Masonry/Masonry max (F35 item 16 follow-up): from the measured resolution x brick-size grid
 // (shots/seatC/resolution_scale_grid.png) -- 0.015in and 0.011in, fine enough to carve grout
-// joints cleanly for bricks <= 1.5in (see main/brick-panel.js's updateSpacingHint), at a real,
+// joints cleanly for bricks <= 1.5in, at a real,
 // measured rebuild cost (3.8s / 8.2s on the app's own default 7x9 board) too slow for the live
 // Display preview to default to, but fine for an Export-only build the user explicitly opts into.
 export const RESOLUTIONS = [

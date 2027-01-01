@@ -41,8 +41,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 
 import {
   initBrickPanel, renderFramePresetList, setWallPattern, setFrameBandPreset, selectSet, setBrickSize, setSeed, generateBricks,
-  setBrickTopMode, setFinish, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, elementSize, elementGroutProfile, elementGroutDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+  setBrickTopMode, setStripeStyle, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { runBricks, runBricksPreview, buildRibbonPrimitives, elementSetId, frameCornerEffectFor, brickSizeOf, boardJointOf, groutWidthOf, writeBoardLook } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { frameContext } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-frame-profile.js';
 import { FRAME_NEEDS_A_FRAME, FRAME_OFFSET_RANGE } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
@@ -70,7 +70,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedLevelRow"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -146,11 +145,11 @@ function expectReLaidAtOnce(check) {
   expect($('editorTabBrick').hasAttribute('data-brick-pending')).toBe(false);
 }
 
-// Fred 2026-10-11 (per-pattern defaults): the size and the joint depth / profile are per element -- these read and set
-// the active element's (the Wall's unless told), each override ?? its pattern's default
-const prof = (k = 'wall') => elementGroutProfile(P.brickSettings, k);
-const setProf = (v) => { P.brickSettings.groutProfileByElement = { wall: v, frame: v, brush: v }; };
-const depthOf = (k = 'wall') => elementGroutDepth(P.brickSettings, k);
+// general-size (Fred 2027-01-01): the size and the joint are the board's ONE each (General's rows) -- these read and set it
+const prof = () => boardJointOf(P.brickSettings).profile;
+const setProf = (v) => writeBoardLook(P.brickSettings, 'groutDepth', v === 'flush' ? 0 : null); // Flush = depth 0; Recessed = the default recess
+const depthOf = () => boardJointOf(P.brickSettings).depthIn;
+const elementSize = (s) => brickSizeOf(s);
 
 describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at once, never pending', () => {
   beforeEach(() => setup('wall'));
@@ -166,7 +165,7 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
   it('a typed brick size (Fred 2026-12-25: the stepper is the one size control)', () => { pickSize('brickSize', 3); expectReLaidAtOnce(); });
   it('the brick-size stepper, drag and release', () => {
     fire('brickSize', 1.5, 'input'); fire('brickSize', 1.5, 'change');
-    expectReLaidAtOnce((c) => expect(elementSize(c[1], 'wall')).toBe(1.5)); // the Wall's own size
+    expectReLaidAtOnce((c) => expect(elementSize(c[1])).toBe(1.5)); // the board's one size
   });
   it('Generate is "re-lay now": the same settings, one more lay', () => {
     $('brickGenerate').click();
@@ -194,7 +193,7 @@ describe('Editor Brick tab (Wall tool): item 27 -- a setting change re-lays at o
     fire('brickGroutWidth', 0.09, 'input');
     expect(runBricks).not.toHaveBeenCalled();
     vi.advanceTimersByTime(400);
-    expectReLaidAtOnce((c) => expect(c[1].groutByElement.wall).toBe(0.09)); // the ACTIVE element's joint (Wall)
+    expectReLaidAtOnce((c) => expect(groutWidthOf(c[1])).toBe(0.09)); // the board's one joint (general-size)
   });
   it('the seed field: re-lays once the typing pauses (400 ms)', () => {
     vi.useFakeTimers();
@@ -287,7 +286,7 @@ describe("F35 item 18: brick top Flat | Organic is a 3D-only ('surface') setting
   });
 });
 
-describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('surface') setting", () => {
+describe("F35 item 18 (2) / wear-general: the board's one Wear is a 3D-only ('surface') setting", () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -295,25 +294,17 @@ describe("F35 item 18 (2): the Surface style (Clean | Weathered) is a 3D-only ('
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('one button per declared style, Clean active by default', () => {
-    expect($('brickFinish_new')).not.toBeNull();
-    expect($('brickFinish_weathered')).not.toBeNull();
-    expect($('brickFinish_new').classList.contains('active')).toBe(true);
+  it('no Finish row (Fred 2027-01-01: ONE Wear slider); a saved Clean board reads Wear 0', () => {
+    expect($('brickFinishRow')).toBeNull();
+    expect(document.querySelectorAll('[id^="brickFinish"]')).toHaveLength(0);
+    expect($('brickSurfaceWear').value).toBe('0');
   });
-  it('Weathered: saved, toggles, re-masks at once, never re-lays, never pending', () => {
-    setFinish('weathered', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
-    expect($('brickFinish_weathered').classList.contains('active')).toBe(true);
-    expect($('brickFinish_new').classList.contains('active')).toBe(false);
+  it('Wear 0.5: saved, re-masks at once, never re-lays, never pending', () => {
+    fire('brickSurfaceWearSlider', 0.5, 'change');
+    expect(P.brickSettings.surfaceWear).toBe(0.5);
     expect(notify).toHaveBeenCalledWith('commit');
     expect(runBricks).not.toHaveBeenCalled();
     expect(pending()).toBe(false);
-  });
-  it('an unknown Finish id changes nothing', () => {
-    setFinish('weathered', 'surface');
-    setFinish('bogus', 'surface');
-    expect(P.brickSettings.surfaceStyle).toBe('weathered');
-    expect(runBricks).not.toHaveBeenCalled();
   });
 });
 
@@ -325,16 +316,16 @@ describe('turn 207: Recessed is the new-board start -- Weathered keeps it, Clean
     setup('wall');
   });
   it('nothing to restore: Weathered stores no "before", Clean keeps Recessed', () => {
-    setFinish('weathered', 'surface');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect(prof()).toBe('recessed');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
-    setFinish('new', 'surface');
+    fire('brickSurfaceWearSlider', 0, 'change');
     expect(prof()).toBe('recessed');
     expect(Number($('brickGroutDepth').value)).toBe(depthOf()); // Recessed shows its depth
   });
 });
 
-describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): Weathered no longer touches the joints', () => {
+describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows"): the Wear never touches the joints', () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -344,11 +335,11 @@ describe('settings-overlap (Fred 2026-12-29, "Finish writes only what it shows")
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('Weathered keeps a Flush joint Flush (the switch to Recessed of turn 183 retired); New keeps it; one re-mask each, never pending', () => {
-    setFinish('weathered', 'surface');
+  it('Wear 0.5 keeps a Flush joint Flush (the switch to Recessed of turn 183 retired); Wear 0 keeps it; one re-mask each, never pending', () => {
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect(prof()).toBe('flush');
     expect(Number($('brickGroutDepth').value)).toBe(0); // Flush shows 0
-    setFinish('new', 'surface');
+    fire('brickSurfaceWearSlider', 0, 'change');
     expect(prof()).toBe('flush');
     expect(P.brickSettings.groutProfileBeforeStyle).toBeUndefined();
     expect(notify).toHaveBeenCalledTimes(2);
@@ -413,7 +404,7 @@ describe('F35 item 18 (3): the main sidebar 🧱 BRICK section -- 3D controls + 
   });
   it('the Wall panel\'s brick size re-lays at once', () => {
     pickSize('brickSize', 3);
-    expect(elementSize(P.brickSettings, 'wall')).toBe(3); // the Wall's size (Fred 2026-10-11; the quick row moved here)
+    expect(elementSize(P.brickSettings)).toBe(3); // the board's one size (General's, general-size 2027-01-01)
     expect(runBricks).toHaveBeenCalledTimes(1);
     expect($('brickSize').value).toBe('3');
   });
@@ -618,7 +609,7 @@ describe('F35 item 16 + 66: the band contour (the retired Offset-from-frame is a
   });
 });
 
-describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on drag, re-masks on release", () => {
+describe("turn 189 (Fred): the Wear slider saves on drag, re-masks on release (wear-general 2027-01-01: always shown)", () => {
   let notify;
   beforeEach(() => {
     P.brickSettings.surfaceStyle = 'clean';
@@ -627,16 +618,17 @@ describe("turn 189 (Fred): the Wear slider shows only for Weathered, saves on dr
     notify = vi.fn();
     window.svgEditor._notifyChange = notify;
   });
-  it('hidden for Clean, shown (at the saved value) for Weathered, hidden again for Clean', () => {
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
-    setFinish('weathered', 'surface');
+  it('shown at Wear 0 (a saved Clean board) and when worn alike, at the board\'s one Wear', () => {
+    expect($('brickSurfaceWearRow').style.display).toBe('');
+    expect($('brickSurfaceWear').value).toBe('0');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     expect($('brickSurfaceWearRow').style.display).toBe('');
     expect($('brickSurfaceWear').value).toBe('0.5');
-    setFinish('new', 'surface');
-    expect($('brickSurfaceWearRow').style.display).toBe('none');
+    fire('brickSurfaceWearSlider', 0, 'change');
+    expect([$('brickSurfaceWearRow').style.display, $('brickSurfaceWear').value]).toEqual(['', '0']);
   });
   it('drag ticks only save; release re-masks once; never re-lays, never pending', () => {
-    setFinish('weathered', 'surface');
+    fire('brickSurfaceWearSlider', 0.5, 'change');
     notify.mockClear();
     fire('brickSurfaceWearSlider', 0.8, 'input');
     fire('brickSurfaceWearSlider', 0.9, 'input');
@@ -736,13 +728,14 @@ describe('turn 197: Stripe hides the shared rows; F35 item 21 Large stones (fiel
     setup('wall');
   });
   // item 43 changes turn 197's "Set and Brick size..Seed show for a tool": each block shows by its declared SCOPE --
-  // global (suppression..seed) only in General, element (Set, size + joint since 2026-10-11) in a tool's tab
-  it('Grout cut declares sharedRows: false -> its tab shows no shared row; the Wall tab shows its element rows only', () => {
+  // global only in General, element (the Set) in a tool's tab; general-size (Fred 2027-01-01): the size + joint are General's
+  it('Grout cut declares sharedRows: false -> its tab shows no shared row; General\'s size and joint stay', () => {
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
-    expect(shown('brickSizeBlock')).toBe(true); // per element since 2026-10-11 (the Wall's Size & joint)
+    expect(shown('brickSizeBlock')).toBe(true);
     $('brickTool_groutCut').click(); // Fred 2026-12-27 (was the Stripe tool, gone)
-    for (const id of ['brickSharedSet', 'brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(false);
+    expect(shown('brickSharedSet')).toBe(false);
+    for (const id of ['brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(true); // General's
     selectBrickRegion('wall');
     expect(shown('brickSharedSet')).toBe(true);
     expect(shown('brickGroutWidthRow')).toBe(true);
@@ -800,20 +793,21 @@ describe("audit (88's matrix): controls grey out while their declared requiremen
   // field's -/+ stepper (ui-bindings.js attachNumberSteppers' wrapper, buttons without ids) follows the field's rule
   it('a greyed number field greys its -/+ stepper too, with the same reason', () => {
     window.svgEditor._notifyChange = vi.fn();
-    // (was Grout depth under Flush, then Clumping at Missing bricks 0 -- its row went 2027-01-01, bricks-ui-cleanup; the grout
-    // paint's Edge with no grout colour now)
-    const input = $('brickGroutEdge');
+    // (was Grout depth under Flush, then Clumping at Missing bricks 0 -- its row went 2027-01-01, bricks-ui-cleanup -- then the grout
+    // paint's Edge, which went with the Edge removal: the Height's number box with no bricks laid now)
+    const input = $('brickReliefHeight');
     const wrap = document.createElement('div'); wrap.className = 'cad-stepper';
     input.parentNode.insertBefore(wrap, input);
     const minus = document.createElement('button'), plus = document.createElement('button');
     wrap.append(minus, input, plus);
-    setGroutPaint({ color: '#123456' });
-    setGroutPaint({ color: null });
+    const node = window.svgEditor._sketchLayer.node, laid = [...node.children];
+    laid.forEach((n) => n.remove());
+    fire('brickSurfaceWearSlider', 0.2, 'change'); // (a commit re-reads the facts)
     expect([minus.disabled, plus.disabled]).toEqual([true, true]);
-    expect(plus.title).toMatch(/pick a grout colour first/);
-    setGroutPaint({ color: '#123456' });
+    expect(plus.title).toMatch(/No bricks on this board yet/);
+    laid.forEach((n) => node.appendChild(n));
+    fire('brickSurfaceWearSlider', 0, 'change');
     expect([minus.disabled, plus.disabled]).toEqual([false, false]);
-    setGroutPaint({ color: null });
   });
 });
 
@@ -852,10 +846,10 @@ describe('turn 201: the Raised brush merged into the Brush (Level + modes in its
     expect(window.svgEditor.setMode).toHaveBeenCalledWith('brickBrush');
     expect(window.svgEditor._brickSettings).toBe(P.brickSettings);
     // item 23: only its own set is frozen in; item 29: + Rustic; + its joint; + (2026-10-11) the Brush's size, which every stroke follows
-    expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings, 'brush'), grout: expect.objectContaining({ widthIn: 0.034 }) });
+    expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings), grout: expect.objectContaining({ widthIn: groutWidthOf(P.brickSettings) }) });
     fire('brickRaisedLevel', 0.125, 'input'); // changed AFTER picking the tool: the next stroke still gets it
     expect(window.svgEditor._brickStrokeOverrides()).toMatchObject({ setId: 1, rustic: 0, levelIn: 0.125, strokeMode: 'bricks' });
-    expect(window.svgEditor._brickStrokeOverrides().grout.widthIn).toBe(0.034); // + its own joint (grout per element)
+    expect(window.svgEditor._brickStrokeOverrides().grout.widthIn).toBe(groutWidthOf(P.brickSettings)); // + the board's one joint (general-size)
     expect(P.brickSettings.brushLevelIn).toBe(0.125);
     expect($('brickBrushSection').style.display).not.toBe('none');
   });
@@ -864,7 +858,7 @@ describe('turn 201: the Raised brush merged into the Brush (Level + modes in its
     fire('brickRaisedLevel', 0.125, 'input');
     expect(window.svgEditor._brickStrokeOverrides().levelIn).toBe(0.125);
     fire('brickRaisedLevel', 0, 'input');
-    expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings, 'brush'), grout: expect.objectContaining({ widthIn: 0.034 }) });
+    expect(window.svgEditor._brickStrokeOverrides()).toEqual({ setId: 1, rustic: 0, brickLengthIn: elementSize(P.brickSettings), grout: expect.objectContaining({ widthIn: groutWidthOf(P.brickSettings) }) });
   });
   it('the Grout cut TOOL shows and arms now the engine lists groutCut (T86 item 10); hidden + refused without it', () => {
     // Fred 2026-12-27 ("I want a grout cut and a brick stroke as separate tools"): was the Raised brush's Grout cut mode
@@ -921,7 +915,7 @@ describe('F35 item 15: raised accents -- a preset icon grid + Click bricks, 3D-o
     expect($('brickAccent_zigzag').querySelector('svg')).not.toBeNull();
     expect($('brickAccent_zigzag').textContent.trim()).toBe('');
     expect($('brickAccent_none').classList.contains('active')).toBe(true);
-    expect($('brickAccentLiftRow').style.display).toBe('none');
+    expect($('brickAccentLiftRow').style.display).toBe(''); // accent-lift-only (Fred 2027-01-01): the one Accent lift is always shown
   });
   it('a preset pick is 3D-only (saved, re-masked, never re-laid or pending); it shows the ONE Accent lift, which writes accentLiftIn', () => {
     const notify = vi.fn();
@@ -964,7 +958,7 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   it("N2: P.brickSettings REPLACED (reload / project load) -> the panel shows the board's values (the one panel, editor + main card)", () => {
     setup('brush');
     const before = P.brickSettings;
-    P.brickSettings = { ...JSON.parse(JSON.stringify(before)), pattern: 'fieldstone', sizeByElement: { wall: 1.5, frame: 1.5, brush: 1.5 }, surfaceStyle: 'weathered' };
+    P.brickSettings = { ...JSON.parse(JSON.stringify(before)), pattern: 'fieldstone', brickSizeIn: 1.5, surfaceStyle: 'weathered' }; // (the board's one size, general-size)
     window.svgEditor._brickSettings = before; // an armed Brush still holds the old object
     document.dispatchEvent(new CustomEvent('brickSettingsRestored'));
     expect($('brickPattern_fieldstone').classList.contains('active')).toBe(true);
@@ -1005,7 +999,8 @@ describe('audit v2 (AUDIT-BRICK-TAB-v2.md): N2 N3 N4 N5 N7 N9 N11', () => {
   it("N7: Scissors hides the shared rows too (a cut keeps each piece's draw-time settings)", () => {
     setup('wall');
     $('brickTool_scissors').click();
-    for (const id of ['brickSharedSet', 'brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(false); // item 43: by scope
+    expect(shown('brickSharedSet')).toBe(false); // item 43: by scope
+    for (const id of ['brickGroutWidthRow', 'brickSizeBlock', 'brickGroutDepthRow']) expect(shown(id), id).toBe(true); // General's (general-size 2027-01-01)
   });
 
   // item 66 inverts N9's "no template -> a toast": no template = the bands follow the board rectangle; the toast stays

@@ -233,12 +233,11 @@ describe('a stroke drawn from now on (lay 3) lays its Rustic as uneven lengths',
       expect(close, `row ${k}`).toBeLessThanOrEqual(1); // the last re-cut joint is the end brick's, fixed
     }
   });
-  it('a Continuous stroke (one unbroken band, no joints: no lengths to show) lays as at 0 -- its row greys instead', () => {
+  it('a Continuous stroke (one unbroken band, no joints: no lengths to show) lays as at 0', () => {
     for (const pts of [STRAIGHT, S_CURVE]) {
       const s = snap({ ...NEW, profile: 'continuous' });
       expect(digest(lay(pts, { ...s, rustic: 1 }))).toBe(digest(lay(pts, { ...s, rustic: 0 })));
     }
-    expect(T.strokeLaysRustic('continuous')).toBe(false);
   });
   it('no level jitter (settings-overlap, Fred 2026-12-29: lengths only): a re-cut brick keeps its offset, as every other brick', () => {
     for (const profile of ['bricks']) {
@@ -291,9 +290,7 @@ describe('a stroke drawn from now on (lay 3) lays its Rustic as uneven lengths',
     expect(lensOf(2).split(',').length).toBe(lensOf(5).split(',').length);
     // and lay 2's board through the editor is unchanged (its pin, above) -- the seed key only reaches a lay that reads it
   });
-  it('the engine probe: a Striped stroke lays Rustic (the Strokes row goes live by itself)', () => {
-    expect(T.strokeLaysRustic('bricks')).toBe(true);
-  });
+  // (the engine probe strokeLaysRustic retired with the Strokes' own Rustic row: general-size 2027-01-01, the one Uneven lengths is General's)
 });
 
 // ---- the bends at Rustic 1 (lay 3: arced bricks, re-cut): no overlap, no gap wider than a joint (tests/brick-stroke-cut.test.js's

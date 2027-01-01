@@ -11,8 +11,9 @@ import { frameLoopsWorld } from '../core/preview/frame-mesh.js';
 import { maskEdgeSource } from '../core/bricks/mask-edge.js';
 import { frameWindowGeometry } from '../editor/contour-from-frame.js';
 import { rectContains } from '../core/inset-window.js';
-import { layerHasBrickPieces, brickDepth, elementGroutWidth, elementGroutDepth, elementGroutProfile, BRICK_KINDS, accentLiftOf } from '../editor/editor-brick-tool.js';
+import { layerHasBrickPieces, brickDepth, groutWidthOf, boardJointOf, accentLiftOf } from '../editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask, brickHeightMaskText } from '../editor/editor-brick-height-mask.js';
+import { boardWearLook } from '../editor/brick-surface-styles.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { perfStage } from '../core/perf-stage.js';
 import { placementOf } from '../core/stamp/placement.js';
@@ -46,15 +47,14 @@ export function clearEmptyLayerMasks(editorLayers, emptyIdxs) {
 /** The brick height mask's options (editor/editor-brick-height-mask.js rasterizeBrickHeightMask), read off a board's
  *  brickSettings -- exported so a pin lays a board's mask exactly as the app does. */
 export function brickMaskOptions(bs) {
+  // WEAR GENERAL (Fred 2027-01-01): the board's ONE Wear -- Clean at 0, Weathered at its Wear above -- for every brick layer
+  const wear = boardWearLook(bs);
   return { topMode: bs && bs.brickTopMode, // F35 item 18: Flat | Organic brick tops
-    surfaceStyle: bs && bs.surfaceStyle, // F35 item 18 (2): Clean | Weathered
-    surfaceWear: bs && bs.surfaceWear, // the Weathered Wear slider (0..1)
+    surfaceStyle: wear.surfaceStyle, surfaceWear: wear.surfaceWear,
     uniform: !!(bs && bs.uniformBricks === true), // brick frame redo: one kind, no random chips
-    // the joint recess reaches the WIDEST element joint (per-element grout): every joint's gap is covered
-    groutWidthIn: bs ? Math.max(...BRICK_KINDS.map((k) => elementGroutWidth(bs, k))) : undefined,
-    // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)
-    groutByKind: bs ? Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k,
-      { depthIn: elementGroutDepth(bs, k), profile: elementGroutProfile(bs, k) }])) : undefined,
+    // general-size (Fred 2027-01-01): the board's ONE joint -- its width (the recess's reach), depth and Recessed | Flush
+    groutWidthIn: bs ? groutWidthOf(bs) : undefined,
+    ...(bs ? { groutDepthIn: boardJointOf(bs).depthIn, groutProfile: boardJointOf(bs).profile } : {}),
     // F35 item 16: per-element Level -- the Wall's is not read: bricks-ui-cleanup item 10 (2027-01-01, the advisor: a hidden value the user can't see or change must not keep changing the carve) -- its row went (the Frame's Lift stays)
     levels: bs && bs.elementLevelIn && { ...bs.elementLevelIn, wall: 0 },
     edges: bs && bs.edgeByElement, // Fred 2026-10-11: per-element EDGE TAPER
@@ -67,7 +67,7 @@ export function brickMaskOptions(bs) {
     accentSeed: bs && bs.seed,
     // owner 2026-12-27 (core/bricks/library.js HEIGHT_MODELS / WALL_SITS): the height model + its top rounding and wear (a
     // saved board: 'legacy', neither read), and the surface the bricks sit on (Smooth: its sigma; else nothing added)
-    ...(heightModelOf(bs) === 'stand' ? { heightModel: 'stand', topRoundIn: bs.topRoundIn, wearIn: bs.wearIn } : {}),
+    ...(heightModelOf(bs) === 'stand' ? { heightModel: 'stand', topRoundIn: bs.topRoundIn, wearIn: wear.wearIn } : {}), // (its depth: the Wear's)
     ...(wallSitsOf(bs).smoothIn > 0 ? { smoothIn: wallSitsOf(bs).smoothIn } : {}),
     setShapes: setShapesOf(bs) }; // owner 2026-12-28: the sets' shape version (library.js SET_SHAPES; a saved board 1)
 }

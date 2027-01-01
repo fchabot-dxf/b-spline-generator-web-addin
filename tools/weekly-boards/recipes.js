@@ -16,14 +16,14 @@
 //       "framePreset": "plain_soldier_1",             // FRAME_PRESETS id (a FRAME_PICKER option) or 'none'
 //       "set": { "wall": 1, "frame": 1 },             // BRICK_SETS ids per element (optional)
 //       "size": { "wall": 1.25, "frame": 1.25 },      // brick length, inches, per element (optional)
-//       "finish": "new" | "weathered",                // BRICK_FINISHES id (optional)
+//       "wear": 0 | 0.5,                              // the board's one Wear, 0..1 (optional; the Finish row is gone, 2027-01-01)
 //       "corners": "plain" | null,                    // QUOIN_TYPES id or null (optional)
 //       "seed": 10                                    // the brick seed (optional)
 //     }
 //   }
 //
 // The choices below are READ from the app's own declared tables (frame templates, FRAME_PICKER, BRICK_PATTERNS, BRICK_SETS,
-// BRICK_FINISHES, QUOIN_TYPES, NoiseList, ANATOMY_TYPES, PLANT_TYPES, TEXTURE_SYMMETRY), so a new template / preset / filter
+// QUOIN_TYPES, NoiseList, ANATOMY_TYPES, PLANT_TYPES, TEXTURE_SYMMETRY), so a new template / preset / filter
 // joins the variety by itself. Only the RANGES (slider spans, how often bricks show up) are this tool's own; Fred's RULES
 // (tools/weekly-boards/rules.json: which frames only / preferred / never, the board size range) narrow the picks, and
 // finalize.mjs checks every recipe against them. Node module (reads rules.json), no DOM.
@@ -32,7 +32,6 @@ import { readFileSync } from 'node:fs';
 import FRAME_DEFS from '../../bspline-frame-builder/b-spline-gen/html/data/frame-defs.js';
 import { FRAME_PICKER, FRAME_PRESETS, BRICK_PATTERNS, BRICK_SETS, QUOIN_TYPES, brickTypesFor } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { framePresetsForTemplate } from '../../bspline-frame-builder/b-spline-gen/html/core/bricks/frame-families.js';
-import { BRICK_FINISHES } from '../../bspline-frame-builder/b-spline-gen/html/editor/brick-surface-styles.js';
 import { NoiseList } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/index.js';
 import { ANATOMY_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/anatomy.js';
 import { PLANT_TYPES } from '../../bspline-frame-builder/b-spline-gen/html/core/noise/leaf-veins.js';
@@ -113,7 +112,7 @@ export const VARIETY = Object.freeze({
     framePresets: uniq(FRAME_PICKER.flatMap((e) => e.options.map((o) => o.preset))),
     preferFittingChance: 0.7,
     wallWithFrameChance: 0.4,
-    finishes: BRICK_FINISHES.filter((f) => !f.retired).map((f) => f.id),
+    wears: [0, 0.5], // the board's one Wear: crisp, or worn (the old New / Weathered)
     corners: [null, ...Object.keys(QUOIN_TYPES)],
     sizes: [1, 1.25, 1.5], // brick length, inches
   }),
@@ -178,7 +177,7 @@ export function randomRecipe(seed, { name = null, rules = DEFAULT_RULES } = {}) 
     let wall = framePreset !== 'none' && rng() >= B.wallWithFrameChance ? 'none' : pickOf(rng, B.wall);
     if (wall === 'none' && framePreset === 'none') wall = 'stretcher'; // bricks on: something is laid
     const size = pickOf(rng, B.sizes);
-    bricks = { wall, framePreset, size: { wall: size, frame: size }, finish: pickOf(rng, B.finishes),
+    bricks = { wall, framePreset, size: { wall: size, frame: size }, wear: pickOf(rng, B.wears),
       corners: framePreset === 'none' ? null : pickOf(rng, B.corners), seed: Math.floor(rng() * 1000000) };
   }
   const recipe = { name: name || `${WEEKLY_PREFIX}idea ${seed}`, description: '', base: 'new', seed: Math.floor(rng() * 2147483646) + 1, board, frame, params, bricks };
@@ -209,7 +208,7 @@ export function describeRecipe(r) {
   if (p.plant && p.plant !== 'none') withs.push(an(`${p.plant.replace(/^leaf-/, '')} leaf`));
   if (p.noiseType) withs.push(`${noiseLabel(p.noiseType).toLowerCase().replace(/\s*hills$/, '')} hills`);
   if (b && b.wall && b.wall !== 'none') withs.push(an(`${b.wall.replace(/_/g, ' ')} wall`));
-  if (b && b.framePreset && b.framePreset !== 'none') withs.push(an(`${b.finish === 'weathered' ? 'weathered ' : ''}${pickerLabel(b.framePreset).toLowerCase()} brick frame`));
+  if (b && b.framePreset && b.framePreset !== 'none') withs.push(an(`${b.wear > 0 ? 'weathered ' : ''}${pickerLabel(b.framePreset).toLowerCase()} brick frame`));
   const list = withs.length > 1 ? `${withs.slice(0, -1).join(', ')} and ${withs[withs.length - 1]}` : withs[0] || '';
   return list ? `${shape} with ${list}` : shape;
 }
@@ -221,7 +220,7 @@ export function recipeSummary(r) {
   return [
     `board ${r.board ? `${r.board.widthIn} x ${r.board.heightIn} in` : 'as base'} · frame ${r.frame || 'none'}`,
     `texture ${p.noiseType || 'as base'}${keys.length ? ` (${keys.map((k) => `${k} ${p[k]}`).join(', ')})` : ''}`,
-    b ? `bricks: wall ${b.wall || '-'}, frame ${b.framePreset || '-'}, finish ${b.finish || '-'}, corners ${b.corners || 'none'}${b.size ? `, ${b.size.wall ?? '-'} / ${b.size.frame ?? '-'} in` : ''}` : 'bricks: none',
+    b ? `bricks: wall ${b.wall || '-'}, frame ${b.framePreset || '-'}, wear ${b.wear ?? '-'}, corners ${b.corners || 'none'}${b.size ? `, ${b.size.wall ?? '-'} / ${b.size.frame ?? '-'} in` : ''}` : 'bricks: none',
   ];
 }
 
@@ -258,7 +257,7 @@ export function recipeProblems(r, rules = DEFAULT_RULES) {
     const b = r.bricks;
     if (b.wall && !BRICK_PATTERNS[b.wall]) out.push(`unknown wall pattern ${b.wall}`);
     if (b.framePreset && !FRAME_PRESETS[b.framePreset]) out.push(`unknown frame preset ${b.framePreset}`);
-    if (b.finish && !BRICK_FINISHES.some((f) => f.id === b.finish)) out.push(`unknown finish ${b.finish}`);
+    if ('wear' in b && !(Number.isFinite(b.wear) && b.wear >= 0 && b.wear <= 1)) out.push(`wear ${b.wear} is not 0..1`);
     if (b.corners && !QUOIN_TYPES[b.corners]) out.push(`unknown corners ${b.corners}`);
     for (const [kind, id] of Object.entries(b.set || {})) {
       if (!BRICK_SETS.some((s) => s.id === id)) out.push(`unknown brick type ${id}`);

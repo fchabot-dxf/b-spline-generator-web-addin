@@ -111,7 +111,7 @@ function mount() {
   const ed = mkEditor();
   window.svgEditor = ed;
   // the board shows the HEIGHT look (a saved board's): the brick file must still be in colour
-  P.brickSettings = { ...DEFAULT.brickSettings, lookMode: 'height', seed: 3, groutPaint: { color: '#3b3b3b', paintInsetIn: 0 } };
+  P.brickSettings = { ...DEFAULT.brickSettings, lookMode: 'height', seed: 3, groutPaint: { color: '#3b3b3b' } };
   runBricks(ed, P.brickSettings, { primitives: RECT, bands: frameBandsOf(P.brickSettings) });
   repaintGrout(ed, P.brickSettings);
   art(ed, '0', 'art-lines-1', '#111111'); art(ed, '6', 'art-lines-2', '#222222'); art(ed, '8', 'art-other', '#888888');

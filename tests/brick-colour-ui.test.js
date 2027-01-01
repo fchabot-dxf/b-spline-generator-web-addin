@@ -46,7 +46,7 @@ const FIXTURE = `
   <label id="brickGroutDepthLabel">Joint depth (in)</label><input id="brickGroutDepth"></div>
   <div id="brickColourRow"></div>
   <div id="brickGroutPaintRow"><span id="brickGroutPaintLabel"></span><span id="brickGroutPaintScope"></span><button id="brickGroutColorSwatch"></button>
-  <button id="brickGroutColorNone"></button><input id="brickGroutEdge"></div>
+  <button id="brickGroutColorNone"></button></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickSidebarNoBricks" style="display:none;"></div><div id="brickStartHint" style="display:none;"></div>
   <input id="brickSeed"><button id="brickBtnRandomSeed"></button>
@@ -63,8 +63,8 @@ function setup() {
   P.brickSettings.lookMode = 'colour';
   P.brickSettings.colourByElement = { wall: {}, frame: {}, brush: {} };
   P.brickSettings.frameBandPreset = 'greek_key_mosaic';
-  P.brickSettings.groutPaint = { color: '#cfc6b4', paintInsetIn: 0 };
-  P.brickSettings.groutPaintByElement = { wall: null, frame: null, brush: null };
+  P.brickSettings.groutPaint = { color: '#cfc6b4' };
+  delete P.brickSettings.groutPaintByElement; // (the board's one grout colour since general-size, 2027-01-01)
   initBrickPanel();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
@@ -115,11 +115,11 @@ describe('the panel', () => {
     expect(setElementColour('frame', 'motif', 'not-a-colour')).toBe(false);
   });
 
-  it('the grout colour is the active element’s own; an untouched element reads the board-wide one', () => {
+  it('the grout colour is the board’s one (general-size, Fred 2027-01-01): every element reads it; the row names no element', () => {
     setup();
-    expect(groutPaintOf(P.brickSettings, 'frame').color).toBe('#cfc6b4'); // the old global: the fallback
+    expect(groutPaintOf(P.brickSettings).color).toBe('#cfc6b4');
     selectBrickRegion('frame');
-    expect($('brickGroutPaintScope').textContent).toContain('Brick frame');
+    expect($('brickGroutPaintScope').textContent).toBe('');
     expect($('brickGroutPaintLabel').textContent).toBe('Grout'); // not "Colour" under the Colour header (advisor 2026-10-15)
   });
 });

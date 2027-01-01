@@ -107,18 +107,24 @@ async function runFrameUi() {
     `line ${o0.line ? 'shown' : 'MISSING'}, re-laid ${ornMoved}, pick ${JSON.stringify(o1.pick)}, ${o1.rosettes}/${o1.stones} corner stones rosette (before ${o0.rosettes}), Corners ${JSON.stringify(o1.quoin)}, preset ${o1.preset}`);
   await click('brickOrnFamily_blocks_none', 1500);
   // 2b. frame-grout (Fred 2026-12-31: "picking Corners = Custom makes the Grout settings disappear" on the Frame layer): a named
-  //     pick, then Custom (the real tiles): the Frame's Grout section and its three rows (joint depth, width, colour) stay on
-  //     screen in the Frame's own section, and so do its Size and Colour rows (shared rows: never moved to another layer's)
-  const groutOf = () => jsJSON(`JSON.stringify((()=>{ const vis=(id)=>{ const e=document.getElementById(id); if(!e) return false; const r=e.getBoundingClientRect(); return r.height>0 && getComputedStyle(e).display!=='none'; };
+  //     pick, then Custom (the real tiles): the Grout rows (joint depth, width, colour) and the Size row stay where they live --
+  //     general-size (Fred 2027-01-01): General's Grout / Bricks sections, the board's one each (no layer section holds them)
+  const groutOf = () => jsJSON(`JSON.stringify((()=>{ const own=(id)=>{ const e=document.getElementById(id); return !!e && e.style.display!=='none'; };
     const inSec=(id)=>(document.getElementById(id)?.closest('.brick-sec')||{}).id||'none';
-    return { sec: vis('brickSec_frame_grout'), depth: vis('brickGroutDepthRow'), width: vis('brickGroutWidthRow'), paint: vis('brickGroutPaintRow'), size: vis('brickSizeBlock'),
+    return { frameSec: !!document.getElementById('brickSec_frame_grout'), depth: own('brickGroutDepthRow'), width: own('brickGroutWidthRow'), size: own('brickSizeBlock'),
       where: ['brickGroutDepthRow','brickGroutWidthRow','brickGroutPaintRow'].map(inSec).join(','), sizeIn: inSec('brickSizeBlock') }; })())`);
   await click('brickFrameQuoin_long_short', 1500);
   const gNamed = await groutOf();
   await click('brickFrameQuoin_custom', 1500);
   const gCustom = await groutOf();
-  const groutOk = (g) => g.sec && g.depth && g.width && g.paint && g.size && g.where === 'brickSec_frame_grout,brickSec_frame_grout,brickSec_frame_grout' && g.sizeIn === 'brickSec_frame_bricks';
-  checkRow('frame-ui', 'Corners: Custom keeps the Frame layer\'s Grout section (joint depth, width, colour) and its Size row on screen', groutOk(gNamed) && groutOk(gCustom),
+  // accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): Custom has no Relief row (a
+  // stone is an accent: the one Accent lift raises or sinks it), and the Accent lift row is never hidden
+  const lift = await jsJSON(`JSON.stringify({ reliefRow: !!document.getElementById('brickFrameQuoinParam_relief'),
+    liftHidden: (document.getElementById('brickAccentLiftRow')||{style:{display:'none'}}).style.display === 'none' })`);
+  checkRow('frame-ui', 'Corners: Custom has no Relief row; the one Accent lift row is not hidden', !lift.reliefRow && !lift.liftHidden,
+    `Relief row ${lift.reliefRow ? 'STILL THERE' : 'gone'}, Accent lift row ${lift.liftHidden ? 'HIDDEN' : 'shown'}`);
+  const groutOk = (g) => !g.frameSec && g.depth && g.width && g.size && g.where === 'brickSec_general_grout,brickSec_general_grout,brickSec_general_grout' && g.sizeIn === 'brickSec_general_bricks';
+  checkRow('frame-ui', 'Corners: Custom leaves the Grout rows (joint depth, width, colour) and the Size row in General (the board\'s one each)', groutOk(gNamed) && groutOk(gCustom),
     `named ${JSON.stringify(gNamed)} / custom ${JSON.stringify(gCustom)}`);
   await click('brickFrameQuoin_none', 1500);
   // 3. a board with an explicit (legacy) corner: a preset pick keeps it (Fred 2026-12-31: a preset is the band layout only)

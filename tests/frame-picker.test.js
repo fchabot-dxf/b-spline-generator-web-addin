@@ -264,8 +264,12 @@ describe('the Frame card', () => {
     setup('plain_soldier_1', {}, BOARD_9X12);
     $('brickFrameQuoin_custom').click();
     expect(P.brickSettings.frameQuoin.type).toBe('custom');
-    for (const id of ['brickFrameQuoinParam_size', 'brickFrameQuoinParam_shape', 'brickFrameQuoinParam_relief', 'brickFrameQuoinParam_edge', 'brickFrameQuoinParam_face', 'brickFrameQuoinParam_stones'])
+    for (const id of ['brickFrameQuoinParam_size', 'brickFrameQuoinParam_shape', 'brickFrameQuoinParam_edge', 'brickFrameQuoinParam_face', 'brickFrameQuoinParam_stones'])
       expect($(id), id).toBeTruthy();
+    // accent-lift-only (Fred 2027-01-01, "remove the toggle then only keep the accent lift slider"): no Relief row, no level
+    // button anywhere on the card -- a stone is an accent, the one Accent lift (General) raises or sinks it
+    expect($('brickFrameQuoinParam_relief')).toBeNull();
+    expect([...document.querySelectorAll('[id^="brickFrameQuoinParam_"]')].map((e) => e.id).filter((id) => /_(raised|flush|recessed)$/.test(id))).toEqual([]);
     expect($('brickFrameQuoinParam_wrap')).toBeNull(); // the L wrap is kept for older boards only
     $('brickFrameQuoinParam_edge_vjoint').click();
     expect(P.brickSettings.frameQuoin).toMatchObject({ type: 'custom', edge: 'vjoint' });
@@ -278,7 +282,8 @@ describe('the Frame card', () => {
     const gen = P.brickSettings.frameQuoin;
     expect(gen.type).toBe('generated');
     expect(Number.isInteger(gen.seed)).toBe(true);
-    for (const k of ['size', 'shape', 'stones', 'relief', 'edge', 'face']) expect(gen[k], k).not.toBeUndefined();
+    for (const k of ['size', 'shape', 'stones', 'edge', 'face']) expect(gen[k], k).not.toBeUndefined();
+    expect('relief' in gen).toBe(false); // (accent-lift-only: no relief stored)
     expect($('brickFrameQuoinTriggerName').textContent).toBe(`Generated #${gen.seed}`);
     expect($('brickFrameQuoin_generate').classList.contains('active')).toBe(true);
     expect($('brickFrameQuoinNote').style.display).toBe('none'); // Generate hands out risk-free draws
@@ -336,14 +341,16 @@ describe('the Frame card', () => {
     expect($('brickFrameSillsRow').style.display).toBe('none');
     expect(P.brickSettings.frameSills).toBe(true); // kept for the next portal; the lay reads it only with the edge off
   });
-  it('Easy shows the preset, its options, the Corners and the Bottom edge (with the Set and the brick size)', () => {
+  it('Easy shows the preset, its options, the Corners and the Bottom edge (with the Set; the brick size is General\'s, Easy there)', () => {
     // (the Bricks regroup, Fred 2026-12-28: the frame's choice heads the Frame layer's Bricks section, then its Set and size;
     // the quoin system: the Corners picker replaced the Corner size)
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
     // (the frame's Accent lift moved to General's Bricks, settings-overlap: one Accent lift for every layer's accents)
     expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
     expect(bricks.rows).not.toContain('brickFrameAccentLiftRow');
-    expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet', 'brickSizeBlock']));
+    expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet']));
+    // general-size (Fred 2027-01-01): the board's one size, General's Bricks, Easy
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'bricks').easyRows).toContain('brickSizeBlock');
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSillSize', 'brickAccentLiftRow', 'brickAccentLift']) expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain('id="brickFrameAccentLiftRow"');

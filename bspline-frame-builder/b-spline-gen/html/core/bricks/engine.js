@@ -27,7 +27,7 @@ import { isPartCellId, CELL_PART } from './cell-parts.js';
 import { scaledSet, BRICK_PATTERNS } from './library.js';
 import { applyGroutCuts, groutCutsOf } from './grout-cut.js';
 import { applyFanCentre, FAN_CENTRE_DEFAULT } from './fan-centre.js';
-import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
+import { insideReliefOf, tagInsideRelief, shareRelief, ratioRelief, raisesAny, recessesAny, liftAccents, accentLiftToday } from './band-motif.js'; // frame motifs: a band's relief for the wall inside it
 import { layWallRings, outlinePrimitives } from './wall-rings.js'; // Concentric wall
 import { applyOrnamentFamilies } from './ornament-families.js'; // ornament-families (Fred 2026-12-31): one pick per stone family
 
@@ -189,7 +189,7 @@ function layBoardBricks(input) {
   // turn: T5's dip, MEASURED) by the quoin rule -- a joint off, every cut piece kept (fill-shape.js bricksClearOf)
   const openingWall = arch && !input.skipWallFill ? bricksClearOf(bricksFillShape(arch.opening, null, {
     set, seed, scale, suppression: input.suppression ?? 0, topBias: input.topBias ?? 0.8, clumping: input.clumping ?? 0.3,
-    rotationDeg: input.rotationDeg, rustic: input.rustic, customBond: input.customBond, exclusions: input.exclusions,
+    rotationDeg: input.rotationDeg, rustic: input.rustic, customBond: input.customBond, exclusions: wallExclusions, // (frame-stress-fixes: the window surround's outer rect too, as the fill above)
   }).bricks, arch.pieces.map((b) => ({ polygon: b.polygon })), scaledSet(set, scale)) : [];
   if (openingWall.length) laidWall = [...laidWall, ...openingWall];
   // the wall is never laid off the board (seat E, 2026-10-08, the gap sweep): its region is clipped to the board
@@ -300,19 +300,23 @@ function layBoardBricks(input) {
   // frame-accent-lift (Fred 2026-12-29, "these should be considered accents, and adjustable"), settings-overlap (Fred
   // 2026-12-29, "un seul accent lift pour tout"): input.accentLiftIn = the board's ONE Accent lift -- after the relief rule,
   // the frame's raised pieces (band motifs, the arch's hood / band / ring / bead / voussoirs / keystone, a raised corner or
-  // springer) stand that far above its plain pieces, its recessed ones mirrored (band-motif.js liftAccents); its plain pieces
+  // springer) stand that far above its plain pieces (band-motif.js liftAccents); its plain pieces
   // never move. The bands + arch are one element (as the rules read them), the window surround its own, and a wall that
   // raises (a raised panel's units: the Raised pattern) its own -- a wall that raises nothing never moves (its inside relief
-  // stays the rule's, as under a frame's insideRelief). The Wall's, a band's and the strokes' accent bricks take the same lift in the height mask. Absent (a
-  // board that never set it) = no call.
-  if (Number.isFinite(input.accentLiftIn)) {
+  // stays the rule's, as under a frame's insideRelief). The Wall's, a band's and the strokes' accent bricks take the same lift in the height mask.
+  // accent-lift-only (Fred 2027-01-01, "only keep the accent lift slider"): EVERY accent piece (raised or recessed tag) stands
+  // the one lift from its plain pieces, the same sign for all. Absent (a board that never set it) = each element's lift of
+  // today (band-motif.js accentLiftToday: the rule's step from its lead level), which leaves a raised piece where the rule
+  // laid it -- so a recessed accent (none is declared now) would still stand with the raised ones.
+  {
     const rule = input.reliefShareOfIn > 0 ? 'share' : input.reliefRatioOfIn > 0 ? 'ratio' : 'absolute';
-    const M = rule === 'share' ? input.reliefShareOfIn : rule === 'ratio' ? input.reliefRatioOfIn : 0, L = input.accentLiftIn;
+    const M = rule === 'share' ? input.reliefShareOfIn : rule === 'ratio' ? input.reliefRatioOfIn : 0, own = Number.isFinite(input.accentLiftIn);
+    const liftOf = (lead) => (own ? input.accentLiftIn : accentLiftToday(rule, M, lead.raises, lead.recesses));
     const frameAll = [...frameBricks, ...(archBricks || [])], lead = { raises: raisesAny(frameAll), recesses: recessesAny(frameAll) };
-    frameBricks = liftAccents(frameBricks, rule, M, L, lead);
-    if (archBricks) archBricks = liftAccents(archBricks, rule, M, L, lead);
-    if (surroundBricks) surroundBricks = liftAccents(surroundBricks, rule, M, L);
-    if (wallRaises) wallBricks = liftAccents(wallBricks, rule, M, L, { raises: true, recesses: recessesAny(wallBricks) });
+    frameBricks = liftAccents(frameBricks, rule, M, liftOf(lead), lead);
+    if (archBricks) archBricks = liftAccents(archBricks, rule, M, liftOf(lead), lead);
+    if (surroundBricks) { const sl = { raises: raisesAny(surroundBricks), recesses: recessesAny(surroundBricks) }; surroundBricks = liftAccents(surroundBricks, rule, M, liftOf(sl), sl); }
+    if (wallRaises) { const wl = { raises: true, recesses: recessesAny(wallBricks) }; wallBricks = liftAccents(wallBricks, rule, M, liftOf(wl), wl); }
   }
   // ornament-families (Fred 2026-12-31, the approved mockup): input.frame.ornaments -- each frame / arch piece takes its
   // family's motif or fill (Blocks, Curve stones, Bands: ornament-families.js, the one table and resolver), after every

@@ -1,7 +1,8 @@
 /**
- * Grout PER ELEMENT (advisor; Fred: rubble gets wider joints; a rock frame + a brick wall need two joints):
- * groutByElement {wall, frame, brush}; null = the element's set's declared joint; the Grout box edits the ACTIVE
- * element's; a set change (incl. a Fieldstone pick making it rock) falls back to the new set's joint.
+ * Grout per element (advisor; Fred: rubble gets wider joints) -- superseded by general-size (Fred 2027-01-01, "I dont want to
+ * decide per element"): the joint width is the board's ONE (brickSettings.groutWidthIn; a saved board's groutByElement folded in
+ * on read); the Grout box (General's) edits it and every element lays it; a set change keeps the joint it had (Fred 2026-12-31:
+ * the joint is not part of the type). The saved-board migration 'grout-per-element' still runs on a board from before it.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { HEAVY_TEST_MS } from './heavy-test-timeout.js';
@@ -27,7 +28,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
 });
 
 import { initBrickPanel, setWallPattern, selectSet, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { runBricks, elementGroutWidth, ROCK_SET_ID } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { runBricks, groutWidthOf, elementSettings, ROCK_SET_ID } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { brickSetById as setForId } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
 import { MIGRATIONS } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
@@ -53,7 +54,6 @@ const FIXTURE = `
   <button id="brickBtnGroutRecessed"></button><button id="brickBtnGroutFlush"></button>
   <button id="brickBtnReliefRaised"></button><button id="brickBtnReliefCarved"></button>
   <button id="brickBtnTopOrganic" class="active"></button><button id="brickBtnTopFlat"></button>
-  <div id="brickFinishToggle"></div>
   <div id="brickSurfaceWearRow" style="display:none;"><input type="range" id="brickSurfaceWearSlider" min="0" max="1" step="0.05"><input id="brickSurfaceWear"></div>
   <div id="brickBoardLookRow"><div id="brickBoardSetRow"></div><div id="brickBoardColourRow"></div><div id="brickBoardGroutRow"></div></div>
   <div id="brickRaisedSection"><div id="brickRaisedModeToggle"></div><input id="brickRaisedLevel"></div>
@@ -81,7 +81,6 @@ function setup(tool = 'wall') {
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   P.brickSettings.pattern = 'stretcher';
-  P.brickSettings.rusticByElement = { wall: 0, brush: 0 };
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
   (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
@@ -94,40 +93,43 @@ const shown = (id) => $(id).style.display !== 'none';
 const box = () => $('brickGroutWidth');
 const type = (v) => { box().value = String(v); box().dispatchEvent(new Event('change')); };
 
-describe('grout per element', () => {
-  it('the box edits the ACTIVE element’s joint; the other keeps its own; switching tools shows each', () => {
+const clearJoint = () => { delete P.brickSettings.groutByElement; P.brickSettings.groutWidthIn = null; };
+const widths = () => ['wall', 'frame', 'brush'].map((k) => elementSettings(P.brickSettings, k).grout.widthIn);
+
+describe('the board\'s one joint width (general-size)', () => {
+  it('the box edits the board\'s joint: every element takes it; every region shows the same', () => {
     setup('frame');
-    P.brickSettings.groutByElement = { wall: null, frame: null, brush: null };
+    clearJoint();
     type(0.06);
-    expect(P.brickSettings.groutByElement.frame).toBe(0.06);
-    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(setForId(1).grout.widthIn);
+    expect(P.brickSettings.groutWidthIn).toBe(0.06);
+    expect(widths()).toEqual([0.06, 0.06, 0.06]);
     selectBrickRegion('wall');
-    expect(Number(box().value)).toBe(setForId(1).grout.widthIn);
-    selectBrickRegion('frame');
     expect(Number(box().value)).toBe(0.06);
   });
-  it('a Fieldstone pick makes the wall rock: its joint stays as it was (Fred 2026-12-31: the joint is not part of the type)', () => {
+  it('a Fieldstone pick makes the wall rock: the joint stays as it was (Fred 2026-12-31: the joint is not part of the type)', () => {
     setup('wall');
-    P.brickSettings.groutByElement = { wall: 0.05, frame: null, brush: null };
+    delete P.brickSettings.groutByElement;
+    P.brickSettings.groutWidthIn = 0.05;
     setWallPattern('fieldstone');
-    expect(P.brickSettings.groutByElement.wall).toBe(0.05);
-    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(0.05);
+    expect(groutWidthOf(P.brickSettings)).toBe(0.05);
     expect(Number(box().value)).toBe(0.05);
     expect(runBricks).toHaveBeenCalled(); // and the stones re-lay
   });
   it('a Fieldstone pick with no own joint freezes the joint it had (the Red brick\u2019s), not the rock set\u2019s wider one', () => {
-    P.brickSettings.groutByElement = { wall: null, frame: null, brush: null }; // (before init: the panel's baseline reads it)
+    clearJoint(); // (before init: the panel's baseline reads it)
     setup('wall');
-    const before = elementGroutWidth(P.brickSettings, 'wall');
+    const before = groutWidthOf(P.brickSettings);
     setWallPattern('fieldstone');
-    expect(elementGroutWidth(P.brickSettings, 'wall')).toBe(before);
+    expect(groutWidthOf(P.brickSettings)).toBe(before);
+    expect(P.brickSettings.groutWidthIn).toBe(before); // frozen as the board's own
     expect(setForId(ROCK_SET_ID).grout.widthIn).toBeGreaterThan(before);
   });
-  it('a set change from the Set picker resets that element only', () => {
+  it('the same set picked again changes nothing', () => {
     setup('wall');
-    P.brickSettings.groutByElement = { wall: 0.05, frame: 0.07, brush: null };
-    selectSet(1, 'auto', ['wall']); // same set: nothing changes
-    expect(P.brickSettings.groutByElement).toEqual({ wall: 0.05, frame: 0.07, brush: null });
+    delete P.brickSettings.groutByElement;
+    P.brickSettings.groutWidthIn = 0.05;
+    selectSet(1, 'auto', ['wall']);
+    expect(P.brickSettings.groutWidthIn).toBe(0.05);
   });
 });
 
@@ -142,5 +144,7 @@ describe("migration 'grout-per-element'", () => {
     expect(p.brickSettings.groutByElement).toEqual({ wall: 0.05, frame: 0.05, brush: 0.05 });
     expect(p.brickSettings.grout).toEqual({ depthIn: 0.04, profile: 'flush' });
     expect(m().when(p)).toBe(false); // once
+    // general-size: a board holding the one joint width never runs it (it would write the per-element map back)
+    expect(m().when({ brickSettings: { setIds: { wall: 1 }, grout: { widthIn: 0.05 }, groutWidthIn: 0.04 } })).toBe(false);
   });
 });

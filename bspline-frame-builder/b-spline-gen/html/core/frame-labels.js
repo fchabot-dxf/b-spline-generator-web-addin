@@ -39,8 +39,8 @@ export const UI_LABELS = Object.freeze({
   brickTopFlat: 'Flat tiles',
   brickTopSmooth: 'Smooth',
   brickTopFollow: 'Follow terrain',
-  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding / wear (library.js HEIGHT_MODELS)
-  brickWearIn: 'Wear depth (in)',
+  brickTopRound: 'Top rounding (in)', // a 'stand' board's top rounding (library.js HEIGHT_MODELS)
+  brickWear: 'Wear', // the board's ONE Wear (Fred 2027-01-01: a general feature slider; editor/brick-surface-styles.js boardWearOf)
   brickOverall: 'Overall %',
   brickLift: 'Lift',
   brickSoftenOutline: 'Soften outline', // retired 2026-12-28: shown only on a saved board that has a softness
@@ -86,14 +86,13 @@ export const UI_LABELS = Object.freeze({
   fillBorder: 'Fill border (in)',
   fillBorderTitle: 'The plain margin between the edge and the fill (0 = to the edge; empty = auto)',
   layerScope: 'Layer',
-  unevenLengths: 'Uneven lengths', // Fred 2026-12-28: the Brick frame's row (rusticByElement.frame; the Wall / Strokes' 'Rustic')
+  unevenLengths: 'Uneven lengths', // Fred 2026-12-28 (was 'Rustic'); general-size 2027-01-01: General's one row (brickSettings.unevenLengths)
   layerOnly: 'this layer only', // the layer block's grey note (owner 2026-12-28, option A: next to the feature's "applies to all ...")
   overFeaturesBelow: 'Over features below',
   surfaceFollow: 'Organic ↔ Flat',
   surfaceTexture: 'Texture',
   surfaceSeat: 'Sits on the board', // the Easy chips that set the two sliders (seating review 2026-12-27)
   // the Bricks regroup (owner 2026-12-28, the audit mock's five sections; main/brick-tab-sections.js): the rows' words there
-  brickFinish: 'Finish', // Easy's New / Weathered (Ruin retired 2026-12-28; editor/brick-surface-styles.js BRICK_FINISHES)
   brickSurface: 'Surface',
   brickSetRow: 'Brick type', // the set row (was the section title 'Bricks' over it)
   // the feature block's all-layer pickers (main/brick-panel.js BRICK_QUICK_SETTINGS; the regroup keeps the feature / layer split,
@@ -105,7 +104,6 @@ export const UI_LABELS = Object.freeze({
   groutWidth: 'Grout width (in)', // was 'Joint width (in)': the section is Grout
   groutDepth: 'Joint depth (in)', // owner 2026-12-28: the one joint setting (the Recessed / Flush pair retired); was 'Grout depth (in)'
   groutDepthHint: '0 = flush (for paint)', // under Joint depth: 0 = no groove, the joints shown by the grout colour
-  groutEdge: 'Edge (in · 2D / print only)', // the grout paint inset: the 3D never reads it (audit 2: 0 cells)
   brickBoardSection: 'Set & colours · all layers',
   brickSeedSection: 'Seed',
   stockBoardUnit: 'in',

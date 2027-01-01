@@ -2,7 +2,8 @@
  * Four naming fixes (owner 2026-12-28, via the advisor; labels only -- every id, key and stored field is what it was, so a saved
  * board lays exactly as before). Labels come from core/frame-labels.js UI_LABELS:
  *  1. Lift: the Brick frame's row reads "Frame lift (in)"; the stroke bar's reads "Stroke lift (in)", "0 = a plain stroke" a hint.
- *  2. Rustic -> "Uneven lengths" (it varies brick LENGTHS in a course + a small jitter), on the Wall and the stroke alike.
+ *  2. Rustic -> "Uneven lengths" (it varies brick LENGTHS in a course + a small jitter); since general-size (2027-01-01) ONE
+ *     board-wide row in General (brickUnevenRow), no layer copy.
  *  3. "Pick bricks" -> "Pick accent bricks": the Wall tool and an Accent row's button.
  *  4. Height: ONE control, in the feature block (all brick layers); none in a layer's section (main app card + editor: the
  *     sections are one table, main/brick-tab-sections.js). Already one on origin/bricks-regroup (the regroup moved it): pinned.
@@ -25,9 +26,10 @@ describe('the renamed rows', () => {
     expect(labelOf('brickRaisedLevelRow')).toBe('Stroke lift (in)');
     expect(doc.querySelector('#brickRaisedLevelRow [data-ui-label="strokeLiftHint"]')?.textContent).toBe('0 = a plain stroke');
   });
-  it('2. Uneven lengths on the Wall and the stroke (was Rustic)', () => {
+  it('2. Uneven lengths, the board\'s one row (was Rustic; general-size 2027-01-01: no layer copies)', () => {
     expect(UI_LABELS.unevenLengths).toBe('Uneven lengths');
-    expect([labelOf('brickRusticRow_wall'), labelOf('brickRusticRow_brush')]).toEqual(['Uneven lengths', 'Uneven lengths']);
+    expect(labelOf('brickUnevenRow')).toBe('Uneven lengths');
+    for (const id of ['brickRusticRow_wall', 'brickRusticRow_frame', 'brickRusticRow_brush']) expect(doc.getElementById(id), id).toBeNull();
     expect(HTML).not.toMatch(/>Rustic</);
   });
   it('3. Pick accent bricks: the Wall tool (the Accent rows build their button from the same label)', () => {

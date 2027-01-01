@@ -62,7 +62,7 @@ beforeEach(() => { document.body.innerHTML = '<div id="loading-stage" hidden><sp
 afterEach(() => { setPaintScheduler(null); resetLoadingSignal(); document.body.innerHTML = ''; });
 
 describe('the drawing in the 3D view', () => {
-  it('one ribbon per pen at its real width, in its colour, on the relief; the hop between two lines dashed', async () => {
+  it('one ribbon per pen at its real width, in its colour, on the relief; no travel line between two lines', async () => {
     const heights = heightsOf((x, y) => 1.0 + 0.02 * x + 0.01 * y);
     const pv = mockPreview(heights);
     const draped = await pv.setPlotDrawing(PENS);
@@ -77,9 +77,11 @@ describe('the drawing in the 3D view', () => {
     expect(across(green)).toBeCloseTo(0.8, 6);
     const sample = reliefSampler({ heights, nx: NX, nz: NZ, widthIn: W, heightIn: H });
     for (const [x, y, z] of xyz(green.geometry.attributes.position)) expect(z - sample(x, y).z).toBeGreaterThanOrEqual(PLOT_LOOK.liftMm / MM_PER_IN - 1e-6);
-    const hops = g.children.filter((c) => c.name === 'Hop · Blue');
-    expect(hops.length).toBe(1);
-    expect(hops[0].dashed).toBe(true);
+    // Fusion's CAM orders the paths and lifts the pen itself: no travel / dashed object, no hop data, ink and marks intact
+    expect(g.children.filter((c) => /hop|travel/i.test(c.name) || c.isLine || c.material?.isLineDashedMaterial || c.dashed)).toEqual([]);
+    expect(g.children.map((c) => c.name).sort()).toEqual(['Pen · Blue', 'Pen · Green']);
+    for (const p of draped) expect(p).not.toHaveProperty('hops');
+    expect(Object.keys(PLOT_LOOK).filter((k) => /^hop/.test(k))).toEqual([]);
     expect(draped.map((p) => p.draped.length)).toEqual([2, 1]);
   });
 
@@ -89,7 +91,7 @@ describe('the drawing in the 3D view', () => {
     await pv.setPlotDrawing([{ ...PENS[0], colour: '#e02020' }]);
     const g = pv.added[0];
     const shown = g.children.filter((c) => c.visible !== false).map((c) => c.name);
-    expect(shown).toEqual(['Pen · Blue', 'Hop · Blue']);
+    expect(shown).toEqual(['Pen · Blue']);
     const ink = g.children.find((c) => c.name === 'Pen · Blue');
     expect(ink.material.color).toBe(0xe02020);
     expect(ink.material.vertexColors).toBeFalsy();

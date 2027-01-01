@@ -244,6 +244,12 @@ function collectLiveBrickGroups(editor, layer, levels = {}, edges = {}) {
  *  A joint = a non-brick point within one grout width (`opts.groutWidthIn`) of a brick, probed at
  *  the 4 axis offsets (any joint angle has one axis reaching across it). Elsewhere (no brick nearby)
  *  stays untouched, so the board outside the brickwork never sinks or rises. */
+/** The surface style the mask wears every brick layer's pieces with (WEAR GENERAL, Fred 2027-01-01): opts.surfaceStyle resolved
+ *  at opts.surfaceWear (main/stamp-mask-manager.js brickMaskOptions: the board's ONE Wear). */
+export function brickMaskStyle(opts = {}) {
+  return styleAtWear(surfaceStyleById(opts.surfaceStyle), opts.surfaceWear);
+}
+
 /** The 'stand' height model (opts.heightModel 'stand', core/bricks/library.js HEIGHT_MODELS; owner 2026-12-27): body[k] x
  *  the pass's depth (+/- the Height) = the Height + the point's own inches below or above the brick tops -- a brick point its
  *  top rounding (opts.topRoundIn) measured down from its top, + its set's own crown + its wear (opts.wearIn: the photo
@@ -311,7 +317,7 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   await Promise.all(groups.map((g) => preloadSetDetail(g.setId)));
   seedResume();
 
-  const style = styleAtWear(surfaceStyleById(opts.surfaceStyle), opts.surfaceWear); // F35 item 18: the Wear slider
+  const style = brickMaskStyle(opts); // F35 item 18 / WEAR GENERAL: the board's one Wear
   // brick-turned-units: how far below the tops a profiled top's floor sits -- its element's joint depth (its own, Recessed or
   // Flush: the depth is the floor either way), else the one joint depth, else Red brick's declared one
   const topFloorDepth = (kind) => {
@@ -505,5 +511,8 @@ export async function rasterizeBrickHeightMask(editor, layer, nx, nz, widthIn, h
   const faceList = Object.values(faces);
   // (per element: the deepest recess stands for them all; none recessed = the lowest face)
   const jointIn = jointDepthIn > 0 ? (stand ? standH : 0) - jointDepthIn : (faceList.length ? Math.min(...faceList) : null);
-  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, seedUsed: seedUsed(), ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}) };
+  // jointCells (Flat tiles on a 'stand' board): the joint's reach in grid steps -- the compositor stands each joint point on
+  // the planes of the tiles that near (core/engine/apply-stamp-layers.js flatBrickPlaneHeights `joints`)
+  const jointCells = flat && stand && widthIn > 0 ? reach * Math.max(1, nx - 1) / widthIn : 0;
+  return { body, fillet, isStamped, metrics: null, nx, nz, faces, jointIn, key, seedUsed: seedUsed(), ...modelFields, ...(flat ? { flatTop: { brickOf, count: brickCount } } : {}), ...(jointCells > 0 ? { jointCells } : {}) };
 }

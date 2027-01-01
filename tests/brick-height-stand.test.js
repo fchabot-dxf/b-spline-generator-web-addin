@@ -139,13 +139,16 @@ const planeResidual = (g, ks, z) => {
   return Math.max(...ks.map((k) => Math.abs(pl.eval(k % g.nx, Math.floor(k / g.nx)) - z[k])));
 };
 
+// general-size (Fred 2027-01-01, re-pinned): a saved board's per-element size and joint fold into the board's one (the Wall's,
+// else the frame's: this Pascal-like board lays every brick at the frame's 0.4 in, its joints at the Wall's depth / profile)
 describe('a saved board opens on the stand model (MIGRATIONS brick-height-legacy, then new-brick-heights)', () => {
   const g = grid(4, 6, 0.05);
   const cases = {
     'pascal organic': {},
     'pascal flat': { brickTopMode: 'flat' },
     // item 10 (bricks-ui-cleanup, 2027-01-01): Lift (zOffset) and Overall % (strength) are inert at read time -- re-pinned after
-    // measuring that this board now stamps exactly the same board without them (flat + recessed grout alone = 3d58f510c2e58c52)
+    // measuring that this board now stamps exactly the same board without them (flat + recessed grout alone: 3d58f510c2e58c52,
+    // 24c32a1284013bf3 after the merge with batch-0101f -- its general-size / accent-lift heights)
     'pascal recessed + lift + strength': { brickTopMode: 'flat', zOffset: 0.05, strength: 0.8,
       groutDepthByElement: { wall: 0.04, frame: 0.03, brush: null }, groutProfileByElement: { wall: 'recessed', frame: 'recessed', brush: null } },
     'pascal carved flush': { invert: true, groutProfileByElement: { wall: 'flush', frame: 'flush', brush: null } },
@@ -187,7 +190,7 @@ describe('MIGRATIONS brick-height-legacy and the new-board defaults', () => {
     const p = { brickSettings: clone(DEFAULT.brickSettings) };
     runMigrations(p);
     expect(p.brickSettings.heightModel).toBe('stand');
-    expect([DEFAULT.brickSettings.brickTopMode, DEFAULT.brickSettings.topRoundIn, DEFAULT.brickSettings.wearIn]).toEqual(['smooth', 0.01, 0]);
+    expect([DEFAULT.brickSettings.brickTopMode, DEFAULT.brickSettings.topRoundIn, DEFAULT.brickSettings.surfaceWear]).toEqual(['smooth', 0.01, 0]); // (wear-general: its wear is the board's one Wear)
   });
 });
 
@@ -237,20 +240,20 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       return plateaus(g, laid, 0.06).map((ks) => std(ks.map((k) => z[k])));
     };
     const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-    const plain03 = await tops({ reliefIn: 0.03, wearIn: 0 });
-    const plain = await tops({ reliefIn: 0.08, wearIn: 0 });
+    const plain03 = await tops({ reliefIn: 0.03, surfaceWear: 0 });
+    const plain = await tops({ reliefIn: 0.08, surfaceWear: 0 });
     expect(plain.length).toBeGreaterThan(10);
     expect(Math.max(...plain)).toBeLessThan(FACE_IN); // the set's own crown, never more
     expect(Math.abs(median(plain) - median(plain03))).toBeLessThan(1e-4);
-    const worn03 = await tops({ reliefIn: 0.03, wearIn: 0.02 });
-    const worn08 = await tops({ reliefIn: 0.08, wearIn: 0.02 });
+    const worn03 = await tops({ reliefIn: 0.03, surfaceWear: 0.5 });
+    const worn08 = await tops({ reliefIn: 0.08, surfaceWear: 0.5 });
     expect(median(worn08)).toBeGreaterThan(median(plain) + 0.004); // the wear shows
     expect(Math.abs(median(worn08) - median(worn03))).toBeLessThan(1e-4); // and never scales with the Height
   });
 
   it('Height moves the whole wall: every brick and joint point rises by the Height change, nothing else moves', async () => {
     const t = hills(g);
-    const at = async (H) => { const s = newBoard({ brickTopMode: 'organic', reliefIn: H, wearIn: 0.01, ...recessed(0.03) }); return stamp(s, allPieces(s), g, t, ONE); };
+    const at = async (H) => { const s = newBoard({ brickTopMode: 'organic', reliefIn: H, surfaceWear: 0.25, ...recessed(0.03) }); return stamp(s, allPieces(s), g, t, ONE); };
     const a = await at(0.03), b = await at(0.08);
     let moved = 0;
     for (let k = 0; k < g.nx * g.nz; k++) {
@@ -314,7 +317,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
 
     it('two seeds (same bricks, other photo samples) carve different heights when worn; at Wear 0, no grain: the same', async () => {
       photo.perSample = true;
-      const worn = { wearIn: 0.02 };
+      const worn = { surfaceWear: 0.5 }; // (wear-general: the board's one Wear; its depth 0.02 in)
       const a = newBoard({ seed: 1, ...worn }), b = newBoard({ seed: 77, ...worn });
       const la = wallOf(a), lb = wallOf(b);
       // the seed re-picks the samples, not the bricks: the same polygons, other samples (as the matrix's seed rows)
@@ -330,7 +333,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       const rocks = newBoard(setOf(3));
       const laid = wallOf(rocks);
       const as = (id) => laid.map((p) => ({ ...p, setId: id }));
-      expect(rocks.wearIn).toBe(0);
+      expect(rocks.surfaceWear).toBe(0);
       // the dome: each rock's plateau is not flat (0.125 x 0.1 in of crown)
       const { z } = await stamp(rocks, laid, g, flatGround(g), ONE);
       const tops = plateaus(g, laid, 0.06).map((ks) => std(ks.map((k) => z[k])));
@@ -344,7 +347,7 @@ describe('a new board: Height = the bricks and their grout above the surface', (
       // own stones' grain worn
       const v1 = (over) => newBoard({ ...over, setShapes: 1 });
       expect(await heightsOf(v1(setOf(5)), as(5))).toBe(await heightsOf(v1(setOf(3)), laid));
-      expect(await heightsOf(v1({ ...setOf(5), wearIn: 0.02 }), as(5))).not.toBe(await heightsOf(v1({ ...setOf(3), wearIn: 0.02 }), laid));
+      expect(await heightsOf(v1({ ...setOf(5), surfaceWear: 0.5 }), as(5))).not.toBe(await heightsOf(v1({ ...setOf(3), surfaceWear: 0.5 }), laid));
     });
   });
 });

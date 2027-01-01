@@ -70,8 +70,11 @@ describe('a saved White rocks / Grey stone board keeps its set shapes (MIGRATION
     for (const model of ['legacy', 'stand']) {
       it(`set ${setId}, ${model} board: the mask as pinned`, async () => {
         // a board saved before the set shapes: no setShapes (a stand board too: saved between the two changes)
+        // general-size (Fred 2027-01-01, re-pinned): the board's ONE brick size, the 1 1/4 in its wall laid at -- the Soldier frame
+        // a null preset lays takes it too (it was 0.4 in, pascalLike's frame), so the wall's region and its count moved
         const p = { brickSettings: pascalLike({ pattern: PATTERN[setId], frameBandPreset: null, setIds: { wall: setId, frame: 4, brush: 4, raisedBrush: 4 },
-          ...(model === 'stand' ? { heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 } : {}) }) };
+          brickSizeIn: 1.25, ...(model === 'stand' ? { heightModel: 'stand', topRoundIn: 0.01, wearIn: 0 } : {}) }) };
+        delete p.brickSettings.sizeByElement;
         runMigrations(p);
         const s = p.brickSettings;
         const bricks = wallOf(s);
@@ -109,7 +112,7 @@ describe('a new board: White rocks round river rocks, Grey stone a leaning split
 
   it('at Wear 0, White rocks and Grey stone carve differently on the same stones', async () => {
     const rocks = fresh(3), stone = fresh(5);
-    expect(rocks.wearIn).toBe(0);
+    expect(rocks.surfaceWear).toBe(0); // (wear-general: the board's one Wear)
     const bricks = wallOf(rocks);
     expect(digest((await maskOf(stone, bricks, 5)).body)).not.toBe(digest((await maskOf(rocks, bricks, 3)).body));
   });

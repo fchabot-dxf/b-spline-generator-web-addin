@@ -4,7 +4,8 @@
  * (a section's `tier` + `easyRows`) and main/layer-stack.js FEATURE_CARD_ROWS (a row's `tier` per type) -- and read by the
  * one tier mechanism (main/easy-mode.js tierOf). The spec below is the coordinator's list, by the rows' ids:
  *   Bricks: Set, Brick colour, Grout colour (the board-wide Set & colours row), Seed, Relief, Brick top, Surface, Max Height.
- *   Wall: Pattern, Set, Brick size.   Frame: Preset, Set, Brick size.   Strokes: Set, Size, Raised.
+ *   Wall: Pattern, Set.   Frame: Preset, Set.   Strokes: Set, Raised. (general-size 2027-01-01: the Brick size and the joint are
+ *   the feature block's one each, Easy there.)
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -33,13 +34,15 @@ const $ = (id) => document.getElementById(id);
 // the card region's tab -> the rows that show in Easy (everything else on that card is Full)
 // the Bricks regroup (owner 2026-12-28, the audit mock's Easy card, inside the feature / layer split): the feature block shows
 // Finish, the all-layer Brick type, the Height, Brick colour, Grout colour and Bricks are; a layer its Brick type, pattern /
-// bands, size, colour, Grout depth and grout colour
+// bands, size, colour, Grout depth and Grout width (Fred 2027-01-01: width Easy, grout colour Full only)
 const EASY_ROWS = Object.freeze({
-  general: ['brickFinishRow', 'brickSurfaceWearRow', 'brickReliefHeightRow', 'brickAccentLiftRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was) // (the set and colours: each layer's own, owner 2026-12-28; the Wear: Fred 2026-12-28)
-  wall: ['brickSharedSet', 'brickWallPatternRow', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
-  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickSizeBlock',
-    'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
-  brush: ['brickSharedSet', 'brickSizeBlock', 'brickSizeSpacingHint', 'brickColourRow', 'brickGroutDepthRow', 'brickGroutPaintRow'],
+  // general-size (Fred 2027-01-01): the ONE brick size, Grout depth and Grout width are the feature block's, Easy as a layer's were
+  // (Raised | Carved went: bricks-ui-cleanup item 14, the Height is signed)
+  general: ['brickSurfaceWearRow', 'brickSizeBlock', 'brickReliefHeightRow', 'brickAccentLiftRow', 'brickGroutDepthRow', 'brickGroutWidthRow'], // (settings-overlap: the ONE Accent lift, Easy as the frame's was)
+  wall: ['brickSharedSet', 'brickWallPatternRow', 'brickColourRow'],
+  frame: ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet',
+    'brickColourRow'], // + the redo's options, Corners (the quoin picker), Bottom edge (portal); its Accent lift moved to General (settings-overlap)
+  brush: ['brickSharedSet', 'brickColourRow'],
 });
 
 describe('the brick sections: Easy shows the declared rows of each card, Full the rest', () => {
@@ -131,10 +134,9 @@ describe('the brick sections: Easy shows the declared rows of each card, Full th
     }
   });
 
-  it('the regroup\'s Easy: Finish and the (signed) Height show; Wall sits and Wear depth are Full', () => {
-    expect(tierOf($('brickFinish_new'))).toBe('easy');
+  it('the regroup\'s Easy: the (signed) Height shows; Wall sits is Full (no Finish row, no Wear depth row: wear-general)', () => {
     expect(tierOf($('brickReliefHeight'))).toBe('easy');
-    for (const id of ['brickBtnTopFlat', 'brickWearIn', 'brickBtnCoverAdd', 'brickGroutEdge']) expect(tierOf($(id)), id).toBe('full');
+    for (const id of ['brickBtnTopFlat', 'brickBtnCoverAdd']) expect(tierOf($(id)), id).toBe('full');
   });
 
   it('the surface Wear shows in Easy, its whole row (Fred 2026-12-28, using it on his phone; later than the regroup\'s Full)', () => {

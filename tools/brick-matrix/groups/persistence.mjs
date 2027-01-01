@@ -24,14 +24,14 @@ export const PERSIST_BOARD = {
     { tool: 'frame' }, decl.click('brickFramePreset_three_band'), decl.set('brickLevel_frame', 0.0625), decl.click('brickGenerate'),
     { tool: 'brush' }, { stroke: [[0.3, 0.45], [0.7, 0.45]] },
     { apply: true },
-    { sidebar: true }, decl.click('brickFinish_weathered'), decl.set('brickReliefHeight', 0.2),
+    { sidebar: true }, decl.set('brickSurfaceWear', 0.5), decl.set('brickReliefHeight', 0.2),
   ],
   panel: [
     { name: 'Wall pattern: Fieldstone', active: 'brickPattern_fieldstone' },
-    { name: 'Brick size 0.75 (the Wall\'s)', tool: 'wall', value: ['brickSize', 0.75] }, // per element since 2026-10-11
+    { name: 'Brick size 0.75 (the board\'s one, General)', value: ['brickSize', 0.75] }, // general-size 2027-01-01: one size
     { name: 'Frame Level 1/16', tool: 'frame', value: ['brickLevel_frame', 0.0625] },
     { name: 'Frame preset: 3-band', active: 'brickFramePreset_three_band' },
-    { name: 'Surface: Weathered', active: 'brickFinish_weathered' },
+    { name: 'Wear 0.5 (the one Wear; the Finish row removed 2027-01-01)', value: ['brickSurfaceWear', 0.5] },
     { name: 'Max Height 0.2', value: ['brickReliefHeight', 0.2] },
     // brick regions: 'Quick pattern: Fieldstone' retired -- the quick pattern row moved into the Wall card (the row above)
   ],
@@ -234,8 +234,8 @@ async function checkPersisted(phase) {
   await openBrickTab();
   // evidence: what the app's STATE holds -- a FAIL with the right state here means the panel/canvas lost it
   const st = await js(`(async()=>{ const { P } = await import('./core/state.js'); const s=P.brickSettings||{};
-    return JSON.stringify({ setId: s.setId, pattern: s.pattern, sizeByElement: s.sizeByElement, frameBandPreset: s.frameBandPreset,
-      surfaceStyle: s.surfaceStyle, reliefIn: s.reliefIn, elementLevelIn: s.elementLevelIn }); })()`);
+    return JSON.stringify({ setId: s.setId, pattern: s.pattern, brickSizeIn: s.brickSizeIn, frameBandPreset: s.frameBandPreset,
+      surfaceWear: s.surfaceWear, reliefIn: s.reliefIn, elementLevelIn: s.elementLevelIn }); })()`);
   console.log(`state after ${phase}: ${st}`);
   for (const p of PERSIST_BOARD.panel) {
     if (p.tool) await openBrickTool(p.tool); // an element's own field shows that element's value (brick regions: Wall / Frame = their region)
