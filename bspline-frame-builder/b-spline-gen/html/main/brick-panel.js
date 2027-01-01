@@ -2011,6 +2011,16 @@ let _requiresQueued = false;
  *  the controls last showed (met until a sync says otherwise: every control starts live) */
 const _frameBandsMet = () => _setKind() !== 'frame' || frameBandsOf(P.brickSettings).length > 0;
 let _frameBandsApplied = true;
+// corners-resync: the Corners / Ornaments rows read the editor's drawn frame. After a load the first sync runs before the
+// frame geometry has settled (0 slots: the row hidden) and nothing lays again, so the rows re-read when the editor's layers
+// change -- once per frame, however many events come in a burst
+let _cornersResyncQueued = false;
+function syncCornersRowsSoon() {
+  if (_cornersResyncQueued) return;
+  _cornersResyncQueued = true;
+  const run = () => { _cornersResyncQueued = false; syncFrameQuoinRow(); syncFrameOrnamentsRow(); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
+}
 function syncControlRequiresSoon() {
   if (_requiresQueued) return;
   _requiresQueued = true;
@@ -5235,6 +5245,7 @@ export function initBrickPanel() {
   onPageEvent('controlRequires', 'bricksGenerated', () => syncControlRequires()); // audit v2 N5: bricks now laid
   onPageEvent('samePick', 'click', _noteSamePick, true); // bricks audit 2: a lit choice tapped again re-lays nothing
   onPageEvent('controlRequiresFrame', 'frameRecordChanged', () => syncControlRequiresSoon()); // item 74b: a new outline, new corner facts
+  onPageEvent('frameQuoinResync', 'editorLayersChanged', () => syncCornersRowsSoon()); // corners-resync: the rows read the settled frame
   // Fred 2026-10-14 ("suggest, don't hide"): a new template re-ORDERS the preset list (its family's first) -- it never
   // changes the board's own preset (it used to rewrite frameBandPreset to the family default, on load too)
   onPageEvent('frameFamilyCheck', 'frameRecordChanged', () => {
