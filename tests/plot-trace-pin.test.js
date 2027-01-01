@@ -1,43 +1,65 @@
-// Sketch Studio's trace engine in b-spline (Fred 2026-12-31, the Plot's tracing widget: core/plot/trace-pens.js): an EXACT copy of
-// packages/core/trace (the Trace app's engine; vendor/ = imagetracerjs 1.2.6, Unlicense) in core/plot/trace/, from the SAME Sketch
-// commit as core/plot/shared/ (tools/sync-sketch-plot.mjs SYNC_TARGETS). A file edited here, or one added beside them, fails:
-// b-spline's own tweaks live in core/plot/trace-pens.js, never in the copy.
+// The tracing LIBRARY in b-spline (Fred 2027-01-01: "vendor the tracer library itself, not Sketch's wrapper or glue"):
+// core/plot/trace/ holds imagetracerjs 1.2.6's own upstream file and licence, nothing else, and the library is reached through
+// ONE function, core/plot/tracer.js traceShapes (picture + palette in, coloured shapes out), so it can be swapped there alone.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { fileHash, TRACE_DIR, SKETCH_TRACE, SHARED_DIR, SYNC_TARGETS } from '../tools/sync-sketch-plot.mjs';
+import { fileURLToPath } from 'node:url';
+import * as sync from '../tools/sync-sketch-plot.mjs';
+import { traceShapes, TRACER } from '../bspline-frame-builder/b-spline-gen/html/core/plot/tracer.js';
 
-const PINNED_TRACE_TREE = '43b8c2c2';
-const walk = (dir, base = dir) => readdirSync(dir).flatMap((n) => {
-  const p = path.join(dir, n);
-  return statSync(p).isDirectory() ? walk(p, base) : [path.relative(base, p).split(path.sep).join('/')];
+const HTML = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bspline-frame-builder/b-spline-gen/html');
+const DIR = path.join(HTML, 'core/plot/trace');
+const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+// npm imagetracerjs@1.2.6: imagetracer_v1.2.6.js and LICENSE, as published
+const UPSTREAM = { lib: '1f7e21062196c53f2565120fc0708eac197c8403ec1bea28b381056ea0c3fdb9', licence: '60d2c28d19d2bdf7bbaa59829e7a595234265e8111a01ccb74d25d6c4d2d013a' };
+const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+
+describe('core/plot/trace: the vendored library', () => {
+  it('holds the upstream file and its licence only (no wrapper, no glue)', () => {
+    expect(readdirSync(DIR).sort()).toEqual(['.gitattributes', 'LICENSE', 'imagetracer_v1.2.6.js']);
+  });
+
+  it('one header line names the version and the source; everything below it is the upstream file, byte for byte', () => {
+    const buf = readFileSync(path.join(DIR, 'imagetracer_v1.2.6.js')), nl = buf.indexOf(10);
+    const header = buf.subarray(0, nl).toString('utf8');
+    expect(header.startsWith('// imagetracerjs 1.2.6')).toBe(true);
+    expect(header).toContain('https://github.com/jankovicsandras/imagetracerjs');
+    expect(sha(buf.subarray(nl + 1))).toBe(UPSTREAM.lib);
+  });
+
+  it('its licence travels with it (public domain)', () => {
+    const buf = readFileSync(path.join(DIR, 'LICENSE'));
+    expect(sha(buf)).toBe(UPSTREAM.licence);
+    expect(buf.toString('utf8')).toContain('released into the public domain');
+  });
+
+  it('is not a Sketch Studio copy: the sync tool has no trace target', () => {
+    expect(sync.SYNC_TARGETS.some((t) => path.resolve(t.dir) === DIR || /[\\/]trace$/.test(String(t.from)))).toBe(false);
+  });
 });
 
-describe('core/plot/trace: the pinned copy of Sketch Studio packages/core/trace', () => {
-  const source = JSON.parse(readFileSync(path.join(TRACE_DIR, 'SOURCE.json'), 'utf8'));
-  const shared = JSON.parse(readFileSync(path.join(SHARED_DIR, 'SOURCE.json'), 'utf8'));
-
-  it("is declared in SYNC_TARGETS, at the plot copy's Sketch commit, the whole packages/core/trace tree", () => {
-    expect(SYNC_TARGETS.some((t) => t.dir === TRACE_DIR && t.from === SKETCH_TRACE && t.kind === 'tree')).toBe(true);
-    expect(source.commit).toBe(shared.commit);
-    expect(source.path).toBe('packages/core/trace');
-    expect(source.tree.startsWith(PINNED_TRACE_TREE)).toBe(true);
+describe('core/plot/tracer.js: the one seam to the library', () => {
+  it('traceShapes: a picture and a palette in, coloured shapes out (plain rings of lines and curves)', () => {
+    const w = 40, h = 40, data = new Uint8ClampedArray(w * h * 4).fill(255);
+    for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) { const o = (y * w + x) * 4; data[o] = 200; data[o + 1] = 0; data[o + 2] = 0; }
+    for (let y = 17; y < 23; y++) for (let x = 17; x < 23; x++) data.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4);
+    const out = traceShapes({ data, width: w, height: h }, { palette: [{ r: 255, g: 255, b: 255 }, { r: 200, g: 0, b: 0 }] });
+    expect([out.width, out.height]).toEqual([w, h]);
+    const red = out.shapes.filter((s) => s.colour === 1);
+    expect(red.length).toBe(1);
+    expect(red[0].holes.length).toBe(1);
+    for (const s of out.shapes) {
+      expect(Object.keys(s).sort()).toEqual(['colour', 'holes', 'outline']);
+      for (const ring of [s.outline, ...s.holes]) for (const seg of ring) expect(['L', 'Q']).toContain(seg.type);
+    }
+    expect(TRACER).toEqual({ name: 'imagetracerjs', version: '1.2.6' });
   });
 
-  it('every copied file matches SOURCE.json byte for byte, and nothing was added beside them; the licences travel with it', () => {
-    const onDisk = walk(TRACE_DIR).filter((f) => f !== 'SOURCE.json' && f !== 'LICENSE.md').sort();
-    expect(onDisk).toEqual(Object.keys(source.files).sort());
-    expect(onDisk.filter((f) => fileHash(readFileSync(path.join(TRACE_DIR, f))) !== source.files[f])).toEqual([]);
-    expect(fileHash(readFileSync(path.join(TRACE_DIR, 'LICENSE.md')))).toBe(source.licence.sha256);
-    expect(source.licence.sha256).toBe(shared.licence.sha256);
-    // the vendored tracer with its own licence (public domain) and the rule that keeps its bytes exact on checkout
-    for (const f of ['index.js', 'trace-image.js', 'color-groups.js', 'vendor/imagetracer.js', 'vendor/imagetracer_v1.2.6.js', 'vendor/imagetracer.LICENSE', 'vendor/.gitattributes']) expect(onDisk).toContain(f);
-    expect(readFileSync(path.join(TRACE_DIR, 'vendor/imagetracer.LICENSE'), 'utf8')).toContain('released into the public domain');
-  });
-
-  it('loads: the vendored tracer and the entry points the wrapper uses', async () => {
-    const T = await import('../bspline-frame-builder/b-spline-gen/html/core/plot/trace/index.js');
-    expect(typeof T.ImageTracer.imagedataToTracedata).toBe('function');
-    for (const k of ['applyThreshold', 'ensureSvgViewBox', 'extractPaletteFromTracedata', 'tracedPathArea', 'normalizeHex', 'hexToRgb']) expect(typeof T[k]).toBe('function');
+  it('nothing else in the app touches the library (its ImageTracer global)', () => {
+    const own = new Set(['tracer.js', 'tracer-self.js'].map((f) => path.join(HTML, 'core/plot', f)));
+    const naming = walk(HTML).filter((f) => f.endsWith('.js') && !f.startsWith(DIR + path.sep) && !own.has(f) && /\bImageTracer\b/.test(readFileSync(f, 'utf8')));
+    expect(naming.map((f) => path.relative(HTML, f))).toEqual([]);
   });
 });

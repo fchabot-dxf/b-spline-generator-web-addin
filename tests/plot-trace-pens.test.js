@@ -1,13 +1,12 @@
-// A picture into pen shapes (Fred 2026-12-31, the Plot's tracing widget): core/plot/trace-pens.js, b-spline's wrapper around the
-// pinned Sketch tracer. What Fred approved on the mockup (.evidence/plot-trace/mockup.png): N pens asked gives N, repeatably, a
+// A picture into pen shapes (Fred 2026-12-31, the Plot's tracing widget): core/plot/trace-pens.js, b-spline's own code around the
+// tracing library (core/plot/tracer.js). What Fred approved on the mockup (.evidence/plot-trace/mockup.png): N pens asked gives N, repeatably, a
 // small accent keeps its pen; specks leave by area; the paper colour is found along the edge; a small picture is traced at 2x;
 // the traced SVG becomes one pen per colour through the ordinary-SVG import.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, workScale, traceParam, pickPalette, paperColour, speckArea, tracePens, keptSvg,
+  TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, workScale, traceParam, pickPalette, paperColour, speckArea, tracePens, keptSvg, hexToRgb,
 } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
 import { readPlotDrawing } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
-import { traceImageData, DEFAULT_TRACE_PARAMS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace/index.js';
 
 /** A w x h RGBA picture: `paper` everywhere, then each [x, y, w, h, [r, g, b]] box painted over it. */
 function picture(w, h, paper, boxes) {
@@ -49,9 +48,6 @@ describe('the pen colours', () => {
     const { palette } = tracePens(face(), { pens: 4, specks: 0 });
     expect(palette.length).toBe(4);
     for (const c of [WHITE, ORANGE, DARK, PINK]) expect(has(palette, c)).toBe(true);
-    // (Sketch's own colour mode on the same picture, 4 colours asked, loses the eyes' colour: the reason for the wrapper)
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    expect(has(traceImageData(face(), { ...DEFAULT_TRACE_PARAMS, colorMode: 'color', colors: 4 }).palette, DARK)).toBe(false);
   });
 
   it('is repeatable: the same picture gives the same shapes, whatever Math.random says', () => {

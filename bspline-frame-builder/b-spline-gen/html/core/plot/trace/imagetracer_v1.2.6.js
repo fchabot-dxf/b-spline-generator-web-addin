@@ -1,3 +1,4 @@
+// imagetracerjs 1.2.6 by Andras Jankovics -- https://github.com/jankovicsandras/imagetracerjs (npm imagetracerjs@1.2.6, file imagetracer_v1.2.6.js). Unlicense / public domain: see LICENSE beside this file. This line is b-spline's; everything below it is the upstream file, unedited.
 /*
 	imagetracer.js version 1.2.6
 	Simple raster image tracer and vectorizer written in JavaScript.

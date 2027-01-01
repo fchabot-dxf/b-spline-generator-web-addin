@@ -1,0 +1,3 @@
+# the vendored library and its licence keep their exact bytes on every checkout (tests/plot-trace-pin.test.js hashes them)
+imagetracer_v1.2.6.js -text
+LICENSE -text

@@ -4,18 +4,79 @@
  * which goes on through the ordinary-SVG import (core/plot/plain-svg.js readPlotDrawing: one pen per colour, outline + fill, holes
  * empty, fitted to the board).
  *
- * The tracer is Sketch Studio's, the pinned copy core/plot/trace/ (the vendored imagetracerjs 1.2.6; tools/sync-sketch-plot.mjs,
- * never edited here). This file is b-spline's OWN wrapper around it: four things a pen needs that Sketch's Trace app does not do
- * (measured 2026-12-31 on five pictures, .evidence/plot-trace/eval: Sketch's colour mode asked for 4 colours gave 2 and lost a
- * drawing's whole face, changed run to run, and its "simplify" deleted all text under 72 px):
+ * The tracing LIBRARY sits behind one function, core/plot/tracer.js traceShapes (picture + palette in, coloured shapes out; the
+ * library is named there only, so it can be swapped). Everything else is b-spline's own, here: four things a pen needs that the
+ * library's own colour mode does not give (measured 2026-12-31 on five pictures, .evidence/plot-trace/eval: imagetracerjs's
+ * colour picking asked for 4 colours gave 2 and lost a drawing's whole face, and changed run to run; its only speck rule,
+ * pathomit, goes by outline length and took all text under 72 px with it):
  *   1. pickPalette    the N pen colours are picked HERE, repeatably (no Math.random), and handed to the tracer as its fixed
- *                     palette (options.pal, one quantise cycle, no ratio rule): N asked gives N, a small accent keeps its pen;
+ *                     palette: N asked gives N, a small accent keeps its pen;
  *   2. dropSpecks     small shapes and holes leave by their real AREA;
  *   3. paperColour    the colour along the picture's edge is the paper: named, so the widget skips it;
  *   4. workScale      a small picture is traced at twice its size (thin strokes hold, finer facets), a big one at TRACE_WORK.maxPx.
- * Black & white uses Sketch's own pre-pass (applyThreshold), then the same path with the palette [black, white].
+ * Black & white thresholds the picture first (toBlackWhite), then runs the same path with the palette [black, white]. The SVG
+ * is written here too (shapesSvg).
  */
-import { ImageTracer, applyThreshold, ensureSvgViewBox, extractPaletteFromTracedata, tracedPathArea, normalizeHex, hexToRgb } from './trace/index.js';
+import { traceShapes } from './tracer.js';
+
+// ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const byte = (n) => Math.max(0, Math.min(255, Math.round(n)));
+/** { r, g, b } -> '#rrggbb'. */
+export const rgbHex = (c) => `#${[c.r, c.g, c.b].map((n) => byte(n).toString(16).padStart(2, '0')).join('')}`;
+/** '#rrggbb' -> { r, g, b }, or null. */
+export function hexToRgb(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+  return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : null;
+}
+/** A colour as an SVG or a caller writes it ('#rgb', '#rrggbb', 'rgb(r, g, b)') -> '#rrggbb' (lower case), or null. */
+export function colourHex(value) {
+  const v = String(value || '').trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(v)) return v;
+  if (/^#[0-9a-f]{3}$/.test(v)) return `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`;
+  const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
+  return m ? rgbHex({ r: +m[1], g: +m[2], b: +m[3] }) : null;
+}
+const cross = (ax, ay, bx, by) => ax * by - bx * ay;
+/** The area (px2) a traced ring encloses (core/plot/tracer.js: lines and quadratic curves; Green's theorem, exact for both). */
+export function ringArea(ring) {
+  let twice = 0;
+  for (const s of ring || []) {
+    if (s.type === 'Q') twice += (2 / 3) * (cross(s.x1, s.y1, s.x2, s.y2) + cross(s.x2, s.y2, s.x3, s.y3)) + (1 / 3) * cross(s.x1, s.y1, s.x3, s.y3);
+    else twice += cross(s.x1, s.y1, s.x2, s.y2);
+  }
+  return Math.abs(twice) / 2;
+}
+/** A traced shape's area (px2): its outline less its holes. */
+export const shapeArea = (shape) => Math.max(0, ringArea(shape.outline) - shape.holes.reduce((s, h) => s + ringArea(h), 0));
+/** Black & white, in place: a pixel darker than `threshold` (its luma, 0..255) becomes black, the rest white. */
+export function toBlackWhite(im, threshold) {
+  const d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < threshold ? 0 : 255;
+    d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+  }
+  return im;
+}
+const num = (n) => String(Math.round(n * 10) / 10);
+const ringD = (ring) => `M ${num(ring[0].x1)} ${num(ring[0].y1)} ${ring.map((s) => (s.type === 'Q' ? `Q ${num(s.x2)} ${num(s.y2)} ${num(s.x3)} ${num(s.y3)}` : `L ${num(s.x2)} ${num(s.y2)}`)).join(' ')} Z`;
+/** Traced shapes as an SVG (a viewBox in traced pixels): one <path fill="rgb()"> per shape, its holes as further subpaths
+ *  (even-odd, so a hole is empty whichever way the library wound it). `colours`: the palette the shapes' `colour` indexes. */
+export function shapesSvg({ width, height, shapes }, colours) {
+  const paths = shapes.map((s) => { const c = colours[s.colour]; return `<path fill="rgb(${c.r},${c.g},${c.b})" fill-rule="evenodd" d="${[s.outline, ...s.holes].map(ringD).join(' ')}" />`; });
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" version="1.1" xmlns="http://www.w3.org/2000/svg">${paths.join('')}</svg>`;
+}
+/** The colours traced shapes draw: [{ hex, area (px2, holes taken out), pathCount, share (0..100) }], the largest first. A
+ *  colour with no shape is not listed. */
+export function tracedPalette(shapes, colours) {
+  const by = new Map();
+  for (const s of shapes) {
+    const row = by.get(s.colour) || { hex: rgbHex(colours[s.colour]), area: 0, pathCount: 0 };
+    row.area += shapeArea(s); row.pathCount++;
+    by.set(s.colour, row);
+  }
+  const rows = [...by.values()], total = rows.reduce((s, r) => s + r.area, 0);
+  return rows.map((r) => ({ ...r, share: total > 0 ? (100 * r.area) / total : 100 / rows.length })).sort((a, b) => b.share - a.share || a.hex.localeCompare(b.hex));
+}
 
 /** The size a picture is traced at: at most maxPx on its long side; a picture of smallPx or less at smallScale times its size. */
 export const TRACE_WORK = Object.freeze({ maxPx: 1024, smallPx: 512, smallScale: 2 });
@@ -127,36 +188,23 @@ export function paperColour(im, palette) {
 }
 
 /**
- * Shapes and holes under `minArea` px2 leave the tracer's tracedata (in place; returns it): a dropped shape takes its holes with
- * it, a dropped hole is filled. (The tracer writes a path only when it is not a hole path, and a hole only through its parent's
- * holechildren: core/plot/trace/vendor getsvgstring.)
+ * Traced `shapes` (core/plot/tracer.js) less the specks: a shape whose outline holds under `minArea` px2 leaves with its holes,
+ * a hole under it is filled. A new list; the shapes kept are new objects.
  */
-export function dropSpecks(td, minArea) {
-  if (!(minArea > 0)) return td;
-  for (const layer of td.layers) {
-    for (const p of layer) {
-      if (!p || p.isholepath) continue;
-      if (tracedPathArea(p) < minArea) { p.isholepath = true; p.holechildren = []; continue; }
-      p.holechildren = (p.holechildren || []).filter((h) => tracedPathArea(layer[h]) >= minArea);
-    }
-  }
-  return td;
+export function dropSpecks(shapes, minArea) {
+  if (!(minArea > 0)) return shapes;
+  return shapes.filter((s) => ringArea(s.outline) >= minArea).map((s) => ({ ...s, holes: s.holes.filter((h) => ringArea(h) >= minArea) }));
 }
 /** The area (traced px2) under which the "Drop small specks" value `v` drops a shape: (2v)^2 picture pixels, at the work scale. */
 export const speckArea = (v, scale = 1) => ((2 * v) ** 2) * (scale > 1 ? scale * scale : 1);
 
-/** The tracer's options for params `p` with the palette `pal`: the palette kept as given (one quantise cycle, no ratio rule);
- *  the line / curve tolerances are Sketch's own mapping of "smooth" (core/plot/trace/trace-image.js buildOptions). */
-export function tracerOptions(p, pal) {
-  const t = 1 + p.smooth * p.smooth * 0.5;
-  return { pal, numberofcolors: pal.length, colorquantcycles: 1, mincolorratio: 0, blurradius: p.mode === 'bw' ? 0 : p.soften, blurdelta: 20,
-    ltres: t, qtres: t, pathomit: 8, rightangleenhance: true };
-}
+/** "Smooth the edges" v as the tracer's fit tolerance (px): 1 (tight) at 0, then 1 + v^2 / 2. */
+export const fitTolerance = (v) => 1 + v * v * 0.5;
 
 /**
  * Trace picture `im` ({ data, width, height }, RGBA at its WORK size; its pixels may be changed: Black & white thresholds in
  * place) with `params` (TRACE_DEFAULTS' keys; missing = the default) -> { svg, palette, paper }:
- *   svg      every colour's shapes (<path fill="rgb()">, holes as subpaths), a viewBox in traced pixels;
+ *   svg      every colour's shapes (shapesSvg: <path fill="rgb()">, holes as subpaths), a viewBox in traced pixels;
  *   palette  [{ hex, share (0..100), area, pathCount }], the largest first;
  *   paper    the palette hex that is the paper (paperColour), or null.
  * `scale`: the factor the picture was drawn at (workScale), for the speck size. Repeatable: the same pixels, the same result.
@@ -165,20 +213,20 @@ export function tracePens(im, params = {}, { scale = 1 } = {}) {
   const p = Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, traceParam(c.key, params[c.key] === undefined ? c.def : params[c.key])]));
   const edge = { width: im.width, height: im.height, data: Uint8ClampedArray.from(im.data) }; // the picture before any pre-pass
   const bw = p.mode === 'bw';
-  if (bw) applyThreshold(im, p.threshold);
-  const pal = bw ? BLACK_WHITE.map((c) => ({ ...c })) : pickPalette(im, p.pens);
-  const opt = ImageTracer.checkoptions(tracerOptions(p, pal));
-  const td = dropSpecks(ImageTracer.imagedataToTracedata(im, opt), speckArea(p.specks, scale));
-  const palette = extractPaletteFromTracedata(td);
-  return { svg: ensureSvgViewBox(ImageTracer.getsvgstring(td, opt)), palette, paper: paperColour(edge, palette) };
+  if (bw) toBlackWhite(im, p.threshold);
+  const colours = bw ? BLACK_WHITE : pickPalette(im, p.pens);
+  const traced = traceShapes(im, { palette: colours, tolerance: fitTolerance(p.smooth), soften: bw ? 0 : p.soften });
+  const shapes = dropSpecks(traced.shapes, speckArea(p.specks, scale));
+  const palette = tracedPalette(shapes, colours);
+  return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: paperColour(edge, palette) };
 }
 
 /** Traced `svg` less the colours in `skip` (hex strings / a Set): every <path> filled with one of them is removed. */
 export function keptSvg(svg, skip) {
-  const off = new Set([...(skip || [])].map((h) => normalizeHex(h)).filter(Boolean));
+  const off = new Set([...(skip || [])].map((h) => colourHex(h)).filter(Boolean));
   if (!off.size) return String(svg || '');
   return String(svg || '').replace(/<path\b[^>]*\/>/g, (tag) => {
-    const m = /\bfill="([^"]*)"/.exec(tag), hex = m && normalizeHex(m[1]);
+    const m = /\bfill="([^"]*)"/.exec(tag), hex = m && colourHex(m[1]);
     return hex && off.has(hex) ? '' : tag;
   });
 }
