@@ -76,7 +76,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
-import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotLineCount, layerRowName } from '../core/plot/plot-place.js';
+import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotSummary, layerRowName } from '../core/plot/plot-place.js';
 import { penShowsWidth } from '../core/plot/plot-ink.js';
 import {
   openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
@@ -577,8 +577,8 @@ export const FEATURE_TYPES = Object.freeze({
     label: UI_LABELS.plotType, theme: 'plot', icon: SECTION_ICONS.plot, editorTab: 'plot', tabLabel: UI_LABELS.plotType,
     name: (item) => item.ref.name || UI_LABELS.plotType,
     summary: (item) => {
-      const n = (item.ref.pens || []).length, lines = plotLineCount(item.ref);
-      return `${n} pen${n === 1 ? '' : 's'} · ${lines} line${lines === 1 ? '' : 's'}${PLOT_PEN_ROWS === 'folded' && n ? ` — ${pensText(item.ref)}` : ''}`;
+      const n = (item.ref.pens || []).length;
+      return `${plotSummary(item.ref)}${PLOT_PEN_ROWS === 'folded' && n ? ` — ${pensText(item.ref)}` : ''}`;
     },
     placement: () => 'afterBack',
     setPlacement() {}, // never moves: the drop rule refuses a crossing first

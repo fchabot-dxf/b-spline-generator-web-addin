@@ -81,7 +81,7 @@ export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
 /** A shape layer's type entry (LAYER_TYPES; an unknown one reads as Fill + outline), or null for a plot file's pen. */
 export const layerType = (pen) => (isShapeLayer(pen) ? LAYER_TYPES.find((t) => t.id === pen.type) || LAYER_TYPES[0] : null);
 const COLOUR_WORDS = Object.freeze([['Black', 0, 0, 0], ['White', 255, 255, 255], ['Grey', 128, 128, 128], ['Red', 210, 40, 40], ['Orange', 240, 140, 30],
-  ['Yellow', 240, 215, 40], ['Green', 50, 150, 60], ['Blue', 40, 100, 200], ['Purple', 130, 50, 160], ['Pink', 225, 90, 160], ['Brown', 120, 75, 45]]);
+  ['Yellow', 240, 215, 40], ['Green', 50, 150, 60], ['Teal', 0, 128, 128], ['Blue', 40, 100, 200], ['Purple', 130, 50, 160], ['Pink', 225, 90, 160], ['Brown', 120, 75, 45]]);
 /** The plain word for colour `hex` (the nearest of COLOUR_WORDS): a layer's default name starts with it. */
 export function colourWord(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
@@ -377,6 +377,11 @@ export function newPen(rec) {
 /** A Plot's pens said in one line: 'Blue 0.5 mm · Green 0.8 mm' ('' = none). */
 export const pensText = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.map((p) => `${p.name} ${num(p.widthMm, 0)} mm`).join(' · ');
 /** How many lines a Plot draws (every pen). */
+/** What a Plot holds, for its row: '3 layers · 180 shapes' for a Plot of shapes, '2 pens · 14 lines' for a plot file's. */
+export function plotSummary(rec) {
+  const n = ((rec && rec.pens) || []).length, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  return Array.isArray(rec && rec.shapes) ? `${plural(n, 'layer')} · ${plural(rec.shapes.length, 'shape')}` : `${plural(n, 'pen')} · ${plural(plotLineCount(rec), 'line')}`;
+}
 export const plotLineCount = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.reduce((n, p) => n + p.lines.length, 0);
 
 /** The scale as shown next to the placement: '100 %'. */

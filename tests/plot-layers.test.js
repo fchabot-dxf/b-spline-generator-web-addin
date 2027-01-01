@@ -108,7 +108,7 @@ describe('declared', () => {
   });
 
   it('a layer is named by its colour and type, numbered when several', () => {
-    expect(['#c82828', '#1e3cc8', '#141414', '#28a03c', '#ffaa2e'].map(colourWord)).toEqual(['Red', 'Blue', 'Black', 'Green', 'Orange']);
+    expect(['#c82828', '#1e3cc8', '#141414', '#28a03c', '#ffaa2e', '#1d6175'].map(colourWord)).toEqual(['Red', 'Blue', 'Black', 'Green', 'Orange', 'Teal']);
     expect(layerName('#c82828', 'both')).toBe('Red');
     expect(layerName('#c82828', 'fill')).toBe('Red fill');
     expect(layerName('#c82828', 'outline')).toBe('Red outline');
@@ -126,6 +126,7 @@ describe('import', () => {
     expect(rec.pens.map((p) => [p.name, p.colour, p.type, p.shapes])).toEqual([
       ['Red', '#c82828', 'both', ['s1', 's2']], ['Blue', '#1e3cc8', 'both', ['s3']], ['Black outline', '#141414', 'outline', ['s4']]]);
     expect(rec.pens.some((p) => 'lines' in p || 'regions' in p)).toBe(false);
+    expect(FEATURE_TYPES.plot.summary({ ref: rec })).toBe('3 layers · 4 shapes'); // layers and shapes, not pens and lines
   });
 
   it('today\'s look is kept: a Fill + outline layer draws its outlines and a hatch; an Outline layer its lines only', async () => {
@@ -248,12 +249,14 @@ describe('choosing shapes on the 2D editor\'s board', () => {
     expect(bar.querySelector('.brick-row-head').textContent).toBe(UI_LABELS.plotPickNew);
     expect(choices('pickType')).toEqual(['both', 'fill', 'outline']);
     expect(groups()).toEqual([]); // only the pick, until Done / Cancel
+    expect(host().querySelector('[data-plot-pen-title]')).toBe(null); // no layer to name yet
     pickChoice('pickType', 'outline');
     expect(shapePick().type).toBe('outline');
     expect(tap(middleOf('s3'))).toBe(true);
     expect(tap(middleOf('s1'))).toBe(true);
     expect(shapePick().ids.sort()).toEqual(['s1', 's3']);
     expect(host().querySelector('[data-plot-pick-count]').textContent).toBe('2 shapes');
+    expect(document.querySelector('#plotBox').getAttribute('display')).toBe('none'); // no move box while choosing
     expect([...document.querySelectorAll('#plotDrawing [data-plot-shape]')].map((p) => [p.dataset.plotShape, p.dataset.picked])).toEqual([['s1', '1'], ['s2', '0'], ['s3', '1'], ['s4', '0']]);
     tap(middleOf('s1')); // a second tap takes it out again
     expect(shapePick().ids).toEqual(['s3']);
@@ -266,6 +269,7 @@ describe('choosing shapes on the 2D editor\'s board', () => {
       ['Red', 'both', '#c82828', ['s1', 's2']], ['Blue', 'both', '#1e3cc8', ['s3']], ['Black outline', 'outline', '#141414', ['s4']], ['Blue outline 2', 'outline', '#1e3cc8', ['s3']]]); // "Blue" is sent as "Blue fill" + "Blue outline"
     expect(activePen(rec0().id).name).toBe('Blue outline 2');
     expect(document.querySelector('#plotDrawing [data-plot-shape]')).toBe(null);
+    expect(document.querySelector('#plotBox').getAttribute('display')).toBe(null); // the box is back
   });
 
   it('Cancel, or Done with no shape picked, adds no layer', () => {
@@ -307,6 +311,8 @@ describe('the layer\'s settings', () => {
   it('"Draws" offers the three types; a Fill + outline layer shows BOTH pickers, each with its tiles', () => {
     show('pen1');
     expect(choices('type')).toEqual(['both', 'fill', 'outline']);
+    expect(host().querySelector('[data-plot-pen-title]').textContent).toBe('Layer · Red');
+    expect(host().querySelector('[data-plot-pen-group="pen"] .brick-row-head').textContent).toBe(UI_LABELS.plotLayerGroup);
     expect(host().querySelector('[data-plot-pen-choice="type:both"]').classList.contains('active')).toBe(true);
     expect(groups()).toEqual(['pen', 'outline', 'fill', 'shapes']);
     expect(choices('style')).toEqual(OUTLINE_STYLES.map((s) => s.id));

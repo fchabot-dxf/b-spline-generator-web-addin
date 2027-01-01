@@ -48,7 +48,7 @@ const ownShapes = 'own'; // the "Shapes from" option meaning the pen's own lines
  * A group with `fills` needs the shared fills module (loaded lazily) to render.
  */
 export const PLOT_PEN_SETTINGS = Object.freeze([
-  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, rows: Object.freeze([
+  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, labelFor: (pen) => (isShapeLayer(pen) ? UI_LABELS.plotLayerGroup : UI_LABELS.plotPenGroup), rows: Object.freeze([
     Object.freeze({ id: 'colour', kind: 'colour', label: UI_LABELS.plotPenColour, help: UI_LABELS.plotPenColourHelp,
       get: (pen) => String(pen.colour || '#202020'), set: (id, pen, v) => setPenColour(id, pen.id, v) }),
     Object.freeze({ id: 'width', kind: 'slider', field: PEN_WIDTH, help: UI_LABELS.plotPenWidthHelp,
@@ -172,9 +172,10 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
   host.replaceChildren();
   if (!rec || !pen) return true;
   const write = (fn) => { Promise.resolve(fn()).catch((e) => console.warn('[plot] a pen setting did not write:', e)); };
-  host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [
+  const pick = shapePick(), picking = !!pick && String(pick.plot) === String(rec.id);
+  if (!(picking && pick.pen == null)) host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [ // (a NEW layer's pick has no layer to name yet)
     el('span', { style: `display:inline-block; width:12px; height:12px; border-radius:50%; background:${pen.colour || '#202020'};` }),
-    el('span', { text: `${UI_LABELS.plotPenGroup} · ${pen.name || 'Pen'}` })]));
+    el('span', { text: `${PLOT_PEN_SETTINGS[0].labelFor(pen)} · ${pen.name || 'Pen'}` })]));
   if (canRetrace(rec.id) && !host.closest('#editorPlotBody')) { // a traced Plot, on the sidebar card (the editor's Plot panel has its own, beside Fit to board)
     const again = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', id: PLOT_RETRACE_ID, text: UI_LABELS.plotRetrace, title: UI_LABELS.plotRetraceTip,
       style: 'min-height:var(--touch-target-min, 28px); margin:0 0 8px;' });
@@ -182,8 +183,7 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
     host.appendChild(again);
   }
   const btn = (id, label, fn, primary = false) => { const b = el('button', { type: 'button', class: `cad-btn ${primary ? 'cad-btn-primary' : 'cad-btn-secondary'}`, id, text: label, style: 'min-height:var(--touch-target-min, 28px);' }); b.addEventListener('click', fn); return b; };
-  const pick = shapePick();
-  if (pick && String(pick.plot) === String(rec.id)) { // choosing shapes on the board: only this, until Done / Cancel
+  if (picking) { // choosing shapes on the board: only this, until Done / Cancel
     const isNew = pick.pen == null, n = pick.ids.length;
     const bar = el('div', { class: 'plot-pick-bar', 'data-plot-pick': isNew ? 'new' : String(pick.pen), style: 'display:flex; flex-direction:column; gap:8px; margin:0 0 8px;' }, [
       el('div', { class: 'brick-row-head', text: isNew ? UI_LABELS.plotPickNew : `${UI_LABELS.plotPickFor} ${pen.name || ''}` })]);
@@ -198,7 +198,7 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
   if (Array.isArray(rec.shapes)) host.appendChild(el('div', { style: 'margin:0 0 8px;' }, [btn(PLOT_LAYER_IDS.add, UI_LABELS.plotLayerNew, () => startShapePick(rec.id, null, 'fill'))]));
   for (const g of PLOT_PEN_SETTINGS) {
     if (g.shown && !g.shown(rec, pen)) continue;
-    const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.label })]);
+    const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.labelFor ? g.labelFor(pen) : g.label })]);
     host.appendChild(sec);
     if (g.help) sec.appendChild(el('div', { class: 'photo-layer-note', text: g.help, style: 'margin-bottom:6px;' }));
     if (g.fills && !fills) {

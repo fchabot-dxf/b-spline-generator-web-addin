@@ -512,6 +512,8 @@ function drawInk(ink, rec) {
   }
   if (_pick && String(rec.id) === _pick.plot) drawPick(ink, rec);
 }
+/** The pick's look: the picked shapes in orange (apart from any ink colour's blue box and handles), the others a faint grey line. */
+const PICK_LOOK = Object.freeze({ on: '#ff7a00', fill: 'rgba(255,122,0,0.38)', off: 'rgba(60,60,60,0.45)' });
 /** The shapes of the open pick over the Plot's ink: every shape faint (what can be tapped), the picked ones lit. */
 function drawPick(ink, rec) {
   const r = plotRecordOf(rec), b = r && pensBox(r.pens);
@@ -521,8 +523,8 @@ function drawPick(ink, rec) {
   for (const sh of rec.shapes) {
     const on = _pick.ids.has(String(sh.id));
     const d = sh.lines.map((l) => `M${l.map(([x, y]) => `${fmt(((x - cx) * s) / MM_PER_IN)} ${fmt(((y - cy) * s) / MM_PER_IN)}`).join('L')}`).join('');
-    svgEl('path', { d, 'data-plot-shape': sh.id, 'data-picked': on ? '1' : '0', 'fill-rule': 'evenodd', fill: on && sh.filled ? 'rgba(0,145,220,0.22)' : 'none',
-      stroke: on ? '#0091dc' : 'rgba(0,145,220,0.35)', 'stroke-width': String(on ? 2.2 * w : w) }, g);
+    svgEl('path', { d, 'data-plot-shape': sh.id, 'data-picked': on ? '1' : '0', 'fill-rule': 'evenodd', fill: on && sh.filled ? PICK_LOOK.fill : 'none',
+      stroke: on ? PICK_LOOK.on : PICK_LOOK.off, 'stroke-width': String(on ? 2.4 * w : 0.7 * w) }, g);
   }
 }
 
@@ -555,7 +557,7 @@ export function syncPlotOverlay() {
     ink.setAttribute('opacity', rec.show !== false ? '1' : '0.35');
   }
   let box = _g.querySelector('#plotBox');
-  const q = inTab && a ? placeOf(a) : null;
+  const q = inTab && a && !(_pick && _pick.plot === String(a.id)) ? placeOf(a) : null; // (no box while its shapes are chosen: it cannot move, and its handles would cover shapes)
   if (!q) { if (box) box.setAttribute('display', 'none'); return; }
   if (!box) box = svgEl('g', { id: 'plotBox' }, _g);
   if (box !== _g.lastChild) _g.appendChild(box); // over every Plot's ink

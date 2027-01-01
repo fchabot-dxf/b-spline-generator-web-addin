@@ -168,6 +168,7 @@ export const UI_LABELS = Object.freeze({
   plotTraceCancel: 'Cancel',
   plotTraceAdd: 'Add to board',
   plotRetrace: 'Re-trace…',
+  plotLayerGroup: 'Layer',
   plotLayerType: 'Draws',
   plotLayerNew: '+ New layer',
   plotLayerShapes: 'Shapes',
