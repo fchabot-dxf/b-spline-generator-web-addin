@@ -39,7 +39,7 @@ export function initSculptAutoOff({ doc = document, getActive, off }) {
   };
   if (typeof MutationObserver !== 'undefined') {
     const mo = new MutationObserver(check);
-    const attrs = ['class', 'style', 'hidden', 'data-easy-open', 'data-ui-tier'];
+    const attrs = ['class', 'style', 'hidden', 'data-easy-open', 'data-tab-open', 'data-ui-tier'];
     if (doc.body) mo.observe(doc.body, { attributes: true, attributeFilter: attrs });
     const sidebar = doc.querySelector('.cad-sidebar');
     if (sidebar) mo.observe(sidebar, { attributes: true, subtree: true, attributeFilter: attrs });
