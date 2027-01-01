@@ -170,7 +170,8 @@ export function hubFan(raw, c, a0, a1, ends, count, rule) {
       if (!rho || !(phi > 1e-6) || phi >= Math.PI) continue;
       // the centre to the wedge's square end; a few wide wedges would stop almost at the centre, so the hub they leave is
       // at least the smallest face deep (a hub smaller than that is a chip)
-      const across = Math.max(rho * Math.cos(phi / 2), joint + HUB_FAN.minHubFaces * minFace);
+      // ... and it holds the stack's smallest piece (rule.minHubArea: the sector that deep, less its joint)
+      const across = Math.max(rho * Math.cos(phi / 2), joint + HUB_FAN.minHubFaces * minFace, joint + Math.sqrt((2 * (rule.minHubArea || 0)) / (a1 - a0)));
       if (reachOf(rest, c, s0, s1).min - across >= minLen) { n = m; d = across; from = s0; to = s1; }
     }
     if (!n) {

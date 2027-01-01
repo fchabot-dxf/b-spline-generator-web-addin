@@ -1594,7 +1594,7 @@ function layContourBands(primitives, bands, opts) {
   let plannedBands = planBands(bands, L, H, set, closed);
   // Fred 2027-01-01 (fan option A, "hub piece"): opts.hubFan -- the frame's and an arch's corner fans are even wedges round one
   // hub piece (hub-fan.js), stopped square at the smallest face. Absent (a wall ring, a stroke) = the slices to the apex.
-  const fanRule = opts.hubFan ? { minFace: FAN_MIN_TIP_OF_HEIGHT * H, brickArea: L * H, ...(opts.hubFanSlicesAt ? { slicesAt: opts.hubFanSlicesAt } : {}) } : null;
+  const fanRule = opts.hubFan ? { minFace: FAN_MIN_TIP_OF_HEIGHT * H, brickArea: L * H, minHubArea: minPieceAreaOf(set, setBandPattern(opts.set, closed) || LAID_BY_COURSES), ...(opts.hubFanSlicesAt ? { slicesAt: opts.hubFanSlicesAt } : {}) } : null;
   // T86 item 28: a closed, outer stack (the frame) obeys the fit rule; centred and open ones (brush ribbons) have no board
   const fitBoard = closed && !opts.centered ? tessellate(primitives, BOARD_CLIP_ARC_STEPS) : null;
   const fitBoardSource = fitBoard ? primitives.flatMap((prim, k) => (prim.type === 'arc' ? Array(BOARD_CLIP_ARC_STEPS).fill(k) : [k])) : null;

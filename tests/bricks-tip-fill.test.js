@@ -23,7 +23,8 @@ function lay(tpl, L) {
   const r = generateBricks({ boardOutline: BOARD, set: SET, seed: 1, scale, suppression: 0, clumping: 0, frame: { primitives: prims, bands: FRAME_PRESETS.single_soldier } });
   // the frame as main lays it (no tip zones): the "before"
   // (centredRuns: the engine's own frame call -- frame-mirror 2027-01-01, the frame's runs are laid from their centre)
-  const before = bricksContourBands(prims, FRAME_PRESETS.single_soldier, { set: SET, seed: 1, scale, centredRuns: true }).bricks;
+  // (hubFan, courseSeams: the engine's own frame call too -- fan-hub-seam 2027-01-01, the hub fan and the seam rule)
+  const before = bricksContourBands(prims, FRAME_PRESETS.single_soldier, { set: SET, seed: 1, scale, centredRuns: true, hubFan: true, courseSeams: true }).bricks;
   return { r, before, tips: bareTips(r.interiorOutline, r.bricks, scaledSet(SET, scale)) };
 }
 const segDist = (p, a, b) => {
