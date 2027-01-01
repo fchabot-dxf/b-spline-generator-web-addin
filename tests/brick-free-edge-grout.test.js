@@ -22,7 +22,7 @@ import { runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/a
 import { brickDepth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
-import { elementGroutWidth } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { groutWidthOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 const C64 = JSON.parse(readFileSync('tests/fixtures/claude64-frame-band.json', 'utf8'));
@@ -40,7 +40,7 @@ const W = C64.widthIn, H = C64.heightIn, SPACING = 0.03;
 const g = { nx: Math.round(W / SPACING) + 1, nz: Math.round(H / SPACING) + 1 };
 const pointOf = (k) => ({ x: (k % g.nx) / (g.nx - 1) * W, y: H * (1 - Math.floor(k / g.nx) / (g.nz - 1)) });
 const hole = C64.groutRegion[0].holes[0], outer = C64.groutRegion[0].outer;
-const J = elementGroutWidth(saved(), 'frame'); // claude 64: 0.094 (its frame override)
+const J = groutWidthOf(saved()); // claude 64: 0.094 (its frame's: no Wall laid, general-size's fold)
 
 // the points the two rules are told apart on: the free edge's strip (in no brick, within half a joint of the joint region's hole
 // edge -- the band's side with no wall -- and with no brick across it on either axis: not a joint's mouth) and the joints between

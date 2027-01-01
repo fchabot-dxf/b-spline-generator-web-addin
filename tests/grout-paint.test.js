@@ -93,18 +93,19 @@ describe('generateBricks: interiorOutline is ADDITIVE', () => {
   });
 });
 
-describe('groutPaintOf: per element over the board-wide value over the defaults', () => {
+describe('groutPaintOf: the board\'s ONE grout paint (general-size, Fred 2027-01-01) over the defaults', () => {
   it('a saved board without the keys reads no colour', () => {
-    expect(groutPaintOf({}, 'wall')).toEqual({ color: null });
+    expect(groutPaintOf({})).toEqual({ color: null });
     expect(GROUT_PAINT_DEFAULT).toEqual({ color: null });
     expect(P.brickSettings.groutPaint).toEqual({ color: null });
-    expect(P.brickSettings.groutPaintByElement).toEqual({ wall: null, frame: null, brush: null });
+    expect(P.brickSettings.groutPaintByElement).toBeUndefined(); // no per-element paint on a new board
   });
-  it('null = inherit the board-wide value; an element’s own wins; the Raised brush shares the Brush’s', () => {
-    const s = { groutPaint: { color: '#cfc6b4' }, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b' }, brush: { color: null } } };
-    expect(groutPaintOf(s, 'wall')).toEqual({ color: '#cfc6b4' });
-    expect(groutPaintOf(s, 'frame')).toEqual({ color: '#3b3b3b' });
-    expect(groutPaintOf(s, 'raisedBrush')).toEqual({ color: null });
+  it('a saved board\'s per-element paint folds in: the Wall\'s own (it lays), else the Brick frame\'s, over the board-wide one', () => {
+    const s = { pattern: 'stretcher', frameBandPreset: 'three_band', groutPaint: { color: '#cfc6b4' }, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b' }, brush: { color: null } } };
+    expect(groutPaintOf(s)).toEqual({ color: '#3b3b3b' }); // the Wall had none: the frame's
+    expect(groutPaintOf({ ...s, groutPaintByElement: { ...s.groutPaintByElement, wall: { color: '#111111' } } })).toEqual({ color: '#111111' });
+    expect(groutPaintOf({ ...s, groutPaintByElement: undefined })).toEqual({ color: '#cfc6b4' });
+    expect(groutPaintOf({ ...s, groutPaintByElement: { wall: null, frame: null, brush: { color: '#3b3b3b' } } })).toEqual({ color: '#cfc6b4' }); // a stroke's never folds
   });
 });
 
@@ -212,9 +213,9 @@ describe('the lay draws one LOCKED grout node per Wall / Frame element', () => {
     expect(bricksHtml(ed)).toBe(before);
     const mask1 = await rasterizeBrickHeightMask(ed, { id: layerId }, 40, 50, 7, 9);
     expect(Buffer.from(mask1.body.buffer).equals(Buffer.from(mask0.body.buffer))).toBe(true);
-    // the per-element override: the frame alone goes charcoal
-    repaintGrout(ed, { ...painted, groutPaintByElement: { wall: null, frame: { color: '#3b3b3b' } } });
-    expect(wallG().getAttribute('fill')).toBe('#cfc6b4');
+    // the board's one paint: the wall and the frame go charcoal together
+    repaintGrout(ed, { ...painted, groutPaint: { color: '#3b3b3b' } });
+    expect(wallG().getAttribute('fill')).toBe('#3b3b3b');
     expect(q(ed, '[data-brick="grout"][data-brick-grout-of="frame"]')[0].getAttribute('fill')).toBe('#3b3b3b');
   });
 
@@ -345,7 +346,7 @@ describe('Brush stroke grout: the engine ribbon + one node per stroke', () => {
     }
     expect(brickElementAt(ed, { x: 1.5, y: 1 })).toEqual({ id: 'st1', kind: 'brush' });
     // paint it, move the stroke: its new node keeps the paint (never frozen into the stroke's snapshot)
-    repaintGrout(ed, { ...P.brickSettings, groutPaintByElement: { brush: { color: '#3b3b3b' } } });
+    repaintGrout(ed, { ...P.brickSettings, groutPaint: { color: '#3b3b3b' } });
     s1.setAttribute('x1', '0.5');
     forceRegenerateOwnedBrickElements(ed);
     const again = q(ed, '[data-brick="grout"]');

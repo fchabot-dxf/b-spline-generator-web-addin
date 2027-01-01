@@ -46,12 +46,12 @@ const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 /** A board that shows every control's writes: a 'stand' board (a new one's model) on a frame that lays accents, the Wall's
- *  Raised pattern, a band's and the strokes' accent on, a Flush Wall joint, a crumble and a Wear off the Finish line -- so a
+ *  Raised pattern, a band's and the strokes' accent on, a Flush joint (the board's one, general-size), a crumble and a Wear off the Finish line -- so a
  *  control that also writes the joints, the crumble or the Wear changes a value the board does not already hold. */
 const FIXTURE = () => ({ ...clone(DEFAULT.brickSettings), heightModel: 'stand', frameBandPreset: 'three_band', pattern: 'stretcher',
   accent: { ...clone(DEFAULT.brickSettings.accent), preset: 'checker' }, brushAccent: { ...clone(DEFAULT.brickSettings.brushAccent), preset: 'checker' },
   frameBandAccents: [{ ...clone(DEFAULT.brickSettings.brushAccent), preset: 'checker' }],
-  groutProfileByElement: { wall: 'flush', frame: null, brush: null }, suppression: 0.3, surfaceStyle: 'weathered', surfaceWear: 0.8, wearIn: 0.01 });
+  groutDepthIn: 0, suppression: 0.3, surfaceStyle: 'weathered', surfaceWear: 0.8, wearIn: 0.01 });
 
 /** Every leaf path of an object ('a.b.0.c' -> value); an empty object / array is a leaf of its own. */
 function flatten(o, pre = '', out = {}) {
@@ -83,13 +83,13 @@ const SIDE_WRITES = Object.freeze({
   // the pickers' side writes (audit overlaps.md #18, pre-existing, detection only -- not decided)
   brickWallPatternRow: { pattern: 'the picker itself', 'setIds.wall': 'the type follows the pick (_typeFollowsPick)', accent: 'a pattern that cannot take the accent drops it',
     'patternParams': 'a pattern\'s declared params' },
-  brickSharedSet: { setIds: 'the type itself', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width', wallStoneSetId: 'a stone wall\'s type',
+  brickSharedSet: { setIds: 'the type itself', groutWidthIn: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width (the board\'s one joint, general-size)', wallStoneSetId: 'a stone wall\'s type',
     frameBandPatterns: 'a rock set on the frame' },
   brickFramePresetRow: { frameBandPreset: 'the picker itself', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
-    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', brickSizeIn: 'FRAME_PRESET_KEEPS_BOARD: the size a pick must not move (a board with no Wall)', groutWidthIn: 'FRAME_PRESET_KEEPS_BOARD: the joint a pick must not move', groutDepthIn: 'FRAME_PRESET_KEEPS_BOARD: the joint a pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
   brickFrameOptionsRow: { frameBandPreset: 'an option is the preset\'s axis', 'setIds.frame': 'the type follows the pick', frameBandPatterns: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRows: 'FRAME_PRESET_LAYOUT_RESETS', frameBandRidgeAngle: 'FRAME_PRESET_LAYOUT_RESETS',
-    frameQuoin: 'an older board\'s L wrap is dropped on a pick', sizeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutDepthByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', groutProfileByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
-  brickWallRotationRow: { groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
+    frameQuoin: 'an older board\'s L wrap is dropped on a pick', brickSizeIn: 'FRAME_PRESET_KEEPS_BOARD: the size a pick must not move (a board with no Wall)', groutWidthIn: 'FRAME_PRESET_KEEPS_BOARD: the joint a pick must not move', groutDepthIn: 'FRAME_PRESET_KEEPS_BOARD: the joint a pick must not move', edgeByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move', colourByElement: 'FRAME_PRESET_KEEPS: the look the pick must not move' },
+  brickWallRotationRow: { groutWidthIn: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width (the board\'s one joint, general-size)' },
   brickColourRow: { colourByElement: 'the colours themselves', lookMode: 'a colour option shows the Colour look (audit overlaps.md #18)' },
   brickFrameCrumbleRow: { suppressFrame: 'its checkbox', frameSuppression: 'its value, written on check' },
   brickSeedRow: { seed: 'the seed' },
@@ -97,15 +97,15 @@ const SIDE_WRITES = Object.freeze({
   brickAccentActionsRow: { accent: 'Custom... opens the builder: its live tile', pattern: 'a custom bond' },
   brickFrameBandPatternRow: { frameBandPatterns: 'a band\'s pattern', frameBandRows: 'its courses', frameBandAccents: 'its accent pick (preset / clicks: no level)',
     frameBandRidgeAngle: 'its ridge angle', 'setIds.frame': 'a band pattern implies its set' },
-  brickBrushAccentRow: { brushAccent: 'the strokes\' accent pick (preset / clicks: no level)', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
-  brickGroutPaintRow: { groutPaintByElement: 'the layer\'s grout colour', groutPaint: 'the board\'s, with no layer' },
-  brickFrameQuoinRow: { frameQuoin: 'the Corners pick and its params', groutByElement: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width' },
+  brickBrushAccentRow: { brushAccent: 'the strokes\' accent pick (preset / clicks: no level)', groutWidthIn: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width (the board\'s one joint, general-size)' },
+  brickGroutPaintRow: { groutPaint: 'the board\'s one grout colour (general-size)' },
+  brickFrameQuoinRow: { frameQuoin: 'the Corners pick and its params', groutWidthIn: 'a type change keeps the joint: _resetJointsOnSetChange freezes its width (the board\'s one joint, general-size)' },
   brickFrameBottomEdgeRow: { frameBottomEdge: 'its toggle', frameSills: 'its Sills box' },
   brickTopModeRow: { brickTopMode: 'its own' },
   // rows with no data-brick-setting of their own (Easy's "N changed" does not count them): their own field
-  brickSizeBlock: { reliefIn: 'HEIGHT_FOLLOWS_SIZE, Fred 2026-12-27 (audit overlaps.md #8, not re-decided)', sizeByElement: 'its own' },
+  brickSizeBlock: { reliefIn: 'HEIGHT_FOLLOWS_SIZE, Fred 2026-12-27 (audit overlaps.md #8, not re-decided)', brickSizeIn: 'its own (the board\'s one size)' },
   brickPatternBuilder: { accent: 'the builder\'s live tile (its Save writes the Raised pattern)', pattern: 'its base bond is the Wall pattern' },
-  brickGroutDepthRow: { groutProfileByElement: 'its Reset: the one joint setting (a depth, or Flush)', groutDepthByElement: 'its Reset' },
+  brickGroutDepthRow: { groutDepthIn: 'its Reset: the one joint setting (a depth, or 0 = Flush)' },
   brickFrameOffsetRow: { 'frameOffset.on': 'a distance typed turns the offset on' },
 });
 /** A stored path several rows write, and why that is one setting (prefix -> why). */
@@ -116,8 +116,9 @@ const SHARED = Object.freeze({
   frameQuoin: 'Corners, and a frame preset\'s default corner',
     frameBandPatterns: 'a band\'s pattern, reset by a new preset; a rock type on the frame',
   frameBandRows: 'a band\'s courses, dropped by a new preset', frameBandRidgeAngle: 'a band\'s ridge angle, dropped by a new preset',
-  sizeByElement: 'the size box, and a preset pick freezing the frame\'s (FRAME_PRESET_KEEPS)', groutByElement: 'the joint width, and a type change / preset pick keeping it',
-  groutDepthByElement: 'the joint depth, and a preset pick keeping it', groutProfileByElement: 'the joint profile, and a preset pick keeping it',
+  // general-size (Fred 2027-01-01): the board's one size / joint
+  brickSizeIn: 'the size box, and a preset pick keeping it (FRAME_PRESET_KEEPS_BOARD)', groutWidthIn: 'the joint width, and a type change / preset pick keeping it',
+  groutDepthIn: 'the joint depth, and a preset pick keeping it',
   edgeByElement: 'the Edge taper, and a preset pick keeping the frame\'s', colourByElement: 'the colours, and a preset pick keeping the frame\'s',
   reliefIn: 'the Height, and HEIGHT_FOLLOWS_SIZE (Fred 2026-12-27)',
   accent: 'the Raised pattern, and its builder (Custom...)', pattern: 'the Wall pattern, and a custom bond the builder saves',
@@ -131,7 +132,7 @@ const UNWRITTEN = Object.freeze({
   wallAreaWidthIn: 'the editor\'s Area brush chips', userPatterns: 'the pattern builder\'s Save (a library, not a carve)',
   'accent.clicks': 'Pick accent bricks (canvas taps)', 'brushAccent.clicks': 'Pick accent bricks (canvas taps)',
   raisedLevelIn: 'Stroke lift (the context bar, next strokes)', raisedMode: 'the Brick stroke / Grout cut tool', orientation: 'the context bar (next strokes)',
-  profile: 'the context bar (next strokes)', brushBandPreset: 'the context bar (next strokes)', 'rusticByElement.brush': 'the context bar (next strokes)',
+  profile: 'the context bar (next strokes)', brushBandPreset: 'the context bar (next strokes)',
   frameBandTileFactor: 'saved Greek key boards only (MIGRATIONS greek-key-tile-legacy-1x)', frameBandMeanderCurves: 'saved Greek key boards only',
   frameCornerSize: 'legacy: the Corners pick replaced it', frameCorner: 'legacy: the Corners pick replaced it',
   'setIds.raisedBrush': 'the retired Raised brush\'s (the Brush\'s follows it)', 'setIds.brush': 'the Strokes\' Brick type (written in its region)',
@@ -142,7 +143,6 @@ const UNWRITTEN = Object.freeze({
   'elementLevelIn.wall': 'Wall lift (retired, kept on a saved board)', cover: 'Over features below', invert: 'Bricks are', wallRotationDeg: 'Rotation',
   patternParams: 'a pattern\'s own params', frameSills: 'Sills (portal only)',
   wallStoneSetId: 'a fieldstone wall\'s stone type (Brick type, on a stone pattern only: this board is brick)',
-  groutPaint: 'the board\'s grout colour, with no layer picked (a layer\'s writes groutPaintByElement)',
   frameOrnamentProfile: 'the Ornaments preset\'s own options (Options row, on that preset only)', frameOrnamentRelief: 'the Ornaments preset\'s own options',
   stripeStyles: 'the Stripes styles (the Brick stroke\'s top-bar options, per stroke)',
 });

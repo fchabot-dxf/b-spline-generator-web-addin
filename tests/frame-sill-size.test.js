@@ -12,7 +12,7 @@ import { layBoard, pascalLike } from './brick-legacy-board-helpers.js';
 import { DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import * as BS from '../bspline-frame-builder/b-spline-gen/html/core/board-scale.js';
-import { brickLayInput, frameSillRangeFor, frameBandsOf, elementSize, elementGroutWidth, elementEdgeRadius, elementSettings, resolvedSetFor, scaleFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickLayInput, frameSillRangeFor, frameBandsOf, brickSizeOf, groutWidthOf, elementEdgeRadius, elementSettings, resolvedSetFor, scaleFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { openStackDepth } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 
 const settingsOf = (preset, size, over = {}) => pascalLike({ frameBandPreset: preset, frameBandPatterns: [], sizeByElement: { wall: null, frame: size, brush: null },
@@ -78,7 +78,7 @@ describe('the Sill size field', () => {
   });
   it('Scale to fit scales it with the board', () => {
     const ctx = BS.boardScaleContext(0.5, { w: 7, h: 9 }, { w: 3.5, h: 4.5 });
-    const out = BS.scaleBrickSettings({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameSillSizeIn: 1.2 }, ctx, { elementSize, elementGroutWidth, elementEdgeRadius });
+    const out = BS.scaleBrickSettings({ ...JSON.parse(JSON.stringify(DEFAULT.brickSettings)), frameSillSizeIn: 1.2 }, ctx, { brickSizeOf, groutWidthOf, elementEdgeRadius });
     expect(out.frameSillSizeIn).toBeCloseTo(0.6, 9);
     expect(BS.BRICK_SCALE_FIELDS.frameSillSizeIn).toBe('plane');
   });

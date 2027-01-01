@@ -1,6 +1,6 @@
 /**
  * Fred 2026-12-28 ("Yes add it to the frame"): Uneven lengths (the Wall / Strokes' Rustic, library.js RUSTIC) on the BRICK
- * FRAME -- brickSettings.rusticByElement.frame, 0..1. Each band's straight run between two corners lays its whole middle
+ * FRAME -- brickSettings.unevenLengths (general-size 2027-01-01: the board's one; was rusticByElement.frame), 0..1. Each band's straight run between two corners lays its whole middle
  * pieces at uneven lengths in the RUSTIC range (seeded per band, row and side), the corner pieces and mitres exactly as
  * today (every piece the mitre zone touches is kept), a lap of RUSTIC.minLap off the course beside it in a band of several
  * rows (no level jitter since settings-overlap: lengths only). Absent / 0 = today's frame, byte-identical (pins taken on the base,
@@ -21,11 +21,18 @@ import { polygonIntersection, signedArea } from '../bspline-frame-builder/b-spli
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
 // a 9 x 12 portrait board, plain rectangle (the board's own outline) and template_2; Red brick (set 1) at each preset's best size
-const settingsFor = (preset, frame) => pascalLike({
-  setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, sizeByElement: { wall: null, frame: null, brush: null },
-  edgeByElement: { wall: null, frame: null, brush: null }, frameBandPreset: preset, frameBandPatterns: [], seed: 7, pattern: 'stretcher',
-  ...(frame === undefined ? {} : { rusticByElement: { wall: 0, brush: 0, frame } }),
-});
+// (general-size, Fred 2027-01-01: the board's ONE size and ONE Uneven lengths; the Wall inside lays at them too)
+const settingsFor = (preset, frame) => {
+  const s = pascalLike({
+    setIds: { wall: 1, frame: 1, brush: 1, raisedBrush: 1 }, brickSizeIn: FRAME_PRESETS[preset].bestSize || 1.25,
+    edgeByElement: { wall: null, frame: null, brush: null }, frameBandPreset: preset, frameBandPatterns: [], seed: 7, pattern: 'stretcher',
+    ...(frame === undefined ? {} : { unevenLengths: frame }),
+  });
+  delete s.sizeByElement;
+  return s;
+};
+/** a digest's frame half (count and hash): the pins below were taken with the Wall at its own 1 1/4 in, the frame at its best size */
+const frameHalf = (d) => { const [counts, frame] = d.split(':'); return `${counts.split('/')[0]}:${frame}`; };
 const BOARD_RECT = { templateId: null, W: 9, H: 12 };
 const BOARD_T2 = { templateId: 'template_2', W: 9, H: 12 };
 const editorOf = (W, H) => ({ _mW: W, _mH: H, _sketchLayer: { node: { querySelectorAll: () => [], querySelector: () => null } }, _layers: [] });
@@ -41,7 +48,7 @@ const PINS = {
   'three_band 0.75 rect': '438/99:a7d7bbfc75f7a9d1:cb2620c234adc2b3', // 0.75 in: all three bands fit 9 x 12 (1.25 drops the inner)
   'plain_soldier_1 template_2': '224/176:8324fd86558735bf:3f5aae97eee8a872',
 };
-const SIZE_075 = { sizeByElement: { wall: null, frame: 0.75, brush: null } };
+const SIZE_075 = { brickSizeIn: 0.75 };
 const CASES = [['plain_soldier_1', BOARD_RECT, 'plain_soldier_1 rect'], ['three_band', BOARD_RECT, 'three_band rect'],
   ['soldier_stretcher', BOARD_T2, 'soldier_stretcher template_2'], ['dentil_corbel', BOARD_RECT, 'dentil_corbel rect'],
   ['craftsman_apron', BOARD_RECT, 'craftsman_apron rect'], ['three_band', BOARD_RECT, 'three_band 0.75 rect', SIZE_075],
@@ -56,8 +63,8 @@ const extent = (p) => { const xs = p.map((q) => q.x), ys = p.map((q) => q.y); re
 describe('Uneven lengths on the Brick frame: absent / 0 = today (saved boards unchanged)', () => {
   for (const [preset, board, name, over] of CASES) {
     it(`${name}: absent and 0 lay the pinned frame`, () => {
-      expect(layDigest(lay(preset, undefined, board, over))).toBe(PINS[name]);
-      expect(layDigest(lay(preset, 0, board, over))).toBe(PINS[name]);
+      expect(frameHalf(layDigest(lay(preset, undefined, board, over)))).toBe(frameHalf(PINS[name]));
+      expect(frameHalf(layDigest(lay(preset, 0, board, over)))).toBe(frameHalf(PINS[name]));
     });
   }
 });
@@ -88,8 +95,8 @@ describe('Uneven lengths on the Brick frame: the lay', () => {
       for (const b of uneven.frameBricks) expect(area(b.polygon)).toBeGreaterThanOrEqual(0.25 * pitch * depth - 1e-6);
       // the same piece count (a run's whole pieces are re-cut, never added or dropped)
       expect(uneven.frameBricks.length).toBe(base.frameBricks.length);
-      // the wall inside is not touched
-      expect(layDigest({ frameBricks: [], bricks: uneven.bricks })).toBe(layDigest({ frameBricks: [], bricks: base.bricks }));
+      // the Wall inside (a running bond) takes the same one value (General, Fred 2027-01-01)
+      expect(layDigest({ frameBricks: [], bricks: uneven.bricks })).not.toBe(layDigest({ frameBricks: [], bricks: base.bricks }));
     });
   }
   it('three bands: every band uneven, corners kept; deterministic per seed, another seed another pattern', () => {
@@ -117,7 +124,7 @@ describe('Uneven lengths on the Brick frame: the lay', () => {
     expect(moved).toBeGreaterThan(10); // (re-cut pieces there are: their lengths moved, never their heights)
   });
   it('a preset that cannot take it (dentil + corbel motifs) lays as today even with a value saved from another preset', () => {
-    expect(layDigest(lay('dentil_corbel', 1))).toBe(PINS['dentil_corbel rect']);
+    expect(frameHalf(layDigest(lay('dentil_corbel', 1)))).toBe(frameHalf(PINS['dentil_corbel rect']));
   });
   it('the engine itself leaves a fixed-geometry motif band (dentil, corbel table) as laid; only plain bands re-cut', () => {
     const primitives = boardPrimitives(null, 9, 12), s = settingsFor('dentil_corbel', 0), bands = frameBandsOf(s);
@@ -231,7 +238,7 @@ describe(`Uneven lengths sweep (${SWEEP_FULL ? 'full' : 'fast set'})`, () => {
   for (const tpl of SWEEP_TEMPLATES) for (const [W, H] of SWEEP_BOARDS) {
     it(`${tpl} ${W}x${H}: no new overlap, same count, re-cut pieces plain`, () => {
       for (const preset of SWEEP_PRESETS) {
-        const board = { templateId: tpl, W, H }, over = { sizeByElement: { wall: null, frame: 0.75, brush: null } };
+        const board = { templateId: tpl, W, H }, over = SIZE_075;
         const base = lay(preset, 0, board, over), uneven = lay(preset, 1, board, over);
         expect(uneven.frameBricks.length, preset).toBe(base.frameBricks.length);
         const baseKeys = new Set(base.frameBricks.map(key));

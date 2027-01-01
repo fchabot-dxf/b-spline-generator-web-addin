@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { BRICK_SETS, FRAME_PRESETS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, elementSettings, elementGroutWidth, isRockFrame, elementSize, elementGroutDepth, elementGroutProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { ROCK_SET_ID, BRICK_SET_IDS, elementSetId, elementSettings, isRockFrame, brickSizeOf, groutWidthOf, boardJointOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { MIGRATIONS, runMigrations } from '../bspline-frame-builder/b-spline-gen/html/main/app-init.js';
 
 describe('rock vs brick sets, from the declared layouts', () => {
@@ -36,10 +36,10 @@ describe('elementSetId', () => {
   });
   it('a pre-item-23 settings object (one setId) still resolves; elementSettings carries the element\'s set', () => {
     expect(elementSetId({ setId: 1, pattern: 'stretcher' }, 'frame')).toBe(1);
-    // + its own joint (grout per element): none set -> the element's set's declared one
-    // + (Fred 2026-10-11, per-pattern defaults) its own size and joint depth / profile: none set -> its pattern's defaults
-    expect(elementSettings(base, 'frame')).toEqual({ ...base, setId: 5, brickLengthIn: elementSize(base, 'frame'),
-      grout: { ...(base.grout || {}), widthIn: elementGroutWidth(base, 'frame'), depthIn: elementGroutDepth(base, 'frame'), profile: elementGroutProfile(base, 'frame') } });
+    // + the board's ONE size and joint (general-size, Fred 2027-01-01): none set -> the defaults
+    expect(elementSettings(base, 'frame')).toEqual({ ...base, setId: 5, brickLengthIn: brickSizeOf(base),
+      grout: { ...(base.grout || {}), widthIn: groutWidthOf(base), ...boardJointOf(base) } });
+    expect(brickSizeOf(base)).toBe(1.25);
   });
 });
 

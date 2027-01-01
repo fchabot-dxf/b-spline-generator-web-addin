@@ -15,12 +15,12 @@ import FRAME_DEFS from '../bspline-frame-builder/b-spline-gen/html/data/frame-de
 import { normalizeFrameRecord } from '../bspline-frame-builder/b-spline-gen/html/core/frame-record.js';
 import { frameContourSilhouette } from '../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js';
 import { generateBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/engine.js';
-import { elementSize, elementGroutWidth, elementEdgeRadius, buildRibbonPrimitives, frameBandsOf, brushBandsOf, brickLayInput, elementSettings, resolvedSetFor, scaleFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { brickSizeOf, groutWidthOf, elementEdgeRadius, buildRibbonPrimitives, frameBandsOf, brushBandsOf, brickLayInput, elementSettings, resolvedSetFor, scaleFor } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { openStackDepth } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/contour-bands.js';
 import * as ARCH from '../bspline-frame-builder/b-spline-gen/html/core/bricks/arch-surround.js';
 const { ARCH_SPECS, ARCH_INCH_KEYS } = ARCH;
 
-const RESOLVE = { elementSize, elementGroutWidth, elementEdgeRadius };
+const RESOLVE = { brickSizeOf, groutWidthOf, elementEdgeRadius }; // main/board-scale.js BRICK_RESOLVE
 const B79 = { w: 7, h: 9 }, B3545 = { w: 3.5, h: 4.5 };
 const S = 0.5; // 7 x 9 -> 3.5 x 4.5
 const ctx = BS.boardScaleContext(S, B79, B3545);
@@ -89,8 +89,8 @@ const INCH_KEYS_NOT_NAMED_IN = ['thickness', 'stampEdgeFilletRadius', 'smoothRad
 const BOARD_SIZE = ['widthIn', 'heightIn'];
 /** brickSettings fields holding inches or board points, each with a probe value of its real shape. */
 const BRICK_INCH_FIELDS = {
-  sizeByElement: { wall: 1, frame: 1, brush: 1 }, grout: { widthIn: 0.05, depthIn: 0.05 }, groutByElement: { wall: 0.05, frame: 0.05, brush: 0.05 },
-  groutDepthByElement: { wall: 0.05, frame: 0.05, brush: 0.05 }, edgeByElement: { wall: 0.03, frame: 0.03, brush: 0.03 },
+  brickSizeIn: 1, grout: { widthIn: 0.05, depthIn: 0.05 }, groutWidthIn: 0.05, // general-size: the board's one size / joint
+  groutDepthIn: 0.05, edgeByElement: { wall: 0.03, frame: 0.03, brush: 0.03 },
   heights: [{ id: 'h', level: 0.05, pick: 'points', points: [{ x: 1, y: 1 }] }], frameBlocks: [{ id: 'b', x: 1, y: 1 }],
   removals: [{ id: 'r', kind: 'wall', pick: 'points', points: [{ x: 1, y: 1 }] }],
   reliefIn: 0.125, topRoundIn: 0.01, wearIn: 0.01, raisedLevelIn: 0.0625, elementLevelIn: { wall: 0.1, frame: 0.1 }, accentLiftIn: 0.05,

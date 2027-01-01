@@ -18,7 +18,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', ()
 
 import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
-import { elementGroutProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { boardJointOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).replace(/<script[\s\S]*?<\/script>/g, '');
@@ -34,7 +34,7 @@ beforeAll(() => {
 describe('fresh boot: the sidebar shows the declared brick defaults', () => {
   it('grout is Recessed: the Joint depth field shows the default recess (not 0 = flush)', () => {
     // per element since 2026-10-11: none overridden, each element on its pattern's default (Recessed)
-    for (const k of ['wall', 'frame', 'brush']) expect(elementGroutProfile(P.brickSettings, k), k).toBe('recessed');
+    expect(boardJointOf(P.brickSettings).profile).toBe('recessed'); // the board's one joint (general-size)
     // the Recessed / Flush pair retired (owner 2026-12-28): the one joint field shows the depth, 0 only when Flush
     expect(Number(document.getElementById('brickGroutDepth').value)).toBeGreaterThan(0);
   });

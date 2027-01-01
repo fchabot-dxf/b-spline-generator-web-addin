@@ -20,7 +20,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ sho
 vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/editor-commit.js', () => ({ commitEdit: vi.fn() }));
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
-import { bricksForStroke, elementSize, elementSetId, BRUSH_STRIPES, STROKE_LAY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { bricksForStroke, brickSizeOf, elementSetId, BRUSH_STRIPES, STROKE_LAY } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -28,7 +28,7 @@ const BODY = HTML.slice(HTML.indexOf('<body'), HTML.indexOf('</body>') + 7).repl
 const $ = (id) => document.getElementById(id);
 const STROKE = [{ x: 0, y: 0 }, { x: 4, y: 0 }]; // a straight 4 in stroke
 // a stroke frozen from the panel as the Brush tool freezes one (brickBrushHandler.finish: settings + the tool's overrides)
-const frozen = () => ({ ...P.brickSettings, setId: elementSetId(P.brickSettings, 'brush'), brickLengthIn: elementSize(P.brickSettings, 'brush'),
+const frozen = () => ({ ...P.brickSettings, setId: elementSetId(P.brickSettings, 'brush'), brickLengthIn: brickSizeOf(P.brickSettings),
   [STROKE_LAY.key]: STROKE_LAY.current });
 const rowsOf = (bricks) => new Set(bricks.map((b) => Math.round(b.polygon.reduce((s, p) => s + p.y, 0) / b.polygon.length * 100))).size;
 
@@ -43,9 +43,9 @@ beforeAll(() => {
 });
 
 describe('the Brush "Width / pattern" picks lay the courses they name (audit bug 2)', () => {
-  beforeEach(() => { P.brickSettings.sizeByElement = { ...(P.brickSettings.sizeByElement || {}), brush: null }; }); // the default size
+  beforeEach(() => { P.brickSettings.brickSizeIn = null; delete P.brickSettings.sizeByElement; }); // the default size (the board's one, general-size)
   it('at the Brush\'s default size: 1-wide lays 1 course, 2-wide lays 2', () => {
-    expect(elementSize(P.brickSettings, 'brush')).toBe(1.25); // the default the audit measured on
+    expect(brickSizeOf(P.brickSettings)).toBe(1.25); // the default the audit measured on
     $('brickBrushPreset_stretcher_1').click();
     expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
     $('brickBrushPreset_stretcher_2_running').click();
@@ -54,7 +54,7 @@ describe('the Brush "Width / pattern" picks lay the courses they name (audit bug
     expect($(`brickBrushStripes_2`).classList.contains('active')).toBe(true); // the Stripes row shows the courses laid
   });
   it('1-wide stays one course at a small size too (0.375 in: the 0.2 in band snapped to 2 courses)', () => {
-    P.brickSettings.sizeByElement = { ...(P.brickSettings.sizeByElement || {}), brush: 0.375 };
+    P.brickSettings.brickSizeIn = 0.375;
     $('brickBrushPreset_stretcher_1').click();
     expect(rowsOf(bricksForStroke(STROKE, frozen()))).toBe(1);
   });

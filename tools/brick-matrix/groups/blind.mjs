@@ -73,8 +73,9 @@ export const BLIND_BUDGET = {
     // the Bricks regroup (Fred 2026-12-28, B): Brick type / Brick colour / Grout colour live ONLY in each layer's block -- the
     // Wall row picked in the sidebar (a touch), then its own controls (the colour: its swatch opens the app's mosaic, a cell picked)
     { name: 'Wall card: brick type Grey brick (bricks laid)', closeEditor: true, sidebar: 'layers', pre: ['layerCardName_bricks', 'sidebar:wall'], act: { tap: 'brickSet_4' } },
-    { name: 'Wall card: grout colour None (bricks laid)', sidebar: 'layers', act: { tap: 'brickGroutColorNone' } },
     { name: 'Wall card: brick colour from the mosaic (bricks laid)', sidebar: 'layers', pre: ['brickColour_field'], act: { tapSel: '.color-mosaic-cell:nth-child(5)' } },
+    // general-size (Fred 2027-01-01): the ONE grout colour is the Bricks row's (General), no layer card's
+    { name: 'Bricks card: grout colour None (bricks laid)', sidebar: 'layers', pre: ['sidebar:bricks'], act: { tap: 'brickGroutColorNone' } },
     // seat A's re-time 2026-10-09 (loaded board): the size nudge's apply serialised every carved layer in the tap, 55-85 ms
     // before the 'frame' card -- main/ui-bindings.js PARAM_STAGES
     { name: 'Board width change (bricks laid)', sidebar: 'board', act: { set: 'widthIn', value: 7.5 } },

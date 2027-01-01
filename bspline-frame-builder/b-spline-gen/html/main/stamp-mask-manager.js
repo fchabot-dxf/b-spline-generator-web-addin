@@ -11,7 +11,7 @@ import { frameLoopsWorld } from '../core/preview/frame-mesh.js';
 import { maskEdgeSource } from '../core/bricks/mask-edge.js';
 import { frameWindowGeometry } from '../editor/contour-from-frame.js';
 import { rectContains } from '../core/inset-window.js';
-import { layerHasBrickPieces, brickDepth, elementGroutWidth, elementGroutDepth, elementGroutProfile, BRICK_KINDS, accentLiftOf } from '../editor/editor-brick-tool.js';
+import { layerHasBrickPieces, brickDepth, groutWidthOf, boardJointOf, accentLiftOf } from '../editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask, brickHeightMaskText } from '../editor/editor-brick-height-mask.js';
 import { boardWearLook } from '../editor/brick-surface-styles.js';
 import { withLoadingStage } from '../core/loading-signal.js';
@@ -52,11 +52,9 @@ export function brickMaskOptions(bs) {
   return { topMode: bs && bs.brickTopMode, // F35 item 18: Flat | Organic brick tops
     surfaceStyle: wear.surfaceStyle, surfaceWear: wear.surfaceWear,
     uniform: !!(bs && bs.uniformBricks === true), // brick frame redo: one kind, no random chips
-    // the joint recess reaches the WIDEST element joint (per-element grout): every joint's gap is covered
-    groutWidthIn: bs ? Math.max(...BRICK_KINDS.map((k) => elementGroutWidth(bs, k))) : undefined,
-    // Fred 2026-10-11: each element's joint depth + Recessed | Flush (its override, else its pattern's default)
-    groutByKind: bs ? Object.fromEntries(['wall', 'frame', 'brush'].map((k) => [k,
-      { depthIn: elementGroutDepth(bs, k), profile: elementGroutProfile(bs, k) }])) : undefined,
+    // general-size (Fred 2027-01-01): the board's ONE joint -- its width (the recess's reach), depth and Recessed | Flush
+    groutWidthIn: bs ? groutWidthOf(bs) : undefined,
+    ...(bs ? { groutDepthIn: boardJointOf(bs).depthIn, groutProfile: boardJointOf(bs).profile } : {}),
     levels: bs && bs.elementLevelIn, // F35 item 16: per-element Level
     edges: bs && bs.edgeByElement, // Fred 2026-10-11: per-element EDGE TAPER
     accent: bs && bs.accent, // F35 item 15: raised accents (Wall)

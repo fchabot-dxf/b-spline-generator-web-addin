@@ -2919,16 +2919,6 @@
               <!-- per-element accents (advisor): the Brush's Accent row -- presets + Click bricks + its signed level,
                    on every stroke's own grid (main/brick-panel.js renderAccentRowFor) -->
               <div id="brickBrushAccentRow"></div>
-              <!-- F35 item 29 (a): RUSTIC for the strokes drawn from now on (frozen into each stroke) -->
-              <div id="brickRusticRow_brush" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_brush" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_brush" value="0" min="0" max="1" step="0.05"></div>
-                </div>
-                <!-- bricks audit bug 3: why the row is greyed, ON the row (main/brick-control-requires.js `note`) -->
-                <span id="brickRusticNote_brush" class="brick-inline-note" role="note" style="display:none; font-size:11px; opacity:0.7; margin:-8px 0 12px;"></span>
-              </div>
               <div id="brickBrushProfileRow">
               <!-- brick polish item 8: no "Brush:" prefix (the bar is the Brush's own row); "Striped" (the code value stays 'bricks', the id ...Stripped) -->
               <label class="cad-label" style="font-weight:600; opacity:0.75; margin-bottom:4px;">Profile</label>
@@ -3009,15 +2999,6 @@
                 <div class="cad-slider-row" style="margin-bottom:12px;">
                   <input type="range" id="brickLargeStonesSlider" class="cad-slider" min="0" max="1" step="0.05" value="0.5">
                   <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickLargeStones" value="0.5" min="0" max="1" step="0.05"></div>
-                </div>
-              </div>
-              <!-- F35 item 29 (a): RUSTIC for a running bond (main/brick-panel.js syncRusticRows; hidden until the
-                   engine lists 'rustic') -->
-              <div id="brickRusticRow_wall" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_wall" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_wall" value="0" min="0" max="1" step="0.05"></div>
                 </div>
               </div>
               <!-- F35 item 16: LEVEL, this element's height offset (+ proud / - recessed), 3D only. Retired 2026-12-28 (it does
@@ -3132,15 +3113,6 @@
                    anyway, so remove that"): the bands follow the frame's outer edge, the board rectangle with no template -->
               <!-- F35 item 50: the Level row owns its line + bottom margin (the stepper wraps the input, so a margin on
                    the input stayed INSIDE the wrapper and the section edge cut the stepper box, measured flush) -->
-              <!-- Fred 2026-12-28: UNEVEN LENGTHS on the Brick frame (brickSettings.rusticByElement.frame; main/brick-panel.js
-                   syncRusticRows -- only on a preset that takes it, library.js frameTakesUnevenLengths) -->
-              <div id="brickRusticRow_frame" style="display:none;">
-                <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
-                <div class="cad-slider-row" style="margin-bottom:12px;">
-                  <input type="range" id="brickRusticSlider_frame" class="cad-slider" min="0" max="1" step="0.05" value="0">
-                  <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickRustic_frame" value="0" min="0" max="1" step="0.05"></div>
-                </div>
-              </div>
               <div id="brickLevelRow_frame" class="brick-level-row" style="margin-bottom:12px;">
                 <label class="cad-label"><span data-ui-label="liftIn">Frame lift (in)</span></label>
                 <input type="number" id="brickLevel_frame" value="0" min="-0.25" max="0.25" step="0.015625" style="width:100%;" title="+ sits proud of the other bricks, - sits recessed (3D only)">
@@ -3175,7 +3147,9 @@
             <!-- F35 item 16 (Fred: "I'd rather they all have the same size"): ONE global brick
                  SIZE in real inches, replacing the old separate Frame-brick-length override and
                  the 0.5-2x Scale multiplier -- shared by Wall, every Frame band, and Brush.
-                 #brickSize (the number box) is real inches, exact. -->
+                 #brickSize (the number box) is real inches, exact. general-size (Fred 2027-01-01): the size, the joint's
+                 width / depth and the grout colour are General's again, the board's one each (brickSettings.brickSizeIn,
+                 groutWidthIn, groutDepthIn, groutPaint). -->
             <div id="brickSharedLayout">
               <!-- brick regions (Fred 2026-12-25): the board-wide Set / Brick colour / Grout colour rows (main/brick-panel.js BRICK_QUICK_SETTINGS),
                    each in its own host since the regroup (owner 2026-12-28): Set + Brick colour in the Bricks row's Bricks section, Grout colour in its Grout -->
@@ -3234,6 +3208,16 @@
             </div>
             </div>
 
+            <!-- general-size (Fred 2027-01-01, "I dont want to decide per element"): UNEVEN LENGTHS, the board's ONE (brickSettings.unevenLengths;
+                 main/brick-panel.js syncRusticRows / setUnevenLengths) -- every element lays it where its lay reads it (a running-bond Wall,
+                 a Brick frame preset that takes it, a Striped stroke). Hidden until the engine lists 'rustic'. -->
+            <div id="brickUnevenRow" style="display:none;">
+              <label class="cad-label"><span data-ui-label="unevenLengths">Uneven lengths</span></label>
+              <div class="cad-slider-row" style="margin-bottom:12px;">
+                <input type="range" id="brickUnevenSlider" class="cad-slider" min="0" max="1" step="0.05" value="0">
+                <div class="cad-stepper cad-stepper-wide"><input type="number" id="brickUneven" value="0" min="0" max="1" step="0.05"></div>
+              </div>
+            </div>
             <div id="brickClumpingRow">
             <label class="cad-label">Clumping</label>
             <div class="cad-slider-row" style="margin-bottom:10px;">

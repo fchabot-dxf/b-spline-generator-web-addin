@@ -1,6 +1,6 @@
 /**
- * F35 item 29 (a) + (b): the RUSTIC slider (Wall + Brush; hidden until the engine lists 'rustic', seat B T86-22;
- * the Wall's only for a running bond) and WEAR on rock walls (the existing Weathered Wear slider must show for a
+ * F35 item 29 (a) + (b): the RUSTIC slider (Uneven lengths, the board's one since general-size 2027-01-01; hidden until the
+ * engine lists 'rustic', seat B T86-22) and WEAR on rock walls (the existing Weathered Wear slider must show for a
  * fieldstone wall too: the engine side is seat B's T86-23).
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -25,7 +25,7 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/editor/contour-from-frame.js
   return { ...actual, frameContourSilhouette: vi.fn(() => ({ primitives: [] })) };
 });
 
-import { initBrickPanel, setRustic, setWallPattern, setWear, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
+import { initBrickPanel, setUnevenLengths, setWallPattern, setWear, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { runBricks, isRunningBond } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const FIXTURE = `
@@ -39,7 +39,7 @@ const FIXTURE = `
   </div>
   <div id="brickFramePresetList"></div>
   <div id="brickBrushPresetList"></div>
-  <div id="brickPatternList"></div><div id="brickRusticRow_wall" style="display:none;"><input type="range" id="brickRusticSlider_wall"><input id="brickRustic_wall"></div><div id="brickRusticRow_brush" style="display:none;"><input type="range" id="brickRusticSlider_brush"><input id="brickRustic_brush"></div>
+  <div id="brickPatternList"></div><div id="brickUnevenRow" style="display:none;"><input type="range" id="brickUnevenSlider"><input id="brickUneven"></div>
   <label id="brickFrameBandPatternLabel">Band patterns</label><div id="brickFrameBandPatternList"></div>
   <div id="brickSetRow"></div>
   <div id="brickSizePresetList"></div>
@@ -75,7 +75,8 @@ function setup(tool = 'wall') {
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
   P.brickSettings.pattern = 'stretcher';
-  P.brickSettings.rusticByElement = { wall: 0, brush: 0 };
+  delete P.brickSettings.rusticByElement;
+  P.brickSettings.unevenLengths = 0;
   P.brickSettings.frameBandPatterns = [];
   initBrickPanel();
   (tool === 'wall' || tool === 'frame' ? selectBrickRegion(tool) : $(`brickTool_${tool}`).click());
@@ -91,29 +92,25 @@ describe('item 29 (a): Rustic', () => {
     expect(isRunningBond('header')).toBe(true);
     for (const p of ['stack', 'soldier', 'flemish', 'herringbone', 'fieldstone', 'none']) expect(isRunningBond(p), p).toBe(false);
   });
-  it('hidden until the engine lists rustic -- then the Wall row only for a running bond, the Brush row always', () => {
+  // general-size (Fred 2027-01-01, "I dont want to decide per element"): ONE Uneven lengths row (General's), the board's value
+  // every element reads where its lay takes it (a running-bond Wall, a Brick frame preset that takes it, a Striped stroke)
+  it('hidden until the engine lists rustic -- then the one row shows, whatever the Wall pattern (the frame and strokes read it too)', () => {
     setup();
-    expect(shown('brickRusticRow_wall')).toBe(false);
-    expect(shown('brickRusticRow_brush')).toBe(false);
+    expect(shown('brickUnevenRow')).toBe(false);
     root.remove(); engineOpts.extra = ['rustic'];
     setup();
-    expect(shown('brickRusticRow_wall')).toBe(true);
-    expect(shown('brickRusticRow_brush')).toBe(true);
+    expect(shown('brickUnevenRow')).toBe(true);
     setWallPattern('stack');
-    expect(shown('brickRusticRow_wall')).toBe(false);
-    setWallPattern('stretcher');
-    expect(shown('brickRusticRow_wall')).toBe(true);
+    expect(shown('brickUnevenRow')).toBe(true);
   });
-  it('per element: the Wall value re-lays the wall; a Brush value only saves (each new stroke freezes it)', () => {
+  it('the board\'s one value: it re-lays, clamps to 0..1, and a new stroke freezes it', () => {
     engineOpts.extra = ['rustic'];
     setup();
-    setRustic('wall', 0.4);
-    expect(P.brickSettings.rusticByElement).toEqual({ wall: 0.4, brush: 0 });
+    setUnevenLengths(0.4);
+    expect(P.brickSettings.unevenLengths).toBe(0.4);
     expect(runBricks).toHaveBeenCalledTimes(1);
-    runBricks.mockClear();
-    setRustic('brush', 1.7); // clamped to 0..1
-    expect(P.brickSettings.rusticByElement.brush).toBe(1);
-    expect(runBricks).not.toHaveBeenCalled();
+    setUnevenLengths(1.7); // clamped to 0..1
+    expect(P.brickSettings.unevenLengths).toBe(1);
     $('brickTool_brush').click();
     expect(window.svgEditor._brickStrokeOverrides().rustic).toBe(1);
   });

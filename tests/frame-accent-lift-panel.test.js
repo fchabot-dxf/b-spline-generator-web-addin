@@ -193,7 +193,7 @@ describe('the ONE Accent lift row (General)', () => {
     expect(BRICK_ROW_ICONS).not.toHaveProperty('brickFrameAccentLiftRow');
     expect(BRICK_ROW_ICONS).not.toHaveProperty('brickAccentLevelRow');
     const bricks = BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'bricks');
-    expect(bricks.rows.slice(0, 2)).toEqual(['brickReliefHeightRow', 'brickAccentLiftRow']);
+    expect(bricks.rows.slice(0, 3)).toEqual(['brickSizeBlock', 'brickReliefHeightRow', 'brickAccentLiftRow']); // (the board's one size first, general-size 2027-01-01)
     expect(bricks.easyRows).toContain('brickAccentLiftRow');
     for (const layer of ['wall', 'frame', 'brush']) {
       const rows = BRICK_TAB_SECTIONS[layer].sections.flatMap((x) => x.rows);

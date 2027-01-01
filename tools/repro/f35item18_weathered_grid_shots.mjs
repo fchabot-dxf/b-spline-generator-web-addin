@@ -64,10 +64,10 @@ const setup = await evalJS(`(async()=>{
   const { updateP, P } = await import('./core/state.js');
   document.getElementById('btnEditFrameShape').click(); await W(3000);
   document.getElementById('editorTabBrick').click(); await W(300);
-  const { setBrickSize, setGroutProfile } = await import('./main/brick-panel.js');
+  const { setBrickSize, setJointDepth } = await import('./main/brick-panel.js');
   document.getElementById('brickTool_wall').click(); await W(800);
   setBrickSize(${SIZE_IN}, 'auto'); await W(1500);
-  setGroutProfile('recessed'); await W(500);
+  setJointDepth(0.05); await W(500); // Recessed (general-size: the one Joint depth, 0 = flush)
   updateP('spacing', ${SPACING});
   // the capture's lighting: sun high and from the top-left of the view, fill low; app lighting untouched
   const p = window.__preview, T = p._THREE;

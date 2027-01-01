@@ -71,7 +71,7 @@ describe('item 43: the Brick tab strip', () => {
     // Brick-tab v2: a row is declared by its scope or by the Brick-tab section that holds it
     const sectionRows = new Set(Object.values(BRICK_TAB_SECTIONS).flatMap((t) => t.sections.flatMap((s) => s.rows)));
     for (const b of blocks) expect(BRICK_ROW_SCOPES[b.id] || sectionRows.has(b.id), b.id || b.outerHTML.slice(0, 60)).toBeTruthy();
-    // Fred 2026-10-11: the size went per element -- every shared row is an element row now (General's rows are its sections')
+    // every shared row is an element row (General's rows are its sections': the size and the joint since general-size 2027-01-01)
     expect(new Set(Object.values(BRICK_ROW_SCOPES))).toEqual(new Set(['element']));
   });
 

@@ -172,7 +172,7 @@ describe('the advisor\'s small fixes', () => {
   });
   it('3b: the Bricks\' feature block reads the regroup\'s sections (Fred 2026-12-28: no all-layer Set & colours -- per layer only); the leaf-veins filter keeps its Randomness', () => {
     const titles = Object.fromEntries(BRICK_TAB_SECTIONS.general.sections.map((s) => [s.id, s.title]));
-    expect(titles).toEqual({ top: 'Brick top', bricks: 'Bricks', surface: 'On the surface', more: 'More' });
+    expect(titles).toEqual({ top: 'Brick top', bricks: 'Bricks', grout: 'Grout', surface: 'On the surface', more: 'More' }); // (the one Grout: general-size 2027-01-01)
     expect(PLANT_CONTROLS.find((c) => c.key === 'plantRandomness').label).toBe('Randomness');
   });
   it('3c: the Bricks summary names its layers in the order its rows list them', async () => {

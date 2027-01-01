@@ -46,16 +46,8 @@ export const FRAME_BANDS_FACT = 'frameHasBands';
  *  band-capable layout) -- tests/brick-control-requires.test.js holds the two to the same list */
 export const FRAME_PATTERN_SET_IDS = Object.freeze(BRICK_SETS
   .filter((s) => s.layout !== 'bond' && s.frameBands !== 'set' && !!(BRICK_PATTERNS[s.layout] && BRICK_PATTERNS[s.layout].bandCapable)).map((s) => s.id));
-/** Bricks audit bug 3 (2026-12-28): whether a stroke of the Brush's profile lays rustic lengths -- the engine's own answer
- *  (editor-brick-tool.js strokeLaysRustic); the Strokes layer's Rustic row greys and says so while it does not. Fred
- *  2026-12-28 ("Make it work"): a Striped stroke does (lay 3); a Continuous one is one band with no joints: it does not. */
-export const STROKE_RUSTIC_FACT = 'strokeLaysRustic';
-export const STROKE_RUSTIC_INERT = 'A Continuous stroke is one unbroken band -- no joints, so no brick lengths to vary. Striped strokes lay uneven lengths'; // (the naming, owner 2026-12-28: Rustic -> Uneven lengths)
-/** Fred 2026-12-28 ("Make it work"): a stroke drawn from now on lays its Rustic (editor-brick-tool.js STROKE_LAY_RULES
- *  rustic 'uneven', lay 3), one drawn before keeps its lay -- so with such a stroke picked the row greys and says so
- *  (detection only: its value is kept, never rewritten). */
-export const PICKED_STROKE_RUSTIC_FACT = 'pickedStrokeLaysRustic';
-export const PICKED_STROKE_RUSTIC_OLD = 'This stroke was drawn before strokes laid uneven lengths: it keeps its lay. Draw it again to vary its lengths';
+// (the Strokes layer's own Uneven lengths row and its two greying facts left with general-size, Fred 2027-01-01: the one
+// Uneven lengths is General's; a Continuous stroke or one drawn before lay 3 simply lays none)
 
 // Audit v2 N5: the main sidebar's BRICK controls (quick settings + 3D) -- they act on laid Wall/Frame bricks. (The joint
 // depth + Recessed / Flush left them 2026-10-11: per element in the editor's Size & joint section, like the joint width.)
@@ -115,7 +107,7 @@ export const BRICK_CONTROL_REQUIRES = [
   // (Joint depth's rule left with the Recessed / Flush pair, owner 2026-12-28: the depth is the one joint setting, 0 = flush)
   { controls: ['brickLargeStonesRow'], requires: { engineOption: 'largeStones' }, hides: true,
     why: 'Large stones needs the fieldstone engine option (seat B, T86 item 17) -- hidden until the engine reads it' },
-  { controls: ['brickRusticRow_wall', 'brickRusticRow_brush', 'brickRusticRow_frame'], requires: { engineOption: 'rustic' }, hides: true,
+  { controls: ['brickUnevenRow'], requires: { engineOption: 'rustic' }, hides: true,
     why: 'Rustic coursing is laid by the engine (seat B, T86 item 22) -- hidden until it reads it' },
   { controls: ['brickTool_area', 'brickWallAreaRow'], requires: { engineOption: 'wallRegion' }, hides: true,
     why: 'Painting wall areas needs the engine\'s strokes-to-region op (seat B, T86 item 18) -- hidden until it exists' },
@@ -144,10 +136,6 @@ export const BRICK_CONTROL_REQUIRES = [
   { controls: ['brickFrameFanCentre_eye', 'brickFrameFanCentre_stone'], requires: { fact: FAN_FACT }, why: FAN_CENTRE_NO_FAN, note: 'brickFrameFanCentreNote' },
   // bricks audit 2: White rocks on a band-less frame preset (the Arch) -- its Set row button (brickSet_<id>, renderSetRow)
   { controls: FRAME_PATTERN_SET_IDS.map((id) => `brickSet_${id}`), requires: { fact: FRAME_BANDS_FACT }, why: FRAME_NO_BANDS_FOR_STONES },
-  // bricks audit bug 3: the Strokes layer's Rustic (the Wall's own row is laid by its running bonds: no rule)
-  { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: STROKE_RUSTIC_FACT }, why: STROKE_RUSTIC_INERT, note: 'brickRusticNote_brush' },
-  // + a picked stroke drawn before strokes laid Rustic (its lay keeps the old rule)
-  { controls: ['brickRustic_brush', 'brickRusticSlider_brush'], requires: { fact: PICKED_STROKE_RUSTIC_FACT }, why: PICKED_STROKE_RUSTIC_OLD, note: 'brickRusticNote_brush' },
   ...KEPT_RULES, // last: a control's own greying rule (Clumping's crumble, above) is the one the brick matrix finds first
 ];
 

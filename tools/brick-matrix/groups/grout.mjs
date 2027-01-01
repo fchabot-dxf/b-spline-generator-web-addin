@@ -77,7 +77,7 @@ async function runEdgeBand() {
     if (!has) { checkRow('grout', name, false, '', E.introducedBy); continue; }
     if (!(await editorOpen())) await openEditorTab('row:brick');
     await js(`(async()=>{ const s=document.getElementById('editorFrameTemplate'); if(!s || s.value===${JSON.stringify(E.template)}) return 1; s.value=${JSON.stringify(E.template)}; s.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,2000)); return 1; })()`);
-    await click(E.wallTool, 800); await setValue('brickSize', size, 'change'); // the Wall's size (per element, 2026-10-11)
+    await click(E.wallTool, 800); await setValue('brickSize', size, 'change'); // the board's one size (general-size 2027-01-01)
     await click(E.pattern, 1500); await click('brickGenerate', 3000);
     const g0 = await js(`import('./core/state.js').then((m) => m.lastResultGeneration)`);
     await apply(); await heightsSettled(null, 60000, 1500, g0); // settled AND rebuilt since this lay's Apply
@@ -94,7 +94,7 @@ function jointProbe() { return `(async()=>{ const m=await import('./core/state.j
     const p=n.getAttribute('points').trim().split(/\\s+/).map((s)=>{ const [x,y]=s.split(',').map(Number); return {x,y}; });
     return { p, x0:Math.min(...p.map((q)=>q.x)), x1:Math.max(...p.map((q)=>q.x)), y0:Math.min(...p.map((q)=>q.y)), y1:Math.max(...p.map((q)=>q.y)) }; });
   const inB=(x,y)=>bb.some((b)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1&&pointInPolygon(x,y,b.p)); const R=0.04;
-  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.elementGroutDepth(m.P.brickSettings,'wall'), height=Math.abs(tool.brickDepth(m.P.brickSettings));
+  const tool=await import('./editor/editor-brick-tool.js'); const groutDepth=tool.boardJointOf(m.P.brickSettings).depthIn, height=Math.abs(tool.brickDepth(m.P.brickSettings));
   const brick=[], joint=[], rim=[], E=0.03;
   for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const k=j*nx+i, x=i/(nx-1)*W, y=H*(1-j/(nz-1)), d=h[k]-(base?base[k]:0);
     if (inB(x,y)) { brick.push(d); if (!(inB(x+E,y)&&inB(x-E,y)&&inB(x,y+E)&&inB(x,y-E))) rim.push(d); }

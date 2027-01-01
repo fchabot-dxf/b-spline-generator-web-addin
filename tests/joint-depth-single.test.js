@@ -1,9 +1,9 @@
 /**
  * One joint setting (owner 2026-12-28: "make the joint depth the single setting"). The Bricks card's Recessed / Flush pair
  * is gone (main app card and editor: one moved DOM node); Joint depth (in) is the only control, 0 = flush (a painted finish:
- * the joints shown by the grout colour). The stored keys stay (brickSettings.groutDepthByElement / groutProfileByElement,
- * no data rewrite): a Flush element SHOWS 0, a typed 0 writes profile 'flush' (its depth kept, so a style's Recessed swap
- * still finds it), a typed depth > 0 writes the depth and profile 'recessed'. Saved boards lay exactly as before: the mask
+ * the joints shown by the grout colour). general-size (Fred 2027-01-01): the board's ONE joint depth, brickSettings.groutDepthIn
+ * (0 = flush); a saved board's per-element keys (groutDepthByElement / groutProfileByElement) fold in on read, never rewritten
+ * on load: a Flush board SHOWS 0; a typed value writes groutDepthIn and drops them. Saved boards lay exactly as before: the mask
  * hashes below were taken on origin/bricks-regroup (before the change); PIN=1 re-pins tests/fixtures/joint-depth-single.json.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -34,7 +34,7 @@ import { initBrickPanel } from '../bspline-frame-builder/b-spline-gen/html/main/
 import { BRICK_CONTROL_REQUIRES } from '../bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
 import { brickMaskOptions } from '../bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js';
-import { BRICK_GEN_ATTR, elementGroutDepth, elementGroutProfile } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
+import { BRICK_GEN_ATTR, boardJointOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { rasterizeBrickHeightMask } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-height-mask.js';
 import { pascalLike } from './brick-legacy-board-helpers.js';
 
@@ -94,8 +94,7 @@ function setup(over = {}) {
   window.svgEditor = { setMode: () => {}, _layers: [{ id: 'b', name: 'Bricks', holdsBricks: true }], _sketchLayer: { node: document.createElement('div') }, _undoStack: [] };
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
-  P.brickSettings = { ...clone(DEFAULT.brickSettings), pattern: 'stretcher', frameBandPatterns: [],
-    groutDepthByElement: allKinds(null), groutProfileByElement: allKinds(null), ...clone(over) };
+  P.brickSettings = { ...clone(DEFAULT.brickSettings), pattern: 'stretcher', frameBandPatterns: [], ...clone(over) };
   initBrickPanel();
 }
 afterEach(() => { root?.remove(); window.svgEditor = null; vi.unstubAllGlobals(); });
@@ -117,10 +116,11 @@ describe('one joint control: Joint depth, 0 = flush', () => {
   it('a typed 0 lays exactly like Flush (the mask hash equal), on a new board and a saved one', async () => {
     for (const over of [{}, { heightModel: 'legacy' }]) {
       setup(over);
-      const flush = await maskOf({ ...clone(P.brickSettings), groutProfileByElement: { ...P.brickSettings.groutProfileByElement, wall: 'flush' } });
+      const flush = await maskOf({ ...clone(P.brickSettings), groutProfileByElement: allKinds('flush') }); // a saved Flush board
       typeDepth(0);
       expect(hashOf(await maskOf(P.brickSettings)), JSON.stringify(over)).toBe(hashOf(flush));
-      expect(elementGroutProfile(P.brickSettings, 'wall'), JSON.stringify(over)).toBe('flush');
+      expect(P.brickSettings.groutDepthIn, JSON.stringify(over)).toBe(0);
+      expect(boardJointOf(P.brickSettings).profile, JSON.stringify(over)).toBe('flush');
       root.remove();
     }
   });
@@ -128,7 +128,8 @@ describe('one joint control: Joint depth, 0 = flush', () => {
   it('a saved Flush board shows 0 (and a Recessed one its depth)', () => {
     setup({ groutProfileByElement: allKinds('flush'), groutDepthByElement: allKinds(0.06) });
     expect(Number($('brickGroutDepth').value)).toBe(0);
-    expect(elementGroutDepth(P.brickSettings, 'wall')).toBe(0.06); // shown 0, the stored depth untouched by the load
+    expect(boardJointOf(P.brickSettings)).toEqual({ depthIn: 0.06, profile: 'flush' });
+    expect(P.brickSettings.groutDepthByElement).toEqual(allKinds(0.06)); // shown 0, the stored keys untouched by the load
     root.remove();
     setup({ groutProfileByElement: allKinds('recessed'), groutDepthByElement: allKinds(0.06) });
     expect(Number($('brickGroutDepth').value)).toBe(0.06);
@@ -139,7 +140,9 @@ describe('one joint control: Joint depth, 0 = flush', () => {
     expect(Number($('brickGroutDepth').value)).toBe(0);
     const before = await maskOf(P.brickSettings);
     typeDepth(0.05);
-    expect([elementGroutProfile(P.brickSettings, 'wall'), elementGroutDepth(P.brickSettings, 'wall')]).toEqual(['recessed', 0.05]);
+    expect(boardJointOf(P.brickSettings)).toEqual({ depthIn: 0.05, profile: 'recessed' });
+    expect(P.brickSettings.groutDepthIn).toBe(0.05);
+    expect(P.brickSettings.groutProfileByElement).toBeUndefined(); // the user's edit drops the saved per-element keys
     const after = await maskOf(P.brickSettings);
     // stand (a new board): a recessed joint is body (Height - depth) / Height
     const groove = (m) => { let n = 0; for (let k = 0; k < m.body.length; k++) if (m.isStamped[k] && Math.abs(m.body[k] - (DEPTH - 0.05) / DEPTH) < 1e-4) n++; return n; };

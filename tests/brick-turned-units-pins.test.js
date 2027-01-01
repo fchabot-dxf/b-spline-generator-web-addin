@@ -85,10 +85,22 @@ async function maskDigest(s, r) {
   return createHash('sha1').update(Buffer.from(Float32Array.from(m.body, (v) => Math.round(v * 1e6) / 1e6).buffer)).digest('hex').slice(0, 16);
 }
 
+// general-size (Fred 2027-01-01): the board's ONE brick size -- a preset's bestSize no longer sizes the frame beside a laid Wall, so
+// each preset is laid with the board at its best size (brickSizeIn) and held to the pinned FRAME half (count + hash) of the
+// digest: the Wall inside now lays at that size too (its half was taken at 1 1/4 in)
+const atBestSize = (id, over = {}) => newBoard({ frameBandPreset: id, brickSizeIn: FRAME_PRESETS[id].bestSize || 1.25, ...over });
+const frameHalf = (d) => { const [counts, frame] = String(d).split(':'); return `${counts.split('/')[0]}:${frame}`; };
 describe('every frame preset from before lays exactly as before (new board, best size)', () => {
   const ids = Object.keys(FRAME_PRESETS).filter((id) => !NEW_FRAME_PRESETS.includes(id) && !OTHER_BRANCH_FRAME_PRESETS.includes(id) && !LATER_ARCH_PRESETS.includes(id));
   it.each([['rect', null], ['template_1', 'template_1']])('%s 9x12', (name, templateId) => {
-    for (const id of ids) check(`frame ${name} ${id}`, layDigest(layBoard(newBoard({ frameBandPreset: id }), { templateId, W, H })));
+    for (const id of ids) {
+      const key = `frame ${name} ${id}`, d = layDigest(layBoard(atBestSize(id), { templateId, W, H }));
+      // (PIN=1 re-pins a key only where its frame half moved: measured, template_1's plain_soldier_3(_quoin) --
+      // two inner pieces the Wall's bricks trim, identical to the base's lay with its Wall at that size)
+      if (process.env.PIN === '1' && frameHalf(d) !== frameHalf(pinned[key])) { check(key, d); continue; }
+      expect(pinned[key], key).toBeTruthy();
+      expect(frameHalf(d), key).toBe(frameHalf(pinned[key]));
+    }
   });
 });
 
@@ -106,7 +118,7 @@ describe('every Wall accent from before lays and carves exactly as before', () =
 
 describe('frame height masks from before carve exactly as before', () => {
   it.each(['zigzag_band', 'english_frame', 'plain_soldier_2_quoin', 'crenellated_battlement'])('%s, new and saved board', async (id) => {
-    const n = newBoard({ frameBandPreset: id });
+    const n = atBestSize(id); // (general-size: the board at the preset's best size, the Wall too -- re-pinned where that moved it)
     check(`mask new ${id}`, await maskDigest(n, layBoard(n, { templateId: null, W, H })));
     const sv = savedBoard({ frameBandPreset: id, frameBandPatterns: [] });
     check(`mask saved ${id}`, await maskDigest(sv, layBoard(sv, { templateId: null, W, H })));

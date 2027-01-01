@@ -110,8 +110,8 @@
  "frame template_1 plain_soldier_1_quoin": "232/178:0918618941c4c691:943883cddbec9172",
  "frame template_1 plain_soldier_2": "324/171:90a5298884ea591d:2851df29d455fefa",
  "frame template_1 plain_soldier_2_quoin": "290/169:1d9d21780e246ab4:f218f592e521b40a",
- "frame template_1 plain_soldier_3": "402/158:42ed93ee02f5c72f:dac3bc3fd500d9a1",
- "frame template_1 plain_soldier_3_quoin": "350/153:1f216326677de854:9bd727195aaf4a55",
+ "frame template_1 plain_soldier_3": "402/744:cfffe6e50cf7c35a:3c62587f64d10741",
+ "frame template_1 plain_soldier_3_quoin": "350/714:4c5ea97e53d13b89:71c5ba70a36d620e",
  "frame template_1 plain_header_1": "258/210:12debd58116c68c0:a22b5b3f906db8a6",
  "frame template_1 plain_header_2": "342/201:3e4cb017f0b84a75:ae266d9d88d0201b",
  "frame template_1 plain_header_3": "588/189:9a32f7d75cf1131b:37657f61cd8468e8",
@@ -251,8 +251,8 @@
  "mask saved zigzag_band": "e63875055d0c5389",
  "mask new english_frame": "ac7f8d52ffa95c61",
  "mask saved english_frame": "85692a4c878f3bbe",
- "mask new plain_soldier_2_quoin": "319339ee72257d77",
- "mask saved plain_soldier_2_quoin": "cdacce19ec1bbd24",
+ "mask new plain_soldier_2_quoin": "67a53c4712b91d8a",
+ "mask saved plain_soldier_2_quoin": "157e1022726b9046",
  "mask new crenellated_battlement": "2ca2824236f47bb1",
  "mask saved crenellated_battlement": "4303df8a2b24f678"
 }

@@ -2,8 +2,8 @@
  * frame-grout (Fred 2026-12-31: "on the editor's Frame layer, picking Corners = Custom makes the Grout settings -- joint depth,
  * width, colour -- disappear"): the REAL palette body and brick panel (only the engine's canvas draw mocked). A named Corners
  * pick, then the Custom tile, then a Custom parameter: the Frame's Grout section shows (main/brick-tab-sections.js
- * syncBrickSectionVisibility) and holds its three rows, and the Frame's shared rows (Size, Colour, Brick type) stay in the
- * Frame's Bricks section -- a shared row moved into another layer's section would leave the Frame's empty (hidden).
+ * syncBrickSectionVisibility) and holds its three rows -- General's one Grout since general-size (Fred 2027-01-01), the size
+ * General's too -- and the Frame's shared rows (Colour, Brick type) stay in the Frame's Bricks section -- a shared row moved into another layer's section would leave the Frame's empty (hidden).
  * (Measured in Chrome on main 904fae36 too, tools/repro/frame_grout_custom.mjs: shown in every case; a guard, see the report.)
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -44,18 +44,18 @@ beforeAll(() => {
 });
 afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); });
 
-/** The Frame layer's Grout section and shared rows, as the panel shows them. */
+/** The board's Grout section (General's one since general-size, 2027-01-01) and the Frame's shared rows, as the panel shows them. */
 function frameRows() {
-  const grout = $('brickSec_frame_grout');
+  const grout = $('brickSec_general_grout');
   return {
     groutHiddenBy: off(grout),
     groutRows: ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow'].map((id) => `${sectionOf(id)}:${off($(id)) === null ? 'on' : 'off'}`),
     shared: ['brickSizeBlock', 'brickColourRow', 'brickSharedSet'].map(sectionOf),
   };
 }
-const WANT = { groutRows: Array(3).fill('brickSec_frame_grout:on'), shared: Array(3).fill('brickSec_frame_bricks') };
+const WANT = { groutRows: Array(3).fill('brickSec_general_grout:on'), shared: ['brickSec_general_bricks', 'brickSec_frame_bricks', 'brickSec_frame_bricks'] };
 
-describe('the Frame layer keeps its Grout section with Corners = Custom', () => {
+describe('the Grout section (General\'s) and the Frame\'s rows stay on screen with Corners = Custom', () => {
   for (const preset of ['plain_soldier_1', 'arch_banded_all']) {
     it(`${preset}: a named pick, the Custom tile, then a Custom parameter`, () => {
       selectBrickRegion('frame');
