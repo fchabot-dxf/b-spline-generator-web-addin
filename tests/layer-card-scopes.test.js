@@ -68,7 +68,7 @@ describe('a feature row: its feature-wide block only', () => {
     // More (Overall % retired: no row at 100 %)
     expect(rowsIn(feat)).toEqual(['zOffset', 'ground']); // (Soften outline: a saved board's only since 2026-12-28)
     for (const r of rowsIn(feat)) expect(feat.querySelector(`[data-card-row-wrap="${r}"]`).closest('[data-card-group]').dataset.cardGroup, r).toBe('general_more');
-    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
+    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface', 'general_more']);
     expect(feat.contains($('brickReliefHeight')) && feat.contains($('brickTopModeToggle')) && feat.contains($('brickBtnReliefCarved'))).toBe(true);
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
   });
@@ -93,12 +93,12 @@ describe('a layer row: the same feature block on top, then the layer section in 
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
     expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false);
-    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_surface', 'general_more']);
+    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface', 'general_more']);
     expect(rowsIn(feat)).toEqual(['zOffset', 'ground']); // (Soften outline: a saved board's only since 2026-12-28)
     expect(headText(lay)).toBe('Layer Wall this layer only'); // (+ its grey note, option A 2026-12-28)
     expect(lay.classList.contains('section-themed')).toBe(true);
     expect(lay.style.getPropertyValue('--section-stripe')).toContain(`hsl(${hueOfColor(BRICK_KIND_LAYERS.wall.tint)} `);
-    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_top', 'wall_bricks', 'wall_grout', 'wall_more']);
+    expect([...lay.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['wall_top', 'wall_bricks', 'wall_more']); // general-size: the Wall's Grout section moved to General
     expect(rowsIn(lay)).toEqual([]); // no card row of its own: its rows are its sections'
     expect(feat.querySelector('[data-brick-tab="wall"]')).toBeNull();
     expect(lay.querySelector('[data-brick-tab="general"]')).toBeNull();
