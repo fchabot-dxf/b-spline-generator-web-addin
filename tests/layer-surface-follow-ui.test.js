@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(() => { for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; } window.svgEditor = null; _resetLayerStackForTests(); });
 
 describe('the card rows', () => {
-  it('Vector, Lattice and Pixel cards show Organic <-> Flat + Texture (two sliders); no Surface, no Ground under it -- the Bricks and the Mesh keep Ground', () => {
+  it('Vector, Lattice and Pixel cards show Organic <-> Flat + Texture (two sliders); no Surface, no Ground under it -- the Mesh keeps Ground, the Bricks have none', () => {
     expect(FEATURE_CARD_ROWS.map((r) => r.id)).not.toContain('surface');
     for (const key of ['layer:0', 'layer:1', 'height:h1']) {
       openLayerStackItem(key);
@@ -61,10 +61,10 @@ describe('the card rows', () => {
       expect(wrap(key, 'follow').querySelector('label').textContent, key).toBe('Organic ↔ Flat (%)');
       expect(wrap(key, 'texture').querySelector('label').textContent, key).toBe('Texture (%)');
     }
-    // the Bricks' Ground under it: a 'legacy' height model board's (a 'stand' board hides it, owner 2026-12-27 HEIGHT_MODELS)
+    // the Bricks' Ground under it (Smooth ground) went with the Bricks card's last rows (bricks-ui-cleanup item 10, 2027-01-01):
+    // no row even on a 'legacy' height model board
     P.brickSettings = { ...(P.brickSettings || {}), heightModel: 'legacy' };
-    expect(Object.keys(FEATURE_TYPES.brick.rows)).toContain('ground'); // (the Bricks': its feature block's More, the regroup 2026-12-28)
-    expect(FEATURE_TYPES.brick.rows.ground.hidden()).toBe(false);
+    expect(Object.keys(FEATURE_TYPES.brick.rows)).not.toContain('ground');
     for (const key of ['stl:s1']) {
       openLayerStackItem(key);
       expect(wrap(key, 'follow'), key).toBeNull();
