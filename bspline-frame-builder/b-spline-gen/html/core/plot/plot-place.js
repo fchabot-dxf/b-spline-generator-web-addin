@@ -89,6 +89,33 @@ export function withDrawing(rec, drawing, source = '') {
   return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens };
 }
 
+/** The pen settings a re-traced pen keeps from the old pen of its colour: everything but its shapes. */
+const PEN_SHAPE_KEYS = Object.freeze(['id', 'lines', 'regions']);
+/**
+ * Plot `rec` RE-TRACED (its picture traced again, `drawing` the result): the new shapes replace the old ones and stand where the
+ * picture stood -- same turn and scale, and `at` moved by however much the shapes' box centre moved in the picture (a Plot stands
+ * by its box centre). A new pen of a colour the Plot already had keeps that pen's settings (name, width, outline, fill, shown).
+ * `trace`: what to keep for the next Re-trace. Throws when the drawing holds no line.
+ */
+export function withRetrace(rec, drawing, trace) {
+  const r = plotRecordOf(rec), was = r && pensBox(r.pens), next = withDrawing(rec, drawing, rec.source);
+  const old = new Map((r ? r.pens : []).map((p) => [String(p.colour).toLowerCase(), p]));
+  const pens = next.pens.map((p) => {
+    const o = old.get(String(p.colour).toLowerCase());
+    if (!o) return p;
+    const keep = Object.fromEntries(Object.entries(o).filter(([k]) => !PEN_SHAPE_KEYS.includes(k)));
+    return { ...p, ...keep, ...(p.fill && !o.fill ? { fill: p.fill } : {}) };
+  });
+  const now = pensBox(pens);
+  let at = r.at;
+  if (was && now) {
+    const dx = ((now.x0 + now.x1) / 2 - (was.x0 + was.x1) / 2) * r.scale / MM_PER_IN, dy = -((now.y0 + now.y1) / 2 - (was.y0 + was.y1) / 2) * r.scale / MM_PER_IN;
+    const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+    at = [r.at[0] + dx * cs - dy * sn, r.at[1] + dx * sn + dy * cs];
+  }
+  return { ...next, at, pens, ...(trace ? { trace } : {}) };
+}
+
 /** Record `rec` fitted to a board `widthIn` x `heightIn` (centred on the board's origin): the largest uniform scale at which its
  *  pens' box (turned by the record's turn) sits inside the board less PLOT_FIT.margin; at = the board's centre. `rec` itself when it
  *  has no box (no pen) or the board has no size. Keeps the turn. */

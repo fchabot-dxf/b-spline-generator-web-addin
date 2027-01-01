@@ -120,7 +120,7 @@ export const UI_LABELS = Object.freeze({
   // PLOT features (Draw on relief, Fred 2026-12-30; main/layer-stack.js FEATURE_TYPES.plot, main/plot-controller.js): a pen
   // plot drawing on the relief, one layer per pen, never carved
   plotType: 'Plot',
-  plotAddTip: 'Import a plot SVG (Sketch-Studio): a new Plot, one layer per pen',
+  plotAddTip: 'Import a drawing (SVG) or a picture to trace: a new Plot, one layer per pen',
   plotScope: 'applies to all its pens',
   plotPreview: 'Preview',
   plotPreviewHelp: 'Draw this Plot on the relief in the 3D view and on the 2D board, each pen at its real width. It is never carved.',
@@ -146,6 +146,29 @@ export const UI_LABELS = Object.freeze({
   plotFillHelp: 'Fills the closed shapes. Made again at the Plot\'s size, so the spacing stays in mm when you resize it.',
   plotFillsLoading: 'Loading the fills…',
   plotPenPick: 'Pick one of its pen rows to set that pen.',
+  // the Plot's TRACING WIDGET (Fred 2026-12-31; main/plot-trace-widget.js, its controls: core/plot/trace-pens.js TRACE_CONTROLS):
+  // a picture picked in '+ Add feature' > Plot is traced into coloured shapes, one pen per colour
+  plotTraceTitle: 'Trace a picture',
+  plotTraceMode: 'Trace as',
+  plotTraceColour: 'Colour',
+  plotTraceBw: 'Black & white',
+  plotTraceLine: 'Line drawing',
+  plotTracePens: 'Layers',
+  plotTraceThreshold: 'Black from (threshold)',
+  plotTraceSpecks: 'Drop small specks',
+  plotTraceBits: 'Drop short bits',
+  plotTraceSmooth: 'Smooth the edges',
+  plotTraceSoften: 'Soften the picture first',
+  plotTracePensHead: 'Layers to draw',
+  plotTracePaper: 'paper',
+  plotTraceNote: 'Each colour kept becomes one layer: its outline, and its shapes filled. The paper colour is skipped. The drawing is fitted to the board.',
+  plotTraceLineNote: 'One line down the middle of each stroke: a single layer of lines, no fill. The drawing is fitted to the board.',
+  plotTracePicture: 'Picture',
+  plotTraceTraced: 'Traced',
+  plotTraceCancel: 'Cancel',
+  plotTraceAdd: 'Add to board',
+  plotRetrace: 'Re-trace…',
+  plotRetraceTip: 'Open the trace window again on this Plot\'s picture, with the settings it was traced with',
 });
 
 /** Writes the tables' text into every [data-frame-label] / [data-ui-label] element under `root` (the page at boot). */

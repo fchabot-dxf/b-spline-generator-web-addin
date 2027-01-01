@@ -28,8 +28,9 @@ import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { MM_PER_IN } from '../core/plot/relief-drape.js';
 import { readPlotDrawing } from '../core/plot/plain-svg.js';
+import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -90,9 +91,10 @@ registerUndoPart('plotLayers', {
 /** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
  *  hatched (core/plot/plain-svg.js readPlotDrawing, Fred 2026-12-31). Throws the reader's reason (nothing written). Returns its record. */
-export function importPlotFile(text, name = '') {
+export function importPlotFile(text, name = '', trace = null) {
   const base = newPlotFeature(plots());
-  const rec = fitRecordToBoard(withDrawing(base, readPlotDrawing(text), name), P.widthIn, P.heightIn); // fitted to the board, centred (Fred 2026-12-31)
+  const fitted = fitRecordToBoard(withDrawing(base, readPlotDrawing(text), name), P.widthIn, P.heightIn);
+  const rec = trace ? { ...fitted, trace } : fitted; // a traced picture: kept with its settings, for Re-trace // fitted to the board, centred (Fred 2026-12-31)
   plotStep('Import plot drawing', () => { P.plotLayers = [...plots(), rec]; });
   _active = rec.id;
   syncPlot();
@@ -107,14 +109,30 @@ export function fitPlotToBoard(id = activePlot() && activePlot().id) {
   plotStep('Fit Plot to board', () => replacePlot(r.id, () => next));
   return true;
 }
+/** Whether Plot `id` came from a traced picture it still holds (Re-trace shows). */
+export const canRetrace = (id) => { const r = plotById(id); return !!(r && r.trace && typeof r.trace.picture === 'string' && r.trace.picture); };
+/** "Re-trace…": the trace window again on Plot `id`'s kept picture, with the settings it was traced with. Its "Add to board"
+ *  replaces the Plot's shapes in ONE step (core/plot/plot-place.js withRetrace: same place, turn and size; a colour it already
+ *  had keeps its settings). False when it has no picture or the window is closed without adding. */
+export async function retracePlot(id = activePlot() && activePlot().id) {
+  const r = plotById(id);
+  if (!canRetrace(id)) return false;
+  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, name: r.source || r.name });
+  if (!traced || !plotById(id)) return false;
+  const next = withRetrace(plotById(id), readPlotDrawing(traced.svg), traced.trace);
+  plotStep('Re-trace Plot', () => replacePlot(id, () => next));
+  return true;
+}
 let _picker = null;
-/** '+ Add feature' > Plot: the file picker (opened inside the tap); a picked file becomes a new Plot behind the 'plotImport'
- *  card, then onDone(record). A file that cannot be read says why (a toast) and adds nothing. */
+/** '+ Add feature' > Plot: the file picker (opened inside the tap), for a VECTOR (an SVG, a Pen Plotter plot file) or a PICTURE
+ *  (Fred 2026-12-31). A vector becomes a new Plot behind the 'plotImport' card, as before. A picture opens the tracing widget
+ *  (main/plot-trace-widget.js); its "Add to board" hands the traced shapes to the same import (Cancel adds nothing). Then
+ *  onDone(record). A file that cannot be read says why (a toast) and adds nothing. */
 export function openPlotImport(onDone = null) {
   if (typeof document === 'undefined') return null;
   if (!_picker) {
     _picker = document.createElement('input');
-    Object.assign(_picker, { type: 'file', accept: '.svg,image/svg+xml', id: 'plotFileInput' });
+    Object.assign(_picker, { type: 'file', accept: `.svg,image/svg+xml,${PLOT_PICTURE.accept}`, id: 'plotFileInput' });
     _picker.style.display = 'none';
     document.body.appendChild(_picker);
   }
@@ -123,8 +141,13 @@ export function openPlotImport(onDone = null) {
     const f = _picker.files && _picker.files[0];
     if (!f) return;
     try {
-      const text = await withLoadingStage('plotImport', () => f.text());
-      const rec = importPlotFile(text, f.name);
+      let text, trace = null;
+      if (isPictureFile(f)) {
+        const traced = await openPlotTrace(f);
+        if (!traced) return; // cancelled: nothing added
+        text = traced.svg; trace = traced.trace || null;
+      } else text = await withLoadingStage('plotImport', () => f.text());
+      const rec = importPlotFile(text, f.name, trace);
       if (onDone) onDone(rec);
     } catch (e) {
       showToast(`Could not read ${f.name}: ${e && e.message ? e.message : e}`, 'warn');

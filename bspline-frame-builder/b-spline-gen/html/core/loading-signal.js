@@ -62,6 +62,8 @@ export const LOADING_STAGES = {
   // Draw on relief (Fred 2026-12-30): a plot file read (main/plot-controller.js openPlotImport) / a long drawing draped on the relief for the 3D
   // view (core/preview/index.js setPlotDrawing; a short one, under PLOT_DRAPE.syncMaxPathMm, draws at once)
   plotImport: { group: 'computing', label: 'reading the plot drawing', surface: 'card' },
+  // a picture traced into pen shapes (main/plot-trace-widget.js: its decode + first trace, and each trace after a control changes)
+  plotTrace: { group: 'computing', label: 'tracing the picture', surface: 'card' },
   plotDrape: { group: 'computing', label: 'drawing the plot on the relief', surface: 'card' },
   plotSend: { group: 'computing', label: 'draping the Plot lines for Fusion', surface: 'card' }, // Send Plot lines (main/plot-send.js)
   stlBuild: { group: 'computing', label: 'building the STL', surface: 'card' }, // the STL download (main/export-flow.js exportStl)
