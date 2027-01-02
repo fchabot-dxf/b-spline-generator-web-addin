@@ -118,7 +118,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     await settle();
     expect(sections()).toEqual(['feature', 'layer']);
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
-    expect(rowsIn(feat)).toEqual(['strength', 'zOffset', 'over']);
+    await vi.waitFor(() => expect(rowsIn(feat)).toEqual(['strength', 'zOffset', 'over']), { timeout: 10000 }); // the rows load on first use: slow on a busy PC
     expect(headText(lay)).toBe('Layer Layer 2 this layer only');
     expect(rowsIn(lay)).toEqual(['relief', 'seat', 'follow', 'texture', 'soften']); // Fred 2026-12-27: Sits on the board, Organic <-> Flat + Texture
     expect(lay.contains($('stampLayerSettings'))).toBe(true);

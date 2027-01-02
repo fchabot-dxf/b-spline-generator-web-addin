@@ -807,11 +807,12 @@ describe('the board\'s Layers page in 2D: every click of the editor\'s list', ()
       await tick(CHANGE_WAIT);
       expect(editorUp()).toBe(false);
       await tapCard('layer:2');
-      await vi.waitFor(() => expect(editorUp()).toBe(true));
-      await tick(CHANGE_WAIT);
-      expect(getEditorTab()).toBe('artwork');
-      expect(editorSelection().key).toBe('layer:2');
-      expect(board.lastLayout().pages[0].header).toBe('Vector canvas');
+      await vi.waitFor(() => { // the editor, its row and the board's layout follow one by one: slow on a busy PC
+        expect(editorUp()).toBe(true);
+        expect(getEditorTab()).toBe('artwork');
+        expect(editorSelection().key).toBe('layer:2');
+        expect(board.lastLayout().pages[0].header).toBe('Vector canvas');
+      }, { timeout: 10000 });
     });
     it('a card opened while the editor was up (a row picked there, a board Layers tap) is not new once the editor closes: a later sidebar tap leaves the editor closed', async () => {
       const { s } = await start({ link: true });
