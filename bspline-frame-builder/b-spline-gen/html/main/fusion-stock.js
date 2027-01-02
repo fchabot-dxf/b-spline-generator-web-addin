@@ -89,7 +89,7 @@ export function syncFusionStock(doc = typeof document !== 'undefined' ? document
 export function bindFusionStock({ snapshot } = {}, doc = document) {
   _snapshot = snapshot || null;
   doc.getElementById('btnPullStock')?.addEventListener('click', pullStock);
-  onPlotChange(() => syncStockOutline()); // a Plot added, removed, loaded or undone
+  onPlotChange(() => syncFusionStock(doc)); // a Plot added, removed or undone, and the session restored at startup (app-init.js)
   for (const id of ['widthIn', 'heightIn']) doc.getElementById(id)?.addEventListener('change', () => syncFusionStock(doc));
   syncFusionStock(doc);
 }

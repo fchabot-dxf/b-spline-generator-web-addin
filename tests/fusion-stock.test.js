@@ -172,6 +172,12 @@ describe('the panel', () => {
     expect(text()).toContain('size changed');
   });
 
+  it('the session restored at startup (app-init.js sets P, then syncPlot) fills the card', () => {
+    P.fusionStock = stockRecord(JEAN, OPTS);
+    syncPlot();
+    expect(text()).toContain('5.5 × 12.75 × 1 in');
+  });
+
   it('is hidden on the website until the project holds a reading', () => {
     const block = document.getElementById('fusionStockBlock');
     expect(block.classList.contains('fusion-only')).toBe(true);
