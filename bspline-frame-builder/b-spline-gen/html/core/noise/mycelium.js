@@ -82,7 +82,7 @@ export const tweaks = [
   { type: 'symmetryFree', key: 'webFree', label: 'Web ignores symmetry', default: true, desc: 'On: only the tubes and the hub mirror, the fine web does not. Off: the web is mirrored too' },
 ];
 
-// ── hashing (a copy of craterField.js's, so placement is seeded the same way) ─────────────────────────────────────────
+// ── hashing (a copy of mars.js's, so placement is seeded the same way) ─────────────────────────────────────────
 function hashInt(x) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);

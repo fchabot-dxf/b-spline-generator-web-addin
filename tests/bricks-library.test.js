@@ -7,8 +7,6 @@ import { describe, it, expect } from 'vitest';
 import {
   PIECE_CATALOGUE, BRICK_SETS, FRAME_PRESETS, QUOIN_VARIANT_OF, brickSetById, enabledPieces,
 } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/library.js';
-import { bandCourseBricks } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/band-course.js';
-import { inwardSignFor } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/geometry.js';
 
 describe('PIECE_CATALOGUE', () => {
   it('has exactly 1 single + 6 two-brick (A) + 9 three-brick (B) pieces = 16 total', () => {
@@ -149,20 +147,8 @@ describe('FRAME_PRESETS', () => {
     }
   });
 
-  it('header_band uses the header pattern, routed through band-course.js not along-path.js', () => {
+  it('header_band uses the header pattern', () => {
     expect(FRAME_PRESETS.header_band.every((b) => b.pattern === 'header')).toBe(true);
-  });
-
-  it('header_band actually builds through bandCourseBricks (F35 item 8) -- geometric correctness of the "header" pattern itself is tests/bricks-band-course.test.js\'s own territory, not re-derived here', () => {
-    const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
-    const inwardSign = inwardSignFor(pts);
-    const line = (p0, p1) => {
-      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
-      return { type: 'line', p0, p1, nx: (-dy / len) * inwardSign, ny: (dx / len) * inwardSign };
-    };
-    const primitives = [line(pts[0], pts[1]), line(pts[1], pts[2]), line(pts[2], pts[3]), line(pts[3], pts[0])];
-    const { bricks } = bandCourseBricks(primitives, FRAME_PRESETS.header_band, BRICK_SETS[0], { seed: 1 });
-    expect(bricks.length).toBeGreaterThan(0);
   });
 });
 

@@ -2474,9 +2474,7 @@ function bindGroutField(id, commit, writeLook) {
  *  (#editorToolbarBrick, icon-only, same convention Artwork's own tool rail
  *  already uses), not the old sidebar's horizontal icon+label row -- the
  *  label moves into the button's own title tooltip instead.
- *  F35 (advisor, UX unification): rendering + the active-class toggle are the
- *  shared editor-tool-registry.js mechanism now, the same one Photo uses --
- *  this file no longer carries its own copy of either loop. */
+ *  Drawn by renderTabStrip (main tab strip), as tabs. */
 function renderToolList(container) {
   // F35 item 43: the tools are TABS at the top of the Brick panel (#editorToolbarBrick moved there; the left rail no
   // longer shows for Brick, main/editor-tabs.js), General first

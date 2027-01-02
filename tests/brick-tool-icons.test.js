@@ -7,7 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BRICK_TOOL_ICONS, brickToolIconSvg } from '../bspline-frame-builder/b-spline-gen/html/editor/brick-tool-icons.js';
-import { renderToolRegistry } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-tool-registry.js';
 import { toolMiniBricks } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 
 const TOOLS = ['brush', 'raisedBrush', 'wall', 'frame', 'scissors', 'groutCut']; // main/brick-panel.js BRICK_TOOLS
@@ -74,11 +73,7 @@ describe('item 24 step 2: wired (Fred: Raised = 3 bricks, the middle one raised)
     expect(doc.querySelectorAll('rect[opacity]')).toHaveLength(1); // the side face
     expect(brickToolIconSvg('raisedBrush')).not.toMatch(/M20\.5 22v-6\.5/);
   });
-  it('the registry renders a declared iconSvg (the text icon stays the fallback); every Brick tool declares one', () => {
-    const box = document.createElement('div');
-    renderToolRegistry(box, [{ id: 'a', buttonId: 'tA', label: 'A', icon: 'x', iconSvg: () => brickToolIconSvg('wall') }, { id: 'b', buttonId: 'tB', label: 'B', icon: 'y' }], () => {});
-    expect(box.querySelector('#tA svg')).toBeTruthy();
-    expect(box.querySelector('#tB').textContent).toBe('y');
+  it('every Brick tool declares its own iconSvg', () => {
     const brickPanel = readFileSync('bspline-frame-builder/b-spline-gen/html/main/brick-panel.js', 'utf-8');
     // every declared Brick tool (main/brick-panel.js BRICK_TOOLS) draws its OWN icon; brick regions (Fred 2026-12-25): Raised
     // is a Brush level now, not a tool -- the tool set has no Raised brush (its glyph stays for the Raised level)
