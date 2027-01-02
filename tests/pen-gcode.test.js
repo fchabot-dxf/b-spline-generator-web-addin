@@ -29,12 +29,17 @@ const cross = (x, y, r = 0.1) => [[[x - r, y], [x + r, y]], [[x, y - r], [x, y +
 
 describe('the pen file', () => {
   it('draws on the relief where the setup says: every drawing move back on its line, the press under the surface', () => {
-    const R = relief((x, y) => 0.4 + 0.1 * Math.sin(2 * x) + 0.05 * y);
+    const R = relief((x, y) => 0.4 + 0.05 * Math.sin(12 * x) * Math.cos(9 * y));
     const lines = [...cross(0, 0), ...cross(1.5, 2.5), ...cross(-1.5, -2.5)];
     const { text, lines: n } = penProgram({ pen: { name: 'Blue', lines }, setup: SETUP, ...R });
     expect(n).toBe(6);
     const drawn = moves(text).filter((m) => m.g === '1' && /X/.test(m.line)).map(toBoard);
     expect(drawn.length).toBeGreaterThan(12);
+    // halfway along each move too: the straight pieces stay on the relief (the drape's 0.02 mm + the straightening's 0.02)
+    for (const m of moves(text).filter((q) => q.g === '1' && /X/.test(q.line))) {
+      const [x, y, z] = toBoard({ x: (m.x + m.from.x) / 2, y: (m.y + m.from.y) / 2, z: (m.z + m.from.z) / 2 });
+      expect(Math.abs((R.sample(x, y).z - z) * MM - PLOT_DRAPE.pressMm)).toBeLessThan(0.045);
+    }
     for (const [x, y, z] of drawn) {
       const near = Math.min(...lines.map(([a, b]) => (a[1] === b[1] ? Math.abs(y - a[1]) : Math.abs(x - a[0]))));
       expect(near * MM).toBeLessThan(0.002);
