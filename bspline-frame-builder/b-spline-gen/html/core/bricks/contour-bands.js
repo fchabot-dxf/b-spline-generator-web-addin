@@ -1315,6 +1315,120 @@ function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
   return out;
 }
 
+/** The seam rule with NO corner stone (Fred 2027-01-01: "these need to average their cut so the top one isn't snipping parts of
+ *  others", "it can also be a straight line"). At a square corner whose one side is shorter than the straight course beside it is
+ *  deep, that side lays no course of its own: the curve beyond it comes down onto the straight course, and the two met on
+ *  the medial line (yieldAtMedialLine) -- a curve, so every piece of the straight course was cut at its own slant (MEASURED
+ *  template_18 4.5x6.5 single soldier at 1.25 in: the eleven bottom soldiers' tops 0.87 - 1.18 in up). The joint is ONE LEVEL
+ *  line at the averaged height of that cut (the cut pieces' ground over their width): the straight course's pieces end
+ *  square on it and every other piece stops a joint above it; the medial rule then has nothing to cut there. Each corner is
+ *  tried on its own and kept only when the lay is no worse for it: no more pieces under the floor or with no room for the
+ *  smallest face than the medial cut leaves, and no more bare ground. Otherwise that corner keeps the medial cut. */
+export const SHORT_SIDE_SEAM_RULES = Object.freeze({
+  cornerDeg: Object.freeze([80, 100]), // a square corner, give or take
+  cutShare: 0.97, // a straight piece the medial rule leaves less than this of is cut by it
+  gridIn: 0.02, // the bare-ground check's grid
+  bareSqIn: 0.002, // the level line may leave this much more ground bare than the medial cut (MEDIAL_HOLE_SQIN: a fleck reads as joint)
+  liftStepIn: 0.03, liftMaxOfDepth: 0.1, // a line that fails at the averaged height is tried higher, this step at a time, by up to this share of the course's depth
+});
+function levelSeamsAtShortSides(bricks, origins, stoneCorners, stoneIds, enriched, set, minArea, toContour, board, yieldOf) {
+  const R = SHORT_SIDE_SEAM_RULES, J = set.grout.widthIn, minFace = FAN_MIN_TIP_OF_HEIGHT * set.brickHeightIn, n = enriched.length;
+  const areaOf = (p) => (p && p.length >= 3 ? Math.abs(signedArea(p)) : 0);
+  const cosLo = Math.cos((R.cornerDeg[1] * Math.PI) / 180), cosHi = Math.cos((R.cornerDeg[0] * Math.PI) / 180);
+  // a straight side's end is a short-side corner: square, no stone, the side past it a line too (its length read below)
+  const endOf = (li, atStart) => {
+    const k = atStart ? li : (li + 1) % n, line = enriched[li], side = enriched[atStart ? (li - 1 + n) % n : (li + 1) % n];
+    if (stoneCorners.has(k) || !side || side.type !== 'line') return null;
+    const C = atStart ? line.p0 : line.p1, far = atStart ? line.p1 : line.p0, len = Math.hypot(far.x - C.x, far.y - C.y);
+    const sFar = atStart ? side.p0 : side.p1, lenS = Math.hypot(sFar.x - C.x, sFar.y - C.y);
+    if (len < 1e-9 || lenS < 1e-9) return null;
+    const cosC = ((sFar.x - C.x) * (far.x - C.x) + (sFar.y - C.y) * (far.y - C.y)) / (lenS * len);
+    return cosC < cosLo || cosC > cosHi || (sFar.x - C.x) * line.nx + (sFar.y - C.y) * line.ny <= 0 ? null : { lenS };
+  };
+  const sites = [];
+  for (let li = 0; li < n; li++) {
+    const line = enriched[li];
+    if (!line || line.type !== 'line') continue;
+    const ends = [endOf(li, true), endOf(li, false)];
+    if (!ends[0] && !ends[1]) continue;
+    const C = line.p0, len = Math.hypot(line.p1.x - C.x, line.p1.y - C.y), t = { x: (line.p1.x - C.x) / len, y: (line.p1.y - C.y) / len };
+    sites.push({ li, len, ends, t, sOf: (p) => (p.x - C.x) * t.x + (p.y - C.y) * t.y, dOf: (p) => (p.x - C.x) * line.nx + (p.y - C.y) * line.ny,
+      at2: (s, d) => ({ x: C.x + t.x * s + line.nx * d, y: C.y + t.y * s + line.ny * d }) });
+  }
+  // ... and only a side with pieces of its own whose short end lays no course above them (read before any medial cut: most lays have none)
+  const plainAt = (i) => !stoneIds.has(bricks[i].id) && bricks[i].polygon.length >= 3;
+  const live = sites.filter((z) => {
+    const own = bricks.map((b, i) => i).filter((i) => plainAt(i) && origins[i].src >= 0 && toContour(origins[i].src) === z.li);
+    if (!own.length) return false;
+    z.full = Math.max(...own.flatMap((i) => bricks[i].polygon.map(z.dOf)));
+    z.short = z.ends.map((e) => !!e && e.lenS <= z.full + J); // (an end whose side lays a course of its own is a mitred corner, as laid)
+    return z.short[0] || z.short[1];
+  });
+  if (!live.length) return null;
+  let base = yieldOf(bricks, origins);
+  if (base === bricks) return { bricks: base }; // no medial cut at all
+  // the two measures a line is judged on, read over the site's own zone (z.s0 .. z.s1 along the side, z.low .. z.top deep) only
+  const zoneBox = (z) => { const b = boxOfPoly([z.at2(z.s0, z.low), z.at2(z.s1, z.low), z.at2(z.s1, z.top), z.at2(z.s0, z.top)]); return [b[0] - J, b[1] - J, b[2] + J, b[3] + J]; };
+  const inZone = (list, z) => { const zb = zoneBox(z); return list.filter((b) => b.polygon.length >= 3 && boxesMeet(boxOfPoly(b.polygon), zb)); };
+  const underOf = (list, z) => inZone(list, z).filter((b) => !stoneIds.has(b.id) && (areaOf(b.polygon) < minArea || !discFits(b.polygon, minFace))).length;
+  const segDist = (q, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l)); return Math.hypot(q.x - a.x - u * dx, q.y - a.y - u * dy); };
+  const bareOf = (list, z) => { // the zone's ground, inside the board, farther than a joint from every piece (sq in)
+    const near = inZone(list, z).map((b) => ({ P: b.polygon, box: boxOfPoly(b.polygon) })), reach = J * 1.05;
+    let bare = 0;
+    for (let s = z.s0 + R.gridIn / 2; s < z.s1; s += R.gridIn) for (let d = z.low + R.gridIn / 2; d < z.top; d += R.gridIn) {
+      const q = z.at2(s, d);
+      if (!pointInPolygon(q.x, q.y, board)) continue;
+      if (!near.some(({ P, box }) => q.x >= box[0] - reach && q.x <= box[2] + reach && q.y >= box[1] - reach && q.y <= box[3] + reach
+        && (pointInPolygon(q.x, q.y, P) || P.some((a, k) => segDist(q, a, P[(k + 1) % P.length]) <= reach)))) bare++;
+    }
+    return bare * R.gridIn * R.gridIn;
+  };
+  let cur = bricks, curOrigins = origins, laid = 0, kept = 0;
+  for (const z of live) {
+    const byId = new Map(base.map((b) => [b.id, b.polygon]));
+    const plain = (i) => !stoneIds.has(cur[i].id) && cur[i].polygon.length >= 3;
+    const isOwn = (i) => curOrigins[i].src >= 0 && toContour(curOrigins[i].src) === z.li;
+    const own = cur.map((b, i) => i).filter((i) => plain(i) && isOwn(i));
+    if (!own.length) continue;
+    const full = z.full, short = z.short;
+    const col = (i) => { const ss = cur[i].polygon.map(z.sOf); return { s0: Math.min(...ss), s1: Math.max(...ss) }; };
+    const inHalf = (c) => { const mid = (c.s0 + c.s1) / 2; return (short[0] && mid <= z.len / 2 + 1e-6) || (short[1] && mid >= z.len / 2 - 1e-6); };
+    // the pieces the medial rule cut, on the short ends' halves of the straight course
+    const cutOnes = own.filter((i) => inHalf(col(i)) && areaOf(byId.get(cur[i].id)) < R.cutShare * areaOf(cur[i].polygon));
+    if (!cutOnes.length) continue;
+    const curvedAbove = cur.some((b, i) => plain(i) && (curOrigins[i].src === FAN || (curOrigins[i].src >= 0 && enriched[toContour(curOrigins[i].src)].type === 'arc'))
+      && cutOnes.some((j) => boxesMeet(boxOfPoly(b.polygon), boxOfPoly(cur[j].polygon)) && overlapArea(b.polygon, cur[j].polygon) > MEDIAL_OVERLAP_SQIN));
+    if (!curvedAbove) continue; // no curve comes down onto this course
+    const average = cutOnes.reduce((a, i) => a + areaOf(byId.get(cur[i].id)), 0) / cutOnes.reduce((a, i) => a + (col(i).s1 - col(i).s0), 0);
+    z.s0 = short[0] ? 0 : Math.min(...cutOnes.map((i) => col(i).s0)) - J / 2; z.s1 = short[1] ? z.len : Math.max(...cutOnes.map((i) => col(i).s1)) + J / 2; z.top = full + J; z.low = Math.max(0, average - 2 * J);
+    const cutSet = new Set(cutOnes), B = 4 * (z.len + full), baseUnder = underOf(base, z), baseBare = bareOf(base, z);
+    let done = false;
+    // the averaged height first; then a little higher, a step at a time, while the line leaves a piece too small or ground bare
+    for (let h = average; !done && h < full - 1e-6 && h <= average + R.liftMaxOfDepth * full; h += R.liftStepIn) {
+      if (!(h - J / 2 > minFace)) continue;
+      const below = [z.at2(short[0] ? -B : z.s0, -B), z.at2(short[1] ? z.len + B : z.s1, -B), z.at2(short[1] ? z.len + B : z.s1, h + J / 2), z.at2(short[0] ? -B : z.s0, h + J / 2)], belowBox = boxOfPoly(below);
+      const wholeSide = short[0] && short[1];
+      const next = [], nextOrigins = [];
+      cur.forEach((b, i) => {
+        let poly = b.polygon;
+        if (cutSet.has(i)) poly = clipToHalfPlane(poly, { point: z.at2(0, h - J / 2), dirX: z.t.x, dirY: z.t.y }, z.at2(0, h - J / 2 - 1));
+        else if (plain(i) && !isOwn(i) && boxesMeet(boxOfPoly(poly), belowBox) && overlapArea(poly, below) > MEDIAL_OVERLAP_SQIN) {
+          const inside = wholeSide || (Math.min(...poly.map(z.sOf)) >= (short[0] ? -B : z.s0) && Math.max(...poly.map(z.sOf)) <= (short[1] ? B : z.s1));
+          poly = inside ? clipToHalfPlane(poly, { point: z.at2(0, h + J / 2), dirX: z.t.x, dirY: z.t.y }, z.at2(0, h + J / 2 + 1)) : (largestOf(checkedDifference(poly, below)) || []);
+        }
+        if (poly === b.polygon) { next.push(b); nextOrigins.push(curOrigins[i]); return; }
+        if (areaOf(poly) < MEDIAL_OVERLAP_SQIN) return; // wholly under the line: the straight course has its ground
+        next.push({ ...b, polygon: poly, courseSeam: 'level' }); nextOrigins.push(curOrigins[i]);
+      });
+      const trial = yieldOf(next, nextOrigins);
+      if (underOf(trial, z) > baseUnder || bareOf(trial, z) - baseBare > R.bareSqIn) continue;
+      cur = next; curOrigins = nextOrigins; base = trial; laid++; done = true;
+    }
+    if (!done) kept++;
+  }
+  return { bricks: base, laid, kept }; // (the medial cut itself when no line was laid)
+}
+
 /**
  * T86 item 28 (Fred, the 3-band preset on a 7x9 at 1.25 in: "make the app do the best result"): the FIT RULE for a
  * band stack. The stack's total depth may take at most BAND_FIT_SHARE of the board's narrowest gap between opposite
@@ -2138,7 +2252,10 @@ function layContourBands(primitives, bands, opts) {
     bricks.length = 0; bricks.push(...kept.map(([b]) => b), ...list.map(({ rowKey, _o, ...b }) => b)); origins.length = 0; origins.push(...o);
   }
   const hubFansLaid = fanRule && !opts.hubFanSlicesAt ? bricks.filter((b, k) => origins[k].src === FAN && b.hubFanAt).map((b) => ({ id: b.id, apex: b.hubFanAt, sqIn: Math.abs(signedArea(b.polygon)) })) : [];
-  const yielded = depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
+  // the seam rule at a short side with no corner stone (opts.courseSeams: the frame's own lay): one level joint where the medial line was a curve
+  const levelled = opts.courseSeams && closed && !open && fitBoard && depthSoFar < boardWidth && !bands.some((b) => b.motif) // (a motif band's lattice is not a course: as laid)
+    ? levelSeamsAtShortSides(bricks, origins, new Set(cornerStoneOf.values()), quoinIds, enriched, set, minArea, toContour, fitBoard, (bs, os) => yieldAtMedialLine(bs, os, enriched, set, minArea)) : null;
+  const yielded = levelled ? levelled.bricks : depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
   const split = yielded === bricks ? bricks : splitSharedSideFans(yielded, new Map(bricks.map((b, k) => [b.id, origins[k]])), enriched, set);
   const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea, opts.centredRuns ? set.grout.widthIn : 0, (b) => quoinIds.has(b.id)) : bricks; // (the frame's own lay: a remnant joins the piece across its joint)
   // a piece whose outline crosses itself in a grout-wide fleck of a loop has the loop cut off (geometry.js untangleMicroLoops,

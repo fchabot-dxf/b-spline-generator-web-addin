@@ -92,3 +92,35 @@ describe('seam rule, upright joint: template 8, three bands with corner stones a
     expect(near.filter((p) => p.b.courseSeam === 'upright').length).toBe(2);
   });
 });
+
+/**
+ * The same rule with NO corner stone (Fred 2027-01-01: "these need to average their cut so the top one isn't snipping parts
+ * of others", "it can also be a straight line"). template_18 / template_19 at 4.5 x 6.5, one soldier course at the board's
+ * own 1.25 in: the sides below the shoulders are shorter than the soldiers are tall, so the shoulder arcs come down onto the
+ * bottom soldiers. Before, the medial line cut each soldier at its own slant (tops 0.87 - 1.18 in up); now the joint is ONE
+ * level line (core/bricks/contour-bands.js SHORT_SIDE_SEAM_RULES).
+ */
+describe.each([['template 18', 'template_18'], ['template 19', 'template_19']])('seam rule, level joint with no corner stone: %s, one soldier course at 1.25 in', (_title, tpl) => {
+  const s = clone(DEFAULT.brickSettings);
+  s.frameBandPreset = 'single_soldier';
+  const fs = elementSettings(s, 'frame'), J = scaledSet(resolvedSetFor(fs), scaleFor(fs)).grout.widthIn;
+  const pieces = layBoard(s, { templateId: tpl, W: 4.5, H: 6.5 }).frameBricks.map((b) => ({ b, box: box(b.polygon), area: areaOf(b.polygon) }));
+  const floor = Math.max(...pieces.map((p) => p.box.y1));
+  const soldiers = pieces.filter((p) => p.box.y1 > floor - EPS), rest = pieces.filter((p) => p.box.y1 <= floor - EPS);
+  const top = Math.min(...soldiers.map((p) => p.box.y0));
+  it('the bottom soldiers all end square on one level line', () => {
+    expect(soldiers.length).toBe(11);
+    for (const p of soldiers) {
+      expect(p.box.y0).toBeCloseTo(top, 4);
+      // square: the two end soldiers rise 0.07 - 0.10 in past the short side's end, so the shoulder's arc takes a hair off their outer top corner (MEASURED 0.00005 and 0.00017 sq in); a slanted top took 0.03 or more
+      expect(Math.abs(p.area - (p.box.x1 - p.box.x0) * (p.box.y1 - p.box.y0))).toBeLessThan(5e-4);
+    }
+  });
+  it('every other piece stops a joint above that line, and each soldier has one sitting on it', () => {
+    for (const p of rest) expect(p.box.y1).toBeLessThan(top - J + 1e-4);
+    for (const q of soldiers) {
+      const on = rest.filter((p) => Math.abs(p.box.y1 - (top - J)) < 1e-4 && p.box.x1 > q.box.x0 + EPS && p.box.x0 < q.box.x1 - EPS);
+      expect(on.length).toBeGreaterThan(0);
+    }
+  });
+});
