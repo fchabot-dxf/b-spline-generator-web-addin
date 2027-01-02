@@ -1,6 +1,6 @@
 // T86 item 2: preview renders for FRAME_PRESETS.mixed_bands (header/flemish/soldier), built through
 // bricksContourBands + the new declared sequence/forcedFStart params in primitive-ribbon.js's own
-// planCornerRun -- NOT band-course.js (that engine is parked; see t86_item1_header_band_preview.mjs
+// planCornerRun -- NOT band-course.js (that engine is removed, 2027-01-01; was t86_item1_header_band_preview.mjs
 // for its own now-superseded header_band preview).
 //
 // Usage: node tools/repro/t86_item2_mixed_bands_preview.mjs <repoRoot> <outDir>

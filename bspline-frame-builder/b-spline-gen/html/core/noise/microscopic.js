@@ -77,7 +77,7 @@ const BG = 0.30;            // background level
 const EDGE = 1.0 * U, MOAT = 2.4 * U;   // an organism's wall and the moat round it, world units
 const T_STAR = 0, T_ROUND = 1, T_TRI = 2, T_POLLEN = 3, T_RIBBED = 4, T_DISC = 5;
 
-// ── hashing (the same as craterField.js / Mars v2, so placement is seeded the same way) ──────────────────────────────
+// ── hashing (the same as Mars v2, so placement is seeded the same way) ──────────────────────────────
 function hashInt(x) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);

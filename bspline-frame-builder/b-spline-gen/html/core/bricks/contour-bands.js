@@ -1826,7 +1826,7 @@ function layContourBands(primitives, bands, opts) {
     // this file's own former bare `pattern==='soldier'` ternary -- soldier/stretcher keep their
     // EXACT prior naturalWidth/pitch values (confirmed: `courseHeightFor`/`axisLen` reduce to the
     // identical two numbers for those two patterns), header/stack now resolve correctly too
-    // (previously sized AS IF stretcher, band-course.js's own measured defect this replaces).
+    // (previously sized AS IF stretcher).
     // flemish ('course-alternating') has no single pitch at all -- its own `sequence` (below)
     // carries [L,H] instead, and `pitch` here is only the FILL-FRACTION base for its own end
     // pieces (same role every other pattern already gives it), not a per-piece length.

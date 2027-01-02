@@ -11,7 +11,6 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/core/noto-emoji.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { sectionItems, controlsIn } from '../bspline-frame-builder/b-spline-gen/html/main/esp-panel-items.js';
-import { renderToolRegistry } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-tool-registry.js';
 import { actionLog } from '../bspline-frame-builder/b-spline-gen/html/core/action-log.js';
 
 const APP = 'bspline-frame-builder/b-spline-gen/html';
@@ -199,11 +198,15 @@ describe('readers of a swapped label still get the emoji', () => {
     expect(labels()).toEqual(before);
   });
 
-  it('an emoji tool button (editor-tool-registry: a character icon) keeps its emoji as its board label', () => {
+  it('an emoji tool button (a character icon) keeps its emoji as its board label', () => {
     const bar = document.createElement('div');
     document.body.appendChild(bar);
-    renderToolRegistry(bar, [{ id: 'wall', buttonId: 'notoTestWall', label: 'Wall', icon: '🧱' }, { id: 'stripe', buttonId: 'notoTestStripe', label: 'Stripe', icon: '📏' }], () => {});
-    // drawn as pictures by the registry itself (the config's base), yet labelled with the emoji, as with the characters
+    for (const [id, title, icon] of [['notoTestWall', 'Wall', '🧱'], ['notoTestStripe', 'Stripe', '📏']]) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tool-btn', id, title, textContent: icon });
+      notoEmojify(b);
+      bar.appendChild(b);
+    }
+    // drawn as pictures (the config's base), yet labelled with the emoji, as with the characters
     expect([...bar.querySelectorAll('img.noto-emoji')].map((i) => i.alt)).toEqual(['🧱', '📏']);
     expect(bar.textContent).toBe('');
     expect(controlsIn(bar, { includeHidden: true }).map((c) => `${c.key}=${c.label}`)).toEqual(['notoTestWall=🧱', 'notoTestStripe=📏']);

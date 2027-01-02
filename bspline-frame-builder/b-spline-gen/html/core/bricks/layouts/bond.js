@@ -49,7 +49,7 @@ function patternFor(name) {
 // half bricks"): the SAME quarter-brick floor this project already uses elsewhere for "is a leftover
 // piece worth keeping" -- library.js MIN_PIECE_FRACTION, the one shared declaration (T86 item 28).
 
-// Exported for band-course.js's own reuse (F35 item 8: the Frame per-band pattern picker needs the
+// Exported for contour-bands.js's own reuse (F35 item 8: the Frame per-band pattern picker needs the
 // SAME pitch/cross-axis convention, placed along a curved band's own (u,v) frame instead of flat x/y).
 export const axisLen = (axis, L, H) => (axis === 'height' ? H : L);
 
@@ -59,7 +59,7 @@ export const axisLen = (axis, L, H) => (axis === 'height' ? H : L);
  *  header SHOWS its end face but is still the SAME physical brick height as the stretcher beside it
  *  in a real flemish course (one course = one row of bricks, always).
  *  T86 item 2: exported for contour-bands.js's own reuse, same reason `axisLen` already is -- the
- *  SAME row-depth convention, now needed by the Frame-band engine too (replacing band-course.js). */
+ *  SAME row-depth convention, now needed by the Frame-band engine too. */
 export function courseHeightFor(pattern, L, H) {
   return pattern.kind === 'course-alternating' ? H : axisLen(pattern.crossAxis, L, H);
 }

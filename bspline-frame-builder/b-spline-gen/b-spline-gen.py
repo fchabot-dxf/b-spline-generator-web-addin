@@ -2355,18 +2355,6 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML(SEND_BOARD_STATE, json.dumps(self._handle_send_board_state(check_data), default=str))
 
-            # ── ping — bridge health check ────────────────────────────────────
-            elif action == 'ping':
-                # Silenced to prevent refresh loop
-                pal = ui.palettes.itemById(PALETTE_ID)
-                if pal:
-                    pal.sendInfoToHTML('pong', '{}')
-
-            # ── log — JS diagnostic tunnelled to Python log ───────────────────
-            elif action == 'log':
-                # Silenced to prevent refresh loop
-                pass
-
         except Exception:
             tb = traceback.format_exc()
             _log(f'UNHANDLED EXCEPTION in palette handler:\n{tb}')
