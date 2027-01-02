@@ -109,7 +109,7 @@ describe('a picture opens the tracing widget', () => {
     expect(overlay().querySelector('.relief-toggle-btn.active[data-plot-trace-choice]').dataset.plotTraceChoice).toBe('mode:colour');
     // the before and the after
     expect(overlay().querySelector('[data-plot-trace-pane="picture"] img').getAttribute('src')).toBe('blob:face');
-    expect(overlay().querySelectorAll('[data-plot-trace-pane="traced"] svg path').length).toBeGreaterThan(0);
+    expect(overlay().querySelectorAll('[data-plot-trace-pane="traced"] .plot-trace-canvas path').length).toBeGreaterThan(0);
     expect([...overlay().querySelectorAll('[data-plot-trace-view]')].map((b) => [b.dataset.plotTraceView, b.classList.contains('active')])).toEqual([['picture', false], ['traced', true]]);
   });
 
@@ -123,7 +123,7 @@ describe('a picture opens the tracing widget', () => {
     expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`1 · ${UI_LABELS.plotTraceFills} · 3 of 4`);
     expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('3 layers · 4 shapes'); // the face, two eyes, the mouth
     // the paper's shapes are not in the traced view
-    expect([...overlay().querySelectorAll('[data-plot-trace-pane="traced"] svg path')].some((p) => p.getAttribute('fill') === 'rgb(255,255,255)')).toBe(false);
+    expect([...overlay().querySelectorAll('[data-plot-trace-pane="traced"] .plot-trace-canvas path')].some((p) => p.getAttribute('fill') === 'rgb(255,255,255)')).toBe(false);
   });
 
   it('"Add to board": its output becomes a Plot with one pen per colour kept, filled; the widget is gone', async () => {
@@ -297,6 +297,22 @@ describe('two steps (Fred 2027-01-02, "sort of like rest machining"): fills, the
     way('lines').click(); await ready();
     $(PLOT_TRACE_IDS.add).click(); await finished;
     expect(P.plotLayers[0].pens.length).toBeGreaterThan(0); expect(P.plotLayers[0].pens.every((p) => p.kind === 'lines')).toBe(true);
+  });
+});
+
+describe('Fred 2027-01-02: "use Tone, Stippling and Cross-hatching and use icons wherever"', () => {
+  it('the second step is Tone: Off, Stippling, Cross-hatching; every choice, setting, heading and button has an icon beside its words', async () => {
+    pick(PNG);
+    await until(() => overlay() && penRows().length);
+    expect(overlay().querySelector('[data-plot-trace-shade-head]').textContent).toBe('2 · Tone');
+    expect([...overlay().querySelectorAll('[data-plot-trace-way]')].map((b) => b.textContent)).toEqual(['Off', 'Stippling', 'Cross-hatching']);
+    overlay().querySelector('[data-plot-trace-way="lines"]').click();
+    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    const bare = [...overlay().querySelectorAll('.relief-toggle-btn, .cad-btn, .brick-row-head, .plot-trace-view-title, [data-plot-trace-drop], [data-plot-trace-row] > .cad-label')]
+      .filter((e) => !e.querySelector('.ui-icon svg')).map((e) => e.textContent);
+    expect(bare).toEqual([UI_LABELS.plotTraceMode, UI_LABELS.plotTraceFrom]); // (their choices carry the icons)
+    expect(overlay().textContent).not.toMatch(/shading/i);
+    $(PLOT_TRACE_IDS.cancel).click();
   });
 });
 

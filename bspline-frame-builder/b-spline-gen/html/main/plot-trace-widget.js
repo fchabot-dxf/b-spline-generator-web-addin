@@ -89,6 +89,8 @@ const el = (tag, attrs = {}, kids = []) => {
   for (const c of kids) if (c) e.appendChild(c);
   return e;
 };
+/** An icon (core/icons.js) and its words, for a button, a label or a heading. */
+const said = (icon, text) => [uiIconEl(icon), el('span', { text })];
 const TOUCH = 'min-height:var(--touch-target-min, 0px);';
 let _open = null; // the one widget up: { close }
 
@@ -116,16 +118,16 @@ export async function openPlotTrace(file, start = null, fit = null) {
   const title = `${UI_LABELS.plotTraceTitle} · ${(start && start.name) || file.name || ''}`;
   const overlay = el('div', { class: 'cad-modal-overlay plot-trace-overlay', id: PLOT_TRACE_IDS.overlay, style: 'display:flex;' });
   const closeBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary plot-trace-close', 'aria-label': 'Close', title: 'Close' }, [uiIconEl('close')]);
-  const tab = (v, key) => el('button', { type: 'button', class: 'relief-toggle-btn', 'data-plot-trace-view': v, text: UI_LABELS[key], style: TOUCH });
+  const tab = (v, key) => el('button', { type: 'button', class: 'relief-toggle-btn', 'data-plot-trace-view': v, style: TOUCH }, said(`trace-${v}`, UI_LABELS[key]));
   const tabs = el('div', { class: 'relief-toggle plot-trace-tabs' }, [tab('picture', 'plotTracePicture'), tab('traced', 'plotTraceTraced')]);
   const view = (v, key, kid) => el('div', { class: 'plot-trace-view', 'data-plot-trace-pane': v }, [
-    el('div', { class: 'plot-trace-view-title', text: UI_LABELS[key] }), el('div', { class: 'plot-trace-canvas' }, [kid])]);
+    el('div', { class: 'plot-trace-view-title' }, said(`trace-${v}`, UI_LABELS[key])), el('div', { class: 'plot-trace-canvas' }, [kid])]);
   const picPane = view('picture', 'plotTracePicture', el('img', { src: pic.url, alt: UI_LABELS.plotTracePicture }));
   const tracedPane = view('traced', 'plotTraceTraced', null);
   const side = el('div', { class: 'plot-trace-side' });
   const sum = el('span', { class: 'plot-trace-sum' });
-  const cancelBtn = el('button', { type: 'button', class: 'cad-btn', id: PLOT_TRACE_IDS.cancel, text: UI_LABELS.plotTraceCancel });
-  const addBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-primary', id: PLOT_TRACE_IDS.add, text: UI_LABELS.plotTraceAdd });
+  const cancelBtn = el('button', { type: 'button', class: 'cad-btn', id: PLOT_TRACE_IDS.cancel }, said('close', UI_LABELS.plotTraceCancel));
+  const addBtn = el('button', { type: 'button', class: 'cad-btn cad-btn-primary', id: PLOT_TRACE_IDS.add }, said('trace-done', UI_LABELS.plotTraceAdd));
   overlay.appendChild(el('div', { class: 'cad-modal-window plot-trace-window', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
     el('div', { class: 'cad-modal-header plot-trace-header' }, [el('span', { text: title }), closeBtn]),
     el('div', { class: 'cad-modal-body plot-trace-body' }, [el('div', { class: 'plot-trace-views' }, [tabs, picPane, tracedPane]), side]),
@@ -208,7 +210,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   }
   /** The colours deleted: a tap brings one back. */
   function droppedRow() {
-    return el('div', { class: 'plot-trace-mine plot-trace-dropped', 'data-plot-trace-dropped': '' }, [el('span', { text: UI_LABELS.plotTraceDropped }), ...S.res.drops.map((hex) => {
+    return el('div', { class: 'plot-trace-mine plot-trace-dropped', 'data-plot-trace-dropped': '' }, [...said('trace-undrop', UI_LABELS.plotTraceDropped), ...S.res.drops.map((hex) => {
       const b = el('button', { type: 'button', class: 'plot-trace-mine-pen', 'data-plot-trace-undrop': hex, title: UI_LABELS.plotTraceUndrop, 'aria-label': `${UI_LABELS.plotTraceUndrop} ${inkOf(hex)}` }, [el('i', { style: `background:${inkOf(hex)};` })]);
       b.addEventListener('click', () => setDrops((d) => d.filter((h) => h !== hex)));
       return b;
@@ -234,7 +236,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
       wide.addEventListener('change', () => alter(i, { mm: Number(wide.value) }));
       return el('span', { class: 'plot-trace-mine-chip', 'data-plot-trace-mine': hex }, [picker(hex, hex, (v) => alter(i, { hex: v }), [el('i', { style: `background:${hex};` })]), wide, el('span', { text: 'mm' }), x]);
     });
-    const add = picker('#808080', UI_LABELS.plotTraceMineAdd, (v) => put([...pens, { hex: v, mm: pens.length ? pens[pens.length - 1].mm : S.p.tip }]), [el('span', { text: `+ ${UI_LABELS.plotTraceMineAdd}` })]);
+    const add = picker('#808080', UI_LABELS.plotTraceMineAdd, (v) => put([...pens, { hex: v, mm: pens.length ? pens[pens.length - 1].mm : S.p.tip }]), said('trace-add', UI_LABELS.plotTraceMineAdd));
     add.classList.add('add'); add.setAttribute('data-plot-trace-mine-add', '');
     return el('div', { 'data-plot-trace-mine-list': '' }, [el('div', { class: 'plot-trace-mine' }, [...chips, add]),
       el('div', { class: 'photo-layer-note', text: pens.length ? UI_LABELS.plotTraceMineNote : UI_LABELS.plotTraceMineNone })]);
@@ -279,12 +281,12 @@ export async function openPlotTrace(file, start = null, fit = null) {
   }
   /** Step 2, the shading: off, dots or lines; its pens (a tap takes one in or out) and their spacing. */
   function shadeRows() {
-    const head = [el('div', { class: 'brick-row-head', 'data-plot-trace-shade-head': '', text: `2 · ${UI_LABELS.plotTraceShading}` }), shadeWays()];
+    const head = [el('div', { class: 'brick-row-head', 'data-plot-trace-shade-head': '' }, said('plot-tone', `2 · ${UI_LABELS.plotTraceTone}`)), shadeWays()];
     return shading() ? [...head, ...dotRows()] : head;
   }
   function shadeWays() {
-    return el('div', { class: 'relief-toggle', role: 'group', 'aria-label': UI_LABELS.plotTraceShading, style: 'margin-bottom:8px;' }, SHADE_WAYS.map((v) => {
-      const b = el('button', { type: 'button', class: `relief-toggle-btn${v.id === S.dots.how ? ' active' : ''}`, 'data-plot-trace-way': v.id, 'aria-pressed': String(v.id === S.dots.how), text: UI_LABELS[v.label], style: TOUCH });
+    return el('div', { class: 'relief-toggle', role: 'group', 'aria-label': UI_LABELS.plotTraceTone, style: 'margin-bottom:8px;' }, SHADE_WAYS.map((v) => {
+      const b = el('button', { type: 'button', class: `relief-toggle-btn${v.id === S.dots.how ? ' active' : ''}`, 'data-plot-trace-way': v.id, 'aria-pressed': String(v.id === S.dots.how), style: TOUCH }, said(v.icon, UI_LABELS[v.label]));
       b.addEventListener('click', () => { if (v.id !== S.dots.how) { S.dots = { ...S.dots, how: v.id, gap: 0 }; resized(); } }); // (each way has its own spacing)
       return b;
     }));
@@ -300,7 +302,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     };
     const chips = widths.flatMap((mm) => [widths.length > 1 ? el('div', { class: 'plot-trace-dot-width', 'data-plot-trace-dot-width': String(mm), text: `${mm} mm` }) : null, ...own.filter((q) => q.mm === mm).map(chip)]);
     const lined = S.dots.how === 'lines';
-    const auto = S.dots.pens ? el('button', { type: 'button', class: 'plot-trace-mine-pen add', 'data-plot-trace-dot-auto': '' }, [el('span', { text: UI_LABELS.plotTraceDotAuto })]) : null;
+    const auto = S.dots.pens ? el('button', { type: 'button', class: 'plot-trace-mine-pen add', 'data-plot-trace-dot-auto': '' }, said('trace-auto', UI_LABELS.plotTraceDotAuto)) : null;
     if (auto) auto.addEventListener('click', () => { S.dots = { ...S.dots, pens: null }; render(); });
     const a = { min: String(DOT_GAP.min), max: String(DOT_GAP.max), step: String(DOT_GAP.step), 'aria-label': UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'] }, id = `${PLOT_TRACE_IDS.control}dotGap`;
     const s = el('input', { type: 'range', id: `${id}Slider`, class: 'cad-slider', ...a }), box = el('input', { type: 'number', id, ...a });
@@ -309,8 +311,8 @@ export async function openPlotTrace(file, start = null, fit = null) {
     s.addEventListener('input', () => { box.value = s.value; });
     s.addEventListener('change', () => set(s.value));
     box.addEventListener('change', () => set(box.value));
-    return [el('label', { class: 'cad-label', 'data-plot-trace-dots-head': '', text: UI_LABELS.plotTraceDotsHead }), el('div', { class: 'plot-trace-mine' }, [...chips, auto]),
-      el('label', { class: 'cad-label', text: UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'] }), el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [box])]),
+    return [el('label', { class: 'cad-label', 'data-plot-trace-dots-head': '' }, said('trace-mine', UI_LABELS.plotTraceDotsHead)), el('div', { class: 'plot-trace-mine' }, [...chips, auto]),
+      el('label', { class: 'cad-label' }, said('trace-spacing', UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'])), el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [box])]),
       el('div', { class: 'photo-layer-note', text: UI_LABELS.plotTraceDotNote })];
   }
   function setParam(key, value) {
@@ -325,11 +327,11 @@ export async function openPlotTrace(file, start = null, fit = null) {
     const rows = [];
     for (const c of TRACE_CONTROLS) {
       if (c.when && !c.when(S.p)) continue;
-      const id = `${PLOT_TRACE_IDS.control}${c.key}`, lab = el('label', { class: 'cad-label', text: UI_LABELS[c.label] });
+      const id = `${PLOT_TRACE_IDS.control}${c.key}`, lab = c.icon ? el('label', { class: 'cad-label' }, said(c.icon, UI_LABELS[c.label])) : el('label', { class: 'cad-label', text: UI_LABELS[c.label] });
       if (c.kind === 'choice') {
-        rows.push(el('div', { 'data-plot-trace-row': c.key }, [lab, el('div', { class: 'relief-toggle', id, style: 'margin-bottom:8px;' }, c.options.map(([value, key]) => {
+        rows.push(el('div', { 'data-plot-trace-row': c.key }, [lab, el('div', { class: 'relief-toggle', id, style: 'margin-bottom:8px;' }, c.options.map(([value, key, icon]) => {
           const on = S.p[c.key] === value;
-          const b = el('button', { type: 'button', class: `relief-toggle-btn${on ? ' active' : ''}`, 'data-plot-trace-choice': `${c.key}:${value}`, 'aria-pressed': String(on), text: UI_LABELS[key], style: TOUCH });
+          const b = el('button', { type: 'button', class: `relief-toggle-btn${on ? ' active' : ''}`, 'data-plot-trace-choice': `${c.key}:${value}`, 'aria-pressed': String(on), style: TOUCH }, said(icon, UI_LABELS[key]));
           b.addEventListener('click', () => setParam(c.key, value));
           return b;
         }))]));
@@ -346,7 +348,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
       rows.push(el('div', { 'data-plot-trace-row': c.key }, [lab, el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [n])])]));
     }
     const palette = S.res ? S.res.palette : [], canMerge = S.p.mode === 'colour' && palette.length > 1;
-    rows.push(el('div', { class: 'brick-row-head', 'data-plot-trace-pens-head': '', text: `${canDot() ? `1 · ${UI_LABELS.plotTraceFills}` : UI_LABELS.plotTracePensHead} · ${kept().length} of ${palette.length}` }));
+    rows.push(el('div', { class: 'brick-row-head', 'data-plot-trace-pens-head': '' }, said(S.p.mode === 'line' ? 'trace-line' : 'plot-fill', `${canDot() ? `1 · ${UI_LABELS.plotTraceFills}` : UI_LABELS.plotTracePensHead} · ${kept().length} of ${palette.length}`)));
     rows.push(el('div', { class: 'plot-trace-pens' }, palette.map((e) => {
       const on = !S.off.has(e.hex), cb = el('input', { type: 'checkbox', 'data-plot-trace-pen': e.hex, 'aria-label': e.hex });
       cb.checked = on;
@@ -362,10 +364,10 @@ export async function openPlotTrace(file, start = null, fit = null) {
       const row = el('label', { class: `plot-trace-pen${on ? '' : ' off'}` }, [cb, swatch,
         el('span', { class: 'plot-trace-pen-name', text: `${inkOf(e.hex)}${S.res.paper === e.hex ? ` · ${UI_LABELS.plotTracePaper}` : ''}${S.p.mode === 'colour' && S.p.from === 'mine' && e.mm ? ` · ${e.mm} mm` : ''}${many ? ` · ${e.members.length} ${UI_LABELS.plotTraceMerged}` : ''}` }),
         el('span', { class: 'plot-trace-pen-share', text: `${Math.round(e.share)} %` })]);
-      const sep = many ? el('button', { type: 'button', class: 'cad-btn plot-trace-separate', 'data-plot-trace-separate': e.hex, text: UI_LABELS.plotTraceSeparate }) : null;
+      const sep = many ? el('button', { type: 'button', class: 'cad-btn plot-trace-separate', 'data-plot-trace-separate': e.hex }, said('trace-separate', UI_LABELS.plotTraceSeparate)) : null;
       if (sep) sep.addEventListener('click', () => setMerges((m) => separateColours(m, e.hex)));
       const drop = canMerge && e.hex !== S.res.paper && palette.filter((q) => q.hex !== S.res.paper).length > 1 // (the last colour stays)
-        ? el('button', { type: 'button', class: 'plot-trace-mine-x plot-trace-drop', 'data-plot-trace-drop': e.hex, title: UI_LABELS.plotTraceDrop, 'aria-label': `${UI_LABELS.plotTraceDrop} ${inkOf(e.hex)}` }, [uiIconEl('close')]) : null;
+        ? el('button', { type: 'button', class: 'plot-trace-mine-x plot-trace-drop', 'data-plot-trace-drop': e.hex, title: UI_LABELS.plotTraceDrop, 'aria-label': `${UI_LABELS.plotTraceDrop} ${inkOf(e.hex)}` }, [uiIconEl('row-delete')]) : null;
       if (drop) drop.addEventListener('click', () => setDrops((d) => [...d, e.hex]));
       return el('div', { class: 'plot-trace-pen-row', 'data-plot-trace-colour': e.hex }, [row, sep, drop]);
     })));

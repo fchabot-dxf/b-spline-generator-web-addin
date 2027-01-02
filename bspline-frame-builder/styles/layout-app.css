@@ -1791,7 +1791,18 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 .plot-trace-canvas > img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
 .plot-trace-canvas > svg { width: 100%; height: 100%; display: block; }
 .plot-trace-side { flex: 0 0 300px; overflow-y: auto; padding: 10px 12px; border-left: 1px solid #c8c8c8; }
-.plot-trace-side .relief-toggle-btn { flex: 1 1 0; }
+.plot-trace-side .relief-toggle-btn { flex: 1 1 auto; white-space: nowrap; }
+/* icons beside the words (Fred 2027-01-02) */
+.plot-trace-window .ui-icon { flex: 0 0 auto; }
+.plot-trace-window :not(.plot-trace-close) > .ui-icon { font-size: 14px; }
+.plot-trace-close > .ui-icon { font-size: 20px; }
+.plot-trace-side .cad-label > span { font: inherit; color: inherit; }
+.plot-trace-side .cad-label > .ui-icon { font-size: 14px; }
+.plot-trace-window .relief-toggle-btn { gap: 4px; padding: 6px 4px; }
+.plot-trace-window .relief-toggle-btn svg rect { fill: none; opacity: 1; }
+.plot-trace-side .cad-label, .plot-trace-side .brick-row-head, .plot-trace-view-title { display: flex; flex-direction: row; align-items: center; gap: 5px; }
+.plot-trace-footer .cad-btn, .plot-trace-separate { display: inline-flex; align-items: center; gap: 5px; }
+.plot-trace-mine-pen.add { gap: 4px; }
 .plot-trace-tabs { display: none; }
 .plot-trace-pens { display: grid; gap: 4px; margin-bottom: 8px; }
 label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 32px; padding: 0 6px; margin: 0;
@@ -1832,7 +1843,7 @@ label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; 
 .plot-trace-pen .plot-trace-pen-share { color: #666; font-weight: 400; font-variant-numeric: tabular-nums; }
 .plot-trace-pen.off { background: #f2f2f2; color: #888; }
 .plot-trace-side .photo-layer-note { margin: 0 0 8px; }
-.plot-trace-footer .cad-btn { min-height: 32px; }
+.plot-trace-footer .cad-btn { min-height: 32px; flex: 0 0 auto; white-space: nowrap; padding: 0 10px; }
 .plot-trace-sum { margin-right: auto; align-self: center; font-size: 11.5px; color: #444; }
 @media (pointer: coarse) { .plot-trace-pen input[type=checkbox] { width: var(--touch-target-min, 28px); height: var(--touch-target-min, 28px); } }
 @media (max-width: 600px) {

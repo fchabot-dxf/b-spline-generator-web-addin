@@ -85,17 +85,17 @@ export function workScale(w, h) {
  * `label`). kind 'choice': options [value, label key]; kind 'slider': min / max / step. `when(params)`: the row shows.
  */
 export const TRACE_CONTROLS = Object.freeze([
-  Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour']), Object.freeze(['bw', 'plotTraceBw']), Object.freeze(['line', 'plotTraceLine'])]), def: 'colour' }),
-  Object.freeze({ key: 'tip', kind: 'slider', label: 'plotTraceTip', min: 0.1, max: 5, step: 0.1, def: 2, when: (p) => !(p.mode === 'colour' && p.from === 'mine') }), // Fred's tips: 2 mm (2027-01-02)
-  Object.freeze({ key: 'from', kind: 'choice', label: 'plotTraceFrom', options: Object.freeze([Object.freeze(['found', 'plotTraceFound']), Object.freeze(['mine', 'plotTraceMine'])]), def: 'found', when: (p) => p.mode === 'colour' }),
-  Object.freeze({ key: 'pens', kind: 'slider', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode === 'colour' }),
-  Object.freeze({ key: 'bright', kind: 'slider', label: 'plotTraceBright', min: -100, max: 100, step: 5, def: 0 }),
-  Object.freeze({ key: 'contrast', kind: 'slider', label: 'plotTraceContrast', min: -100, max: 100, step: 5, def: 0 }),
-  Object.freeze({ key: 'threshold', kind: 'slider', label: 'plotTraceThreshold', min: 1, max: 254, step: 1, def: 128, when: (p) => p.mode !== 'colour' }),
-  Object.freeze({ key: 'specks', kind: 'slider', label: 'plotTraceSpecks', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode !== 'line' }),
-  Object.freeze({ key: 'bits', kind: 'slider', label: 'plotTraceBits', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode === 'line' }),
-  Object.freeze({ key: 'smooth', kind: 'slider', label: 'plotTraceSmooth', min: 0, max: 10, step: 1, def: 1 }),
-  Object.freeze({ key: 'soften', kind: 'slider', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode === 'colour' }),
+  Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour', 'trace-colour']), Object.freeze(['bw', 'plotTraceBw', 'trace-bw']), Object.freeze(['line', 'plotTraceLine', 'trace-line'])]), def: 'colour' }),
+  Object.freeze({ key: 'tip', kind: 'slider', icon: 'trace-tip', label: 'plotTraceTip', min: 0.1, max: 5, step: 0.1, def: 2, when: (p) => !(p.mode === 'colour' && p.from === 'mine') }), // Fred's tips: 2 mm (2027-01-02)
+  Object.freeze({ key: 'from', kind: 'choice', label: 'plotTraceFrom', options: Object.freeze([Object.freeze(['found', 'plotTraceFound', 'trace-found']), Object.freeze(['mine', 'plotTraceMine', 'trace-mine'])]), def: 'found', when: (p) => p.mode === 'colour' }),
+  Object.freeze({ key: 'pens', kind: 'slider', icon: 'trace-layers', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode === 'colour' }),
+  Object.freeze({ key: 'bright', kind: 'slider', icon: 'trace-bright', label: 'plotTraceBright', min: -100, max: 100, step: 5, def: 0 }),
+  Object.freeze({ key: 'contrast', kind: 'slider', icon: 'trace-contrast', label: 'plotTraceContrast', min: -100, max: 100, step: 5, def: 0 }),
+  Object.freeze({ key: 'threshold', kind: 'slider', icon: 'trace-threshold', label: 'plotTraceThreshold', min: 1, max: 254, step: 1, def: 128, when: (p) => p.mode !== 'colour' }),
+  Object.freeze({ key: 'specks', kind: 'slider', icon: 'trace-specks', label: 'plotTraceSpecks', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode !== 'line' }),
+  Object.freeze({ key: 'bits', kind: 'slider', icon: 'trace-specks', label: 'plotTraceBits', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode === 'line' }),
+  Object.freeze({ key: 'smooth', kind: 'slider', icon: 'trace-smooth', label: 'plotTraceSmooth', min: 0, max: 10, step: 1, def: 1 }),
+  Object.freeze({ key: 'soften', kind: 'slider', icon: 'trace-soften', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode === 'colour' }),
 ]);
 /** The controls' defaults: { mode, tip, from, pens, bright, contrast, threshold, specks, bits, smooth, soften }. */
 export const TRACE_DEFAULTS = Object.freeze(Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, c.def])));

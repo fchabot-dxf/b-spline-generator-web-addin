@@ -34,6 +34,17 @@ const RAIL = 'bspline_gen_palette.html'; // the 2D editor's tool rail (static sv
 const NO_CAPS = 'no round caps / joins';
 
 export const UI_ICONS = Object.freeze({
+  // ---- the trace window and the Plot's layers (Fred 2027-01-02, "use icons wherever"; main/plot-trace-widget.js, main/plot-pen-panel.js) ----
+  'trace-picture': L('image'), 'trace-traced': L('shapes'), // the two views
+  'trace-colour': L('palette'), 'trace-bw': L('eclipse'), 'trace-line': L('pen-line'), // Trace as
+  'trace-tip': L('circle-dot'), 'trace-found': L('pipette'), 'trace-mine': L('pen'), 'trace-layers': L('layers'),
+  'trace-bright': L('sun'), 'trace-contrast': L('contrast'), 'trace-threshold': L('moon'),
+  'trace-specks': L('eraser'), 'trace-smooth': L('spline'), 'trace-soften': L('droplet'),
+  'plot-fill': L('paint-bucket'), 'plot-tone': L('blend'), 'plot-tone-off': L('ban'), 'plot-stipple': L('grip'), 'plot-crosshatch': L('hash'),
+  'trace-auto': L('wand-sparkles'), 'trace-spacing': L('move-horizontal'), 'trace-separate': L('ungroup'), 'trace-undrop': L('undo-2'),
+  'trace-add': L('plus'), 'trace-done': L('check'), 'trace-again': L('refresh-cw'),
+  'plot-layer-change': L('mouse-pointer-click'), 'plot-layer-copy': L('copy'),
+
   // ---- Material Symbols -> Lucide (the names the app always wrote) ----
   brush: L('brush'), // Sculpt Top / Bottom: Draw
   add_circle: L('circle-plus'), // Sculpt: Inflate

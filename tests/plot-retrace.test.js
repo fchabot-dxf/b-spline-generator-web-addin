@@ -122,7 +122,7 @@ describe('Line drawing in the widget', () => {
       expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('1 layer · 2 shapes');
       expect(overlay().querySelector('.plot-trace-side .photo-layer-note').textContent).toBe(UI_LABELS.plotTraceLineNote);
       expect(UI_LABELS.plotTraceLineNote).toContain('middle of each stroke');
-      expect(overlay().querySelector('[data-plot-trace-pane="traced"] svg path').getAttribute('fill')).toBe('none');
+      expect(overlay().querySelector('[data-plot-trace-pane="traced"] .plot-trace-canvas path').getAttribute('fill')).toBe('none');
     });
     expect(rec.pens.length).toBe(1);
     expect([rec.pens[0].type, rec.pens[0].name]).toEqual(['outline', 'Black outline']); // a Line drawing: an Outline layer

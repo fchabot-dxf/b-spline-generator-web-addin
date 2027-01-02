@@ -66,7 +66,7 @@ export function newPlotFeature(records = []) {
 // whose lines are ONE point each. A layer of SHADING LINES (core/plot/trace-lines.js) is the same with kind: 'lines': four numbers a
 // stroke. Neither goes to Fusion: thousands of short curves (core/plot/plot-send.js).
 /** What a layer of dots holds: numbers per mark, and its word in names and counts. */
-const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'dots', one: 'dot' }), lines: Object.freeze({ per: 4, word: 'shading', one: 'shading line' }) });
+const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'stippling', one: 'dot', icon: 'plot-stipple' }), lines: Object.freeze({ per: 4, word: 'cross-hatching', one: 'line', icon: 'plot-crosshatch' }) });
 const marksOf = (pen) => MARKS[pen.kind] || MARKS.dots;
 /** How many dots or shading lines a layer holds, and that in words. */
 export const markCount = (pen) => pen.dots.length / marksOf(pen).per;
@@ -89,6 +89,8 @@ export const LAYER_TYPES = Object.freeze([
 export const LAYER_FILL = Object.freeze({ pattern: 'hatch' });
 /** Whether `pen` is a layer of shapes (else a plot file's pen, with its own lines). */
 export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
+/** The icon (core/icons.js) of what a traced layer draws. */
+export const layerIcon = (pen) => (isDotsLayer(pen) ? marksOf(pen).icon : isShapeLayer(pen) && layerType(pen).fill ? 'plot-fill' : 'plot-pen');
 /** Whether `pen` is a layer of dots or of shading lines. */
 export const isDotsLayer = (pen) => !!pen && Array.isArray(pen.dots);
 /** A parsed trace's dots ([{ hex, mm, points }], mm) as layers, after `pens`; a marker that had a layer of dots among `old` keeps that
@@ -105,7 +107,7 @@ function dotLayers(pens, dots, old = []) {
   for (const d of left.values()) out.push(made(d, { id: nextId('pen', [...out, ...old]), name: dotsName(d.hex, out.map((p) => p.name), d.kind), colour: d.hex, visible: true }));
   return out;
 }
-/** A layer of dots' default name ('Black dots', 'Black shading', numbered when `taken`). */
+/** A layer of dots' default name ('Black stippling', 'Black cross-hatching', numbered when `taken`). */
 export function dotsName(colour, taken = [], kind = 'dots') {
   const base = `${colourWord(colour)} ${marksOf({ kind }).word}`, used = new Set(taken);
   let name = base;

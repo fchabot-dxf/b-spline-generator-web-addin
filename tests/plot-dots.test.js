@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { scatter, traceDots, dotGap, DOT_GAP } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-dots.js';
 import { traceLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-lines.js';
 import { tracePens, TRACE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { newPlotFeature, withDrawing, withRetrace, plotOnBoard, plotSummary, orderDots, isDotsLayer, markText, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
+import { newPlotFeature, withDrawing, withRetrace, plotOnBoard, plotSummary, orderDots, isDotsLayer, layerIcon, markText, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { plotSvgText, plotCurvesPayload } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-send.js';
 import { penProgram, orderDots as walk, PEN_GCODE } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
 import { parsePlainSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
@@ -117,9 +117,9 @@ const DOTTED = [{ hex: '#101010', mm: 2, points: [20, 20, 30, 20, 20, 40] }, { h
 describe('a layer of dots on the board', () => {
   const rec = withDrawing(newPlotFeature([]), drawing(DOTTED), 'cat.png');
   it('is a layer per pen after the fills, one point a dot, said in the summary', () => {
-    expect(rec.pens.map((p) => p.name)).toEqual(['Black', 'Black dots', 'Red dots']);
+    expect(rec.pens.map((p) => p.name)).toEqual(['Black', 'Black stippling', 'Red stippling']);
     expect(plotSummary(rec)).toBe('3 layers · 1 shape · 4 dots');
-    const b = plotOnBoard({ ...rec, scale: 2 }, null).find((p) => p.name === 'Black dots');
+    const b = plotOnBoard({ ...rec, scale: 2 }, null).find((p) => p.name === 'Black stippling');
     expect(b.lines.map((l) => l.length)).toEqual([1, 1, 1]);
     expect((b.lines[1][0][0] - b.lines[0][0][0]) * 25.4).toBeCloseTo(20, 6);
   });
@@ -128,7 +128,7 @@ describe('a layer of dots on the board', () => {
     expect(orderDots(many).pens.map((p) => p.id)).toEqual(['b', 'a', rec.pens[2].id, rec.pens[1].id]);
   });
   it('a re-trace puts the new dots in the same layers, with their settings; no dots, no layer', () => {
-    const mine = { ...rec, trace: {}, pens: rec.pens.map((p) => (p.name === 'Black dots' ? { ...p, colour: '#333333', name: 'Shade', named: true, visible: false } : p)) };
+    const mine = { ...rec, trace: {}, pens: rec.pens.map((p) => (p.name === 'Black stippling' ? { ...p, colour: '#333333', name: 'Shade', named: true, visible: false } : p)) };
     const next = withRetrace(mine, drawing([{ hex: '#101010', mm: 2, points: [60, 60] }]), {});
     expect(next.pens.filter(isDotsLayer)).toHaveLength(1);
     expect(next.pens.find(isDotsLayer)).toMatchObject({ name: 'Shade', colour: '#333333', visible: false, dots: [60, 60] });
@@ -141,16 +141,17 @@ describe('a layer of dots on the board', () => {
   const STROKES = [{ hex: '#101010', mm: 0.5, kind: 'lines', points: [20, 20, 30, 20, 20, 40, 30, 40] }];
   it('shading lines are a layer too: two points a stroke, in the plot file and the pen file, never in the Fusion sketches', () => {
     const r = withDrawing(newPlotFeature([]), drawing(STROKES), ''), shade = r.pens[1];
-    expect([shade.name, markText(shade), plotSummary(r)]).toEqual(['Black shading', '2 shading lines', '2 layers · 1 shape · 2 shading lines']);
+    expect([shade.name, markText(shade), plotSummary(r)]).toEqual(['Black cross-hatching', '2 lines', '2 layers · 1 shape · 2 lines']);
+    expect([layerIcon(r.pens[0]), layerIcon(shade), layerIcon({ ...shade, kind: 'dots' }), layerIcon({ lines: [] })]).toEqual(['plot-fill', 'plot-crosshatch', 'plot-stipple', 'plot-pen']);
     const only = { ...r, pens: [shade] };
     expect(plotOnBoard(r, null)[1].lines.map((l) => l.length)).toEqual([2, 2]);
     expect((plotSvgText([only], null, 8, 8).match(/<polyline/g) || []).length).toBe(2);
     expect(plotCurvesPayload({ records: [only], sample: () => ({ z: 1, slopeDeg: 0, inside: true }) }).pens).toEqual([]);
   });
   it('re-traced from dots to lines, the marker keeps its layer and settings; its own name follows', () => {
-    const mine = { ...rec, trace: {}, pens: rec.pens.map((p) => (p.name === 'Black dots' ? { ...p, visible: false } : p)) }, next = withRetrace(mine, drawing(STROKES), {});
+    const mine = { ...rec, trace: {}, pens: rec.pens.map((p) => (p.name === 'Black stippling' ? { ...p, visible: false } : p)) }, next = withRetrace(mine, drawing(STROKES), {});
     expect(next.pens.filter(isDotsLayer)).toHaveLength(1);
-    expect(next.pens.find(isDotsLayer)).toMatchObject({ id: rec.pens[1].id, name: 'Black shading', kind: 'lines', visible: false });
+    expect(next.pens.find(isDotsLayer)).toMatchObject({ id: rec.pens[1].id, name: 'Black cross-hatching', kind: 'lines', visible: false });
   });
   const flat = (x, y) => ({ z: 1, slopeDeg: 0, inside: true, x, y });
   it('goes into the plot file, not into the Fusion sketches', () => {
@@ -161,7 +162,7 @@ describe('a layer of dots on the board', () => {
   it('is its own toolpath: touch, rest, a short lift over what is on the way, the nearest next', () => {
     const setup = { name: 'Top', zero: [0, 0, 1], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], stock: { lo: [-4, -4, 0], hi: [4, 4, 0] } };
     const wall = (x) => ({ z: x > 0.45 && x < 0.55 ? 1.2 : 1, slopeDeg: 0, inside: true });
-    const r = penProgram({ pen: { name: 'Black dots', widthMm: 2, lines: [[[0, 0]], [[1, 0]], [[0.2, 0]]] }, setup, sample: wall, topZ: 1.2 });
+    const r = penProgram({ pen: { name: 'Black stippling', widthMm: 2, lines: [[[0, 0]], [[1, 0]], [[0.2, 0]]] }, setup, sample: wall, topZ: 1.2 });
     const moves = r.text.split('\n').filter((l) => /^(G0|G1|G4) /.test(l));
     expect(r.lines).toBe(3);
     expect(moves.filter((l) => l === `G4 P${PEN_GCODE.dotWaitS}`)).toHaveLength(3);
