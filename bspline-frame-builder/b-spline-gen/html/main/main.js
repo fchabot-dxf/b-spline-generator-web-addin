@@ -27,6 +27,7 @@ import { initSidebarTabs } from './sidebar-tabs.js';
 import { initEasyMode } from './easy-mode.js';
 import { initUsageLog } from './usage-log.js';
 import { initEasyView } from './easy-view.js';
+import { initSettingsSearch } from './settings-search.js';
 import { mountPanelResets } from './panel-reset.js';
 import { initArtTabs } from './art-tabs.js';
 import { initDrawTree } from './draw-tree.js';
@@ -264,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // generated from SIDEBAR_TABS (main/easy-mode.js, main/easy-view.js) -- after every panel built its rows; device UI only
     initEasyMode();
     initEasyView();
+    initSettingsSearch(); // Fred 2027-01-01: one search box under the category tabs, any tab, Easy or Full (main/settings-search.js)
     initUsageLog(); // Fred 2026-12-31: what he reaches for (owner device only, main/usage-log.js)
     mountControlHelp(); // Fred 2026-11-30: what each height / depth / offset is measured from (main/control-help.js CONTROL_HELP)
     notoEmojify(document.body); // Fred 2026-12-20: the page's emoji as Noto pictures (core/noto-emoji.js; off while NOTO_EMOJI_BASE is empty)

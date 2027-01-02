@@ -83,7 +83,8 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
   // `off` (bricks-ui-cleanup item 7, 2027-01-01): while `when(brickSettings)` the layer lays nothing -- its block shows only
   // the `keeps` rows (the picker that turns it on); every other row and section hides (nothing is reset: each keeps its value)
   frame: Object.freeze({ host: 'brickFrameSection', after: 'brickElementLabel_frame',
-    off: Object.freeze({ when: (s) => !!s && s.frameBandPreset === 'none', keeps: Object.freeze(['brickFramePresetRow']) }),
+    // `why`: what the settings search (main/settings-search.js) says beside a row the block hides while off
+    off: Object.freeze({ when: (s) => !!s && s.frameBandPreset === 'none', keeps: Object.freeze(['brickFramePresetRow']), why: 'Pick a Brick frame preset first' }),
     sections: Object.freeze([
     // brick frame redo (Fred 2026-12-26): the preset, its options, Bottom edge (portal) show in Easy; the quoin system (Fred
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
