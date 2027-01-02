@@ -4,8 +4,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scatter, traceDots, dotGap, DOT_GAP } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-dots.js';
+import { traceLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-lines.js';
 import { tracePens, TRACE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { newPlotFeature, withDrawing, withRetrace, plotOnBoard, plotSummary, orderDots, isDotsLayer, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
+import { newPlotFeature, withDrawing, withRetrace, plotOnBoard, plotSummary, orderDots, isDotsLayer, markText, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { plotSvgText, plotCurvesPayload } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-send.js';
 import { penProgram, orderDots as walk, PEN_GCODE } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
 import { parsePlainSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
@@ -67,6 +68,45 @@ describe('the pens of the dots', () => {
   });
 });
 
+describe('shading lines (Fred 2027-01-02: "build shading lines into the app")', () => {
+  const PENCIL = { hex: '#101010', mm: 0.5 }, strokes = (r, k = 0) => { const p = r.pens[k].points, out = []; for (let i = 0; i < p.length; i += 4) out.push(p.slice(i, i + 4)); return out; };
+  const lines = (pic, under, own, more = {}) => traceLines({ picture: pic, labels: new Uint8Array(pic.width * pic.height), under: [under], own, mmPerPx: 0.25, ...more });
+  const length = (s) => s.reduce((n, [a, b, c, d]) => n + Math.hypot(c - a, d - b), 0);
+  const grey = (v) => () => [v, v, v];
+  it('stand closer where the photo is darker, and nowhere on white', () => {
+    const at = [230, 180, 120, 60].map((v) => length(strokes(lines(picture(200, 200, grey(v)), null, [PENCIL]))));
+    expect([...at].sort((a, b) => a - b)).toEqual(at); expect(at[3]).toBeGreaterThan(at[0] * 3);
+    expect(lines(picture(200, 200, grey(255)), null, [PENCIL]).count).toBe(0);
+  });
+  it('are one way for a pen, solid in its own tone, and never shorter than 1.5 mm', () => {
+    const r = lines(picture(200, 200, grey(16)), null, [PENCIL]), s = strokes(r), angle = s.map(([a, b, c, d]) => Math.round((Math.atan2(d - b, c - a) * 180) / Math.PI));
+    expect(new Set(angle).size).toBe(1);
+    expect(Math.min(...s.map(([a, b, c, d]) => Math.hypot(c - a, d - b)))).toBeGreaterThanOrEqual(6);
+    expect((length(s) * 2) / 40000).toBeGreaterThan(0.95); // 2 px wide lines cover it
+    expect(r.pens[0]).toMatchObject({ kind: 'lines', mm: 0.5 });
+  });
+  it('a second, darker pen takes over in the shadows and crosses the first', () => {
+    const BROWN = { hex: '#9c6a4a', mm: 0.5 }, r = lines(picture(300, 200, (x) => Array(3).fill(Math.round(240 - x * 0.75))), '#f2d0b0', [PENCIL, BROWN], { chosen: [PENCIL.hex, BROWN.hex] });
+    expect(r.pens.map((p) => p.hex)).toEqual([BROWN.hex, PENCIL.hex]);
+    const mid = (s) => s.reduce((n, q) => n + (q[0] + q[2]) / 2, 0) / s.length, way = (q) => Math.atan2(q[3] - q[1], q[2] - q[0]);
+    expect(mid(strokes(r, 1))).toBeGreaterThan(mid(strokes(r, 0)) + 20);
+    expect(Math.abs(way(strokes(r, 0)[0]) - way(strokes(r, 1)[0]))).toBeGreaterThan(0.5);
+  });
+  it('a lighter pen puts the lights in over a dark fill; a green stays out of the skin', () => {
+    const pic = picture(200, 200, (x) => (x < 100 ? [30, 30, 30] : [200, 200, 200])), r = lines(pic, '#1e1e1e', [{ hex: '#e0e0e0', mm: 0.5 }]);
+    expect(strokes(r).every(([a, , c]) => Math.max(a, c) >= 98)).toBe(true); expect(r.count).toBeGreaterThan(10);
+    const skin = lines(picture(200, 200, () => [170, 110, 80]), '#f2d0b0', [{ hex: '#8a4a30', mm: 0.5 }, { hex: '#1f8f6c', mm: 0.5 }], { chosen: ['#8a4a30', '#1f8f6c'] });
+    expect(skin.pens.map((p) => p.hex)).toEqual(['#8a4a30']);
+    const pale = lines(picture(200, 200, () => [205, 180, 160]), '#f2d0b0', [{ hex: '#a8593a', mm: 0.5 }, { hex: '#5a3324', mm: 0.5 }, { hex: '#1f8f6c', mm: 0.5 }], { chosen: ['#a8593a', '#5a3324', '#1f8f6c'] });
+    expect(pale.pens.map((p) => p.hex)).not.toContain('#1f8f6c'); expect(pale.count).toBeGreaterThan(10);
+  });
+  it('keep to their areas, and the app picks the pens when asked', () => {
+    const labels = Uint8Array.from({ length: 40000 }, (_, i) => (i % 200 < 100 ? 0 : 1)), r = traceLines({ picture: picture(200, 200, grey(60)), labels, under: [undefined, null], own: [PENCIL, { hex: '#20a040', mm: 0.5 }], mmPerPx: 0.25 });
+    expect(r.used).toEqual([PENCIL.hex]);
+    expect(strokes(r).every(([a, , c]) => Math.min(a, c) >= 99)).toBe(true);
+  });
+});
+
 const SQUARE = (fill) => `<svg viewBox="0 0 100 100" width="100mm" height="100mm"><path fill="${fill}" d="M 10 10 L 90 10 L 90 90 L 10 90 Z"/></svg>`;
 const drawing = (dots, fill = '#101010') => ({ ...parsePlainSvg(SQUARE(fill)), dots });
 const DOTTED = [{ hex: '#101010', mm: 2, points: [20, 20, 30, 20, 20, 40] }, { hex: '#d02020', mm: 2, points: [50, 50] }];
@@ -93,6 +133,20 @@ describe('a layer of dots on the board', () => {
   it('dots alone make a Plot', () => {
     const r = withDrawing(newPlotFeature([]), { ...parsePlainSvg('<svg viewBox="0 0 9 9" width="9mm" height="9mm"></svg>'), dots: DOTTED }, '');
     expect(plotRecordOf(r).pens.map((p) => p.lines.length)).toEqual([3, 1]);
+  });
+  const STROKES = [{ hex: '#101010', mm: 0.5, kind: 'lines', points: [20, 20, 30, 20, 20, 40, 30, 40] }];
+  it('shading lines are a layer too: two points a stroke, in the plot file and the pen file, never in the Fusion sketches', () => {
+    const r = withDrawing(newPlotFeature([]), drawing(STROKES), ''), shade = r.pens[1];
+    expect([shade.name, markText(shade), plotSummary(r)]).toEqual(['Black shading', '2 shading lines', '2 layers · 1 shape · 2 shading lines']);
+    const only = { ...r, pens: [shade] };
+    expect(plotOnBoard(r, null)[1].lines.map((l) => l.length)).toEqual([2, 2]);
+    expect((plotSvgText([only], null, 8, 8).match(/<polyline/g) || []).length).toBe(2);
+    expect(plotCurvesPayload({ records: [only], sample: () => ({ z: 1, slopeDeg: 0, inside: true }) }).pens).toEqual([]);
+  });
+  it('re-traced from dots to lines, the marker keeps its layer and settings; its own name follows', () => {
+    const mine = { ...rec, trace: {}, pens: rec.pens.map((p) => (p.name === 'Black dots' ? { ...p, visible: false } : p)) }, next = withRetrace(mine, drawing(STROKES), {});
+    expect(next.pens.filter(isDotsLayer)).toHaveLength(1);
+    expect(next.pens.find(isDotsLayer)).toMatchObject({ id: rec.pens[1].id, name: 'Black shading', kind: 'lines', visible: false });
   });
   const flat = (x, y) => ({ z: 1, slopeDeg: 0, inside: true, x, y });
   it('goes into the plot file, not into the Fusion sketches', () => {

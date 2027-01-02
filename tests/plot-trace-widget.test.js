@@ -254,6 +254,12 @@ describe('dots (Fred 2027-01-02): what each colour draws', () => {
     tap();
     await until(() => !$(PLOT_TRACE_IDS.add).disabled);
     expect(on()).toBe(true);
+    // with lines instead: two points a stroke, and the count says so
+    const way = (id) => overlay().querySelector(`[data-plot-trace-way="${id}"]`);
+    way('lines').click();
+    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ · [\d,]+ lines$/); expect(dotted()[0].getAttribute('d')).toMatch(/^M[-\d.]+ [-\d.]+L/);
+    way('dots').click();
     // every colour at once, and back: with no dots left the button works again
     const all = (id) => overlay().querySelector(`[data-plot-trace-all-jobs="${id}"]`);
     all('fill').click();

@@ -22,7 +22,7 @@ import {
   activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange, canRetrace, retracePlot,
   setLayerType, duplicateLayer, shapePick, startShapePick, setShapePickType, endShapePick,
 } from './plot-controller.js';
-import { LAYER_TYPES, isShapeLayer, isDotsLayer, layerType } from '../core/plot/plot-place.js';
+import { LAYER_TYPES, isShapeLayer, isDotsLayer, markText, layerType } from '../core/plot/plot-place.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
 
@@ -227,7 +227,7 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
         el('span', { 'data-plot-layer-count': '', style: 'flex:1;', text: `${n} shape${n === 1 ? '' : 's'}` }),
         btn(PLOT_LAYER_IDS.change, UI_LABELS.plotLayerChange, () => startShapePick(rec.id, pen.id)), btn(PLOT_LAYER_IDS.duplicate, UI_LABELS.plotLayerDuplicate, () => write(() => duplicateLayer(rec.id, pen.id)))])]));
   }
-  if (isDotsLayer(pen)) host.appendChild(el('div', { class: 'photo-layer-note', 'data-plot-dot-count': '', text: `${(pen.dots.length / 2).toLocaleString('en-US')} dots` }));
+  if (isDotsLayer(pen)) host.appendChild(el('div', { class: 'photo-layer-note', 'data-plot-dot-count': '', text: markText(pen) }));
   return true;
 }
 
