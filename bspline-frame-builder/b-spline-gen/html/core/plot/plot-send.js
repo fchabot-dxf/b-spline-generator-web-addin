@@ -71,7 +71,7 @@ export function plotInkOnBoard(records, fills, { sketches = false } = {}) {
  * The 'send_plot' payload: { version, units: 'in', orientation, board, pens: [{ name, plot, pen, colour, widthMm, curves }],
  * stats: { pens, curves, points } }. A curve = [x, y, z, x, y, z, ...] in MODEL inches (header). `sample` = the carved relief
  * (reliefSampler of the grid the carving body was written from); `inside(x, y)` = the panel's trim (null = the whole board): a
- * line is cut where it leaves the panel, as in the 3D view. A pen with no line on the panel is left out.
+ * line is cut where it leaves the panel, as in the 3D view. A pen with no line on the panel is left out, and so is a layer of dots: no Trace draws them (core/plot/pen-gcode.js does).
  */
 export function plotCurvesPayload({ records, fills = null, sample, inside = null, orientation = 'z-up', board = null }) {
   const ink = plotInkOnBoard(records, fills, { sketches: true });
@@ -96,6 +96,6 @@ export function plotCurvesPayload({ records, fills = null, sample, inside = null
 export function plotSvgText(records, fills, widthIn, heightIn) {
   const toSheet = ([X, Y]) => [(X + widthIn / 2) * MM_PER_IN, (heightIn / 2 - Y) * MM_PER_IN];
   const groups = plotInkOnBoard(records, fills).filter((p) => p.lines.length)
-    .map((p) => ({ name: p.label, color: p.colour, width: p.widthMm, polylines: p.lines.map((l) => l.map(toSheet)) }));
+    .map((p) => ({ name: p.label, color: p.colour, width: p.widthMm, polylines: p.lines.map((l) => (l.length === 1 ? [l[0], l[0]] : l).map(toSheet)) }));
   return groups.length ? renderPlotSvg({ width: widthIn * MM_PER_IN, height: heightIn * MM_PER_IN, groups }) : '';
 }

@@ -1815,6 +1815,13 @@ label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; 
 .plot-trace-mine-mm::-webkit-inner-spin-button { display: none; }
 .plot-trace-mine-x { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #666; }
 .plot-trace-mine-x svg { width: 12px; height: 12px; }
+/* the dot pens by width, when there are two */
+.plot-trace-dot-width { flex: 0 0 100%; font-size: 11px; color: #555; }
+/* what a colour draws (fill, dots, both), and the pens its dots are mixed from */
+.plot-trace-side .plot-trace-job { flex: 0 0 auto; width: auto; max-width: 104px; min-height: 32px; margin: 0; padding: 0 4px; font-size: 12px; }
+.plot-trace-dot-pen { display: inline-flex; align-items: center; gap: 4px; min-width: 36px; min-height: 36px; justify-content: center; padding: 0 5px; border: 2px solid transparent; border-radius: 18px; background: none; cursor: pointer; font-size: 11px; color: #222; }
+.plot-trace-dot-pen.on { border-color: var(--accent, #0696d7); background: #fff; }
+.plot-trace-dot-pen > i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); }
 .plot-trace-separate { flex: 0 0 auto; min-height: 32px; padding: 0 8px; }
 .plot-trace-pen .plot-trace-pen-name { flex: 1 1 auto; font-weight: 400; }
 .plot-trace-pen .plot-trace-pen-share { color: #666; font-weight: 400; font-variant-numeric: tabular-nums; }

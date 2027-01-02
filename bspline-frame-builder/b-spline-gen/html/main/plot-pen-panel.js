@@ -22,7 +22,7 @@ import {
   activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange, canRetrace, retracePlot,
   setLayerType, duplicateLayer, shapePick, startShapePick, setShapePickType, endShapePick,
 } from './plot-controller.js';
-import { LAYER_TYPES, isShapeLayer, layerType } from '../core/plot/plot-place.js';
+import { LAYER_TYPES, isShapeLayer, isDotsLayer, layerType } from '../core/plot/plot-place.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
 
@@ -48,7 +48,7 @@ const ownShapes = 'own'; // the "Shapes from" option meaning the pen's own lines
  * A group with `fills` needs the shared fills module (loaded lazily) to render.
  */
 export const PLOT_PEN_SETTINGS = Object.freeze([
-  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, labelFor: (pen) => (isShapeLayer(pen) ? UI_LABELS.plotLayerGroup : UI_LABELS.plotPenGroup), rows: Object.freeze([
+  Object.freeze({ id: 'pen', label: UI_LABELS.plotPenGroup, labelFor: (pen) => (isShapeLayer(pen) || isDotsLayer(pen) ? UI_LABELS.plotLayerGroup : UI_LABELS.plotPenGroup), rows: Object.freeze([
     Object.freeze({ id: 'colour', kind: 'colour', label: UI_LABELS.plotPenColour, help: UI_LABELS.plotPenColourHelp,
       get: (pen) => String(pen.colour || '#202020'), set: (id, pen, v) => setPenColour(id, pen.id, v) }),
     Object.freeze({ id: 'width', kind: 'slider', field: PEN_WIDTH, help: UI_LABELS.plotPenWidthHelp,
@@ -59,12 +59,12 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
     // ("Show pen width" is the pen ROW's toggle beside its eye: main/layer-stack.js EDITOR_ROW_MENU penWidth, Fred 2026-12-30)
     // another pen's shapes (a fill in a second colour inside the first pen's lines); only when the Plot has another pen
     Object.freeze({ id: 'shapesFrom', kind: 'choice', label: UI_LABELS.plotShapesFrom, help: UI_LABELS.plotShapesFromHelp,
-      shown: (rec, pen) => (rec.pens || []).length > 1 && !isShapeLayer(pen),
-      options: (rec, pen) => [[ownShapes, UI_LABELS.plotShapesOwn], ...(rec.pens || []).filter((q) => String(q.id) !== String(pen.id)).map((q) => [String(q.id), q.name || 'Pen'])],
+      shown: (rec, pen) => (rec.pens || []).length > 1 && !isShapeLayer(pen) && !isDotsLayer(pen),
+      options: (rec, pen) => [[ownShapes, UI_LABELS.plotShapesOwn], ...(rec.pens || []).filter((q) => String(q.id) !== String(pen.id) && !isDotsLayer(q)).map((q) => [String(q.id), q.name || 'Pen'])],
       get: (pen) => (pen.shapesFrom == null || String(pen.shapesFrom) === String(pen.id) ? ownShapes : String(pen.shapesFrom)),
       set: (id, pen, v) => setPenShapesFrom(id, pen.id, v === ownShapes ? null : v) }),
   ]) }),
-  Object.freeze({ id: 'outline', label: UI_LABELS.plotOutlineGroup, shown: (rec, pen) => !isShapeLayer(pen) || layerType(pen).outline, rows: Object.freeze([
+  Object.freeze({ id: 'outline', label: UI_LABELS.plotOutlineGroup, shown: (rec, pen) => !isDotsLayer(pen) && (!isShapeLayer(pen) || layerType(pen).outline), rows: Object.freeze([
     Object.freeze({ id: 'draw', kind: 'choice', label: OUTLINE_DRAW.label, options: () => ON_OFF, shown: (rec, pen) => !isShapeLayer(pen), // a layer's TYPE says it
       get: (pen) => (penOutline(pen).draw ? 'on' : 'off'), set: (id, pen, v) => setPenOutline(id, pen.id, OUTLINE_DRAW.key, v === 'on') }),
     Object.freeze({ id: 'style', kind: 'picker', label: UI_LABELS.plotOutlineStyle, options: () => OUTLINE_STYLES.map((s) => [s.id, s.label]),
@@ -73,7 +73,7 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
     Object.freeze({ id: 'outlineParams', kind: 'params', params: (pen) => outlineStyle(penOutline(pen).style).params,
       get: (pen, fills, d) => penOutline(pen)[d.key], set: (id, pen, v, d) => setPenOutline(id, pen.id, d.key, v) }),
   ]) }),
-  Object.freeze({ id: 'fill', label: UI_LABELS.plotFillGroup, help: UI_LABELS.plotFillHelp, fills: true, shown: (rec, pen) => !isShapeLayer(pen) || layerType(pen).fill, rows: Object.freeze([
+  Object.freeze({ id: 'fill', label: UI_LABELS.plotFillGroup, help: UI_LABELS.plotFillHelp, fills: true, shown: (rec, pen) => !isDotsLayer(pen) && (!isShapeLayer(pen) || layerType(pen).fill), rows: Object.freeze([
     Object.freeze({ id: 'pattern', kind: 'picker', label: UI_LABELS.plotFillPattern,
       options: (rec, pen, fills) => [...(isShapeLayer(pen) ? [] : [[FILL_NONE.id, FILL_NONE.label]]), ...fills.FILL_PATTERNS.map((e) => [e.id, e.label])], // a layer with no fill is an Outline layer
       icon: (value, fills) => toolpathIcon({ fill: { pattern: value, spacing: ICON.spacing } }, fills),
@@ -159,7 +159,7 @@ function colourRow(row, value, onSet) {
 let _sig = null;
 /** What the block shows now: a change re-renders it, the same leaves it (a box drag syncs the Plots on every move). */
 function sigOf(rec, pen, fills) {
-  return JSON.stringify(rec && pen ? [rec.id, pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills, canRetrace(rec.id), shapePick(), (rec.shapes || []).length] : null);
+  return JSON.stringify(rec && pen ? [rec.id, isDotsLayer(pen) ? { ...pen, dots: pen.dots.length } : pen, (rec.pens || []).map((p) => [p.id, p.name]), !!fills, canRetrace(rec.id), shapePick(), (rec.shapes || []).length] : null);
 }
 
 /** Render the ACTIVE Plot's ACTIVE pen's settings into the block (nothing to show: emptied). Returns whether it rendered. */
@@ -227,6 +227,7 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
         el('span', { 'data-plot-layer-count': '', style: 'flex:1;', text: `${n} shape${n === 1 ? '' : 's'}` }),
         btn(PLOT_LAYER_IDS.change, UI_LABELS.plotLayerChange, () => startShapePick(rec.id, pen.id)), btn(PLOT_LAYER_IDS.duplicate, UI_LABELS.plotLayerDuplicate, () => write(() => duplicateLayer(rec.id, pen.id)))])]));
   }
+  if (isDotsLayer(pen)) host.appendChild(el('div', { class: 'photo-layer-note', 'data-plot-dot-count': '', text: `${(pen.dots.length / 2).toLocaleString('en-US')} dots` }));
   return true;
 }
 

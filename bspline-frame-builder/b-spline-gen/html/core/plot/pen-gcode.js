@@ -21,6 +21,9 @@ export const PEN_GCODE = Object.freeze({
   blendMm: 0.025,   // G64 P: corners may be rounded by this much
   flatMm: 0.02,     // a point this close to the straight line between its neighbours is left out (the shop's LinuxCNC session, 2027-01-02)
   travelStepMm: 1,  // the surface under a move between two lines is looked at this often
+  // a layer of dots: touch, wait, a short lift (thousands of them: the lift is what takes the time), the next one
+  dotUpMm: 1.5,     // above the highest the tip meets on its way to the next dot
+  dotWaitS: 0.1,    // the tip rests this long, for the paint to take
 });
 
 const num = (v) => { const t = v.toFixed(3).replace(/\.?0+$/, ''); return t === '-0' ? '0' : t; };
@@ -53,15 +56,37 @@ export function orderLines(lines) {
   return linesort(linemerge(mm)).map((l) => l.map(([x, y]) => [x / MM_PER_IN, y / MM_PER_IN]));
 }
 
+/** Dots ([x, y] each) in the order a pen walks them: always the nearest one left. */
+export function orderDots(dots) {
+  if (dots.length < 3) return dots;
+  const xs = dots.map((q) => q[0]), ys = dots.map((q) => q[1]), low = (a) => a.reduce((m, v) => Math.min(m, v), Infinity), high = (a) => a.reduce((m, v) => Math.max(m, v), -Infinity);
+  const x0 = low(xs), y0 = low(ys), W = high(xs) - x0, H = high(ys) - y0, cell = Math.sqrt((W * H) / dots.length) || Math.max(W, H) / dots.length || 1;
+  const nx = Math.floor(W / cell) + 1, ny = Math.floor(H / cell) + 1, cells = new Map(), of = (q) => [Math.floor((q[0] - x0) / cell), Math.floor((q[1] - y0) / cell)];
+  for (const q of dots) { const [i, j] = of(q), k = j * nx + i; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(q); }
+  const out = []; let at = [x0, y0];
+  while (out.length < dots.length) {
+    const [ci, cj] = of(at); let best = null, bd = Infinity;
+    for (let r = 0; r <= Math.max(nx, ny) && (r - 1) * cell < bd; r++) for (let j = cj - r; j <= cj + r; j++) {
+      if (j < 0 || j >= ny) continue;
+      for (let i = ci - r; i <= ci + r; i += Math.abs(j - cj) === r || !r ? 1 : 2 * r) {
+        for (const q of (i >= 0 && i < nx && cells.get(j * nx + i)) || []) { const d = Math.hypot(q[0] - at[0], q[1] - at[1]); if (d < bd) { bd = d; best = q; } }
+      }
+    }
+    const [i, j] = of(best), left = cells.get(j * nx + i); left.splice(left.indexOf(best), 1);
+    out.push(at = best);
+  }
+  return out;
+}
+
 /**
  * One pen's program. `pen` = { name, lines, widthMm: its round tip's } in board inches (plot-send.js plotInkOnBoard), `setup` = the chosen CAM setup,
  * `sample` / `inside` = the carved relief and the panel's trim, `topZ` = the relief's highest point (inches).
- * -> { text, lines: how many it draws, mm: their length } ; lines 0 = no ink on the panel, text ''.
+ * -> { text, lines: how many lines and dots it draws, mm: their length } ; lines 0 = no ink on the panel, text ''.
  */
 export function penProgram({ pen, setup, sample: surface, inside = null, topZ, board = null, title = '', zero = '' }) {
   const o = PEN_GCODE, up = o.upMm / MM_PER_IN, tip = pen.widthMm > 0 ? pen.widthMm : PLOT_DRAPE.penWidthMm;
   const sample = tipSampler(surface, tip);
-  const runs = drapePens([{ ...pen, lines: orderLines(pen.lines) }], sample, { inside })[0].draped.map((r) => straighten(r, o.flatMm / MM_PER_IN));
+  const runs = drapePens([{ ...pen, lines: [...orderLines(pen.lines), ...orderDots(pen.lines.filter((l) => l && l.length === 1).map((l) => l[0])).map((q) => [q])] }], sample, { inside })[0].draped.map((r) => straighten(r, o.flatMm / MM_PER_IN));
   if (!runs.length) return { text: '', lines: 0, mm: 0 };
   const at = (x, y, z) => toSetup(setup, [x, y, z]).map((v) => num(v * MM_PER_IN));
   const xy = (q) => { const [x, y] = at(q.x, q.y, 0); return `X${x} Y${y}`; };
@@ -69,8 +94,8 @@ export function penProgram({ pen, setup, sample: surface, inside = null, topZ, b
   const xyz = (q) => { const [x, y, h] = at(q.x, q.y, q.z); return `X${x} Y${y} Z${h}`; };
   // over the uncut stock round the panel too
   const clear = Math.max(topZ, setup.zero[2] + setup.stock.hi[2]) + up;
-  const travelZ = (a, b) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * MM_PER_IN / o.travelStepMm));
+  const travelZ = (a, b, up, step = o.travelStepMm) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * MM_PER_IN / step));
     let top = Math.max(a.surfaceZ, b.surfaceZ);
     for (let k = 1; k < n; k++) {
       const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n;
@@ -95,10 +120,22 @@ export function penProgram({ pen, setup, sample: surface, inside = null, topZ, b
     'G21 G17 G40 G49 G80 G90 G94', 'M5', `G64 P${num(o.blendMm)}`, `G53 G0 Z${num(o.machineSafeZ)}`, o.wcs,
   ];
   let mm = 0, last = null;
+  let wasDot = false;
+  const dotUp = o.dotUpMm / MM_PER_IN;
   for (const run of runs) {
-    const a = run[0];
+    const a = run[0], dot = run.length === 1;
+    if (dot) {
+      if (wasDot) out.push(`G0 ${z(travelZ(last, a, dotUp, Math.min(o.travelStepMm, tip / 2)))}`, `G0 ${xy(a)}`);
+      else {
+        if (last) out.push(`G1 ${z(last.surfaceZ + up)} F${o.liftFeed}`, `G0 ${z(travelZ(last, a, up))}`);
+        out.push(`G0 ${xy(a)}`, `G0 ${z(a.surfaceZ + up)}`);
+      }
+      out.push(`G1 ${z(a.z)} F${o.liftFeed}`, `G4 P${o.dotWaitS}`);
+      last = a; wasDot = true;
+      continue;
+    }
     if (last) {
-      const lifted = last.surfaceZ + up, over = travelZ(last, a);
+      const lifted = last.surfaceZ + up, over = travelZ(last, a, up);
       out.push(`G1 ${z(lifted)} F${o.liftFeed}`);
       if (over > lifted + 1e-6) out.push(`G0 ${z(over)}`);
     }

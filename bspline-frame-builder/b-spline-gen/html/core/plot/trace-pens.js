@@ -329,7 +329,8 @@ const luma = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
  *   palette  [{ hex, mm (the line width it is drawn with), share (0..100), area, pathCount, members (the colours merged in it, itself first), box }], the lightest
  *            first: the order they are drawn in;
  *   paper    the palette hex that is the paper (paperColour), or null;
- *   merges   `merges` (core/plot/trace-merge.js) as they hold on this trace's colours; lost: the ones that do not.
+ *   merges   `merges` (core/plot/trace-merge.js) as they hold on this trace's colours; lost: the ones that do not;
+ *   grid     { labels, hexes, picture }: the colour each pixel went to (hexes[labels[i]]) and the picture as it is to look, for the dots (core/plot/trace-dots.js).
  * `scale`: the factor the picture was drawn at (workScale), for the speck size. `fit(box | null, width, height)`: the mm one traced
  * pixel is on the board when the drawing in `box` is placed (`off`: the colours not drawn; null = the paper); without it the line
  * width changes nothing.  `own`: the user's pens (penList), used when `params.from` is 'mine':
@@ -364,17 +365,20 @@ export function tracePens(im, params = {}, { scale = 1, merges = null, fit = nul
     return { ...t, shapes: dropSpecks(t.shapes.filter((s) => s.colour !== none), least).sort((a, b) => luma(colours[b.colour]) - luma(colours[a.colour]) || a.colour - b.colour) };
   };
   const traced = outlined(labels, wideLine ? 0 : min);
+  let all = labels;
   if (fine.length && wideLine) {
     const thin = Math.max(...fine.map((i) => tips[i])), speck = Math.max(min * (thin / tip) ** 2, thin ** 2); // under a dot of its own line: nothing
     const grid = dropSmall(dropThin(onlyFine(closer(pic, labels, colours, fine, none), w, h, tip, none), w, h, tips), w, h, speck);
     labelBoxes(grid, w, none).forEach((b, i) => { boxes[i] = boxes[i] || b; });
+    all = labels.map((l, i) => (grid[i] === none ? l : grid[i]));
     traced.shapes.push(...outlined(grid, 0).shapes); // drawn last, over the wide pens
   }
   const shapes = traced.shapes;
   const order = [...new Set(shapes.map((s) => s.colour))], total = order.reduce((n, i) => n + px[i], 0) || 1;
   const palette = order.map((i) => ({ hex: hexes[i], mm: widths[i], share: (100 * px[i]) / total, area: px[i], pathCount: shapes.filter((s) => s.colour === i).length,
     members: (held.merges.find((m) => m.target === hexes[i]) || { members: [hexes[i]] }).members, box: boxes[i] }));
-  return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: palette.some((e) => e.hex === paper) ? paper : null, merges: held.merges, lost: held.lost, mmPerPx };
+  return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: palette.some((e) => e.hex === paper) ? paper : null, merges: held.merges, lost: held.lost, mmPerPx,
+    grid: { labels: all, hexes, picture: bw ? toned(edge, p.bright, p.contrast) : src } };
 }
 
 // ── line drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────

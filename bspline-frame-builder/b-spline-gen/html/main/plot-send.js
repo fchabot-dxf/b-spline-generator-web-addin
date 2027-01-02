@@ -55,7 +55,8 @@ export async function sendPlotsToFusion(preview = AppState.preview) {
   if (!isFusionMode || typeof adsk === 'undefined' || !adsk.fusionSendData) return null;
   const records = plotRecords(P);
   const fills = await fillsFor(records);
-  if (!plotInkOnBoard(records, fills).some((p) => p.lines.length)) { setFusionStatus('No Plot line to send: add a Plot, or show one of its pens', 'info'); return null; }
+  const ink = plotInkOnBoard(records, fills).flatMap((p) => p.lines);
+  if (!ink.some((l) => l.length > 1)) { setFusionStatus(ink.length ? 'Dots are not sent to Fusion: save them in Output > Pen G-code' : 'No Plot line to send: add a Plot, or show one of its pens', 'info'); return null; }
   if (!lastResult) { setFusionStatus('Generate the board first, then send its Plot lines', 'info'); return null; }
   setFusionStatus('Sending the Plot lines…', 'busy');
   try {

@@ -32,9 +32,9 @@ export function mergeColours(merges, from, into) {
   return [...now.filter((m) => m.target !== from && m.target !== into), { target: into, members: [...new Set([...of(into), ...of(from)])] }];
 }
 /** `inks` ({ traced hex: the pen colour chosen for it }) moved onto a fresh trace's colours (`hexes`): each to its nearest free one
- *  within MERGE_MATCH; one with none near stays under its own colour (it may come back when a setting does). A new object. */
-export function matchInks(inks, hexes) {
-  const from = Object.entries(inks || {}).filter(([a, b]) => rgb(a) && rgb(b)), out = {}, done = new Set();
+ *  within MERGE_MATCH (`ok`: what may be kept for a colour, a pen colour unless said); one with none near stays under its own colour (it may come back when a setting does). A new object. */
+export function matchInks(inks, hexes, ok = rgb) {
+  const from = Object.entries(inks || {}).filter(([a, b]) => rgb(a) && ok(b)), out = {}, done = new Set();
   const pairs = from.flatMap(([a, ink]) => hexes.map((h) => ({ a, ink, h, d: colourDistance(a, h) }))).filter((p) => p.d <= MERGE_MATCH).sort((p, q) => p.d - q.d);
   for (const p of pairs) if (!done.has(p.a) && !(p.h in out)) { done.add(p.a); out[p.h] = p.ink; }
   for (const [a, ink] of from) if (!done.has(a) && !(a in out)) out[a] = ink;

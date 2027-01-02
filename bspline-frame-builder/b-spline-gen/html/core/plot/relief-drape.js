@@ -193,7 +193,8 @@ export function drapeLine(line, sample, opt = {}) {
 export function pathLengthMm(pens) {
   let L = 0;
   for (const pen of pens || []) for (const l of pen.lines || []) for (let k = 1; k < l.length; k++) L += Math.hypot(l[k][0] - l[k - 1][0], l[k][1] - l[k - 1][1]);
-  return L * MM_PER_IN;
+  const dots = (pens || []).reduce((n, pen) => n + (pen.lines || []).filter((l) => l.length === 1).length, 0);
+  return L * MM_PER_IN + dots; // a dot is one look at the relief, as 1 mm of line is
 }
 
 /**
@@ -206,9 +207,10 @@ export function drapePens(pens, sample, { inside = null, ...opt } = {}) {
   return (pens || []).map((pen) => {
     const draped = [];
     for (const l of pen.lines || []) {
-      if (!l || l.length < 2) continue;
+      if (!l || !l.length) continue;
+      const least = Math.min(2, l.length); // one point = a dot
       let run = [];
-      const flush = () => { if (run.length >= 2) draped.push(run); run = []; };
+      const flush = () => { if (run.length >= least) draped.push(run); run = []; };
       for (const q of drapeLine(l, sample, opt)) { if (!inside || inside(q.x, q.y)) run.push(q); else flush(); }
       flush();
     }
