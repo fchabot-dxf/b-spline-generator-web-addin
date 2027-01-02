@@ -71,10 +71,10 @@ describe('the drawing in the 3D view', () => {
     const blue = g.children.find((c) => c.name === 'Pen · Blue'), green = g.children.find((c) => c.name === 'Pen · Green');
     expect(blue.material.color).toBe(0x1f4fd8);
     expect(green.material.color).toBe(0x1a9a3a);
-    // a ribbon's two edges (vertex 2k, 2k+1) are the pen's width apart, across the line
-    const across = (m) => { const p = xyz(m.geometry.attributes.position); return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) * MM_PER_IN; };
-    expect(across(blue)).toBeCloseTo(0.5, 6);
-    expect(across(green)).toBeCloseTo(0.8, 6);
+    // a ribbon's two edges are the pen's width apart, across the line (blue runs along x, green along y)
+    const across = (m, a) => { const p = xyz(m.geometry.attributes.position), row = p.filter((q) => Math.abs(q[1 - a] - p[0][1 - a]) < 1e-9 && Math.abs(q[a] - p[0][a]) < 0.1).map((q) => q[a]); return (Math.max(...row) - Math.min(...row)) * MM_PER_IN; };
+    expect(across(blue, 1)).toBeCloseTo(0.5, 5);
+    expect(across(green, 0)).toBeCloseTo(0.8, 5);
     const sample = reliefSampler({ heights, nx: NX, nz: NZ, widthIn: W, heightIn: H });
     for (const [x, y, z] of xyz(green.geometry.attributes.position)) expect(z - sample(x, y).z).toBeGreaterThanOrEqual(PLOT_LOOK.liftMm / MM_PER_IN - 1e-6);
     // Fusion's CAM orders the paths and lifts the pen itself: no travel / dashed object, no hop data, ink and marks intact
@@ -97,6 +97,15 @@ describe('the drawing in the 3D view', () => {
       expect(n.length).toBe(xyz(m.geometry.attributes.position).length);
       for (const [x, y, z] of n) { expect(x).toBeCloseTo(-0.5 / L, 5); expect(y).toBeCloseTo(0, 5); expect(z).toBeCloseTo(1 / L, 5); }
     }
+  });
+
+  it('a wide pen follows the relief across its width: a ridge under the middle of a 2 mm line does not poke through (Fred 2027-01-02, 2 mm tips)', async () => {
+    const pv = mockPreview(heightsOf((x) => (Math.abs(x) < 0.01 ? 1.1 : 1.0))); // a ridge along the line x = 0
+    await pv.setPlotDrawing([{ name: 'Wide', colour: '#1a9a3a', widthMm: 2, lines: [[[0, -2], [0, 2]]] }]);
+    const p = xyz(pv.added[0].children.find((c) => c.name === 'Pen · Wide').geometry.attributes.position);
+    const middle = p.filter(([x]) => Math.abs(x) < 1e-6);
+    expect(middle.length).toBeGreaterThan(10);
+    for (const [, , z] of middle) expect(z).toBeGreaterThan(1.09);
   });
 
   it('where pens cross, the later pen covers the earlier one: painted in their order, no ink hides another by depth (Fred 2027-01-02)', async () => {

@@ -21,6 +21,7 @@ import { pointInPolygon } from './frame-mesh.js';
 export const PLOT_LOOK = Object.freeze({
   liftMm: 0.1, // above the drawn surface
   inkGlow: 0.45, // the share of its own colour the ink keeps in the relief's shadow (Fred 2027-01-02: "the emoji has lost a lot of brightness")
+  acrossMm: 0.5, // a wider line follows the relief across its width too, a point every this far (a 2 mm tip over brick joints)
   hairlineMm: 0.15, // a pen whose "Show pen width" is off (core/plot/plot-ink.js penShowsWidth) draws this thin
   // a steep spot's marks (only while the steep-spot pill is on): dark dots this many px wide, this far beside the line's edge,
   // one every steepDotEveryMm along the steep run (at least one per run)
@@ -65,14 +66,17 @@ export const drapeNeedsCard = (pens) => pathLengthMm(pens) > PLOT_DRAPE.syncMaxP
 
 /** The ribbon strip of points `pts` ({ x, y }) at `widthIn`, its corners at showZ, lit by `normalAt`: { pos, nor, idx } appended to `acc`. */
 function addRibbon(acc, pts, widthIn, showZ, normalAt) {
-  const base = acc.pos.length / 3;
+  const base = acc.pos.length / 3, n = Math.max(1, Math.ceil(widthIn * MM_PER_IN / PLOT_LOOK.acrossMm - 1e-9)), row = n + 1;
   for (let k = 0; k < pts.length; k++) {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
     let tx = b.x - a.x, ty = b.y - a.y; const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
     const nx = -ty * widthIn / 2, ny = tx * widthIn / 2, q = pts[k];
-    acc.pos.push(q.x + nx, q.y + ny, showZ(q.x + nx, q.y + ny), q.x - nx, q.y - ny, showZ(q.x - nx, q.y - ny));
-    acc.nor.push(...normalAt(q.x + nx, q.y + ny), ...normalAt(q.x - nx, q.y - ny));
-    if (k) { const o = base + 2 * k; acc.idx.push(o - 2, o - 1, o, o, o - 1, o + 1); }
+    for (let c = 0; c <= n; c++) {
+      const s = 1 - 2 * c / n, x = q.x + nx * s, y = q.y + ny * s;
+      acc.pos.push(x, y, showZ(x, y));
+      acc.nor.push(...normalAt(x, y));
+      if (k && c) { const o = base + row * k + c; acc.idx.push(o - row - 1, o - row, o - 1, o - 1, o - row, o); }
+    }
   }
 }
 
