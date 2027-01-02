@@ -63,7 +63,14 @@ export function newPlotFeature(records = []) {
 
 // A layer of DOTS (Fred 2027-01-02: pointillism; core/plot/trace-dots.js): { id, name, colour, widthMm, visible, dots: [x, y, x, y, ...]
 // (mm, the sheet's frame), marker: { hex, mm } (the pen it was made for) }: one touch of the pen at each. Every reader gets it as a pen
-// whose lines are ONE point each.
+// whose lines are ONE point each. A layer of SHADING LINES (core/plot/trace-lines.js) is the same with kind: 'lines': four numbers a
+// stroke. Neither goes to Fusion: thousands of short curves (core/plot/plot-send.js).
+/** What a layer of dots holds: numbers per mark, and its word in names and counts. */
+const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'dots', one: 'dot' }), lines: Object.freeze({ per: 4, word: 'shading', one: 'shading line' }) });
+const marksOf = (pen) => MARKS[pen.kind] || MARKS.dots;
+/** How many dots or shading lines a layer holds, and that in words. */
+export const markCount = (pen) => pen.dots.length / marksOf(pen).per;
+export const markText = (pen) => `${markCount(pen).toLocaleString('en-US')} ${marksOf(pen).one}${markCount(pen) === 1 ? '' : 's'}`;
 // ── LAYERS of shapes (Fred 2027-01-01) ────────────────────────────────────────────────────────────────────────────────
 // "A layer has a colour and a set of lines, but I may want to make 2 layers of the same colour, one for outline, one for fill";
 // "a shape could belong to more than one layer"; "each layer should have the option to have fill, outline, and fill + outline".
@@ -82,25 +89,25 @@ export const LAYER_TYPES = Object.freeze([
 export const LAYER_FILL = Object.freeze({ pattern: 'hatch' });
 /** Whether `pen` is a layer of shapes (else a plot file's pen, with its own lines). */
 export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
-/** Whether `pen` is a layer of dots. */
+/** Whether `pen` is a layer of dots or of shading lines. */
 export const isDotsLayer = (pen) => !!pen && Array.isArray(pen.dots);
-const DOTS_WORD = ' dots';
 /** A parsed trace's dots ([{ hex, mm, points }], mm) as layers, after `pens`; a marker that had a layer of dots among `old` keeps that
  *  layer's settings and place (a width set by hand too). */
 function dotLayers(pens, dots, old = []) {
   const left = new Map(dots.map((d) => [d.hex, d])), out = [];
-  const made = (d, o) => ({ ...o, widthMm: !o.marker || o.widthMm === o.marker.mm ? d.mm : o.widthMm, dots: d.points, marker: { hex: d.hex, mm: d.mm } });
+  const made = (d, o) => ({ ...o, widthMm: !o.marker || o.widthMm === o.marker.mm ? d.mm : o.widthMm, dots: d.points, kind: d.kind || 'dots', marker: { hex: d.hex, mm: d.mm } });
+  const named = (p) => (p.named ? p : { ...p, name: dotsName(p.colour, out.map((q) => q.name), p.kind) });
   for (const p of pens) {
     if (!isDotsLayer(p)) { out.push(p); continue; }
     const d = p.marker && left.get(p.marker.hex);
-    if (d) { left.delete(p.marker.hex); out.push(made(d, p)); }
+    if (d) { left.delete(p.marker.hex); out.push((p.kind || 'dots') === (d.kind || 'dots') ? made(d, p) : named(made(d, p))); }
   }
-  for (const d of left.values()) out.push(made(d, { id: nextId('pen', [...out, ...old]), name: dotsName(d.hex, out.map((p) => p.name)), colour: d.hex, visible: true }));
+  for (const d of left.values()) out.push(made(d, { id: nextId('pen', [...out, ...old]), name: dotsName(d.hex, out.map((p) => p.name), d.kind), colour: d.hex, visible: true }));
   return out;
 }
-/** A layer of dots' default name ('Black dots', numbered when `taken`). */
-export function dotsName(colour, taken = []) {
-  const base = `${colourWord(colour)}${DOTS_WORD}`, used = new Set(taken);
+/** A layer of dots' default name ('Black dots', 'Black shading', numbered when `taken`). */
+export function dotsName(colour, taken = [], kind = 'dots') {
+  const base = `${colourWord(colour)} ${marksOf({ kind }).word}`, used = new Set(taken);
   let name = base;
   for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
   return name;
@@ -113,7 +120,7 @@ export function orderDots(rec) {
   for (let i = fills.length - 1; i >= 0; i--) {
     const d = dots.find((q) => same(q, fills[i]));
     if (!d) continue;
-    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); dots = [d, ...dots.filter((q) => q !== d)]; } // (a thinner pen's details stay over it)
+    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); if (d.kind !== 'lines') dots = [d, ...dots.filter((q) => q !== d)]; } // (shading lines cross: theirs is the order they were made in) // (a thinner pen's details stay over it)
     break;
   }
   return { ...rec, pens: [...fills, ...dots] };
@@ -183,7 +190,7 @@ const _asPen = new WeakMap(); // layer -> { shapes (the record's list it was rea
 function layerAsPen(pen, shapes) {
   if (isDotsLayer(pen)) {
     let p = _asPen.get(pen);
-    if (!p) { const lines = []; for (let i = 0; i + 1 < pen.dots.length; i += 2) lines.push([[pen.dots[i], pen.dots[i + 1]]]); _asPen.set(pen, p = { ...pen, lines }); }
+    if (!p) { const lines = [], { per } = marksOf(pen); for (let i = 0; i + per <= pen.dots.length; i += per) { const l = []; for (let k = i; k < i + per; k += 2) l.push([pen.dots[k], pen.dots[k + 1]]); lines.push(l); } _asPen.set(pen, p = { ...pen, lines }); }
     return p;
   }
   if (!isShapeLayer(pen)) return pen;
@@ -430,7 +437,7 @@ export function plotOnBoard(rec, fills) {
   const a = (r.turn * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
   const to = ([x, y]) => { const u = x / MM_PER_IN, v = -y / MM_PER_IN; return [r.at[0] + u * cs - v * sn, r.at[1] + u * sn + v * cs]; };
   return plotInkLocal(r, fills).map(({ pen, lines, waiting }) => ({ name: pen.name, colour: pen.colour, widthMm: penWidth(pen), showWidth: penShowsWidth(pen),
-    waiting, lines: lines.map((l) => l.map(to)), ...(pen.group ? { group: pen.group } : {}) }));
+    waiting, lines: lines.map((l) => l.map(to)), ...(pen.dots ? { marks: true } : {}), ...(pen.group ? { group: pen.group } : {}) }));
 }
 
 /** A NEW pen for Plot `rec` (Add pen): the next free id / 'Pen N', the next colour, the declared width; no lines of its own -- it
@@ -451,8 +458,8 @@ export const pensText = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.map((p
 /** What a Plot holds, for its row: '3 layers · 180 shapes' for a Plot of shapes, '2 pens · 14 lines' for a plot file's. */
 export function plotSummary(rec) {
   const n = ((rec && rec.pens) || []).length, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
-  const dots = ((rec && rec.pens) || []).reduce((s, p) => s + (isDotsLayer(p) ? p.dots.length / 2 : 0), 0);
-  return Array.isArray(rec && rec.shapes) ? `${plural(n, 'layer')} · ${plural(rec.shapes.length, 'shape')}${dots ? ` · ${plural(dots, 'dot')}` : ''}` : `${plural(n, 'pen')} · ${plural(plotLineCount(rec), 'line')}`;
+  const marks = Object.keys(MARKS).map((kind) => ({ kind, dots: ((rec && rec.pens) || []).filter((p) => isDotsLayer(p) && marksOf(p) === MARKS[kind]).flatMap((p) => p.dots) })).filter((m) => m.dots.length).map((m) => ` · ${markText(m)}`).join('');
+  return Array.isArray(rec && rec.shapes) ? `${plural(n, 'layer')} · ${plural(rec.shapes.length, 'shape')}${marks}` : `${plural(n, 'pen')} · ${plural(plotLineCount(rec), 'line')}`;
 }
 export const plotLineCount = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.reduce((n, p) => n + p.lines.length, 0);
 

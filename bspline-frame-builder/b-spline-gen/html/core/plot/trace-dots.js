@@ -13,9 +13,11 @@ import { hexToRgb, labOf } from './trace-pens.js';
 /** What a traced colour does, in the picker's order. */
 export const TRACE_JOBS = Object.freeze([
   Object.freeze({ id: 'fill', label: 'plotTraceJobFill', fill: true, dots: false }),
-  Object.freeze({ id: 'dots', label: 'plotTraceJobDots', fill: false, dots: true }),
+  Object.freeze({ id: 'dots', label: 'plotTraceJobShade', fill: false, dots: true }),
   Object.freeze({ id: 'both', label: 'plotTraceJobBoth', fill: true, dots: true }),
 ]);
+/** How a dotted area is shaded: with dots, or with lines (core/plot/trace-lines.js). */
+export const SHADE_WAYS = Object.freeze([Object.freeze({ id: 'dots', label: 'plotTraceWayDots' }), Object.freeze({ id: 'lines', label: 'plotTraceWayLines' })]);
 export const traceJob = (id) => TRACE_JOBS.find((j) => j.id === id) || TRACE_JOBS[0];
 /** The dot spacing, centre to centre (mm). Until it is set it is `ofTip` of the widest dot pen: touching here and there. */
 export const DOT_GAP = Object.freeze({ min: 0.5, max: 8, step: 0.1, ofTip: 0.85 });
@@ -154,5 +156,5 @@ export function traceDots({ picture, labels, under, own, chosen = null, gapMm = 
     for (const [j, f] of near) for (let i = 0; i < 3; i++) left[j][i] += (DOTS.keep * (grey + hue * (err[i] - grey)) * f) / sum;
   });
   const out = pens.map((p, i) => ({ hex: p.hex, mm: p.mm, points: points[i] })).filter((p) => p.points.length);
-  return { pens: out, used: pens.map((p) => p.hex), gapMm: gap, count: out.reduce((n, p) => n + p.points.length / 2, 0) };
+  return { pens: out.map((p) => ({ ...p, kind: 'dots' })), used: pens.map((p) => p.hex), gapMm: gap, count: out.reduce((n, p) => n + p.points.length / 2, 0) };
 }

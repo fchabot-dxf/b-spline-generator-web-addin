@@ -71,10 +71,10 @@ export function plotInkOnBoard(records, fills, { sketches = false } = {}) {
  * The 'send_plot' payload: { version, units: 'in', orientation, board, pens: [{ name, plot, pen, colour, widthMm, curves }],
  * stats: { pens, curves, points } }. A curve = [x, y, z, x, y, z, ...] in MODEL inches (header). `sample` = the carved relief
  * (reliefSampler of the grid the carving body was written from); `inside(x, y)` = the panel's trim (null = the whole board): a
- * line is cut where it leaves the panel, as in the 3D view. A pen with no line on the panel is left out, and so is a layer of dots: no Trace draws them (core/plot/pen-gcode.js does).
+ * line is cut where it leaves the panel, as in the 3D view. A pen with no line on the panel is left out, and so is a layer of dots or shading lines (too many short curves for Fusion; core/plot/pen-gcode.js draws them).
  */
 export function plotCurvesPayload({ records, fills = null, sample, inside = null, orientation = 'z-up', board = null }) {
-  const ink = plotInkOnBoard(records, fills, { sketches: true });
+  const ink = plotInkOnBoard(records, fills, { sketches: true }).filter((p) => !p.marks);
   const draped = drapePens(ink, sample, { inside });
   const pens = [];
   let curves = 0, points = 0;
