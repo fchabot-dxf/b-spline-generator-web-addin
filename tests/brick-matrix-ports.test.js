@@ -71,6 +71,6 @@ describe('run.mjs takes its ports through portBusy', () => {
     expect(src).not.toMatch(/const (answers|portAnswers) = \(port\) => fetch/);
     expect(src).toMatch(/ports\.map\(portBusy\)/); // the --parallel base pick
     expect(src).toMatch(/\(await portBusy\(PORT\)\) \|\| \(await portBusy\(HTTP\)\)/); // the default-port skip
-    expect(src).toMatch(/else if \(await portBusy\(PORT\)\)/); // an explicit --port that cannot be bound
+    expect(src).toMatch(/else if \(!claimPort\(PORT\) \|\| \(await portBusy\(PORT\)\)\)/); // an explicit --port another run claimed, or that cannot be bound
   });
 });

@@ -77,6 +77,13 @@ async function settle(ms = 600) {
   for (let i = 0; i < 60 && !(await js(BUILT)); i++) await sleep(500);
   await sleep(400);
 }
+/** The 3D camera has arrived: its board reach unchanged over 5 reads 200 ms apart (15 s at most; the caller's row then judges
+ *  what it reads). A fixed 1500 ms read a phone view mid-move on a busy PC (the Ally, 2027-01-02: reach 1.131, settled 0.95). */
+const REACH = `(() => { ${BOARD_IN_VIEW} return boardInView(); })()`;
+async function cameraStill() {
+  let last = null, same = 0;
+  for (let i = 0; i < 75 && same < 4; i++) { const r = await js(REACH); same = r != null && r === last ? same + 1 : 0; last = r; await sleep(200); }
+}
 async function sizeTo(sz) {
   await send('Emulation.setDeviceMetricsOverride', { width: sz.width, height: sz.height, deviceScaleFactor: 1, mobile: sz.mobile });
   await send('Emulation.setTouchEmulationEnabled', { enabled: sz.mobile, maxTouchPoints: sz.mobile ? 5 : 1 });
@@ -128,6 +135,7 @@ async function runEspSidebar() {
         const dl = document.getElementById('btnDownloadAddin'); if (dl) dl.style.display = 'none';            // the add-in download gone,
         const hb = document.getElementById('btnDownload'); if (hb) m.applyHeaderFace(hb, 'fusion'); return 1; })`); // Download's Fusion face
       await settle(1500);
+      await cameraStill();
       const a = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_a_esp_off`);
       row('(a) ESP off: the sidebar and the view as the app lays them', boot.booted && !a.attr && a.sbShown && !a.esp && a.pageW <= a.innerW,
@@ -147,7 +155,7 @@ async function runEspSidebar() {
       // (b2) linked with NOTHING stored: hidden by default (Fred 2026-12-20), the 3D view re-framed in its new box
       await js(`(async () => { ${SESSION}.connectWifi(); for (let i = 0; i < 50 && ${SESSION}.status.state !== 'linked'; i++) await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
       await settle(600);
-      await sleep(1500); // the camera's damped move to its new distance
+      await sleep(500); await cameraStill(); // the camera's damped move to its new distance
       const b2 = await jsJSON(MEASURE);
       const stored2 = await js(`(async () => JSON.stringify((await import('./main/esp-panel-items.js')).loadOverrides().hideInApp))()`);
       await shot(`espsb_${sz.tag}_b2_linked_default_hidden`);
@@ -166,7 +174,7 @@ async function runEspSidebar() {
       // (d) the switch on (ticked in Settings): the whole sidebar gone, the view takes the grid
       const t = await sidebarSwitch(true);
       await settle(600);
-      await sleep(1500); // the camera's damped move to its new distance
+      await sleep(500); await cameraStill(); // the camera's damped move to its new distance
       const d = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_d_linked_hidden`);
       const fills = sameRect(d.view, d.grid, E.tolPx), wider = d.view.w * d.view.h > a.view.w * a.view.h;
@@ -192,7 +200,7 @@ async function runEspSidebar() {
       await settle(400);
       const g0 = await jsJSON(MEASURE);
       await js(`(async () => { document.querySelector('#espPanelConnect .esp-connect-button').click(); return 1; })()`); // the client's connect control: Disconnect while linked
-      await settle(600); await sleep(1500);
+      await settle(600); await sleep(500); await cameraStill();
       const g = await jsJSON(MEASURE);
       await shot(`espsb_${sz.tag}_g_restored`);
       row('(g) Disconnect: the sidebar and the view back where (a) had them', g0.attr === 'sidebar' && g.esp?.state !== 'linked' && !g.attr && g.sbShown && sameRect(g.view, a.view, E.tolPx) && sameRect(g.sb, a.sb, E.tolPx)
