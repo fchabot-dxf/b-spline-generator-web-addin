@@ -1797,7 +1797,15 @@ body[data-ui-tier="easy"] .stl-sandbox [data-tier="full"] { display: none !impor
 label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 32px; padding: 0 6px; margin: 0;
   border: 1px solid #d0d0d0; border-radius: 3px; background: #fff; color: #222; cursor: pointer; font-size: 12px; }
 .plot-trace-pen input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; }
-.plot-trace-pen .plot-trace-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); flex: 0 0 auto; }
+.plot-trace-pen-row { display: flex; align-items: center; gap: 4px; border-radius: 4px; }
+.plot-trace-pen-row > label { flex: 1 1 auto; min-width: 0; }
+.plot-trace-pen-row.drop { outline: 2px solid var(--accent, #0696d7); outline-offset: 1px; }
+.plot-trace-pen .plot-trace-swatch { position: relative; cursor: pointer; width: 28px; height: 28px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+.plot-trace-pen .plot-trace-swatch > i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); }
+.plot-trace-ink { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.plot-trace-swatch.drag { cursor: grab; touch-action: none; }
+.plot-trace-ghost { position: fixed; z-index: 1; width: 30px; height: 30px; margin: -38px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.plot-trace-separate { flex: 0 0 auto; min-height: 32px; padding: 0 8px; }
 .plot-trace-pen .plot-trace-pen-name { flex: 1 1 auto; font-weight: 400; }
 .plot-trace-pen .plot-trace-pen-share { color: #666; font-weight: 400; font-variant-numeric: tabular-nums; }
 .plot-trace-pen.off { background: #f2f2f2; color: #888; }

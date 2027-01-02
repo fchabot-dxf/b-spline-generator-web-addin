@@ -16,10 +16,14 @@
  *   4. workScale      a small picture is traced at twice its size (thin strokes hold, finer facets), a big one at TRACE_WORK.maxPx.
  * Black & white thresholds the picture first (toBlackWhite), then runs the same path with the palette [black, white]. The SVG
  * is written here too (shapesSvg).
+ * Made for the LINE WIDTH that draws it (core/plot/trace-tip.js) and with the colours the user MERGED as one (trace-merge.js),
+ * the lightest colour first so a dark edge is drawn last (Fred 2027-01-02).
  * LINE DRAWING (Fred 2027-01-01: centre lines) thresholds the same way, then asks traceLines for ONE open line down the middle of
  * each stroke: a single layer of strokes, no fill, nothing closed that was not a loop (linesSvg). Its short bits leave by length.
  */
-import { traceShapes, traceLines, loadLineTracer } from './tracer.js';
+import { traceShapes, traceLines, loadLineTracer, softened } from './tracer.js';
+import { dropThin, pullIn, coarse } from './trace-tip.js';
+import { matchMerges } from './trace-merge.js';
 
 // ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const byte = (n) => Math.max(0, Math.min(255, Math.round(n)));
@@ -67,19 +71,6 @@ export function shapesSvg({ width, height, shapes }, colours) {
   const paths = shapes.map((s) => { const c = colours[s.colour]; return `<path fill="rgb(${c.r},${c.g},${c.b})" fill-rule="evenodd" d="${[s.outline, ...s.holes].map(ringD).join(' ')}" />`; });
   return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" version="1.1" xmlns="http://www.w3.org/2000/svg">${paths.join('')}</svg>`;
 }
-/** The colours traced shapes draw: [{ hex, area (px2, holes taken out), pathCount, share (0..100) }], the largest first. A
- *  colour with no shape is not listed. */
-export function tracedPalette(shapes, colours) {
-  const by = new Map();
-  for (const s of shapes) {
-    const row = by.get(s.colour) || { hex: rgbHex(colours[s.colour]), area: 0, pathCount: 0 };
-    row.area += shapeArea(s); row.pathCount++;
-    by.set(s.colour, row);
-  }
-  const rows = [...by.values()], total = rows.reduce((s, r) => s + r.area, 0);
-  return rows.map((r) => ({ ...r, share: total > 0 ? (100 * r.area) / total : 100 / rows.length })).sort((a, b) => b.share - a.share || a.hex.localeCompare(b.hex));
-}
-
 /** The size a picture is traced at: at most maxPx on its long side; a picture of smallPx or less at smallScale times its size. */
 export const TRACE_WORK = Object.freeze({ maxPx: 1024, smallPx: 512, smallScale: 2 });
 /** The factor a w x h picture is drawn at before tracing (TRACE_WORK). */
@@ -95,14 +86,17 @@ export function workScale(w, h) {
  */
 export const TRACE_CONTROLS = Object.freeze([
   Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour']), Object.freeze(['bw', 'plotTraceBw']), Object.freeze(['line', 'plotTraceLine'])]), def: 'colour' }),
+  Object.freeze({ key: 'tip', kind: 'slider', label: 'plotTraceTip', min: 0.1, max: 5, step: 0.1, def: 2 }), // Fred's tips: 2 mm (2027-01-02)
   Object.freeze({ key: 'pens', kind: 'slider', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode === 'colour' }),
+  Object.freeze({ key: 'bright', kind: 'slider', label: 'plotTraceBright', min: -100, max: 100, step: 5, def: 0 }),
+  Object.freeze({ key: 'contrast', kind: 'slider', label: 'plotTraceContrast', min: -100, max: 100, step: 5, def: 0 }),
   Object.freeze({ key: 'threshold', kind: 'slider', label: 'plotTraceThreshold', min: 1, max: 254, step: 1, def: 128, when: (p) => p.mode !== 'colour' }),
   Object.freeze({ key: 'specks', kind: 'slider', label: 'plotTraceSpecks', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode !== 'line' }),
   Object.freeze({ key: 'bits', kind: 'slider', label: 'plotTraceBits', min: 0, max: 10, step: 1, def: 3, when: (p) => p.mode === 'line' }),
   Object.freeze({ key: 'smooth', kind: 'slider', label: 'plotTraceSmooth', min: 0, max: 10, step: 1, def: 1 }),
   Object.freeze({ key: 'soften', kind: 'slider', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode === 'colour' }),
 ]);
-/** The controls' defaults: { mode, pens, threshold, specks, bits, smooth, soften }. */
+/** The controls' defaults: { mode, tip, pens, bright, contrast, threshold, specks, bits, smooth, soften }. */
 export const TRACE_DEFAULTS = Object.freeze(Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, c.def])));
 /** `value` as control `key` keeps it: a choice's own option, a slider's number inside its range on its step (else its default). */
 export function traceParam(key, value) {
@@ -111,7 +105,7 @@ export function traceParam(key, value) {
   if (c.kind === 'choice') return c.options.some(([v]) => v === value) ? value : c.def;
   const n = Number(value);
   if (!Number.isFinite(n)) return c.def;
-  return Math.min(c.max, Math.max(c.min, Math.round(n / c.step) * c.step));
+  return Math.min(c.max, Math.max(c.min, +(Math.round(n / c.step) * c.step).toFixed(3)));
 }
 
 const PALETTE = Object.freeze({ samples: 60000, rounds: 8 }); // about this many pixels sampled; Lloyd rounds
@@ -204,25 +198,95 @@ export const speckArea = (v, scale = 1) => ((2 * v) ** 2) * (scale > 1 ? scale *
 /** "Smooth the edges" v as the tracer's fit tolerance (px): 1 (tight) at 0, then 1 + v^2 / 2. */
 export const fitTolerance = (v) => 1 + v * v * 0.5;
 
+/** Picture `im` with "Brightness" and "Contrast" (-100..100, 0 = as it is): a new picture. Brightness bends the middle tones (black
+ *  and white stay), contrast spreads them from mid grey. */
+export function toned(im, bright, contrast) {
+  if (!bright && !contrast) return im;
+  const lut = new Uint8ClampedArray(256), g = 2 ** (-bright / 70), k = contrast >= 0 ? 1 + contrast / 50 : 1 + contrast / 100;
+  for (let v = 0; v < 256; v++) lut[v] = ((v / 255) ** g - 0.5) * k * 255 + 127.5;
+  const data = Uint8ClampedArray.from(im.data);
+  for (let i = 0; i < data.length; i += 4) { data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]]; }
+  return { width: im.width, height: im.height, data };
+}
+/** Each pixel's nearest colour: an index into `colours`. */
+function labelled(im, colours) {
+  const d = im.data, out = new Uint8Array(im.width * im.height), seen = new Map();
+  for (let i = 0, o = 0; i < out.length; i++, o += 4) {
+    const key = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2];
+    let l = seen.get(key);
+    if (l === undefined) {
+      const p = { r: d[o], g: d[o + 1], b: d[o + 2] };
+      let bd = Infinity;
+      colours.forEach((c, k) => { const x = dist2(p, c); if (x < bd) { bd = x; l = k; } });
+      seen.set(key, l);
+    }
+    out[i] = l;
+  }
+  return out;
+}
+/** A label grid as a picture in `n` flat colours the tracer cannot confuse, and that palette. */
+const flatColour = (i) => ({ r: (i % 4) * 85, g: ((i >> 2) % 4) * 85, b: 0 });
+function flatPicture(labels, w, h) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0, o = 0; i < labels.length; i++, o += 4) { const c = flatColour(labels[i]); data[o] = c.r; data[o + 1] = c.g; data[o + 3] = 255; }
+  return { width: w, height: h, data };
+}
+/** Each label's box in the picture: [{ x0, y0, x1, y1 } | null], `n` of them. */
+function labelBoxes(labels, w, n) {
+  const out = Array.from({ length: n }, () => null);
+  for (let i = 0; i < labels.length; i++) {
+    const x = i % w, y = (i - x) / w, b = out[labels[i]];
+    if (!b) out[labels[i]] = { x0: x, y0: y, x1: x + 1, y1: y + 1 };
+    else { if (x < b.x0) b.x0 = x; if (x + 1 > b.x1) b.x1 = x + 1; if (y + 1 > b.y1) b.y1 = y + 1; }
+  }
+  return out;
+}
+/** The box around the colours of `palette` (tracePens') not in `off` (a Set of hex), or null. */
+export function keptBox(palette, off) {
+  const bs = (palette || []).filter((e) => !off.has(e.hex) && e.box).map((e) => e.box);
+  return bs.length ? { x0: Math.min(...bs.map((b) => b.x0)), y0: Math.min(...bs.map((b) => b.y0)), x1: Math.max(...bs.map((b) => b.x1)), y1: Math.max(...bs.map((b) => b.y1)) } : null;
+}
+const luma = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+
 /**
  * Trace picture `im` ({ data, width, height }, RGBA at its WORK size; its pixels may be changed: Black & white thresholds in
- * place) with `params` (TRACE_DEFAULTS' keys; missing = the default) -> { svg, palette, paper }:
+ * place) with `params` (TRACE_DEFAULTS' keys; missing = the default) -> { svg, palette, paper, merges, lost, mmPerPx }:
  *   svg      every colour's shapes (shapesSvg: <path fill="rgb()">, holes as subpaths), a viewBox in traced pixels;
- *   palette  [{ hex, share (0..100), area, pathCount }], the largest first;
- *   paper    the palette hex that is the paper (paperColour), or null.
- * `scale`: the factor the picture was drawn at (workScale), for the speck size. Repeatable: the same pixels, the same result.
+ *   palette  [{ hex, share (0..100), area, pathCount, members (the colours merged in it, itself first), box }], the lightest
+ *            first: the order they are drawn in;
+ *   paper    the palette hex that is the paper (paperColour), or null;
+ *   merges   `merges` (core/plot/trace-merge.js) as they hold on this trace's colours; lost: the ones that do not.
+ * `scale`: the factor the picture was drawn at (workScale), for the speck size. `fit(box | null, width, height)`: the mm one traced
+ * pixel is on the board when the drawing in `box` is placed (`off`: the colours not drawn; null = the paper); without it the line
+ * width changes nothing. Repeatable: the same pixels, the same result.
  */
-export function tracePens(im, params = {}, { scale = 1 } = {}) {
+export function tracePens(im, params = {}, { scale = 1, merges = null, fit = null, off = null } = {}) {
   const p = Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, traceParam(c.key, params[c.key] === undefined ? c.def : params[c.key])]));
   const edge = { width: im.width, height: im.height, data: Uint8ClampedArray.from(im.data) }; // the picture before any pre-pass
-  if (p.mode === 'line') return traceLinePen(im, p, scale);
-  const bw = p.mode === 'bw';
-  if (bw) toBlackWhite(im, p.threshold);
-  const colours = bw ? BLACK_WHITE : pickPalette(im, p.pens);
-  const traced = traceShapes(im, { palette: colours, tolerance: fitTolerance(p.smooth), soften: bw ? 0 : p.soften });
-  const shapes = dropSpecks(traced.shapes, speckArea(p.specks, scale));
-  const palette = tracedPalette(shapes, colours);
-  return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: paperColour(edge, palette) };
+  const w = im.width, h = im.height, src = toned(im, p.bright, p.contrast);
+  if (p.mode === 'line') return { ...traceLinePen(src, p, scale), merges: [], lost: [], mmPerPx: fit ? fit(null, w, h) : 0 };
+  const bw = p.mode === 'bw', wide = fit ? p.tip / fit(null, w, h) : 0; // the line's width in traced pixels, the whole picture placed
+  if (bw) toBlackWhite(src, p.threshold);
+  const pic = bw ? src : softened(src, p.soften), colours = bw ? BLACK_WHITE : pickPalette(coarse(src, Math.floor(wide / 4)), p.pens);
+  const hexes = colours.map(rgbHex), held = matchMerges(merges, hexes);
+  const into = hexes.map((x) => { const m = held.merges.find((q) => q.members.includes(x)); return hexes.indexOf(m ? m.target : x); });
+  let labels = labelled(pic, colours).map((l) => into[l]);
+  const drawn = new Set(labels), rows = [...drawn].map((i) => ({ hex: hexes[i] }));
+  const found = paperColour(toned(edge, p.bright, p.contrast), hexes.map((hex) => ({ hex }))), paper = found && hexes[into[hexes.indexOf(found)]];
+  const boxes = labelBoxes(labels, w, colours.length);
+  const mmPerPx = fit ? fit(keptBox(rows.map((e) => ({ ...e, box: boxes[hexes.indexOf(e.hex)] })), new Set(off || [paper])), w, h) : 0;
+  const tip = mmPerPx > 0 ? p.tip / mmPerPx : 0;
+  labels = dropThin(labels, w, h, tip);
+  const none = colours.length, lines = pullIn(labels, w, h, tip, none), px = new Float64Array(none);
+  for (const l of labels) px[l]++;
+  const traced = traceShapes(flatPicture(lines, w, h), { palette: Array.from({ length: none + 1 }, (_, i) => flatColour(i)), tolerance: fitTolerance(p.smooth) });
+  const inset = lines === labels ? 0 : Math.PI * (tip / 2) ** 2; // a shape pulled in is smaller than what it draws by at least this
+  const min = speckArea(p.specks, scale);
+  const shapes = dropSpecks(traced.shapes.filter((s) => s.colour !== none), Math.max(0, min - inset)).sort((a, b) => luma(colours[b.colour]) - luma(colours[a.colour]) || a.colour - b.colour);
+  const order = [...new Set(shapes.map((s) => s.colour))], total = order.reduce((n, i) => n + px[i], 0) || 1;
+  const palette = order.map((i) => ({ hex: hexes[i], share: (100 * px[i]) / total, area: px[i], pathCount: shapes.filter((s) => s.colour === i).length,
+    members: (held.merges.find((m) => m.target === hexes[i]) || { members: [hexes[i]] }).members, box: boxes[i] }));
+  return { svg: shapesSvg({ ...traced, shapes }, colours), palette, paper: palette.some((e) => e.hex === paper) ? paper : null, merges: held.merges, lost: held.lost, mmPerPx };
 }
 
 // ── line drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────

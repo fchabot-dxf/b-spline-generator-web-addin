@@ -28,9 +28,10 @@ import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { MM_PER_IN } from '../core/plot/relief-drape.js';
 import { readPlotDrawing } from '../core/plot/plain-svg.js';
+import { matchInks } from '../core/plot/trace-merge.js';
 import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, layerTraced, tracedInks, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -89,13 +90,27 @@ registerUndoPart('plotLayers', {
   },
 });
 
+/** Traced Plot `rec` with each layer in the pen colour chosen for its traced colour (`inks`). Only what changed from `was` (the
+ *  choices the window opened with) is written: a layer given its own colour on the board keeps it. */
+function inInks(rec, inks, was = {}) {
+  const traced = new Map(rec.pens.map((p) => [p.id, layerTraced(rec, p)])), had = matchInks(was, [...new Set([...traced.values()].filter(Boolean))]);
+  let out = rec;
+  for (const [pid, c] of traced) {
+    const ink = (inks && inks[c]) || c;
+    if (c && ink !== (had[c] || c)) out = { ...out, pens: out.pens.map((q) => (q.id === pid ? defaultNamed(out, { ...q, colour: ink }) : q)) };
+  }
+  return out;
+}
+/** A traced drawing's pens at the line width it was traced for. */
+const tipped = (drawing, trace) => (trace && trace.params && trace.params.tip > 0 ? { ...drawing, pens: drawing.pens.map((p) => ({ ...p, widthMm: trace.params.tip })) } : drawing);
+
 /** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
  *  hatched (core/plot/plain-svg.js readPlotDrawing, Fred 2026-12-31). Throws the reader's reason (nothing written). Returns its record. */
 export function importPlotFile(text, name = '', trace = null) {
   const base = newPlotFeature(plots());
-  const fitted = fitRecordToBoard(withDrawing(base, readPlotDrawing(text), name), P.widthIn, P.heightIn);
-  const rec = trace ? { ...fitted, trace } : fitted; // a traced picture: kept with its settings, for Re-trace // fitted to the board, centred (Fred 2026-12-31)
+  const fitted = fitRecordToBoard(withDrawing(base, tipped(readPlotDrawing(text), trace), name), P.widthIn, P.heightIn);
+  const rec = trace ? inInks({ ...fitted, trace }, trace.inks) : fitted; // a traced picture: kept with its settings, for Re-trace // fitted to the board, centred (Fred 2026-12-31)
   plotStep('Import plot drawing', () => { P.plotLayers = [...plots(), rec]; });
   _active = rec.id;
   syncPlot();
@@ -110,6 +125,14 @@ export function fitPlotToBoard(id = activePlot() && activePlot().id) {
   plotStep('Fit Plot to board', () => replacePlot(r.id, () => next));
   return true;
 }
+/** The mm one traced pixel is on the board, for the trace window's line width: a Plot being traced again keeps its size; a new one
+ *  is fitted to the board (importPlotFile). */
+const traceFit = (rec = null) => (box, w, h) => {
+  const sheet = rec && plotRecordOf(rec), sheetW = Number(rec && rec.sheet && rec.sheet.widthMm);
+  if (sheet && sheetW > 0) return (sheetW * sheet.scale) / w;
+  const b = box || { x0: 0, y0: 0, x1: w, y1: h }, as = { id: 'fit', pens: [{ lines: [[[b.x0, b.y0], [b.x1, b.y1]]] }] };
+  return fitRecordToBoard(as, P.widthIn, P.heightIn).scale;
+};
 /** Whether Plot `id` came from a traced picture it still holds (Re-trace shows). */
 export const canRetrace = (id) => { const r = plotById(id); return !!(r && r.trace && typeof r.trace.picture === 'string' && r.trace.picture); };
 /** "Re-trace…": the trace window again on Plot `id`'s kept picture, with the settings it was traced with. Its "Add to board"
@@ -118,9 +141,9 @@ export const canRetrace = (id) => { const r = plotById(id); return !!(r && r.tra
 export async function retracePlot(id = activePlot() && activePlot().id) {
   const r = plotById(id);
   if (!canRetrace(id)) return false;
-  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, name: r.source || r.name });
+  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, merges: r.trace.merges, inks: tracedInks(r), name: r.source || r.name }, traceFit(r));
   if (!traced || !plotById(id)) return false;
-  const next = withRetrace(plotById(id), readPlotDrawing(traced.svg), traced.trace);
+  const next = inInks(withRetrace(plotById(id), tipped(readPlotDrawing(traced.svg), traced.trace), traced.trace), traced.trace.inks, tracedInks(r));
   plotStep('Re-trace Plot', () => replacePlot(id, () => next));
   return true;
 }
@@ -144,7 +167,7 @@ export function openPlotImport(onDone = null) {
     try {
       let text, trace = null;
       if (isPictureFile(f)) {
-        const traced = await openPlotTrace(f);
+        const traced = await openPlotTrace(f, null, traceFit());
         if (!traced) return; // cancelled: nothing added
         text = traced.svg; trace = traced.trace || null;
       } else text = await withLoadingStage('plotImport', () => f.text());

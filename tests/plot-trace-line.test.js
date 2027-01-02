@@ -33,9 +33,9 @@ describe('the controls', () => {
     const mode = TRACE_CONTROLS.find((c) => c.key === 'mode');
     expect(mode.options.map(([v, k]) => [v, UI_LABELS[k]])).toEqual([['colour', 'Colour'], ['bw', 'Black & white'], ['line', 'Line drawing']]);
     const shown = (p) => TRACE_CONTROLS.filter((c) => !c.when || c.when(p)).map((c) => c.key);
-    expect(shown({ mode: 'line' })).toEqual(['mode', 'threshold', 'bits', 'smooth']);
-    expect(shown({ mode: 'colour' })).toEqual(['mode', 'pens', 'specks', 'smooth', 'soften']);
-    expect(shown({ mode: 'bw' })).toEqual(['mode', 'threshold', 'specks', 'smooth']);
+    expect(shown({ mode: 'line' })).toEqual(['mode', 'tip', 'bright', 'contrast', 'threshold', 'bits', 'smooth']);
+    expect(shown({ mode: 'colour' })).toEqual(['mode', 'tip', 'pens', 'bright', 'contrast', 'specks', 'smooth', 'soften']);
+    expect(shown({ mode: 'bw' })).toEqual(['mode', 'tip', 'bright', 'contrast', 'threshold', 'specks', 'smooth']);
     expect(TRACE_DEFAULTS.bits).toBe(3);
     expect(UI_LABELS.plotTraceBits).toBe('Drop short bits');
     expect([bitLength(3), bitLength(3, 2), bitLength(0)]).toEqual([12, 24, 0]);

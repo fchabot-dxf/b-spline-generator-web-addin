@@ -50,6 +50,9 @@ export function traceShapes(im, { palette, tolerance = 1, soften = 0 } = {}) {
   return { width: td.width, height: td.height, shapes };
 }
 
+/** Picture `im` blurred by `radius` px (0 = itself), sharp edges kept: the library's own "blur first". A new picture. */
+export const softened = (im, radius) => (radius > 0 ? globalThis.ImageTracer.blur(im, radius, 20) : im);
+
 // ── centre lines ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** The library behind traceLines. */
 export const LINE_TRACER = Object.freeze({ name: 'vtracer', version: '1.1.0', files: Object.freeze({ glue: 'vtracer_wasm.js', wasm: 'vtracer_wasm_bg.wasm' }) });

@@ -28,7 +28,7 @@ import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-st
 import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot, PLOT_RETRACE_EDITOR_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot, setPenColour, PLOT_RETRACE_EDITOR_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -116,7 +116,7 @@ describe('Line drawing in the widget', () => {
     pixels = strokePixels;
     const rec = await traced(async () => {
       choose('mode:line');
-      await until(() => rowsShown().join() === 'mode,threshold,bits,smooth' && penRows().length === 1);
+      await until(() => rowsShown().join() === 'mode,tip,bright,contrast,threshold,bits,smooth' && penRows().length === 1);
       expect(penRows().map((r) => [r.dataset.plotTracePen, r.checked])).toEqual([['#000000', true]]);
       expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('1 layer · 2 shapes');
       expect(overlay().querySelector('.plot-trace-side .photo-layer-note').textContent).toBe(UI_LABELS.plotTraceLineNote);
@@ -255,6 +255,57 @@ describe('Re-trace', () => {
     const is = place(now, eye1);
     expect(is[0]).toBeCloseTo(was[0], 9);
     expect(is[1]).toBeCloseTo(was[1], 9);
+  });
+
+  const swatch = (hex) => overlay().querySelector(`[data-plot-trace-colour="${hex}"] .plot-trace-swatch`);
+  const hexOf = (c) => penRows().find((r) => near(r.dataset.plotTracePen, c)).dataset.plotTracePen;
+  const drag = (from, to) => {
+    const fire = (t, type, x) => t.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, button: 0, clientX: x, clientY: 0 }));
+    const real = document.elementFromPoint; document.elementFromPoint = () => swatch(to);
+    fire(swatch(from), 'pointerdown', 0); fire(window, 'pointermove', 30); fire(window, 'pointerup', 30);
+    document.elementFromPoint = real;
+  };
+  const recolour = (hex, v) => { const i = overlay().querySelector(`[data-plot-trace-ink="${hex}"]`); i.value = v; i.dispatchEvent(new Event('change')); };
+
+  it('a colour dragged onto another is one layer; the settings still change after; Re-trace opens with it and Separate undoes it', async () => {
+    const rec = await traced(async () => {
+      const dark = hexOf(DARK), pink = hexOf(PINK);
+      drag(dark, pink);
+      await until(() => penRows().length === 3);
+      slide('smooth', 2); // a setting changed after the merge
+      await until(() => $(`${PLOT_TRACE_IDS.control}smooth`).value === '2' && penRows().length === 3);
+      expect(overlay().querySelector(`[data-plot-trace-colour="${pink}"]`).textContent).toContain('2 merged');
+    });
+    expect(rec.pens.length).toBe(2);
+    expect(rec.pens.map((p) => p.widthMm)).toEqual([2, 2]); // the line width it was traced for
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 3);
+    overlay().querySelector('[data-plot-trace-separate]').click();
+    await until(() => penRows().length === 4);
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    expect(plots()[0].pens.length).toBe(3);
+    expect(plots()[0].trace.merges).toEqual([]);
+  });
+
+  it('a pen colour chosen in the window is the layer\'s; one chosen on the board shows in the window, and its layer takes the new shapes', async () => {
+    const rec = await traced(async () => { recolour(hexOf(ORANGE), '#ff0000'); });
+    const red = rec.pens.find((p) => p.colour === '#ff0000');
+    expect(red.name).toContain('Red');
+    const dark = rec.pens.find((p) => near(p.colour, DARK));
+    setPenColour(rec.id, dark.id, '#0000ff');
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 4);
+    expect([hexOf(ORANGE), hexOf(DARK)].map((h) => overlay().querySelector(`[data-plot-trace-ink="${h}"]`).value)).toEqual(['#ff0000', '#0000ff']);
+    recolour(hexOf(ORANGE), hexOf(ORANGE)); // as traced again
+    drag(hexOf(PINK), hexOf(DARK));
+    await until(() => penRows().length === 3);
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    const now = plots()[0], blue = now.pens.find((p) => p.id === dark.id);
+    expect(blue.colour).toBe('#0000ff');
+    expect(blue.shapes.length).toBe(3); // the eyes, and the mouth merged in
+    expect(near(now.pens.find((p) => p.id === red.id).colour, ORANGE)).toBe(true);
   });
 
   it('Cancel changes nothing', async () => {

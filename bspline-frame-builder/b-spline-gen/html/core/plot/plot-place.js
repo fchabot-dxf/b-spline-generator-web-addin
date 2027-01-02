@@ -27,6 +27,7 @@
  */
 import { MM_PER_IN } from './relief-drape.js';
 import { normTurn } from '../height/layer-place.js';
+import { MERGE_MATCH, colourDistance } from './trace-merge.js';
 import { penInk, penWidth, penShowsWidth, PEN_WIDTH, PEN_COLOURS, FILL_NONE } from './plot-ink.js';
 
 /** The placement box's switches. scaleHandle: the corner handles that scale the drawing (uniform) -- ON (Fred 2026-12-30, "B: full
@@ -207,6 +208,9 @@ export function withRetrace(rec, drawing, trace) {
       return o ? { ...p, ...Object.fromEntries(Object.entries(o).filter(([k]) => !PEN_SHAPE_KEYS.includes(k))) } : p;
     }) };
   }
+  // traced for another line width: the layers still at the old one follow it (a width set by hand stays)
+  const tip = trace && trace.params && trace.params.tip, tipWas = rec.trace && rec.trace.params && rec.trace.params.tip;
+  if (tip > 0 && tipWas > 0 && tip !== tipWas) next = { ...next, pens: next.pens.map((p) => (p.widthMm === tipWas ? { ...p, widthMm: tip } : p)) };
   const now = pensBox(plotRecordOf(next).pens);
   if (!now) throw new Error('This file has no lines to draw.');
   let at = r.at;
@@ -216,6 +220,18 @@ export function withRetrace(rec, drawing, trace) {
     at = [r.at[0] + dx * cs - dy * sn, r.at[1] + dx * sn + dy * cs];
   }
   return { ...next, at, ...(trace ? { trace } : {}) };
+}
+/** The ONE traced colour layer `pen`'s shapes have (the picture's, whatever colour the layer draws in), or null. */
+export function layerTraced(rec, pen) {
+  if (!isShapeLayer(pen)) return null;
+  const ids = new Set(pen.shapes), cs = new Set((rec.shapes || []).filter((s) => ids.has(s.id)).map((s) => String(s.colour).toLowerCase()));
+  return cs.size === 1 ? [...cs][0] : null;
+}
+/** The pen colours chosen for a traced Plot's colours, as its layers hold them now: { traced hex: layer colour }. */
+export function tracedInks(rec) {
+  const out = {};
+  for (const p of rec.pens || []) { const c = layerTraced(rec, p), ink = String(p.colour).toLowerCase(); if (c && !(c in out) && ink !== c) out[c] = ink; }
+  return out;
 }
 const shapeBox = (s) => pensBox([s]);
 const RETRACE_MATCH = 0.5; // a re-traced shape IS an old one when their boxes share over this much (intersection / union)
@@ -231,14 +247,20 @@ function boxShare(p, q) {
  * Shape-layer Plot `rec` with its picture traced again (`drawing`): the LAYERS stay (names, types, settings, order); the shapes
  * are the new ones. A new shape that matches an old one (the same colour, their boxes sharing over RETRACE_MATCH) takes its id,
  * so it stays in every layer the old one was in. A new shape with no match joins its colour's first layer that outlines and (a
- * filled one) its first that fills -- a new layer of its colour when there is none. A shape that is gone leaves its layers; a
+ * filled one) its first that fills -- a new layer of its colour when there is none. "Its colour's" layer is the one that held that
+ * traced colour, whatever colour the layer was given since (Fred 2027-01-02: the colours of the pens really used). A shape that is gone leaves its layers; a
  * layer left with no shape stays (its settings are kept; the list marks it "0 shapes").
  */
 function retracedLayers(rec, drawing) {
   const fresh = layersFromDrawing(drawing), left = rec.shapes.map((s) => ({ s, box: shapeBox(s), colour: String(s.colour).toLowerCase() }));
-  const used = new Set(), shapes = [], added = [];
+  const used = new Set(), shapes = [], added = [], low = (c) => String(c).toLowerCase();
+  // each new colour's old one: the nearest within MERGE_MATCH, one to one (a setting changed moves a colour a little)
+  const was = new Map(), olds = [...new Set(left.map((o) => o.colour))], news = [...new Set(fresh.shapes.map((f) => low(f.colour)))];
+  const pairs = news.flatMap((n) => olds.map((o) => ({ n, o, d: colourDistance(n, o) }))).filter((p) => p.d <= MERGE_MATCH).sort((p, q) => p.d - q.d);
+  for (const p of pairs) if (!was.has(p.n) && ![...was.values()].includes(p.o)) was.set(p.n, p.o);
+  const held = new Map(rec.pens.map((p) => [p.id, new Set(isShapeLayer(p) ? left.filter((o) => p.shapes.includes(o.s.id)).map((o) => o.colour) : [])]));
   for (const f of fresh.shapes) {
-    const box = shapeBox(f), colour = String(f.colour).toLowerCase();
+    const box = shapeBox(f), colour = was.get(low(f.colour)) || low(f.colour);
     let best = null, share = RETRACE_MATCH;
     for (const o of left) { if (used.has(o.s.id) || o.colour !== colour || !o.box || !box) continue; const v = boxShare(o.box, box); if (v > share) { share = v; best = o; } }
     if (best) { used.add(best.s.id); shapes.push({ ...f, id: best.s.id }); } else added.push(f);
@@ -249,9 +271,9 @@ function retracedLayers(rec, drawing) {
   const kept = new Set(shapes.map((s) => String(s.id)));
   let pens = rec.pens.map((p) => (isShapeLayer(p) ? { ...p, shapes: p.shapes.filter((id) => kept.has(String(id))) } : p));
   for (const f of added) {
-    const mine = (want) => pens.findIndex((p) => isShapeLayer(p) && String(p.colour).toLowerCase() === String(f.colour).toLowerCase() && layerType(p)[want]);
+    const mine = (want) => pens.findIndex((p) => isShapeLayer(p) && (held.get(p.id) && held.get(p.id).size ? held.get(p.id).has(was.get(low(f.colour))) : low(p.colour) === low(f.colour)) && layerType(p)[want]);
     let targets = [...new Set([mine('outline'), f.filled ? mine('fill') : -1].filter((i) => i >= 0))];
-    if (!targets.length) { pens = [...pens, newLayer({ pens }, f.filled ? 'both' : 'outline', f.colour, [])]; targets = [pens.length - 1]; }
+    if (!targets.length) { pens = [...pens, { ...newLayer({ pens }, f.filled ? 'both' : 'outline', f.colour, []), widthMm: fresh.pens[0].widthMm }]; targets = [pens.length - 1]; }
     pens = pens.map((p, i) => (targets.includes(i) ? { ...p, shapes: [...p.shapes, f.newId] } : p));
   }
   return { ...rec, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, shapes: shapes.map(({ newId, ...sh }) => sh), pens };
