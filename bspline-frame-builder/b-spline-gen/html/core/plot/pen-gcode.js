@@ -19,12 +19,30 @@ export const PEN_GCODE = Object.freeze({
   upMm: 5,          // the pen's tip this far above the surface between two lines
   liftFeed: 1524, drawFeed: 1524, // mm/min
   blendMm: 0.025,   // G64 P: corners may be rounded by this much
+  flatMm: 0.02,     // a point this close to the straight line between its neighbours is left out (the shop's LinuxCNC session, 2027-01-02)
   travelStepMm: 1,  // the surface under a move between two lines is looked at this often
 });
 
 const num = (v) => { const t = v.toFixed(3).replace(/\.?0+$/, ''); return t === '-0' ? '0' : t; };
 /** Words a G-code comment can hold. */
 const plain = (s) => String(s).normalize('NFKD').replace(/[^\w .,+-]/g, '').trim();
+
+/** `run` without the points its neighbours' straight 3D line passes within `tol` of (inches): the first and last stay. */
+export function straighten(run, tol) {
+  const keep = new Set([0, run.length - 1]), todo = [[0, run.length - 1]];
+  while (todo.length) {
+    const [s, e] = todo.pop(), a = run[s], b = run[e], d = [b.x - a.x, b.y - a.y, b.z - a.z], L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+    let worst = tol, at = -1;
+    for (let i = s + 1; i < e; i++) {
+      const q = [run[i].x - a.x, run[i].y - a.y, run[i].z - a.z];
+      const t = L2 ? Math.min(1, Math.max(0, (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / L2)) : 0;
+      const off = Math.hypot(q[0] - t * d[0], q[1] - t * d[1], q[2] - t * d[2]);
+      if (off > worst) { worst = off; at = i; }
+    }
+    if (at > 0) { keep.add(at); todo.push([s, at], [at, e]); }
+  }
+  return run.filter((_, i) => keep.has(i));
+}
 
 /** The lines in the order that moves the pen least between them, touching ones joined. Board inches in and out. */
 export function orderLines(lines) {
@@ -37,9 +55,9 @@ export function orderLines(lines) {
  * `sample` / `inside` = the carved relief and the panel's trim, `topZ` = the relief's highest point (inches).
  * -> { text, lines: how many it draws, mm: their length } ; lines 0 = no ink on the panel, text ''.
  */
-export function penProgram({ pen, setup, sample, inside = null, topZ, title = '', zero = '' }) {
+export function penProgram({ pen, setup, sample, inside = null, topZ, board = null, title = '', zero = '' }) {
   const o = PEN_GCODE, up = o.upMm / MM_PER_IN;
-  const runs = drapePens([{ ...pen, lines: orderLines(pen.lines) }], sample, { inside })[0].draped;
+  const runs = drapePens([{ ...pen, lines: orderLines(pen.lines) }], sample, { inside })[0].draped.map((r) => straighten(r, o.flatMm / MM_PER_IN));
   if (!runs.length) return { text: '', lines: 0, mm: 0 };
   const at = (x, y, z) => toSetup(setup, [x, y, z]).map((v) => num(v * MM_PER_IN));
   const xy = (q) => { const [x, y] = at(q.x, q.y, 0); return `X${x} Y${y}`; };
@@ -57,10 +75,13 @@ export function penProgram({ pen, setup, sample, inside = null, topZ, title = ''
     }
     return Math.min(clear, top + up);
   };
-  const out = [
+  const head = [
     `(${plain(title) || 'Plot'}: ${plain(pen.name)})`,
     `(Zero: the pen tip on ${plain(zero) || 'the setup zero'}, kept in ${o.wcs}. Setup: ${plain(setup.name)})`,
     `(Pen up: ${num(o.upMm)} mm, press: ${num(PLOT_DRAPE.pressMm)} mm)`,
+    ...(board ? [`(Board: ${num(board.w * MM_PER_IN)} x ${num(board.h * MM_PER_IN)} mm)`] : []),
+  ];
+  const out = [
     'G21 G17 G40 G49 G80 G90 G94', 'M5', `G64 P${num(o.blendMm)}`, `G53 G0 Z${num(o.machineSafeZ)}`, o.wcs,
   ];
   let mm = 0, last = null;
@@ -79,5 +100,10 @@ export function penProgram({ pen, setup, sample, inside = null, topZ, title = ''
     last = run[run.length - 1];
   }
   out.push(`G1 ${z(last.surfaceZ + up)} F${o.liftFeed}`, `G53 G0 Z${num(o.machineSafeZ)}`, 'G54', 'M30', '');
-  return { text: out.join('\n'), lines: runs.length, mm };
+  // how far it goes, in its own zero's numbers: to compare with the machine's travel before a start
+  const reach = ['X', 'Y', 'Z'].map((k) => {
+    const v = out.filter((r) => /^G[01] /.test(r)).flatMap((r) => { const m = new RegExp(`${k}(-?[\\d.]+)`).exec(r); return m ? [Number(m[1])] : []; });
+    return `${k} ${num(v.reduce((a, b) => Math.min(a, b)))} to ${num(v.reduce((a, b) => Math.max(a, b)))}`;
+  });
+  return { text: [...head, `(Goes from ${reach.join(', ')} mm)`, ...out].join('\n'), lines: runs.length, mm };
 }

@@ -4,7 +4,7 @@
  * (2.75, -6.375, 0.80879)), never by the module's own. FAIL-BEFORE: the file did not exist.
  */
 import { describe, it, expect } from 'vitest';
-import { PEN_GCODE, penProgram, orderLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
+import { PEN_GCODE, penProgram, orderLines, straighten } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
 import { PLOT_DRAPE, reliefSampler } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 
 const MM = 25.4, W = 3.5, H = 5.5;
@@ -34,11 +34,11 @@ describe('the pen file', () => {
     const { text, lines: n } = penProgram({ pen: { name: 'Blue', lines }, setup: SETUP, ...R });
     expect(n).toBe(6);
     const drawn = moves(text).filter((m) => m.g === '1' && /X/.test(m.line)).map(toBoard);
-    expect(drawn.length).toBeGreaterThan(30);
+    expect(drawn.length).toBeGreaterThan(12);
     for (const [x, y, z] of drawn) {
       const near = Math.min(...lines.map(([a, b]) => (a[1] === b[1] ? Math.abs(y - a[1]) : Math.abs(x - a[0]))));
       expect(near * MM).toBeLessThan(0.002);
-      expect((R.sample(x, y).z - z) * MM).toBeCloseTo(PLOT_DRAPE.pressMm, 2);
+      expect(Math.abs((R.sample(x, y).z - z) * MM - PLOT_DRAPE.pressMm)).toBeLessThan(0.005);
     }
     for (const [x, y] of [[0.1, 0], [1.6, 2.5], [-1.5, -2.6]]) expect(Math.min(...drawn.map((q) => Math.hypot(q[0] - x, q[1] - y)))).toBeLessThan(0.21);
   });
@@ -65,6 +65,21 @@ describe('the pen file', () => {
     expect(text).not.toMatch(/G10|G92|M3\b|NaN/);
     for (const r of rows.filter((x) => x.startsWith('('))) expect(r).toMatch(/^\([^()]*\)$/);
     for (const m of moves(text)) if (/Z/.test(m.line) && !/X/.test(m.line)) expect([m.x, m.y]).toEqual([m.from.x, m.from.y]);
+  });
+
+  it('says how far it goes, and the board', () => {
+    const { text } = penProgram({ pen: { name: 'Blue', lines: cross(0, 0) }, setup: SETUP, ...relief(() => 0.3), board: { w: W, h: H } });
+    const m = moves(text), span = (k) => [Math.min(...m.map((q) => q[k]).filter((v) => v === v)), Math.max(...m.map((q) => q[k]).filter((v) => v === v))];
+    const said = /\(Goes from X (\S+) to (\S+), Y (\S+) to (\S+), Z (\S+) to (\S+) mm\)/.exec(text).slice(1).map(Number);
+    expect(said).toEqual([...span('x'), ...span('y'), ...span('z')]);
+    expect(text).toContain('(Board: 88.9 x 139.7 mm)');
+  });
+
+  it('a straight slope needs two points; a bend keeps its own', () => {
+    const slope = Array.from({ length: 20 }, (_, k) => ({ x: k / 20, y: 0, z: k / 40 }));
+    expect(straighten(slope, 0.001).length).toBe(2);
+    const bent = slope.map((q, k) => ({ ...q, z: Math.abs(k - 7) / 20 }));
+    expect(straighten(bent, 0.001).map((q) => q.x)).toEqual([0, 7 / 20, 19 / 20]);
   });
 
   it('joins touching lines and takes the nearest next; no ink on the panel = no file', () => {

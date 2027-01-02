@@ -29,10 +29,10 @@ export async function penGcodeFile(index, preview = AppState.preview) {
   if (!pen || !setup || !lastResult) return null;
   const board = currentProjectName();
   const out = await withExportResolution(preview, () => withLoadingStage('penGcode', async () => penProgram({
-    pen: { ...pen, name: pen.label }, setup, ...carvedRelief(), title: board || 'B-Spline', zero: zeroWords(stockFacts(setup)) || '',
+    pen: { ...pen, name: pen.label }, setup, ...carvedRelief(), board: { w: P.widthIn, h: P.heightIn }, title: board || 'B-Spline', zero: zeroWords(stockFacts(setup)) || '',
   })));
   if (!out.lines) return null;
-  const kind = pen.label.replace(/\./g, ','); // LinuxCNC refuses a second dot in a name
+  const kind = `${index + 1} ${pen.label}`.replace(/\./g, ','); // in plotting order; LinuxCNC refuses a second dot in a name
   return { ...out, fileName: downloadName(kind, PEN_GCODE.ext, board && board.replace(/\./g, ','), `B-Spline - ${kind}.${PEN_GCODE.ext}`) };
 }
 
