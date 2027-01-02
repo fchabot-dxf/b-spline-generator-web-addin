@@ -444,7 +444,7 @@ export class TerrainPreview {
     const draw = () => {
       if (rev !== this._plotRev) return null; // a newer drawing / relief came first
       const draped = drapeForView(pens, grid, trim);
-      this._plotGroup = plotOverlayGroup(this._THREE, draped, plotSamplers(grid).showZ, { steepMarks: !!(this._steepPill && this._steepPill.on) });
+      this._plotGroup = plotOverlayGroup(this._THREE, draped, plotSamplers(grid), { base: this._mesh?.material, steepMarks: !!(this._steepPill && this._steepPill.on) });
       this._scene.add(this._plotGroup);
       this._plotDraped = draped;
       if (this._steepPill) this._steepPill.setCount(steepSpots(draped).length);

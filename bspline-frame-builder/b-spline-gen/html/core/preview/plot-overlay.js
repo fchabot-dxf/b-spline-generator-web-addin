@@ -6,6 +6,8 @@
  * relief steeper than PLOT_DRAPE.steepDeg: a spring pen may skid) are counted by the 3D view's steep-spot pill
  * (core/preview/leader-lines.js STEEP_SPOT_BADGE) and their marks -- small dark dots BESIDE the line, never over or under it --
  * show only while that pill is on (the group's 'Steep marks' child, hidden by default). No pen-up travel is drawn: Fusion's CAM orders the paths and lifts the pen itself (core/plot/plot-send.js).
+ * The ink is lit like the relief under it (Fred 2027-01-02: "the paint patch should be shaded like the terrain"), and where two
+ * pens cross, the one drawn later covers the earlier one (same day: "does the rendering consider pen order").
  * Never carved, never exported: display only (main/plot-controller.js hands the pens in from the Plot features,
  * P.plotLayers, which are saved with the board).
  *
@@ -18,6 +20,7 @@ import { pointInPolygon } from './frame-mesh.js';
 
 export const PLOT_LOOK = Object.freeze({
   liftMm: 0.1, // above the drawn surface
+  inkGlow: 0.45, // the share of its own colour the ink keeps in the relief's shadow (Fred 2027-01-02: "the emoji has lost a lot of brightness")
   hairlineMm: 0.15, // a pen whose "Show pen width" is off (core/plot/plot-ink.js penShowsWidth) draws this thin
   // a steep spot's marks (only while the steep-spot pill is on): dark dots this many px wide, this far beside the line's edge,
   // one every steepDotEveryMm along the steep run (at least one per run)
@@ -29,7 +32,24 @@ export const PLOT_LOOK = Object.freeze({
 export function plotSamplers(grid) {
   const board = { heights: grid.heights, nx: grid.nx, nz: grid.nz, widthIn: grid.W, heightIn: grid.H };
   const sample = reliefSampler(board), meshZ = meshSampler(board), lift = PLOT_LOOK.liftMm / MM_PER_IN;
-  return { sample, showZ: (x, y) => Math.max(sample(x, y).z, meshZ(x, y)) + lift };
+  return { sample, showZ: (x, y) => Math.max(sample(x, y).z, meshZ(x, y)) + lift, normalAt: gridNormals(grid) };
+}
+
+/** The relief's smooth normal at (x, y), as the 3D view shades it: the slopes at the grid's points, blended between them. */
+function gridNormals({ heights, nx, nz, W, H }) {
+  const dx = W / (nx - 1), dy = H / (nz - 1), at = (v, n) => Math.min(n - 1, Math.max(0, v));
+  const slope = (i, j) => {
+    const a = at(i - 1, nx), b = at(i + 1, nx), c = at(j - 1, nz), d = at(j + 1, nz);
+    return [(heights[j * nx + b] - heights[j * nx + a]) / ((b - a) * dx), (heights[d * nx + i] - heights[c * nx + i]) / ((d - c) * dy)];
+  };
+  return (x, y) => {
+    const fi = at((x + W / 2) / dx, nx), fj = at((y + H / 2) / dy, nz);
+    const i = Math.min(nx - 2, Math.floor(fi)), j = Math.min(nz - 2, Math.floor(fj)), s = fi - i, t = fj - j;
+    const g = [0, 0];
+    for (const [p, w] of [[slope(i, j), (1 - s) * (1 - t)], [slope(i + 1, j), s * (1 - t)], [slope(i, j + 1), (1 - s) * t], [slope(i + 1, j + 1), s * t]]) { g[0] += p[0] * w; g[1] += p[1] * w; }
+    const L = Math.hypot(g[0], g[1], 1);
+    return [-g[0] / L, -g[1] / L, 1 / L];
+  };
 }
 
 /** `pens` (board inches, main/plot-controller.js plotOnBoard) draped on grid `grid`, cut at the trim loop `trimPoly` ([{x, y}];
@@ -43,14 +63,15 @@ export function drapeForView(pens, grid, trimPoly, opt = {}) {
 /** A drape this long (mm of line) runs behind the loading card; a shorter one runs at once. */
 export const drapeNeedsCard = (pens) => pathLengthMm(pens) > PLOT_DRAPE.syncMaxPathMm;
 
-/** The ribbon strip of points `pts` ({ x, y }) at `widthIn`, its corners at showZ: { pos, idx } appended to `acc`. */
-function addRibbon(acc, pts, widthIn, showZ) {
+/** The ribbon strip of points `pts` ({ x, y }) at `widthIn`, its corners at showZ, lit by `normalAt`: { pos, nor, idx } appended to `acc`. */
+function addRibbon(acc, pts, widthIn, showZ, normalAt) {
   const base = acc.pos.length / 3;
   for (let k = 0; k < pts.length; k++) {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
     let tx = b.x - a.x, ty = b.y - a.y; const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
     const nx = -ty * widthIn / 2, ny = tx * widthIn / 2, q = pts[k];
     acc.pos.push(q.x + nx, q.y + ny, showZ(q.x + nx, q.y + ny), q.x - nx, q.y - ny, showZ(q.x - nx, q.y - ny));
+    acc.nor.push(...normalAt(q.x + nx, q.y + ny), ...normalAt(q.x - nx, q.y - ny));
     if (k) { const o = base + 2 * k; acc.idx.push(o - 2, o - 1, o, o, o - 1, o + 1); }
   }
 }
@@ -96,26 +117,32 @@ export function steepMarkPositions(spots, widthOf, showZ) {
  * The overlay group for draped pens `draped` (drapeForView's result): per pen one mesh of its whole ribbons in its colour;
  * and ONE 'Steep marks' child (steepMarkPositions: dark dots beside the steep runs), shown only when
  * `opt.steepMarks` (the 3D view's steep-spot pill; toggled later through its `visible`).
- * `showZ(x, y)` = where the ink is drawn. Returns a THREE.Group named 'plotOverlay'.
+ * `samplers` = plotSamplers' { showZ: where the ink is drawn, normalAt: how the relief is lit there }; `opt.base` = the terrain's
+ * material, whose shine the ink takes. The pens are painted in their order, each over the ones before: they test against the
+ * relief's depth but write none, so no two inks fight for the same spot (transparent: after the relief and its colours). Returns a THREE.Group named 'plotOverlay'.
  */
-export function plotOverlayGroup(THREE, draped, showZ, opt = {}) {
+export function plotOverlayGroup(THREE, draped, { showZ, normalAt }, opt = {}) {
+  const base = opt.base || {};
   const group = new THREE.Group();
   group.name = 'plotOverlay';
-  const meshOf = (acc, colour) => {
+  const meshOf = (acc, colour, k, count) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
     g.setIndex(acc.idx);
-    const m = new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = new THREE.MeshPhongMaterial({ color: colour, emissive: colour, emissiveIntensity: PLOT_LOOK.inkGlow, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      transparent: true, depthWrite: false, forceSinglePass: true,
+      ...(base.specular && { specular: base.specular.clone() }), ...(base.shininess != null && { shininess: base.shininess }) });
     const mesh = new THREE.Mesh(g, m);
-    mesh.renderOrder = 6;
+    mesh.renderOrder = 6 + k / count; // 6 .. 7: under the steep marks
     return mesh;
   };
   const widthMmOf = (pen) => (pen.showWidth === false ? PLOT_LOOK.hairlineMm : (pen.widthMm || PLOT_DRAPE.penWidthMm));
-  for (const pen of draped || []) {
-    const ink = { pos: [], idx: [] }, w = widthMmOf(pen) / MM_PER_IN;
-    for (const d of pen.draped) if (d.length >= 2) addRibbon(ink, d, w, showZ); // the whole line in its own colour
+  for (const [k, pen] of (draped || []).entries()) {
+    const ink = { pos: [], nor: [], idx: [] }, w = widthMmOf(pen) / MM_PER_IN;
+    for (const d of pen.draped) if (d.length >= 2) addRibbon(ink, d, w, showZ, normalAt); // the whole line in its own colour
     const colour = /^#[0-9a-f]{6}$/i.test(pen.colour || '') ? parseInt(pen.colour.slice(1), 16) : 0x202020;
-    if (ink.idx.length) { const m = meshOf(ink, colour); m.name = `Pen · ${pen.name}`; group.add(m); }
+    if (ink.idx.length) { const m = meshOf(ink, colour, k, draped.length); m.name = `Pen · ${pen.name}`; group.add(m); }
   }
   const marks = steepMarkPositions(steepSpots(draped), widthMmOf, showZ);
   if (marks.length) {

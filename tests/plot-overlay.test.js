@@ -27,7 +27,7 @@ function mockTHREE() {
     Group: class { constructor() { this.children = []; } add(c) { this.children.push(c); } },
     BufferGeometry: Geo,
     Float32BufferAttribute: class { constructor(arr, n) { this.array = Float32Array.from(arr); this.itemSize = n; } },
-    MeshBasicMaterial: Mat,
+    MeshPhongMaterial: Mat,
     LineDashedMaterial: Mat,
     Mesh: class { constructor(g, m) { this.geometry = g; this.material = m; } },
     Line: class { constructor(g, m) { this.geometry = g; this.material = m; } computeLineDistances() { this.dashed = true; } },
@@ -83,6 +83,30 @@ describe('the drawing in the 3D view', () => {
     for (const p of draped) expect(p).not.toHaveProperty('hops');
     expect(Object.keys(PLOT_LOOK).filter((k) => /^hop/.test(k))).toEqual([]);
     expect(draped.map((p) => p.draped.length)).toEqual([2, 1]);
+  });
+
+  it('the ink is lit like the relief under it, with the terrain\'s own shine (Fred 2027-01-02)', async () => {
+    const pv = mockPreview(heightsOf((x) => 1.0 + 0.5 * x));
+    const specular = { clone: () => 'its own copy' };
+    pv._mesh = { material: { specular, shininess: 60 } };
+    await pv.setPlotDrawing(PENS);
+    for (const m of pv.added[0].children.filter((c) => /^Pen/.test(c.name))) {
+      expect(m.material).toMatchObject({ specular: 'its own copy', shininess: 60 });
+      expect(m.material).toMatchObject({ emissive: m.material.color, emissiveIntensity: PLOT_LOOK.inkGlow }); // its own colour stays in the shadows
+      const n = xyz(m.geometry.attributes.normal), L = Math.hypot(0.5, 1);
+      expect(n.length).toBe(xyz(m.geometry.attributes.position).length);
+      for (const [x, y, z] of n) { expect(x).toBeCloseTo(-0.5 / L, 5); expect(y).toBeCloseTo(0, 5); expect(z).toBeCloseTo(1 / L, 5); }
+    }
+  });
+
+  it('where pens cross, the later pen covers the earlier one: painted in their order, no ink hides another by depth (Fred 2027-01-02)', async () => {
+    const pv = mockPreview(heightsOf(() => 1.0));
+    await pv.setPlotDrawing([...PENS, { ...PENS[0], name: 'Red', colour: '#e02020' }]);
+    const inks = ['Blue', 'Green', 'Red'].map((n) => pv.added[0].children.find((c) => c.name === `Pen · ${n}`));
+    expect(inks[0].renderOrder).toBeLessThan(inks[1].renderOrder);
+    expect(inks[1].renderOrder).toBeLessThan(inks[2].renderOrder);
+    expect(inks[2].renderOrder).toBeLessThan(7); // the steep marks stay on top
+    for (const m of inks) expect(m.material).toMatchObject({ depthWrite: false, transparent: true });
   });
 
   it('by default the 3D view shows ONLY the pen lines: no band, no repaint; the steep marks are there but hidden', async () => {
