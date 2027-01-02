@@ -13,6 +13,8 @@ import { COORD_SYSTEM } from '../bspline-frame-builder/b-spline-gen/html/core/co
 import { FUSION_STOCK, stockRecord, stockFacts, chosenSetup, zeroWords, toSetup, cutsTop, stockOutline } from '../bspline-frame-builder/b-spline-gen/html/core/fusion-stock.js';
 import { onStockPulled, syncFusionStock, bindFusionStock } from '../bspline-frame-builder/b-spline-gen/html/main/fusion-stock.js';
 import { syncPlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
+import { newPlotFeature, withDrawing } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
 import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -135,8 +137,8 @@ describe('the panel', () => {
   const snapshot = vi.fn();
   const text = () => document.getElementById('fusionStockBody').textContent;
   beforeEach(() => {
-    const at = HTML.indexOf('<div id="fusionStockBlock"');
-    document.body.innerHTML = `<div id="fusion-status"></div>${HTML.slice(at, HTML.indexOf('<!-- the Thicken settings', at))}`;
+    const at = HTML.indexOf('<div class="panel panel-pen-gcode"');
+    document.body.innerHTML = `<div id="fusion-status"></div><div class="cad-sidebar">${HTML.slice(at, HTML.indexOf('<div class="panel panel-resolution"', at))}</div>`;
     Object.assign(P, { fusionStock: null, widthIn: 3.5, heightIn: 5.5, exportOrientation: 'z-up' });
     snapshot.mockClear();
     bindFusionStock({ snapshot });
@@ -144,6 +146,7 @@ describe('the panel', () => {
 
   it('shows the size, the offsets and the zero; the other setup on a pick; each one undo step', () => {
     onStockPulled(JSON.stringify(JEAN));
+    expect(text()).toContain('Fusion filejean 4x6');
     expect(text()).toContain('5.5 × 12.75 × 1 in');
     expect(text()).toContain('Offset front / back3.625 / 3.625 in');
     expect(text()).toContain('Front right, top of the stock');
@@ -197,6 +200,26 @@ describe('the panel', () => {
     P.fusionStock = stockRecord(JEAN, OPTS);
     syncPlot();
     expect(text()).toContain('5.5 × 12.75 × 1 in');
+  });
+
+  it('Output > Pen G-code comes with a Plot, and lists one file per pen once a top setup is read (Fred 2027-01-02)', () => {
+    const panel = document.querySelector('.panel-pen-gcode'), files = () => [...document.querySelectorAll('#penGcodeBody button')].map((b) => b.getAttribute('aria-label'));
+    P.plotLayers = [];
+    syncPlot();
+    expect(panel.hidden).toBe(true);
+    const pen = (name, colour) => `<g data-pen-name="${name}" stroke="${colour}" stroke-width="0.5"><polyline points="5,5 50,50"/></g>`;
+    const svg = `<svg width="60mm" height="90mm" viewBox="0 0 60 90">${pen('Blue', '#1f4fd8')}${pen('Red', '#d81f1f')}</svg>`;
+    P.plotLayers = [{ ...withDrawing(newPlotFeature([]), parsePlotSvg(svg), 't.svg'), id: 'p1', name: 'Plot 1' }];
+    syncPlot();
+    expect([panel.hidden, files()]).toEqual([false, []]);
+    onStockPulled(JSON.stringify(JEAN));
+    expect(files()).toEqual(['Download Blue G-code', 'Download Red G-code']);
+    P.fusionStock = { ...P.fusionStock, chosen: 'Setup2' }; // the back
+    syncPlot();
+    expect(files()).toEqual([]);
+    P.plotLayers = [];
+    syncPlot();
+    expect(panel.hidden).toBe(true);
   });
 
   it('is hidden on the website until the project holds a reading', () => {

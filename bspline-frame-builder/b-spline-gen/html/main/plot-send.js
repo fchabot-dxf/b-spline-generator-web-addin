@@ -25,22 +25,29 @@ import { withExportResolution } from './export-flow.js';
 import { AppState } from './app-state.js';
 
 /** The shared fills, loaded when a pen of `records` fills its shapes (its ink is not whole without them). */
-async function fillsFor(records) {
+export async function fillsFor(records) {
   if (plotInkOnBoard(records, plotFills()).some((p) => p.waiting)) await loadPlotFills();
   return plotFills();
 }
 
-/** The payload for the board as built now (`lastResult`: inside withExportResolution, the export grid). Pure of the DOM. */
-export function currentPlotPayload(records, fills, result = lastResult) {
+/** The board as built now (`lastResult`: inside withExportResolution, the export grid): its carved surface `sample`, the panel's
+ *  trim `inside` (null = the whole board), its highest point `topZ`. */
+export function carvedRelief(result = lastResult) {
   const { heights, nx, nz } = result, W = P.widthIn, H = P.heightIn;
   const spec = currentFrameSolidSpec(W, H);
   let trim = null;
   try { trim = spec ? frameLoopsWorld(spec, { W, H, nx, nz }).panel : null; } catch (_) { trim = null; }
-  return plotCurvesPayload({
-    records, fills, orientation: P.exportOrientation || 'z-up', board: { id: P.boardId || '' },
+  return {
     sample: reliefSampler({ heights, nx, nz, widthIn: W, heightIn: H }),
     inside: trim && trim.length >= 3 ? (x, y) => pointInPolygon(x, y, trim) : null,
-  });
+    topZ: heights.reduce((a, b) => Math.max(a, b), -Infinity),
+  };
+}
+
+/** The payload for the board as built now. Pure of the DOM. */
+export function currentPlotPayload(records, fills, result = lastResult) {
+  const { sample, inside } = carvedRelief(result);
+  return plotCurvesPayload({ records, fills, orientation: P.exportOrientation || 'z-up', board: { id: P.boardId || '' }, sample, inside });
 }
 
 /** "Send Plot lines": returns the payload sent, or null (not in Fusion, no Plot line, no board built). */

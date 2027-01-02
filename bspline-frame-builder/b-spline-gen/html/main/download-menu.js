@@ -71,7 +71,7 @@ export function featureFileName(boardName, featureName, ext) {
   return downloadName(feature, ext, boardName, `B-Spline - ${feature}.${ext}`);
 }
 /** Hand `bytes` to the browser as `fileName` (the page's FileSaver saveAs when loaded, else a link's download). */
-function saveFile(bytes, fileName, type) {
+export function saveFile(bytes, fileName, type) {
   const blob = new Blob([bytes], { type });
   if (typeof saveAs === 'function') { saveAs(blob, fileName); return; }
   if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;

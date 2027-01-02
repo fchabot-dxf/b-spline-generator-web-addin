@@ -22,6 +22,8 @@ import {
 } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { initEasyView, openEasySection, easyViewState, EASY_VIEW_STORAGE_KEY, EASY_CHIPS_MIN, _resetEasyViewForTests }
   from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
+/** A branch's sections on offer: a `hidden` panel (Pen G-code, without a Plot) has no tab. */
+const offered = (t) => branchSections(t).filter((k) => !document.querySelector(`.cad-sidebar .panel.${k}`)?.hidden);
 
 const PALETTE = 'bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html';
 const HTML = readFileSync(PALETTE, 'utf8');
@@ -266,9 +268,9 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     for (const t of SIDEBAR_TABS) {
       $(`easyTab_${t.id}`).click();
       // one section tab per declared section (a tab of ONE panel shows its single tab as the header)
-      const chipped = branchSections(t).length >= EASY_CHIPS_MIN;
+      const chipped = offered(t).length >= EASY_CHIPS_MIN;
       expect(chipped, t.id).toBe(true);
-      expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(branchSections(t));
+      expect([...$('easyChips').querySelectorAll('.easy-chip')].map((c) => c.dataset.section), t.id).toEqual(offered(t));
       expect($('easyChips').hidden, t.id).toBe(false);
       // the tab's opening panel (its declared `opens`, else its first) opens: the REAL panel, the only one open, in its sidebar home
       const open = [...document.querySelectorAll('.cad-sidebar .panel[data-easy-open]')];
@@ -308,7 +310,7 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
       const strip = $('easyChips');
       expect($('easyActions').compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING, t.id).toBeTruthy();
       expect(strip.compareDocumentPosition($('easyMore')) & Node.DOCUMENT_POSITION_FOLLOWING, t.id).toBeTruthy();
-      const secs = branchSections(t);
+      const secs = offered(t);
       const tabs = [...strip.querySelectorAll('[role="tab"]')];
       expect(tabs.map((b) => b.dataset.section), t.id).toEqual(secs);
       for (const k of secs) {
@@ -328,7 +330,7 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
       const row = $(`easyTab_${t.id}`).querySelector('.easy-tab-icons');
       expect(row, t.id).not.toBeNull();
       const icons = [...row.children];
-      expect(icons.map((i) => i.dataset.section), t.id).toEqual(branchSections(t));
+      expect(icons.map((i) => i.dataset.section), t.id).toEqual(offered(t));
       expect($(`easyTab_${t.id}`).textContent, t.id).not.toMatch(/panels?\b/);
       $(`easyTab_${t.id}`).click();
       for (const i of icons) {

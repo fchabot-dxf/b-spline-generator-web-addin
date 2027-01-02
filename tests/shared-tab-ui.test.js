@@ -10,6 +10,8 @@ import { SIDEBAR_TABS, branchSections, initSidebarTabs, setSidebarTab, revealSid
   from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { initEasyMode, setUiTier, getUiTier, _resetEasyModeForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { initEasyView, openEasySection, easyViewState, _resetEasyViewForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
+/** A branch's sections on offer: a `hidden` panel (Pen G-code, without a Plot) has no tab. */
+const offered = (t) => branchSections(t).filter((k) => !document.querySelector(`.cad-sidebar .panel.${k}`)?.hidden);
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const cut = (open, close) => { const a = HTML.indexOf(open); return HTML.slice(a, HTML.indexOf(close, a) + close.length); };
@@ -36,8 +38,8 @@ describe('Full mode wears the same tab UI as Easy', () => {
     expect($('easyAction_btnRandomSeed')).not.toBeNull();
     for (const t of SIDEBAR_TABS) {
       $(`easyTab_${t.id}`).click();
-      expect([...$('easyChips').querySelectorAll('[role="tab"]')].map((b) => b.dataset.section), t.id).toEqual(branchSections(t));
-      for (const k of branchSections(t)) {
+      expect([...$('easyChips').querySelectorAll('[role="tab"]')].map((b) => b.dataset.section), t.id).toEqual(offered(t));
+      for (const k of offered(t)) {
         $(`easyChip_${k}`).click();
         expect(shown(), `${t.id}/${k}`).toEqual([k]); // one section at a time, every other hidden
       }

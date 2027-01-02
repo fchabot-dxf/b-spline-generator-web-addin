@@ -46,7 +46,7 @@ export const BRICK_SETTING_ATTR = 'data-brick-setting';
  *  Fred adjusts here. Grouped by sidebar section. */
 export const EASY_TIER = Object.freeze({
   // ── Board > Stock Dimensions ──
-  widthIn: 'easy', heightIn: 'easy', boardResizeModeGroup: 'easy', carveZ: 'easy', clipToStockTop: 'full', fusionStockBlock: 'full',
+  widthIn: 'easy', heightIn: 'easy', boardResizeModeGroup: 'easy', carveZ: 'easy', clipToStockTop: 'full',
   // ── Board > Wood frame ──
   btnEditFrameShape: 'easy', frameTemplate: 'easy', frameBarsSwitch: 'easy', frameThickness: 'easy', frameAppearance: 'easy',
   btnDeleteFrame: 'easy',
@@ -111,6 +111,8 @@ export const EASY_TIER = Object.freeze({
   stlLayerBody: 'easy', // its rows declare their own tier (main/stl-panel.js STL_GROUPS / STL_CONTROLS / STL_ACTIONS)
   // ── Output > View ──
   showMesh: 'full', colourEdges: 'full', autoRebuild: 'full', decalEnabled: 'full', decalOptions: 'full',
+  // ── Output > Pen G-code (there only with a Plot on the board) ──
+  fusionStockBlock: 'easy', penGcodeBody: 'easy',
   // ── Output > Export ──
   stlUnits: 'easy', exportOrientation: 'full', carveDirection: 'full',
   // ── Output > Resolution ──

@@ -1,0 +1,83 @@
+/**
+ * core/plot/pen-gcode.js -- a pen's G-code, straight from the app (Fred 2027-01-02: "this makes me wonder if fusion should be used at
+ * all, the prob is then alignment"). PURE: no DOM, no app state. Fusion still carves; the ink's zero and axes are those of the CAM
+ * setup read from it (core/fusion-stock.js), so a board turned in its stock gives a turned file.
+ *
+ * For the shop's LinuxCNC router, in the words of its own PLOT page (ultimate-bee-linuxcnc plotdata.py): mm, the spindle off, long
+ * moves near the top of the machine, M30. One file per pen. The pen sits beside the spindle, so it has a zero of its OWN (`wcs`):
+ * its tip is touched on the same point of the stock the setup's zero is on. The carving's G54 is never used nor changed.
+ */
+import { toSetup } from '../fusion-stock.js';
+import { MM_PER_IN, PLOT_DRAPE, drapePens } from './relief-drape.js';
+import { linemerge, linesort } from './shared/optimize/index.js';
+
+/** upMm, liftFeed and drawFeed = the PLOT page's own first values (pen up 5 mm, 60 ipm). */
+export const PEN_GCODE = Object.freeze({
+  ext: 'ngc',
+  wcs: 'G55',       // the pen's zero
+  machineSafeZ: -5, // G53: the height of the first and last long moves (plotdata.py SAFE)
+  upMm: 5,          // the pen's tip this far above the surface between two lines
+  liftFeed: 1524, drawFeed: 1524, // mm/min
+  blendMm: 0.025,   // G64 P: corners may be rounded by this much
+  travelStepMm: 1,  // the surface under a move between two lines is looked at this often
+});
+
+const num = (v) => { const t = v.toFixed(3).replace(/\.?0+$/, ''); return t === '-0' ? '0' : t; };
+/** Words a G-code comment can hold. */
+const plain = (s) => String(s).normalize('NFKD').replace(/[^\w .,+-]/g, '').trim();
+
+/** The lines in the order that moves the pen least between them, touching ones joined. Board inches in and out. */
+export function orderLines(lines) {
+  const mm = lines.filter((l) => l && l.length >= 2).map((l) => l.map(([x, y]) => [x * MM_PER_IN, y * MM_PER_IN]));
+  return linesort(linemerge(mm)).map((l) => l.map(([x, y]) => [x / MM_PER_IN, y / MM_PER_IN]));
+}
+
+/**
+ * One pen's program. `pen` = { name, lines } in board inches (plot-send.js plotInkOnBoard), `setup` = the chosen CAM setup,
+ * `sample` / `inside` = the carved relief and the panel's trim, `topZ` = the relief's highest point (inches).
+ * -> { text, lines: how many it draws, mm: their length } ; lines 0 = no ink on the panel, text ''.
+ */
+export function penProgram({ pen, setup, sample, inside = null, topZ, title = '', zero = '' }) {
+  const o = PEN_GCODE, up = o.upMm / MM_PER_IN;
+  const runs = drapePens([{ ...pen, lines: orderLines(pen.lines) }], sample, { inside })[0].draped;
+  if (!runs.length) return { text: '', lines: 0, mm: 0 };
+  const at = (x, y, z) => toSetup(setup, [x, y, z]).map((v) => num(v * MM_PER_IN));
+  const xy = (q) => { const [x, y] = at(q.x, q.y, 0); return `X${x} Y${y}`; };
+  const z = (v) => `Z${at(0, 0, v)[2]}`;
+  const xyz = (q) => { const [x, y, h] = at(q.x, q.y, q.z); return `X${x} Y${y} Z${h}`; };
+  // over the uncut stock round the panel too
+  const clear = Math.max(topZ, setup.zero[2] + setup.stock.hi[2]) + up;
+  const travelZ = (a, b) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * MM_PER_IN / o.travelStepMm));
+    let top = Math.max(a.surfaceZ, b.surfaceZ);
+    for (let k = 1; k < n; k++) {
+      const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n;
+      if (inside && !inside(x, y)) return clear;
+      top = Math.max(top, sample(x, y).z);
+    }
+    return Math.min(clear, top + up);
+  };
+  const out = [
+    `(${plain(title) || 'Plot'}: ${plain(pen.name)})`,
+    `(Zero: the pen tip on ${plain(zero) || 'the setup zero'}, kept in ${o.wcs}. Setup: ${plain(setup.name)})`,
+    `(Pen up: ${num(o.upMm)} mm, press: ${num(PLOT_DRAPE.pressMm)} mm)`,
+    'G21 G17 G40 G49 G80 G90 G94', 'M5', `G64 P${num(o.blendMm)}`, `G53 G0 Z${num(o.machineSafeZ)}`, o.wcs,
+  ];
+  let mm = 0, last = null;
+  for (const run of runs) {
+    const a = run[0];
+    if (last) {
+      const lifted = last.surfaceZ + up, over = travelZ(last, a);
+      out.push(`G1 ${z(lifted)} F${o.liftFeed}`);
+      if (over > lifted + 1e-6) out.push(`G0 ${z(over)}`);
+    }
+    out.push(`G0 ${xy(a)}`, `G0 ${z(a.surfaceZ + up)}`, `G1 ${z(a.z)} F${o.liftFeed}`);
+    run.slice(1).forEach((q, k) => {
+      out.push(`G1 ${xyz(q)}${k ? '' : ` F${o.drawFeed}`}`);
+      mm += Math.hypot(q.x - run[k].x, q.y - run[k].y, q.z - run[k].z) * MM_PER_IN;
+    });
+    last = run[run.length - 1];
+  }
+  out.push(`G1 ${z(last.surfaceZ + up)} F${o.liftFeed}`, `G53 G0 Z${num(o.machineSafeZ)}`, 'G54', 'M30', '');
+  return { text: out.join('\n'), lines: runs.length, mm };
+}

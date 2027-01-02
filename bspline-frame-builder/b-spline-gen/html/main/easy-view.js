@@ -62,7 +62,8 @@ export function pageSections(doc = document) {
 /** The tabs and their chips, generated: SIDEBAR_TABS in order, each with the page's sections the sidebar puts in it, in the
  *  sidebar's declared order (a section no branch lists lands where the sidebar puts it). */
 export function easyTabs(doc = document, overrides = EASY_PANEL_OVERRIDES) {
-  const keys = declaredSectionOrder([...pageSections(doc).keys()]).filter((k) => !(overrides[k] && overrides[k].hidden));
+  const page = pageSections(doc); // (a panel with the `hidden` attribute is not offered: setSectionShown)
+  const keys = declaredSectionOrder([...page.keys()]).filter((k) => !page.get(k).hidden && !(overrides[k] && overrides[k].hidden));
   return SIDEBAR_TABS.map((t) => ({ id: t.id, label: t.label, opens: t.opens, sections: keys.filter((k) => tabOfSection(k) === t.id) }));
 }
 /** The panel a category opens on: its declared `opens` (SIDEBAR_TABS) when on the page, else its first panel. */
@@ -144,6 +145,14 @@ export function initEasyView(doc = document) {
   }
   render();
   return _v;
+}
+
+/** A panel that only some boards need (Pen G-code: a Plot on the board) comes and goes: its tab, its icon and the panel. */
+export function setSectionShown(key, shown, doc = document) {
+  const p = doc.querySelector(`.cad-sidebar .panel.${key}`);
+  if (!p || p.hidden === !shown) return;
+  p.hidden = !shown;
+  render();
 }
 
 /** Opens a panel's sheet (its tab follows). */

@@ -1,5 +1,5 @@
 /**
- * main/fusion-stock.js -- a PLOT's card > Stock in Fusion (main/layer-stack.js HOSTED; Fred 2027-01-02): "Get stock" asks the add-in for the CAM setups'
+ * main/fusion-stock.js -- OUTPUT > Pen G-code > Stock in Fusion (Fred 2027-01-02): "Get stock" asks the add-in for the CAM setups'
  * stock and work zero ('pull_stock' -> 'stock_pulled', b-spline-gen/cam_stock.py) and shows the picked setup's size, its offsets
  * around the board and its zero. Read-only on both sides: Fred types them in Fusion. The last reading is saved with the project
  * (P.fusionStock), so the website shows it too. The maths: core/fusion-stock.js.
@@ -9,6 +9,7 @@ import { AppState } from './app-state.js';
 import { FUSION_STOCK, STOCK_REASONS, STOCK_SIDES, stockRecord, chosenSetup, stockFacts, zeroWords, stockOutline, setupSide, penSetups } from '../core/fusion-stock.js';
 import { setFusionStatus } from '../core/fusion-bridge.js';
 import { onPlotChange } from './plot-controller.js';
+import { syncPenGcode } from './pen-gcode.js';
 
 let _snapshot = null;
 const inches = (v) => String(Math.round(v * 1000) / 1000);
@@ -45,7 +46,7 @@ const row = (name, value) => { const d = el('div', ROW); d.append(el('span', 'op
 const note = (text) => el('div', 'font-size:10px; margin-top:4px; color:#b45309;', text);
 
 /** The stock's outline in the 3D view (Fred 2027-01-02: "a preview of the stock outline when there is one"): while the board holds
- *  a Plot, whose card is where the stock is read and picked. */
+ *  a Plot: the stock is read and picked beside its pen files. */
 export function syncStockOutline(opt) {
   const pv = AppState.preview, s = (P.plotLayers || []).length ? chosenSetup(P.fusionStock) : null;
   if (pv && typeof pv.setStockOutline === 'function') pv.setStockOutline(s ? stockOutline(s) : null, opt);
@@ -54,12 +55,14 @@ export function syncStockOutline(opt) {
 /** Paints the block from P.fusionStock. Without a reading: a hint in Fusion, nothing on the website. */
 export function syncFusionStock(doc = typeof document !== 'undefined' ? document : null) {
   syncStockOutline();
+  syncPenGcode(doc);
   const body = doc && doc.getElementById('fusionStockBody');
   if (!body) return;
   const rec = P.fusionStock, s = chosenSetup(rec);
   doc.getElementById('fusionStockBlock').classList.toggle('fusion-only', !s);
   body.textContent = '';
   if (!s) { body.append(el('div', 'font-size:10px; opacity:0.65;', "Reads the size, offsets and work zero from this board's CAM setup.")); return; }
+  if (rec.doc) body.append(row('Fusion file', rec.doc));
   if (rec.setups.length > 1) {
     const sel = el('select', 'width:100%; min-height:28px; font-size:11px; margin-bottom:4px;');
     sel.id = 'fusionStockSetup';

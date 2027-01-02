@@ -30,6 +30,7 @@ export const SECTION_THEMES = Object.freeze({
   view: { hue: 195 },
   export: { hue: 90 },
   resolution: { hue: 235 },
+  'pen-gcode': { hue: 222 }, // OUTPUT > Pen G-code (Fred 2027-01-02): an ink blue like the Plot's
   // the LAYER STACK's card kinds with no sidebar section of their own (Fred 2026-11-23, main/layer-stack.js FEATURE_TYPES):
   // a Lattice layer and a Height patch (clear of Shape 265 / Bottom 295). Lattice (Fred 2026-11-24: "clearly different"
   // from Draw's 135 green; was 155): TEAL, in the widest gap between the layer stack's own kinds (Draw 135 .. Height 280),
@@ -52,6 +53,7 @@ export const SECTION_ICONS = Object.freeze({
   stock: '📐', layers: '📑', frame: '🖼', skeleton: '⛰️', filter: lib('terrain-texture', '🎨'), anatomy: '🩻', plant: '🌿', brick: '🧱', stamp: '📐',
   band: '🔳', 'sculpt-top': lib('sculpt-top', '🎨'), stl: '🗿', thicken: '⛓️', 'sculpt-bot': lib('sculpt-bottom', '🎨'), view: '👁️', export: '📩', resolution: '⚙️',
   lattice: '🕸️', height: '🎚️', // the layer stack's card kinds (the mockup's Height glyph)
+  'pen-gcode': '🖊️',
   plot: '🖊️', // a Plot's text fallback (its feature icon is the Lucide pen, main/feature-icons.js)
 });
 
