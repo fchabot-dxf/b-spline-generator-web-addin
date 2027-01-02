@@ -1,0 +1,134 @@
+{
+ "truncated": false,
+ "tree": [
+  {
+   "path": "README.md",
+   "type": "blob",
+   "size": 10
+  },
+  {
+   "path": "3D Models",
+   "type": "tree"
+  },
+  {
+   "path": "3D Models/1999 RQ36 asteroid/1999 RQ36 asteroid.glb",
+   "type": "blob",
+   "size": 329596
+  },
+  {
+   "path": "3D Models/1999 RQ36 asteroid/1999 RQ36 asteroid.png",
+   "type": "blob",
+   "size": 1290172
+  },
+  {
+   "path": "3D Models/Aquarius (B)/Aquarius (B) (compact).glb",
+   "type": "blob",
+   "size": 3797408
+  },
+  {
+   "path": "3D Models/Aquarius (B)/Aquarius (B) (compact).png",
+   "type": "blob",
+   "size": 1316510
+  },
+  {
+   "path": "3D Models/Aquarius (B)/Aquarius (B) (unfurled).glb",
+   "type": "blob",
+   "size": 3720696
+  },
+  {
+   "path": "3D Models/Aquarius (B)/Aquarius (B) (unfurled).png",
+   "type": "blob",
+   "size": 1004497
+  },
+  {
+   "path": "3D Printing/Galileo/Galileo probe.stl",
+   "type": "blob",
+   "size": 37884
+  },
+  {
+   "path": "3D Printing/Galileo/Galileo stowed.stl",
+   "type": "blob",
+   "size": 830534
+  },
+  {
+   "path": "3D Printing/Galileo/Galileo.png",
+   "type": "blob",
+   "size": 703997
+  },
+  {
+   "path": "3D Printing/Crab Nebula/Crab Nebula (disc).stl",
+   "type": "blob",
+   "size": 5673684
+  },
+  {
+   "path": "3D Printing/Crab Nebula/Crab Nebula (jet 1).stl",
+   "type": "blob",
+   "size": 2785884
+  },
+  {
+   "path": "3D Printing/Crab Nebula/Crab Nebula (jet 2).stl",
+   "type": "blob",
+   "size": 3208984
+  },
+  {
+   "path": "3D Printing/Crab Nebula/Crab Nebula.glb",
+   "type": "blob",
+   "size": 2209524
+  },
+  {
+   "path": "3D Printing/Crab Nebula/Crab Nebula.png",
+   "type": "blob",
+   "size": 1367580
+  },
+  {
+   "path": "3D Printing/Moon/Moon (far side).stl",
+   "type": "blob",
+   "size": 12362584
+  },
+  {
+   "path": "3D Printing/Moon/Moon (near side).stl",
+   "type": "blob",
+   "size": 12362584
+  },
+  {
+   "path": "3D Printing/Moon/Moon.png",
+   "type": "blob",
+   "size": 1440660
+  },
+  {
+   "path": "3D Models/Curiosity Rover (MSL)/Curiosity Rover (MSL) (Clean).blend",
+   "type": "blob",
+   "size": 10231670
+  },
+  {
+   "path": "3D Models/Curiosity Rover (MSL)/Curiosity Rover (MSL) (Clean).png",
+   "type": "blob",
+   "size": 840090
+  },
+  {
+   "path": "3D Models/Curiosity Rover (MSL)/Curiosity Rover (MSL) (Dirty).blend",
+   "type": "blob",
+   "size": 10684226
+  },
+  {
+   "path": "3D Models/Curiosity Rover (MSL)/Curiosity Rover (MSL) (Dirty).png",
+   "type": "blob",
+   "size": 1012595
+  },
+  {
+   "path": "Images and Textures/Mars/Mars.jpg",
+   "type": "blob",
+   "size": 972896
+  },
+  {
+   "path": "Images and Textures/Mars/Mars.tif",
+   "type": "blob",
+   "size": 3137136
+  },
+  {
+   "path": "Images and Textures/Mars/preview.webp",
+   "type": "blob",
+   "size": 340068
+  }
+ ]
+}

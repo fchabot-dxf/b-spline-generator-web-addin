@@ -81,7 +81,8 @@ const libOf = (t) => t.getAttribute('data-library');
 const statusText = () => $('stlLibStatus').textContent;
 const notesText = () => ($('stlLibNotes') && !$('stlLibNotes').hidden ? $('stlLibNotes').textContent : '');
 const choose = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change', { bubbles: true })); };
-const openAll = (fetchImpl, onPick = vi.fn()) => openStlLibrarySheet({ libraries: STL_LIBRARIES, fetchImpl, onPick });
+// this file is about Smithsonian + SMK together; the NASA source (third in STL_LIBRARIES) has its own tests (tests/stl-nasa.test.js)
+const openAll = (fetchImpl, onPick = vi.fn()) => openStlLibrarySheet({ libraries: [SMITHSONIAN_SOURCE, SMK_SOURCE], fetchImpl, onPick });
 
 const saved = {};
 beforeEach(() => {
@@ -123,7 +124,7 @@ describe('M1. the SMK search URL and the Type table', () => {
   it('the source: SMK (Denmark), 24 a page, STL, the _small file, the declared credit, laid flat at Insert', () => {
     expect(SMK_SOURCE).toMatchObject({ id: 'smk', label: 'SMK (Denmark)', short: 'SMK', pageSize: 24, format: 'stl', orient: 'layFlat',
       credit: 'SMK — National Gallery of Denmark, public domain (PDM). Models load from api.smk.dk.' });
-    expect(STL_LIBRARIES.map((l) => l.id)).toEqual(['smithsonian', 'smk']);
+    expect(STL_LIBRARIES.map((l) => l.id)).toEqual(['smithsonian', 'smk', 'nasa']);
     expect(ALL_LIBRARIES).toMatchObject({ id: 'all', label: 'All libraries' });
   });
 });

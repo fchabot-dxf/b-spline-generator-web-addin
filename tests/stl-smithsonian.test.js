@@ -640,9 +640,10 @@ describe('g. the panel', () => {
     await flush();
     // one search per library, all at once (was: one Smithsonian search)
     const urls = f.mock.calls.map(([u]) => String(u));
-    expect(urls).toHaveLength(2);
+    expect(urls).toHaveLength(3); // + the NASA library's baked catalog (its search is client-side)
     expect(urls.filter((u) => u.startsWith('https://3d-api.si.edu/'))).toHaveLength(1);
     expect(urls.filter((u) => u.startsWith('https://api.smk.dk/'))).toHaveLength(1);
+    expect(urls.filter((u) => /\/data\/stl-catalog-nasa\.json$/.test(u))).toHaveLength(1);
     expect(document.querySelectorAll('.stl-lib-tile')).toHaveLength(2);
   });
   const insertFirst = async () => {

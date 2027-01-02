@@ -10,12 +10,21 @@
  */
 import { SMITHSONIAN_SOURCE, fetchSmithsonianPage, downloadSmithsonianModelSoup } from './smithsonian.js';
 import { SMK_SOURCE, fetchSmkPage, smkTypeNames, downloadSmkStlSoup } from './smk.js';
+import { NASA_SOURCE, fetchNasaPage, downloadNasaSoup } from './nasa.js';
 import { transformSoup } from './gltf.js';
 import { localModel } from './recent.js';
 import { soupOfMesh } from './crop.js';
 
 /** Every library, in the order the sheet lists (and interleaves) them. */
-export const STL_LIBRARIES = Object.freeze([SMITHSONIAN_SOURCE, SMK_SOURCE]);
+export const STL_LIBRARIES = Object.freeze([SMITHSONIAN_SOURCE, SMK_SOURCE, NASA_SOURCE]);
+
+/**
+ * A library's traits for ONE tile: a library whose files come in several formats (NASA: STL and GLB) declares `formats: { stl: {...},
+ * glb: {...} }`; the entry for the tile's `format` (orient, previewTurn) overrides the library's own. Any other library: itself.
+ */
+export function traitsOf(lib, tile) {
+  return (lib && lib.formats && tile && lib.formats[tile.format]) ? { ...lib, ...lib.formats[tile.format] } : lib;
+}
 
 /** The Library picker's first entry (its default): every library at once. */
 export const ALL_LIBRARIES = Object.freeze({ id: 'all', label: 'All libraries' });
@@ -55,6 +64,19 @@ export const LIBRARY_OPS = Object.freeze({
       return preview ? transformSoup(soup, { rotation: lib.previewTurn }) : soup;
     },
     sourceRecord: (tile) => ({ provider: 'smk', id: tile.id, title: tile.title, uri: tile.stlUrl }),
+    refOf: (src) => ({ id: src.id, uri: src.uri }),
+  }),
+  nasa: Object.freeze({
+    queries: ({ q = '' } = {}) => [{ q }],   // one feed: a search over the baked catalog (core/stl/nasa.js)
+    fetchPage: (lib, opts, page, fetchImpl) => fetchNasaPage({ ...opts, page }, fetchImpl, lib),
+    fileUrl: (tile) => tile.url,
+    // the file as stored; an STL's 3D preview is turned upright for the view's camera, a GLB (Y-up) is shown as it is
+    download: async (lib, ref, fetchImpl, { preview = false, onProgress } = {}) => {
+      const soup = await downloadNasaSoup(ref.uri, fetchImpl, { onProgress }, lib);
+      const turn = lib.formats[/\.glb$/i.test(ref.uri) ? 'glb' : 'stl'].previewTurn;
+      return preview && turn ? transformSoup(soup, { rotation: turn }) : soup;
+    },
+    sourceRecord: (tile) => ({ provider: 'nasa', id: tile.id, title: tile.title, uri: tile.url }),
     refOf: (src) => ({ id: src.id, uri: src.uri }),
   }),
   // an own STL file in the sheet's Recent list (core/stl/recent.js LOCAL_LIBRARY): its model is the in-memory original, never
