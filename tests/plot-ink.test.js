@@ -67,24 +67,33 @@ describe('the toolpaths, run by the shared core', () => {
     expect(r.lines.length).toBeGreaterThan(2);
     expect(penInk(pen({ outline: { draw: false } }), [BOX, STROKE], id).lines).toEqual([]);
   });
-  it('a hatch fills only the CLOSED shapes, at the declared spacing (2 mm) -- with the outline drawn too', async () => {
+  it('a hatch fills only the CLOSED shapes, one pen width apart when it has no spacing of its own (Fred 2027-01-02) -- with the outline drawn too', async () => {
     const fills = await loadPlotFills();
     expect(plotFills()).toBe(fills);
     const hatch = fills.fillPattern('hatch');
-    const spacing = hatch.params.find((d) => d.key === 'spacing').default;
+    const spacing = penWidth(pen());
     const r = penInk(pen({ fill: { pattern: 'hatch', angle: 0 } }), [BOX, STROKE], id);
     const fillLines = r.lines.slice(2);
     expect(r.lines.slice(0, 2)).toEqual([BOX, STROKE]);
-    expect(fillLines.length).toBe(20 / spacing); // a 20 mm tall box, a line every 2 mm (the first at half a spacing)
+    expect(fillLines.length).toBe(20 / spacing); // a 20 mm tall box, a line every pen width (the first at half a spacing)
     for (const g of hatchGaps(fillLines, 0)) expect(g).toBeCloseTo(spacing, 9);
-    expect(penFill(pen({ fill: { pattern: 'hatch' } }))).toEqual({ pattern: 'hatch', ...Object.fromEntries(hatch.params.map((d) => [d.key, d.default])) });
+    expect(penFill(pen({ fill: { pattern: 'hatch' } }))).toEqual({ pattern: 'hatch', ...Object.fromEntries(hatch.params.map((d) => [d.key, d.default])), spacing });
+  });
+  it('the spacing follows the pen width, a spacing set by hand stays; Dots keep their gaps', async () => {
+    await loadPlotFills();
+    const gap = (extra) => hatchGaps(penInk(pen(extra), [BOX], id).lines.slice(1), 0)[0];
+    expect(gap({ widthMm: 1, fill: { pattern: 'hatch', angle: 0 } })).toBeCloseTo(1, 9);
+    expect(gap({ widthMm: 2, fill: { pattern: 'hatch', angle: 0 } })).toBeCloseTo(2, 9);
+    expect(gap({ widthMm: 1, fill: { pattern: 'hatch', angle: 0, spacing: 4 } })).toBeCloseTo(4, 9);
+    for (const pattern of ['crosshatch', 'zigzag', 'concentric']) expect(penFill(pen({ widthMm: 1.5, fill: { pattern } })).spacing, pattern).toBe(1.5);
+    for (const pattern of ['dots', 'stipple']) expect(penFill(pen({ widthMm: 1.5, fill: { pattern } })).spacing, pattern).toBe(2);
   });
 });
 
 describe('a resized Plot: the fills are made at its size, the spacing stays in mm', () => {
   it('at 200 % the box is twice as big and gets twice the hatch lines, each still 2 mm apart; the width stays 0.5 mm', async () => {
     await loadPlotFills();
-    const r1 = plot([pen({ fill: { pattern: 'hatch', angle: 0 }, outline: { draw: false } })]);
+    const r1 = plot([pen({ fill: { pattern: 'hatch', angle: 0, spacing: 2 }, outline: { draw: false } })]);
     const r2 = { ...r1, scale: 2 };
     const [a] = plotInkLocal(r1), [b] = plotInkLocal(r2);
     expect(b.lines.length).toBe(2 * a.lines.length);

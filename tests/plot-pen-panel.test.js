@@ -132,7 +132,7 @@ describe('the panel', () => {
     renderPlotPenSettings();
     pick('pattern', 'hatch');
     await vi.waitFor(() => expect(params('fill')).toEqual(fillPattern('hatch').params.map((d) => d.key)));
-    expect(+$(sliderId('fill', 'spacing')).value).toBe(fillPattern('hatch').params.find((d) => d.key === 'spacing').default);
+    expect(+$(sliderId('fill', 'spacing')).value).toBe(0.5);
     commitNumber($(sliderId('fill', 'spacing')), 5);
     await vi.waitFor(() => expect(pen().fill).toEqual({ pattern: 'hatch', spacing: 5 }));
     commitNumber($(sliderId('fill', 'spacing')), 1000);

@@ -65,13 +65,19 @@ export const penFillPattern = (pen) => {
   const id = pen && pen.fill && pen.fill.pattern;
   return typeof id === 'string' && id !== FILL_NONE.id ? id : FILL_NONE.id;
 };
+/** The fills made of LINES: with no spacing of their own they are spaced by the pen's width, so the ink covers the shape (Fred
+ *  2027-01-02, "make fills be spaced by the pen width", "that's normal practice"); they follow the width when it changes. Dots and
+ *  Stipple are marks with gaps: they keep the shared default. */
+export const LINE_FILLS = Object.freeze(['hatch', 'crosshatch', 'zigzag', 'concentric']);
+const fillDefault = (d, pattern, pen) => (d.key === 'spacing' && LINE_FILLS.includes(pattern) ? penWidth(pen) : d.default);
+
 /** The pen's fill: { pattern, ...its pattern's declared params } -- needs the fills loaded for the params (else the raw record). */
 export function penFill(pen, fills = _fills) {
   const f = (pen && pen.fill) || {}, id = penFillPattern(pen);
   const entry = id !== FILL_NONE.id && fills ? fills.fillPattern(id) : null;
   if (id !== FILL_NONE.id && fills && !entry) return { pattern: FILL_NONE.id };
   const out = { pattern: id };
-  if (entry) for (const d of entry.params) out[d.key] = coerceParam(d, f[d.key]);
+  if (entry) for (const d of entry.params) out[d.key] = coerceParam(d, f[d.key], fillDefault(d, id, pen));
   return out;
 }
 /** The pen's width (mm), its declared range. */

@@ -76,7 +76,7 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
   Object.freeze({ id: 'fill', label: UI_LABELS.plotFillGroup, help: UI_LABELS.plotFillHelp, fills: true, shown: (rec, pen) => !isShapeLayer(pen) || layerType(pen).fill, rows: Object.freeze([
     Object.freeze({ id: 'pattern', kind: 'picker', label: UI_LABELS.plotFillPattern,
       options: (rec, pen, fills) => [...(isShapeLayer(pen) ? [] : [[FILL_NONE.id, FILL_NONE.label]]), ...fills.FILL_PATTERNS.map((e) => [e.id, e.label])], // a layer with no fill is an Outline layer
-      icon: (value, fills) => toolpathIcon({ fill: { pattern: value } }, fills),
+      icon: (value, fills) => toolpathIcon({ fill: { pattern: value, spacing: ICON.spacing } }, fills),
       get: (pen) => penFillPattern(pen), set: (id, pen, v) => setPenFill(id, pen.id, 'pattern', v) }),
     Object.freeze({ id: 'fillParams', kind: 'params', params: (pen, fills) => { const e = fills.fillPattern(penFillPattern(pen)); return e ? e.params : []; },
       get: (pen, fills, d) => penFill(pen, fills)[d.key], set: (id, pen, v, d) => setPenFill(id, pen.id, d.key, v) }),
@@ -84,7 +84,7 @@ export const PLOT_PEN_SETTINGS = Object.freeze([
 ]);
 
 // ── the pickers' icons: what a pen with that style / pattern draws in a circle (core/plot/plot-ink.js penInk, the same run) ──
-const ICON = Object.freeze({ box: 40, r: 14, steps: 48 });
+const ICON = Object.freeze({ box: 40, r: 14, steps: 48, spacing: 2 }); // spacing: wide enough to tell the patterns apart
 const ICON_RING = Array.from({ length: ICON.steps + 1 }, (_, i) => {
   const a = (i % ICON.steps) / ICON.steps * 2 * Math.PI;
   return [ICON.box / 2 + ICON.r * Math.cos(a), ICON.box / 2 + ICON.r * Math.sin(a)];

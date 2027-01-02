@@ -12,8 +12,8 @@ import { readFileSync } from 'node:fs';
 import { parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 import { parsePlainSvg, readPlotDrawing, isPlotFile, PLAIN_SVG } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
 import { newPlotFeature, withDrawing, plotInkLocal, pensBox, fitRecordToBoard, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
-import { loadPlotFills, penFill } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js';
-import { pointInPolygon, SPACING } from '../bspline-frame-builder/b-spline-gen/html/core/plot/shared/fills/utils.js';
+import { loadPlotFills, penFill, penWidth } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-ink.js';
+import { pointInPolygon } from '../bspline-frame-builder/b-spline-gen/html/core/plot/shared/fills/utils.js';
 
 const TRACE_PX = readFileSync('tests/fixtures/trace-3colour-px.svg', 'utf8');
 const TRACE_MM = readFileSync('tests/fixtures/trace-3colour-mm.svg', 'utf8');
@@ -47,11 +47,11 @@ describe('a Trace SVG: today refused, now one pen per colour', () => {
     expect(rec.pens.map((p) => [p.type, p.shapes, 'lines' in p])).toEqual([['both', ['s1'], false], ['both', ['s2'], false], ['both', ['s3'], false]]);
   });
 
-  it('each pen: outline on, hatch at the shared default spacing (read from the pinned fills, not restated)', async () => {
+  it('each pen: outline on, hatch one pen width apart', async () => {
     const fills = await loadPlotFills();
     const rec = withDrawing(newPlotFeature([]), readPlotDrawing(TRACE_PX), 'trace.svg');
     for (const pen of rec.pens) {
-      expect(penFill(pen, fills)).toMatchObject({ pattern: 'hatch', spacing: SPACING.default });
+      expect(penFill(pen, fills)).toMatchObject({ pattern: 'hatch', spacing: penWidth(pen) });
       expect(pen.outline).toBeUndefined(); // absent = drawn (core/plot/plot-ink.js penOutline)
     }
   });

@@ -43,7 +43,7 @@ export const PLAIN_SVG = Object.freeze({
   pxMm: 25.4 / 96,           // a CSS px (and a unitless width / height) at 96 dpi
   fillRule: 'evenodd',       // a shape with no fill-rule written: nested rings alternate solid / hole (Trace's holes)
   penWidthMm: PLOT_DRAPE.penWidthMm, // every pen at Plot's default width (the file's stroke-width is a screen width, not a pen)
-  fill: Object.freeze({ pattern: 'hatch' }), // a pen with a filled shape: hatched at the shared declared defaults (spacing, angle)
+  fill: Object.freeze({ pattern: 'hatch' }), // a pen with a filled shape: hatched, its lines one pen width apart (plot-ink.js LINE_FILLS)
 });
 
 /** The file is a Pen Plotter plot file (read by parsePlotSvg exactly as before): it says so (data-format="sketch-studio-plot/1" or

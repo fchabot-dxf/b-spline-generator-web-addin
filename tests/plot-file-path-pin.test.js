@@ -29,10 +29,10 @@ describe('the plot-file path is byte-identical to before the plain-SVG reader (p
     const rec = fitRecordToBoard(withDrawing(newPlotFeature([]), parsePlotSvg(PLOT_FILE), 'pens.svg'), 7, 9);
     expect(hash(plotOnBoard(rec, fills))).toBe('bb181a5449515806');
     const styled = { ...rec, pens: [
-      { ...rec.pens[0], fill: { pattern: 'hatch' } },
+      { ...rec.pens[0], fill: { pattern: 'hatch', spacing: 2 } },
       { ...rec.pens[1], outline: { style: 'dashed' }, fill: { pattern: 'concentric', spacing: 3 } },
       rec.pens[2], rec.pens[3],
-      { id: 'pen9', name: 'Pen 9', colour: '#123456', widthMm: 0.5, lines: [], visible: true, shapesFrom: 'pen1', outline: { draw: false }, fill: { pattern: 'crosshatch' } },
+      { id: 'pen9', name: 'Pen 9', colour: '#123456', widthMm: 0.5, lines: [], visible: true, shapesFrom: 'pen1', outline: { draw: false }, fill: { pattern: 'crosshatch', spacing: 2 } },
     ] };
     expect(hash(plotOnBoard(styled, fills))).toBe('43335ac63dafd717');
   });
