@@ -80,6 +80,18 @@ function addRibbon(acc, pts, widthIn, showZ, normalAt) {
   }
 }
 
+const DOT_SIDES = 10;
+/** One touch of a round pen `widthIn` wide at `q`, a disc on the relief, appended to `acc`. */
+function addDot(acc, q, widthIn, showZ, normalAt) {
+  const base = acc.pos.length / 3, put = (x, y) => { acc.pos.push(x, y, showZ(x, y)); acc.nor.push(...normalAt(x, y)); };
+  put(q.x, q.y);
+  for (let k = 0; k < DOT_SIDES; k++) {
+    const a = (k / DOT_SIDES) * 2 * Math.PI;
+    put(q.x + Math.cos(a) * widthIn / 2, q.y + Math.sin(a) * widthIn / 2);
+    acc.idx.push(base, base + 1 + k, base + 1 + (k + 1) % DOT_SIDES);
+  }
+}
+
 /**
  * The STEEP SPOTS of draped pens: one per run of consecutive steep points of a line -- [{ pen (its draped pen), points: [{ x, y }] }].
  */
@@ -144,7 +156,7 @@ export function plotOverlayGroup(THREE, draped, { showZ, normalAt }, opt = {}) {
   const widthMmOf = (pen) => (pen.showWidth === false ? PLOT_LOOK.hairlineMm : (pen.widthMm || PLOT_DRAPE.penWidthMm));
   for (const [k, pen] of (draped || []).entries()) {
     const ink = { pos: [], nor: [], idx: [] }, w = widthMmOf(pen) / MM_PER_IN;
-    for (const d of pen.draped) if (d.length >= 2) addRibbon(ink, d, w, showZ, normalAt); // the whole line in its own colour
+    for (const d of pen.draped) { if (d.length >= 2) addRibbon(ink, d, w, showZ, normalAt); else if (d.length) addDot(ink, d[0], w, showZ, normalAt); } // the whole line in its own colour
     const colour = /^#[0-9a-f]{6}$/i.test(pen.colour || '') ? parseInt(pen.colour.slice(1), 16) : 0x202020;
     if (ink.idx.length) { const m = meshOf(ink, colour, k, draped.length); m.name = `Pen · ${pen.name}`; group.add(m); }
   }

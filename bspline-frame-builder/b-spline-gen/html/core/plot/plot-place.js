@@ -61,6 +61,9 @@ export function newPlotFeature(records = []) {
   return { id: `p${n}`, name: `Plot ${n}`, at: [0, 0], turn: 0, scale: 1, show: true, steep: true, sheet: null, source: '', pens: [] };
 }
 
+// A layer of DOTS (Fred 2027-01-02: pointillism; core/plot/trace-dots.js): { id, name, colour, widthMm, visible, dots: [x, y, x, y, ...]
+// (mm, the sheet's frame), marker: { hex, mm } (the pen it was made for) }: one touch of the pen at each. Every reader gets it as a pen
+// whose lines are ONE point each.
 // ── LAYERS of shapes (Fred 2027-01-01) ────────────────────────────────────────────────────────────────────────────────
 // "A layer has a colour and a set of lines, but I may want to make 2 layers of the same colour, one for outline, one for fill";
 // "a shape could belong to more than one layer"; "each layer should have the option to have fill, outline, and fill + outline".
@@ -79,6 +82,42 @@ export const LAYER_TYPES = Object.freeze([
 export const LAYER_FILL = Object.freeze({ pattern: 'hatch' });
 /** Whether `pen` is a layer of shapes (else a plot file's pen, with its own lines). */
 export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
+/** Whether `pen` is a layer of dots. */
+export const isDotsLayer = (pen) => !!pen && Array.isArray(pen.dots);
+const DOTS_WORD = ' dots';
+/** A parsed trace's dots ([{ hex, mm, points }], mm) as layers, after `pens`; a marker that had a layer of dots among `old` keeps that
+ *  layer's settings and place (a width set by hand too). */
+function dotLayers(pens, dots, old = []) {
+  const left = new Map(dots.map((d) => [d.hex, d])), out = [];
+  const made = (d, o) => ({ ...o, widthMm: !o.marker || o.widthMm === o.marker.mm ? d.mm : o.widthMm, dots: d.points, marker: { hex: d.hex, mm: d.mm } });
+  for (const p of pens) {
+    if (!isDotsLayer(p)) { out.push(p); continue; }
+    const d = p.marker && left.get(p.marker.hex);
+    if (d) { left.delete(p.marker.hex); out.push(made(d, p)); }
+  }
+  for (const d of left.values()) out.push(made(d, { id: nextId('pen', [...out, ...old]), name: dotsName(d.hex, out.map((p) => p.name)), colour: d.hex, visible: true }));
+  return out;
+}
+/** A layer of dots' default name ('Black dots', numbered when `taken`). */
+export function dotsName(colour, taken = []) {
+  const base = `${colourWord(colour)}${DOTS_WORD}`, used = new Set(taken);
+  let name = base;
+  for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+  return name;
+}
+/** Plot `rec` with a marker that both fills and dots loaded ONCE where it can be: the last layer of shapes in a dots layer's colour goes last
+ *  of its width, and those dots first. Fills always come before dots (the dots sit on dry paint). */
+export function orderDots(rec) {
+  const same = (a, b) => String(a.colour).toLowerCase() === String(b.colour).toLowerCase() && a.widthMm === b.widthMm;
+  let fills = rec.pens.filter((p) => !isDotsLayer(p)), dots = rec.pens.filter(isDotsLayer);
+  for (let i = fills.length - 1; i >= 0; i--) {
+    const d = dots.find((q) => same(q, fills[i]));
+    if (!d) continue;
+    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); dots = [d, ...dots.filter((q) => q !== d)]; } // (a thinner pen's details stay over it)
+    break;
+  }
+  return { ...rec, pens: [...fills, ...dots] };
+}
 /** A shape layer's type entry (LAYER_TYPES; an unknown one reads as Fill + outline), or null for a plot file's pen. */
 export const layerType = (pen) => (isShapeLayer(pen) ? LAYER_TYPES.find((t) => t.id === pen.type) || LAYER_TYPES[0] : null);
 const COLOUR_WORDS = Object.freeze([['Black', 0, 0, 0], ['White', 255, 255, 255], ['Grey', 128, 128, 128], ['Red', 210, 40, 40], ['Orange', 240, 140, 30],
@@ -142,6 +181,11 @@ const _asPen = new WeakMap(); // layer -> { shapes (the record's list it was rea
 /** Shape layer `pen` of a record whose shapes are `shapes`, AS A PEN: its lines and regions (its shapes', in its list's order),
  *  its outline drawn or not and its fill on or off by its type. Another pen as it is. */
 function layerAsPen(pen, shapes) {
+  if (isDotsLayer(pen)) {
+    let p = _asPen.get(pen);
+    if (!p) { const lines = []; for (let i = 0; i + 1 < pen.dots.length; i += 2) lines.push([[pen.dots[i], pen.dots[i + 1]]]); _asPen.set(pen, p = { ...pen, lines }); }
+    return p;
+  }
   if (!isShapeLayer(pen)) return pen;
   const hit = _asPen.get(pen);
   if (hit && hit.shapes === shapes) return hit.pen;
@@ -184,7 +228,7 @@ export const drawingBox = (drawing) => pensBox(drawing && drawing.pens);
 export function withDrawing(rec, drawing, source = '') {
   const layered = drawing && drawing.plain ? layersFromDrawing(drawing) : null, pens = layered ? layered.pens : pensFromDrawing(drawing);
   const { shapes: _old, ...base } = rec; // an ordinary SVG's shapes replace the old ones; a plot file's pens hold their own lines
-  const next = { ...base, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens, ...(layered ? { shapes: layered.shapes } : {}) };
+  const next = { ...base, sheet: { widthMm: num(drawing.widthMm, 0), heightMm: num(drawing.heightMm, 0) }, source: String(source || ''), pens: drawing && drawing.dots ? dotLayers(pens, drawing.dots) : pens, ...(layered ? { shapes: layered.shapes } : {}) };
   if (!pensBox(plotRecordOf(next).pens)) throw new Error('This file has no lines to draw.');
   return next;
 }
@@ -213,6 +257,7 @@ export function withRetrace(rec, drawing, trace) {
     const o = rec.pens.find((q) => q.id === p.id), had = o && traceWidth(rec.trace, layerTraced(rec, o)), tip = traceWidth(trace, layerTraced(next, p));
     return tip > 0 && had > 0 && p.widthMm === had && tip !== had ? { ...p, widthMm: tip } : p;
   }) };
+  if (next.pens.some(isDotsLayer) || (drawing && drawing.dots)) next = { ...next, pens: dotLayers(next.pens, (drawing && drawing.dots) || [], rec.pens) };
   const now = pensBox(plotRecordOf(next).pens);
   if (!now) throw new Error('This file has no lines to draw.');
   let at = r.at;
@@ -406,7 +451,8 @@ export const pensText = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.map((p
 /** What a Plot holds, for its row: '3 layers · 180 shapes' for a Plot of shapes, '2 pens · 14 lines' for a plot file's. */
 export function plotSummary(rec) {
   const n = ((rec && rec.pens) || []).length, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
-  return Array.isArray(rec && rec.shapes) ? `${plural(n, 'layer')} · ${plural(rec.shapes.length, 'shape')}` : `${plural(n, 'pen')} · ${plural(plotLineCount(rec), 'line')}`;
+  const dots = ((rec && rec.pens) || []).reduce((s, p) => s + (isDotsLayer(p) ? p.dots.length / 2 : 0), 0);
+  return Array.isArray(rec && rec.shapes) ? `${plural(n, 'layer')} · ${plural(rec.shapes.length, 'shape')}${dots ? ` · ${plural(dots, 'dot')}` : ''}` : `${plural(n, 'pen')} · ${plural(plotLineCount(rec), 'line')}`;
 }
 export const plotLineCount = (rec) => (plotRecordOf(rec) || { pens: [] }).pens.reduce((n, p) => n + p.lines.length, 0);
 

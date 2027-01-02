@@ -126,6 +126,7 @@ export function regionFill(region, fill, fills, clip) {
  * not loaded yet (the lines then hold its outline only; loadPlotFills, then draw again).
  */
 export function penInk(pen, shapeLines, toLocal, fills = _fills, regions = null) {
+  if (pen && Array.isArray(pen.dots)) return { lines: (shapeLines || []).map((l) => l.map(toLocal)), waiting: false }; // a layer of dots: each one point
   const shapes = (shapeLines || []).filter((l) => l && l.length >= 2).map((l) => ({ type: 'polyline', points: l.map(toLocal) }));
   const lines = [];
   const o = penOutline(pen);

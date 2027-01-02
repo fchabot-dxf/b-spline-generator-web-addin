@@ -27,11 +27,11 @@ import { coerceParam } from '../core/plot/shared/params.js';
 import { outlineStyle } from '../core/plot/shared/outlines/index.js';
 import { recordStep, isEditorOpen } from '../core/history.js';
 import { MM_PER_IN } from '../core/plot/relief-drape.js';
-import { readPlotDrawing } from '../core/plot/plain-svg.js';
+import { readPlotDrawing, parsePlainSvg } from '../core/plot/plain-svg.js';
 import { matchInks } from '../core/plot/trace-merge.js';
 import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, layerTraced, tracedInks, traceWidth, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, layerTraced, tracedInks, traceWidth, isShapeLayer, isDotsLayer, dotsName, orderDots, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -104,13 +104,19 @@ function inInks(rec, inks, was = {}) {
 /** A traced drawing's pens at the line width each was traced for. */
 const tipped = (drawing, trace) => (trace && trace.params && trace.params.tip > 0 ? { ...drawing, pens: drawing.pens.map((p) => ({ ...p, widthMm: traceWidth(trace, p.colour) })) } : drawing);
 
+/** What the trace window gave (`traced`), read: its shapes, and its dots in the sheet's mm. */
+function readTraced(traced) {
+  if (!traced.dots) return readPlotDrawing(traced.svg);
+  const d = parsePlainSvg(traced.svg), k = d.widthMm / traced.width;
+  return { ...d, dots: traced.dots.map((q) => ({ hex: q.hex, mm: q.mm, points: q.points.map((v) => Math.round(v * k * 100) / 100) })) };
+}
 /** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
  *  hatched (core/plot/plain-svg.js readPlotDrawing, Fred 2026-12-31). Throws the reader's reason (nothing written). Returns its record. */
-export function importPlotFile(text, name = '', trace = null) {
+export function importPlotFile(text, name = '', trace = null, drawing = null) {
   const base = newPlotFeature(plots());
-  const fitted = fitRecordToBoard(withDrawing(base, tipped(readPlotDrawing(text), trace), name), P.widthIn, P.heightIn);
-  const rec = trace ? inInks({ ...fitted, trace }, trace.inks) : fitted; // a traced picture: kept with its settings, for Re-trace // fitted to the board, centred (Fred 2026-12-31)
+  const fitted = fitRecordToBoard(withDrawing(base, tipped(drawing || readPlotDrawing(text), trace), name), P.widthIn, P.heightIn);
+  const rec = trace ? orderDots(inInks({ ...fitted, trace }, trace.inks)) : fitted; // a traced picture: kept with its settings, for Re-trace // fitted to the board, centred (Fred 2026-12-31)
   plotStep('Import plot drawing', () => { P.plotLayers = [...plots(), rec]; });
   _active = rec.id;
   syncPlot();
@@ -141,9 +147,9 @@ export const canRetrace = (id) => { const r = plotById(id); return !!(r && r.tra
 export async function retracePlot(id = activePlot() && activePlot().id) {
   const r = plotById(id);
   if (!canRetrace(id)) return false;
-  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, merges: r.trace.merges, inks: tracedInks(r), own: r.trace.own, name: r.source || r.name }, traceFit(r));
+  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, merges: r.trace.merges, inks: tracedInks(r), own: r.trace.own, jobs: r.trace.jobs, dots: r.trace.dots, name: r.source || r.name }, traceFit(r));
   if (!traced || !plotById(id)) return false;
-  const next = inInks(withRetrace(plotById(id), tipped(readPlotDrawing(traced.svg), traced.trace), traced.trace), traced.trace.inks, tracedInks(r));
+  const next = inInks(withRetrace(plotById(id), tipped(readTraced(traced), traced.trace), traced.trace), traced.trace.inks, tracedInks(r));
   plotStep('Re-trace Plot', () => replacePlot(id, () => next));
   return true;
 }
@@ -165,13 +171,13 @@ export function openPlotImport(onDone = null) {
     const f = _picker.files && _picker.files[0];
     if (!f) return;
     try {
-      let text, trace = null;
+      let text, trace = null, drawing = null;
       if (isPictureFile(f)) {
         const traced = await openPlotTrace(f, null, traceFit());
         if (!traced) return; // cancelled: nothing added
-        text = traced.svg; trace = traced.trace || null;
+        text = traced.svg; trace = traced.trace || null; drawing = readTraced(traced);
       } else text = await withLoadingStage('plotImport', () => f.text());
-      const rec = importPlotFile(text, f.name, trace);
+      const rec = importPlotFile(text, f.name, trace, drawing);
       if (onDone) onDone(rec);
     } catch (e) {
       showToast(`Could not read ${f.name}: ${e && e.message ? e.message : e}`, 'warn');
@@ -225,7 +231,7 @@ export function renamePen(id, penId, name) {
   const v = String(name || '').trim();
   const p = plotPen(id, penId);
   if (!v || !p || p.name === v) return false;
-  plotStep('Rename pen', () => replacePen(id, penId, (q) => ({ ...q, name: v, ...(isShapeLayer(q) ? { named: true } : {}) }))); // a layer named by hand keeps its name
+  plotStep('Rename pen', () => replacePen(id, penId, (q) => ({ ...q, name: v, ...(isShapeLayer(q) || isDotsLayer(q) ? { named: true } : {}) }))); // a layer named by hand keeps its name
   return true;
 }
 /** The pen layer can move one place `dir` (+1 up = drawn later) within its Plot. */
@@ -340,6 +346,7 @@ export function removePen(id, penId) {
 // ── layers of shapes (core/plot/plot-place.js LAYER_TYPES) ──────────────────────────────────────────────────────────────
 /** Shape layer `pen` under its DEFAULT name (colour + type), unless it was named by hand. */
 function defaultNamed(rec, pen) {
+  if (isDotsLayer(pen) && !pen.named) return { ...pen, name: dotsName(pen.colour, takenNames(rec && rec.pens, pen.id)) };
   if (!isShapeLayer(pen) || pen.named) return pen;
   return { ...pen, name: layerName(pen.colour, layerType(pen).id, takenNames(rec && rec.pens, pen.id)) };
 }
@@ -531,6 +538,7 @@ function drawInk(ink, rec) {
   for (const { pen, lines } of drawn) {
     const w = penShowsWidth(pen) ? penWidth(pen) : HAIRLINE_MM;
     const g = svgEl('g', { fill: 'none', stroke: pen.colour || '#202020', 'stroke-width': String(w / MM_PER_IN), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-pen': pen.name, 'data-plot-pen-id': pen.id }, ink);
+    if (pen.dots) { svgEl('path', { d: lines.map(([[x, y]]) => `M${fmt(x / MM_PER_IN)} ${fmt(y / MM_PER_IN)}h0`).join('') }, g); continue; } // one path: a round cap is the dot
     for (const l of lines) svgEl('polyline', { points: l.map(([x, y]) => `${fmt(x / MM_PER_IN)},${fmt(y / MM_PER_IN)}`).join(' ') }, g);
   }
   if (_pick && String(rec.id) === _pick.plot) drawPick(ink, rec);

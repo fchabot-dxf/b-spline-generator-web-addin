@@ -237,6 +237,63 @@ describe('a picture opens the tracing widget', () => {
   });
 });
 
+describe('dots (Fred 2027-01-02): what each colour draws', () => {
+  const job = (hex, v) => { const s = overlay().querySelector(`[data-plot-trace-job="${hex}"]`); s.value = v; s.dispatchEvent(new Event('change')); };
+  const dotted = () => [...overlay().querySelectorAll('path[data-plot-trace-dots]')];
+  it('Dots take the place of the fill, Fill + dots keep it; the dot pens show; the board and Re-trace get it all', async () => {
+    const { finished } = pick(PNG);
+    await until(() => overlay() && penRows().length);
+    const orange = penRows().map((r) => r.dataset.plotTracePen).find((h) => near(h, ORANGE, 20)), pink = penRows().map((r) => r.dataset.plotTracePen).find((h) => near(h, PINK, 20));
+    expect(overlay().querySelector('[data-plot-trace-dots-head]')).toBe(null);
+    job(orange, 'dots');
+    await until(() => dotted().length && !$(PLOT_TRACE_IDS.add).disabled);
+    expect([...overlay().querySelectorAll('path[fill]')].some((p) => p.getAttribute('fill') !== 'none' && near(p.getAttribute('fill'), ORANGE, 20))).toBe(false);
+    expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ dots$/);
+    const on = () => overlay().querySelector(`[data-plot-trace-dot-pen="${pink}"]`).getAttribute('aria-pressed') === 'true', tap = () => overlay().querySelector(`[data-plot-trace-dot-pen="${pink}"]`).click();
+    if (on()) { tap(); expect(on()).toBe(false); }
+    tap();
+    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    expect(on()).toBe(true);
+    // every colour at once, and back: with no dots left the button works again
+    const all = (id) => overlay().querySelector(`[data-plot-trace-all-jobs="${id}"]`);
+    all('fill').click();
+    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    expect(dotted()).toEqual([]); expect(all('fill').getAttribute('aria-pressed')).toBe('true');
+    all('both').click();
+    expect([...overlay().querySelectorAll('[data-plot-trace-job]')].every((s) => s.value === 'both')).toBe(true);
+    all('fill').click(); job(orange, 'dots'); job(pink, 'both');
+    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    $(PLOT_TRACE_IDS.add).click();
+    await finished;
+    const rec = P.plotLayers[0], dots = rec.pens.filter((p) => p.dots), fills = rec.pens.filter((p) => p.shapes);
+    expect(dots.length).toBeGreaterThan(0); expect(rec.pens.indexOf(dots[0])).toBe(fills.length);
+    expect(fills.some((p) => near(p.colour, ORANGE, 20))).toBe(false); expect(fills.some((p) => near(p.colour, PINK, 20))).toBe(true);
+    expect(rec.trace.jobs).toEqual({ [orange]: 'dots', [pink]: 'both' }); expect(rec.trace.dots.pens).toContain(pink);
+  });
+});
+
+describe('dots: the same colour in two widths', () => {
+  it('shows a group per width; each black is a pen of its own, on the board at its width', async () => {
+    const { setMyPens } = await import('../bspline-frame-builder/b-spline-gen/html/main/my-pens.js');
+    setMyPens([{ hex: '#000000', mm: 2 }, { hex: '#000000', mm: 0.7 }]);
+    try {
+      const { finished } = pick(PNG);
+      await until(() => overlay() && penRows().length);
+      overlay().querySelector('[data-plot-trace-all-jobs="dots"]').click();
+      await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+      expect([...overlay().querySelectorAll('[data-plot-trace-dot-width]')].map((d) => d.textContent)).toEqual(['2 mm', '0.7 mm']);
+      const chips = () => [...overlay().querySelectorAll('[data-plot-trace-dot-pen]')], on = () => chips().map((c) => c.getAttribute('aria-pressed') === 'true');
+      if (!on()[1]) chips()[1].click();
+      if (on()[0]) chips()[0].click();
+      expect(on()).toEqual([false, true]);
+      await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+      $(PLOT_TRACE_IDS.add).click();
+      await finished;
+      expect(P.plotLayers[0].pens.filter((p) => p.dots).map((p) => p.widthMm)).toEqual([0.7]);
+    } finally { setMyPens([]); }
+  });
+});
+
 describe('a vector skips the widget', () => {
   it('an SVG goes straight in: no widget, no decode', async () => {
     const { done, finished } = pick({ name: 'square.svg', type: 'image/svg+xml', text: async () => SVG });

@@ -10,6 +10,8 @@
  * the two one layer, in the colour dropped on; "Separate" takes it apart. A merge is a rule (core/plot/trace-merge.js) put on every
  * trace again, so the settings above stay free to change, and Re-trace opens with it. A TAP on the swatch picks another colour for
  * it, the pen really used (Fred 2027-01-02): `inks`, a rule too. The Traced view draws each line at its width.
+ * DOTS (Fred 2027-01-02, pointillism; core/plot/trace-dots.js): each colour is filled, covered with dots, or both (`jobs`, a rule
+ * too); with any dotted, "Dot pens" (My pens, else the picture's colours) and the spacing show under the colours.
  *
  * Built on the app's own dialog classes (cad-modal-overlay / -window / -header / -body / -footer, as main/stl-library-sheet.js)
  * and controls (cad-label, cad-slider-row, cad-stepper, relief-toggle); its own layout: layout-app.css .plot-trace-*. A desktop
@@ -20,6 +22,7 @@
 import { UI_LABELS } from '../core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, penList, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges, matchInks } from '../core/plot/trace-merge.js';
+import { TRACE_JOBS, traceJob, traceDots, DOT_GAP, dotGap } from '../core/plot/trace-dots.js';
 import { myPens, setMyPens } from './my-pens.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { uiIconEl } from '../core/icons.js';
@@ -88,7 +91,7 @@ let _open = null; // the one widget up: { close }
 
 /**
  * Open the widget on picture `file` (a file; or, for Re-trace, the data URL a Plot kept). Resolves on "Add to board" with
- * { svg, pens, trace } (svg: the kept colours' shapes; pens: their hex colours; trace: { picture, params, off, merges, inks } -- the
+ * { svg, pens, width, height, dots, trace } (svg: the kept colours' shapes; pens: their hex colours; width x height: the svg's px; dots: null, or the dots, [{ hex, mm, points: [x, y, ...] px }]; trace: { picture, params, off, merges, inks } -- the
  * picture to keep, the settings used, the colours left out, the ones merged and the pen colours chosen (traced hex -> hex): what `start` takes to open it again as it was), or null when it is closed
  * without adding. Rejects when the picture cannot be read (nothing shown). `start`: { params, off, merges, inks, own (the pens it was traced with), name }.
  * `fit(box, width, height)`: the mm a traced pixel is on the board (tracePens), for the line width.
@@ -97,7 +100,8 @@ const FIT_DRIFT = 0.03; // the drawing's size on the board changed by more than 
 export async function openPlotTrace(file, start = null, fit = null) {
   if (_open) _open.close();
   const pic = await withLoadingStage('plotTrace', () => pictureSource.decode(file));
-  const S = { p: { ...TRACE_DEFAULTS }, off: new Set(), touched: false, view: 'traced', res: null, run: 0, merges: cleanMerges(start && start.merges), inks: { ...(start && start.inks) } };
+  const S = { p: { ...TRACE_DEFAULTS }, off: new Set(), touched: false, view: 'traced', res: null, run: 0, merges: cleanMerges(start && start.merges), inks: { ...(start && start.inks) },
+    jobs: { ...(start && start.jobs) }, dots: { pens: null, gap: 0, job: 'fill', ...(start && start.dots) }, dotted: null, dotKey: '' };
   if (!myPens().length && start && penList(start.own).length) setMyPens(start.own); // a board traced on another device brings its pens
   const inkOf = (hex) => S.inks[hex] || hex;
   if (start && start.params) for (const c of TRACE_CONTROLS) if (start.params[c.key] !== undefined) S.p[c.key] = traceParam(c.key, start.params[c.key]);
@@ -126,7 +130,28 @@ export async function openPlotTrace(file, start = null, fit = null) {
   ]));
 
   const kept = () => (S.res ? S.res.palette.filter((e) => !S.off.has(e.hex)) : []);
-  const outSvg = () => (S.res ? keptSvg(S.res.svg, S.off) : '');
+  const canDot = () => !!(S.res && S.res.grid && S.res.mmPerPx > 0);
+  const jobOf = (hex) => traceJob(canDot() ? S.jobs[hex] || S.dots.job : 'fill'); // its own, else what all of them draw
+  const outSvg = () => (S.res ? keptSvg(S.res.svg, new Set([...S.off, ...S.res.palette.filter((e) => !jobOf(e.hex).fill).map((e) => e.hex)])) : '');
+  const anyDots = () => kept().some((e) => jobOf(e.hex).dots);
+  /** The pens that may be dotted with: My pens, or while there are none the picture's colours at the line width. */
+  const dotOwn = () => (myPens().length ? myPens() : penList(S.res.palette.map((e) => ({ hex: inkOf(e.hex), mm: e.mm || S.p.tip }))));
+  /** What the dots are worked out from ('' = no dots): the same again, nothing to do. */
+  const dotState = () => (anyDots() ? JSON.stringify([S.run, kept().map((e) => [e.hex, jobOf(e.hex).id, inkOf(e.hex)]), dotOwn(), S.dots]) : '');
+  const dotsReady = () => S.dotKey === dotState();
+  /** Work the dots out again when something they come from changed, behind the loading card; then show them. */
+  async function redot() {
+    const key = dotState();
+    if (key === S.dotKey) return;
+    if (!key) { S.dotKey = ''; S.dotted = null; render(); return; }
+    const { labels, hexes, picture } = S.res.grid, on = new Map(kept().map((e) => [e.hex, jobOf(e.hex)]));
+    const under = hexes.map((h) => { const j = on.get(h); return j && j.dots ? (j.fill ? inkOf(h) : null) : undefined; }), own = dotOwn();
+    const chosen = S.dots.pens && own.some((q) => S.dots.pens.includes(q.hex)) ? S.dots.pens : null;
+    const made = await withLoadingStage('plotTrace', async () => traceDots({ picture, labels, under, own, chosen, gapMm: S.dots.gap, mmPerPx: S.res.mmPerPx }));
+    if (closed || key !== dotState()) return;
+    S.dotKey = key; S.dotted = made;
+    render();
+  }
 
   function finish(value) {
     if (closed) return;
@@ -152,6 +177,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     if (startOff) { S.off = new Set(startOff); S.touched = true; startOff = null; }
     S.res = res;
     S.inks = matchInks(S.inks, res.palette.map((e) => e.hex));
+    S.jobs = matchInks(S.jobs, res.palette.map((e) => e.hex), (id) => TRACE_JOBS.some((j) => j.id === id));
     render();
   }
   const again = (keepTicks) => trace(keepTicks).catch((e) => console.warn('[plot] the picture did not trace:', e));
@@ -231,6 +257,47 @@ export async function openPlotTrace(file, start = null, fit = null) {
       for (const [t, f] of [['pointermove', move], ['pointerup', stop], ['pointercancel', stop]]) window.addEventListener(t, f, true);
     });
   }
+  /** What colour `hex` draws: Fill, Dots, or both. */
+  function jobPick(hex) {
+    const s = el('select', { class: 'plot-trace-job', 'data-plot-trace-job': hex, 'aria-label': `${UI_LABELS.plotTraceJob} ${inkOf(hex)}` }, TRACE_JOBS.map((j) => el('option', { value: j.id, text: UI_LABELS[j.label] })));
+    s.value = jobOf(hex).id;
+    s.addEventListener('change', () => { if (s.value === S.dots.job) delete S.jobs[hex]; else S.jobs[hex] = s.value; render(); });
+    return s;
+  }
+  /** Every colour at once (Fred 2027-01-02: "Fill everywhere once and then shade"); a colour found later draws the same. */
+  function allJobs() {
+    const same = kept().map((e) => jobOf(e.hex).id);
+    return el('div', { class: 'relief-toggle', role: 'group', 'aria-label': UI_LABELS.plotTraceJobAll, style: 'margin-bottom:8px;' }, TRACE_JOBS.map((j) => {
+      const on = same.length > 0 && same.every((id) => id === j.id);
+      const b = el('button', { type: 'button', class: `relief-toggle-btn${on ? ' active' : ''}`, 'data-plot-trace-all-jobs': j.id, 'aria-pressed': String(on), text: UI_LABELS[j.label], style: TOUCH });
+      b.addEventListener('click', () => { S.jobs = {}; S.dots = { ...S.dots, job: j.id }; render(); });
+      return b;
+    }));
+  }
+  /** The dots' pens (a tap takes one in or out) and their spacing. */
+  function dotRows() {
+    const made = S.dotted || { used: [], pens: [] }, used = S.dots.pens || made.used, own = dotOwn(), n = new Map(made.pens.map((q) => [q.hex, q.points.length / 2]));
+    const widths = [...new Set(own.map((q) => q.mm))].sort((a, b) => b - a); // two widths: a group each, two blacks look the same
+    const chip = ({ hex, mm }) => {
+      const on = used.includes(hex), b = el('button', { type: 'button', class: `plot-trace-dot-pen${on ? ' on' : ''}`, 'data-plot-trace-dot-pen': hex, 'aria-pressed': String(on), 'aria-label': `${hex} · ${mm} mm`, title: `${hex} · ${mm} mm` },
+        [el('i', { style: `background:${hex};` }), on && n.has(hex) ? el('span', { text: n.get(hex).toLocaleString('en-US') }) : null]);
+      b.addEventListener('click', () => { const next = own.map((q) => q.hex).filter((h) => (h === hex ? !on : used.includes(h))); if (next.length) { S.dots = { ...S.dots, pens: next }; render(); } });
+      return b;
+    };
+    const chips = widths.flatMap((mm) => [widths.length > 1 ? el('div', { class: 'plot-trace-dot-width', 'data-plot-trace-dot-width': String(mm), text: `${mm} mm` }) : null, ...own.filter((q) => q.mm === mm).map(chip)]);
+    const auto = S.dots.pens ? el('button', { type: 'button', class: 'plot-trace-mine-pen add', 'data-plot-trace-dot-auto': '' }, [el('span', { text: UI_LABELS.plotTraceDotAuto })]) : null;
+    if (auto) auto.addEventListener('click', () => { S.dots = { ...S.dots, pens: null }; render(); });
+    const a = { min: String(DOT_GAP.min), max: String(DOT_GAP.max), step: String(DOT_GAP.step), 'aria-label': UI_LABELS.plotTraceDotGap }, id = `${PLOT_TRACE_IDS.control}dotGap`;
+    const s = el('input', { type: 'range', id: `${id}Slider`, class: 'cad-slider', ...a }), box = el('input', { type: 'number', id, ...a });
+    s.value = box.value = String(S.dots.gap || made.gapMm || dotGap(0, own));
+    const set = (v) => { if (Number(v) > 0) S.dots = { ...S.dots, gap: dotGap(Number(v), own) }; render(); };
+    s.addEventListener('input', () => { box.value = s.value; });
+    s.addEventListener('change', () => set(s.value));
+    box.addEventListener('change', () => set(box.value));
+    return [el('div', { class: 'brick-row-head', 'data-plot-trace-dots-head': '', text: UI_LABELS.plotTraceDotsHead }), el('div', { class: 'plot-trace-mine' }, [...chips, auto]),
+      el('label', { class: 'cad-label', text: UI_LABELS.plotTraceDotGap }), el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [box])]),
+      el('div', { class: 'photo-layer-note', text: UI_LABELS.plotTraceDotNote })];
+  }
   function setParam(key, value) {
     const v = traceParam(key, value);
     if (v === S.p[key]) { renderControls(); return; }
@@ -265,6 +332,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     }
     const palette = S.res ? S.res.palette : [], canMerge = S.p.mode === 'colour' && palette.length > 1;
     rows.push(el('div', { class: 'brick-row-head', 'data-plot-trace-pens-head': '', text: `${UI_LABELS.plotTracePensHead} · ${kept().length} of ${palette.length}` }));
+    if (canDot()) rows.push(el('label', { class: 'cad-label', text: UI_LABELS.plotTraceJobAll }), allJobs());
     rows.push(el('div', { class: 'plot-trace-pens' }, palette.map((e) => {
       const on = !S.off.has(e.hex), cb = el('input', { type: 'checkbox', 'data-plot-trace-pen': e.hex, 'aria-label': e.hex });
       cb.checked = on;
@@ -282,9 +350,10 @@ export async function openPlotTrace(file, start = null, fit = null) {
         el('span', { class: 'plot-trace-pen-share', text: `${Math.round(e.share)} %` })]);
       const sep = many ? el('button', { type: 'button', class: 'cad-btn plot-trace-separate', 'data-plot-trace-separate': e.hex, text: UI_LABELS.plotTraceSeparate }) : null;
       if (sep) sep.addEventListener('click', () => setMerges((m) => separateColours(m, e.hex)));
-      return el('div', { class: 'plot-trace-pen-row', 'data-plot-trace-colour': e.hex }, [row, sep]);
+      return el('div', { class: 'plot-trace-pen-row', 'data-plot-trace-colour': e.hex }, [row, on && canDot() ? jobPick(e.hex) : null, sep]);
     })));
     if (canMerge) rows.push(el('div', { class: 'photo-layer-note', 'data-plot-trace-merge-hint': '', text: UI_LABELS.plotTraceMergeHint }));
+    if (anyDots()) rows.push(...dotRows());
     rows.push(el('div', { class: 'photo-layer-note', text: S.p.mode === 'line' ? UI_LABELS.plotTraceLineNote : UI_LABELS.plotTraceNote }));
     side.replaceChildren(...rows);
   }
@@ -304,19 +373,28 @@ export async function openPlotTrace(file, start = null, fit = null) {
       if (q.getAttribute('fill') !== 'none') q.setAttribute('stroke', q.getAttribute('fill'));
       q.setAttribute('stroke-width', wide.toFixed(2)); q.setAttribute('stroke-linejoin', 'round'); q.setAttribute('stroke-linecap', 'round');
     }
+    if (root && px > 0 && dotsReady() && S.dotted) for (const q of S.dotted.pens) { // one path a pen: a round cap is the dot
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); let d = '';
+      for (let i = 0; i < q.points.length; i += 2) d += `M${q.points[i].toFixed(1)} ${q.points[i + 1].toFixed(1)}h0`;
+      for (const [k, v] of Object.entries({ d, fill: 'none', stroke: q.hex, 'stroke-width': (q.mm / px).toFixed(2), 'stroke-linecap': 'round', 'data-plot-trace-dots': q.hex })) path.setAttribute(k, v);
+      root.appendChild(path);
+    }
     // the pens sit on the paper they were found on while it is skipped (a white pen on dark paper shows); nothing skipped: the pane's own ground
-    box.style.background = S.res && S.res.paper && S.off.has(S.res.paper) ? S.res.paper : '';
+    // (dots are mixed with the light board between them: then that shows)
+    box.style.background = anyDots() ? '#ffffff' : S.res && S.res.paper && S.off.has(S.res.paper) ? S.res.paper : '';
     for (const v of [picPane, tracedPane]) v.classList.toggle('shown', v.dataset.plotTracePane === S.view);
     for (const b of tabs.children) { const on = b.dataset.plotTraceView === S.view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
-    const n = kept().length, shapes = (svg.match(/<path\b/g) || []).length;
-    sum.textContent = `${n} layer${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}`;
-    addBtn.disabled = !n;
+    const dots = (dotsReady() && S.dotted) || null;
+    const n = kept().filter((e) => jobOf(e.hex).fill).length + (dots ? dots.pens.length : 0), shapes = (svg.match(/<path\b/g) || []).length;
+    sum.textContent = `${n} layer${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}${dots ? ` · ${dots.count.toLocaleString('en-US')} dots` : ''}`;
+    addBtn.disabled = !n || !dotsReady();
+    redot().catch((e) => console.warn('[plot] the dots were not worked out:', e));
   }
 
   for (const b of tabs.children) b.addEventListener('click', () => { S.view = b.dataset.plotTraceView; render(); });
   closeBtn.addEventListener('click', close);
   cancelBtn.addEventListener('click', close);
-  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks }, ...(S.p.from === 'mine' ? { own: myPens(), tips: Object.fromEntries(S.res.palette.map((e) => [e.hex, e.mm])) } : {}) } }); });
+  addBtn.addEventListener('click', () => { if (kept().length && dotsReady()) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), width: pic.width, height: pic.height, dots: S.dotted ? S.dotted.pens : null, trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks }, ...(S.dotted ? { jobs: { ...S.jobs }, dots: { ...S.dots }, own: myPens() } : {}), ...(S.p.from === 'mine' ? { own: myPens(), tips: Object.fromEntries(S.res.palette.map((e) => [e.hex, e.mm])) } : {}) } }); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
   _open = { close };
