@@ -284,8 +284,8 @@ async function runCornerEffect() {
 }
 
 // ---- T86 item 16e (Fred on the fan mock: "I like them all, add a choice"): the Fan centre row (its own section), on
-// CORNER_EFFECT_BOARD (T18 7x9 at 1.25 in: 4 corner fans). Each choice re-lays the frame at once (Stone adds one stone per
-// fan), a pick is ONE undo step (Undo puts the canvas and the active choice back, Redo forward), and on a frame with no
+// CORNER_EFFECT_BOARD (T18 7x9 at 1.25 in: 4 corner fans). Each choice re-lays the frame at once (Eye drops each fan's hub,
+// Stone puts one stone per fan in its place), a pick is ONE undo step (Undo puts the canvas and the active choice back, Redo forward), and on a frame with no
 // fan corner (noFanTemplate) Eye / Stone are greyed with the declared reason, the Needle never.
 export const FAN_CENTRE_ROWS = { fans: 4, noFanTemplate: 'template_9' };
 const FRAME_HASH = `(()=>{ const n=[...window.svgEditor._sketchLayer.node.querySelectorAll('[data-brick="frame"]')]; const s=n.map((x)=>x.getAttribute('points')).sort().join('|'); let h=2166136261; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return JSON.stringify({ hash: (h>>>0).toString(36), count: n.length }); })()`;
@@ -312,7 +312,9 @@ async function runFanCentre() {
     `section ${secOpened}; shown ${s0.shown}, own section ${s0.ownSection}, ${s0.buttons} buttons, active ${s0.active.join(',')}, pick ${s0.pick}`);
   await click('brickFrameFanCentre_eye', 400); await sleep(2500);
   const s1 = await fanState();
-  checkRow('frame-ui', 'Fan centre: Eye re-lays the frame at once', s1.hash !== s0.hash && s1.active.join() === 'eye' && s1.count === s0.count,
+  // (fan-hub-seam c438dc16, Fred's fan option A: each corner fan is wedges round ONE hub piece; Eye leaves the hub out --
+  // core/bricks/fan-centre.js applyFanCentre -- so it lays one piece fewer per fan, where the slices to the apex kept the count)
+  checkRow('frame-ui', `Fan centre: Eye re-lays the frame at once, each fan's hub left out (${R.fans})`, s1.hash !== s0.hash && s1.active.join() === 'eye' && s1.count === s0.count - R.fans,
     `frame ${s1.hash === s0.hash ? 'UNCHANGED' : 'changed'}, active ${s1.active.join(',')}, ${s0.count} -> ${s1.count} pieces`);
   await click('brickFrameFanCentre_stone', 400); await sleep(2500);
   const s2 = await fanState();
