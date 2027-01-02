@@ -289,6 +289,26 @@ describe('Re-trace', () => {
     expect(plots()[0].trace.merges).toEqual([]);
   });
 
+  it('a deleted colour: its row goes, its area goes to the others; Re-trace opens with it, and a tap brings it back', async () => {
+    let gone;
+    const rec = await traced(async () => {
+      gone = hexOf(ORANGE);
+      expect(overlay().querySelectorAll('[data-plot-trace-drop]').length).toBe(3); // not on the paper
+      overlay().querySelector(`[data-plot-trace-drop="${gone}"]`).click();
+      await until(() => penRows().length === 3);
+      expect(overlay().querySelector(`[data-plot-trace-undrop="${gone}"]`)).not.toBe(null);
+    });
+    expect([rec.pens.length, rec.trace.drops]).toEqual([2, [gone]]);
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 3);
+    overlay().querySelector('[data-plot-trace-undrop]').click();
+    await until(() => penRows().length === 4);
+    expect(overlay().querySelector('[data-plot-trace-dropped]')).toBe(null);
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    expect([plots()[0].pens.length, plots()[0].trace.drops]).toEqual([3, []]);
+  });
+
   it('a pen colour chosen in the window is the layer\'s; one chosen on the board shows in the window, and its layer takes the new shapes', async () => {
     const rec = await traced(async () => { recolour(hexOf(ORANGE), '#ff0000'); });
     const red = rec.pens.find((p) => p.colour === '#ff0000');

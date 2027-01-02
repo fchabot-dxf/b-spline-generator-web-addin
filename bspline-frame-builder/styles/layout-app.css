@@ -1814,6 +1814,9 @@ label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; 
 .plot-trace-side .plot-trace-mine-mm { width: 38px; min-height: 28px; padding: 0 2px; border: 0; border-left: 1px solid #ddd; background: none; text-align: right; font-size: 12px; -moz-appearance: textfield; }
 .plot-trace-mine-mm::-webkit-inner-spin-button { display: none; }
 .plot-trace-mine-x { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #666; }
+.plot-trace-drop { flex: 0 0 auto; min-width: 32px; }
+.plot-trace-dropped { align-items: center; }
+.plot-trace-dropped > span { font-size: 11.5px; color: #555; }
 .plot-trace-mine-x svg { width: 12px; height: 12px; }
 /* (one line a row: the colour's name gives way) */
 .plot-trace-pen-row .plot-trace-pen-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

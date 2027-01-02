@@ -147,7 +147,7 @@ export const canRetrace = (id) => { const r = plotById(id); return !!(r && r.tra
 export async function retracePlot(id = activePlot() && activePlot().id) {
   const r = plotById(id);
   if (!canRetrace(id)) return false;
-  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, merges: r.trace.merges, inks: tracedInks(r), own: r.trace.own, dots: r.trace.dots, name: r.source || r.name }, traceFit(r));
+  const traced = await openPlotTrace(r.trace.picture, { params: r.trace.params, off: r.trace.off, merges: r.trace.merges, drops: r.trace.drops, inks: tracedInks(r), own: r.trace.own, dots: r.trace.dots, name: r.source || r.name }, traceFit(r));
   if (!traced || !plotById(id)) return false;
   const next = inInks(withRetrace(plotById(id), tipped(readTraced(traced), traced.trace), traced.trace), traced.trace.inks, tracedInks(r));
   plotStep('Re-trace Plot', () => replacePlot(id, () => next));
