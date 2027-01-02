@@ -272,6 +272,8 @@ describe('two steps (Fred 2027-01-02, "sort of like rest machining"): fills, the
     expect(on()).toBe(true);
     way('lines').click(); await ready();
     expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ · [\d,]+ lines$/); expect(dotted()[0].getAttribute('d')).toMatch(/^M[-\d.]+ [-\d.]+L/);
+    way('benday').click(); await ready();
+    expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ · [\d,]+ dots$/); expect(dotted()[0].getAttribute('d')).toMatch(/^M[-\d.]+ [-\d.]+h0/);
     way('off').click(); await ready();
     expect(dotted()).toEqual([]);
   });
@@ -305,7 +307,7 @@ describe('Fred 2027-01-02: "use Tone, Stippling and Cross-hatching and use icons
     pick(PNG);
     await until(() => overlay() && penRows().length);
     expect(overlay().querySelector('[data-plot-trace-shade-head]').textContent).toBe('2 · Tone');
-    expect([...overlay().querySelectorAll('[data-plot-trace-way]')].map((b) => b.textContent)).toEqual(['Off', 'Stippling', 'Cross-hatching']);
+    expect([...overlay().querySelectorAll('[data-plot-trace-way]')].map((b) => b.textContent)).toEqual(['Off', 'Stippling', 'Ben-Day', 'Cross-hatching']);
     overlay().querySelector('[data-plot-trace-way="lines"]').click();
     await until(() => !$(PLOT_TRACE_IDS.add).disabled);
     const bare = [...overlay().querySelectorAll('.relief-toggle-btn, .cad-btn, .brick-row-head, .plot-trace-view-title, [data-plot-trace-drop], [data-plot-trace-row] > .cad-label')]

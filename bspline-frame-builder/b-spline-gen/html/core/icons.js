@@ -40,7 +40,8 @@ export const UI_ICONS = Object.freeze({
   'trace-tip': L('circle-dot'), 'trace-found': L('pipette'), 'trace-mine': L('pen'), 'trace-layers': L('layers'),
   'trace-bright': L('sun'), 'trace-contrast': L('contrast'), 'trace-threshold': L('moon'),
   'trace-specks': L('eraser'), 'trace-smooth': L('spline'), 'trace-soften': L('droplet'),
-  'plot-fill': L('paint-bucket'), 'plot-tone': L('blend'), 'plot-tone-off': L('ban'), 'plot-stipple': L('grip'), 'plot-crosshatch': L('hash'),
+  'plot-fill': L('paint-bucket'), 'plot-tone': L('blend'), 'plot-tone-off': L('ban'), 'plot-stipple': L('spray-can'), 'plot-benday': L('grip'), // scattered dots; a grid of them
+  'plot-crosshatch': L('hash'),
   'trace-auto': L('wand-sparkles'), 'trace-spacing': L('move-horizontal'), 'trace-separate': L('ungroup'), 'trace-undrop': L('undo-2'),
   'trace-add': L('plus'), 'trace-done': L('check'), 'trace-again': L('refresh-cw'),
   'plot-layer-change': L('mouse-pointer-click'), 'plot-layer-copy': L('copy'),

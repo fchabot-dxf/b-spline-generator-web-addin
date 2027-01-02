@@ -10,8 +10,8 @@
  */
 import { hexToRgb, labOf } from './trace-pens.js';
 
-/** TONE (Fred's names 2027-01-02: Tone, Stippling, Cross-hatching): how the picture is shaded over its fills, in the picker's order (lines: core/plot/trace-lines.js). */
-export const SHADE_WAYS = Object.freeze([Object.freeze({ id: 'off', label: 'plotTraceWayOff', icon: 'plot-tone-off' }), Object.freeze({ id: 'dots', label: 'plotTraceWayDots', icon: 'plot-stipple' }), Object.freeze({ id: 'lines', label: 'plotTraceWayLines', icon: 'plot-crosshatch' })]);
+/** TONE (Fred's names 2027-01-02: Tone, Stippling, Ben-Day, Cross-hatching): how the picture is shaded over its fills, in the picker's order (Ben-Day: core/plot/trace-benday.js; lines: core/plot/trace-lines.js). */
+export const SHADE_WAYS = Object.freeze([Object.freeze({ id: 'off', label: 'plotTraceWayOff', icon: 'plot-tone-off' }), Object.freeze({ id: 'dots', label: 'plotTraceWayDots', icon: 'plot-stipple' }), Object.freeze({ id: 'benday', label: 'plotTraceWayBenday', icon: 'plot-benday' }), Object.freeze({ id: 'lines', label: 'plotTraceWayLines', icon: 'plot-crosshatch' })]);
 /** The way kept shading settings `d` say: none kept = off. */
 export const shadeWay = (d) => (!d ? 'off' : SHADE_WAYS.some((v) => v.id === d.how) ? d.how : 'dots');
 /** The dot spacing, centre to centre (mm). Until it is set it is `ofTip` of the widest dot pen: touching here and there. */

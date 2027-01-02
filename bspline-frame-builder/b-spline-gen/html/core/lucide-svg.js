@@ -93,6 +93,7 @@ export const LUCIDE_SVG = Object.freeze({
   'sliders-horizontal': '<path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" />',
   'smile-plus': '<path d="M13.267 2.08a10 10 0 1 0 8.653 8.653" /><path d="M15 10V9" /><path d="M16 5h6" /><path d="M16.472 15a6 6 0 0 1-8.943 0" /><path d="M19 2v6" /><path d="M9 10V9" />',
   'spline': '<circle cx="19" cy="5" r="2" /><circle cx="5" cy="19" r="2" /><path d="M5 17A12 12 0 0 1 17 5" />',
+  'spray-can': '<path d="m12 19 8-3" /><path d="M14 6h-2" /><path d="M18 8.172V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.172" /><path d="m20 11-8 3" /><path d="M20 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3z" /><path d="M4 10h.01" /><path d="M4 2h.01" /><path d="M4 6h.01" /><path d="M8 4h.01" /><path d="M8 8h.01" />',
   'square-dashed-bottom': '<path d="M5 21a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2" /><path d="M9 21h1" /><path d="M14 21h1" />',
   'square-plus': '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M8 12h8" /><path d="M12 8v8" />',
   'square-square': '<rect x="3" y="3" width="18" height="18" rx="2" /><rect x="8" y="8" width="8" height="8" rx="1" />',

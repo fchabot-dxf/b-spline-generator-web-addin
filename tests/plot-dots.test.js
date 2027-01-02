@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scatter, traceDots, dotGap, DOT_GAP } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-dots.js';
+import { traceBenday } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-benday.js';
 import { traceLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-lines.js';
 import { tracePens, TRACE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
 import { newPlotFeature, withDrawing, withRetrace, plotOnBoard, plotSummary, orderDots, isDotsLayer, layerIcon, markText, plotRecordOf } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plot-place.js';
@@ -108,6 +109,29 @@ describe('shading lines (Fred 2027-01-02: "build shading lines into the app")', 
     const labels = Uint8Array.from({ length: 40000 }, (_, i) => (i % 200 < 100 ? 0 : 1)), r = traceLines({ picture: picture(200, 200, grey(60)), labels, under: [undefined, null], own: [PENCIL, { hex: '#20a040', mm: 0.5 }], mmPerPx: 0.25 });
     expect(r.used).toEqual([PENCIL.hex]);
     expect(strokes(r).every(([a, , c]) => Math.min(a, c) >= 99)).toBe(true);
+  });
+});
+
+describe('Ben-Day dots (Fred 2027-01-02: "this is different than stippling, we keep both")', () => {
+  const PEN = { hex: '#101010', mm: 2 }, grey = (v) => () => [v, v, v];
+  const run = (pic, under, own, more = {}) => traceBenday({ picture: pic, labels: new Uint8Array(pic.width * pic.height), under: [under], own, mmPerPx: 0.25, ...more });
+  const spots = (r, k = 0) => { const p = r.pens[k].points, out = []; for (let i = 0; i < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
+  it('sit on a grid: every dot has its nearest neighbours at the same distance, closer as the tone darkens', () => {
+    const near = (v) => { const s = spots(run(picture(300, 300, grey(v)), null, [PEN])).filter(([x, y]) => x > 60 && x < 240 && y > 60 && y < 240); return s.map(([x, y]) => Math.min(...s.filter((q) => q[0] !== x || q[1] !== y).map(([a, b]) => Math.hypot(a - x, b - y)))); };
+    const at = [190, 130, 30].map((v) => near(v)), g = (0.82 * 2) / 0.25;
+    for (const d of at) expect(Math.max(...d) - Math.min(...d)).toBeLessThan(1e-6);
+    [2, Math.SQRT2, 1].forEach((k, i) => expect(at[i][0]).toBeCloseTo(k * g, 5));
+  });
+  it('the tone goes in flat steps: a little darker is the same pattern; none on white or on a fill of that tone', () => {
+    const n = (v, under = null) => run(picture(300, 300, grey(v)), under, [PEN]).count;
+    expect(n(185)).toBe(n(195)); expect(n(255)).toBe(0); expect(n(120, '#787878')).toBe(0);
+  });
+  it('a darker pen goes over the lighter one, its grid at another angle; on the board they are Ben-Day layers in that order, after the fills', () => {
+    const BROWN = { hex: '#a8593a', mm: 2 }, r = run(picture(300, 300, () => [70, 40, 28]), '#f2d0b0', [PEN, BROWN], { chosen: [PEN.hex, BROWN.hex] });
+    expect(r.pens.map((p) => [p.hex, p.kind])).toEqual([[BROWN.hex, 'benday'], [PEN.hex, 'benday']]);
+    const rec = withDrawing(newPlotFeature([]), drawing(r.pens), '');
+    expect(orderDots(rec).pens.map((p) => p.name)).toEqual(['Black', 'Brown Ben-Day', 'Black Ben-Day']);
+    expect(markText(rec.pens[2])).toMatch(/ dots$/); expect(layerIcon(rec.pens[2])).toBe('plot-benday');
   });
 });
 

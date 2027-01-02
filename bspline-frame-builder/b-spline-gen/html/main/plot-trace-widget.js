@@ -12,7 +12,7 @@
  * it, the pen really used (Fred 2027-01-02): `inks`, a rule too. The Traced view draws each line at its width.
  * DELETE (same day): a row's cross gives the colour's area to the closest colours left (`drops`, a rule too); tapped under the list, it is back.
  * TWO STEPS (Fred 2027-01-02, "separation of concerns", "sort of like rest machining"): FILLS, the ticked colours; then SHADING over the
- * whole picture (Off, Dots: core/plot/trace-dots.js, Lines: core/plot/trace-lines.js), which adds only what the fills left out. An unticked
+ * whole picture (Off, Stippling: core/plot/trace-dots.js, Ben-Day: trace-benday.js, Cross-hatching: core/plot/trace-lines.js), which adds only what the fills left out. An unticked
  * colour is bare wood to it; the paper colour stays bare. Its pens are My pens, else the picture's colours.
  *
  * Built on the app's own dialog classes (cad-modal-overlay / -window / -header / -body / -footer, as main/stl-library-sheet.js)
@@ -25,6 +25,7 @@ import { UI_LABELS } from '../core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, penList, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges, cleanDrops, matchInks } from '../core/plot/trace-merge.js';
 import { traceLines, lineGap } from '../core/plot/trace-lines.js';
+import { traceBenday, bendayGap } from '../core/plot/trace-benday.js';
 import { SHADE_WAYS, shadeWay, traceDots, DOT_GAP, dotGap } from '../core/plot/trace-dots.js';
 import { myPens, setMyPens } from './my-pens.js';
 import { withLoadingStage } from '../core/loading-signal.js';
@@ -91,6 +92,8 @@ const el = (tag, attrs = {}, kids = []) => {
 };
 /** An icon (core/icons.js) and its words, for a button, a label or a heading. */
 const said = (icon, text) => [uiIconEl(icon), el('span', { text })];
+/** What makes each way of toning, and a pen's own spacing where it has one (stippling: one for all its pens). */
+const TONE = Object.freeze({ dots: { make: traceDots }, benday: { make: traceBenday, gap: bendayGap }, lines: { make: traceLines, gap: lineGap } });
 const TOUCH = 'min-height:var(--touch-target-min, 0px);';
 let _open = null; // the one widget up: { close }
 
@@ -153,7 +156,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     const { labels, hexes, picture } = S.res.grid, none = bare();
     const under = hexes.map((h) => (none.has(h) ? undefined : S.off.has(h) ? null : inkOf(h))), own = dotOwn();
     const chosen = S.dots.pens && own.some((q) => S.dots.pens.includes(q.hex)) ? S.dots.pens : null;
-    const made = await withLoadingStage('plotTrace', async () => (S.dots.how === 'lines' ? traceLines : traceDots)({ picture, labels, under, own, chosen, gapMm: S.dots.gap, mmPerPx: S.res.mmPerPx }));
+    const made = await withLoadingStage('plotTrace', async () => TONE[S.dots.how].make({ picture, labels, under, own, chosen, gapMm: S.dots.gap, mmPerPx: S.res.mmPerPx }));
     if (closed || key !== dotState()) return;
     S.dotKey = key; S.dotted = made;
     render();
@@ -285,7 +288,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     return shading() ? [...head, ...dotRows()] : head;
   }
   function shadeWays() {
-    return el('div', { class: 'relief-toggle', role: 'group', 'aria-label': UI_LABELS.plotTraceTone, style: 'margin-bottom:8px;' }, SHADE_WAYS.map((v) => {
+    return el('div', { class: 'relief-toggle plot-trace-ways', role: 'group', 'aria-label': UI_LABELS.plotTraceTone, style: 'margin-bottom:8px;' }, SHADE_WAYS.map((v) => {
       const b = el('button', { type: 'button', class: `relief-toggle-btn${v.id === S.dots.how ? ' active' : ''}`, 'data-plot-trace-way': v.id, 'aria-pressed': String(v.id === S.dots.how), style: TOUCH }, said(v.icon, UI_LABELS[v.label]));
       b.addEventListener('click', () => { if (v.id !== S.dots.how) { S.dots = { ...S.dots, how: v.id, gap: 0 }; resized(); } }); // (each way has its own spacing)
       return b;
@@ -301,12 +304,12 @@ export async function openPlotTrace(file, start = null, fit = null) {
       return b;
     };
     const chips = widths.flatMap((mm) => [widths.length > 1 ? el('div', { class: 'plot-trace-dot-width', 'data-plot-trace-dot-width': String(mm), text: `${mm} mm` }) : null, ...own.filter((q) => q.mm === mm).map(chip)]);
-    const lined = S.dots.how === 'lines';
+    const lined = S.dots.how === 'lines', gapOf = TONE[S.dots.how].gap;
     const auto = S.dots.pens ? el('button', { type: 'button', class: 'plot-trace-mine-pen add', 'data-plot-trace-dot-auto': '' }, said('trace-auto', UI_LABELS.plotTraceDotAuto)) : null;
     if (auto) auto.addEventListener('click', () => { S.dots = { ...S.dots, pens: null }; render(); });
     const a = { min: String(DOT_GAP.min), max: String(DOT_GAP.max), step: String(DOT_GAP.step), 'aria-label': UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'] }, id = `${PLOT_TRACE_IDS.control}dotGap`;
     const s = el('input', { type: 'range', id: `${id}Slider`, class: 'cad-slider', ...a }), box = el('input', { type: 'number', id, ...a });
-    s.value = box.value = String(S.dots.gap || (lined ? lineGap(0, { mm: Math.min(...own.filter((q) => used.includes(q.hex)).map((q) => q.mm), DOT_GAP.max) }) : made.gapMm || dotGap(0, own)));
+    s.value = box.value = String(S.dots.gap || (gapOf ? gapOf(0, { mm: Math.min(...own.filter((q) => used.includes(q.hex)).map((q) => q.mm), DOT_GAP.max) }) : made.gapMm || dotGap(0, own)));
     const set = (v) => { if (Number(v) > 0) S.dots = { ...S.dots, gap: dotGap(Number(v), own) }; render(); };
     s.addEventListener('input', () => { box.value = s.value; });
     s.addEventListener('change', () => set(s.value));

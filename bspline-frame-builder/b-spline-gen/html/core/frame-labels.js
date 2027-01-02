@@ -168,6 +168,7 @@ export const UI_LABELS = Object.freeze({
   plotTraceDotsHead: 'Tone pens',
   plotTraceWayOff: 'Off',
   plotTraceWayDots: 'Stippling',
+  plotTraceWayBenday: 'Ben-Day',
   plotTraceWayLines: 'Cross-hatching',
   plotTraceDotGap: 'Dot spacing (mm)',
   plotTraceLineGap: 'Tightest line spacing (mm)',

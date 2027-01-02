@@ -66,7 +66,7 @@ export function newPlotFeature(records = []) {
 // whose lines are ONE point each. A layer of SHADING LINES (core/plot/trace-lines.js) is the same with kind: 'lines': four numbers a
 // stroke. Neither goes to Fusion: thousands of short curves (core/plot/plot-send.js).
 /** What a layer of dots holds: numbers per mark, and its word in names and counts. */
-const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'stippling', one: 'dot', icon: 'plot-stipple' }), lines: Object.freeze({ per: 4, word: 'cross-hatching', one: 'line', icon: 'plot-crosshatch' }) });
+const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'stippling', one: 'dot', icon: 'plot-stipple' }), benday: Object.freeze({ per: 2, word: 'Ben-Day', one: 'dot', icon: 'plot-benday' }), lines: Object.freeze({ per: 4, word: 'cross-hatching', one: 'line', icon: 'plot-crosshatch' }) });
 const marksOf = (pen) => MARKS[pen.kind] || MARKS.dots;
 /** How many dots or shading lines a layer holds, and that in words. */
 export const markCount = (pen) => pen.dots.length / marksOf(pen).per;
@@ -122,7 +122,7 @@ export function orderDots(rec) {
   for (let i = fills.length - 1; i >= 0; i--) {
     const d = dots.find((q) => same(q, fills[i]));
     if (!d) continue;
-    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); if (d.kind !== 'lines') dots = [d, ...dots.filter((q) => q !== d)]; } // (shading lines cross: theirs is the order they were made in) // (a thinner pen's details stay over it)
+    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); if ((d.kind || 'dots') === 'dots') dots = [d, ...dots.filter((q) => q !== d)]; } // (the others go over each other: theirs is the order they were made in) // (a thinner pen's details stay over it)
     break;
   }
   return { ...rec, pens: [...fills, ...dots] };
