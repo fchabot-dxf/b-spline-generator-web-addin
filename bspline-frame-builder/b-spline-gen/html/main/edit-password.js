@@ -77,6 +77,8 @@ export function askPassword(title) {
 
 const _cancelled = () => new Response(JSON.stringify({ error: EDIT_PASSWORD.cancelledError }), { status: 401, headers: { 'Content-Type': 'application/json' } });
 const _withPassword = (init, pw) => ({ ...init, headers: { ...(init && init.headers), Authorization: `Bearer ${pw}` } });
+/** The same Bearer header for a caller that must never prompt (main/usage-log.js: a background upload). */
+export const withEditPassword = _withPassword;
 
 /**
  * fetch() for a WRITE: the cached password (asked once if there is none); a 401 re-asks once and retries; a

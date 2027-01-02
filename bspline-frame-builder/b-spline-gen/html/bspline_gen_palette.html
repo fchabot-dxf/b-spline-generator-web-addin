@@ -1751,6 +1751,15 @@
           </div>
           <div id="editPasswordStatus" style="font-size:11px; color:#666; margin-top:6px;"></div>
         </div>
+        <!-- Fred 2026-12-31: a log of what he reaches for, to guide the Easy mode redesign (main/usage-log.js); owner device only -->
+        <div class="cad-panel-section" id="usageLogSection" data-usage-skip>
+          <label class="cad-label">Usage log</label>
+          <div id="usageLogStatus" style="font-size:12px; color:#444;"></div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button type="button" id="usageLogDownload" class="cad-btn cad-btn-secondary">Download</button>
+            <button type="button" id="usageLogClear" class="cad-btn cad-btn-secondary">Clear</button>
+          </div>
+        </div>
         <!-- Fred 2026-11-22: the one-click add-in installers, filled from main/addin-download.js ADDIN_INSTALLERS on
              opening Settings (main/header-controls.js); hidden inside Fusion, where the add-in checks for updates -->
         <div class="cad-panel-section" id="addinInstallSection">

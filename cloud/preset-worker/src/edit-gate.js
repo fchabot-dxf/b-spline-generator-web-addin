@@ -10,6 +10,8 @@ export const EDIT_GATE = Object.freeze({
   secret: 'EDIT_PASSWORD',
   paths: /^\/(projects|presets)(\/|$)/,
   methods: Object.freeze(['PUT', 'DELETE', 'POST']),
+  // the owner's usage log (src/usage-route.js) is private: its READS need the password too
+  readPaths: /^\/usage(\/|$)/,
   // Mathieu Connery's app (APPS/MathieuConnery, connery-project-manager.js) keeps its projects in the same
   // store under this prefix and has no password: its writes stay open, and they can never touch a B-spline key.
   exemptNamePrefixes: Object.freeze(['connery:']),
@@ -28,7 +30,8 @@ function nameOf(path) {
 
 /** Does EDIT_GATE cover this request? */
 export function gateApplies(method, path) {
-  if (!EDIT_GATE.methods.includes(method) || !EDIT_GATE.paths.test(path)) return false;
+  if (method === 'GET' && EDIT_GATE.readPaths.test(path)) return true;
+  if (!EDIT_GATE.methods.includes(method) || !(EDIT_GATE.paths.test(path) || EDIT_GATE.readPaths.test(path))) return false;
   const name = nameOf(path);
   return !(name && EDIT_GATE.exemptNamePrefixes.some((p) => name.startsWith(p)));
 }

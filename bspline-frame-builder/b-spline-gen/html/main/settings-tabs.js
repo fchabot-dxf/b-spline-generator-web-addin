@@ -13,7 +13,7 @@ export const SETTINGS_TABS = Object.freeze([
   Object.freeze({ id: 'general', label: 'General', rows: Object.freeze(['settingsUndoRow', 'settingsHapticRow', 'settingsJobTimelineRow', 'settingsThickenRow']) }),
   Object.freeze({ id: 'devices', label: 'Devices', rows: Object.freeze(['espPanelSection', 'gamepadSection']) }),
   Object.freeze({ id: 'fusion', label: 'Fusion', rows: Object.freeze(['clearFusionSection', 'addinInstallSection', 'settingsSendCentrelinesRow']) }),
-  Object.freeze({ id: 'help', label: 'Help', rows: Object.freeze(['settingsShortcutsRow', 'btnCopyLogSection', 'editPasswordSection', 'settingsVersionRow']) }),
+  Object.freeze({ id: 'help', label: 'Help', rows: Object.freeze(['settingsShortcutsRow', 'btnCopyLogSection', 'editPasswordSection', 'usageLogSection', 'settingsVersionRow']) }),
 ]);
 export const SETTINGS_UNLISTED_TAB = 'general';
 export const SETTINGS_DEFAULT_TAB = 'general';

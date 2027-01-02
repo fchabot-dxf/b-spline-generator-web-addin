@@ -42,11 +42,12 @@ import { handlePanel, PanelHub } from './panel-route.js';
 export { PanelHub };
 import { readBoundedBody } from './body.js';
 import { checkEditGate, isGateKey } from './edit-gate.js';
+import { handleUsage, isUsageKey } from './usage-route.js';
 import { checkWeeklyGate } from './weekly-gate.js';
 import { INDEX_KEY, defineIndex, listItems, indexUpsert, indexRemove, rememberIfMissing } from './presets-index.js';
 
 // The KV listings served from one index key instead of list() (presets-index.js).
-const PRESETS_INDEX = defineIndex({ key: INDEX_KEY, hidden: isGateKey });
+const PRESETS_INDEX = defineIndex({ key: INDEX_KEY, hidden: (k) => isGateKey(k) || isUsageKey(k) });
 const ppIndex = (kind) => defineIndex({
   key: `__index::${kind}`,
   prefix: `${kind}/`,
@@ -242,6 +243,10 @@ async function handleBspline(request, env, method) {
   // F35 item 34: the edit password on project writes (EDIT_GATE: PUT/DELETE /projects|/presets, Connery's exempt)
   const gated = weekly.allowed ? null : await checkEditGate(request, env, method, path, json);
   if (gated) return gated;
+
+  // The owner's usage log (/usage/<deviceId>): behind the edit password for reads AND writes (EDIT_GATE.readPaths)
+  const usage = await handleUsage(request, env, method, path, json);
+  if (usage) return usage;
 
   // List: GET /projects or /presets
   if ((path === '/projects' || path === '/presets') && method === 'GET') {
