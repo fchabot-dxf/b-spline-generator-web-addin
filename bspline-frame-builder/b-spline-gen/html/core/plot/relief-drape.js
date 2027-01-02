@@ -25,6 +25,7 @@ export const PLOT_DRAPE = Object.freeze({
   pressMm: 0.5,        // how far under the surface the pen is commanded (the spring takes it up)
   steepDeg: 35,        // a surface slope above this marks the spot: a vertical spring pen may skid there
   penWidthMm: 0.5,     // a pen whose <g> has no stroke-width draws this wide (Sketch-Studio's own default)
+  tipGrid: 8,          // the relief under a pen's tip is looked at this many times per tip radius (tipSampler)
   syncMaxPathMm: 4000, // a drawing with more line than this drapes behind the loading card (main/plot-controller.js; ~10 ms per 2.5 m measured)
 });
 
@@ -109,6 +110,32 @@ export function reliefSampler({ heights, nx, nz, widthIn: W, heightIn: H }, { ro
     const zx = det ? (e.zu * e.yv - e.zv * e.yu) / det : 0;
     const zy = det ? (e.zv * e.xu - e.zu * e.xv) / det : 0;
     return { z: e.z, slopeDeg: Math.atan(Math.hypot(zx, zy)) * 180 / Math.PI, inside };
+  };
+}
+
+/**
+ * Where a round tip `tipMm` wide touches the relief: sample(x, y) with z = how high the tip's lowest point stands when the tip, a
+ * ball, first touches anything under it. On the flat that is the surface; beside a wall the tip rides up it; over a joint narrower
+ * than itself it stays on the two edges (the shop's LinuxCNC session, 2027-01-02: followed as a point, a 2 mm tip went up to
+ * 3.6 mm into the steep walls). The heights are kept as they are looked up, so a whole drawing asks for each spot once.
+ */
+export function tipSampler(sample, tipMm, grid = PLOT_DRAPE.tipGrid) {
+  const R = tipMm / 2 / MM_PER_IN;
+  if (!(R > 0)) return sample;
+  const step = R / grid, rows = new Map(), heightAt = (i, j) => {
+    let row = rows.get(j); if (!row) rows.set(j, row = new Map());
+    let z = row.get(i); if (z === undefined) row.set(i, z = sample(i * step, j * step).z);
+    return z;
+  };
+  return function touch(x, y) {
+    const s = sample(x, y); let z = s.z;
+    for (let j = Math.ceil((y - R) / step); j * step <= y + R; j++) {
+      for (let i = Math.ceil((x - R) / step); i * step <= x + R; i++) {
+        const left = R * R - (i * step - x) ** 2 - (j * step - y) ** 2;
+        if (left >= 0) z = Math.max(z, heightAt(i, j) + Math.sqrt(left) - R);
+      }
+    }
+    return { ...s, z };
   };
 }
 

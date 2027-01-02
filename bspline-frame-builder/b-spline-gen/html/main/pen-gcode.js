@@ -5,7 +5,7 @@
  * where it has one (desktop Chrome / Edge), else a plain download.
  */
 import { P, isFusionMode, lastResult } from '../core/state.js';
-import { chosenSetup, cutsTop, stockFacts, zeroWords } from '../core/fusion-stock.js';
+import { chosenSetup, cutsTop, zeroOnMachine } from '../core/fusion-stock.js';
 import { PEN_GCODE, PEN_SAVE, penProgram } from '../core/plot/pen-gcode.js';
 import { plotInkOnBoard } from '../core/plot/plot-send.js';
 import { plotRecords } from '../core/plot/plot-place.js';
@@ -36,7 +36,7 @@ export async function penGcodeFile(index, preview = AppState.preview) {
   if (!pen || !setup || !lastResult) return null;
   const board = currentProjectName();
   const out = await withExportResolution(preview, () => withLoadingStage('penGcode', async () => penProgram({
-    pen: { ...pen, name: pen.label }, setup, ...carvedRelief(), board: { w: P.widthIn, h: P.heightIn }, title: board || 'B-Spline', zero: zeroWords(stockFacts(setup)) || '',
+    pen: { ...pen, name: pen.label }, setup, ...carvedRelief(), board: { w: P.widthIn, h: P.heightIn }, title: board || 'B-Spline', zero: zeroOnMachine(setup) || '',
   })));
   if (!out.lines) return null;
   return { ...out, fileName: penFileName(index, pen.label) };
@@ -96,5 +96,6 @@ export function syncPenGcode(doc = typeof document !== 'undefined' ? document : 
     body.append(row);
   });
   say('Draw after the carving, before the board is cut out of its stock.'); // Fred 2027-01-02
-  say(`Touch the pen tip on the work zero above and set it as ${PEN_GCODE.wcs}. The carving's G54 stays as it is.`);
+  const spot = zeroOnMachine(setup); // as the stock lies on the machine: the board may be turned in it
+  say(`Touch the pen tip on ${spot ? `the work zero (on the machine: ${spot.toLowerCase()})` : 'the work zero above'} and set it as ${PEN_GCODE.wcs}. The carving's G54 stays as it is.`);
 }

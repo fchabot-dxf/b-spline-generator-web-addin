@@ -8,7 +8,7 @@
  * its tip is touched on the same point of the stock the setup's zero is on. The carving's G54 is never used nor changed.
  */
 import { toSetup } from '../fusion-stock.js';
-import { MM_PER_IN, PLOT_DRAPE, drapePens } from './relief-drape.js';
+import { MM_PER_IN, PLOT_DRAPE, drapePens, tipSampler } from './relief-drape.js';
 import { linemerge, linesort } from './shared/optimize/index.js';
 
 /** upMm, liftFeed and drawFeed = the PLOT page's own first values (pen up 5 mm, 60 ipm). */
@@ -54,12 +54,13 @@ export function orderLines(lines) {
 }
 
 /**
- * One pen's program. `pen` = { name, lines } in board inches (plot-send.js plotInkOnBoard), `setup` = the chosen CAM setup,
+ * One pen's program. `pen` = { name, lines, widthMm: its round tip's } in board inches (plot-send.js plotInkOnBoard), `setup` = the chosen CAM setup,
  * `sample` / `inside` = the carved relief and the panel's trim, `topZ` = the relief's highest point (inches).
  * -> { text, lines: how many it draws, mm: their length } ; lines 0 = no ink on the panel, text ''.
  */
-export function penProgram({ pen, setup, sample, inside = null, topZ, board = null, title = '', zero = '' }) {
-  const o = PEN_GCODE, up = o.upMm / MM_PER_IN;
+export function penProgram({ pen, setup, sample: surface, inside = null, topZ, board = null, title = '', zero = '' }) {
+  const o = PEN_GCODE, up = o.upMm / MM_PER_IN, tip = pen.widthMm > 0 ? pen.widthMm : PLOT_DRAPE.penWidthMm;
+  const sample = tipSampler(surface, tip);
   const runs = drapePens([{ ...pen, lines: orderLines(pen.lines) }], sample, { inside })[0].draped.map((r) => straighten(r, o.flatMm / MM_PER_IN));
   if (!runs.length) return { text: '', lines: 0, mm: 0 };
   const at = (x, y, z) => toSetup(setup, [x, y, z]).map((v) => num(v * MM_PER_IN));
@@ -81,7 +82,7 @@ export function penProgram({ pen, setup, sample, inside = null, topZ, board = nu
   const head = [
     `(${plain(title) || 'Plot'}: ${plain(pen.name)})`,
     `(Zero: the pen tip on ${plain(zero) || 'the setup zero'}, kept in ${o.wcs}. Setup: ${plain(setup.name)})`,
-    `(Pen up: ${num(o.upMm)} mm, press: ${num(PLOT_DRAPE.pressMm)} mm)`,
+    `(Pen tip: ${num(tip)} mm, round. Pen up: ${num(o.upMm)} mm, press: ${num(PLOT_DRAPE.pressMm)} mm)`,
     ...(board ? [`(Board: ${num(board.w * MM_PER_IN)} x ${num(board.h * MM_PER_IN)} mm)`] : []),
   ];
   const out = [

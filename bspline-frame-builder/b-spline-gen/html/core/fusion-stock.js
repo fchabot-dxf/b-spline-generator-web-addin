@@ -97,9 +97,20 @@ export function stockFacts(s) {
 /** "Front left, top of the stock"; null = the zero is on no corner, edge or centre of the stock. */
 export function zeroWords(facts) {
   if (!facts || !facts.zeroAt) return null;
-  const [y, x, z] = facts.zeroAt;
+  return cornerWords(...facts.zeroAt);
+}
+
+function cornerWords(y, x, z) {
   const plan = x === 'Middle' && y === 'Middle' ? 'Centre' : y === 'Middle' ? `${x}, middle` : x === 'Middle' ? `${y}, middle` : `${y} ${x.toLowerCase()}`;
   return `${plan}, ${z.toLowerCase()} of the stock`;
+}
+
+/** The same spot as it lies on the MACHINE: right is the setup's own X+, back its Y+, whichever way the board is turned in it (the
+ *  shop's LinuxCNC session, 2027-01-02: "Front right" of the board is the stock's front left corner there). null as zeroWords. */
+export function zeroOnMachine({ stock: { lo, hi } }) {
+  const near = (v) => Math.abs(v) <= FUSION_STOCK.atIn;
+  const at = [['Left', 'Right'], ['Front', 'Back'], ['Bottom', 'Top']].map(([a, b], k) => (near(lo[k]) ? a : near(hi[k]) ? b : near(lo[k] + hi[k]) ? 'Middle' : null));
+  return at.every(Boolean) ? cornerWords(at[1], at[0], at[2]) : null;
 }
 
 /** A board point (inches) as the setup's own coordinates (inches from its zero): what its G-code would say. */

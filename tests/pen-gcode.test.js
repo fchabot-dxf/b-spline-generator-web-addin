@@ -28,11 +28,43 @@ const grid = (f) => { const h = new Float32Array(NX * NZ); for (let j = 0; j < N
 const relief = (f) => { const heights = grid(f); return { sample: reliefSampler({ heights, nx: NX, nz: NZ, widthIn: W, heightIn: H }), topZ: heights.reduce((a, b) => Math.max(a, b)) }; };
 const cross = (x, y, r = 0.1) => [[[x - r, y], [x + r, y]], [[x, y - r], [x, y + r]]];
 
+describe('the pen tip', () => {
+  // a 45-degree-plus wall: 0.2 in left, 0.7 in right, the slope in between steep
+  const wall = relief((x) => 0.2 + 0.5 / (1 + Math.exp(-x / 0.03)));
+  const reach = (text, r) => { // how deep a ball of radius r (mm) goes into the relief, the press taken out: the worst of the moves
+    let worst = -Infinity;
+    for (const m of moves(text).filter((q) => q.g === '1' && /X/.test(q.line))) {
+      const [x, y, z] = toBoard(m);
+      for (let a = -r; a <= r; a += r / 20) for (let b = -r; b <= r; b += r / 20) {
+        const d2 = a * a + b * b; if (d2 > r * r) continue;
+        worst = Math.max(worst, wall.sample(x + a / MM, y + b / MM).z * MM - (z * MM + PLOT_DRAPE.pressMm + r - Math.sqrt(r * r - d2)));
+      }
+    }
+    return worst;
+  };
+  const line = [[[-0.6, 0], [0.6, 0]], [[0.02, -1], [0.02, 1]]];
+
+  it('a 2 mm tip stays out of a steep wall, touching it (the LinuxCNC simulator, 2027-01-02: up to 3.6 mm inside)', () => {
+    const { text } = penProgram({ pen: { name: 'Blue', widthMm: 2, lines: line }, setup: SETUP, ...wall });
+    const deep = reach(text, 1);
+    expect(deep).toBeLessThan(0.05);
+    expect(deep).toBeGreaterThan(-0.05);
+    expect(text).toContain('(Pen tip: 2 mm, round.');
+  });
+
+  it('on the flat the tip is the surface, whatever its width', () => {
+    for (const widthMm of [0.5, 2]) {
+      const { text } = penProgram({ pen: { name: 'x', widthMm, lines: cross(0, 0) }, setup: SETUP, ...relief(() => 0.3) });
+      for (const m of moves(text).filter((q) => q.g === '1' && /X/.test(q.line))) expect(toBoard(m)[2] * MM).toBeCloseTo(0.3 * MM - PLOT_DRAPE.pressMm, 2);
+    }
+  });
+});
+
 describe('the pen file', () => {
   it('draws on the relief where the setup says: every drawing move back on its line, the press under the surface', () => {
     const R = relief((x, y) => 0.4 + 0.05 * Math.sin(12 * x) * Math.cos(9 * y));
     const lines = [...cross(0, 0), ...cross(1.5, 2.5), ...cross(-1.5, -2.5)];
-    const { text, lines: n } = penProgram({ pen: { name: 'Blue', lines }, setup: SETUP, ...R });
+    const { text, lines: n } = penProgram({ pen: { name: 'Blue', widthMm: 0.01, lines }, setup: SETUP, ...R });
     expect(n).toBe(6);
     const drawn = moves(text).filter((m) => m.g === '1' && /X/.test(m.line)).map(toBoard);
     expect(drawn.length).toBeGreaterThan(12);

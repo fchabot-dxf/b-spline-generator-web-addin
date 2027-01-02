@@ -10,7 +10,7 @@ import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/stat
 import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
 import { REBUILD_INERT_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { COORD_SYSTEM } from '../bspline-frame-builder/b-spline-gen/html/core/coords.js';
-import { FUSION_STOCK, stockRecord, stockFacts, chosenSetup, zeroWords, toSetup, cutsTop, stockOutline } from '../bspline-frame-builder/b-spline-gen/html/core/fusion-stock.js';
+import { FUSION_STOCK, stockRecord, stockFacts, chosenSetup, zeroWords, zeroOnMachine, toSetup, cutsTop, stockOutline } from '../bspline-frame-builder/b-spline-gen/html/core/fusion-stock.js';
 import { onStockPulled, syncFusionStock, bindFusionStock } from '../bspline-frame-builder/b-spline-gen/html/main/fusion-stock.js';
 import { syncPlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { parsePlotSvg } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
@@ -41,6 +41,15 @@ describe('the reading in the board’s own words', () => {
     const back = stockRecord(JEAN, OPTS).setups[0];
     expect(cutsTop(back)).toBe(false);
     expect(zeroWords(stockFacts(back))).toBe('Front left, bottom of the stock');
+  });
+
+  it('the zero as the stock lies on the machine: X+ is right, Y+ is back (the LinuxCNC simulator, 2027-01-02)', () => {
+    const s = chosenSetup(stockRecord(JEAN, OPTS));
+    expect(zeroOnMachine(s)).toBe('Front left, top of the stock'); // all the work at +X +Y from it
+    const from = (lo, hi) => zeroOnMachine({ ...s, stock: { lo, hi } });
+    expect(from([-12.75, -5.5, -1], [0, 0, 0])).toBe('Back right, top of the stock');
+    expect(from([-6, -3, 0], [6, 3, 1])).toBe('Centre, bottom of the stock');
+    expect(from([-1, -3, 0], [6, 3, 1])).toBe(null);
   });
 
   it('a board point in the setup’s own coordinates: the corners of the model box come back', () => {
