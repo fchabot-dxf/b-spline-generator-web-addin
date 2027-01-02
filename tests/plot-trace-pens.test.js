@@ -4,7 +4,7 @@
 // the traced SVG becomes one pen per colour through the ordinary-SVG import.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, workScale, traceParam, pickPalette, paperColour, speckArea, tracePens, keptSvg, hexToRgb, toned,
+  TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, workScale, traceParam, pickPalette, paperColour, speckArea, tracePens, penList, keptSvg, hexToRgb, toned,
 } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-merge.js';
 import { readPlotDrawing } from '../bspline-frame-builder/b-spline-gen/html/core/plot/plain-svg.js';
@@ -209,6 +209,45 @@ describe('My pens (Fred 2027-01-02: "predefine my pen colors and let the trace a
   });
   it('an empty list: the colours come from the picture', () => {
     expect(tracePens(face(), { from: 'mine' }, { own: [] }).svg).toBe(tracePens(face(), {}).svg);
+  });
+
+  describe('pens of different widths ("a pen can only use a single width, I can have multiple widths in a set")', () => {
+    // 200 x 200 px at 0.25 mm a pixel: a black block 15 mm wide, and five black slats 0.75 mm thick, 2 mm apart, on grey
+    const slats = () => {
+      const data = new Uint8ClampedArray(200 * 200 * 4);
+      for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+        const dark = (x >= 20 && x < 80 && y >= 20 && y < 80) || (x >= 110 && x < 170 && y >= 100 && y < 140 && (y - 100) % 8 < 3), v = dark ? 0 : 150;
+        data.set([v, v, v, 255], (y * 200 + x) * 4);
+      }
+      return { width: 200, height: 200, data };
+    };
+    const run = (own, more = {}) => tracePens(slats(), { from: 'mine', pens: 6, specks: 1, smooth: 0 }, { own, fit: () => 0.25, ...more });
+    const WIDE = [{ hex: '#969696', mm: 2 }, { hex: '#000000', mm: 2 }];
+    const shapesOf = (r, hex) => (r.svg.match(new RegExp(`<path fill="rgb\\(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')}\\)"`, 'g')) || []).length;
+
+    it('wide pens alone lose the slats; a thin pen draws them, last, and leaves the block to the wide one', () => {
+      expect(run(WIDE).palette.map((e) => [e.hex, e.pathCount])).toEqual([['#969696', 1], ['#000000', 1]]);
+      const r = run([...WIDE, { hex: '#000000', mm: 0.5 }]), fine = r.palette[r.palette.length - 1];
+      expect(r.palette.map((e) => e.mm)).toEqual([2, 2, 0.5]);
+      expect(fine.pathCount).toBe(5);
+      expect(r.palette.find((e) => e.hex === '#000000').pathCount).toBe(1);
+      expect([fine.box.x0 > 105, fine.box.y0 > 95]).toEqual([true, true]); // nothing on the block
+      expect(r.svg.lastIndexOf('rgb(0,0,0)')).toBeLessThan(r.svg.indexOf('rgb(0,0,1)'));
+      expect(shapesOf(r, '#000001')).toBe(5);
+    });
+    it('a thin pen with no detail to draw is not used', () => {
+      expect(run([...WIDE, { hex: '#ff0000', mm: 0.5 }]).palette.map((e) => e.hex)).toEqual(['#969696', '#000000']);
+    });
+    it('the thin black merged into the wide one: no fine layer', () => {
+      const r = run([...WIDE, { hex: '#000000', mm: 0.5 }], { merges: [{ target: '#000000', members: ['#000000', '#000001'] }] });
+      expect(r.palette.map((e) => e.mm)).toEqual([2, 2]);
+    });
+    it('the list: a colour alone is a 2 mm pen; the same pen once; the same colour in two widths = two pens', () => {
+      expect(penList(['#FF0000', '#ff0000', { hex: '#ff0000', mm: 0.7 }, { hex: '#ff0000', mm: 0.7 }, { hex: 'red' }, null, { hex: '#00ff00', mm: 99 }]))
+        .toEqual([{ hex: '#ff0000', mm: 2 }, { hex: '#ff0001', mm: 0.7 }, { hex: '#00ff00', mm: 5 }]);
+      const list = penList(['#000000', { hex: '#000000', mm: 0.5 }]);
+      expect(penList(list)).toEqual(list);
+    });
   });
 });
 

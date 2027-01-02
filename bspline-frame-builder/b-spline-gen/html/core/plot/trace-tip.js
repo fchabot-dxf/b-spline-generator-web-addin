@@ -7,7 +7,7 @@
  *      colour ends instead of covering its neighbour. A patch too thin for that keeps its middle, and is drawn a little wide.
  * All by exact distances (distanceTo: two passes, the same time whatever the number of colours).
  */
-export const TIP = Object.freeze({ thin: 0.5, inset: 0.75, minPx: 1 }); // thin: of the width; inset: of HALF the width (the rest overlaps, no bare seam); under minPx px wide: nothing to do
+export const TIP = Object.freeze({ thin: 0.5, whole: 1, inset: 0.75, minPx: 1 }); // thin: of the width (whole: when a thinner pen of the same colour can take the patch); inset: of HALF the width (the rest overlaps, no bare seam); under minPx px wide: nothing to do
 
 const FAR = 1e12;
 function pass(f, n, d, v, z) { // Felzenszwalb & Huttenlocher's lower envelope of parabolas, one row
@@ -37,12 +37,26 @@ function toEdge(labels, w, h) {
 }
 const reach = (px) => Math.max(0, px - 0.5) ** 2; // an edge pixel's centre sits half a pixel inside the edge
 
-/** `labels` with every patch too thin for a `tip` px line given to the nearest colour that stays. The same array when nothing is. */
-export function dropThin(labels, w, h, tip) {
-  const a = (tip * TIP.thin) / 2;
-  if (!(tip >= TIP.minPx)) return labels;
-  const edge = toEdge(labels, w, h), core = distanceTo((i) => edge[i] >= reach(a), w, h);
-  return grown(labels, w, h, (i) => core[i] <= (a + 0.5) ** 2);
+/** A label's line width: `tip` is one width, or one per label (pens of different widths; 0 = a label no line draws). */
+const widthOf = (tip) => (Array.isArray(tip) ? (l) => tip[l] || 0 : () => tip);
+const widest = (tip) => (Array.isArray(tip) ? Math.max(...tip) : tip);
+
+/** `labels` with every patch too thin for its line (`tip` px, or a list of them by label) given to the nearest colour that stays. The same array when nothing is.
+ *  `shared`: a Set of the labels a thinner pen of the same colour draws too: they keep only patches their own line fits in (TIP.whole). */
+export function dropThin(labels, w, h, tip, shared = new Set()) {
+  if (!(widest(tip) >= TIP.minPx)) return labels;
+  const of = widthOf(tip), edge = toEdge(labels, w, h), keep = new Uint8Array(labels.length);
+  for (const t of new Set(Array.isArray(tip) ? tip : [tip])) for (const both of shared.size ? [false, true] : [false]) { // each width on its own
+    const a = (t * (both ? TIP.whole : TIP.thin)) / 2, mine = (i) => of(labels[i]) === t && shared.has(labels[i]) === both;
+    const core = distanceTo((i) => mine(i) && edge[i] >= reach(a), w, h);
+    for (let i = 0; i < keep.length; i++) if (mine(i) && core[i] <= (a + 0.5) ** 2) keep[i] = 1;
+  }
+  return grown(labels, w, h, (i) => keep[i]);
+}
+/** `labels` with every patch a `tip` px line has room in made `none`: what is left is only what is too fine for that line. */
+export function onlyFine(labels, w, h, tip, none) {
+  const edge = toEdge(labels, w, h), core = distanceTo((i) => labels[i] !== none && edge[i] >= reach(tip / 2), w, h);
+  return labels.map((l, i) => (core[i] <= (tip / 2 + 1) ** 2 ? none : l));
 }
 /** `labels` with every pixel where keep(i) is false given to the nearest patch that is kept (all of them when none is). */
 function grown(labels, w, h, keep) {
@@ -74,10 +88,10 @@ export function dropSmall(labels, w, h, min) {
 }
 /** Where the line runs: `labels` with each patch pulled in for a `tip` px line, `none` everywhere else. */
 export function pullIn(labels, w, h, tip, none) {
-  if (!(tip >= TIP.minPx)) return labels;
-  const e = (tip / 2) * TIP.inset, a = (tip * TIP.thin) / 2, edge = toEdge(labels, w, h);
-  const inner = distanceTo((i) => edge[i] >= reach(e), w, h), out = labels.slice();
-  for (let i = 0; i < out.length; i++) if (edge[i] < reach(e) && !(edge[i] >= reach(a) && inner[i] > (e + 0.5) ** 2)) out[i] = none;
+  if (!(widest(tip) >= TIP.minPx)) return labels;
+  const mm = widthOf(tip), e = (l) => (mm(l) / 2) * TIP.inset, a = (l) => (mm(l) * TIP.thin) / 2, edge = toEdge(labels, w, h);
+  const inner = distanceTo((i) => edge[i] >= reach(e(labels[i])), w, h), out = labels.slice();
+  for (let i = 0; i < out.length; i++) { const l = labels[i]; if (edge[i] < reach(e(l)) && !(edge[i] >= reach(a(l)) && inner[i] > (e(l) + 0.5) ** 2)) out[i] = none; }
   return out;
 }
 /** Picture `im` averaged over squares `n` px wide (what a wide line can show of it), for picking its colours. */

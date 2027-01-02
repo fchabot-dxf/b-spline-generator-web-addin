@@ -209,8 +209,10 @@ export function withRetrace(rec, drawing, trace) {
     }) };
   }
   // traced for another line width: the layers still at the old one follow it (a width set by hand stays)
-  const tip = trace && trace.params && trace.params.tip, tipWas = rec.trace && rec.trace.params && rec.trace.params.tip;
-  if (tip > 0 && tipWas > 0 && tip !== tipWas) next = { ...next, pens: next.pens.map((p) => (p.widthMm === tipWas ? { ...p, widthMm: tip } : p)) };
+  next = { ...next, pens: next.pens.map((p) => {
+    const o = rec.pens.find((q) => q.id === p.id), had = o && traceWidth(rec.trace, layerTraced(rec, o)), tip = traceWidth(trace, layerTraced(next, p));
+    return tip > 0 && had > 0 && p.widthMm === had && tip !== had ? { ...p, widthMm: tip } : p;
+  }) };
   const now = pensBox(plotRecordOf(next).pens);
   if (!now) throw new Error('This file has no lines to draw.');
   let at = r.at;
@@ -221,6 +223,8 @@ export function withRetrace(rec, drawing, trace) {
   }
   return { ...next, at, ...(trace ? { trace } : {}) };
 }
+/** The line width (mm) traced colour `hex` is drawn with in `trace` (a Plot's): its own pen's, else the one width of the trace. */
+export const traceWidth = (trace, hex) => (trace && ((trace.tips && trace.tips[String(hex).toLowerCase()]) || (trace.params && trace.params.tip))) || 0;
 /** The ONE traced colour layer `pen`'s shapes have (the picture's, whatever colour the layer draws in), or null. */
 export function layerTraced(rec, pen) {
   if (!isShapeLayer(pen)) return null;

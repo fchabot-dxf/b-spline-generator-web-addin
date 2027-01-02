@@ -31,7 +31,7 @@ import { readPlotDrawing } from '../core/plot/plain-svg.js';
 import { matchInks } from '../core/plot/trace-merge.js';
 import { isPictureFile, openPlotTrace, PLOT_PICTURE } from './plot-trace-widget.js';
 import {
-  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, layerTraced, tracedInks, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
+  PLOT_PLACE, plotRecords, newPlotFeature, withDrawing, withRetrace, layerTraced, tracedInks, traceWidth, isShapeLayer, layerType, layerName, takenNames, newLayer, shapeAt, LAYER_TYPES, plotRecordOf, plotPlace, recordAtPlace, plotOnBoard, plotInkLocal, fitRecordToBoard, plotScaleText, plotScaleNote, pensBox, newPen,
 } from '../core/plot/plot-place.js';
 import { placeCorners, insidePlace, turnedPlace, scaledPlace, inPicture } from '../core/height/layer-place.js';
 import { transformHandleLayout, transformHandleSize, hitTestHandle, minScaleFactor, APP_HANDLE_STROKE } from '../editor/editor-transform-handles.js';
@@ -101,8 +101,8 @@ function inInks(rec, inks, was = {}) {
   }
   return out;
 }
-/** A traced drawing's pens at the line width it was traced for. */
-const tipped = (drawing, trace) => (trace && trace.params && trace.params.tip > 0 ? { ...drawing, pens: drawing.pens.map((p) => ({ ...p, widthMm: trace.params.tip })) } : drawing);
+/** A traced drawing's pens at the line width each was traced for. */
+const tipped = (drawing, trace) => (trace && trace.params && trace.params.tip > 0 ? { ...drawing, pens: drawing.pens.map((p) => ({ ...p, widthMm: traceWidth(trace, p.colour) })) } : drawing);
 
 /** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
