@@ -14,6 +14,7 @@ import { tierOf, CONTROL_SELECTOR, stampTiers } from '../bspline-frame-builder/b
 import { StlGizmoController } from '../bspline-frame-builder/b-spline-gen/html/core/preview/stl-gizmo.js';
 import { ghostState } from '../bspline-frame-builder/b-spline-gen/html/core/stl/ghost.js';
 import { STL_LIBRARIES, LIBRARY_OPS } from '../bspline-frame-builder/b-spline-gen/html/core/stl/libraries.js';
+import { _resetNasaCatalogForTests } from '../bspline-frame-builder/b-spline-gen/html/core/stl/nasa.js';
 import { openStlLibrarySheet } from '../bspline-frame-builder/b-spline-gen/html/main/stl-library-sheet.js';
 import { resolveGrid } from '../bspline-frame-builder/b-spline-gen/html/core/terrain.js';
 import { _resetStlCachesForTests } from '../bspline-frame-builder/b-spline-gen/html/core/stl/layer.js';
@@ -33,7 +34,7 @@ beforeEach(() => {
   Object.assign(saved, { stl: P.stlLayers, w: P.widthIn, h: P.heightIn, fit: P.stlFitOnInsert, carve: P.carveZ });
   P.widthIn = 7; P.heightIn = 9; P.carveZ = 1.5; P.stlLayers = [];
   document.body.innerHTML = '<div id="stlLayerBody"></div>';
-  _resetStlPanelForTests(); _resetStlCachesForTests();
+  _resetStlPanelForTests(); _resetStlCachesForTests(); _resetNasaCatalogForTests(); // (the catalog is kept for the session: a test that loaded it must not feed the next)
 });
 afterEach(() => {
   P.stlLayers = saved.stl; P.widthIn = saved.w; P.heightIn = saved.h; P.carveZ = saved.carve; P.stlFitOnInsert = saved.fit;
@@ -173,7 +174,7 @@ describe('5. the sheet\'s own-file entry is declared in LIBRARY_OPS.local and sh
 });
 
 describe('7. every library fails: the error shows once', () => {
-  it('two libraries down: each is named once in the notes, the status line does not repeat one', async () => {
+  it('all three libraries down: each is named once in the notes, the status line does not repeat one', async () => {
     const down = vi.fn(async () => { throw new Error('Failed to fetch'); });
     openStlLibrarySheet({ libraries: STL_LIBRARIES, fetchImpl: down, onPick: vi.fn() });
     await flush();
