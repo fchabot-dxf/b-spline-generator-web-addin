@@ -19,7 +19,7 @@ describe('BRICK_CONTROL_REQUIRES', () => {
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const r of BRICK_CONTROL_REQUIRES) {
       // a static palette id, or one main/brick-panel.js renders from a declared list (`prefix_${...}`)
-      const panel = ['brick-panel.js', 'brick-frame-panel.js'].map((f) => readFileSync(`bspline-frame-builder/b-spline-gen/html/main/${f}`, 'utf8')).join('\n');
+      const panel = ['brick-panel.js', 'brick-frame-panel.js', 'brick-accent-panel.js'].map((f) => readFileSync(`bspline-frame-builder/b-spline-gen/html/main/${f}`, 'utf8')).join('\n');
       // ...or a sidebar quick-settings button: quickButtonId = `brickQuick_${row.id}_${choice.id}` (BRICK_QUICK_SETTINGS)
       const quick = (id) => /^brickQuick_[a-z]+_/.test(id) && panel.includes(`id: '${id.split('_')[1]}'`) && panel.includes('`brickQuick_${row.id}_${choice.id}`');
       // ...or an element tool's sub-tool button (F35 item 22): `brickSubTool_${tool.id}_${sid}` (BRICK_TOOLS subTools)

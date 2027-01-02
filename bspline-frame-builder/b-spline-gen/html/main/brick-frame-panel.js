@@ -37,10 +37,12 @@ import { attachNumberSteppers } from './stepper-steps.js';
 import { uiIconSvg } from '../core/icons.js';
 import { BRICK_SETTING_ATTR } from './easy-mode.js';
 import {
-  syncSetPicker, _typeFollowsPick, _accent, _accentClickArmed, ridgeAngleRow, _accentClickTarget, renderAccentRowFor, _disarmAccentClick,
-  syncRusticRows, commitBrickSetting, bandsReducedText, _bandsReduced, requestLay, syncAccentLiftRow, WALL_PATTERN_LIST, syncQuickSettings,
-  LEGACY_FRAME_OFFSET, resolveFrameGeom,
+  syncSetPicker, _typeFollowsPick, syncRusticRows, commitBrickSetting, bandsReducedText, _bandsReduced, requestLay, WALL_PATTERN_LIST,
+  syncQuickSettings, LEGACY_FRAME_OFFSET, resolveFrameGeom,
 } from './brick-panel.js';
+import {
+  _accent, _accentClickArmed, ridgeAngleRow, _accentClickTarget, renderAccentRowFor, _disarmAccentClick, syncAccentLiftRow,
+} from './brick-accent-panel.js';
 
 /** Brick frame redo (Fred 2026-12-26, "Build it"): the picker is library.js FRAME_PICKER -- None + the looks, one chip each
  *  (`brickFramePreset_<entry id>`), the entry LOOKED UP from the one saved key (frameBandPreset, framePickOf). A board on an
