@@ -30,6 +30,7 @@ const plot = (id, name) => ({ ...withDrawing(newPlotFeature([]), parsePlotSvg(SV
 
 const STACK_DOM = '<div id="svgEditorModal" style="display:none"></div><div id="layerStackAddRow"><div id="layerStackAddGrid"></div></div><div id="layerStackList"></div><div id="layerStackCard"></div>'
   + '<span id="layerStackSummary"></span><div id="thickenSettingsPark" hidden><div id="thickenSettings" data-job-lock="back"><input type="checkbox" id="thickenEnabled"></div></div>'
+  + '<div id="layerStackPark" hidden><div id="fusionStockBlock"></div></div>'
   + '<div id="editorPlotBody"><div id="plotPenSettings"></div></div>'; // the pen settings' home (the editor's Plot tab)
 const KEYS = ['stlLayers', 'heightLayers', 'layerOrder', 'plotLayers', 'thickenEnabled'];
 const saved = {};
@@ -167,6 +168,14 @@ describe('its card', () => {
     expect(activePen('p1').id).toBe('pen1');
     await selectSidebarRow('plot:p1');
     await vi.waitFor(() => expect($('editorPlotBody').contains($('plotPenSettings'))).toBe(true));
+  });
+
+  it("the stock read from Fusion sits in a Plot's card, with the pen G-code, and nowhere else (Fred 2027-01-02: not in the board size)", async () => {
+    mount();
+    await selectSidebarRow('plot:p1');
+    await vi.waitFor(() => expect($('layerStackCard').contains($('fusionStockBlock'))).toBe(true));
+    await selectSidebarRow('stl:s1');
+    await vi.waitFor(() => expect($('layerStackPark').contains($('fusionStockBlock'))).toBe(true));
   });
 
   it('a Plot row picked: the editor box edits it; its card holds Preview and Steep spots, no Stamp box', () => {

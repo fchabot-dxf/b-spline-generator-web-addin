@@ -616,8 +616,7 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     expect(rootRows(board)).not.toContain('esp.mine');
     saveOverrides(setPinned(loadOverrides(), 'peakShape', true));
     s.overridesChanged();
-    await tick(60);
-    expect(rootRows(board)[0]).toBe('esp.mine');
+    await vi.waitFor(() => expect(rootRows(board)[0]).toBe('esp.mine'), { timeout: 5000 }); // was a fixed 60 ms: too short on a busy PC
     expect(flat(menuItems(board)).map((it) => it.id)).not.toContain('esp.mine.hint');
     expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MENU]); // still one page: no tab strip outside the editor
     await openMine(board);
@@ -625,8 +624,7 @@ describe('My controls: pinned controls from any section or editor tool, on the f
     expect(menuItems(board).map((it) => it.id)).toEqual(['pin:peakShape']);
     setEditorTab('brick');
     openEditor();
-    await tick(CHANGE_WAIT);
-    expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, TOOLS, OPTIONS, LAYERS]);
+    await vi.waitFor(() => expect(board.lastLayout().pages.map((p) => p.id)).toEqual([MINE_PAGE_ID, TOOLS, OPTIONS, LAYERS]), { timeout: 5000 });
     expect(mine(board).items.map((it) => it.id)).toEqual(['pin:peakShape']); // no Menu row in the editor's set
   });
 

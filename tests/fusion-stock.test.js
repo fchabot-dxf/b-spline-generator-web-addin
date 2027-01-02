@@ -72,7 +72,7 @@ describe('the panel', () => {
   const text = () => document.getElementById('fusionStockBody').textContent;
   beforeEach(() => {
     const at = HTML.indexOf('<div id="fusionStockBlock"');
-    document.body.innerHTML = `<div id="fusion-status"></div>${HTML.slice(at, HTML.indexOf('<!-- 2a. FEATURES', at))}`;
+    document.body.innerHTML = `<div id="fusion-status"></div>${HTML.slice(at, HTML.indexOf('<!-- the Thicken settings', at))}`;
     Object.assign(P, { fusionStock: null, widthIn: 3.5, heightIn: 5.5, exportOrientation: 'z-up' });
     snapshot.mockClear();
     bindFusionStock({ snapshot });

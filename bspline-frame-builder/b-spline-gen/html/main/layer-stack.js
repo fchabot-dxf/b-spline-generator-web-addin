@@ -811,6 +811,9 @@ export const HOSTED = Object.freeze([
   Object.freeze({ content: 'stlGlobal', park: 'stlLayerBody', hosts: Object.freeze(['stl']), section: 'shared' }),
   // a Plot's PEN settings (Fred 2026-12-30, "B: full settings"; main/plot-pen-panel.js): colour, width, Show pen width, Shapes
   // from, Outline, Fill -- the picked pen row's (its LAYER section); home: the editor's Plot tab
+  // the STOCK read from Fusion's CAM setup (main/fusion-stock.js): where the pen G-code goes out, not the board size (Fred
+  // 2027-01-02, "id put it where wed be pushing the pen gcode"). No Plot on the board: it stays parked
+  Object.freeze({ content: 'fusionStockBlock', park: 'layerStackPark', hosts: Object.freeze(['plot']), section: 'feature' }),
   Object.freeze({ content: 'plotPenSettings', park: 'editorPlotBody', hosts: Object.freeze(['plot']), editorHome: true, section: 'layer' }),
 ]);
 

@@ -1,5 +1,5 @@
 /**
- * main/fusion-stock.js -- STOCK DIMENSIONS > Stock in Fusion (Fred 2027-01-02): "Get stock" asks the add-in for the CAM setups'
+ * main/fusion-stock.js -- a PLOT's card > Stock in Fusion (main/layer-stack.js HOSTED; Fred 2027-01-02): "Get stock" asks the add-in for the CAM setups'
  * stock and work zero ('pull_stock' -> 'stock_pulled', b-spline-gen/cam_stock.py) and shows the picked setup's size, its offsets
  * around the board and its zero. Read-only on both sides: Fred types them in Fusion. The last reading is saved with the project
  * (P.fusionStock), so the website shows it too. The maths: core/fusion-stock.js.
