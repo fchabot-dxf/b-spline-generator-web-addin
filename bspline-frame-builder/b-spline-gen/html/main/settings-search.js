@@ -94,7 +94,8 @@ function labelOf(c, root, fallback = true) {
   }
   // (a picker's chip shows its current option: its title names the picker, "Blocks: None")
   const own = c.matches('.icon-select-button') ? c.title : c.textContent;
-  return fallback ? clean(c.getAttribute('aria-label') || own || c.title).replace(/:\s.*$/, '') : '';
+  const name = fallback ? clean(c.getAttribute('aria-label') || own || c.title).replace(/:\s.*$/, '') : '';
+  return /[\p{L}\p{N}]/u.test(name) ? name : ''; // a stepper's '\u2212' / '+' names nothing (it found a '\u2212' result for "grout")
 }
 /** The row around `c`: its nearest element with an id (the control itself when it has one), not above `root`. */
 function rowOf(c, root) {

@@ -28,6 +28,7 @@ import { EASY_TIER, CONTROL_SELECTOR, panelControls, setUiTier, getUiTier, _rese
 import { initEasyView, easyViewState, _resetEasyViewForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { attachNumberSteppers } from '../bspline-frame-builder/b-spline-gen/html/main/stepper-steps.js';
 import { initLayerStack, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import {
   SEARCH_ALIASES, SEARCH_SUGGESTIONS, searchIndex, searchSettings, jumpToRow, initSettingsSearch, _resetSettingsSearchForTests,
@@ -50,6 +51,7 @@ function boot(layers = [WALL, FRAME]) {
   savedBricks = P.brickSettings;
   P.brickSettings = { ...(savedBricks || {}), frameBandPreset: 'plain_soldier_1' };
   initBrickPanel();
+  attachNumberSteppers(document); // every number box's - / + (the app adds them at boot)
   initSidebarTabs();
   initLayerStack();
   setUiTier('easy');
@@ -102,6 +104,12 @@ describe('the index: built from the declared tables, every row found by its own 
     expect(fan.where).toEqual(['Features', 'Bricks', 'Brick frame']);
     expect(fan.brickTab).toBe('frame');
     expect(fan.tier).toBe('full');
+  });
+
+  it('every entry is named by words: a stepper\'s \u2212 / + is never a result of its own', () => {
+    // measured in the browser: "grout" listed a "\u2212" result (the Joint depth stepper), "Features > Bricks > Grout"
+    const unnamed = searchIndex(document).filter((e) => !/[\p{L}\p{N}]/u.test(e.title)).map((e) => `${e.id}: ${e.title}`);
+    expect(unnamed).toEqual([]);
   });
 
   it('aliases live in one table and name real elements; "mortar" finds the Grout rows, "orn" ranks the Ornaments first', () => {
