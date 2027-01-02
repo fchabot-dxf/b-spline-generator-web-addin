@@ -39,6 +39,7 @@ export const UI_ICONS = Object.freeze({
   add_circle: L('circle-plus'), // Sculpt: Inflate
   ink_eraser: L('eraser'), // Sculpt: Erase / Restore
   close: L('x'), // Settings and Export-wizard close
+  search: L('search'), // the settings search box (main/settings-search.js)
   grid_view: L('layout-grid'), // Projects: Tiles view
   view_list: L('list'), // Projects: List view
   hourglass_empty: L('hourglass'), // Projects: loading
