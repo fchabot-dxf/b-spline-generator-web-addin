@@ -14,6 +14,7 @@
 //   --group <name>           run one group only (what --parallel spawns)
 //   --real-cloud             talk to Fred's REAL projects worker (?realCloud=1, no stand-in) -- never by default: a
 //                            loopback-served page points at a dead address otherwise (bspline_gen_palette.html)
+import { redirectDownloads } from '../lib/cdp-downloads.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -423,6 +424,7 @@ async function record(c, obs) {
 
 try {
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
+  await redirectDownloads(send, path.join(OUT, 'downloads')); // exports land in <out>/downloads, never the real Downloads folder
   if (!REAL_CLOUD) await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOUD_STAND_IN.replace('__EDIT_PASSWORD__', EDIT_PASSWORD_TEST.password) });
   // the matrix drives every control by id in FULL (easy mode, main/easy-mode.js: a device that never chose starts in Easy, where
   // full-tier rows are hidden); groups/easy-mode.mjs switches to Easy itself

@@ -10,6 +10,7 @@
 // (cloud-project-manager.js buildSnapshot), so a weekly board loads exactly like one Fred saved.
 //
 // Kills only the PIDs it started (taskkill /PID <pid> /T), deletes its own Chrome profile.
+import { redirectDownloads } from '../lib/cdp-downloads.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, openSync } from 'node:fs';
 import os from 'node:os';
@@ -259,6 +260,7 @@ export async function openHarness({ log = () => {}, httpPort = 8990, cdpPort = 9
     return r.result?.result?.value;
   };
   await send('Runtime.enable'); await send('Page.enable');
+  await redirectDownloads(send, path.join(os.tmpdir(), `weekly-dl-${cp}`)); // never the real Downloads folder
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   /** Wait until the app is idle: no loading stage, no rebuild scheduled or held, the build count steady twice. */
