@@ -22,7 +22,7 @@
  * each stroke: a single layer of strokes, no fill, nothing closed that was not a loop (linesSvg). Its short bits leave by length.
  */
 import { traceShapes, traceLines, loadLineTracer, softened } from './tracer.js';
-import { dropThin, pullIn, coarse } from './trace-tip.js';
+import { dropThin, dropSmall, pullIn, coarse, TIP } from './trace-tip.js';
 import { matchMerges } from './trace-merge.js';
 
 // ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,6 +87,7 @@ export function workScale(w, h) {
 export const TRACE_CONTROLS = Object.freeze([
   Object.freeze({ key: 'mode', kind: 'choice', label: 'plotTraceMode', options: Object.freeze([Object.freeze(['colour', 'plotTraceColour']), Object.freeze(['bw', 'plotTraceBw']), Object.freeze(['line', 'plotTraceLine'])]), def: 'colour' }),
   Object.freeze({ key: 'tip', kind: 'slider', label: 'plotTraceTip', min: 0.1, max: 5, step: 0.1, def: 2 }), // Fred's tips: 2 mm (2027-01-02)
+  Object.freeze({ key: 'from', kind: 'choice', label: 'plotTraceFrom', options: Object.freeze([Object.freeze(['found', 'plotTraceFound']), Object.freeze(['mine', 'plotTraceMine'])]), def: 'found', when: (p) => p.mode === 'colour' }),
   Object.freeze({ key: 'pens', kind: 'slider', label: 'plotTracePens', min: 2, max: 12, step: 1, def: 4, when: (p) => p.mode === 'colour' }),
   Object.freeze({ key: 'bright', kind: 'slider', label: 'plotTraceBright', min: -100, max: 100, step: 5, def: 0 }),
   Object.freeze({ key: 'contrast', kind: 'slider', label: 'plotTraceContrast', min: -100, max: 100, step: 5, def: 0 }),
@@ -96,7 +97,7 @@ export const TRACE_CONTROLS = Object.freeze([
   Object.freeze({ key: 'smooth', kind: 'slider', label: 'plotTraceSmooth', min: 0, max: 10, step: 1, def: 1 }),
   Object.freeze({ key: 'soften', kind: 'slider', label: 'plotTraceSoften', min: 0, max: 5, step: 1, def: 0, when: (p) => p.mode === 'colour' }),
 ]);
-/** The controls' defaults: { mode, tip, pens, bright, contrast, threshold, specks, bits, smooth, soften }. */
+/** The controls' defaults: { mode, tip, from, pens, bright, contrast, threshold, specks, bits, smooth, soften }. */
 export const TRACE_DEFAULTS = Object.freeze(Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, c.def])));
 /** `value` as control `key` keeps it: a choice's own option, a slider's number inside its range on its step (else its default). */
 export function traceParam(key, value) {
@@ -157,6 +158,35 @@ export function pickPalette(im, n) {
   return cs.map((c) => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b), a: 255 }));
 }
 
+const lin = (v) => (v <= 10.31 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+/** A colour in CIELAB ({ r: L, g: a, b: b }, so dist2 compares two as the eye does). */
+export function labOf(c) {
+  const [r, g, b] = [lin(c.r), lin(c.g), lin(c.b)], f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return { r: 116 * y - 16, g: 500 * (x - y), b: 200 * (y - z) };
+}
+/** The pens of `own` (hex colours) that draw picture `im` best, at most `n`: one at a time, each the one that brings the whole
+ *  picture closest to its own colours as the eye sees them; a pen that brings nothing is not used. [{ r, g, b, a }]. */
+export function bestPens(im, own, n) {
+  const d = im.data, hist = new Map(), step = Math.max(1, Math.floor(Math.sqrt((im.width * im.height) / PALETTE.samples)));
+  for (let y = 0; y < im.height; y += step) for (let x = 0; x < im.width; x += step) {
+    const o = (y * im.width + x) * 4, k = ((d[o] >> 3) << 10) | ((d[o + 1] >> 3) << 5) | (d[o + 2] >> 3);
+    hist.set(k, (hist.get(k) || 0) + 1);
+  }
+  const pts = [...hist].map(([k, m]) => ({ c: labOf({ r: ((k >> 10) & 31) * 8 + 4, g: ((k >> 5) & 31) * 8 + 4, b: (k & 31) * 8 + 4 }), m, far: Infinity }));
+  const left = own.map(hexToRgb).filter(Boolean).map((c) => ({ c: { ...c, a: 255 }, lab: labOf(c) })), out = [];
+  let now = Infinity;
+  while (left.length && out.length < n) {
+    const cost = left.map((p) => pts.reduce((s, q) => s + q.m * Math.min(q.far, dist2(q.c, p.lab)), 0)), i = cost.indexOf(Math.min(...cost));
+    if (!(cost[i] < now)) break;
+    now = cost[i];
+    const [p] = left.splice(i, 1);
+    for (const q of pts) q.far = Math.min(q.far, dist2(q.c, p.lab));
+    out.push(p.c);
+  }
+  return out;
+}
+
 const PAPER = Object.freeze({ band: 0.03, minBandPx: 2, share: 0.5 }); // the edge band (of the short side); the share of it a colour needs
 /**
  * The PAPER colour: the palette colour (`palette`: [{ hex }]) most of the picture's edge BAND is nearest to (a band, not the
@@ -208,16 +238,16 @@ export function toned(im, bright, contrast) {
   for (let i = 0; i < data.length; i += 4) { data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]]; }
   return { width: im.width, height: im.height, data };
 }
-/** Each pixel's nearest colour: an index into `colours`. */
-function labelled(im, colours) {
-  const d = im.data, out = new Uint8Array(im.width * im.height), seen = new Map();
+/** Each pixel's nearest colour: an index into `colours` (compared through `as`: as they are, or as the eye sees them, labOf). */
+function labelled(im, colours, as = (c) => c) {
+  const d = im.data, out = new Uint8Array(im.width * im.height), seen = new Map(), cs = colours.map(as);
   for (let i = 0, o = 0; i < out.length; i++, o += 4) {
     const key = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2];
     let l = seen.get(key);
     if (l === undefined) {
-      const p = { r: d[o], g: d[o + 1], b: d[o + 2] };
+      const p = as({ r: d[o], g: d[o + 1], b: d[o + 2] });
       let bd = Infinity;
-      colours.forEach((c, k) => { const x = dist2(p, c); if (x < bd) { bd = x; l = k; } });
+      cs.forEach((c, k) => { const x = dist2(p, c); if (x < bd) { bd = x; l = k; } });
       seen.set(key, l);
     }
     out[i] = l;
@@ -258,31 +288,31 @@ const luma = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
  *   merges   `merges` (core/plot/trace-merge.js) as they hold on this trace's colours; lost: the ones that do not.
  * `scale`: the factor the picture was drawn at (workScale), for the speck size. `fit(box | null, width, height)`: the mm one traced
  * pixel is on the board when the drawing in `box` is placed (`off`: the colours not drawn; null = the paper); without it the line
- * width changes nothing. Repeatable: the same pixels, the same result.
+ * width changes nothing. `own`: the hex colours of the user's pens, used when `params.from` is 'mine' (bestPens). Repeatable: the same pixels, the same result.
  */
-export function tracePens(im, params = {}, { scale = 1, merges = null, fit = null, off = null } = {}) {
+export function tracePens(im, params = {}, { scale = 1, merges = null, fit = null, off = null, own = null } = {}) {
   const p = Object.fromEntries(TRACE_CONTROLS.map((c) => [c.key, traceParam(c.key, params[c.key] === undefined ? c.def : params[c.key])]));
   const edge = { width: im.width, height: im.height, data: Uint8ClampedArray.from(im.data) }; // the picture before any pre-pass
   const w = im.width, h = im.height, src = toned(im, p.bright, p.contrast);
   if (p.mode === 'line') return { ...traceLinePen(src, p, scale), merges: [], lost: [], mmPerPx: fit ? fit(null, w, h) : 0 };
   const bw = p.mode === 'bw', wide = fit ? p.tip / fit(null, w, h) : 0; // the line's width in traced pixels, the whole picture placed
   if (bw) toBlackWhite(src, p.threshold);
-  const pic = bw ? src : softened(src, p.soften), colours = bw ? BLACK_WHITE : pickPalette(coarse(src, Math.floor(wide / 4)), p.pens);
+  const pic = bw ? src : softened(src, p.soften), mine = !bw && p.from === 'mine' && own && own.length > 0;
+  const seen = bw ? null : coarse(src, Math.floor(wide / 4)), colours = bw ? BLACK_WHITE : mine ? bestPens(seen, own, p.pens) : pickPalette(seen, p.pens);
   const hexes = colours.map(rgbHex), held = matchMerges(merges, hexes);
   const into = hexes.map((x) => { const m = held.merges.find((q) => q.members.includes(x)); return hexes.indexOf(m ? m.target : x); });
-  let labels = labelled(pic, colours).map((l) => into[l]);
+  let labels = labelled(pic, colours, mine ? labOf : undefined).map((l) => into[l]);
   const drawn = new Set(labels), rows = [...drawn].map((i) => ({ hex: hexes[i] }));
   const found = paperColour(toned(edge, p.bright, p.contrast), hexes.map((hex) => ({ hex }))), paper = found && hexes[into[hexes.indexOf(found)]];
   const boxes = labelBoxes(labels, w, colours.length);
   const mmPerPx = fit ? fit(keptBox(rows.map((e) => ({ ...e, box: boxes[hexes.indexOf(e.hex)] })), new Set(off || [paper])), w, h) : 0;
   const tip = mmPerPx > 0 ? p.tip / mmPerPx : 0;
-  labels = dropThin(labels, w, h, tip);
+  const min = speckArea(p.specks, scale), wideLine = tip >= TIP.minPx;
+  if (wideLine) labels = dropSmall(dropThin(labels, w, h, tip), w, h, min);
   const none = colours.length, lines = pullIn(labels, w, h, tip, none), px = new Float64Array(none);
   for (const l of labels) px[l]++;
   const traced = traceShapes(flatPicture(lines, w, h), { palette: Array.from({ length: none + 1 }, (_, i) => flatColour(i)), tolerance: fitTolerance(p.smooth) });
-  const inset = lines === labels ? 0 : Math.PI * (tip / 2) ** 2; // a shape pulled in is smaller than what it draws by at least this
-  const min = speckArea(p.specks, scale);
-  const shapes = dropSpecks(traced.shapes.filter((s) => s.colour !== none), Math.max(0, min - inset)).sort((a, b) => luma(colours[b.colour]) - luma(colours[a.colour]) || a.colour - b.colour);
+  const shapes = dropSpecks(traced.shapes.filter((s) => s.colour !== none), wideLine ? 0 : min).sort((a, b) => luma(colours[b.colour]) - luma(colours[a.colour]) || a.colour - b.colour);
   const order = [...new Set(shapes.map((s) => s.colour))], total = order.reduce((n, i) => n + px[i], 0) || 1;
   const palette = order.map((i) => ({ hex: hexes[i], share: (100 * px[i]) / total, area: px[i], pathCount: shapes.filter((s) => s.colour === i).length,
     members: (held.merges.find((m) => m.target === hexes[i]) || { members: [hexes[i]] }).members, box: boxes[i] }));

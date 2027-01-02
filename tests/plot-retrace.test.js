@@ -83,6 +83,7 @@ afterEach(() => {
 import { applySnapshot } from '../bspline-frame-builder/b-spline-gen/html/main/snapshot-manager.js';
 import { renderPlotPenSettings, PLOT_PEN_BLOCK, PLOT_RETRACE_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-pen-panel.js';
 import { PLOT_KEEP } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
+import { MY_PENS_KEY, myPens } from '../bspline-frame-builder/b-spline-gen/html/main/my-pens.js';
 import { useLineTracer } from './helpers/line-tracer.js';
 
 const KEEP = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
@@ -306,6 +307,29 @@ describe('Re-trace', () => {
     expect(blue.colour).toBe('#0000ff');
     expect(blue.shapes.length).toBe(3); // the eyes, and the mouth merged in
     expect(near(now.pens.find((p) => p.id === red.id).colour, ORANGE)).toBe(true);
+  });
+
+  it('My pens: added in the window, kept for the next picture, used for the trace, and kept with the Plot', async () => {
+    localStorage.removeItem(MY_PENS_KEY);
+    const add = (v) => { const i = overlay().querySelector('[data-plot-trace-mine-add] input'); i.value = v; i.dispatchEvent(new Event('change')); };
+    const rec = await traced(async () => {
+      expect(overlay().querySelector('[data-plot-trace-mine-list]')).toBeNull();
+      choose('from:mine');
+      for (const v of ['#ffffff', '#ff9900', '#000000']) add(v);
+      await until(() => penRows().length === 3 && penRows().every((r) => ['#ffffff', '#ff9900', '#000000'].includes(r.dataset.plotTracePen)));
+    });
+    expect(myPens()).toEqual(['#ffffff', '#ff9900', '#000000']);
+    expect(rec.trace.own).toEqual(myPens());
+    expect(rec.pens.map((p) => p.colour)).toEqual(['#ff9900', '#000000']);
+    localStorage.removeItem(MY_PENS_KEY); // another device
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 3);
+    expect(myPens()).toEqual(rec.trace.own);
+    overlay().querySelector('[data-plot-trace-mine-remove="#ff9900"]').click();
+    await until(() => penRows().length === 2);
+    $(PLOT_TRACE_IDS.cancel).click();
+    await done;
+    localStorage.removeItem(MY_PENS_KEY);
   });
 
   it('Cancel changes nothing', async () => {

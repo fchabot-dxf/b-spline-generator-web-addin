@@ -103,7 +103,7 @@ describe('a picture opens the tracing widget', () => {
     expect(overlay().classList.contains('cad-modal-overlay')).toBe(true);
     expect(overlay().querySelector('[role="dialog"]').getAttribute('aria-label')).toBe(`${UI_LABELS.plotTraceTitle} · cat.png`);
     expect(rowsShown()).toEqual(TRACE_CONTROLS.filter((c) => !c.when || c.when(TRACE_DEFAULTS)).map((c) => c.key));
-    expect(rowsShown()).toEqual(['mode', 'tip', 'pens', 'bright', 'contrast', 'specks', 'smooth', 'soften']);
+    expect(rowsShown()).toEqual(['mode', 'tip', 'from', 'pens', 'bright', 'contrast', 'specks', 'smooth', 'soften']);
     expect(['pens', 'specks', 'smooth', 'soften'].map((k) => [$(`${PLOT_TRACE_IDS.control}${k}`).value, $(`${PLOT_TRACE_IDS.control}${k}Slider`).value]))
       .toEqual([['4', '4'], ['3', '3'], ['1', '1'], ['0', '0']]);
     expect(overlay().querySelector('.relief-toggle-btn.active[data-plot-trace-choice]').dataset.plotTraceChoice).toBe('mode:colour');

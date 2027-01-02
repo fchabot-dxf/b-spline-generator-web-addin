@@ -26,11 +26,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('the controls and their defaults (the approved mockup)', () => {
   it('Colour / Black & white, Pens 2-12 (4), Black from 1-254 (128), Drop specks 0-10 (3), Smooth 0-10 (1), Soften 0-5 (0)', () => {
-    expect(TRACE_DEFAULTS).toEqual({ mode: 'colour', tip: 2, pens: 4, bright: 0, contrast: 0, threshold: 128, specks: 3, bits: 3, smooth: 1, soften: 0 });
+    expect(TRACE_DEFAULTS).toEqual({ mode: 'colour', tip: 2, from: 'found', pens: 4, bright: 0, contrast: 0, threshold: 128, specks: 3, bits: 3, smooth: 1, soften: 0 });
     const range = (k) => { const c = TRACE_CONTROLS.find((x) => x.key === k); return [c.min, c.max]; };
     expect([range('pens'), range('threshold'), range('specks'), range('smooth'), range('soften')]).toEqual([[2, 12], [1, 254], [0, 10], [0, 10], [0, 5]]);
     const shown = (p) => TRACE_CONTROLS.filter((c) => !c.when || c.when(p)).map((c) => c.key);
-    expect(shown({ mode: 'colour' })).toEqual(['mode', 'tip', 'pens', 'bright', 'contrast', 'specks', 'smooth', 'soften']);
+    expect(shown({ mode: 'colour' })).toEqual(['mode', 'tip', 'from', 'pens', 'bright', 'contrast', 'specks', 'smooth', 'soften']);
     expect(shown({ mode: 'bw' })).toEqual(['mode', 'tip', 'bright', 'contrast', 'threshold', 'specks', 'smooth']);
     expect([traceParam('pens', 40), traceParam('pens', '6'), traceParam('mode', 'x'), traceParam('smooth', 'abc')]).toEqual([12, 6, 'colour', 1]);
   });
@@ -149,6 +149,13 @@ describe('made for the line width (Fred 2027-01-02)', () => {
     expect(black(tracePens(im(), { pens: 2, tip: 0.3, specks: 0 }, { fit: at(0.1) })).pathCount).toBe(2);
   });
 
+  it('a speck dropped is drawn in the colour around it: no bare spot', () => {
+    const im = picture(200, 200, GREY, [[20, 20, 160, 160, BLACK], [90, 90, 9, 9, GREY]]);
+    const r = tracePens(im, { pens: 2, tip: 1, specks: 6 }, { fit: at(0.1) }); // 10 px line; 81 px2 < 144
+    const black = r.palette.find((e) => hexToRgb(e.hex).r < 75);
+    expect(readPlotDrawing(keptSvg(r.svg, r.palette.map((e) => e.hex).filter((x) => x !== black.hex))).pens[0].lines.length).toBe(1); // no hole left in it
+  });
+
   it('the lightest colour is drawn first, black last', () => {
     const r = tracePens(picture(200, 200, BLACK, [[20, 20, 70, 70, WHITE], [110, 110, 70, 70, GREY]]), { pens: 3 }, { fit: at(0.5) });
     expect(r.palette.map((e) => e.hex)).toEqual(['#ffffff', '#969696', '#000000']);
@@ -187,6 +194,21 @@ describe('merged colours (Fred 2027-01-02)', () => {
     expect(all).toEqual([{ target: '#a0a0a0', members: ['#a0a0a0', '#3c3c3c', '#0a0a0a'] }]);
     expect(separateColours(all, '#a0a0a0')).toEqual([]);
     expect(cleanMerges([null, { target: 'x' }, { target: '#a0a0a0', members: ['#a0a0a0'] }])).toEqual([]);
+  });
+});
+
+describe('My pens (Fred 2027-01-02: "predefine my pen colors and let the trace app use that as best it can")', () => {
+  const OWN = ['#000000', '#1e50c8', '#ffb030', '#c81e82', '#ffffff'];
+  it('only pens of the list are used, each part of the picture in the nearest one; a pen with no use stays out', () => {
+    const r = tracePens(face(), { from: 'mine', pens: 12, specks: 0 }, { own: OWN });
+    expect(r.palette.map((e) => e.hex).sort()).toEqual(['#000000', '#c81e82', '#ffb030', '#ffffff']);
+  });
+  it('fewer layers than pens: the ones that matter most', () => {
+    const r = tracePens(face(), { from: 'mine', pens: 2, specks: 0 }, { own: OWN });
+    expect(r.palette.map((e) => e.hex)).toEqual(['#ffffff', '#ffb030']);
+  });
+  it('an empty list: the colours come from the picture', () => {
+    expect(tracePens(face(), { from: 'mine' }, { own: [] }).svg).toBe(tracePens(face(), {}).svg);
   });
 });
 

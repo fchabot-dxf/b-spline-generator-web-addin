@@ -20,6 +20,7 @@
 import { UI_LABELS } from '../core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges, matchInks } from '../core/plot/trace-merge.js';
+import { myPens, setMyPens, cleanPens } from './my-pens.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { uiIconEl } from '../core/icons.js';
 
@@ -89,7 +90,7 @@ let _open = null; // the one widget up: { close }
  * Open the widget on picture `file` (a file; or, for Re-trace, the data URL a Plot kept). Resolves on "Add to board" with
  * { svg, pens, trace } (svg: the kept colours' shapes; pens: their hex colours; trace: { picture, params, off, merges, inks } -- the
  * picture to keep, the settings used, the colours left out, the ones merged and the pen colours chosen (traced hex -> hex): what `start` takes to open it again as it was), or null when it is closed
- * without adding. Rejects when the picture cannot be read (nothing shown). `start`: { params, off, merges, inks, name }.
+ * without adding. Rejects when the picture cannot be read (nothing shown). `start`: { params, off, merges, inks, own (the pens it was traced with), name }.
  * `fit(box, width, height)`: the mm a traced pixel is on the board (tracePens), for the line width.
  */
 const FIT_DRIFT = 0.03; // the drawing's size on the board changed by more than this (a colour ticked): traced again for the line width
@@ -97,6 +98,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   if (_open) _open.close();
   const pic = await withLoadingStage('plotTrace', () => pictureSource.decode(file));
   const S = { p: { ...TRACE_DEFAULTS }, off: new Set(), touched: false, view: 'traced', res: null, run: 0, merges: cleanMerges(start && start.merges), inks: { ...(start && start.inks) } };
+  if (!myPens().length && start && cleanPens(start.own).length) setMyPens(start.own); // a board traced on another device brings its pens
   const inkOf = (hex) => S.inks[hex] || hex;
   if (start && start.params) for (const c of TRACE_CONTROLS) if (start.params[c.key] !== undefined) S.p[c.key] = traceParam(c.key, start.params[c.key]);
   let startOff = start && Array.isArray(start.off) ? start.off : null; // the colours left out last time: the first trace's ticks
@@ -142,7 +144,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   async function trace(keepTicks = false) {
     const run = ++S.run;
     const off = startOff || (S.touched && S.res ? [...S.off] : null);
-    const res = await withLoadingStage('plotTrace', async () => { await traceReady(S.p); return tracePens({ width: pic.width, height: pic.height, data: Uint8ClampedArray.from(pic.data) }, S.p, { scale: pic.scale, merges: S.merges, fit, off }); });
+    const res = await withLoadingStage('plotTrace', async () => { await traceReady(S.p); return tracePens({ width: pic.width, height: pic.height, data: Uint8ClampedArray.from(pic.data) }, S.p, { scale: pic.scale, merges: S.merges, fit, off, own: myPens() }); });
     if (closed || run !== S.run) return;
     // the paper starts unticked; the ticks are the user's once touched, while the colours stay the same
     const same = S.res && S.res.palette.length === res.palette.length && S.res.palette.every((e, i) => e.hex === res.palette[i].hex);
@@ -165,6 +167,27 @@ export async function openPlotTrace(file, start = null, fit = null) {
     S.merges = cleanMerges([...change(S.res.merges), ...S.res.lost]);
     S.touched = true;
     again(true);
+  }
+  /** The user's own pens (main/my-pens.js): a tap changes one, its cross removes it, "Add a pen" adds one. */
+  function myPensRow() {
+    const pens = myPens(), put = (next) => { setMyPens(next); S.touched = false; renderControls(); again(); };
+    const picker = (value, label, set, kids) => {
+      const input = el('input', { type: 'color', class: 'plot-trace-ink', 'aria-label': label, tabindex: '-1' });
+      input.value = value;
+      input.addEventListener('change', () => set(input.value));
+      const b = el('button', { type: 'button', class: 'plot-trace-mine-pen', title: label, 'aria-label': label }, [...kids, input]);
+      b.addEventListener('click', (e) => { if (e.target !== input) input.click(); });
+      return b;
+    };
+    const chips = pens.map((hex, i) => {
+      const x = el('button', { type: 'button', class: 'plot-trace-mine-x', title: UI_LABELS.plotTraceMineRemove, 'aria-label': `${UI_LABELS.plotTraceMineRemove} ${hex}`, 'data-plot-trace-mine-remove': hex }, [uiIconEl('close')]);
+      x.addEventListener('click', () => put(pens.filter((h) => h !== hex)));
+      return el('span', { class: 'plot-trace-mine-chip', 'data-plot-trace-mine': hex }, [picker(hex, hex, (v) => put(pens.map((h, k) => (k === i ? v : h))), [el('i', { style: `background:${hex};` })]), x]);
+    });
+    const add = picker('#808080', UI_LABELS.plotTraceMineAdd, (v) => put([...pens, v]), [el('span', { text: `+ ${UI_LABELS.plotTraceMineAdd}` })]);
+    add.classList.add('add'); add.setAttribute('data-plot-trace-mine-add', '');
+    return el('div', { 'data-plot-trace-mine-list': '' }, [el('div', { class: 'plot-trace-mine' }, [...chips, add]),
+      el('div', { class: 'photo-layer-note', text: pens.length ? UI_LABELS.plotTraceMineNote : UI_LABELS.plotTraceMineNone })]);
   }
   /** A tap on `swatch`: the colour picker for colour `hex` (its own colour picked again: as traced). */
   function tapToRecolour(swatch, hex) {
@@ -224,6 +247,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
           b.addEventListener('click', () => setParam(c.key, value));
           return b;
         }))]));
+        if (c.key === 'from' && S.p.from === 'mine') rows.push(myPensRow());
         continue;
       }
       const a = { min: String(c.min), max: String(c.max), step: String(c.step) };
@@ -283,7 +307,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   for (const b of tabs.children) b.addEventListener('click', () => { S.view = b.dataset.plotTraceView; render(); });
   closeBtn.addEventListener('click', close);
   cancelBtn.addEventListener('click', close);
-  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks } } }); });
+  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks }, ...(S.p.from === 'mine' ? { own: myPens() } : {}) } }); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
   _open = { close };

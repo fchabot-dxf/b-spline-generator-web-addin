@@ -1805,6 +1805,13 @@ label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; 
 .plot-trace-ink { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .plot-trace-swatch.drag { cursor: grab; touch-action: none; }
 .plot-trace-ghost { position: fixed; z-index: 1; width: 30px; height: 30px; margin: -38px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.plot-trace-mine { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.plot-trace-mine-chip { display: inline-flex; align-items: center; border: 1px solid #c4c4c4; border-radius: 16px; background: #fff; }
+.plot-trace-mine-pen { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #222; font-size: 12px; }
+.plot-trace-mine-pen > i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); }
+.plot-trace-mine-pen.add { border: 1px dashed #888; border-radius: 16px; padding: 0 12px; }
+.plot-trace-mine-x { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #666; }
+.plot-trace-mine-x svg { width: 12px; height: 12px; }
 .plot-trace-separate { flex: 0 0 auto; min-height: 32px; padding: 0 8px; }
 .plot-trace-pen .plot-trace-pen-name { flex: 1 1 auto; font-weight: 400; }
 .plot-trace-pen .plot-trace-pen-share { color: #666; font-weight: 400; font-variant-numeric: tabular-nums; }

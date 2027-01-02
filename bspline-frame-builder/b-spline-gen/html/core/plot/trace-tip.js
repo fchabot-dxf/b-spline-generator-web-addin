@@ -42,15 +42,35 @@ export function dropThin(labels, w, h, tip) {
   const a = (tip * TIP.thin) / 2;
   if (!(tip >= TIP.minPx)) return labels;
   const edge = toEdge(labels, w, h), core = distanceTo((i) => edge[i] >= reach(a), w, h);
+  return grown(labels, w, h, (i) => core[i] <= (a + 0.5) ** 2);
+}
+/** `labels` with every pixel where keep(i) is false given to the nearest patch that is kept (all of them when none is). */
+function grown(labels, w, h, keep) {
   const out = labels.slice(), queue = new Int32Array(labels.length), seen = new Uint8Array(labels.length);
   let end = 0;
-  for (let i = 0; i < out.length; i++) if (core[i] <= (a + 0.5) ** 2) { seen[i] = 1; queue[end++] = i; }
-  if (!end) return labels; // the whole picture is thinner than the line: as it is
+  for (let i = 0; i < out.length; i++) if (keep(i)) { seen[i] = 1; queue[end++] = i; }
+  if (!end) return labels;
   for (let q = 0; q < end; q++) { // outwards from what stays, a pixel at a time
     const i = queue[q], x = i % w;
     for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < out.length && !seen[j]) { seen[j] = 1; out[j] = out[i]; queue[end++] = j; }
   }
   return out;
+}
+/** `labels` with every patch under `min` px2 given to the colours around it (a speck leaves no bare spot). */
+export function dropSmall(labels, w, h, min) {
+  if (!(min > 1)) return labels;
+  const patch = new Int32Array(labels.length).fill(-1), sizes = [], queue = new Int32Array(labels.length);
+  for (let s = 0; s < labels.length; s++) {
+    if (patch[s] >= 0) continue;
+    let end = 0;
+    patch[s] = sizes.length; queue[end++] = s;
+    for (let q = 0; q < end; q++) {
+      const i = queue[q], x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < labels.length && patch[j] < 0 && labels[j] === labels[s]) { patch[j] = patch[s]; queue[end++] = j; }
+    }
+    sizes.push(end);
+  }
+  return grown(labels, w, h, (i) => sizes[patch[i]] >= min);
 }
 /** Where the line runs: `labels` with each patch pulled in for a `tip` px line, `none` everywhere else. */
 export function pullIn(labels, w, h, tip, none) {
