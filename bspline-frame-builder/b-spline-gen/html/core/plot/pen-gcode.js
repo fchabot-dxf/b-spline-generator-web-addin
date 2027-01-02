@@ -86,8 +86,9 @@ export function penProgram({ pen, setup, sample, inside = null, topZ, board = nu
   ];
   const out = [
     // Fred 2027-01-02: stop, before any move, while the pen's zero was never set (it reads 0, 0, 0 = the machine's own home).
-    // The same words as the shop's own macros; #5241-#5243 are G55's X Y Z.
-    'o1 if [[#5241 EQ 0] AND [#5242 EQ 0] AND [#5243 EQ 0]]',
+    // The same words as the shop's own macros; #5241-#5243 are G55's X Y Z; #<_task> is 0 in the
+    // preview, which then still draws (simulator, 2027-01-02: without it an unset G55 left the preview empty, with no word why).
+    'o1 if [[#<_task> EQ 1] AND [#5241 EQ 0] AND [#5242 EQ 0] AND [#5243 EQ 0]]',
     `  (ABORT, ${o.wcs} is not set: touch the pen tip on the work zero and set ${o.wcs} first)`,
     'o1 endif',
     'G21 G17 G40 G49 G80 G90 G94', 'M5', `G64 P${num(o.blendMm)}`, `G53 G0 Z${num(o.machineSafeZ)}`, o.wcs,

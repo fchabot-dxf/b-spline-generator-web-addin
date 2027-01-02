@@ -90,7 +90,7 @@ describe('the pen file', () => {
 
   it('stops with a message before any move while G55 was never set (Fred 2027-01-02)', () => {
     const rows = penProgram({ pen: { name: 'Blue', lines: cross(0, 0) }, setup: SETUP, ...relief(() => 0.3) }).text.split('\n');
-    const at = rows.indexOf('o1 if [[#5241 EQ 0] AND [#5242 EQ 0] AND [#5243 EQ 0]]');
+    const at = rows.indexOf('o1 if [[#<_task> EQ 1] AND [#5241 EQ 0] AND [#5242 EQ 0] AND [#5243 EQ 0]]');
     expect(at).toBeGreaterThan(-1);
     expect(rows[at + 1]).toMatch(/^ {2}\(ABORT, G55 is not set[^()]*\)$/);
     expect(rows[at + 2]).toBe('o1 endif');
