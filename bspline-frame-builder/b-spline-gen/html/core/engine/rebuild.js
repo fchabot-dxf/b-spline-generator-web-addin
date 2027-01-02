@@ -71,6 +71,7 @@ export const REBUILD_INERT_KEYS = new Set([
     'stlFitOnInsert', // read only by main/stl-panel.js when an STL is added
     'stlUnits', // read only by the STL download (main/export-flow.js exportStl)
     'boardResizeMode', 'boardScaleRef', // read only by the board-size control (main/board-scale.js)
+    'fusionStock', // a reading from Fusion (core/fusion-stock.js)
 ]);
 /** BRICKS SPEED (Fred 2026-12-28; MEASURED, phone rig CPU x4: a brick colour pick, which changes no height, rebuilt the whole
  *  3D -- 1.5-1.9 s -- because it rewrites the brick settings and the drawing): P keys a build reads ONLY through the editor

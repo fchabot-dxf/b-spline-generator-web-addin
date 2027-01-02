@@ -43,6 +43,8 @@ import { bindTweaksUI, renderTweaksPanel } from '../core/noise/tweaks-ui.js';
 import { bindShapeFlat } from './terrain-shape-flat.js';
 import { bindFlattenBand } from './flatten-band-ui.js';
 import { bindBoardScale } from './board-scale.js';
+import { bindFusionStock, onStockPulled } from './fusion-stock.js';
+import { FUSION_STOCK } from '../core/fusion-stock.js';
 import { bindControlChoices } from './control-groups.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
 import { initBrickPanel } from './brick-panel.js';
@@ -230,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bindFlattenBand({ applyParam, snapshot: _bandUndoStep, scheduleHeights: () => scheduleRebuild(() => rebuild(preview, updateStampMasks, updatePreviewSculptMode), 0) });
     // STOCK DIMENSIONS' "When the size changes": Keep sizes | Scale to fit (a pick = one undo step, the same scheduler)
     bindBoardScale({ snapshot: _bandUndoStep });
+    bindFusionStock({ snapshot: _bandUndoStep }); // STOCK DIMENSIONS > Stock in Fusion: read, never typed
     // the Anatomy / Plant panels' choice rows ("Over features below", main/control-groups.js): a pick = one undo step
     bindControlChoices({ applyParam, snapshot: _bandUndoStep });
     // Fred 2026-12-23: each sidebar section's header Reset (its settings back to their defaults, one undo step), once its
@@ -375,6 +378,7 @@ export function handleFusionHandshake(ev) {
 
     if (action === 'pull_availability') { onPullAvailability(ev.detail.data); return; } // main/pull-availability.js
     if (action === SEND_ASK.reply) { onSendBoardState(ev.detail.data); return; } // main/send-ask.js: the Send's question
+    if (action === FUSION_STOCK.reply) { onStockPulled(ev.detail.data); return; } // main/fusion-stock.js
     if (action === 'sketch_pulled') { onSketchPulled(ev.detail.data); return; } // main/pull-sketch.js
     if (action === 'log_copied') { onLogCopied(ev.detail.data); return; } // Copy log, done by the add-in (main/copy-log.js)
 

@@ -24,9 +24,10 @@ from param_ownership import compute_stale_params
 # 2026-10-10: the panel's matte per-component finish (Fred) -- declared in panel_finish.py, a sibling module too.
 from panel_finish import apply_panel_finish
 from pull_frame_shape import read_frame_shape  # noqa: E402
+import cam_stock  # noqa: E402
 from send_targets import (send_target_of, board_of, locked_of, is_locked, find_board_component,  # noqa: E402
                           new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of,
-                          align_with_of, SEND_BOARD_CHECK, SEND_BOARD_STATE, board_toolpath_count,
+                          align_with_of, SEND_BOARD_CHECK, SEND_BOARD_STATE, board_toolpath_count, setup_on_board,
                           BSPLINE_OWNER_ATTR, board_owner)
 from fb_engine.board_scope import (BoardScope, BOARD_ATTR, tagged_board_components,  # noqa: E402
                                    BoardNamer, lattice_layer_prefix, naming)
@@ -745,6 +746,12 @@ def _board_toolpath_count(des, scope):
     except Exception as e:
         _log(f'[SEND ASK] toolpath count not read: {e}')
         return 0
+
+
+def _component_frame(des, comp):
+    """(origin in inches, axes) of `comp`'s first occurrence in the world; None = it sits in the root."""
+    occs = des.rootComponent.allOccurrencesByComponent(comp)
+    return cam_stock.frame_of(occs.item(0).transform2, cam_stock.CM_PER_IN) if occs and occs.count else None
 
 
 def _handle_copy_log(data):
@@ -2345,6 +2352,16 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 if pal:
                     pal.sendInfoToHTML('pull_availability', json.dumps(self._handle_pull_available(avail_data), default=str))
 
+            # ── pull_stock — the CAM setups' stock and work zero, for the app (cam_stock.py; read-only) ─────
+            elif action == cam_stock.PULL_STOCK:
+                try:
+                    stock_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    stock_data = {}
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML(cam_stock.STOCK_PULLED, json.dumps(self._handle_pull_stock(stock_data), default=str))
+
             # ── send_board_check — before a replace: is this board already in the design? (cheap, read-only) ─────
             elif action == SEND_BOARD_CHECK:
                 try:
@@ -2498,6 +2515,43 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
         except Exception as e:
             _log(f'pull availability failed: {e}')
             res['reason'] = 'no_design'
+        return res
+
+    def _handle_pull_stock(self, data=None):
+        """Fred 2027-01-02 ("the app should pull that from fusion"): the open design's CAM setups -- stock box, model box, work
+        zero -- in THIS project's board coordinates (cam_stock.py has the reply's shape). Read-only. MUST NEVER RAISE."""
+        res = {'ok': False, 'reason': None, 'doc': None, 'setups': []}
+        try:
+            des = _active_design()
+            if not des:
+                res['reason'] = 'no_design'
+                return res
+            doc = des.parentDocument
+            res['doc'] = doc.name
+            scope = _resolve_send_scope(des, 'replace', board_of(data or {}), {})
+            carved = _find_carved_component(des, scope)
+            if carved is None:
+                res['reason'] = 'no_board'
+                return res
+            try:
+                product = doc.products.itemByProductType('CAMProductType')  # RAISES on a never-CAM document
+            except Exception:
+                product = None
+            cam = adsk.cam.CAM.cast(product) if product else None
+            if not cam:
+                res['reason'] = 'no_cam'
+                return res
+            names = {c.name for c in tagged_board_components(des)}
+            own = scope.host.name if scope.is_board else None
+            path = _cam_coordinator().setup_builder.model_path
+            res['setups'] = cam_stock.read_setups(cam.setups, carved.name, _component_frame(des, carved),
+                                                  lambda s: setup_on_board(s, own, names, path), _log)
+            res['ok'] = bool(res['setups'])
+            res['reason'] = None if res['ok'] else 'no_setup'
+        except Exception as e:
+            _log(f'pull stock failed: {e}\n{traceback.format_exc()}')
+            res['reason'] = 'error'
+        _log(f"[PULL STOCK] {len(res['setups'])} setup(s), reason {res['reason']}")
         return res
 
     def _handle_send_board_state(self, data=None):

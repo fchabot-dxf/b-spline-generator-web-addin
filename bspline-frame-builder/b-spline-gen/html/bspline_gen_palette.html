@@ -762,6 +762,15 @@
             <span>Flatten above the stock top</span>
           </label>
           <div style="font-size:10px; opacity:0.65; margin:0;">Anything higher than Carve Depth is cut flat at it.</div>
+          <!-- Fred 2027-01-02 ("the app should pull that from fusion"; "Dim and offsets"): the CAM setup's stock and work zero,
+               READ from Fusion (main/fusion-stock.js paints it; P.fusionStock). Nothing is typed here. -->
+          <div id="fusionStockBlock" style="margin-top:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+              <span class="cad-label" style="margin:0;">Stock in Fusion</span>
+              <button type="button" id="btnPullStock" class="cad-btn cad-btn-secondary fusion-only" style="min-height:28px; font-size:11px;" title="Read the stock size, its offsets and the work zero from this board's CAM setup">Get stock</button>
+            </div>
+            <div id="fusionStockBody" aria-live="polite"></div>
+          </div>
         </div>
       </div>
 

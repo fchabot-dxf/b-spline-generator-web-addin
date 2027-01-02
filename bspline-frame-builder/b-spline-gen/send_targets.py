@@ -150,19 +150,24 @@ def _items(coll):
             return []
 
 
+def setup_on_board(setup, own_name, board_names, model_path):
+    """Does one of `setup`'s models machine this board (model_on_board)? Raises when its models cannot be read."""
+    return any(model_on_board(model_path(m), str(getattr(m, "objectType", "")).endswith("Occurrence"), own_name, board_names)
+               for m in _items(setup.models))
+
+
 def board_toolpath_count(setups, own_name, board_names, model_path):
     """How many CAM operations (toolpaths) sit in setups whose models machine this board (model_on_board).
     `model_path(model)` = CAM-builder's setup_builder.model_path. A setup's operations count once."""
     n = 0
     for s in _items(setups):
         try:
-            models = _items(s.models)
+            mine = setup_on_board(s, own_name, board_names, model_path)
         except Exception:
             # MEASURED live 2026-12-28: a setup bound straight to a design body a Replace deleted RAISES on `models`
             # ('3 : input is null'); which board it machined is unknown -- skipped, the other setups still count
             continue
-        if not any(model_on_board(model_path(m), str(getattr(m, "objectType", "")).endswith("Occurrence"), own_name,
-                                  board_names) for m in models):
+        if not mine:
             continue
         ops = getattr(s, "allOperations", None)
         if ops is None:

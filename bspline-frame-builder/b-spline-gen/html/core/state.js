@@ -40,6 +40,9 @@ export const DEFAULT = {
     // STOCK DIMENSIONS > Flatten above the stock top (Fred 2026-11-30, core/clip-stock-top.js): every final top height above
     // carveZ is cut to carveZ. Absent on a saved board = false = the heights exactly as before (tests/clip-stock-top.test.js).
     clipToStockTop: false,
+    // STOCK DIMENSIONS > Stock in Fusion (Fred 2027-01-02, core/fusion-stock.js): the CAM setups' stock and work zero as last
+    // read from Fusion, and the setup picked. A reading, never typed here; no build reads it. null = never read.
+    fusionStock: null,
     seed: 42,
     scale: 3.7,
     macroScale: 0.65,
