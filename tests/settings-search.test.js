@@ -28,10 +28,13 @@ import { EASY_TIER, CONTROL_SELECTOR, panelControls, setUiTier, getUiTier, _rese
 import { initEasyView, easyViewState, _resetEasyViewForTests } from '../bspline-frame-builder/b-spline-gen/html/main/easy-view.js';
 import { initSidebarTabs } from '../bspline-frame-builder/b-spline-gen/html/main/sidebar-tabs.js';
 import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { BACK_FLAT_ROWS } from '../bspline-frame-builder/b-spline-gen/html/main/back-flat-ui.js';
+import { SEED_NOT_READ } from '../bspline-frame-builder/b-spline-gen/html/main/brick-control-requires.js';
 import { attachNumberSteppers } from '../bspline-frame-builder/b-spline-gen/html/main/stepper-steps.js';
 import { initLayerStack, _resetLayerStackForTests } from '../bspline-frame-builder/b-spline-gen/html/main/layer-stack.js';
 import {
   SEARCH_ALIASES, SEARCH_SUGGESTIONS, searchIndex, searchSettings, jumpToRow, initSettingsSearch, _resetSettingsSearchForTests,
+  hiddenWhy, SEARCH_HIDDEN_WHY,
 } from '../bspline-frame-builder/b-spline-gen/html/main/settings-search.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -106,6 +109,24 @@ describe('the index: built from the declared tables, every row found by its own 
     expect(fan.tier).toBe('full');
   });
 
+  it('a hidden row gives the reason declared for what hides it, not the generic words', () => {
+    const index = searchIndex(document);
+    // the frame's inset window is off: the Window surround rows (the brick panel's own hint: turn it on in the Wood frame panel)
+    expect($('brickSurroundRows').style.display).toBe('none');
+    const surround = index.filter((e) => e.id && $('brickSurroundRows').contains($(e.id)));
+    expect(surround.length).toBeGreaterThan(0);
+    for (const e of surround) expect(e.need).toBe('Turn on the inset window in Board \u203a Wood frame');
+    // the panels' own tables: a back-flat row's why (BACK_FLAT_ROWS), the Seed row's (BRICK_CONTROL_REQUIRES)
+    const rim = document.querySelector('[data-back-flat-row="rimWidth"]');
+    expect(hiddenWhy(rim)).toBe(BACK_FLAT_ROWS.find((r) => r.row === 'rimWidth').why);
+    expect(hiddenWhy($('brickSeedRow'))).toBe(SEED_NOT_READ);
+    expect(hiddenWhy($('decalOptions'))).toBe('Turn on \u201cFusion colour decal\u201d first');
+    // nothing declared: the generic words
+    const bare = document.createElement('div'); bare.id = 'searchNothingDeclared';
+    expect(hiddenWhy(bare)).toBe(SEARCH_HIDDEN_WHY);
+    // the Wood frame template's <select> sits hidden behind its picker: the picker is the entry, never a greyed twin
+    expect(index.filter((e) => e.id === 'frameTemplate' && e.need)).toEqual([]);
+  });
   it('every entry is named by words: a stepper\'s \u2212 / + is never a result of its own', () => {
     // measured in the browser: "grout" listed a "\u2212" result (the Joint depth stepper), "Features > Bricks > Grout"
     const unnamed = searchIndex(document).filter((e) => !/[\p{L}\p{N}]/u.test(e.title)).map((e) => `${e.id}: ${e.title}`);

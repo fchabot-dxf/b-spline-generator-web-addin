@@ -12,7 +12,10 @@
  *                  names from main/sidebar-tabs.js SIDEBAR_TABS and main/easy-view.js sectionLabel
  *   hosted blocks  main/layer-stack.js HOSTED (a block a feature's card moves in: which cards show it) and FEATURE_PANEL_REGIONS
  *                  (the editor blocks a Lattice's card mirrors: Look, Rails, Ties ...)
- *   hidden rows    a control the app hides for this board's state (an inline display:none) is listed greyed, SEARCH_HIDDEN_WHY
+ *   hidden rows    a control the app hides for this board's state (an inline display:none) is listed greyed with the reason the
+ *                  app declares for what hides it (SEARCH_WHY, reading the panels' own tables where they have one:
+ *                  main/brick-control-requires.js BRICK_CONTROL_REQUIRES `why`, main/back-flat-ui.js BACK_FLAT_ROWS `why`);
+ *                  SEARCH_HIDDEN_WHY only where nothing is declared
  * Declared HERE, once: SEARCH_ALIASES (the extra words a row answers to), SEARCH_SUGGESTIONS (the hook for the "Your settings" chips:
  * empty until the usage log says what Fred reaches for), SEARCH_UNFOLD (the folds a jump opens) and SEARCH_LIMITS.
  *
@@ -29,6 +32,10 @@ import { rowHome } from './row-anchor.js';
 import { BRICK_TAB_SECTIONS, BRICK_REGIONS, SHARED_ROWS, brickLayerOff } from './brick-tab-sections.js';
 import { HOSTED, FEATURE_TYPES, FEATURE_PANEL_REGIONS, STACK_LINES, stackItems, selectSidebarRow, openLayerStackItem } from './layer-stack.js';
 import { uiIconEl } from '../core/icons.js';
+import { isIconSelect } from './icon-select.js';
+import { BRICK_CONTROL_REQUIRES } from './brick-control-requires.js';
+import { BACK_FLAT_ROWS } from './back-flat-ui.js';
+import { FRAME_LABELS } from '../core/frame-labels.js';
 
 /** The extra words a row (or one control) answers to, keyed by its element id -- a word people use that its label does not
  *  say ("mortar" finds the Grout rows). A key is a row of BRICK_TAB_SECTIONS or a control id of the page. */
@@ -163,17 +170,48 @@ function tileList(c) {
   return kids.length >= 3 && kids.every((k) => k.matches('button')) ? box : null;
 }
 const optionOf = (c) => optionTrigger(c) || tileList(c);
-/** Hidden by the app for this board's state (an inline display:none / [hidden] between the control and `top`, inclusive) --
- *  not by the tiers or the folds, which use attributes and classes. */
+/** The element that hides `c` for this board's state (the innermost inline display:none / [hidden] between the control and
+ *  `top`, inclusive), else null -- not the tiers or the folds, which use attributes and classes. */
 function appHidden(c, top) {
   for (let a = c; a; a = a.parentElement) {
-    if (a.hidden || (a.style && a.style.display === 'none')) return true;
+    if (a.hidden || (a.style && a.style.display === 'none')) return a;
     if (a === top) break;
   }
-  return false;
+  return null;
 }
-/** What a search says beside a setting the app hides for this board's current settings. */
+/** What a search says beside a hidden setting when nothing declares why (see SEARCH_WHY). */
 export const SEARCH_HIDDEN_WHY = 'Not shown with the current settings';
+/** "Turn on <the toggle's own label> first" (off: "Turn off"), the words read from the page. */
+const toggleWhy = (id, on = true) => (doc) => {
+  const t = doc.getElementById(id);
+  return `Turn ${on ? 'on' : 'off'} \u201c${(t && labelOf(t, t.closest('.panel') || doc.body)) || id}\u201d first`;
+};
+/** WHY A ROW IS HIDDEN, one reason per condition, matched on the element that hides it (appHidden): `sel` a selector, `why`
+ *  words or (doc, hider) => words. A panel table that declares its own reason is read, not copied: a hider listed in a
+ *  BRICK_CONTROL_REQUIRES `hides` rule gives that rule's `why` (after this table: this table wins), a BACK_FLAT_ROWS row its `why`. */
+export const SEARCH_WHY = Object.freeze([
+  // (the brick panel's own hint says it: #brickSurroundHint, "Turn on the inset window in the Wood frame panel")
+  { sel: '#brickSurroundRows, #frameInsetWindowFields', why: () => `Turn on the inset window in ${tabLabel('board')} \u203a ${FRAME_LABELS.wood}` },
+  // (brick-panel.js syncLargeStones: the row shows on a fieldstone wall only; its requires rule's why is the engine's, not this)
+  { sel: '#brickLargeStonesRow', why: 'Pick the Fieldstone wall pattern first' },
+  { sel: '[data-back-flat-row]', why: (doc, h) => (BACK_FLAT_ROWS.find((r) => r.row === h.dataset.backFlatRow) || {}).why },
+  { sel: '[data-anatomy-group], [data-anatomy-control]', why: 'Not used by the current Anatomy style' },
+  { sel: '[data-plant-group], [data-plant-control]', why: 'Not used by the current Plant style' },
+  { sel: '[data-legacy-row]', why: 'A retired setting: shown only on a board saved with it' },
+  { sel: '#decalOptions', why: toggleWhy('decalEnabled') },
+  { sel: '#thickenOptions', why: toggleWhy('thickenEnabled') },
+  { sel: '#exportResolutionOptions', why: toggleWhy('sameAsDisplayResolution', false) },
+]);
+/** The reason for the element `h` that hides a setting: SEARCH_WHY, then the brick rules' own, else SEARCH_HIDDEN_WHY. */
+export function hiddenWhy(h, doc = document) {
+  for (const w of SEARCH_WHY) {
+    if (!h.matches(w.sel)) continue;
+    const why = typeof w.why === 'function' ? w.why(doc, h) : w.why;
+    if (why) return why;
+  }
+  const rule = h.id && BRICK_CONTROL_REQUIRES.find((r) => r.hides && r.why && r.controls.includes(h.id));
+  return rule ? rule.why : SEARCH_HIDDEN_WHY;
+}
 
 /**
  * THE INDEX: one entry per setting on screen -- { id (the element a jump lands on), brickTab (a brick row's block), title, label,
@@ -190,6 +228,7 @@ export function searchIndex(doc = document) {
     if (seen.has(c)) return;
     seen.add(c);
     if (c.closest('#settingsSearch')) return;
+    if (isIconSelect(c)) return; // a <select> behind its picker (hidden by it): the picker's chip is the setting's entry
     // a picker's option tile is not a setting of its own: its words go to its picker (a search for "diaper" finds Ornaments);
     // a bare row of tiles (tileList) is one setting, its box the entry
     const trigger = optionTrigger(c), list = !trigger && tileList(c), words = (trigger || list) ? labelOf(c, c.parentElement || root) : '';
@@ -207,10 +246,11 @@ export function searchIndex(doc = document) {
     const key = `${where.join('>')}|${normText(title)}`;
     const id = targetOf(c, row), had = byKey.get(key);
     // (a shared brick row is one node moved between blocks: what it shows now is the active block's, not this one's)
-    const need = base.need || (!SHARED_ROWS.includes(base.rowId) && appHidden(tile, base.top || row) ? SEARCH_HIDDEN_WHY : null);
+    const hider = !base.need && !SHARED_ROWS.includes(base.rowId) ? appHidden(tile, base.top || row) : null;
+    const need = base.need || (hider ? hiddenWhy(hider, doc) : null);
     if (had) { // one entry per named setting: its field's id before a button's (a Reset, a stepper's - / +)
       if (id && (!had.id || (KIND_RANK(c) < had.rank))) { had.id = id; had.rank = KIND_RANK(c); }
-      if (had.need === SEARCH_HIDDEN_WHY && !need) had.need = null; // one of its controls shows: the setting does
+      if (had.need && !base.need && !need) had.need = null; // one of its controls shows: the setting does
       if (c.classList.contains('icon-select-button') || list) byTrigger.set(c, had);
       if (list && words) had.options.push(words);
       return;

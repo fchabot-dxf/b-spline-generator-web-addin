@@ -29,13 +29,14 @@ import { recordStep } from '../core/history.js';
 import { showToast } from '../core/toast.js';
 import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 
+// a `shows` row's `why`: the words the settings search gives beside it while it is hidden (main/settings-search.js SEARCH_WHY)
 export const BACK_FLAT_ROWS = Object.freeze([
   Object.freeze({ row: 'sculptBottom', greys: (p) => p.backMode === 'flat', note: 'No effect with a flat back' }),
   Object.freeze({ row: 'thickenOffset', greys: (p) => p.backMode === 'flat' && fillFloorIn(p) === 0, note: null }),
   // Base below 0 (Fred 2026-11-24): SHOWN only while Back is Flat or Rim (the rim's bottom drops with it; hidden on Shell)
-  Object.freeze({ row: 'flatBaseDrop', shows: (p) => p.backMode === 'flat' || p.backMode === 'rim' }),
+  Object.freeze({ row: 'flatBaseDrop', shows: (p) => p.backMode === 'flat' || p.backMode === 'rim', why: 'Pick Back: Flat or Rim first' }),
   // Rim width (Fred 2026-12-28): a Rim-only field -- SHOWN only while Back is Rim
-  Object.freeze({ row: 'rimWidth', shows: (p) => p.backMode === 'rim' }),
+  Object.freeze({ row: 'rimWidth', shows: (p) => p.backMode === 'rim', why: 'Pick Back: Rim first' }),
 ]);
 // a row: `applies(frameRecord)` -- the pick changes the frame only then; `frame` -- the frame patch; `toast` -- its note
 export const BACK_MODE_PICKS = Object.freeze({
