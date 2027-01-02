@@ -27,6 +27,9 @@ const num = (v) => { const t = v.toFixed(3).replace(/\.?0+$/, ''); return t === 
 /** Words a G-code comment can hold. */
 const plain = (s) => String(s).normalize('NFKD').replace(/[^\w .,+-]/g, '').trim();
 
+/** The add-in's Save window: pen_file.py SAVE_PEN / PEN_SAVED. */
+export const PEN_SAVE = { action: 'save_pen_gcode', reply: 'pen_gcode_saved' };
+
 /** `run` without the points its neighbours' straight 3D line passes within `tol` of (inches): the first and last stay. */
 export function straighten(run, tol) {
   const keep = new Set([0, run.length - 1]), todo = [[0, run.length - 1]];

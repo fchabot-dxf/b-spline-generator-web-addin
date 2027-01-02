@@ -4,7 +4,8 @@
  * (2.75, -6.375, 0.80879)), never by the module's own. FAIL-BEFORE: the file did not exist.
  */
 import { describe, it, expect } from 'vitest';
-import { PEN_GCODE, penProgram, orderLines, straighten } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
+import { readFileSync } from 'node:fs';
+import { PEN_GCODE, PEN_SAVE, penProgram, orderLines, straighten } from '../bspline-frame-builder/b-spline-gen/html/core/plot/pen-gcode.js';
 import { PLOT_DRAPE, reliefSampler } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
 
 const MM = 25.4, W = 3.5, H = 5.5;
@@ -102,4 +103,10 @@ describe('the pen file', () => {
     expect(far.map((l) => Math.round(l[0][0]))).toEqual([0, 1, 3]);
     expect(penProgram({ pen: { name: 'x', lines: cross(0, 0) }, setup: SETUP, ...relief(() => 0.2), inside: () => false }).text).toBe('');
   });
+});
+
+it('the add-in and the app name the Save messages the same', () => {
+  const py = readFileSync('bspline-frame-builder/b-spline-gen/pen_file.py', 'utf8');
+  expect(py).toContain(`SAVE_PEN = '${PEN_SAVE.action}'`);
+  expect(py).toContain(`PEN_SAVED = '${PEN_SAVE.reply}'`);
 });

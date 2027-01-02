@@ -25,6 +25,7 @@ from param_ownership import compute_stale_params
 from panel_finish import apply_panel_finish
 from pull_frame_shape import read_frame_shape  # noqa: E402
 import cam_stock  # noqa: E402
+import pen_file  # noqa: E402
 from send_targets import (send_target_of, board_of, locked_of, is_locked, find_board_component,  # noqa: E402
                           new_board_offset_in, BOARD_SPACING_IN, send_frame_error, frame_payload_of,
                           align_with_of, SEND_BOARD_CHECK, SEND_BOARD_STATE, board_toolpath_count, setup_on_board,
@@ -2361,6 +2362,19 @@ class PaletteHTMLEventHandler(adsk.core.HTMLEventHandler):
                 pal = ui.palettes.itemById(PALETTE_ID)
                 if pal:
                     pal.sendInfoToHTML(cam_stock.STOCK_PULLED, json.dumps(self._handle_pull_stock(stock_data), default=str))
+
+            # ── save_pen_gcode — one pen's file, saved where Fred picks (pen_file.py) ─────
+            elif action == pen_file.SAVE_PEN:
+                try:
+                    pen_data = json.loads(htmlArgs.data or '{}')
+                except Exception:
+                    pen_data = {}
+                saved = pen_file.save_pen_file(ui, pen_data.get('name') or 'pen.ngc', pen_data.get('text') or '',
+                                               adsk.core.DialogResults.DialogOK)
+                _log(f'[PEN G-CODE] {saved}')
+                pal = ui.palettes.itemById(PALETTE_ID)
+                if pal:
+                    pal.sendInfoToHTML(pen_file.PEN_SAVED, json.dumps(saved))
 
             # ── send_board_check — before a replace: is this board already in the design? (cheap, read-only) ─────
             elif action == SEND_BOARD_CHECK:

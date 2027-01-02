@@ -213,7 +213,7 @@ describe('the panel', () => {
     syncPlot();
     expect([panel.hidden, files()]).toEqual([false, []]);
     onStockPulled(JSON.stringify(JEAN));
-    expect(files()).toEqual(['Download Blue G-code', 'Download Red G-code']);
+    expect(files()).toEqual(['Save Blue G-code', 'Save Red G-code']);
     P.fusionStock = { ...P.fusionStock, chosen: 'Setup2' }; // the back
     syncPlot();
     expect(files()).toEqual([]);

@@ -44,6 +44,8 @@ import { bindShapeFlat } from './terrain-shape-flat.js';
 import { bindFlattenBand } from './flatten-band-ui.js';
 import { bindBoardScale } from './board-scale.js';
 import { bindFusionStock, onStockPulled } from './fusion-stock.js';
+import { onPenSaved } from './pen-gcode.js';
+import { PEN_SAVE } from '../core/plot/pen-gcode.js';
 import { FUSION_STOCK } from '../core/fusion-stock.js';
 import { bindControlChoices } from './control-groups.js';
 import { scheduleUndoSnapshot as _bandUndoStep } from '../core/history.js';
@@ -378,6 +380,7 @@ export function handleFusionHandshake(ev) {
 
     if (action === 'pull_availability') { onPullAvailability(ev.detail.data); return; } // main/pull-availability.js
     if (action === SEND_ASK.reply) { onSendBoardState(ev.detail.data); return; } // main/send-ask.js: the Send's question
+    if (action === PEN_SAVE.reply) { onPenSaved(ev.detail.data); return; } // main/pen-gcode.js
     if (action === FUSION_STOCK.reply) { onStockPulled(ev.detail.data); return; } // main/fusion-stock.js
     if (action === 'sketch_pulled') { onSketchPulled(ev.detail.data); return; } // main/pull-sketch.js
     if (action === 'log_copied') { onLogCopied(ev.detail.data); return; } // Copy log, done by the add-in (main/copy-log.js)
