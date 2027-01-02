@@ -20,6 +20,8 @@ vi.mock('../bspline-frame-builder/b-spline-gen/html/core/toast.js', () => ({ sho
 
 import { initBrickPanel, selectBrickRegion } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { ORNAMENT_TILE_IDS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornaments.js';
+import { QUOIN_PARAMS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/quoin-types.js';
+import { ORNAMENT_FILL_PARAMS } from '../bspline-frame-builder/b-spline-gen/html/core/bricks/ornament-families.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -111,6 +113,31 @@ describe('the outline faces in the Face row', () => {
       expect($(`brickFrameQuoinParam_face_${v}`).textContent).toBe(label);
       $(`brickFrameQuoinParam_face_${v}`).click();
       expect(P.brickSettings.frameQuoin.face).toBe(v);
+    }
+  });
+});
+
+// one-more-toggle (Fred 2027-01-01, images/77.png): the Corner size "x" unit span sat 8 px over the stepper's + and stuck out
+// past the row's right edge at a wide sidebar. One rule for every slider row (brick-panel sliderPairRow): the unit lives in
+// the LABEL, never in a span beside the stepper.
+describe('slider rows: the unit lives in the label, no unit span beside the stepper', () => {
+  it('Corner size, Fill scale and Fill border: each row ends with its stepper and its label names the declared unit', () => {
+    customMotif();
+    $('brickOrnFamily_blocks_fill_diaper').click();
+    const rows = [
+      { id: 'brickFrameQuoinParam_size', unit: QUOIN_PARAMS.size.suffix },
+      { id: 'brickOrnFamily_blocksScale', unit: ORNAMENT_FILL_PARAMS.scale.suffix },
+      { id: 'brickOrnFamily_blocksBorder', unit: ORNAMENT_FILL_PARAMS.border.suffix },
+    ];
+    for (const { id, unit } of rows) {
+      const number = $(id);
+      expect(number, id).toBeTruthy();
+      const pair = number.closest('.cad-slider-row');
+      expect(pair, id).toBeTruthy();
+      expect(pair.lastElementChild.classList.contains('cad-stepper'), `${id}: nothing after the stepper`).toBe(true);
+      expect([...pair.querySelectorAll('span')].filter((s) => s.textContent === unit), `${id}: no "${unit}" span`).toEqual([]);
+      const label = document.querySelector(`label[for="${id}"]`);
+      expect(label.textContent, `${id}: label names its unit`).toMatch(new RegExp(`\\(${unit}\\b`));
     }
   });
 });
