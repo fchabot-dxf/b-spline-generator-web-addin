@@ -28,8 +28,8 @@ import { P } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
 import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
 import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
-import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { initPlotController, openPlotImport, setActivePlot, syncPlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb, colourHex } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
+import { initPlotController, openPlotImport, setActivePlot, syncPlot, retracePlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -120,7 +120,7 @@ describe('a picture opens the tracing widget', () => {
     expect(rows.length).toBe(4);
     expect(rows.filter((r) => !r.checked).map((r) => near(r.dataset.plotTracePen, WHITE))).toEqual([true]);
     expect(rows.find((r) => !r.checked).closest('label').textContent).toContain(UI_LABELS.plotTracePaper);
-    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`${UI_LABELS.plotTracePensHead} · 3 of 4`);
+    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`1 · ${UI_LABELS.plotTraceFills} · 3 of 4`);
     expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('3 layers · 4 shapes'); // the face, two eyes, the mouth
     // the paper's shapes are not in the traced view
     expect([...overlay().querySelectorAll('[data-plot-trace-pane="traced"] svg path')].some((p) => p.getAttribute('fill') === 'rgb(255,255,255)')).toBe(false);
@@ -151,7 +151,7 @@ describe('a picture opens the tracing widget', () => {
     eyes.checked = false; eyes.dispatchEvent(new Event('change'));
     const paper = penRows().find((r) => near(r.dataset.plotTracePen, WHITE));
     paper.checked = true; paper.dispatchEvent(new Event('change'));
-    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`${UI_LABELS.plotTracePensHead} · 3 of 4`);
+    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe(`1 · ${UI_LABELS.plotTraceFills} · 3 of 4`);
     $(PLOT_TRACE_IDS.add).click();
     await finished;
     const pens = P.plotLayers[0].pens;
@@ -164,7 +164,7 @@ describe('a picture opens the tracing widget', () => {
     pick(PNG);
     await until(() => overlay() && penRows().length === 4);
     expect([UI_LABELS.plotTracePens, UI_LABELS.plotTracePensHead]).toEqual(['Layers', 'Layers to draw']);
-    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe('Layers to draw · 3 of 4');
+    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toBe('1 · Fills · 3 of 4');
     expect(overlay().querySelector('.plot-trace-window').textContent).not.toMatch(/\bpens?\b/i);
     $(PLOT_TRACE_IDS.cancel).click();
   });
@@ -237,44 +237,66 @@ describe('a picture opens the tracing widget', () => {
   });
 });
 
-describe('dots (Fred 2027-01-02): what each colour draws', () => {
-  const job = (hex, v) => { const s = overlay().querySelector(`[data-plot-trace-job="${hex}"]`); s.value = v; s.dispatchEvent(new Event('change')); };
-  const dotted = () => [...overlay().querySelectorAll('path[data-plot-trace-dots]')];
-  it('Dots take the place of the fill, Fill + dots keep it; the dot pens show; the board and Re-trace get it all', async () => {
+describe('two steps (Fred 2027-01-02, "sort of like rest machining"): fills, then shading that adds what they left out', () => {
+  const dotted = () => [...overlay().querySelectorAll('path[data-plot-trace-dots]')], ready = () => until(() => !$(PLOT_TRACE_IDS.add).disabled);
+  const way = (id) => overlay().querySelector(`[data-plot-trace-way="${id}"]`), tick = (hex) => overlay().querySelector(`input[data-plot-trace-pen="${hex}"]`);
+  const filled = (c) => [...overlay().querySelectorAll('path[fill]')].some((p) => p.getAttribute('fill') !== 'none' && near(colourHex(p.getAttribute('fill')), c, 20));
+  const marks = () => dotted().reduce((n, p) => n + (p.getAttribute('d').match(/M/g) || []).length, 0);
+  const open = async () => {
     const { finished } = pick(PNG);
     await until(() => overlay() && penRows().length);
-    const orange = penRows().map((r) => r.dataset.plotTracePen).find((h) => near(h, ORANGE, 20)), pink = penRows().map((r) => r.dataset.plotTracePen).find((h) => near(h, PINK, 20));
-    expect(overlay().querySelector('[data-plot-trace-dots-head]')).toBe(null);
-    job(orange, 'dots');
-    await until(() => dotted().length && !$(PLOT_TRACE_IDS.add).disabled);
-    expect([...overlay().querySelectorAll('path[fill]')].some((p) => p.getAttribute('fill') !== 'none' && near(p.getAttribute('fill'), ORANGE, 20))).toBe(false);
+    const hexes = penRows().map((r) => r.dataset.plotTracePen), of = (c) => hexes.find((h) => near(h, c, 20));
+    return { finished, orange: of(ORANGE), pink: of(PINK) };
+  };
+  it('shading is off at first, and no colour has a menu of its own', async () => {
+    await open();
+    expect(way('off').getAttribute('aria-pressed')).toBe('true');
+    expect(overlay().querySelector('.plot-trace-pens select')).toBe(null); expect(overlay().querySelector('[data-plot-trace-dots-head]')).toBe(null);
+    expect(overlay().querySelector('[data-plot-trace-pens-head]').textContent).toMatch(/^1 · Fills/);
+  });
+  it('over fills that match the picture it adds next to nothing; a colour not filled is bare wood, and it does all the work there', async () => {
+    const { orange } = await open();
+    way('dots').click(); await ready();
+    const over = marks();
+    tick(orange).click(); await ready();
+    expect(filled(ORANGE)).toBe(false); expect(filled(PINK)).toBe(true);
+    expect(marks()).toBeGreaterThan(over * 3 + 10);
     expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ dots$/);
-    const on = () => overlay().querySelector(`[data-plot-trace-dot-pen="${pink}"]`).getAttribute('aria-pressed') === 'true', tap = () => overlay().querySelector(`[data-plot-trace-dot-pen="${pink}"]`).click();
-    if (on()) { tap(); expect(on()).toBe(false); }
-    tap();
-    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+  });
+  it('dots or lines, the pens by hand, and off again', async () => {
+    const { orange, pink } = await open();
+    tick(orange).click(); way('dots').click(); await ready();
+    const pen = () => overlay().querySelector(`[data-plot-trace-dot-pen="${pink}"]`), on = () => pen().getAttribute('aria-pressed') === 'true';
+    if (on()) { pen().click(); expect(on()).toBe(false); }
+    pen().click(); await ready();
     expect(on()).toBe(true);
-    // with lines instead: two points a stroke, and the count says so
-    const way = (id) => overlay().querySelector(`[data-plot-trace-way="${id}"]`);
-    way('lines').click();
-    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
+    way('lines').click(); await ready();
     expect(overlay().querySelector('.plot-trace-sum').textContent).toMatch(/ · [\d,]+ lines$/); expect(dotted()[0].getAttribute('d')).toMatch(/^M[-\d.]+ [-\d.]+L/);
-    way('dots').click();
-    // every colour at once, and back: with no dots left the button works again
-    const all = (id) => overlay().querySelector(`[data-plot-trace-all-jobs="${id}"]`);
-    all('fill').click();
-    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
-    expect(dotted()).toEqual([]); expect(all('fill').getAttribute('aria-pressed')).toBe('true');
-    all('both').click();
-    expect([...overlay().querySelectorAll('[data-plot-trace-job]')].every((s) => s.value === 'both')).toBe(true);
-    all('fill').click(); job(orange, 'dots'); job(pink, 'both');
-    await until(() => !$(PLOT_TRACE_IDS.add).disabled);
-    $(PLOT_TRACE_IDS.add).click();
-    await finished;
+    way('off').click(); await ready();
+    expect(dotted()).toEqual([]);
+  });
+  it('the board gets the fills, then the shading; Re-trace opens as it was; the paper stays bare', async () => {
+    pictureSource.decode = vi.fn(async () => ({ ...facePixels(), keep: 'data:image/png;base64,AA' })); // (kept for Re-trace)
+    const { finished, orange, pink } = await open();
+    const paper = penRows().map((r) => r.dataset.plotTracePen).find((h) => !tick(h).checked);
+    tick(orange).click(); way('dots').click(); await ready();
+    $(PLOT_TRACE_IDS.add).click(); await finished;
     const rec = P.plotLayers[0], dots = rec.pens.filter((p) => p.dots), fills = rec.pens.filter((p) => p.shapes);
     expect(dots.length).toBeGreaterThan(0); expect(rec.pens.indexOf(dots[0])).toBe(fills.length);
     expect(fills.some((p) => near(p.colour, ORANGE, 20))).toBe(false); expect(fills.some((p) => near(p.colour, PINK, 20))).toBe(true);
-    expect(rec.trace.jobs).toEqual({ [orange]: 'dots', [pink]: 'both' }); expect(rec.trace.dots.pens).toContain(pink);
+    expect(rec.trace.dots.how).toBe('dots'); expect(new Set(rec.trace.off)).toEqual(new Set([orange, paper].filter(Boolean)));
+    const again = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length); await ready();
+    expect([way('dots').getAttribute('aria-pressed'), tick(orange).checked, tick(pink).checked]).toEqual(['true', false, true]);
+    $(PLOT_TRACE_IDS.cancel).click(); await again;
+  });
+  it('with nothing filled the shading alone can be added', async () => {
+    const { finished } = await open();
+    for (const h of penRows().map((r) => r.dataset.plotTracePen)) if (tick(h).checked) tick(h).click();
+    expect($(PLOT_TRACE_IDS.add).disabled).toBe(true);
+    way('lines').click(); await ready();
+    $(PLOT_TRACE_IDS.add).click(); await finished;
+    expect(P.plotLayers[0].pens.length).toBeGreaterThan(0); expect(P.plotLayers[0].pens.every((p) => p.kind === 'lines')).toBe(true);
   });
 });
 
@@ -285,7 +307,8 @@ describe('dots: the same colour in two widths', () => {
     try {
       const { finished } = pick(PNG);
       await until(() => overlay() && penRows().length);
-      overlay().querySelector('[data-plot-trace-all-jobs="dots"]').click();
+      for (const h of penRows().map((r) => r.dataset.plotTracePen)) { const t = overlay().querySelector(`input[data-plot-trace-pen="${h}"]`); if (t.checked) t.click(); }
+      overlay().querySelector('[data-plot-trace-way="dots"]').click();
       await until(() => !$(PLOT_TRACE_IDS.add).disabled);
       expect([...overlay().querySelectorAll('[data-plot-trace-dot-width]')].map((d) => d.textContent)).toEqual(['2 mm', '0.7 mm']);
       const chips = () => [...overlay().querySelectorAll('[data-plot-trace-dot-pen]')], on = () => chips().map((c) => c.getAttribute('aria-pressed') === 'true');

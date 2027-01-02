@@ -14,7 +14,7 @@ export const LINES = Object.freeze({
   steps: Object.freeze([8, 4, 2]), reachMm: 8,        // every 8th line first, then those between; fewer steps for a wide pen, whose 8th lines stand too far apart
   minMm: 1.5, joinMm: 0.8,                            // no shorter stroke; a gap shorter than this is drawn through
   blurMm: 0.35,                                       // the photo's tone is read over this
-  tone: 3,                                            // lightness (0-100) a pen must be away from what it covers
+  tone: 6,                                            // lightness (0-100) a pen must be away from what it covers: one black over another shows nothing
   // which pens suit a spot's colour: how far that colour is from the greys-to-the-pen line, plus `strong` of what the pen is stronger by;
   // a pen worse than the best one by `hue` stays out. A near-grey spot leans to the fill under it (`lean`). Greys and black (under `grey`) always may.
   hue: 5, strong: 0.15, lean: 0.3, grey: 12,

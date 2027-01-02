@@ -1,6 +1,6 @@
 /**
- * core/plot/trace-dots.js -- DOTS in a traced picture (Fred 2027-01-02: "can we choose pointillism here"): a traced colour is filled as
- * before, or its area is covered with single pen touches, or both. PURE: no DOM, no app state.
+ * core/plot/trace-dots.js -- DOTS in a traced picture (Fred 2027-01-02: "can we choose pointillism here"): single pen touches over
+ * the filled picture, or on the bare board where a colour is not filled. PURE: no DOM, no app state.
  *
  * The traced colours only say WHERE the dots go. Every dotted area is one pool: each dot's pen is picked from the photo's own
  * shading, and what that pen got wrong is handed to the dots around it, so a few markers mix into the tones between them. Over a
@@ -10,15 +10,10 @@
  */
 import { hexToRgb, labOf } from './trace-pens.js';
 
-/** What a traced colour does, in the picker's order. */
-export const TRACE_JOBS = Object.freeze([
-  Object.freeze({ id: 'fill', label: 'plotTraceJobFill', fill: true, dots: false }),
-  Object.freeze({ id: 'dots', label: 'plotTraceJobShade', fill: false, dots: true }),
-  Object.freeze({ id: 'both', label: 'plotTraceJobBoth', fill: true, dots: true }),
-]);
-/** How a dotted area is shaded: with dots, or with lines (core/plot/trace-lines.js). */
-export const SHADE_WAYS = Object.freeze([Object.freeze({ id: 'dots', label: 'plotTraceWayDots' }), Object.freeze({ id: 'lines', label: 'plotTraceWayLines' })]);
-export const traceJob = (id) => TRACE_JOBS.find((j) => j.id === id) || TRACE_JOBS[0];
+/** How the picture is shaded over its fills, in the picker's order (lines: core/plot/trace-lines.js). */
+export const SHADE_WAYS = Object.freeze([Object.freeze({ id: 'off', label: 'plotTraceWayOff' }), Object.freeze({ id: 'dots', label: 'plotTraceWayDots' }), Object.freeze({ id: 'lines', label: 'plotTraceWayLines' })]);
+/** The way kept shading settings `d` say: none kept = off. */
+export const shadeWay = (d) => (!d ? 'off' : SHADE_WAYS.some((v) => v.id === d.how) ? d.how : 'dots');
 /** The dot spacing, centre to centre (mm). Until it is set it is `ofTip` of the widest dot pen: touching here and there. */
 export const DOT_GAP = Object.freeze({ min: 0.5, max: 8, step: 0.1, ofTip: 0.85 });
 export const dotGap = (mm, pens) => {

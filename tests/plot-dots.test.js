@@ -100,6 +100,10 @@ describe('shading lines (Fred 2027-01-02: "build shading lines into the app")', 
     const pale = lines(picture(200, 200, () => [205, 180, 160]), '#f2d0b0', [{ hex: '#a8593a', mm: 0.5 }, { hex: '#5a3324', mm: 0.5 }, { hex: '#1f8f6c', mm: 0.5 }], { chosen: ['#a8593a', '#5a3324', '#1f8f6c'] });
     expect(pale.pens.map((p) => p.hex)).not.toContain('#1f8f6c'); expect(pale.count).toBeGreaterThan(10);
   });
+  it('add only what the fill left out: nothing over a fill of the photo\'s own tone, nor one black over another', () => {
+    expect(lines(picture(200, 200, grey(120)), '#787878', [PENCIL]).count).toBe(0);
+    expect(lines(picture(200, 200, () => [30, 24, 20]), '#0e0a08', [{ hex: '#1c1412', mm: 0.5 }]).count).toBe(0);
+  });
   it('keep to their areas, and the app picks the pens when asked', () => {
     const labels = Uint8Array.from({ length: 40000 }, (_, i) => (i % 200 < 100 ? 0 : 1)), r = traceLines({ picture: picture(200, 200, grey(60)), labels, under: [undefined, null], own: [PENCIL, { hex: '#20a040', mm: 0.5 }], mmPerPx: 0.25 });
     expect(r.used).toEqual([PENCIL.hex]);
