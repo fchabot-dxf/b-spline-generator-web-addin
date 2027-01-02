@@ -179,6 +179,31 @@ function _visibleBounds(el) {
   return b;
 }
 
+/** Caps a grid's height at `room` px (its border box). A grid taller than that scrolls, and its box then ends at the
+ *  bottom of the last row that fits whole, never across a row. Measured on the batch (desktop 1400x900, the editor's
+ *  Brick frame Ornaments chip at y 683): the Bands grid opened above it, 8..683, and its 8th row (643..723) was cut at
+ *  y 683 by the grid's own scroll edge -- half a row of tiles shown, the layout matrix's tap point on the cut line
+ *  (it hit the chip and the canvas under the grid). Nothing else covered the tiles. A grid that fits keeps its height. */
+function _capToWholeRows(grid, room) {
+  grid.style.maxHeight = `${room}px`;
+  const g = grid.getBoundingClientRect(), cs = getComputedStyle(grid);
+  const endPad = (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  // every shown option as a band from the grid's border-box top at scroll 0 (a heading spanning the columns is a row too)
+  const bands = [];
+  for (const t of grid.children) {
+    const b = t.getBoundingClientRect();
+    if (!b.width || !b.height) continue;
+    bands.push([b.top - g.top + grid.scrollTop, b.bottom - g.top + grid.scrollTop]);
+  }
+  if (!bands.some(([, bottom]) => bottom + endPad > room + 0.5)) return; // every row fits: nothing cut
+  // the lowest row bottom that fits with the padding under it and cuts through no other option
+  const fits = bands.map(([, bottom]) => bottom).filter((y) => y + endPad <= room + 0.5).sort((a, b) => b - a);
+  const cut = fits.find((y) => !bands.some(([top, bottom]) => top < y - 0.5 && bottom > y + 0.5));
+  if (cut == null) return; // not one whole row fits: the room as it is
+  const extra = cs.boxSizing === 'border-box' ? 0 : (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0) + endPad;
+  grid.style.maxHeight = `${Math.round((cut + endPad - extra) * 100) / 100}px`;
+}
+
 /** Shows a picker's grid under its chip: the declared tile size and column count (phone / desktop), kept inside the
  *  area it can be seen in -- the window when it is shown in the top layer (_showOnTop), else _visibleBounds; a long list
  *  (the wood frame's templates) scrolls inside the room beside the chip. */
@@ -197,11 +222,11 @@ function _placeGrid(grid, button, tilePx, columns, menu = false) {
   grid.style.maxHeight = '';
   const h = grid.getBoundingClientRect().height;
   if (h > below && above > below) {
-    grid.style.maxHeight = `${above}px`;
+    _capToWholeRows(grid, above);
     grid.style.top = `${r.top - grid.getBoundingClientRect().height}px`; // its height now max-height-capped
   } else {
     grid.style.top = `${r.bottom}px`;
-    grid.style.maxHeight = `${Math.max(120, below)}px`;
+    _capToWholeRows(grid, Math.max(120, below));
   }
   // up / down only: overflow-y auto alone computes overflow-x to auto too, and a mouse's classic scrollbar (Chrome adds
   // its width to the max-content box a layout late) left a sideways scrollbar under the last row (measured, desktop

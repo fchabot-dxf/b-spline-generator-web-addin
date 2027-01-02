@@ -408,6 +408,35 @@ describe('a picker in a scroller narrower / shorter than its grid opens in the t
     expect(grid.getBoundingClientRect().height).toBeGreaterThanOrEqual(5 * ROW); // rows to pick from, not a sliver
     expectWhollySeen(grid);
   });
+  // the batch's layout FAIL (desktop 1400x900, the editor's Brick frame Ornaments chip at y 683): the Bands grid opened
+  // above it, 8..683, its 8th row cut across by the grid's own bottom edge -- half a row shown. A scrolling grid now ends
+  // at the bottom of its last whole row
+  it('a grid taller than its room scrolls and ends at a whole row: no option is cut across by its bottom edge', () => {
+    window.innerWidth = 1400; window.innerHeight = 900;
+    sidebar(`<div id="brickOrnGrid">${presets(46)}</div>`, { left: 1131, right: 1400, top: 360, bottom: 900 });
+    const grid = document.getElementById('brickOrnGrid');
+    grid.style.boxSizing = 'border-box'; // styles/base.css: every box is border-box (layGrid lays max-height as the border box)
+    const wrap = mountIconGrid(grid, { label: 'Ornaments' });
+    const chip = wrap.querySelector('.icon-select-button');
+    chip.getBoundingClientRect = () => rect({ left: 1170, right: 1250, top: 683, bottom: 723 }); // measured, 1400x900
+    layGrid(grid, 12);
+    // the tiles as the browser lays them: 4 columns of 80 px + 4 px gaps, inside the 1 px border + 4 px padding, scrolled
+    [...grid.children].forEach((t, i) => {
+      t.getBoundingClientRect = () => {
+        const g = grid.getBoundingClientRect(), top = g.top + 5 + Math.floor(i / 4) * ROW - grid.scrollTop, left = g.left + 5 + (i % 4) * ROW;
+        return rect({ left, right: left + 80, top, bottom: top + 80 });
+      };
+    });
+    chip.click();
+    const g = grid.getBoundingClientRect(), inner = g.bottom - 5; // the content box's bottom (padding + border under it)
+    const cut = [...grid.children].map((t) => t.getBoundingClientRect()).filter((b) => b.top < inner && b.bottom > inner);
+    expect(cut).toEqual([]);
+    expect(g.bottom).toBe(683); // still above its chip, touching it
+    expect(g.top).toBeGreaterThanOrEqual(8);
+    expect(g.height).toBeGreaterThan(683 - 8 - ROW); // at most one row shorter than the room
+    expect(grid.matches(':popover-open')).toBe(true); // in the top layer, inside the 1400 px window
+    expect(g.right).toBeLessThanOrEqual(1400);
+  });
   it('without the Popover API the grid stays a fixed box placed inside the scroller (as before)', () => {
     delete proto.showPopover;
     sidebar('<select id="sel"><option value="a">A</option></select>', { left: 0, right: 820, top: 361, bottom: 1041 });
