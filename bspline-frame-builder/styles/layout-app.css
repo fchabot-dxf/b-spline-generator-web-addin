@@ -1810,6 +1810,9 @@ label.plot-trace-pen { display: flex; flex-direction: row; align-items: center; 
 .plot-trace-mine-pen { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #222; font-size: 12px; }
 .plot-trace-mine-pen > i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.35); }
 .plot-trace-mine-pen.add { border: 1px dashed #888; border-radius: 16px; padding: 0 12px; }
+.plot-trace-mine-chip > span { font-size: 11px; color: #666; }
+.plot-trace-side .plot-trace-mine-mm { width: 38px; min-height: 28px; padding: 0 2px; border: 0; border-left: 1px solid #ddd; background: none; text-align: right; font-size: 12px; -moz-appearance: textfield; }
+.plot-trace-mine-mm::-webkit-inner-spin-button { display: none; }
 .plot-trace-mine-x { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: #666; }
 .plot-trace-mine-x svg { width: 12px; height: 12px; }
 .plot-trace-separate { flex: 0 0 auto; min-height: 32px; padding: 0 8px; }

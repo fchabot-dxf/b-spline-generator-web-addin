@@ -28,7 +28,7 @@ import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-st
 import { LOADING_STAGES, currentLoadingStage } from '../bspline-frame-builder/b-spline-gen/html/core/loading-signal.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, hexToRgb } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
-import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot, setPenColour, PLOT_RETRACE_EDITOR_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { initPlotController, openPlotImport, setActivePlot, syncPlot, plots, importPlotFile, canRetrace, retracePlot, setPenColour, setPenWidth, PLOT_RETRACE_EDITOR_ID } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
 import { isPictureFile, openPlotTrace, pictureSource, PLOT_TRACE_IDS, PLOT_PICTURE } from '../bspline-frame-builder/b-spline-gen/html/main/plot-trace-widget.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
@@ -318,7 +318,7 @@ describe('Re-trace', () => {
       for (const v of ['#ffffff', '#ff9900', '#000000']) add(v);
       await until(() => penRows().length === 3 && penRows().every((r) => ['#ffffff', '#ff9900', '#000000'].includes(r.dataset.plotTracePen)));
     });
-    expect(myPens()).toEqual(['#ffffff', '#ff9900', '#000000']);
+    expect(myPens().map((p) => p.hex)).toEqual(['#ffffff', '#ff9900', '#000000']);
     expect(rec.trace.own).toEqual(myPens());
     expect(rec.pens.map((p) => p.colour)).toEqual(['#ff9900', '#000000']);
     localStorage.removeItem(MY_PENS_KEY); // another device
@@ -329,6 +329,23 @@ describe('Re-trace', () => {
     await until(() => penRows().length === 2);
     $(PLOT_TRACE_IDS.cancel).click();
     await done;
+    localStorage.removeItem(MY_PENS_KEY);
+  });
+
+  it('each pen its own width (Fred 2027-01-02): on its layer, and a width changed in the window follows on Re-trace', async () => {
+    localStorage.setItem(MY_PENS_KEY, JSON.stringify([{ hex: '#ffffff', mm: 2 }, { hex: '#ff9900', mm: 2 }, { hex: '#000000', mm: 1.5 }]));
+    const rec = await traced(async () => { choose('from:mine'); await until(() => penRows().length === 3 && overlay().querySelector('[data-plot-trace-pen="#ff9900"]')); });
+    const width = (r, c) => r.pens.find((p) => p.colour === c).widthMm;
+    expect([width(rec, '#ff9900'), width(rec, '#000000')]).toEqual([2, 1.5]);
+    setPenWidth(rec.id, rec.pens.find((p) => p.colour === '#ff9900').id, 3); // by hand, on the board: stays
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 3);
+    const mm = overlay().querySelector('[data-plot-trace-mine-mm="#000000"]');
+    mm.value = '1.2'; mm.dispatchEvent(new Event('change'));
+    await until(() => /1\.2 mm/.test(overlay().querySelector('.plot-trace-pens').textContent));
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    expect([width(plots()[0], '#ff9900'), width(plots()[0], '#000000')]).toEqual([3, 1.2]);
     localStorage.removeItem(MY_PENS_KEY);
   });
 

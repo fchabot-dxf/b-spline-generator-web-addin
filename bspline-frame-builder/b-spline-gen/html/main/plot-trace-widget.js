@@ -18,9 +18,9 @@
  * before the work. A slider traces on release (its number box on its own 'change').
  */
 import { UI_LABELS } from '../core/frame-labels.js';
-import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
+import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, penList, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges, matchInks } from '../core/plot/trace-merge.js';
-import { myPens, setMyPens, cleanPens } from './my-pens.js';
+import { myPens, setMyPens } from './my-pens.js';
 import { withLoadingStage } from '../core/loading-signal.js';
 import { uiIconEl } from '../core/icons.js';
 
@@ -98,7 +98,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   if (_open) _open.close();
   const pic = await withLoadingStage('plotTrace', () => pictureSource.decode(file));
   const S = { p: { ...TRACE_DEFAULTS }, off: new Set(), touched: false, view: 'traced', res: null, run: 0, merges: cleanMerges(start && start.merges), inks: { ...(start && start.inks) } };
-  if (!myPens().length && start && cleanPens(start.own).length) setMyPens(start.own); // a board traced on another device brings its pens
+  if (!myPens().length && start && penList(start.own).length) setMyPens(start.own); // a board traced on another device brings its pens
   const inkOf = (hex) => S.inks[hex] || hex;
   if (start && start.params) for (const c of TRACE_CONTROLS) if (start.params[c.key] !== undefined) S.p[c.key] = traceParam(c.key, start.params[c.key]);
   let startOff = start && Array.isArray(start.off) ? start.off : null; // the colours left out last time: the first trace's ticks
@@ -179,12 +179,16 @@ export async function openPlotTrace(file, start = null, fit = null) {
       b.addEventListener('click', (e) => { if (e.target !== input) input.click(); });
       return b;
     };
-    const chips = pens.map((hex, i) => {
+    const tip = TRACE_CONTROLS.find((c) => c.key === 'tip'), alter = (i, to) => put(pens.map((q, k) => (k === i ? { ...q, ...to } : q)));
+    const chips = pens.map(({ hex, mm }, i) => {
       const x = el('button', { type: 'button', class: 'plot-trace-mine-x', title: UI_LABELS.plotTraceMineRemove, 'aria-label': `${UI_LABELS.plotTraceMineRemove} ${hex}`, 'data-plot-trace-mine-remove': hex }, [uiIconEl('close')]);
-      x.addEventListener('click', () => put(pens.filter((h) => h !== hex)));
-      return el('span', { class: 'plot-trace-mine-chip', 'data-plot-trace-mine': hex }, [picker(hex, hex, (v) => put(pens.map((h, k) => (k === i ? v : h))), [el('i', { style: `background:${hex};` })]), x]);
+      x.addEventListener('click', () => put(pens.filter((q) => q.hex !== hex)));
+      const wide = el('input', { type: 'number', class: 'plot-trace-mine-mm', min: String(tip.min), max: String(tip.max), step: String(tip.step), title: UI_LABELS.plotTraceTip, 'aria-label': `${UI_LABELS.plotTraceTip} ${hex}`, 'data-plot-trace-mine-mm': hex });
+      wide.value = String(mm);
+      wide.addEventListener('change', () => alter(i, { mm: Number(wide.value) }));
+      return el('span', { class: 'plot-trace-mine-chip', 'data-plot-trace-mine': hex }, [picker(hex, hex, (v) => alter(i, { hex: v }), [el('i', { style: `background:${hex};` })]), wide, el('span', { text: 'mm' }), x]);
     });
-    const add = picker('#808080', UI_LABELS.plotTraceMineAdd, (v) => put([...pens, v]), [el('span', { text: `+ ${UI_LABELS.plotTraceMineAdd}` })]);
+    const add = picker('#808080', UI_LABELS.plotTraceMineAdd, (v) => put([...pens, { hex: v, mm: pens.length ? pens[pens.length - 1].mm : S.p.tip }]), [el('span', { text: `+ ${UI_LABELS.plotTraceMineAdd}` })]);
     add.classList.add('add'); add.setAttribute('data-plot-trace-mine-add', '');
     return el('div', { 'data-plot-trace-mine-list': '' }, [el('div', { class: 'plot-trace-mine' }, [...chips, add]),
       el('div', { class: 'photo-layer-note', text: pens.length ? UI_LABELS.plotTraceMineNote : UI_LABELS.plotTraceMineNone })]);
@@ -274,7 +278,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
         if (!swatch._dragged) pick.click();
       });
       const row = el('label', { class: `plot-trace-pen${on ? '' : ' off'}` }, [cb, swatch,
-        el('span', { class: 'plot-trace-pen-name', text: `${inkOf(e.hex)}${S.res.paper === e.hex ? ` · ${UI_LABELS.plotTracePaper}` : ''}${many ? ` · ${e.members.length} ${UI_LABELS.plotTraceMerged}` : ''}` }),
+        el('span', { class: 'plot-trace-pen-name', text: `${inkOf(e.hex)}${S.res.paper === e.hex ? ` · ${UI_LABELS.plotTracePaper}` : ''}${S.p.mode === 'colour' && S.p.from === 'mine' && e.mm ? ` · ${e.mm} mm` : ''}${many ? ` · ${e.members.length} ${UI_LABELS.plotTraceMerged}` : ''}` }),
         el('span', { class: 'plot-trace-pen-share', text: `${Math.round(e.share)} %` })]);
       const sep = many ? el('button', { type: 'button', class: 'cad-btn plot-trace-separate', 'data-plot-trace-separate': e.hex, text: UI_LABELS.plotTraceSeparate }) : null;
       if (sep) sep.addEventListener('click', () => setMerges((m) => separateColours(m, e.hex)));
@@ -290,11 +294,16 @@ export async function openPlotTrace(file, start = null, fit = null) {
     box.innerHTML = svg; // core/plot/trace-pens.js shapesSvg's markup: paths of numbers
     const root = box.querySelector('svg');
     if (root) { root.removeAttribute('width'); root.removeAttribute('height'); root.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }
+    const traced = root ? [...root.querySelectorAll('path')].map((path) => ({ path, hex: colourHex(path.getAttribute('fill')) || colourHex(path.getAttribute('stroke')) })) : [];
     // in the pen colours chosen
     if (root) for (const q of root.querySelectorAll('path')) for (const k of ['fill', 'stroke']) { const c = colourHex(q.getAttribute(k)); if (c && S.inks[c]) q.setAttribute(k, S.inks[c]); }
     // every line at the width it will be drawn with, so the view is what lands on the board
-    const wide = S.res && S.res.mmPerPx > 0 ? S.p.tip / S.res.mmPerPx : 0;
-    if (root && wide) for (const q of root.querySelectorAll('path')) { if (q.getAttribute('fill') !== 'none') q.setAttribute('stroke', q.getAttribute('fill')); q.setAttribute('stroke-width', wide.toFixed(2)); q.setAttribute('stroke-linejoin', 'round'); q.setAttribute('stroke-linecap', 'round'); }
+    const mm = new Map(S.res ? S.res.palette.map((e) => [e.hex, e.mm]) : []), px = S.res && S.res.mmPerPx;
+    if (root && px > 0) for (const { path: q, hex } of traced) {
+      const wide = (mm.get(hex) || S.p.tip) / px;
+      if (q.getAttribute('fill') !== 'none') q.setAttribute('stroke', q.getAttribute('fill'));
+      q.setAttribute('stroke-width', wide.toFixed(2)); q.setAttribute('stroke-linejoin', 'round'); q.setAttribute('stroke-linecap', 'round');
+    }
     // the pens sit on the paper they were found on while it is skipped (a white pen on dark paper shows); nothing skipped: the pane's own ground
     box.style.background = S.res && S.res.paper && S.off.has(S.res.paper) ? S.res.paper : '';
     for (const v of [picPane, tracedPane]) v.classList.toggle('shown', v.dataset.plotTracePane === S.view);
@@ -307,7 +316,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
   for (const b of tabs.children) b.addEventListener('click', () => { S.view = b.dataset.plotTraceView; render(); });
   closeBtn.addEventListener('click', close);
   cancelBtn.addEventListener('click', close);
-  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks }, ...(S.p.from === 'mine' ? { own: myPens() } : {}) } }); });
+  addBtn.addEventListener('click', () => { if (kept().length) finish({ svg: outSvg(), pens: kept().map((e) => e.hex), trace: { picture: pic.keep, params: { ...S.p }, off: [...S.off], merges: S.merges, inks: { ...S.inks }, ...(S.p.from === 'mine' ? { own: myPens(), tips: Object.fromEntries(S.res.palette.map((e) => [e.hex, e.mm])) } : {}) } }); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
   _open = { close };
