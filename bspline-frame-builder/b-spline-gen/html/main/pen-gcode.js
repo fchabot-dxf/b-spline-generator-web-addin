@@ -95,5 +95,6 @@ export function syncPenGcode(doc = typeof document !== 'undefined' ? document : 
     row.append(el('span', `width:12px; height:12px; border-radius:50%; flex:none; background:${pen.colour};`), el('span', 'flex:1; overflow-wrap:anywhere;', pen.label), b);
     body.append(row);
   });
+  say('Draw after the carving, before the board is cut out of its stock.'); // Fred 2027-01-02
   say(`Touch the pen tip on the work zero above and set it as ${PEN_GCODE.wcs}. The carving's G54 stays as it is.`);
 }
