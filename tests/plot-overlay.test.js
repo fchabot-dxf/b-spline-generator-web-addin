@@ -7,7 +7,7 @@
  * before the work.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
+import { TerrainPreview, PREVIEW_LIGHTS } from '../bspline-frame-builder/b-spline-gen/html/core/preview/index.js';
 import { PLOT_LOOK, plotSamplers, steepSpots } from '../bspline-frame-builder/b-spline-gen/html/core/preview/plot-overlay.js';
 import { SteepSpotPill, STEEP_SPOT_BADGE, THIN_SPOT_BADGE, LeaderLineOverlay } from '../bspline-frame-builder/b-spline-gen/html/core/preview/leader-lines.js';
 import { PLOT_DRAPE, MM_PER_IN, reliefSampler } from '../bspline-frame-builder/b-spline-gen/html/core/plot/relief-drape.js';
@@ -69,8 +69,8 @@ describe('the drawing in the 3D view', () => {
     expect(pv.added.length).toBe(1);
     const g = pv.added[0];
     const blue = g.children.find((c) => c.name === 'Pen · Blue'), green = g.children.find((c) => c.name === 'Pen · Green');
-    expect(blue.material.color).toBe(0x1f4fd8);
-    expect(green.material.color).toBe(0x1a9a3a);
+    expect(blue.material.emissive).toBe(0x1f4fd8);
+    expect(green.material.emissive).toBe(0x1a9a3a);
     // a ribbon's two edges are the pen's width apart, across the line (blue runs along x, green along y)
     const across = (m, a) => { const p = xyz(m.geometry.attributes.position), row = p.filter((q) => Math.abs(q[1 - a] - p[0][1 - a]) < 1e-9 && Math.abs(q[a] - p[0][a]) < 0.1).map((q) => q[a]); return (Math.max(...row) - Math.min(...row)) * MM_PER_IN; };
     expect(across(blue, 1)).toBeCloseTo(0.5, 5);
@@ -92,10 +92,25 @@ describe('the drawing in the 3D view', () => {
     await pv.setPlotDrawing(PENS);
     for (const m of pv.added[0].children.filter((c) => /^Pen/.test(c.name))) {
       expect(m.material).toMatchObject({ specular: 'its own copy', shininess: 60 });
-      expect(m.material).toMatchObject({ emissive: m.material.color, emissiveIntensity: PLOT_LOOK.inkGlow }); // its own colour stays in the shadows
+      expect(m.material).toMatchObject({ emissive: m.name === 'Pen · Blue' ? 0x1f4fd8 : 0x1a9a3a, emissiveIntensity: PLOT_LOOK.inkGlow }); // its own colour stays in the shadows
       const n = xyz(m.geometry.attributes.normal), L = Math.hypot(0.5, 1);
       expect(n.length).toBe(xyz(m.geometry.attributes.position).length);
       for (const [x, y, z] of n) { expect(x).toBeCloseTo(-0.5 / L, 5); expect(y).toBeCloseTo(0, 5); expect(z).toBeCloseTo(1 / L, 5); }
+    }
+  });
+
+  it('on flat relief the ink shows the pen\'s own colour: a light grey is not white, a yellow is not dull (2027-01-02)', async () => {
+    const rgb = (c) => [16, 8, 0].map((s) => (c >> s) & 255);
+    const pv = mockPreview(heightsOf(() => 1));
+    const inks = ['#c8c8c8', '#808080', '#fcc21b', '#ffffff'];
+    await pv.setPlotDrawing(inks.map((colour, k) => ({ name: colour, colour, widthMm: 2, lines: [[[-1, k], [1, k]]] })));
+    // the light that reaches a flat board (facing +z), per channel
+    const { ambient, sun, fill } = PREVIEW_LIGHTS;
+    const light = [0, 1, 2].map((ch) => rgb(ambient.colour)[ch] / 255 * ambient.power
+      + [sun, fill].reduce((v, l) => v + rgb(l.colour)[ch] / 255 * l.power * Math.max(0, l.from[2] / Math.hypot(...l.from)), 0));
+    for (const m of pv.added[0].children.filter((c) => /^Pen/.test(c.name))) {
+      const own = rgb(parseInt(m.name.slice(-6), 16)), lit = rgb(m.material.color), glow = rgb(m.material.emissive);
+      own.forEach((v, ch) => expect(Math.abs(lit[ch] * light[ch] + glow[ch] * m.material.emissiveIntensity - v), `${m.name} channel ${ch}`).toBeLessThan(13));
     }
   });
 
@@ -126,7 +141,7 @@ describe('the drawing in the 3D view', () => {
     const shown = g.children.filter((c) => c.visible !== false).map((c) => c.name);
     expect(shown).toEqual(['Pen · Blue']);
     const ink = g.children.find((c) => c.name === 'Pen · Blue');
-    expect(ink.material.color).toBe(0xe02020);
+    expect(ink.material.emissive).toBe(0xe02020);
     expect(ink.material.vertexColors).toBeFalsy();
     const across = (m) => { const p = xyz(m.geometry.attributes.position); return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) * MM_PER_IN; };
     expect(across(ink)).toBeCloseTo(0.5, 6);

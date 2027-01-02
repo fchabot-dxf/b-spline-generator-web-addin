@@ -158,6 +158,13 @@ function rebuildSelectionOutline(p) {
   if (rim && rim.attributes && rim.attributes.uv) add(rim, false);
 }
 
+/** The 3D view's lights (the plot ink's brightness is matched to them: PLOT_LOOK.inkGlow / inkLight). */
+export const PREVIEW_LIGHTS = Object.freeze({
+  ambient: Object.freeze({ colour: 0xffffff, power: 0.30 }),
+  sun: Object.freeze({ colour: 0xfff4d0, power: 1.4, from: Object.freeze([4, 8, 3]) }),
+  fill: Object.freeze({ colour: 0xb8d0ff, power: 0.60, from: Object.freeze([-5, 3, -4]) }),
+});
+
 export class TerrainPreview {
   /** @param {HTMLCanvasElement} canvas */
   constructor(canvas) {
@@ -237,13 +244,12 @@ export class TerrainPreview {
     this._scene  = new THREE.Scene();
     this._camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
 
-    this._scene.add(new THREE.AmbientLight(0xffffff, 0.30));
-    const sun  = new THREE.DirectionalLight(0xfff4d0, 1.4);
-    sun.position.set(4, 8, 3);
-    this._scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xb8d0ff, 0.60);
-    fill.position.set(-5, 3, -4);
-    this._scene.add(fill);
+    this._scene.add(new THREE.AmbientLight(PREVIEW_LIGHTS.ambient.colour, PREVIEW_LIGHTS.ambient.power));
+    for (const l of [PREVIEW_LIGHTS.sun, PREVIEW_LIGHTS.fill]) {
+      const light = new THREE.DirectionalLight(l.colour, l.power);
+      light.position.set(...l.from);
+      this._scene.add(light);
+    }
 
     // Sub-controllers.
     this._groundGrid = new GroundGrid(this._scene);

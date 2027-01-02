@@ -20,7 +20,9 @@ import { pointInPolygon } from './frame-mesh.js';
 
 export const PLOT_LOOK = Object.freeze({
   liftMm: 0.1, // above the drawn surface
-  inkGlow: 0.45, // the share of its own colour the ink keeps in the relief's shadow (Fred 2027-01-02: "the emoji has lost a lot of brightness")
+  // the share of its own colour the ink keeps in the relief's shadow (Fred 2027-01-02: "the emoji has lost a lot of brightness"), and
+  // the share the lights (PREVIEW_LIGHTS) add: on flat relief the two make the pen's own colour, so light greys are not white
+  inkGlow: 0.7, inkLight: 0.4,
   acrossMm: 0.5, // a wider line follows the relief across its width too, a point every this far (a 2 mm tip over brick joints)
   hairlineMm: 0.15, // a pen whose "Show pen width" is off (core/plot/plot-ink.js penShowsWidth) draws this thin
   // a steep spot's marks (only while the steep-spot pill is on): dark dots this many px wide, this far beside the line's edge,
@@ -79,6 +81,9 @@ function addRibbon(acc, pts, widthIn, showZ, normalAt) {
     }
   }
 }
+
+/** Colour 0xrrggbb with each channel times `k`. */
+const dimmed = (c, k) => [16, 8, 0].reduce((v, s) => v | (Math.round(((c >> s) & 255) * k) << s), 0);
 
 const DOT_SIDES = 10;
 /** One touch of a round pen `widthIn` wide at `q`, a disc on the relief, appended to `acc`. */
@@ -146,7 +151,7 @@ export function plotOverlayGroup(THREE, draped, { showZ, normalAt }, opt = {}) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
     g.setIndex(acc.idx);
-    const m = new THREE.MeshPhongMaterial({ color: colour, emissive: colour, emissiveIntensity: PLOT_LOOK.inkGlow, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    const m = new THREE.MeshPhongMaterial({ color: dimmed(colour, PLOT_LOOK.inkLight), emissive: colour, emissiveIntensity: PLOT_LOOK.inkGlow, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       transparent: true, depthWrite: false, forceSinglePass: true,
       ...(base.specular && { specular: base.specular.clone() }), ...(base.shininess != null && { shininess: base.shininess }) });
     const mesh = new THREE.Mesh(g, m);
