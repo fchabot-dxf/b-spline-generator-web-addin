@@ -68,7 +68,9 @@ const teardown = () => { P.brickSettings = savedBricks; window.svgEditor = null;
 function shownLabel(el) {
   const lab = document.querySelector(`label[for="${el.id}"]`) || el.closest('label') || el.querySelector('label, .cad-label, .brick-row-head');
   const prev = el.previousElementSibling;
-  const t = (lab && lab.textContent) || (prev && prev.matches('label, .cad-label') && prev.textContent) || '';
+  // the label's own words: not the buttons inside it (a stepper's - / +, a choice group's Top / Center / Bottom)
+  const own = (l) => { const c = l.cloneNode(true); c.querySelectorAll('button, select, textarea').forEach((k) => k.remove()); return c.textContent.trim() ? c.textContent : l.textContent; };
+  const t = (lab && own(lab)) || (prev && prev.matches('label, .cad-label') && own(prev)) || '';
   return t.replace(/\s+/g, ' ').trim();
 }
 /** The element is a setting or holds one (easy-mode.js's own count: a fold's head buttons are not settings). */
@@ -97,6 +99,9 @@ describe('the index: built from the declared tables, every row found by its own 
     // and every row of both tables holding a control has an entry landing on it, label or not
     const none = [...ids].filter((id) => { const el = $(id); return el && holdsSetting(el) && !index.some((e) => landsOn(e, el)); });
     expect(none).toEqual([]);
+    // a label is its own words, never its stepper's: measured in the browser, the Lattice rows read "Spacing (in) \u2212+"
+    const stepperTail = index.filter((e) => [e.title, e.label, e.rowLabel].some((t) => /[\u2212+-]\s*$/.test(t || ''))).map((e) => e.title);
+    expect(stepperTail).toEqual([]);
   });
 
   it('each entry names where it lives: tab > panel, or Features > Bricks > its layer for a brick row', () => {

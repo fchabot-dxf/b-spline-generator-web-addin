@@ -89,15 +89,22 @@ const tabLabel = (id) => (SIDEBAR_TABS.find((t) => t.id === id) || {}).label || 
 const FEATURES = tabLabel('layers');
 const editorLayers = () => { const ed = typeof window !== 'undefined' ? window.svgEditor : null; return ed && Array.isArray(ed._layers) ? ed._layers : []; };
 
+/** A label's OWN words: its text without the controls inside it (a number row's label holding its stepper's '\u2212' / '+' read
+ *  "Spacing (in) \u2212+"); a label that is nothing but its control keeps that control's words. */
+function labelText(lab) {
+  const own = lab.cloneNode(true);
+  for (const k of own.querySelectorAll('button, select, textarea')) k.remove();
+  return clean(own.textContent) || clean(lab.textContent);
+}
 /** The words a control is called by on screen (its label; an aria-label / title when it has none). A picker's trigger names its
  *  current value after a colon ("Blocks: None"): the value is left out. */
 function labelOf(c, root, fallback = true) {
-  if (c.labels && c.labels[0]) return clean(c.labels[0].textContent);
+  if (c.labels && c.labels[0]) return labelText(c.labels[0]);
   const lab = c.closest('label');
-  if (lab && root.contains(lab)) return clean(lab.textContent);
+  if (lab && root.contains(lab)) return labelText(lab);
   for (let r = c; r && r !== root && r.parentElement; r = r.parentElement) {
     const p = r.previousElementSibling;
-    if (p && p.matches(LABELISH)) return clean(p.textContent);
+    if (p && p.matches(LABELISH)) return labelText(p);
   }
   // (a picker's chip shows its current option: its title names the picker, "Blocks: None")
   const own = c.matches('.icon-select-button') ? c.title : c.textContent;
@@ -116,7 +123,7 @@ function rowHead(row, c) {
   // the row's first heading that is not another control's own label (a label for= / around a different control)
   const h = [...row.querySelectorAll(LABELISH)].find((x) => !(x.htmlFor && x.htmlFor !== c.id && !c.contains(x.ownerDocument.getElementById(x.htmlFor)))
     && !(x.querySelector(CONTROL_SELECTOR) && !x.contains(c)));
-  return h ? clean(h.textContent) : '';
+  return h ? labelText(h) : '';
 }
 /** The aliases of a control: its id's, then every id up to its row's. */
 function aliasesOf(c, row) {
