@@ -87,6 +87,15 @@ describe('the pen file', () => {
     expect(straighten(bent, 0.001).map((q) => q.x)).toEqual([0, 7 / 20, 19 / 20]);
   });
 
+  it('stops with a message before any move while G55 was never set (Fred 2027-01-02)', () => {
+    const rows = penProgram({ pen: { name: 'Blue', lines: cross(0, 0) }, setup: SETUP, ...relief(() => 0.3) }).text.split('\n');
+    const at = rows.indexOf('o1 if [[#5241 EQ 0] AND [#5242 EQ 0] AND [#5243 EQ 0]]');
+    expect(at).toBeGreaterThan(-1);
+    expect(rows[at + 1]).toMatch(/^ {2}\(ABORT, G55 is not set[^()]*\)$/);
+    expect(rows[at + 2]).toBe('o1 endif');
+    expect(rows.findIndex((r) => /^G/.test(r))).toBeGreaterThan(at + 2);
+  });
+
   it('joins touching lines and takes the nearest next; no ink on the panel = no file', () => {
     expect(orderLines([[[0, 0], [1, 0]], [[1, 0], [1, 1]]]).length).toBe(1);
     const far = orderLines([[[0, 0], [0.5, 0]], [[3, 0], [3.5, 0]], [[1, 0], [1.5, 0]]]);
