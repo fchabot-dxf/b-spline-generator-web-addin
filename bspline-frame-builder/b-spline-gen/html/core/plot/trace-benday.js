@@ -16,7 +16,7 @@ export const bendayGap = (mm, pen) => (mm > 0 ? mm : Math.round(BENDAY.ofTip * p
 /** What traceDots takes, and its answer (kind: 'benday'), the pens in the order they are drawn. */
 export function traceBenday(args) {
   const { picture: { width: w, height: h }, gapMm = 0, mmPerPx } = args, [fourth, second, every] = BENDAY.steps;
-  return toneMarks(toneNeeds(args), 'benday', 2, gapMm, (p, need, turn) => {
+  return toneMarks(toneNeeds(args), 'benday', gapMm, (p, need, turn) => {
     const g = bendayGap(gapMm, p) / mmPerPx, a = (BENDAY.angles[turn % BENDAY.angles.length] * Math.PI) / 180, ux = Math.cos(a) * g, uy = Math.sin(a) * g, R = Math.ceil(Math.hypot(w, h) / 2 / g), points = [];
     for (let i = -R; i <= R; i++) {
       for (let j = -R; j <= R; j++) {

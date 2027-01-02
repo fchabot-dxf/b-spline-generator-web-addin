@@ -12,7 +12,7 @@
  * it, the pen really used (Fred 2027-01-02): `inks`, a rule too. The Traced view draws each line at its width.
  * DELETE (same day): a row's cross gives the colour's area to the closest colours left (`drops`, a rule too); tapped under the list, it is back.
  * TWO STEPS (Fred 2027-01-02, "separation of concerns", "sort of like rest machining"): FILLS, the ticked colours; then SHADING over the
- * whole picture (Off, Stippling: core/plot/trace-dots.js, Ben-Day: trace-benday.js, Cross-hatching: core/plot/trace-lines.js), which adds only what the fills left out. An unticked
+ * whole picture (Off, Stippling: core/plot/trace-dots.js, Ben-Day: trace-benday.js, Cross-hatching: trace-lines.js, the others: trace-organic.js), which adds only what the fills left out. An unticked
  * colour is bare wood to it; the paper colour stays bare. Its pens are My pens, else the picture's colours.
  *
  * Built on the app's own dialog classes (cad-modal-overlay / -window / -header / -body / -footer, as main/stl-library-sheet.js)
@@ -25,6 +25,8 @@ import { UI_LABELS } from '../core/frame-labels.js';
 import { TRACE_CONTROLS, TRACE_DEFAULTS, TRACE_WORK, traceParam, penList, workScale, tracePens, traceReady, keptSvg, keptBox, colourHex } from '../core/plot/trace-pens.js';
 import { mergeColours, separateColours, cleanMerges, cleanDrops, matchInks } from '../core/plot/trace-merge.js';
 import { traceLines, lineGap } from '../core/plot/trace-lines.js';
+import { traceRounds, roundsGap, traceStrokes, strokesGap, traceBlotches, blotchesGap, traceVeins, veinsGap } from '../core/plot/trace-organic.js';
+import { marksOf, markCount, markLines, marksD } from '../core/plot/marks.js';
 import { traceBenday, bendayGap } from '../core/plot/trace-benday.js';
 import { SHADE_WAYS, shadeWay, traceDots, DOT_GAP, dotGap } from '../core/plot/trace-dots.js';
 import { myPens, setMyPens } from './my-pens.js';
@@ -93,7 +95,11 @@ const el = (tag, attrs = {}, kids = []) => {
 /** An icon (core/icons.js) and its words, for a button, a label or a heading. */
 const said = (icon, text) => [uiIconEl(icon), el('span', { text })];
 /** What makes each way of toning, and a pen's own spacing where it has one (stippling: one for all its pens). */
-const TONE = Object.freeze({ dots: { make: traceDots }, benday: { make: traceBenday, gap: bendayGap }, lines: { make: traceLines, gap: lineGap } });
+const TONE = Object.freeze({
+  dots: { make: traceDots }, benday: { make: traceBenday, gap: bendayGap }, rounds: { make: traceRounds, gap: roundsGap, size: 'plotTraceRoundGap' },
+  lines: { make: traceLines, gap: lineGap, size: 'plotTraceLineGap' }, strokes: { make: traceStrokes, gap: strokesGap, size: 'plotTraceStrokeGap' },
+  blotches: { make: traceBlotches, gap: blotchesGap, size: 'plotTracePatch' }, veins: { make: traceVeins, gap: veinsGap, size: 'plotTracePatch' },
+}); // `size`: what its slider sets (none: the dot spacing)
 const TOUCH = 'min-height:var(--touch-target-min, 0px);';
 let _open = null; // the one widget up: { close }
 
@@ -295,7 +301,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     }));
   }
   function dotRows() {
-    const made = S.dotted || { used: [], pens: [] }, used = S.dots.pens || made.used, own = dotOwn(), n = new Map(made.pens.map((q) => [q.hex, q.points.length / (q.kind === 'lines' ? 4 : 2)]));
+    const made = S.dotted || { used: [], pens: [] }, used = S.dots.pens || made.used, own = dotOwn(), n = new Map(made.pens.map((q) => [q.hex, markCount({ ...q, dots: q.points })]));
     const widths = [...new Set(own.map((q) => q.mm))].sort((a, b) => b - a); // two widths: a group each, two blacks look the same
     const chip = ({ hex, mm }) => {
       const on = used.includes(hex), b = el('button', { type: 'button', class: `plot-trace-dot-pen${on ? ' on' : ''}`, 'data-plot-trace-dot-pen': hex, 'aria-pressed': String(on), 'aria-label': `${hex} · ${mm} mm`, title: `${hex} · ${mm} mm` },
@@ -304,10 +310,10 @@ export async function openPlotTrace(file, start = null, fit = null) {
       return b;
     };
     const chips = widths.flatMap((mm) => [widths.length > 1 ? el('div', { class: 'plot-trace-dot-width', 'data-plot-trace-dot-width': String(mm), text: `${mm} mm` }) : null, ...own.filter((q) => q.mm === mm).map(chip)]);
-    const lined = S.dots.how === 'lines', gapOf = TONE[S.dots.how].gap;
+    const { gap: gapOf, size = 'plotTraceDotGap' } = TONE[S.dots.how];
     const auto = S.dots.pens ? el('button', { type: 'button', class: 'plot-trace-mine-pen add', 'data-plot-trace-dot-auto': '' }, said('trace-auto', UI_LABELS.plotTraceDotAuto)) : null;
     if (auto) auto.addEventListener('click', () => { S.dots = { ...S.dots, pens: null }; render(); });
-    const a = { min: String(DOT_GAP.min), max: String(DOT_GAP.max), step: String(DOT_GAP.step), 'aria-label': UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'] }, id = `${PLOT_TRACE_IDS.control}dotGap`;
+    const a = { min: String(DOT_GAP.min), max: String(DOT_GAP.max), step: String(DOT_GAP.step), 'aria-label': UI_LABELS[size] }, id = `${PLOT_TRACE_IDS.control}dotGap`;
     const s = el('input', { type: 'range', id: `${id}Slider`, class: 'cad-slider', ...a }), box = el('input', { type: 'number', id, ...a });
     s.value = box.value = String(S.dots.gap || (gapOf ? gapOf(0, { mm: Math.min(...own.filter((q) => used.includes(q.hex)).map((q) => q.mm), DOT_GAP.max) }) : made.gapMm || dotGap(0, own)));
     const set = (v) => { if (Number(v) > 0) S.dots = { ...S.dots, gap: dotGap(Number(v), own) }; render(); };
@@ -315,7 +321,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     s.addEventListener('change', () => set(s.value));
     box.addEventListener('change', () => set(box.value));
     return [el('label', { class: 'cad-label', 'data-plot-trace-dots-head': '' }, said('trace-mine', UI_LABELS.plotTraceDotsHead)), el('div', { class: 'plot-trace-mine' }, [...chips, auto]),
-      el('label', { class: 'cad-label' }, said('trace-spacing', UI_LABELS[lined ? 'plotTraceLineGap' : 'plotTraceDotGap'])), el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [box])]),
+      el('label', { class: 'cad-label' }, said('trace-spacing', UI_LABELS[size])), el('div', { class: 'cad-slider-row', style: 'margin-bottom:8px;' }, [s, el('div', { class: 'cad-stepper', style: 'width:66px;' }, [box])]),
       el('div', { class: 'photo-layer-note', text: UI_LABELS.plotTraceDotNote })];
   }
   function setParam(key, value) {
@@ -397,11 +403,8 @@ export async function openPlotTrace(file, start = null, fit = null) {
       q.setAttribute('stroke-width', wide.toFixed(2)); q.setAttribute('stroke-linejoin', 'round'); q.setAttribute('stroke-linecap', 'round');
     }
     if (root && px > 0 && dotsReady() && S.dotted) for (const q of S.dotted.pens) { // one path a pen: a round cap is the dot
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); let d = '';
-      const f = (v) => v.toFixed(1);
-      if (q.kind === 'lines') for (let i = 0; i < q.points.length; i += 4) d += `M${f(q.points[i])} ${f(q.points[i + 1])}L${f(q.points[i + 2])} ${f(q.points[i + 3])}`;
-      else for (let i = 0; i < q.points.length; i += 2) d += `M${f(q.points[i])} ${f(q.points[i + 1])}h0`;
-      for (const [k, v] of Object.entries({ d, fill: 'none', stroke: q.hex, 'stroke-width': (q.mm / px).toFixed(2), 'stroke-linecap': 'round', 'data-plot-trace-dots': q.hex })) path.setAttribute(k, v);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); const d = marksD(markLines({ ...q, dots: q.points }), (v) => v.toFixed(1));
+      for (const [k, v] of Object.entries({ d, fill: 'none', stroke: q.hex, 'stroke-width': (q.mm / px).toFixed(2), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-trace-dots': q.hex })) path.setAttribute(k, v);
       root.appendChild(path);
     }
     // the pens sit on the paper they were found on while it is skipped (a white pen on dark paper shows); nothing skipped: the pane's own ground
@@ -411,7 +414,7 @@ export async function openPlotTrace(file, start = null, fit = null) {
     for (const b of tabs.children) { const on = b.dataset.plotTraceView === S.view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
     const dots = (dotsReady() && S.dotted) || null;
     const n = kept().length + (dots ? dots.pens.length : 0), shapes = (svg.match(/<path\b/g) || []).length;
-    sum.textContent = `${n} layer${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}${dots ? ` · ${dots.count.toLocaleString('en-US')} ${S.dots.how === 'lines' ? 'lines' : 'dots'}` : ''}`;
+    sum.textContent = `${n} layer${n === 1 ? '' : 's'} · ${shapes} shape${shapes === 1 ? '' : 's'}${dots ? ` · ${dots.count.toLocaleString('en-US')} ${marksOf({ kind: S.dots.how }).one}s` : ''}`;
     addBtn.disabled = !n || !dotsReady();
     redot().catch((e) => console.warn('[plot] the dots were not worked out:', e));
   }

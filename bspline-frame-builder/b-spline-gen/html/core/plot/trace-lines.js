@@ -8,6 +8,7 @@
  */
 import { hexToRgb, labOf } from './trace-pens.js';
 import { dotPens } from './trace-dots.js';
+import { markCount } from './marks.js';
 
 export const LINES = Object.freeze({
   angles: Object.freeze([45, -35, 80, 10, -65, 25]), // degrees, by the pen's turn
@@ -26,7 +27,7 @@ export const lineGap = (mm, pen) => (mm > 0 ? mm : Math.max(0.3, pen.mm));
 function turnOf(k, n) { let r = 0; for (let b = 1, h = n / 2; h >= 1; b *= 2, h /= 2) if (k & b) r += h; return r; }
 
 /** The photo in Lab, its tone averaged over `r` px each way: { L, a, b } by pixel. */
-function toneMap({ data, width: w, height: h }, r) {
+export function toneMap({ data, width: w, height: h }, r) {
   const n = w * h, ch = [0, 1, 2].map((c) => Float32Array.from({ length: n }, (_, i) => data[i * 4 + c]));
   const soft = (src, step, len, lines, next) => {
     const out = new Float32Array(n);
@@ -83,13 +84,13 @@ export function toneNeeds({ picture, labels, under, own, chosen = null, mmPerPx 
   }
   return { drawn, used: pens.map((p) => p.hex) };
 }
-/** The layers' answer, as traceDots': each pen once, with its marks (`marksOf(p, need, turn)`: numbers, `per` a mark). */
-export function toneMarks(needs, kind, per, gapMm, marksOf) {
+/** The layers' answer, as traceDots': each pen once, with its marks (`marksOf(p, need, turn)`: numbers, core/plot/marks.js). */
+export function toneMarks(needs, kind, gapMm, marksOf) {
   if (!needs) return { pens: [], used: [], gapMm: gapMm || 0, count: 0 };
   const made = new Map();
   needs.drawn.forEach(({ p, need }, turn) => { const to = made.get(p) || []; for (const v of marksOf(p, need, turn)) to.push(v); made.set(p, to); });
   const pens = [...made].filter(([, points]) => points.length).map(([p, points]) => ({ hex: p.hex, mm: p.mm, kind, points }));
-  return { pens, used: needs.used, gapMm: gapMm || 0, count: pens.reduce((n, p) => n + p.points.length / per, 0) };
+  return { pens, used: needs.used, gapMm: gapMm || 0, count: pens.reduce((n, p) => n + markCount({ kind, dots: p.points }), 0) };
 }
 
 /**
@@ -98,7 +99,7 @@ export function toneMarks(needs, kind, per, gapMm, marksOf) {
  */
 export function traceLines(args) {
   const { picture: { width: w, height: h }, gapMm = 0, mmPerPx } = args;
-  return toneMarks(toneNeeds(args), 'lines', 4, gapMm, (p, need, turn) => {
+  return toneMarks(toneNeeds(args), 'lines', gapMm, (p, need, turn) => {
     const gap = lineGap(gapMm, p), steps = LINES.steps.find((s) => s * gap <= LINES.reachMm) || 2, deg = (LINES.angles[turn % LINES.angles.length] * Math.PI) / 180;
     const ux = Math.cos(deg), uy = -Math.sin(deg), g = gap / mmPerPx, R = Math.hypot(w, h) / 2, join = LINES.joinMm / mmPerPx, least = Math.max(LINES.minMm, p.mm) / mmPerPx, points = [];
     for (let k = -Math.ceil(R / g); k <= R / g; k++) {

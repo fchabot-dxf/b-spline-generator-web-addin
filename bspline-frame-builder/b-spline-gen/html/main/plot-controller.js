@@ -21,6 +21,7 @@
  * Undo: every change is ONE step (plotStep): inside the editor the editor's own (P.plotLayers rides in its entries, the
  * 'plotLayers' undo part), outside it one global step (core/history.js recordStep).
  */
+import { marksD } from '../core/plot/marks.js';
 import { P, scheduleSessionSave } from '../core/state.js';
 import { plotFills, loadPlotFills, PEN_WIDTH, PEN_COLOURS, OUTLINE_DRAW, penOutline, penFill, penShowsWidth, penWidth } from '../core/plot/plot-ink.js';
 import { coerceParam } from '../core/plot/shared/params.js';
@@ -108,7 +109,7 @@ const tipped = (drawing, trace) => (trace && trace.params && trace.params.tip > 
 function readTraced(traced) {
   if (!traced.dots) return readPlotDrawing(traced.svg);
   const d = parsePlainSvg(traced.svg), k = d.widthMm / traced.width;
-  return { ...d, dots: traced.dots.map((q) => ({ hex: q.hex, mm: q.mm, kind: q.kind, points: q.points.map((v) => Math.round(v * k * 100) / 100) })) };
+  return { ...d, dots: traced.dots.map((q) => ({ hex: q.hex, mm: q.mm, kind: q.kind, points: q.points.map((v) => (v === null ? null : Math.round(v * k * 100) / 100)) })) };
 }
 /** An SVG's text -> a NEW Plot feature on top of the others (one step): one pen layer per pen, fitted to the board and centred (the board itself never resizes), shown,
  *  the active one. A Pen Plotter plot file keeps its pens; any other SVG gets one pen per colour, outlined and its filled shapes
@@ -538,7 +539,7 @@ function drawInk(ink, rec) {
   for (const { pen, lines } of drawn) {
     const w = penShowsWidth(pen) ? penWidth(pen) : HAIRLINE_MM;
     const g = svgEl('g', { fill: 'none', stroke: pen.colour || '#202020', 'stroke-width': String(w / MM_PER_IN), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-plot-pen': pen.name, 'data-plot-pen-id': pen.id }, ink);
-    if (pen.dots) { svgEl('path', { d: lines.map(([[x, y], to]) => `M${fmt(x / MM_PER_IN)} ${fmt(y / MM_PER_IN)}${to ? `L${fmt(to[0] / MM_PER_IN)} ${fmt(to[1] / MM_PER_IN)}` : 'h0'}`).join('') }, g); continue; } // one path: a round cap is the dot
+    if (pen.dots) { svgEl('path', { d: marksD(lines, (v) => fmt(v / MM_PER_IN)) }, g); continue; } // one path: a round cap is the dot
     for (const l of lines) svgEl('polyline', { points: l.map(([x, y]) => `${fmt(x / MM_PER_IN)},${fmt(y / MM_PER_IN)}`).join(' ') }, g);
   }
   if (_pick && String(rec.id) === _pick.plot) drawPick(ink, rec);

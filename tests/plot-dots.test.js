@@ -4,6 +4,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scatter, traceDots, dotGap, DOT_GAP } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-dots.js';
+import { traceRounds, traceStrokes, traceBlotches, traceVeins } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-organic.js';
+import { markLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/marks.js';
 import { traceBenday } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-benday.js';
 import { traceLines } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-lines.js';
 import { tracePens, TRACE_DEFAULTS } from '../bspline-frame-builder/b-spline-gen/html/core/plot/trace-pens.js';
@@ -132,6 +134,40 @@ describe('Ben-Day dots (Fred 2027-01-02: "this is different than stippling, we k
     const rec = withDrawing(newPlotFeature([]), drawing(r.pens), '');
     expect(orderDots(rec).pens.map((p) => p.name)).toEqual(['Black', 'Brown Ben-Day', 'Black Ben-Day']);
     expect(markText(rec.pens[2])).toMatch(/ dots$/); expect(layerIcon(rec.pens[2])).toBe('plot-benday');
+  });
+});
+
+describe('Rounds, Brush strokes, Blotches, Veins (Fred 2027-01-02: "all 4 organic are great and these 2 too")', () => {
+  const PEN = { hex: '#101010', mm: 2 }, PX = 0.25, WAYS = [['rounds', traceRounds], ['strokes', traceStrokes], ['blotches', traceBlotches], ['veins', traceVeins]];
+  const half = (v) => (x) => (x < 200 ? [v, v, v] : [255, 255, 255]); // tone on the left half only
+  const run = (make, tone, under = null, more = {}) => make({ picture: picture(400, 300, tone), labels: new Uint8Array(400 * 300), under: [under], own: [PEN], mmPerPx: PX, ...more });
+  /** The share of the left half the pen covers, drawn with its round tip. */
+  const cover = (lines) => {
+    const on = new Uint8Array(400 * 300), r = PEN.mm / PX / 2;
+    const dab = (x, y) => { for (let j = Math.ceil(y - r); j <= y + r; j++) for (let i = Math.ceil(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < 400 && j < 300 && Math.hypot(i - x, j - y) <= r) on[j * 400 + i] = 1; };
+    for (const l of lines) { dab(...l[0]); for (let k = 1; k < l.length; k++) { const [a, b] = [l[k - 1], l[k]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let s = 1; s <= n; s++) dab(a[0] + ((b[0] - a[0]) * s) / n, a[1] + ((b[1] - a[1]) * s) / n); } }
+    let n = 0; for (let y = 20; y < 280; y++) for (let x = 20; x < 180; x++) n += on[y * 400 + x];
+    return n / (260 * 160);
+  };
+  const lines = (r) => (r.pens[0] ? markLines({ ...r.pens[0], dots: r.pens[0].points }) : []);
+  it.each(WAYS)('%s: more of it where it is darker, none on white or on a fill of that tone, none outside the tone; the same again each time', (kind, make) => {
+    const at = [200, 140, 70].map((v) => run(make, half(v))), c = at.map((r) => cover(lines(r)));
+    expect(c[0]).toBeGreaterThan(0.03); expect(c[1]).toBeGreaterThan(c[0] + 0.1); expect(c[2]).toBeGreaterThan(c[1] + 0.1);
+    expect(at[1].pens[0].kind).toBe(kind); expect(at[1].count).toBe(lines(at[1]).length);
+    expect(Math.max(...lines(at[1]).flat().map((q) => q[0]))).toBeLessThan(200 + PEN.mm / PX);
+    expect(run(make, () => [255, 255, 255]).count).toBe(0); expect(run(make, () => [120, 120, 120], '#787878').count).toBe(0);
+    expect(run(make, half(140))).toEqual(at[1]);
+  });
+  it.each(WAYS)('%s: a layer on the board with its name, count and icon; saved and opened, its lines are the same', (kind, make) => {
+    const r = run(make, half(120)), rec = withDrawing(newPlotFeature([]), drawing(r.pens), ''), pen = rec.pens.find((p) => p.kind === kind);
+    expect(pen.name).toBe({ rounds: 'Black rounds', strokes: 'Black brush strokes', blotches: 'Black blotches', veins: 'Black veins' }[kind]);
+    expect(layerIcon(pen)).toBe(`plot-${kind}`); expect(markText(pen)).toMatch(/^[\d,]+ (round|stroke|line)s$/);
+    const ink = (q) => plotOnBoard(q, null).filter((p) => p.marks).flatMap((p) => p.lines);
+    expect(ink(rec).length).toBe(r.count); expect(ink(rec).flat().every((q) => q.every(Number.isFinite))).toBe(true);
+    expect(ink(JSON.parse(JSON.stringify(rec)))).toEqual(ink(rec));
+  });
+  it('a solid blotch is filled to its edge: a black square is black all over', () => {
+    expect(cover(lines(run(traceBlotches, half(16))))).toBeGreaterThan(0.97);
   });
 });
 
