@@ -25,6 +25,7 @@
  * The place is said in core/height/layer-place.js's own terms ({ at, sizeIn, scale, turn, rot }), so the editor's box runs through
  * that module's placeCorners / insidePlace / turnedPlace and editor-transform-handles.js -- no second transform of its own.
  */
+import { MARKS, marksOf, markCount, markText, markLines } from './marks.js';
 import { MM_PER_IN } from './relief-drape.js';
 import { normTurn } from '../height/layer-place.js';
 import { MERGE_MATCH, colourDistance } from './trace-merge.js';
@@ -65,12 +66,8 @@ export function newPlotFeature(records = []) {
 // (mm, the sheet's frame), marker: { hex, mm } (the pen it was made for) }: one touch of the pen at each. Every reader gets it as a pen
 // whose lines are ONE point each. A layer of SHADING LINES (core/plot/trace-lines.js) is the same with kind: 'lines': four numbers a
 // stroke. Neither goes to Fusion: thousands of short curves (core/plot/plot-send.js).
-/** What a layer of dots holds: numbers per mark, and its word in names and counts. */
-const MARKS = Object.freeze({ dots: Object.freeze({ per: 2, word: 'dots', one: 'dot' }), lines: Object.freeze({ per: 4, word: 'shading', one: 'shading line' }) });
-const marksOf = (pen) => MARKS[pen.kind] || MARKS.dots;
-/** How many dots or shading lines a layer holds, and that in words. */
-export const markCount = (pen) => pen.dots.length / marksOf(pen).per;
-export const markText = (pen) => `${markCount(pen).toLocaleString('en-US')} ${marksOf(pen).one}${markCount(pen) === 1 ? '' : 's'}`;
+// What the marks are, by kind (rounds, brush strokes, blotches, veins too): core/plot/marks.js.
+export { markCount, markText };
 // ── LAYERS of shapes (Fred 2027-01-01) ────────────────────────────────────────────────────────────────────────────────
 // "A layer has a colour and a set of lines, but I may want to make 2 layers of the same colour, one for outline, one for fill";
 // "a shape could belong to more than one layer"; "each layer should have the option to have fill, outline, and fill + outline".
@@ -89,6 +86,8 @@ export const LAYER_TYPES = Object.freeze([
 export const LAYER_FILL = Object.freeze({ pattern: 'hatch' });
 /** Whether `pen` is a layer of shapes (else a plot file's pen, with its own lines). */
 export const isShapeLayer = (pen) => !!pen && Array.isArray(pen.shapes);
+/** The icon (core/icons.js) of what a traced layer draws. */
+export const layerIcon = (pen) => (isDotsLayer(pen) ? marksOf(pen).icon : isShapeLayer(pen) && layerType(pen).fill ? 'plot-fill' : 'plot-pen');
 /** Whether `pen` is a layer of dots or of shading lines. */
 export const isDotsLayer = (pen) => !!pen && Array.isArray(pen.dots);
 /** A parsed trace's dots ([{ hex, mm, points }], mm) as layers, after `pens`; a marker that had a layer of dots among `old` keeps that
@@ -105,7 +104,7 @@ function dotLayers(pens, dots, old = []) {
   for (const d of left.values()) out.push(made(d, { id: nextId('pen', [...out, ...old]), name: dotsName(d.hex, out.map((p) => p.name), d.kind), colour: d.hex, visible: true }));
   return out;
 }
-/** A layer of dots' default name ('Black dots', 'Black shading', numbered when `taken`). */
+/** A layer of dots' default name ('Black stippling', 'Black cross-hatching', numbered when `taken`). */
 export function dotsName(colour, taken = [], kind = 'dots') {
   const base = `${colourWord(colour)} ${marksOf({ kind }).word}`, used = new Set(taken);
   let name = base;
@@ -120,7 +119,7 @@ export function orderDots(rec) {
   for (let i = fills.length - 1; i >= 0; i--) {
     const d = dots.find((q) => same(q, fills[i]));
     if (!d) continue;
-    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); if (d.kind !== 'lines') dots = [d, ...dots.filter((q) => q !== d)]; } // (shading lines cross: theirs is the order they were made in) // (a thinner pen's details stay over it)
+    if (fills.slice(i + 1).every((p) => p.widthMm === fills[i].widthMm)) { const [f] = fills.splice(i, 1); fills.push(f); if ((d.kind || 'dots') === 'dots') dots = [d, ...dots.filter((q) => q !== d)]; } // (the others go over each other: theirs is the order they were made in) // (a thinner pen's details stay over it)
     break;
   }
   return { ...rec, pens: [...fills, ...dots] };
@@ -190,7 +189,7 @@ const _asPen = new WeakMap(); // layer -> { shapes (the record's list it was rea
 function layerAsPen(pen, shapes) {
   if (isDotsLayer(pen)) {
     let p = _asPen.get(pen);
-    if (!p) { const lines = [], { per } = marksOf(pen); for (let i = 0; i + per <= pen.dots.length; i += per) { const l = []; for (let k = i; k < i + per; k += 2) l.push([pen.dots[k], pen.dots[k + 1]]); lines.push(l); } _asPen.set(pen, p = { ...pen, lines }); }
+    if (!p) _asPen.set(pen, p = { ...pen, lines: markLines(pen) });
     return p;
   }
   if (!isShapeLayer(pen)) return pen;

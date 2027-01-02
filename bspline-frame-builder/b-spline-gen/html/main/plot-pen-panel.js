@@ -22,7 +22,8 @@ import {
   activePlot, activePen, setPenColour, setPenWidth, setPenOutline, setPenFill, setPenShapesFrom, onPlotChange, canRetrace, retracePlot,
   setLayerType, duplicateLayer, shapePick, startShapePick, setShapePickType, endShapePick,
 } from './plot-controller.js';
-import { LAYER_TYPES, isShapeLayer, isDotsLayer, markText, layerType } from '../core/plot/plot-place.js';
+import { LAYER_TYPES, isShapeLayer, isDotsLayer, markText, layerType, layerIcon } from '../core/plot/plot-place.js';
+import { uiIconEl } from '../core/icons.js';
 import { mountIconGrid } from './icon-select.js';
 import { attachControlHelp } from './control-help.js';
 
@@ -175,14 +176,14 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
   const pick = shapePick(), picking = !!pick && String(pick.plot) === String(rec.id);
   if (!(picking && pick.pen == null)) host.appendChild(el('div', { class: 'plot-pen-title', 'data-plot-pen-title': '', style: 'display:flex; align-items:center; gap:6px; font-weight:700; margin:4px 0 6px;' }, [ // (a NEW layer's pick has no layer to name yet)
     el('span', { style: `display:inline-block; width:12px; height:12px; border-radius:50%; background:${pen.colour || '#202020'};` }),
-    el('span', { text: `${PLOT_PEN_SETTINGS[0].labelFor(pen)} · ${pen.name || 'Pen'}` })]));
+    uiIconEl(layerIcon(pen)), el('span', { text: `${PLOT_PEN_SETTINGS[0].labelFor(pen)} · ${pen.name || 'Pen'}` })]));
   if (canRetrace(rec.id) && !host.closest('#editorPlotBody')) { // a traced Plot, on the sidebar card (the editor's Plot panel has its own, beside Fit to board)
-    const again = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', id: PLOT_RETRACE_ID, text: UI_LABELS.plotRetrace, title: UI_LABELS.plotRetraceTip,
-      style: 'min-height:var(--touch-target-min, 28px); margin:0 0 8px;' });
+    const again = el('button', { type: 'button', class: 'cad-btn cad-btn-secondary', id: PLOT_RETRACE_ID, title: UI_LABELS.plotRetraceTip,
+      style: 'min-height:var(--touch-target-min, 28px); margin:0 0 8px; gap:5px;' }, [uiIconEl('trace-again'), el('span', { text: UI_LABELS.plotRetrace })]);
     again.addEventListener('click', () => write(() => retracePlot(rec.id)));
     host.appendChild(again);
   }
-  const btn = (id, label, fn, primary = false) => { const b = el('button', { type: 'button', class: `cad-btn ${primary ? 'cad-btn-primary' : 'cad-btn-secondary'}`, id, text: label, style: 'min-height:var(--touch-target-min, 28px);' }); b.addEventListener('click', fn); return b; };
+  const btn = (id, label, fn, primary = false, icon = '') => { const b = el('button', { type: 'button', class: `cad-btn ${primary ? 'cad-btn-primary' : 'cad-btn-secondary'}`, id, style: 'min-height:var(--touch-target-min, 28px); gap:5px;' }, [icon ? uiIconEl(icon) : null, el('span', { text: label })]); b.addEventListener('click', fn); return b; };
   if (picking) { // choosing shapes on the board: only this, until Done / Cancel
     const isNew = pick.pen == null, n = pick.ids.length;
     const bar = el('div', { class: 'plot-pick-bar', 'data-plot-pick': isNew ? 'new' : String(pick.pen), style: 'display:flex; flex-direction:column; gap:8px; margin:0 0 8px;' }, [
@@ -191,11 +192,11 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
     bar.appendChild(el('div', { class: 'photo-layer-note', text: UI_LABELS.plotPickHint }));
     bar.appendChild(el('div', { style: 'display:flex; gap:8px; align-items:center;' }, [
       el('span', { 'data-plot-pick-count': '', style: 'flex:1; font-weight:600;', text: `${n} shape${n === 1 ? '' : 's'}` }),
-      btn(PLOT_PICK_IDS.cancel, UI_LABELS.plotPickCancel, () => endShapePick(false)), btn(PLOT_PICK_IDS.done, UI_LABELS.plotPickDone, () => write(() => endShapePick(true)), true)]));
+      btn(PLOT_PICK_IDS.cancel, UI_LABELS.plotPickCancel, () => endShapePick(false), false, 'close'), btn(PLOT_PICK_IDS.done, UI_LABELS.plotPickDone, () => write(() => endShapePick(true)), true, 'trace-done')]));
     host.appendChild(bar);
     return true;
   }
-  if (Array.isArray(rec.shapes)) host.appendChild(el('div', { style: 'margin:0 0 8px;' }, [btn(PLOT_LAYER_IDS.add, UI_LABELS.plotLayerNew, () => startShapePick(rec.id, null, 'fill'))]));
+  if (Array.isArray(rec.shapes)) host.appendChild(el('div', { style: 'margin:0 0 8px;' }, [btn(PLOT_LAYER_IDS.add, UI_LABELS.plotLayerNew, () => startShapePick(rec.id, null, 'fill'), false, 'trace-add')]));
   for (const g of PLOT_PEN_SETTINGS) {
     if (g.shown && !g.shown(rec, pen)) continue;
     const sec = el('div', { class: 'plot-pen-group', 'data-plot-pen-group': g.id }, [el('div', { class: 'brick-row-head', text: g.labelFor ? g.labelFor(pen) : g.label })]);
@@ -225,7 +226,7 @@ export function renderPlotPenSettings(host = byId(PLOT_PEN_BLOCK), { force = fal
     host.appendChild(el('div', { class: 'plot-pen-group', 'data-plot-pen-group': 'shapes' }, [el('div', { class: 'brick-row-head', text: UI_LABELS.plotLayerShapes }),
       el('div', { style: 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;' }, [
         el('span', { 'data-plot-layer-count': '', style: 'flex:1;', text: `${n} shape${n === 1 ? '' : 's'}` }),
-        btn(PLOT_LAYER_IDS.change, UI_LABELS.plotLayerChange, () => startShapePick(rec.id, pen.id)), btn(PLOT_LAYER_IDS.duplicate, UI_LABELS.plotLayerDuplicate, () => write(() => duplicateLayer(rec.id, pen.id)))])]));
+        btn(PLOT_LAYER_IDS.change, UI_LABELS.plotLayerChange, () => startShapePick(rec.id, pen.id), false, 'plot-layer-change'), btn(PLOT_LAYER_IDS.duplicate, UI_LABELS.plotLayerDuplicate, () => write(() => duplicateLayer(rec.id, pen.id)), false, 'plot-layer-copy')])]));
   }
   if (isDotsLayer(pen)) host.appendChild(el('div', { class: 'photo-layer-note', 'data-plot-dot-count': '', text: markText(pen) }));
   return true;

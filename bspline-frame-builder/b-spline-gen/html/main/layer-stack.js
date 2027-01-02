@@ -77,7 +77,7 @@ import { withLoadingStageShownFirst } from '../core/loading-signal.js';
 import { showToast } from '../core/toast.js';
 import { THICKEN_SETTINGS_SYNCED } from './back-flat-ui.js';
 import { FEATURE_DOWNLOADS, FEATURE_DOWNLOAD_LABEL, downloadFeature } from './download-menu.js';
-import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotSummary, layerRowName } from '../core/plot/plot-place.js';
+import { PLOT_PEN_ROWS, plotKey, isPlotKey, plotRecords, pensText, plotSummary, layerRowName, layerIcon } from '../core/plot/plot-place.js';
 import { penShowsWidth } from '../core/plot/plot-ink.js';
 import {
   openPlotImport, setActivePlot, activePlot, setPlotFlag, renamePlot, removePlot, reorderPlots, setPenVisible, renamePen, canMovePen, movePen, plotPen, onPlotChange,
@@ -305,8 +305,8 @@ export const LAYER_CHIPS = Object.freeze({
   brick: Object.freeze({ compact: Object.freeze({ lib: (row) => BRICK_CHIP_ICONS[brickKindOf(row)], style: (row) => `color: ${BRICK_KIND_LAYERS[brickKindOf(row)].tint}` }), previews: 'thumbnail' }),
   paint: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel paint layer
   image: Object.freeze({ compact: null, previews: 'thumbnail' }), // a Pixel image layer
-  // a Plot's pen layer: the Lucide pen in the pen's own colour (no thumbnail: its lines are not on the editor's canvas layers)
-  pen: Object.freeze({ compact: Object.freeze({ ui: () => 'plot-pen', style: (row) => `color: ${(row.layer && row.layer.colour) || '#202020'}` }), previews: 'thumbnail' }),
+  // a Plot's pen layer: what it draws (filled, stippled, cross-hatched, else a pen) in the pen's own colour (no thumbnail: its lines are not on the editor's canvas layers)
+  pen: Object.freeze({ compact: Object.freeze({ ui: (row) => layerIcon(row.layer), style: (row) => `color: ${(row.layer && row.layer.colour) || '#202020'}` }), previews: 'thumbnail' }),
 });
 /** How each kind's thumbnail is made (main/layer-thumbnails.js): a drawing layer from the editor's canvas (lines one screen
  *  width but bricks at their own scale: a wall of thin outlines would be a smudge), a Pixel layer from its raster.

@@ -197,6 +197,34 @@ describe('merged colours (Fred 2027-01-02)', () => {
   });
 });
 
+describe('deleted colours (Fred 2027-01-02, "add the delete on each row")', () => {
+  // a middle tone whose left half is lighter and right half darker, between a light and a dark one, on white
+  const LIGHT = [200, 200, 200], DARK = [40, 40, 40], M1 = [134, 134, 134], M2 = [106, 106, 106];
+  const im = () => picture(240, 120, WHITE, [[10, 10, 50, 100, LIGHT], [60, 10, 60, 100, M1], [120, 10, 60, 100, M2], [180, 10, 50, 100, DARK]]);
+  const run = (drops, params = { pens: 4 }, more = {}) => tracePens(im(), params, { drops, ...more });
+  const at = (r, x) => r.grid.hexes[r.grid.labels[60 * 240 + x]];
+  const all = run(null), lum = (e) => hexToRgb(e.hex).r, nonPaper = all.palette.filter((e) => e.hex !== all.paper).sort((a, b) => lum(b) - lum(a)), [light, mid, dark] = nonPaper.map((e) => e.hex);
+
+  it('its area is shared between the closest colours left, the others keep their shade, and nothing is left bare', () => {
+    expect([nonPaper.length, all.paper, at(all, 90), at(all, 150)]).toEqual([3, '#ffffff', mid, mid]);
+    const r = run([mid]);
+    expect(r.palette.map((e) => e.hex).sort()).toEqual(['#ffffff', light, dark].sort());
+    expect([at(r, 30), at(r, 90), at(r, 150), at(r, 200), at(r, 3)]).toEqual([light, light, dark, dark, '#ffffff']);
+    expect(r.drops).toEqual([mid]);
+  });
+  it('the lightest one goes to its neighbour, never to the paper; the last one stays', () => {
+    expect(at(run([light]), 30)).toBe(mid);
+    expect(run([light, mid, dark]).palette.length).toBe(4);
+    expect(run(['#ffffff']).drops).toEqual([]);
+  });
+  it('a merged colour goes whole; kept aside where it does not hold', () => {
+    const r = run([mid], { pens: 4 }, { merges: mergeColours([], light, mid) });
+    expect(r.palette.map((e) => e.hex).sort()).toEqual(['#ffffff', dark].sort());
+    const bw = run([mid], { mode: 'bw' });
+    expect([bw.drops, bw.lostDrops, bw.palette.length]).toEqual([[], [mid], 2]);
+  });
+});
+
 describe('My pens (Fred 2027-01-02: "predefine my pen colors and let the trace app use that as best it can")', () => {
   const OWN = ['#000000', '#1e50c8', '#ffb030', '#c81e82', '#ffffff'];
   it('only pens of the list are used, each part of the picture in the nearest one; a pen with no use stays out', () => {

@@ -122,7 +122,7 @@ describe('Line drawing in the widget', () => {
       expect(overlay().querySelector('.plot-trace-sum').textContent).toBe('1 layer · 2 shapes');
       expect(overlay().querySelector('.plot-trace-side .photo-layer-note').textContent).toBe(UI_LABELS.plotTraceLineNote);
       expect(UI_LABELS.plotTraceLineNote).toContain('middle of each stroke');
-      expect(overlay().querySelector('[data-plot-trace-pane="traced"] svg path').getAttribute('fill')).toBe('none');
+      expect(overlay().querySelector('[data-plot-trace-pane="traced"] .plot-trace-canvas path').getAttribute('fill')).toBe('none');
     });
     expect(rec.pens.length).toBe(1);
     expect([rec.pens[0].type, rec.pens[0].name]).toEqual(['outline', 'Black outline']); // a Line drawing: an Outline layer
@@ -287,6 +287,26 @@ describe('Re-trace', () => {
     await done;
     expect(plots()[0].pens.length).toBe(3);
     expect(plots()[0].trace.merges).toEqual([]);
+  });
+
+  it('a deleted colour: its row goes, its area goes to the others; Re-trace opens with it, and a tap brings it back', async () => {
+    let gone;
+    const rec = await traced(async () => {
+      gone = hexOf(ORANGE);
+      expect(overlay().querySelectorAll('[data-plot-trace-drop]').length).toBe(3); // not on the paper
+      overlay().querySelector(`[data-plot-trace-drop="${gone}"]`).click();
+      await until(() => penRows().length === 3);
+      expect(overlay().querySelector(`[data-plot-trace-undrop="${gone}"]`)).not.toBe(null);
+    });
+    expect([rec.pens.length, rec.trace.drops]).toEqual([2, [gone]]);
+    const done = retracePlot(rec.id);
+    await until(() => overlay() && penRows().length === 3);
+    overlay().querySelector('[data-plot-trace-undrop]').click();
+    await until(() => penRows().length === 4);
+    expect(overlay().querySelector('[data-plot-trace-dropped]')).toBe(null);
+    $(PLOT_TRACE_IDS.add).click();
+    await done;
+    expect([plots()[0].pens.length, plots()[0].trace.drops]).toEqual([3, []]);
   });
 
   it('a pen colour chosen in the window is the layer\'s; one chosen on the board shows in the window, and its layer takes the new shapes', async () => {

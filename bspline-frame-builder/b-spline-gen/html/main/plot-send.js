@@ -56,7 +56,7 @@ export async function sendPlotsToFusion(preview = AppState.preview) {
   const records = plotRecords(P);
   const fills = await fillsFor(records);
   const ink = plotInkOnBoard(records, fills).filter((p) => p.lines.length);
-  if (ink.every((p) => p.marks)) { setFusionStatus(ink.length ? 'Dots and shading lines are not sent to Fusion: save them in Output > Pen G-code' : 'No Plot line to send: add a Plot, or show one of its pens', 'info'); return null; }
+  if (ink.every((p) => p.marks)) { setFusionStatus(ink.length ? 'The tone layers (stippling, hatching, blotches and the others) are not sent to Fusion: save them in Output > Pen G-code' : 'No Plot line to send: add a Plot, or show one of its pens', 'info'); return null; }
   if (!lastResult) { setFusionStatus('Generate the board first, then send its Plot lines', 'info'); return null; }
   setFusionStatus('Sending the Plot lines…', 'busy');
   try {

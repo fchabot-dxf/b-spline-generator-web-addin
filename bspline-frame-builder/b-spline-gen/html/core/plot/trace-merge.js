@@ -40,6 +40,14 @@ export function matchInks(inks, hexes, ok = rgb) {
   for (const [a, ink] of from) if (!done.has(a) && !(a in out)) out[a] = ink;
   return out;
 }
+/** DELETED COLOURS (Fred 2027-01-02, "add the delete on each row"): a list of hex colours, a rule like a merge; their areas go to the
+ *  closest colours left (core/plot/trace-pens.js tracePens). Any value as a clean list. */
+export const cleanDrops = (raw) => [...new Set((Array.isArray(raw) ? raw : []).filter(rgb).map((h) => h.toLowerCase()))];
+/** Saved `drops` on a fresh trace's colours (`hexes`), each to its nearest free one within MERGE_MATCH -> { drops: the colours deleted now, lost }. */
+export function matchDrops(drops, hexes) {
+  const all = cleanDrops(drops), held = matchInks(Object.fromEntries(all.map((h) => [h, h])), hexes), now = hexes.filter((h) => h in held);
+  return { drops: now, lost: all.filter((h) => !now.some((n) => held[n] === h)) };
+}
 /** Merge `target` taken apart: its colours are separate again. A new list. */
 export const separateColours = (merges, target) => cleanMerges(merges).filter((m) => m.target !== target);
 /**
