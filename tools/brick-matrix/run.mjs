@@ -22,7 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { GROUPS, SEQUENTIAL_GROUPS, SPAWN_ORDER, GROUP_OF, RUNNER_ORDER, matrixLockEtaMin, bindGroups, runGroup, CLEAR_MENU, EDIT_PASSWORD_TEST, BRICK_CONTROLS, REQUIRES_SOURCE, GROUP_SETUP } from './groups/index.mjs';
 import { touchesBrickMatrix } from './gate-paths.mjs';
-import { portBusy, dropStaleProfiles } from './ports.mjs';
+import { portBusy, dropStaleProfiles, claimPort, releasePort } from './ports.mjs';
 import { registerRun, makeStop, readRuns, classifyOrphans, processTable } from './run-registry.mjs';
 import { bootOrReload } from './boot.mjs';
 import { settleTarget } from './tap-settle.mjs';
@@ -159,11 +159,17 @@ const CONTROLS = arg('group') ? BRICK_CONTROLS.filter((c) => groupOf(c) === arg(
 if (!arg('port')) {
   const dropped = dropStaleProfiles();
   if (dropped) console.log(`brick-matrix: removed ${dropped} leftover Chrome profile dir(s) no Chrome was using`);
-  for (let i = 0; i < 40 && ((await portBusy(PORT)) || (await portBusy(HTTP))); i++) { PORT += 10; HTTP = PORT + 1; }
+  // claimed first, then checked: two runs starting together never settle on one port (ports.mjs claimPort)
+  for (let i = 0; i < 40; i++) {
+    if (claimPort(PORT)) { const busy = (await portBusy(PORT)) || (await portBusy(HTTP)); if (!busy) break; releasePort(PORT); }
+    PORT += 10; HTTP = PORT + 1;
+  }
   if (PORT !== 9701) console.log(`brick-matrix: the default port was busy; using ${PORT}/${HTTP}`);
-} else if (await portBusy(PORT)) {
+} else if (!claimPort(PORT) || (await portBusy(PORT))) {
+  releasePort(PORT);
   console.error(`brick-matrix: DevTools port ${PORT} is held by another process (it cannot be bound); pick another --port`); process.exit(2);
 }
+process.on('exit', () => releasePort(PORT));
 const profile = mkdtempSync(path.join(os.tmpdir(), `brick-matrix-chrome-${PORT}-`));
 // ... and nothing may already answer on that port: two trees often serve an identical palette page, so the
 // byte check below alone cannot tell another seat's server from ours.

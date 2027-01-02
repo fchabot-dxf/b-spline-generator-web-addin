@@ -7,7 +7,7 @@
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { readdirSync, statSync, rmSync } from 'node:fs';
+import { readdirSync, statSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const answersHttp = (port) => fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(400) }).then(() => true, () => false);
@@ -18,6 +18,34 @@ const bindFails = (port) => new Promise((resolve) => {
 });
 export async function portBusy(port) {
   return (await bindFails(port)) || (await answersHttp(port));
+}
+
+// MEASURED (the Ally, 2027-01-01): two runs started in the same second both found 9701 free and drove ONE Chrome (wall hung,
+// vector-draw 9 false FAILs) -- Chrome binds the port only seconds after the check. So a run first CLAIMS its port: a file only
+// one process can create. A claim counts while its process lives and is under PORT_CLAIM_MS old; by then the port itself is
+// bound and portBusy sees it (and a reused pid cannot hold a port for ever).
+export const PORT_CLAIM_DIR = path.join(os.tmpdir(), 'brick-matrix-ports');
+export const PORT_CLAIM_MS = 3 * 60 * 1000;
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** Claim `port` for process `pid`: true when it is now this process's. */
+export function claimPort(port, { dir = PORT_CLAIM_DIR, pid = process.pid, now = Date.now(), isAlive = alive } = {}) {
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${port}.json`);
+  for (let tries = 0; tries < 2; tries++) {
+    try { writeFileSync(file, JSON.stringify({ pid, at: now }), { flag: 'wx' }); return true; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    let held = null, at = now;
+    try { at = statSync(file).mtimeMs; held = JSON.parse(readFileSync(file, 'utf8')); } catch {}
+    if (held && held.pid === pid) return true;
+    // no content yet: the other run has just made it, unless the file is old (a run killed while writing it)
+    if (held ? now - held.at < PORT_CLAIM_MS && isAlive(held.pid) : now - at < PORT_CLAIM_MS) return false;
+    try { rmSync(file, { force: true }); } catch {}
+  }
+  return false;
+}
+/** Give back a claim of this process (another's is left alone). */
+export function releasePort(port, { dir = PORT_CLAIM_DIR, pid = process.pid } = {}) {
+  const file = path.join(dir, `${port}.json`);
+  try { if (JSON.parse(readFileSync(file, 'utf8')).pid === pid) rmSync(file, { force: true }); } catch {}
 }
 
 // Leftover profiles: the matrix makes a fresh `brick-matrix-chrome-<port>-XXXXXX` dir per run and drops it at the end; a
