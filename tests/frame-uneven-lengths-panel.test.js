@@ -1,7 +1,7 @@
 /**
  * Fred 2026-12-28 (Uneven lengths on the Brick frame): the frame lays Uneven lengths on a preset that takes it (library.js
  * frameTakesUnevenLengths: plain course bands; tests/frame-uneven-lengths.test.js). general-size (Fred 2027-01-01, "I dont want to
- * decide per element"): the value is the board's ONE (brickSettings.unevenLengths), General's row (brickUnevenRow, in More) --
+ * decide per element"): the value is the board's ONE (brickSettings.unevenLengths), General's row (brickUnevenRow, in its Bricks section) --
  * the Brick frame's own row (brickRusticRow_frame, shown per preset) left with it. Its value re-lays the frame.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -108,9 +108,9 @@ describe('Brick frame: Uneven lengths (General\'s one row)', () => {
     expect(runBricks).toHaveBeenCalledTimes(1);
     expect(Number($('brickUnevenSlider').value)).toBe(0.5);
   });
-  it('declared: the label from core/frame-labels.js, the row in General\'s More; no layer declares it', () => {
+  it('declared: the label from core/frame-labels.js, the row in General\'s Bricks (no More: one-more-toggle); no layer declares it', () => {
     expect(UI_LABELS.unevenLengths).toBe('Uneven lengths');
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').rows).toContain('brickUnevenRow');
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'bricks').rows).toContain('brickUnevenRow');
     for (const tab of ['wall', 'frame', 'brush']) {
       const rows = BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
       expect(rows.filter((r) => /Rustic|Uneven/.test(r)), tab).toEqual([]);

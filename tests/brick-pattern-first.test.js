@@ -19,13 +19,13 @@ describe('what-is-laid comes first', () => {
     expect(rowsOf('general', 'bricks')[0]).toBe('brickSizeBlock');
   });
   it('Frame: the frame (Bands) picker first in its Bricks section; the brick size is General\'s', () => {
-    expect(ids('frame')).toEqual(['bricks', 'more']); // (no Brick top: Edge rounding went, bricks-ui-cleanup)
+    expect(ids('frame')).toEqual(['bricks']); // (no Brick top: Edge rounding went, bricks-ui-cleanup; no More: one-more-toggle)
     const r = rowsOf('frame', 'bricks');
     expect(r.indexOf('brickFramePresetRow')).toBe(0);
     expect(r).not.toContain('brickSizeBlock');
   });
   it('the other blocks keep the same order (the Grout is the feature block\'s one)', () => {
     expect(ids('brush')).toEqual(['bricks']); // (no More since Recessed / Flush retired, 2026-12-28; no Brick top since bricks-ui-cleanup)
-    expect(ids('general')).toEqual(['top', 'bricks', 'grout', 'surface', 'more']);
+    expect(ids('general')).toEqual(['top', 'bricks', 'grout', 'surface']); // (no More: one-more-toggle, Fred 2027-01-01 option A)
   });
 });

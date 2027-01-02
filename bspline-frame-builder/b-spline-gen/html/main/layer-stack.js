@@ -58,7 +58,7 @@ import { themeSectionEl, themeColorEl, themeEasyEl, SECTION_ICONS } from './sect
 import { BRICK_REGIONS, brickCardRegionTable, brickCardRegionOf } from './brick-tab-sections.js';
 import { mountIconGrid } from './icon-select.js';
 import { TIER_ATTR, BRICK_SETTING_ATTR, builderTier, stampTiers, sectionPanels } from './easy-mode.js';
-import { mountMoreFoot, refreshEasyMore } from './easy-view.js';
+import { refreshEasyMore } from './easy-view.js';
 import { attachNumberSteppers } from './stepper-steps.js';
 import { flowIndexAt } from './multi-column.js';
 import { attachControlHelp } from './control-help.js';
@@ -1581,25 +1581,15 @@ function sectionIcon(spec, layer = false) {
 }
 /** EASY's look on a feature card (owner 2026-12-27: "the looks need to look like easy style" -- Board > Stock Dimensions in
  *  Easy): each block wears the open sheet's colours (--easy-*: the feature's theme, the layer's own tint; section-themes.js
- *  themeEasyEl) and its own "N more settings  Show" foot for the rows Easy hides (main/easy-view.js mountMoreFoot: the one
- *  foot), before "Edit in 2D". Then the section's tiers are stamped (main/easy-mode.js stampTiers: the blocks this card just
- *  moved in from the editor) -- after the feet, so a block whose settings are all Full keeps its head, its summary and its
- *  "Show" (its foot is an easy control: the stamp marks its rows, never the block). Drawn under body[data-ui-tier="easy"]
- *  only: Full shows none of it. */
-function easyCardLook(spec, host, blocks) {
-  for (const [b, block] of blocks) {
-    mountMoreFoot(b.sec, `${spec.type}:${block}`, { into: b.body, before: b.body.querySelector(':scope > .layer-card-door') });
-  }
+ *  themeEasyEl; drawn under body[data-ui-tier="easy"] only). Then the card's rows are stamped (restampCard). No foot of its own
+ *  (one-more-toggle, Fred 2027-01-01 option A): the sheet's one "N more settings in Full" foot counts them. */
+function easyCardLook(spec, host) { restampCard(host); }
+/** The card's section re-stamped (main/easy-mode.js stampTiers: the blocks this card just moved in from the editor; a value
+ *  synced in place may make a Full row "changed", shown and marked) and the sheet's foot re-counted. */
+function restampCard(host) {
   const panel = sectionPanels(document).find((p) => p.contains(host));
   if (panel) stampTiers(document, panel);
   refreshEasyMore();
-}
-/** The open card's feet re-counted (a value synced in place: "N changed" may move). */
-function syncEasyFeet(card, spec) {
-  for (const sec of card.querySelectorAll(':scope > .layer-card-section')) {
-    const block = sec.classList.contains('layer-card-layer') ? 'layer' : 'feature';
-    mountMoreFoot(sec, `${spec.type}:${block}`, { into: sec.querySelector(':scope > .layer-card-body') });
-  }
 }
 function buildSidebarCard(V, spec) {
   const host = byId(V.card);
@@ -1659,7 +1649,7 @@ function buildSidebarCard(V, spec) {
   }
   if (spec.door) (L || F).body.appendChild(cardDoor(spec)); // (a Mesh has no 2D view: no door; its card holds its settings)
   attachCardSteppers(card);
-  easyCardLook(spec, host, [[F, 'feature'], ...(L ? [[L, 'layer']] : [])]);
+  easyCardLook(spec, host);
   notoEmojify(card.querySelector('.layer-card-section-head'));
   scrollCardToPick(card, spec, L);
 }
@@ -1715,7 +1705,7 @@ function syncSidebarCard(V, spec) {
   const box = card.querySelector('#layerStackCardStamp');
   if (box && document.activeElement !== box) box.checked = !!stampNow(spec);
   syncRows(card, spec.item);
-  syncEasyFeet(card, spec);
+  restampCard(host);
 }
 /** A card's name button id (the brick matrix opens a card by it): layerCardName_<key>, ':' as '_'. */
 export const cardNameId = (key) => `layerCardName_${String(key).replace(/[^A-Za-z0-9_-]/g, '_')}`;

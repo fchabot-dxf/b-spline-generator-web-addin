@@ -81,7 +81,7 @@ export const UI_LABELS = Object.freeze({
   ornamentRoleArchStone: 'arch stones',
   ornamentRoleBand: 'band pieces',
   ornamentRoleArchCourse: 'arch courses',
-  fillScale: 'Fill scale',
+  fillScale: 'Fill scale (x)', // the unit in the label (sliderPairRow's one rule, 2027-01-01)
   fillScaleTitle: 'The fill\'s pattern size (1 = as drawn)',
   fillBorder: 'Fill border (in)',
   fillBorderTitle: 'The plain margin between the edge and the fill (0 = to the edge; empty = auto)',

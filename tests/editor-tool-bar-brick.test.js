@@ -121,22 +121,21 @@ describe('the Brick rows', () => {
     selectBrickRegion('frame');
     expect($('editorGridGroup').style.display).toBe('none');
   });
-  // (the regroup, 2026-12-28: Window surround is a row of the Frame's More now, beside the offset / bands; the Wall's More went
-  // 2027-01-01 -- its Uneven lengths to General, general-size; its Lift for good, bricks-ui-cleanup -- so the rule is checked on
-  // the Frame's More with every row of it hidden)
-  it('a section with no control on screen hides (the Frame\'s More while its rows are hidden)', async () => {
+  // (the Frame's More went, one-more-toggle 2027-01-01: its rows joined its Bricks section -- so the rule is checked on the
+  // Frame's Bricks with every row of it hidden)
+  it('a section with no control on screen hides (the Frame\'s Bricks while its rows are hidden)', async () => {
     const { syncBrickSectionVisibility, sectionDomId, BRICK_TAB_SECTIONS } = await import('../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js');
     selectBrickRegion('frame');
-    const rows = BRICK_TAB_SECTIONS.frame.sections.find((x) => x.id === 'more').rows.map((id) => $(id)).filter(Boolean);
+    const rows = BRICK_TAB_SECTIONS.frame.sections.find((x) => x.id === 'bricks').rows.map((id) => $(id)).filter(Boolean);
     const was = rows.map((r) => r.style.display);
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'more')).style.display).toBe('');
+    expect($(sectionDomId('frame', 'bricks')).style.display).toBe('');
     rows.forEach((r) => { r.style.display = 'none'; });
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'more')).style.display).toBe('none');
+    expect($(sectionDomId('frame', 'bricks')).style.display).toBe('none');
     rows.forEach((r, k) => { r.style.display = was[k]; });
     syncBrickSectionVisibility();
-    expect($(sectionDomId('frame', 'more')).style.display).toBe('');
+    expect($(sectionDomId('frame', 'bricks')).style.display).toBe('');
     selectBrickRegion('wall');
   });
   it('no SHARED_ROWS node is hosted by the bar (they stay in the element sections)', () => {

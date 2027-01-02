@@ -50,7 +50,7 @@ import { ornamentSizeNote, innerCircleOf } from './ornaments.js';
  *    - `shownOn(board)` false: this frame has nothing for it (Stones at curve ends on a frame with no curve end). */
 export const QUOIN_PARAMS = Object.freeze({
   // quoin-layout (Fred 2026-12-30, "add it as a slider"): `control: 'slider'` = the row is a slider + its value box, the value
-  // shown with `suffix`; a named type may declare its own range (QUOIN_TYPES[id].ranges.size: Long & short 1-1.5)
+  // unit `suffix`, which the label must name (no unit span beside the box: brick-panel sliderPairRow); a named type may declare its own range (QUOIN_TYPES[id].ranges.size: Long & short 1-1.5)
   // `named: true` = the row shows under a NAMED type too (its own value rides on the pick: { type, size, curveEnds }); every
   // other row is Custom's only
   size: Object.freeze({ kind: 'number', group: 'shape', named: true, min: 1, max: 4, step: 0.25, control: 'slider', suffix: 'x', label: 'Corner size (x bands)', title: 'The corner stone: a multiple of the bands\' depth (1 = flush with the bands)' }),

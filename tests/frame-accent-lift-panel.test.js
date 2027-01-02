@@ -37,6 +37,7 @@ import { runBricks, BRICK_RECORD_ATTR, BRICK_RECORD_KINDS, BRICK_LAID_ATTR } fro
 import { syncAccentLiftRow } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { UI_LABELS } from '../bspline-frame-builder/b-spline-gen/html/core/frame-labels.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { EASY_TIER } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 
 const FIXTURE = `
   <div class="sticky-actions"><button id="brickGenerate">Generate</button></div>
@@ -191,7 +192,7 @@ describe('the ONE Accent lift row (General)', () => {
     expect(BRICK_ROW_ICONS).not.toHaveProperty('brickAccentLevelRow');
     const bricks = BRICK_TAB_SECTIONS.general.sections.find((x) => x.id === 'bricks');
     expect(bricks.rows.slice(0, 3)).toEqual(['brickSizeBlock', 'brickReliefHeightRow', 'brickAccentLiftRow']); // (the board's one size first, general-size 2027-01-01)
-    expect(bricks.easyRows).toContain('brickAccentLiftRow');
+    expect(EASY_TIER.brickAccentLiftRow).toBe('easy'); // (the ONE tier table, one-more-toggle)
     for (const layer of ['wall', 'frame', 'brush']) {
       const rows = BRICK_TAB_SECTIONS[layer].sections.flatMap((x) => x.rows);
       expect(rows, layer).not.toContain('brickAccentLiftRow');

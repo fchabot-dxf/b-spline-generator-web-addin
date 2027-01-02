@@ -109,9 +109,13 @@ describe('the tier inventory: every control has a declared tier', () => {
     const blocks = [...HOSTED.map((h) => h.content), ...Object.values(FEATURE_PANEL_REGIONS).flatMap((R) => Object.values(R.groups).map((g) => g.content))]
       .map((id) => page.getElementById(id)).filter(Boolean);
     const inCardBlock = (id) => blocks.some((b) => b.id === id || b.querySelector(`#${CSS_ESCAPE(id)}`));
+    // a brick row (one-more-toggle: EASY_TIER is the ONE table of a brick row's tier too): the editor's brick panel, whose
+    // sections a Bricks card mirrors (main/brick-tab-sections.js lays them out)
+    const brickPanel = page.getElementById('editorBrickPanel');
+    const inBrickPanel = (id) => !!brickPanel.querySelector(`#${CSS_ESCAPE(id)}`);
     for (const [id, t] of Object.entries(EASY_TIER)) {
       expect(UI_TIERS, id).toContain(t);
-      expect(inSections(id) || inCardBlock(id), id).toBe(true);
+      expect(inSections(id) || inCardBlock(id) || inBrickPanel(id), id).toBe(true);
     }
   });
 
@@ -155,11 +159,13 @@ describe('Easy hides exactly the full-tier rows', () => {
     // a table row: Rib Prominence shows, Abdomen hides (their own `tier`)
     expect($('anatomyRibs').closest(`[${TIER_ATTR}="full"]`)).toBeNull();
     expect($('anatomyAbdomen').closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
-    // the ONE CSS rule hides them in Easy, never in Full, and not in a panel shown whole ("Show")
-    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel \[data-tier="full"\]:not\(\[data-easy-all\] \*\) \{ display: none !important; \}/);
+    // the ONE CSS rule hides them in Easy, never in Full; no panel is ever shown whole on its own (one-more-toggle: the header's
+    // switch is the only thing that hides rows), only a changed row's full group is kept (data-easy-reveal)
+    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \.panel \[data-tier="full"\]:not\(\[data-easy-reveal\]\) \{ display: none !important; \}/);
+    expect(CSS).not.toMatch(/data-easy-all/);
   });
 
-  it('"N more settings" counts the panel\'s hidden settings once each; "N changed" counts those off their default (detection only)', () => {
+  it('"N more settings" counts the panel\'s hidden settings once each; a full setting off its default SHOWS in Easy, marked "changed", and leaves the count (one-more-toggle)', () => {
     boot({ filter: 'stone' });
     stampTiers();
     const tex = panelOf('panel-filter');
@@ -170,9 +176,22 @@ describe('Easy hides exactly the full-tier rows', () => {
     P.detailStrength = 0.9;
     P.filterTweaks = { stone: { pitDepth: 0.15 } };
     const after = hiddenSettings(tex);
-    expect(after.count).toBe(7);
+    expect(after.count).toBe(5);
     expect(after.changed).toBe(2);
     expect(P.detailStrength).toBe(0.9); // nothing reset
+    // the changed row shows in Easy (no full-tier mark around it) and carries the orange "changed" mark on its label
+    const det = $('detailStrength');
+    det.value = '0.9';
+    stampTiers(document, tex);
+    expect(det.closest(`[${TIER_ATTR}="full"]:not([data-easy-reveal])`)).toBeNull();
+    expect(det.closest('[data-easy-changed]')).not.toBeNull();
+    expect(tex.querySelectorAll('[data-easy-changed-label]').length).toBeGreaterThan(0);
+    expect(CSS).toMatch(/body\[data-ui-tier="easy"\] \.cad-sidebar \[data-easy-changed-label\]::after \{[^}]*content: 'changed'/);
+    // back at its default: hidden again, no mark
+    P.detailStrength = DEFAULT.detailStrength; det.value = String(DEFAULT.detailStrength);
+    stampTiers(document, tex);
+    expect(det.closest(`[${TIER_ATTR}="full"]`)).not.toBeNull();
+    expect(det.closest('[data-easy-changed]')).toBeNull();
   });
 });
 
@@ -329,18 +348,24 @@ describe('layout B, generated from SIDEBAR_TABS', () => {
     expect(block).not.toMatch(/data-ui-tier[^{]*#btnGlobalRedo/);
   });
 
-  it('"Show" shows the panel\'s hidden rows in place (that panel only) and "Fewer" hides them again; the open tab persists per device', () => {
+  it('ONE foot, "N more settings in Full  Show all": its button is the header\'s switch (Full, the same panel open), no per-panel Show (one-more-toggle)', () => {
     boot();
     initEasyMode();
     initEasyView();
     openEasySection('panel-skeleton');
-    expect($('easyMore').textContent).toMatch(/^11 more settings/);
+    expect($('easyMore').textContent).toBe('11 more settings in FullShow all');
+    expect(document.querySelectorAll('.easy-more').length).toBe(1);
     $('easyMoreShow').click();
-    expect(panelOf('panel-skeleton').hasAttribute('data-easy-all')).toBe(true);
-    expect($('easyMore').textContent).toMatch(/Showing 11 more settings/);
-    $('easyMoreShow').click();
-    expect(panelOf('panel-skeleton').hasAttribute('data-easy-all')).toBe(false);
+    expect(document.body.dataset.uiTier).toBe('full');
+    expect($('uiTierFull').getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem(UI_TIER_STORAGE_KEY)).toBe('full');
+    expect(document.querySelector('[data-easy-all]')).toBeNull();
+    expect($('easyMore').hidden).toBe(true); // Full shows every row: no foot
+    expect(panelOf('panel-skeleton').hasAttribute('data-tab-open')).toBe(true); // the same panel
     expect(JSON.parse(localStorage.getItem(EASY_VIEW_STORAGE_KEY))).toEqual({ tab: 'shape', open: 'panel-skeleton' });
+    // back in Easy: the foot again, the same count (nothing was remembered per panel)
+    $('uiTierEasy').click();
+    expect($('easyMore').textContent).toBe('11 more settings in FullShow all');
   });
 
   it('Output carries Download and Save: big buttons that press the app\'s own header buttons', () => {

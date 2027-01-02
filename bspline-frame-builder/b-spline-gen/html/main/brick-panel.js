@@ -3031,7 +3031,7 @@ function renderFrameQuoinParams(container, board = null) {
       // saved value outside it (an older Long & short at 2) is shown as it is -- the box reads it, the slider sits at its end
       // stop -- and changes only when the user moves one of them (never clamped on load: AGENTS.md rule 3)
       const R = (QUOIN_TYPES[id] && QUOIN_TYPES[id].ranges && QUOIN_TYPES[id].ranges[key]) || d;
-      const { pair } = sliderPairRow({ label, id: `brickFrameQuoinParam_${key}`, range: R, value: q[key], suffix: d.suffix, title: d.title,
+      const { pair } = sliderPairRow({ label, id: `brickFrameQuoinParam_${key}`, range: R, value: q[key], title: d.title,
         placeholder: key === 'size' && !(q.size > 0) ? '1.1 in' : d.placeholder, emptyIsNull: !!d.placeholder, sliderRest: d.placeholder,
         onSet: (v) => setFrameQuoinParam(key, v) });
       pair.style.cssText = QUOIN_ROW_GAP; // (corners-form-audit's row spacing)
@@ -3097,7 +3097,7 @@ function frameQuoinBoardNow() {
  *  `range` ({ min, max, step }), `label` pointed at the box. `value` shown as it is (never clamped); null / absent = an empty
  *  box showing `placeholder`, the slider resting at `sliderRest` (a number) else the range's min. A range from 0 shows a 0.
  *  `onSet(v)` on a moved slider / a typed value; an emptied box calls `onSet(null)` when `emptyIsNull`. Touch: 28 px. */
-function sliderPairRow({ label, id, range: R, value, suffix = '', title = '', placeholder = '', emptyIsNull = false, sliderRest = null, onSet }) {
+function sliderPairRow({ label, id, range: R, value, title = '', placeholder = '', emptyIsNull = false, sliderRest = null, onSet }) {
   const range = { min: String(R.min), max: String(R.max), step: String(R.step) };
   const zeroOk = R.min === 0, has = (v) => v != null && v !== '' && Number.isFinite(Number(v)) && (Number(v) > 0 || (zeroOk && Number(v) === 0));
   const shown = has(value) ? String(value) : '';
@@ -3115,10 +3115,11 @@ function sliderPairRow({ label, id, range: R, value, suffix = '', title = '', pl
   number.style.minHeight = '28px';
   number.setAttribute('aria-label', label.textContent);
   if (title) { number.title = title; slider.title = title; }
-  const unit = document.createElement('span');
-  unit.textContent = suffix || ''; unit.style.cssText = 'flex:none; margin-left:-8px;';
+  // one rule (Fred 2027-01-01, images/77.png: the Corner size "x" stuck out past the stepper's + at a wide sidebar): a
+  // slider row's unit lives in its LABEL ('Corner size (x bands)', 'Fill scale (x)', 'Fill border (in)'), never in a span
+  // beside the stepper -- the declared `suffix` stays the unit's data and the label must name it (slider-unit-in-label test)
   box.append(number);
-  pair.append(slider, box, ...(suffix ? [unit] : []));
+  pair.append(slider, box);
   label.htmlFor = number.id;
   slider.addEventListener('input', () => { number.value = slider.value; });
   slider.addEventListener('change', () => onSet(Number(slider.value)));
@@ -3248,7 +3249,7 @@ function syncFrameOrnamentLine(card, fam, roles, laid) {
     label.title = UI_LABELS[d.titleKey];
     label.style.cssText = 'font-weight:600; opacity:0.75; margin:4px 0;';
     const cap = param[0].toUpperCase() + param.slice(1);
-    const { pair } = sliderPairRow({ label, id: `brickOrnFamily_${key}${cap}`, range: d, value: pick[param], suffix: d.suffix, title: UI_LABELS[d.titleKey],
+    const { pair } = sliderPairRow({ label, id: `brickOrnFamily_${key}${cap}`, range: d, value: pick[param], title: UI_LABELS[d.titleKey],
       placeholder: d.placeholder, emptyIsNull: true, sliderRest: d.placeholder, onSet: (v) => setFrameOrnamentFill(key, param, v) });
     fill.append(label, pair);
   }

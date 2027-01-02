@@ -62,12 +62,12 @@ describe('General holds ONE Brick size, Grout width, Joint depth, Grout colour a
   beforeAll(() => { saved = P.brickSettings; mount(clone(DEFAULT.brickSettings)); });
   afterAll(() => { P.brickSettings = saved; window.svgEditor = null; vi.unstubAllGlobals(); _resetLayerStackForTests(); });
 
-  it('the table: each row is General\'s alone (size in Bricks, the joint and its colour in a Grout section, Uneven lengths in More)', () => {
+  it('the table: each row is General\'s alone (size and Uneven lengths in Bricks, the joint and its colour in a Grout section; no More: one-more-toggle)', () => {
     const general = BRICK_TAB_SECTIONS.general.sections;
     const sectionOf = (row) => general.find((s) => s.rows.includes(row))?.id;
     expect(sectionOf('brickSizeBlock')).toBe('bricks');
     for (const row of ['brickGroutWidthRow', 'brickGroutDepthRow', 'brickGroutPaintRow']) expect(sectionOf(row), row).toBe('grout');
-    expect(sectionOf('brickUnevenRow')).toBe('more');
+    expect(sectionOf('brickUnevenRow')).toBe('bricks');
     for (const tab of LAYERS) {
       for (const row of Object.keys(GENERAL_ROWS)) expect(rowsOf(tab), `${tab} ${row}`).not.toContain(row);
       expect(rowsOf(tab).filter((r) => /^brickRusticRow_/.test(r)), tab).toEqual([]);
