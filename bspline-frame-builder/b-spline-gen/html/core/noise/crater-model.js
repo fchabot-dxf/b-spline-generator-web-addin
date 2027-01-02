@@ -1,7 +1,7 @@
 /**
  * Crater model (a helper, NOT a mode: not registered in index.js). Used by moon.js. It knows nothing about the
  * Moon (no ground texture, no output range): the caller passes its own ground value in and maps the result to its own
- * filter range. core/noise/craterField.js (still used by mars.js) is a separate, older model.
+ * filter range. It replaced an older model, craterField.js (removed 2027-01-01, unused).
  *
  * Why not craterField.js (measured 2026-12-26 in tools/filter-lab, moon, mariaAmount 0, 4x6 in, 40 samples/in):
  *  1. THE STRAIGHT SEAM (seed 42, between the two big craters, board x 2.15 in, y 1.0 - 2.0 in from the front) is the

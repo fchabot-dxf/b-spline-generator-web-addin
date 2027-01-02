@@ -308,7 +308,7 @@
 }
 
 /* F35 item 16 follow-up (Fred, live use: "can't tell which tool is selected"): registry-rendered
-   tool buttons (Brick/Photo, editor-tool-registry.js's own `renderToolRegistry`) show a plain text/
+   tool buttons (the class `tool-btn-registry`; no button wears it since 2027-01-01) show a plain text/
    emoji icon with no equivalent to Artwork's own static SVG buttons' bold-stroke-when-active
    treatment just above -- the same pale background alone reads as too weak a highlight on its own.
    A solid, filled background (matching the rest of the app's own "selected" convention, e.g.

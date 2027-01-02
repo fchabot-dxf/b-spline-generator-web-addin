@@ -65,7 +65,7 @@ const TOP_Z_TERMS = Object.freeze([
     allowed: '0 on every new and migrated board: uniform bricks (library.js uniformSet heightJitterIn 0; MIGRATIONS new-brick-heights opens every board on uniformBricks)',
     // (bricks-ui-cleanup item 1: each jitter draws only when the set has a jitter -- no jitter, no seeded draw, the offset 0)
     sites: [['core/bricks/samples.js', /const heightOffset = jitter \? \(mulberry32\(seedFor\(seed, 'jitter', cell\.id\)\)\(\) \* 2 - 1\) \* jitter : 0/], ['core/bricks/fill-shape.js', /heightOffset: sample \? sample\.heightOffset : 0,/],
-      ['core/bricks/band-course.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32/], ['core/bricks/arc-voussoir.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32/],
+      ['core/bricks/arc-voussoir.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32/],
       ['core/bricks/primitive-ribbon.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32\(seedFor\(seed, 'bricks-jitter', nextId\)\)\(\) \* 2 - 1\) \* set\.heightJitterIn : 0\);$/],
       ['core/bricks/primitive-ribbon.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32\(seedFor\(seed, 'bricks-jitter', nextId\)\)\(\) \* 2 - 1\) \* set\.heightJitterIn : 0\);$/],
       ['core/bricks/primitive-ribbon.js', /'bricks-block-jitter'/], ['core/bricks/along-path.js', /const heightOffset = \(set\.heightJitterIn \? \(mulberry32/]] },

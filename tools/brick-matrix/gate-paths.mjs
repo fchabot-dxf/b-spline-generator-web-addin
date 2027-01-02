@@ -4,6 +4,8 @@
 // Each entry is a path PREFIX, repo-relative, forward slashes.
 export const BRICK_MATRIX_GATE_PATHS = [
   'bspline-frame-builder/b-spline-gen/html/main/brick-panel.js',
+  'bspline-frame-builder/b-spline-gen/html/main/brick-frame-panel.js', // its frame controls
+  'bspline-frame-builder/b-spline-gen/html/main/brick-accent-panel.js', // its accent controls
   'bspline-frame-builder/b-spline-gen/html/main/stamp-mask-manager.js',
   'bspline-frame-builder/b-spline-gen/html/main/app-init.js',
   'bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js',

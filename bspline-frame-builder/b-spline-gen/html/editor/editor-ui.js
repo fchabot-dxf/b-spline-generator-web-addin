@@ -329,7 +329,7 @@ export function updateToolbarVisibility(editor, mode, el) {
 
     // SA-DEAD-4: `#editorSelectPanel`'s "selection details" lookup/toggle
     // removed — the id doesn't exist in the palette markup (a documented
-    // prior cleanup, properties-panels.js's own header comment, already
+    // prior cleanup already
     // dropped it); this was a second, later reference to the same
     // already-removed id, provably a no-op every time.
 

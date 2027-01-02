@@ -6,7 +6,7 @@
  * (a later refresh draws the same fold). And stampTiers asks the DOM once per panel, not once per ancestor per row.
  * Real shapes: the real palette markup (sidebar + editor drawer), the brick sections as the app builds them, an editor roster.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 vi.mock('../bspline-frame-builder/b-spline-gen/html/core/history.js', async (orig) => ({ ...(await orig()), scheduleUndoSnapshot: vi.fn() }));
@@ -24,6 +24,12 @@ const KEYS = ['stlLayers', 'heightLayers', 'layerOrder', 'brickSettings'];
 const saved = Object.fromEntries(KEYS.map((k) => [k, P[k]]));
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 let off = null;
+// the stack refreshes once its background loads land (initEditorStack): land them before counting a tap's refreshes
+beforeAll(async () => {
+  await import('../bspline-frame-builder/b-spline-gen/html/main/height-panel.js');
+  await import('../bspline-frame-builder/b-spline-gen/html/main/editor-tabs.js');
+  await import('../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js');
+});
 afterEach(() => {
   if (off) { off(); off = null; }
   for (const k of KEYS) { if (saved[k] === undefined) delete P[k]; else P[k] = saved[k]; }

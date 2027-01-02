@@ -478,7 +478,7 @@ export const BRICK_PATTERNS = Object.freeze({
  * H23 item 72, frame refinement (Fred: "patterns of different width"): the brick-contour FRAME is
  * a declared list of BANDS, outside -> in, each its own width + pattern -- `pattern` is any
  * `BRICK_PATTERNS` key above. F35 item 8 (de): 'header'/'flemish'/'stack' are now real too, routed
- * through `editor-brick-tool.js`'s own `frameBricksFor` to `band-course.js` (never `along-path.js`'s
+ * through contour-bands.js like the others (never `along-path.js`'s
  * own orientation switch, which stays untouched, soldier/stretcher-only) -- `header_band` below is
  * the first preset to use one.
  * `widthIn` is SNAPPED by contour-bands.js to the nearest whole number of that pattern's own
@@ -589,7 +589,7 @@ export const FRAME_PRESETS = Object.freeze(withQuoinVariants({
   // produces whole-brick (king-closer-fraction) corner pieces for header's own small pitch, the same
   // way single_soldier's own default mitre corners do. T86 item 2: `bricksContourBands` now builds
   // 'header' directly (declared piece-length sequences, see contour-bands.js's own header) -- the
-  // de-measured "1.2-1.5in before band-course.js degrades" caution no longer applies to THIS path at
+  // de-measured "1.2-1.5in" width caution (of an engine since removed) no longer applies to THIS path at
   // all (confirmed: no bending/oversampling possible, every piece comes from the same exact clip
   // math soldier/stretcher always used). `editor-brick-tool.js`'s own `frameBricksFor` special-case
   // (de's) is RETIRED (F35 item 8 round 4) -- the live app now always routes header/flemish/stack

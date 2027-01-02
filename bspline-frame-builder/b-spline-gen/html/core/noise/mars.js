@@ -9,7 +9,7 @@
  * 'cracksFree', on = the proto's default, the cracks cross the mirror line).
  * Owner override 2026-12-26: a reworked filter replaces its code in place with no old-look pin; the old tweak keys a saved
  * board may still carry (reliefHeight, riverDepth, craterScale, ridgeAmount) are not read.
- * moon.js and craterField.js are untouched.
+ * moon.js is untouched.
  *
  * What the reference shows, and the layer that models it (oldest -> youngest):
  *   1. Plains      -- wide, smooth, gently undulating ground as the BASE and a fine dust grain (Plain Roughness),
@@ -32,7 +32,7 @@
  *                     `marsFreshCraters`.
  *   6. Small craters -- scattered small fresh bowls with crisp rims, the youngest layer. `marsSmallCraters`.
  *
- * The crater code is self-contained here (not craterField.js) in three separable functions (`marsOldCraters`,
+ * The crater code is self-contained here in three separable functions (`marsOldCraters`,
  * `marsFreshCraters`, `marsSmallCraters`: (noise, fp, X, Y, freq, amount) in world units), so one crater model can be
  * unified with Moon's later. Every cell search covers the craters' whole reach (the neighbourhood is sized from it),
  * so no crater is clipped at a cell edge.
@@ -67,7 +67,7 @@ export const tweaks = [
   { type: 'symmetryFree', key: 'cracksFree', label: 'Cracks ignore symmetry', default: true, desc: 'On: a crack crosses the mirror line as one crack. Off: the cracks are mirrored with the ground' },
 ];
 
-// ── hashing (a copy of craterField.js's, so placement is seeded the same way) ─────────────────────────────────────────
+// ── hashing (the older crater model's, so placement is seeded the same way) ─────────────────────────────────────────
 function hashInt(x) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
