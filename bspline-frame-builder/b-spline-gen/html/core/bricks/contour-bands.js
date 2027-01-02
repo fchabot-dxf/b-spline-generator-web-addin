@@ -33,7 +33,7 @@
  * full-size bricks, never one row of stretched ones, and the next band always starts exactly where
  * the actual (snapped) rows end, with no seam gap.
  */
-import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, polygonIntersectionParts, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
+import { isSimplePolygon, untangleMicroLoops, dedupePolygon, inwardSignFor, pointInPolygon, polygonPointTester, dropSpikes, cumulativeLengths, pointAtArcLength, polygonIntersection, polygonIntersectionParts, signedArea, clipToField, polygonDifference, offsetPathInward, clipToHalfPlane } from './geometry.js';
 import { radialSignAt } from './arc-voussoir.js';
 import { ribbonPieces, ribbonJoints, centredRibbon, boundaryAtDepth, wallRegionAtDepth, lineBetweenLinesDropsAt, longArcDropsAt, QUOIN_BLOCK_IN, CORNER_STONE_RULES, buildBlockJoint, MIN_LINE_RUN_IN } from './primitive-ribbon.js';
 import { withCentredRuns } from './piece-plan.js';
@@ -1025,6 +1025,10 @@ function coverLostGround(pieces, lost, board, wallZone, joint, minArea, minFace,
     if (wallZone) parts = parts.flatMap((p) => polygonDifference(p, wallZone)).filter((p) => areaOf(p) > COVER_GROUND.fleckSqIn);
     return parts;
   };
+  // a pocket that IS a laid piece, a thousandth of an inch off: the two outlines run along each other all the way round and their
+  // intersection reads 0 (MEASURED template_8 9x12 corbelled_cornice_quoin: one 0.22 sq in voussoir laid twice), so its own
+  // inner corners are asked too
+  const liesOn = (p, q) => { const inner = offsetPathInward(p, joint / 2, inwardSignFor(p)); return inner.filter((v) => pointInPolygon(v.x, v.y, q)).length * 2 > inner.length; };
   const parts = lost.flatMap((b) => bareOf(b.polygon).map((p) => ({ p, from: b })));
   if (!parts.length) return pieces;
   // pockets: parts within a joint of each other (two pieces of one run leave their parts a joint apart)
@@ -1049,7 +1053,7 @@ function coverLostGround(pieces, lost, board, wallZone, joint, minArea, minFace,
     pocket = placed ? largestOf(bareOf(pocket)) : pocket;
     pocket = pocket ? dedupePolygon(dropSpikes(pocket)) : [];
     if (areaOf(pocket) < COVER_GROUND.minSqIn || !isSimplePolygon(pocket)) continue;
-    if (out.some((b) => boxesMeet(boxOfPoly(pocket), boxOfPoly(b.polygon)) && overlapArea(pocket, b.polygon) > MEDIAL_OVERLAP_SQIN)) continue; // never over a laid piece
+    if (out.some((b) => boxesMeet(boxOfPoly(pocket), boxOfPoly(b.polygon)) && (overlapArea(pocket, b.polygon) > MEDIAL_OVERLAP_SQIN || liesOn(pocket, b.polygon)))) continue; // never over a laid piece
     const pb = boxOfPoly(pocket);
     if (areaOf(pocket) >= minArea && discFits(pocket, minFace)) {
       const from = list[0].from, id = out.some((b) => b.id === from.id) ? `${from.id}-g` : from.id;
@@ -1210,7 +1214,16 @@ function splitSharedSideFans(bricks, originOf, primitives, set) {
   }
   return bricks.map((b, k) => (poly[k] === b.polygon ? b : { ...b, polygon: poly[k] })).filter((b) => b.polygon.length >= 3);
 }
-function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
+/** What one lay's medial cuts share (levelSeamsAtShortSides cuts the same pieces again for every line it tries, most of them
+ *  untouched): each answer is kept by the two polygons it was read from, so only the changed pieces are worked out again. */
+const medialMemo = () => ({ grown: new WeakMap(), meet: new WeakMap(), taken: new WeakMap(), cut: new WeakMap() });
+const remembered = (memo, a, b, read) => {
+  let m = memo.get(a);
+  if (!m) memo.set(a, (m = new WeakMap()));
+  if (!m.has(b)) m.set(b, read());
+  return m.get(b);
+};
+function yieldAtMedialLine(bricks, origins, primitives, set, minArea, memo = medialMemo()) {
   const box = (p) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } return [x0, y0, x1, y1]; };
   const boxes = bricks.map((b) => box(b.polygon));
   const conflicts = bricks.map(() => []);
@@ -1225,12 +1238,14 @@ function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
       if (oi.src === FAN && oj.src === FAN && sameFanCorner(oi, oj)) continue; // one corner's slices meet on their planned joint
       const reach = set.grout.widthIn; // T86 21b: a pair closer than a joint is a conflict too (touching = a 0-gap seam)
       if (a[2] + reach < b[0] || b[2] + reach < a[0] || a[3] + reach < b[1] || b[3] + reach < a[1]) continue;
-      const lens = polygonIntersection(bricks[i].polygon, bricks[j].polygon);
-      const overlapping = lens.length >= 3 && Math.abs(signedArea(lens)) > MEDIAL_OVERLAP_SQIN;
+      const meet = remembered(memo.meet, bricks[i].polygon, bricks[j].polygon, () => {
+        const lens = polygonIntersection(bricks[i].polygon, bricks[j].polygon);
+        return { overlapping: lens.length >= 3 && Math.abs(signedArea(lens)) > MEDIAL_OVERLAP_SQIN, gap: null };
+      }), { overlapping } = meet;
       // T86 item 30: two corners' fans are split only where they really OVERLAP -- two that merely touch keep their ground
       // (MEASURED: splitting touching fans on T1 / T10 / T12 7x9 at 4 in opened 0.3-0.6 sq in bare wedges)
       if (!overlapping && oi.src === FAN && oj.src === FAN) continue;
-      if (!overlapping && polygonDistance(bricks[i].polygon, bricks[j].polygon) >= set.grout.widthIn - SEAM_TOLERANCE_IN) continue;
+      if (!overlapping && (meet.gap ??= polygonDistance(bricks[i].polygon, bricks[j].polygon)) >= set.grout.widthIn - SEAM_TOLERANCE_IN) continue;
       conflicts[i].push(j); conflicts[j].push(i);
     }
   }
@@ -1239,7 +1254,11 @@ function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
   // T86 item 30: a fan's depth at p = its corner's nearer side (the fan fills between the two)
   const fanDepth = (o) => (p) => Math.min(depth[o.sides[0]](p), depth[o.sides[1]](p));
   const setback = set.grout.widthIn / 2; // each side stops half the band's joint short of the medial line
-  const grown = bricks.map((b, i) => (conflicts[i].length ? offsetPathInward(b.polygon, 2 * setback, -inwardSignFor(b.polygon)) : b.polygon));
+  const grown = bricks.map((b, i) => {
+    if (!conflicts[i].length) return b.polygon;
+    if (!memo.grown.has(b.polygon)) memo.grown.set(b.polygon, offsetPathInward(b.polygon, 2 * setback, -inwardSignFor(b.polygon)));
+    return memo.grown.get(b.polygon);
+  });
   const cutOne = (i, dropped) => {
     const b = bricks[i];
     if (dropped.has(i)) return [];
@@ -1255,7 +1274,7 @@ function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
       }
       if (origins[j].src === FAN || origins[i].src === QUOIN) continue; // a run or a quoin keeps its ground against a fan
       if (origins[i].src === FAN) { // a fan yields to a run (or a quoin) all it covers, plus a joint
-        pieces = pieces.flatMap((q) => checkedDifference(q, grown[j]));
+        pieces = pieces.flatMap((q) => remembered(memo.cut, q, grown[j], () => checkedDifference(q, grown[j])));
         continue;
       }
       // the ground piece j takes from piece i: where j covers it AND j's own depth is smaller (ties: lower source),
@@ -1263,9 +1282,9 @@ function yieldAtMedialLine(bricks, origins, primitives, set, minArea) {
       // by the setback: at the lens tips j's own edge reaches the line and would otherwise touch i there), so the seam
       // is a joint like any other
       const dj = depth[origins[j].src];
-      const taken = clipToField(grown[j], (p) => medialDistance(dj, di, p) - setback, origins[j].src > origins[i].src);
+      const taken = remembered(memo.taken, bricks[i].polygon, bricks[j].polygon, () => clipToField(grown[j], (p) => medialDistance(dj, di, p) - setback, origins[j].src > origins[i].src));
       if (taken.length < 3) continue;
-      pieces = pieces.flatMap((q) => checkedDifference(q, taken));
+      pieces = pieces.flatMap((q) => remembered(memo.cut, q, taken, () => checkedDifference(q, taken)));
     }
     if (pieces.length === 1) return pieces[0];
     // a cut can split a piece; the largest part stays the brick (the rest is a fragment in the other side's joint)
@@ -1372,14 +1391,22 @@ function levelSeamsAtShortSides(bricks, origins, stoneCorners, stoneIds, enriche
   const inZone = (list, z) => { const zb = zoneBox(z); return list.filter((b) => b.polygon.length >= 3 && boxesMeet(boxOfPoly(b.polygon), zb)); };
   const underOf = (list, z) => inZone(list, z).filter((b) => !stoneIds.has(b.id) && (areaOf(b.polygon) < minArea || !discFits(b.polygon, minFace))).length;
   const segDist = (q, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l)); return Math.hypot(q.x - a.x - u * dx, q.y - a.y - u * dy); };
-  const bareOf = (list, z) => { // the zone's ground, inside the board, farther than a joint from every piece (sq in)
-    const near = inZone(list, z).map((b) => ({ P: b.polygon, box: boxOfPoly(b.polygon) })), reach = J * 1.05;
-    let bare = 0;
+  const onBoard = polygonPointTester(board), testerOf = new WeakMap();
+  const inPiece = (P) => { if (!testerOf.has(P)) testerOf.set(P, polygonPointTester(P)); return testerOf.get(P); };
+  // the zone's ground, inside the board, farther than a joint from every piece (sq in); read no further once over `limit`
+  const bareOf = (list, z, over = () => false) => {
+    const near = inZone(list, z).map((b) => ({ P: b.polygon, inP: inPiece(b.polygon), box: boxOfPoly(b.polygon) })), reach = J * 1.05;
+    let bare = 0, last = null; // the piece that held the last point is asked first: a neighbour point is most often in it too
+    const holds = (c, q) => q.x >= c.box[0] - reach && q.x <= c.box[2] + reach && q.y >= c.box[1] - reach && q.y <= c.box[3] + reach
+      && (c.inP(q.x, q.y) || c.P.some((a, k) => segDist(q, a, c.P[(k + 1) % c.P.length]) <= reach));
     for (let s = z.s0 + R.gridIn / 2; s < z.s1; s += R.gridIn) for (let d = z.low + R.gridIn / 2; d < z.top; d += R.gridIn) {
       const q = z.at2(s, d);
-      if (!pointInPolygon(q.x, q.y, board)) continue;
-      if (!near.some(({ P, box }) => q.x >= box[0] - reach && q.x <= box[2] + reach && q.y >= box[1] - reach && q.y <= box[3] + reach
-        && (pointInPolygon(q.x, q.y, P) || P.some((a, k) => segDist(q, a, P[(k + 1) % P.length]) <= reach)))) bare++;
+      if (last && holds(last, q)) continue;
+      if (!onBoard(q.x, q.y)) continue;
+      const held = near.find((c) => c !== last && holds(c, q));
+      if (held) { last = held; continue; }
+      bare++;
+      if (over(bare * R.gridIn * R.gridIn)) return bare * R.gridIn * R.gridIn;
     }
     return bare * R.gridIn * R.gridIn;
   };
@@ -1401,7 +1428,7 @@ function levelSeamsAtShortSides(bricks, origins, stoneCorners, stoneIds, enriche
     if (!curvedAbove) continue; // no curve comes down onto this course
     const average = cutOnes.reduce((a, i) => a + areaOf(byId.get(cur[i].id)), 0) / cutOnes.reduce((a, i) => a + (col(i).s1 - col(i).s0), 0);
     z.s0 = short[0] ? 0 : Math.min(...cutOnes.map((i) => col(i).s0)) - J / 2; z.s1 = short[1] ? z.len : Math.max(...cutOnes.map((i) => col(i).s1)) + J / 2; z.top = full + J; z.low = Math.max(0, average - 2 * J);
-    const cutSet = new Set(cutOnes), B = 4 * (z.len + full), baseUnder = underOf(base, z), baseBare = bareOf(base, z);
+    const cutSet = new Set(cutOnes), B = 4 * (z.len + full), baseUnder = underOf(base, z), baseBare = bareOf(base, z), tooBare = (sqIn) => sqIn - baseBare > R.bareSqIn;
     let done = false;
     // the averaged height first; then a little higher, a step at a time, while the line leaves a piece too small or ground bare
     for (let h = average; !done && h < full - 1e-6 && h <= average + R.liftMaxOfDepth * full; h += R.liftStepIn) {
@@ -1421,7 +1448,7 @@ function levelSeamsAtShortSides(bricks, origins, stoneCorners, stoneIds, enriche
         next.push({ ...b, polygon: poly, courseSeam: 'level' }); nextOrigins.push(curOrigins[i]);
       });
       const trial = yieldOf(next, nextOrigins);
-      if (underOf(trial, z) > baseUnder || bareOf(trial, z) - baseBare > R.bareSqIn) continue;
+      if (underOf(trial, z) > baseUnder || tooBare(bareOf(trial, z, tooBare))) continue;
       cur = next; curOrigins = nextOrigins; base = trial; laid++; done = true;
     }
     if (!done) kept++;
@@ -2254,7 +2281,7 @@ function layContourBands(primitives, bands, opts) {
   const hubFansLaid = fanRule && !opts.hubFanSlicesAt ? bricks.filter((b, k) => origins[k].src === FAN && b.hubFanAt).map((b) => ({ id: b.id, apex: b.hubFanAt, sqIn: Math.abs(signedArea(b.polygon)) })) : [];
   // the seam rule at a short side with no corner stone (opts.courseSeams: the frame's own lay): one level joint where the medial line was a curve
   const levelled = opts.courseSeams && closed && !open && fitBoard && depthSoFar < boardWidth && !bands.some((b) => b.motif) // (a motif band's lattice is not a course: as laid)
-    ? levelSeamsAtShortSides(bricks, origins, new Set(cornerStoneOf.values()), quoinIds, enriched, set, minArea, toContour, fitBoard, (bs, os) => yieldAtMedialLine(bs, os, enriched, set, minArea)) : null;
+    ? levelSeamsAtShortSides(bricks, origins, new Set(cornerStoneOf.values()), quoinIds, enriched, set, minArea, toContour, fitBoard, ((memo) => (bs, os) => yieldAtMedialLine(bs, os, enriched, set, minArea, memo))(medialMemo())) : null;
   const yielded = levelled ? levelled.bricks : depthSoFar < boardWidth ? yieldAtMedialLine(bricks, origins, enriched, set, minArea) : bricks;
   const split = yielded === bricks ? bricks : splitSharedSideFans(yielded, new Map(bricks.map((b, k) => [b.id, origins[k]])), enriched, set);
   const clipped = fitBoard ? clipPiecesToBoard(split, fitBoard, minArea, opts.centredRuns ? set.grout.widthIn : 0, (b) => quoinIds.has(b.id)) : bricks; // (the frame's own lay: a remnant joins the piece across its joint)
