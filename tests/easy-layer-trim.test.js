@@ -2,8 +2,8 @@
  * EASY MODE on the Vector and Lattice cards (owner 2026-12-27, "Ok"; main/layer-stack.js buildSidebarCard): in Easy a Vector
  * layer shows Relief and Height (in) only, plus its "Edit in 2D" link; a Lattice region shows Relief and Height (in), plus on
  * Rails the direction and Spacing; the Lattice's feature block keeps its colours and Regenerate. Every other row is Full (it
- * keeps its value and keeps building). Each block then wears Easy's section look with its own "N more settings  Show" foot
- * (main/easy-view.js mountMoreFoot). And the advisor's small fixes: the card rows' number boxes take the app's one stepper,
+ * keeps its value and keeps building). Each block then wears Easy's section look; no block has a foot of its own (one-more-toggle,
+ * Fred 2027-01-01 option A: the sheet's ONE foot, "N more settings in Full  Show all"). And the advisor's small fixes: the card rows' number boxes take the app's one stepper,
  * the Bricks' General sections read "Set & colours · all layers" / "Seed", the Bricks summary lists its layers in the rows'
  * order. Real shapes: the real palette markup (sidebar + editor drawer), the number steppers as the app adds them at boot, an
  * editor roster as the app keeps it (a two-layer Vector, a generated Lattice, the three brick regions).
@@ -92,8 +92,8 @@ describe('a Vector layer in Easy: Relief and Height, and "Edit in 2D"', () => {
     // are how an Easy board gets its texture back)
     expect(easySettings(block('layer'))).toEqual(['card:relief', 'card:seat', 'stampHeight']);
     expect(easySettings(block('feature'))).toEqual([]);
-    // the feature block stays (its head, its summary, its foot's Show for Strength and Z offset): only its rows are Full
-    for (const e of [block('feature'), block('feature').querySelector('.layer-card-summary'), block('feature').querySelector('.easy-more-own .easy-more-btn')]) expect(shownInEasy(e)).toBe(true);
+    // the feature block stays (its head, its summary): only its rows are Full
+    for (const e of [block('feature'), block('feature').querySelector(':scope > .panel-header'), block('feature').querySelector('.layer-card-summary')]) expect(shownInEasy(e)).toBe(true);
     expect(shownInEasy(block('layer').querySelector('.layer-card-door'))).toBe(true); // a link, not a setting
     // the rest is Full (it keeps its value): the rows, Tool profile .. Transform, the SVG Blueprint
     for (const id of ['stampProfile', 'stampProfileSegments', 'stampVBitAngle', 'stampBlur', 'stampSmoothingRadius', 'stampFilletPower', 'stampTx', 'btnStampChoose']) {
@@ -142,22 +142,16 @@ describe('Full is as before: every row still in the card (Easy only hides)', () 
   });
 });
 
-describe('each block: Easy\'s section look and its own "N more settings  Show"', () => {
-  it('the layer block carries the Easy colours, the feature block stays plain (Fred 2026-12-28); each has a foot counting its hidden settings; Show reveals that block alone', async () => {
+describe('each block: Easy\'s section look, no foot of its own (one-more-toggle)', () => {
+  it('the layer block carries the Easy colours, the feature block stays plain (Fred 2026-12-28); no block has its own "N more settings" or Show -- the sheet\'s one foot counts them', async () => {
     mount();
     await pick('layer:0', '6');
     const [feat, lay] = [block('feature'), block('layer')];
     expect(lay.style.getPropertyValue('--easy-stripe')).toMatch(/^hsl\(/);
     expect(feat.style.getPropertyValue('--easy-stripe')).toBe(''); // the feature block: plain and neutral
-    const foot = lay.querySelector('.easy-more-own');
-    const n = hiddenSettings(lay).count;
-    expect(n).toBeGreaterThan(5);
-    expect(foot.querySelector('.easy-more-text').textContent).toBe(`${n} more settings`);
-    expect(feat.querySelector('.easy-more-own .easy-more-text').textContent).toBe('3 more settings'); // Strength, Z offset, Over features below
-    foot.querySelector('.easy-more-btn').click();
-    expect(lay.hasAttribute('data-easy-all')).toBe(true);
-    expect(feat.hasAttribute('data-easy-all')).toBe(false);
-    expect(lay.querySelector('.easy-more-own .easy-more-btn').textContent).toMatch(/^Fewer/);
+    expect(card().querySelector('.easy-more, .easy-more-own, [data-easy-own-foot], [data-easy-all]')).toBeNull();
+    expect(hiddenSettings(lay).count).toBeGreaterThan(5); // (what the sheet's foot counts: the panel's hidden settings)
+    expect(hiddenSettings(feat).count).toBe(3); // Strength, Z offset, Over features below
   });
 });
 
@@ -172,7 +166,7 @@ describe('the advisor\'s small fixes', () => {
   });
   it('3b: the Bricks\' feature block reads the regroup\'s sections (Fred 2026-12-28: no all-layer Set & colours -- per layer only); the leaf-veins filter keeps its Randomness', () => {
     const titles = Object.fromEntries(BRICK_TAB_SECTIONS.general.sections.map((s) => [s.id, s.title]));
-    expect(titles).toEqual({ top: 'Brick top', bricks: 'Bricks', grout: 'Grout', surface: 'On the surface', more: 'More' }); // (the one Grout: general-size 2027-01-01)
+    expect(titles).toEqual({ top: 'Brick top', bricks: 'Bricks', grout: 'Grout', surface: 'On the surface' }); // (the one Grout: general-size 2027-01-01; no More: one-more-toggle)
     expect(PLANT_CONTROLS.find((c) => c.key === 'plantRandomness').label).toBe('Randomness');
   });
   it('3c: the Bricks summary names its layers in the order its rows list them', async () => {

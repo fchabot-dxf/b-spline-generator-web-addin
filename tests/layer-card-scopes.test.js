@@ -55,7 +55,7 @@ const headText = (sec) => sec.querySelector(':scope > .panel-header').textConten
 const rowsIn = (sec) => [...sec.querySelectorAll('[data-card-row-wrap]')].map((r) => r.dataset.cardRowWrap);
 
 describe('a feature row: its feature-wide block only', () => {
-  it('Bricks: ONE plain section "Feature · Bricks" + "applies to all brick layers", the five sections; its card rows in More', async () => {
+  it('Bricks: ONE plain section "Feature · Bricks" + "applies to all brick layers", its four sections (no More: one-more-toggle)', async () => {
     mount();
     $(S.STACK_VIEWS.sidebar.rowId('bricks')).click();
     await settle();
@@ -64,10 +64,9 @@ describe('a feature row: its feature-wide block only', () => {
     expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.querySelector('.layer-card-section-sub').textContent).toBe('applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false); // plain: no tint
-    // the regroup (owner 2026-12-28): Relief and Over features below are panel rows of On the surface; the card's own rows sit in
-    // More (Overall % retired: no row at 100 %)
+    // the regroup (owner 2026-12-28): Relief and Over features below are panel rows of On the surface
     expect(rowsIn(feat)).toEqual([]); // (its card rows went, bricks-ui-cleanup 2027-01-01)
-    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface', 'general_more']);
+    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface']);
     expect(feat.contains($('brickReliefHeight')) && feat.contains($('brickTopModeToggle'))).toBe(true);
     expect(card().querySelector('[data-brick-tab="wall"], [data-brick-tab="frame"], [data-brick-tab="brush"]')).toBeNull();
   });
@@ -83,7 +82,7 @@ describe('a feature row: its feature-wide block only', () => {
 });
 
 describe('a layer row: the same feature block on top, then the layer section in the layer\'s colour', () => {
-  it('Wall: "Feature · Bricks" (its five sections) then "Layer · Wall" tinted with the Wall\'s colour, the Wall\'s own sections only', async () => {
+  it('Wall: "Feature · Bricks" (its four sections) then "Layer · Wall" tinted with the Wall\'s colour, the Wall\'s own sections only', async () => {
     mount();
     $(S.STACK_VIEWS.sidebar.rowId('bricks', '3')).click();
     await settle();
@@ -92,7 +91,7 @@ describe('a layer row: the same feature block on top, then the layer section in 
     const [feat, lay] = [card().querySelector('.layer-card-feature'), card().querySelector('.layer-card-layer')];
     expect(headText(feat)).toBe('Feature Bricks applies to all brick layers');
     expect(feat.classList.contains('section-themed')).toBe(false);
-    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface', 'general_more']);
+    expect([...feat.querySelectorAll('[data-card-group]')].map((g) => g.dataset.cardGroup)).toEqual(['general_top', 'general_bricks', 'general_grout', 'general_surface']);
     expect(rowsIn(feat)).toEqual([]); // (its card rows went, bricks-ui-cleanup 2027-01-01)
     expect(headText(lay)).toBe('Layer Wall this layer only'); // (+ its grey note, option A 2026-12-28)
     expect(lay.classList.contains('section-themed')).toBe(true);

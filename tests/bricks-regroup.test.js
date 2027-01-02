@@ -42,9 +42,9 @@ const rowsOf = (tab) => BRICK_TAB_SECTIONS[tab].sections.flatMap((s) => s.rows);
 
 describe('the table: the five sections inside the feature / layer split (owner 2026-12-28, "I don\'t want that")', () => {
   it('the same section order in both blocks: a layer has no Grout and no On the surface (the feature\'s one each, general-size 2027-01-01)', () => {
-    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'grout', 'surface', 'more']);
+    expect(BRICK_TAB_SECTIONS.general.sections.map((s) => s.id)).toEqual(['top', 'bricks', 'grout', 'surface']); // (no More: one-more-toggle, Fred 2027-01-01 option A)
     // Strokes: no More since its one row (Recessed / Flush) retired (owner 2026-12-28, Joint depth 0 = flush)
-    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(tab === 'frame' ? ['bricks', 'more'] : ['bricks']); // (no Brick top: Edge rounding went; no Wall More: its Lift went -- bricks-ui-cleanup)
+    for (const tab of LAYERS) expect(BRICK_TAB_SECTIONS[tab].sections.map((s) => s.id), tab).toEqual(['bricks']); // (no Brick top: Edge rounding went -- bricks-ui-cleanup; no More: one-more-toggle)
   });
   it('no setting in both: no row is declared by the feature block and a layer block', () => {
     const feature = new Set(rowsOf('general'));
@@ -52,8 +52,8 @@ describe('the table: the five sections inside the feature / layer split (owner 2
   });
   it('the board-wide rows are the feature block\'s: Wear, the ONE size and Height, the Grout, the On-the-surface rows (Missing bricks went, bricks-ui-cleanup)', () => {
     for (const [row, sec] of [['brickSurfaceWearRow', 'top'], ['brickSizeBlock', 'bricks'], ['brickReliefHeightRow', 'bricks'],
-      ['brickGroutDepthRow', 'grout'], ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout'], ['brickUnevenRow', 'more'],
-      ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'more']]) {
+      ['brickGroutDepthRow', 'grout'], ['brickGroutWidthRow', 'grout'], ['brickGroutPaintRow', 'grout'], ['brickUnevenRow', 'bricks'],
+      ['brickTopModeRow', 'surface'], ['brickCoverRow', 'surface'], ['brickTopRoundRow', 'bricks']]) {
       expect(sectionOf('general', row), row).toBe(sec);
     }
     expect(BRICK_TAB_SECTIONS.general.sections.filter((s) => /height/i.test(s.title))).toHaveLength(0);
@@ -65,13 +65,12 @@ describe('the table: the five sections inside the feature / layer split (owner 2
       for (const row of ['brickSizeBlock', 'brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow', 'brickUnevenRow']) expect(sectionOf(tab, row), `${tab}/${row}`).toBeUndefined();
     }
   });
-  it('the kept rarely-needed controls sit under More, folded: Uneven lengths (General\'s), the Frame lift; no card rows (bricks-ui-cleanup: the retired ones went)', () => {
-    expect(sectionOf('general', 'brickUnevenRow')).toBe('more');
+  it('the kept rarely-needed controls sit in their own section, no More fold (one-more-toggle): Uneven lengths (General\'s Bricks), the Frame lift (its Bricks); no card rows', () => {
+    expect(sectionOf('general', 'brickUnevenRow')).toBe('bricks');
     expect(sectionOf('wall', 'brickLevelRow_wall')).toBeUndefined(); // (the Wall's Lift went, bricks-ui-cleanup)
-    expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('more');
+    expect(sectionOf('frame', 'brickLevelRow_frame')).toBe('bricks');
     for (const tab of LAYERS) expect(sectionOf(tab, 'brickGroutProfileRow'), tab).toBeUndefined(); // Recessed / Flush retired 2026-12-28
-    for (const tab of TABS) { const more = BRICK_TAB_SECTIONS[tab].sections.find((s) => s.id === 'more'); if (more) expect(more.folded, tab).toBe(true); }
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'more').cardRows).toBeUndefined();
+    for (const tab of TABS) for (const s of BRICK_TAB_SECTIONS[tab].sections) { expect(s.id, tab).not.toBe('more'); expect(s.folded, `${tab}.${s.id}`).toBeFalsy(); expect(s.cardRows, `${tab}.${s.id}`).toBeUndefined(); }
   });
 });
 
@@ -156,9 +155,9 @@ describe('a saved board with the kept / retired controls off their defaults', ()
     openLayerStackItem('bricks');
     for (const row of ['strength', 'soften', 'zOffset', 'ground']) expect(document.querySelector(`#layerStackCard [data-card-row-wrap="${row}"]`), row).toBeNull();
   });
-  it('Uneven lengths shows its saved value in General\'s More (the Wall\'s saved value folded; the Wall\'s Lift row went); a saved Flush shows Joint depth 0', () => {
+  it('Uneven lengths shows its saved value in General\'s Bricks (the Wall\'s saved value folded; the Wall\'s Lift row went); a saved Flush shows Joint depth 0', () => {
     applyBrickTabSections('wall');
-    expect($(sectionDomId('general', 'more')).contains($('brickUnevenRow'))).toBe(true);
+    expect($(sectionDomId('general', 'bricks')).contains($('brickUnevenRow'))).toBe(true);
     expect($('brickLevelRow_wall')).toBeNull();
     expect(Number($('brickUneven').value)).toBeCloseTo(0.5);
     expect(Number($('brickGroutDepth').value)).toBe(0); // the Recessed / Flush pair retired (2026-12-28): Flush = Joint depth 0

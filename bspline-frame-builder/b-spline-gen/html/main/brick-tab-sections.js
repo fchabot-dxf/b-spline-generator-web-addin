@@ -15,15 +15,13 @@ import { FRAME_LABELS, UI_LABELS } from '../core/frame-labels.js';
 import { BRICK_KIND_LAYERS } from '../editor/layers.js';
 import { scrollUnderPinned, headIsPinned } from './sticky-heads.js';
 import { createDrawerTree } from './drawer-tree.js';
-import { TIER_ATTR } from './easy-mode.js';
 import { uiIconEl } from '../core/icons.js';
 import { P } from '../core/state.js';
 
 const sec = (id, title, kind, rows, extra = {}) => Object.freeze({ id, title, kind, rows: Object.freeze(rows), ...extra });
-// EASY MODE (coordinator for Fred 2026-12-26, main/easy-mode.js): a section FULL(...) shows in Full only, except its
-// `easyRows`; a section without `tier` shows in Easy too. _build stamps it on the section (nothing easy: its card group folds
-// away whole) or on each of its rows. Nothing is deleted: a hidden row keeps its value and keeps building.
-const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRows) });
+// EASY MODE: a row's Easy / Full tier is NOT declared here -- main/easy-mode.js EASY_TIER holds every brick row's (one-more-toggle,
+// Fred 2027-01-01 option A: one table, edited on its own). stampTiers hides a Full row in Easy; a card group whose rows are all
+// Full folds away whole there. Nothing is deleted: a hidden row keeps its value and keeps building.
 /**
  * THE FIVE SECTIONS (the Bricks regroup, owner 2026-12-28 "Build it": yesterday's audit mock, bricks-ux-audit/mock/full.html;
  * "UX simplification that keeps the essential settings"), read top to bottom like the cross-section drawing, in the editor's
@@ -32,7 +30,8 @@ const FULL = (easyRows = []) => ({ tier: 'full', easyRows: Object.freeze(easyRow
  *   2 Bricks          what is laid: the set, the pattern / bands, the ONE size, the ONE Height, colour
  *   3 Grout           the board's ONE joint depth, width and grout colour (general-size 2027-01-01)
  *   4 On the surface  Wall sits, Over features below (Bricks are Raised | Carved went: the Height is signed)
- *   5 More            one fold (folded) for the rarely needed
+ *   (5 More, a folded section for the rarely needed, went 2027-01-01 -- one-more-toggle, Fred option A: "show other setting and
+ *    more were the same thing 2 times"; its rows joined the section they belong to, the header's Easy | Full hides them)
  * KEPT APART (owner 2026-12-28, "I don't want that" -- the 2026-12-26 split stays): the FEATURE block (the Bricks row, General:
  * "applies to all brick layers") holds only the board-wide values (brickSettings' own fields); a LAYER block (Wall / Brick frame / Strokes) holds only that layer's own (the per-element fields: pattern, its set,
  * edge, colour, Lift...). GENERAL SIZE (Fred 2027-01-01, "I dont want to decide per element"): the brick size, the joint's
@@ -52,15 +51,11 @@ const SIZE_ROW = 'brickSizeBlock'; // the ONE brick size (brickSettings.brickSiz
 const TOP = () => sec('top', 'Brick top', 'brick-top', ['brickSurfaceWearRow']); // (Easy + Full: no tier; the Finish row removed 2027-01-01 -- ONE Wear slider)
 // 3 Grout: the board's ONE joint + its grout colour (general-size, Fred 2027-01-01: General's, no layer's).
 // Easy: depth and width (Fred 2027-01-01, "grout width should be in easy too"); the grout colour is Full only (Fred 2027-01-01).
-const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow'],
-  FULL(['brickGroutDepthRow', 'brickGroutWidthRow']));
+const GROUT = () => sec('grout', 'Grout', 'brick-joint', ['brickGroutDepthRow', 'brickGroutWidthRow', 'brickGroutPaintRow']);
 // 4 On the surface: board-wide (Full only: "Bricks are Raised | Carved", its one Easy row, went 2027-01-01 -- bricks-ui-cleanup
 // item 14, the Height is signed)
-const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickTopModeRow', 'brickCoverRow'], FULL());
-// 5 More: the rarely needed (owner 2026-12-28 via the coordinator: one More fold rather than several). A section may take
-// `cardRows` = the feature card's own rows shown in it (main/layer-stack.js renders them in the card's More group); none now:
-// Overall %, Soften outline, Lift and Smooth ground went 2027-01-01 (bricks-ui-cleanup: retired rows a saved board only).
-const MORE = (rows, extra = {}) => sec('more', 'More', 'brick-more', rows, { ...FULL(), folded: true, ...extra });
+const SURFACE = () => sec('surface', 'On the surface', 'brick-surface', ['brickTopModeRow', 'brickCoverRow']);
+// (A section may take `cardRows` = the feature card's own rows shown in it, main/layer-stack.js mirrorRegion; none now.)
 
 export const BRICK_TAB_SECTIONS = Object.freeze({
   // the FEATURE block (the Bricks row): the board-wide rows only -- Wear, Size, Height, the Grout, the On-the-surface rows,
@@ -72,19 +67,17 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // so General's, under the Height it follows; Easy too, as the frame's Accent lift was
     // general-size (Fred 2027-01-01): the ONE brick size first (Easy, as a layer's was), the Height it scales after it
     // (Missing bricks went 2027-01-01, bricks-ui-cleanup: a retired row, a saved board's only)
-    sec('bricks', 'Bricks', 'brick-bricks', [SIZE_ROW, HEIGHT_ROW, 'brickAccentLiftRow'], FULL([SIZE_ROW, HEIGHT_ROW, 'brickAccentLiftRow'])),
+    // one-more-toggle (2027-01-01): the old More's board-wide rows (Uneven lengths, Top rounding, Seed) follow, in the Bricks they shape
+    sec('bricks', 'Bricks', 'brick-bricks', [SIZE_ROW, HEIGHT_ROW, 'brickAccentLiftRow', 'brickUnevenRow', 'brickTopRoundRow', 'brickSeedRow']),
     GROUT(), // general-size: the ONE joint and grout colour (their tiers as a layer's were)
     SURFACE(),
-    // general-size: the ONE Uneven lengths (Full, in More, as each layer's was); Clumping, Crumble top bias and the 2D look went
-    // 2027-01-01 (bricks-ui-cleanup)
-    MORE(['brickUnevenRow', 'brickTopRoundRow', 'brickSeedRow']),
+    // (general-size: the ONE Uneven lengths; Clumping, Crumble top bias and the 2D look went 2027-01-01, bricks-ui-cleanup)
   ]) }),
   // a LAYER block: that layer's own rows only
   wall: Object.freeze({ host: 'brickWallSection', after: 'brickWallAreaHint', sections: Object.freeze([
     // brick type everywhere (2026-12-28): the Brick type right after the pattern (its types follow the pattern), as the frame's
     sec('bricks', 'Bricks', 'brick-bricks', ['brickWallPatternRow', 'brickSharedSet', 'brickWallRotationRow', 'brickLargeStonesRow',
-      'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickColourRow'],
-    FULL(['brickSharedSet', 'brickWallPatternRow', 'brickColourRow'])),
+      'brickWallAccentRow', 'brickAccentOptionsRow', 'brickAccentActionsRow', 'brickPatternBuilder', 'brickColourRow']),
     // (no More: the Wall's Lift went 2027-01-01, bricks-ui-cleanup; its Uneven lengths is General's one, general-size)
   ]) }),
   // `off` (bricks-ui-cleanup item 7, 2027-01-01): while `when(brickSettings)` the layer lays nothing -- its block shows only
@@ -96,18 +89,17 @@ export const BRICK_TAB_SECTIONS = Object.freeze({
     // 2026-12-28): the Corners picker under the options (Easy too: a whole-frame look; it replaced the Quoin's Corner size)
     // brick type everywhere (2026-12-28): the Brick type right after the options (its types follow the preset)
     // (its Accent lift moved to General, settings-overlap: one Accent lift for every layer's accents)
+    // one-more-toggle (2027-01-01): the old More's frame rows follow Bottom edge, before the colours -- Offset, Edit bands, then the
+    // Ornaments lines right after Edit bands (ornament-families, Fred 2026-12-31), Fan centre, Window surround, Frame lift
     sec('bricks', 'Bricks', 'brick-bricks', ['brickFramePresetRow', 'brickFrameOptionsRow', 'brickSharedSet', 'brickFrameQuoinRow',
-      'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', 'brickColourRow'],
-    FULL(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow', 'brickSharedSet', 'brickColourRow'])),
+      'brickFrameBottomEdgeRow', 'brickFrameBandsNoteRow', 'brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameOrnamentsRow',
+      'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame', 'brickColourRow']),
     // (its size, joint and Uneven lengths: General's one each, general-size 2027-01-01; Crumble frame too went, bricks-ui-cleanup)
-    // ornament-families (Fred 2026-12-31, the approved mockup): the Ornaments lines right after Edit bands, before the Frame lift
-    MORE(['brickFrameOffsetRow', 'brickFrameBandPatternRow', 'brickFrameOrnamentsRow', 'brickFrameFanCentreRow', 'brickWindowSurroundRow', 'brickLevelRow_frame']),
   ]) }),
   // the context bar (owner 2026-11-27): the Brick stroke's next-stroke settings (Profile, Orientation, Width / pattern, Stripes,
   // Rustic, Lift) are the tool's row of the bar (main/editor-tool-bar.js), not sections; its Accent row is too big for the bar
   brush: Object.freeze({ host: 'brickBrushSection', after: 'brickElementLabel_brush', sections: Object.freeze([
-    sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickBrushAccentRow', 'brickColourRow'],
-      FULL(['brickSharedSet', 'brickColourRow'])),
+    sec('bricks', 'Bricks', 'brick-bricks', ['brickSharedSet', 'brickBrushAccentRow', 'brickColourRow']),
     // (no Brick top, no Grout, no More: the joint is General's one -- general-size 2027-01-01)
   ]) }),
   // (the Stripe tool's section is gone with the tool -- Fred 2026-12-27, "Stripe is stupid")
@@ -211,7 +203,8 @@ export const regionOfLayerKind = (kind) => BRICK_REGIONS.find((r) => r.layerKind
 /** The main app's card for a brick row (main/layer-stack.js FEATURE_PANEL_REGIONS.brick, the one mechanism shared with the
  *  Lattice): a region row = that region's sections, the Bricks row = General's, each section one folding group -- the
  *  region's pattern open by default (Fred 2026-12-25: "Pattern/Bands open by default, others folded"). */
-// the regroup (owner 2026-12-28, the mock): sections 1-4 open, More folded (its `folded`) -- in the card and the editor alike
+// the regroup (owner 2026-12-28, the mock): every section starts open -- in the card and the editor alike (More, the one that
+// started folded, went: one-more-toggle 2027-01-01)
 export const BRICK_CARD_OPEN_DEFAULT = Object.freeze(['top', 'bricks', 'grout', 'surface']);
 /** The card region ids: each BRICK_REGIONS id, 'bricks' = the Bricks row (General). */
 export const BRICK_CARD_REGIONS = Object.freeze([...BRICK_REGIONS.map((r) => r.id), 'bricks']);
@@ -387,14 +380,11 @@ function _build(doc) {
       }
       if (def.off) for (const r of s.rows) if (def.off.keeps.includes(r)) doc.getElementById(r)?.setAttribute(OFF_KEEP_ATTR, '');
       if (s.titleOf) doc.getElementById(s.titleOf)?.classList.add('brick-sec-title-label');
-      // Easy mode: the section's declared tier (FULL above) -- on the section when none of its rows is easy, else per row
-      if (s.tier === 'full' && !s.easyRows.length) shell.setAttribute(TIER_ATTR, 'full');
-      else if (s.tier === 'full') for (const r of s.rows) doc.getElementById(r)?.setAttribute(TIER_ATTR, s.easyRows.includes(r) ? 'easy' : 'full');
+      // (Easy mode: no tier stamped here -- main/easy-mode.js EASY_TIER declares every row's, stampTiers applies it)
       // the feature block's sections plain (owner 2026-12-28: plain and neutral); a region's tinted in its layer's colour
       if (tab !== 'general') themeBrickSection(shell, regionTint(tab) || s.kind);
       const key = panelKey(tab, s.id);
-      if (typeof saved[key] === 'boolean') _setOpen(shell, saved[key]);
-      else if (s.folded) _setOpen(shell, false); // its declared start (More: folded) until the user opens it
+      if (typeof saved[key] === 'boolean') _setOpen(shell, saved[key]); // a fold the user made (tidiness): remembered; none starts folded
     }
   }
   paintBrickRowIcons(doc);

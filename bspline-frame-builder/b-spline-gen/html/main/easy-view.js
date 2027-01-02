@@ -2,7 +2,8 @@
  * main/easy-view.js -- EASY MODE's view, layout B (Fred 2026-12-26: "I really like your new UI"; docs/design/EASY-MODE-DESIGN.md
  * 6 B / 6.1). A menu, not a wizard: a big preview, the 5 CATEGORY TABS, under them one CHIP per panel of that category, and
  * the open panel in a SHEET (phone: under the preview; desktop: a column on the right) showing its easy-tier rows only
- * (main/easy-mode.js), ending with "N more settings - N changed  Show".
+ * (main/easy-mode.js; a changed full-tier row shows too, marked), ending with ONE foot, "N more settings in Full  Show all" --
+ * the header's Easy | Full switch is the only thing that hides rows (one-more-toggle, Fred 2027-01-01 option A).
  *
  * EVERYTHING IS GENERATED from what is already declared, so a new panel or category shows here with no edit of this file:
  *   tabs     main/sidebar-tabs.js SIDEBAR_TABS (label, order); a panel no branch lists goes where the sidebar puts it
@@ -25,6 +26,7 @@ import { libIcons } from '../core/lib-icons.js';
 import { uiIconEl } from '../core/icons.js';
 import { notoEmojify } from '../core/noto-emoji.js';
 import { getUiTier, onUiTierChange, setUiTier, stampTiers, hiddenSettings, sectionPanels } from './easy-mode.js';
+import { rowAnchor, restoreRowAnchor } from './row-anchor.js';
 
 /** A panel that should read differently in Easy: section key -> { hidden?: true, label?: string }. Starts empty. */
 export const EASY_PANEL_OVERRIDES = Object.freeze({});
@@ -121,19 +123,14 @@ export function initEasyView(doc = document) {
   const more = mk('div', 'easy-more', 'easyMore');
   sections.insertAdjacentElement('afterend', more);
   const saved = readState() || {};
-  _v = { doc, sidebar, sections, view, tabs, chips, chipScroll, close, actions, more, tab: saved.tab || null, open: saved.open === undefined ? undefined : saved.open, showAll: new Set() };
+  _v = { doc, sidebar, sections, view, tabs, chips, chipScroll, close, actions, more, tab: saved.tab || null, open: saved.open === undefined ? undefined : saved.open };
   onUiTierChange(() => render());
   // ONE sidebar UI for both modes (Fred 2026-12-31: "its only one shared ui"): a section revealed by code, or a branch opened
   // (its hidden label tapped, setSidebarTab), moves the tabs in Easy and in Full alike
   doc.addEventListener('sidebar-section-reveal', (e) => { if (e.detail && e.detail.key) openEasySection(e.detail.key); });
   doc.addEventListener('sidebar-branch-open', (e) => { if (e.detail && e.detail.id && _v && _v.tab !== e.detail.id) openEasyTab(e.detail.id); });
-  // a value typed in the sheet may change what "N changed" says
-  sections.addEventListener('change', () => {
-    if (getUiTier() !== 'easy') return;
-    const panel = _v && _v.open ? pageSections(doc).get(_v.open) : null;
-    if (panel) refreshOwnFeet(panel, doc); // a card block's own foot too ("N changed" may move)
-    renderMore();
-  });
+  // a value typed in the sheet may change which rows are "changed" (shown and marked) and what the foot counts
+  sections.addEventListener('change', () => { if (getUiTier() === 'easy') refreshOpenPanel(true); });
   // the open panel's content rebuilt while its sheet shows (a row tapped in the Features list fills a new card): its rows get
   // their tiers and the line its new count -- it said "1 more setting" over a Bricks card of ten. Child-list changes only (stampTiers
   // writes attributes, the line sits outside the sections: no loop); re-drawn only when what it says changes.
@@ -175,7 +172,7 @@ export function closeEasySheet() {
   writeState({ tab: _v.tab, open: null });
   render();
 }
-export const easyViewState = () => (_v ? { tab: _v.tab, open: _v.open || null, showAll: [..._v.showAll] } : null);
+export const easyViewState = () => (_v ? { tab: _v.tab, open: _v.open || null } : null);
 
 function setLayout(easy, sheetOpen) {
   const body = _v.doc.body;
@@ -198,11 +195,10 @@ function render() {
   const tab = all.find((t) => t.id === v.tab);
   if (v.open === undefined) v.open = openingPanel(tab); // a device's first look: the category's opening panel
   if (v.open && !tab.sections.includes(v.open)) v.open = openingPanel(tab);
-  // data-tab-open: the panel the tabs show (both modes); data-easy-open / data-easy-all: Easy's own simplification of it
+  // data-tab-open: the panel the tabs show (both modes); data-easy-open: Easy's own simplification of it
   for (const [k, p] of panels) {
     p.toggleAttribute('data-tab-open', k === v.open);
     p.toggleAttribute('data-easy-open', easy && k === v.open);
-    p.toggleAttribute('data-easy-all', easy && v.showAll.has(k));
   }
   setSidebarCurrent(v.tab); // the tree's open branch follows (the brick matrix and code still read it)
   v.sidebar.dataset.easyTab = v.tab;
@@ -257,106 +253,58 @@ function render() {
   setLayout(easy, !!v.open);
 }
 
-/** THE "N more settings" FOOT (one builder): `box` filled with "N more settings - N changed  Show" for `info` ({ count, changed }:
- *  main/easy-mode.js hiddenSettings), or "Showing N more settings  Fewer" while `showing`; emptied and hidden when nothing is
- *  hidden. `ids`: the sheet's own ids (#easyMoreShow / #easyMoreChanged); a fold's own foot has none. */
-export function fillMoreFoot(box, info, showing, onToggle, ids = {}, doc = document) {
+/** THE ONE FOOT (one-more-toggle, Fred 2027-01-01 option A): `box` filled with "N more settings in Full" and a "Show all" button
+ *  for `info` ({ count }: main/easy-mode.js hiddenSettings), emptied and hidden when nothing is hidden. "Show all" is the
+ *  header's own switch (setUiTier('full')): the row at the top of the sheet stays where it is on screen (main/row-anchor.js), and
+ *  since Full then shows every row, nothing stays folded anywhere. `ids`: #easyMoreShow on the button. */
+export function fillMoreFoot(box, info, ids = {}, doc = document) {
   box.replaceChildren();
   box.hidden = !info.count;
   if (!info.count) return box;
-  const { count, changed } = info;
   const text = doc.createElement('span');
   text.className = 'easy-more-text';
-  text.textContent = showing ? `Showing ${count} more setting${count === 1 ? '' : 's'}` : `${count} more setting${count === 1 ? '' : 's'}`;
-  if (changed && !showing) {
-    const dot = doc.createElement('span');
-    dot.className = 'easy-more-changed'; if (ids.changed) dot.id = ids.changed;
-    dot.textContent = ` \u2022 ${changed} changed`;
-    dot.title = 'Hidden settings of this panel that differ from their default (nothing was changed for you)';
-    text.append(dot);
-  }
+  text.textContent = `${info.count} more setting${info.count === 1 ? '' : 's'} in Full`;
   const b = doc.createElement('button');
-  b.type = 'button'; b.className = 'cad-btn cad-btn-secondary easy-more-btn'; if (ids.show) b.id = ids.show;
-  b.textContent = showing ? 'Fewer \u25B4' : 'Show \u25B8';
-  b.addEventListener('click', onToggle);
+  b.type = 'button'; b.className = 'cad-btn cad-btn-primary easy-more-btn'; if (ids.show) b.id = ids.show;
+  b.textContent = 'Show all';
+  b.title = 'Switch to Full: every setting shows (the Easy | Full switch in the header)';
+  b.addEventListener('click', () => showAllInFull(box, doc));
   box.append(text, b);
   return box;
 }
-
-/** A FOLD WITH ITS OWN FOOT (a Features card block, main/layer-stack.js buildSidebarCard; owner 2026-12-27, "the looks need
- *  to look like easy style"): the fold carries OWN_FOOT_ATTR = its key; its foot (the one builder above) counts its own hidden
- *  settings, and its "Show" reveals them in that fold alone (data-easy-all on the fold: the same CSS rule as a panel's),
- *  remembered by key for the session (UI state, never the board). The sheet's foot leaves an own-foot fold's settings out. */
-export const OWN_FOOT_ATTR = 'data-easy-own-foot';
-const _ownShown = new Set();
-export function mountMoreFoot(fold, key, { into = fold, before = null, doc = document } = {}) {
-  fold.setAttribute(OWN_FOOT_ATTR, key);
-  const showing = _ownShown.has(key);
-  fold.toggleAttribute('data-easy-all', showing);
-  let box = into.querySelector(':scope > .easy-more-own');
-  if (!box) { box = doc.createElement('div'); box.className = 'easy-more easy-more-own'; into.insertBefore(box, before && before.parentNode === into ? before : null); }
-  // redrawn only when what it says changes (the open sheet's observer re-counts on every child-list change: no loop)
-  const info = hiddenSettings(fold), sig = `${showing}|${info.count}|${info.changed}`;
-  if (box.getAttribute('data-easy-sig') === sig) return box;
-  box.setAttribute('data-easy-sig', sig);
-  return fillMoreFoot(box, info, showing, () => {
-    if (_ownShown.has(key)) _ownShown.delete(key); else _ownShown.add(key);
-    mountMoreFoot(fold, key, { into, doc });
-    if (_v && getUiTier() === 'easy') renderMore();
-  }, {}, doc);
+/** "Show all": Full, the user kept on the same row (the first row at the top of the scroller keeps its place on screen). */
+export function showAllInFull(from, doc = document) {
+  const anchor = rowAnchor(from);
+  setUiTier('full', doc);
+  restoreRowAnchor(anchor);
 }
 
-// not hidden by the app's own rules ([hidden] / an inline display:none) between `el` and `panel` (hiddenSettings' own test)
-const shownIn = (el, panel) => { for (let a = el; a && a !== panel; a = a.parentElement) if (a.hidden || (a.style && a.style.display === 'none')) return false; return true; };
-/** THE SHEET FOOT'S COUNT (one function: renderMore draws it, refreshOpenPanel compares it): the panel's hidden settings
- *  (main/easy-mode.js hiddenSettings, brick paths included) less those of its own-foot folds (they count in their own foot). */
-function sheetInfo(panel) {
-  const info = { ...hiddenSettings(panel) };
-  for (const f of panel.querySelectorAll(`[${OWN_FOOT_ATTR}]`)) {
-    if (!shownIn(f, panel)) continue; // a fold the app hides: the panel's count left its settings out already
-    const o = hiddenSettings(f); info.count -= o.count; info.changed -= o.changed;
-  }
-  return info;
-}
-const moreSig = (v, info) => `${v.open}|${v.showAll.has(v.open)}|${info.count}|${info.changed}`;
-/** Its own-foot folds' feet re-counted (a value changed, or the content rebuilt; each foot redrawn only when what it says changes). */
-function refreshOwnFeet(panel, doc) {
-  for (const f of panel.querySelectorAll(`[${OWN_FOOT_ATTR}]`)) {
-    const box = f.querySelector('.easy-more-own');
-    if (box && box.closest(`[${OWN_FOOT_ATTR}]`) === f) mountMoreFoot(f, f.getAttribute(OWN_FOOT_ATTR), { into: box.parentNode, doc });
-  }
-}
-
-/** The open panel's rows re-stamped and its feet re-counted (its content changed under an open sheet). */
-function refreshOpenPanel() {
+/** The open panel's rows re-stamped (tiers, the changed marks) and its foot re-counted (its content changed under an open sheet,
+ *  or a value changed: `force`). */
+function refreshOpenPanel(force = false) {
   const v = _v;
   const panel = v && v.open && getUiTier() === 'easy' ? pageSections(v.doc).get(v.open) : null;
   if (!panel) return;
   stampTiers(v.doc, panel);
-  refreshOwnFeet(panel, v.doc);
-  if (v.moreSig !== moreSig(v, sheetInfo(panel))) renderMore();
+  if (force || v.moreSig !== moreSig(v, hiddenSettings(panel))) renderMore();
 }
+const moreSig = (v, info) => `${v.open}|${info.count}`;
 
-/** The open panel's foot: "N more settings - N changed  Show" (or "Fewer settings" once shown) -- its own-foot folds' settings
- *  left out (they count in their own foot). */
+/** The open panel's foot: "N more settings in Full  Show all" (Easy only: Full shows every row). */
 function renderMore() {
   const v = _v, { doc } = v;
   const panel = v.open && pageSections(doc).get(v.open);
   v.more.replaceChildren();
   v.more.hidden = true;
   v.moreSig = null;
-  if (!panel || getUiTier() !== 'easy') return; // Full shows every row: no fold
-  const showing = v.showAll.has(v.open);
-  const info = sheetInfo(panel);
+  if (!panel || getUiTier() !== 'easy') return; // Full shows every row: no foot
+  const info = hiddenSettings(panel);
   v.moreSig = moreSig(v, info);
-  fillMoreFoot(v.more, info, showing, () => {
-    if (v.showAll.has(v.open)) v.showAll.delete(v.open); else v.showAll.add(v.open);
-    render();
-  }, { show: 'easyMoreShow', changed: 'easyMoreChanged' }, doc);
+  fillMoreFoot(v.more, info, { show: 'easyMoreShow' }, doc);
 }
 /** The open sheet's foot re-counted (a Features card rebuilt under it: main/layer-stack.js). */
 export function refreshEasyMore() { if (_v && getUiTier() === 'easy') renderMore(); }
 
 /** Tests only. */
-export function _resetEasyViewForTests() { _v = null; _ownShown.clear(); }
+export function _resetEasyViewForTests() { _v = null; }
 export { setUiTier };

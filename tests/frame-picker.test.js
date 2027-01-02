@@ -19,6 +19,7 @@ import { FRAME_PICKER, FRAME_PRESETS, framePickOf, framePickPreset, QUOIN_LEGACY
 import { frameBandsOf } from '../bspline-frame-builder/b-spline-gen/html/editor/editor-brick-tool.js';
 import { initBrickPanel, selectBrickRegion, setFrameBandPattern, FRAME_PRESET_DROPS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-panel.js';
 import { BRICK_TAB_SECTIONS } from '../bspline-frame-builder/b-spline-gen/html/main/brick-tab-sections.js';
+import { EASY_TIER } from '../bspline-frame-builder/b-spline-gen/html/main/easy-mode.js';
 import { layBoard, layDigest } from './brick-legacy-board-helpers.js';
 vi.setConfig({ testTimeout: HEAVY_TEST_MS });
 
@@ -346,11 +347,15 @@ describe('the Frame card', () => {
     // the quoin system: the Corners picker replaced the Corner size)
     const bricks = BRICK_TAB_SECTIONS.frame.sections.find((s) => s.id === 'bricks');
     // (the frame's Accent lift moved to General's Bricks, settings-overlap: one Accent lift for every layer's accents)
-    expect(bricks.easyRows.slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    // (the ONE tier table, EASY_TIER: one-more-toggle, Fred 2027-01-01 -- Ornaments and the Corners are Easy rows too)
+    const easy = bricks.rows.filter((r) => EASY_TIER[r] === 'easy');
+    expect(easy.filter((r) => r !== 'brickSharedSet').slice(0, 4)).toEqual(['brickFramePresetRow', 'brickFrameOptionsRow', 'brickFrameQuoinRow', 'brickFrameBottomEdgeRow']);
+    expect(easy).toContain('brickFrameOrnamentsRow');
     expect(bricks.rows).not.toContain('brickFrameAccentLiftRow');
-    expect(bricks.easyRows).toEqual(expect.arrayContaining(['brickSharedSet']));
+    expect(easy).toEqual(expect.arrayContaining(['brickSharedSet']));
     // general-size (Fred 2027-01-01): the board's one size, General's Bricks, Easy
-    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'bricks').easyRows).toContain('brickSizeBlock');
+    expect(BRICK_TAB_SECTIONS.general.sections.find((s) => s.id === 'bricks').rows).toContain('brickSizeBlock');
+    expect(EASY_TIER.brickSizeBlock).toBe('easy');
     const html = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
     for (const id of ['brickFrameOptionsRow', 'brickFrameOptionsList', 'brickFrameQuoinRow', 'brickFrameQuoinList', 'brickFrameQuoinParams', 'brickFrameBottomEdgeRow', 'brickFrameBottomEdge_on', 'brickFrameBottomEdge_off', 'brickFrameSillsRow', 'brickFrameSillSize', 'brickAccentLiftRow', 'brickAccentLift']) expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain('id="brickFrameAccentLiftRow"');

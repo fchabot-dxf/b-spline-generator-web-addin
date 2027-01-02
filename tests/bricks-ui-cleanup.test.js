@@ -148,11 +148,12 @@ describe('item 7: Brick frame on None shows only its picker', () => {
   let style;
   beforeAll(() => { style = document.createElement('style'); style.textContent = CSS || ''; document.head.appendChild(style); });
   afterAll(() => style.remove());
-  it('None: the preset picker, nothing else -- no colours, no More (Offset, the fan note, Window surround, Frame lift)', () => {
+  it('None: the preset picker, nothing else -- no colours, no Offset, fan note, Window surround or Frame lift (its Bricks rows since one-more-toggle)', () => {
     load({ ...NEW(), frameBandPreset: 'none' });
     BP.selectBrickRegion('frame');
     expect($('brickSec_frame_bricks').style.display).toBe('');
-    expect($('brickSec_frame_more').style.display).toBe('none'); // (no layer Grout since general-size: the joint is General's)
+    expect($('brickSec_frame_more')).toBeNull(); // (no More since one-more-toggle; no layer Grout since general-size)
+    for (const id of ['brickFrameOffsetRow', 'brickFrameBandsNoteRow', 'brickWindowSurroundRow', 'brickLevelRow_frame', 'brickFrameOrnamentsRow']) expect(shownStyled(id), id).toBe(false);
     expect(CSS).toBeTruthy(); // (the one rule that hides the Bricks section's other rows)
     expect(shownStyled('brickFramePresetRow')).toBe(true);
     expect(shownStyled('brickColourRow')).toBe(false);
@@ -162,7 +163,7 @@ describe('item 7: Brick frame on None shows only its picker', () => {
     $('brickFramePreset_plain').click();
     expect($('brickSec_frame_bricks').hasAttribute('data-layer-off')).toBe(false);
     expect(shownStyled('brickColourRow')).toBe(true);
-    expect($('brickSec_frame_more').style.display).toBe('');
+    expect(shownStyled('brickLevelRow_frame')).toBe(true); // (the old More's rows: back with the rest of the block)
     load({ ...NEW(), frameBandPreset: 'none' });
     BP.selectBrickRegion('frame');
     BP.selectBrickRegion('wall');
