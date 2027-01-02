@@ -115,6 +115,7 @@ import {
 } from './terrain-mesh.js';
 import { sampleDrapeUV } from './drape-svg.js';
 import { OUTLINE_3D, bandIndex, bandGeometry, disposeBandGeometry, outlineMaterial, outlineTexture } from './selection-outline.js';
+import { stockOutlineGroup, disposeStockOutline } from './stock-outline.js';
 import { plotSamplers, drapeForView, drapeNeedsCard, plotOverlayGroup, disposePlotGroup, steepSpots } from './plot-overlay.js';
 import { withLoadingStageShownFirst } from '../loading-signal.js';
 
@@ -408,6 +409,19 @@ export class TerrainPreview {
   setPlotDrawing(pens) {
     this._plotPens = pens && pens.length ? pens : null;
     return this._rebuildPlotOverlay();
+  }
+
+  /** The CAM stock's outline round the board (core/fusion-stock.js stockOutline), or null = none. `reveal`: zoom out, never in,
+   *  until all of it is in view (Get stock). Home fits it too. */
+  setStockOutline(outline, { reveal = false } = {}) {
+    if (this._stockGroup) { this._scene.remove(this._stockGroup); disposeStockOutline(this._stockGroup); this._stockGroup = null; }
+    this._stockReach = outline ? outline.reach : null;
+    if (outline) {
+      this._stockGroup = stockOutlineGroup(this._THREE, outline);
+      this._scene.add(this._stockGroup);
+      if (reveal) this._orbit.reveal(outline.reach);
+    }
+    this._needsRender = true;
   }
 
   /** The steep-spot pill's tap: the drawing's steep marks shown / hidden (no re-drape). */
@@ -770,7 +784,10 @@ export class TerrainPreview {
     this._needsRender = true;
   }
 
-  goHome()                    { this._orbit.goHome(this._lastWidth, this._lastHeight); }
+  goHome() {
+    const [x, y] = this._stockReach || [0, 0]; // the stock drawn round the board is in the view too
+    this._orbit.goHome(Math.max(this._lastWidth, 2 * x), Math.max(this._lastHeight, 2 * y));
+  }
   /** The whole board in view again after the view box changed size (the ESP panel's whole-sidebar hide): the app's own
    *  stock fit (OrbitController.fitToStock) at the canvas's size now, the view direction kept. */
   fitToBoard()                { this._orbit.refit(this._lastW, this._lastH, ...(this._lastZRange || [0, 0])); this._needsRender = true; }
@@ -858,7 +875,7 @@ export class TerrainPreview {
   getSnapshot(width = 400, height = 300) {
     const renderer = this._renderer;
     // a thumbnail / export view never shows the placement ghost, its meet line or the gizmo (only the visible ones come back)
-    const overlays = [...(this._stlGhosts || []), ...(this._stlMeetLines || []), ...(this._stlGizmo?.sceneObjects() || []), ...(this._selOutlineMeshes || [])].filter((o) => o.visible);
+    const overlays = [...(this._stlGhosts || []), ...(this._stlMeetLines || []), ...(this._stlGizmo?.sceneObjects() || []), ...(this._selOutlineMeshes || []), ...(this._stockGroup ? [this._stockGroup] : [])].filter((o) => o.visible);
     for (const m of overlays) m.visible = false;
     const oldW = this._canvas.width;
     const oldH = this._canvas.height;
@@ -880,6 +897,7 @@ export class TerrainPreview {
 
   dispose() {
     this.setStlGhosts([]);
+    this.setStockOutline(null);
     this._plotRev = (this._plotRev || 0) + 1; this._clearPlotOverlay();
     cancelAnimationFrame(this._animId);
     this._ro.disconnect();

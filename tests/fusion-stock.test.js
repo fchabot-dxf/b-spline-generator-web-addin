@@ -7,10 +7,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { P, DEFAULT } from '../bspline-frame-builder/b-spline-gen/html/core/state.js';
+import { AppState } from '../bspline-frame-builder/b-spline-gen/html/main/app-state.js';
 import { REBUILD_INERT_KEYS } from '../bspline-frame-builder/b-spline-gen/html/core/engine/rebuild.js';
 import { COORD_SYSTEM } from '../bspline-frame-builder/b-spline-gen/html/core/coords.js';
-import { FUSION_STOCK, stockRecord, stockFacts, chosenSetup, zeroWords, toSetup, cutsTop } from '../bspline-frame-builder/b-spline-gen/html/core/fusion-stock.js';
+import { FUSION_STOCK, stockRecord, stockFacts, chosenSetup, zeroWords, toSetup, cutsTop, stockOutline } from '../bspline-frame-builder/b-spline-gen/html/core/fusion-stock.js';
 import { onStockPulled, syncFusionStock, bindFusionStock } from '../bspline-frame-builder/b-spline-gen/html/main/fusion-stock.js';
+import { syncPlot } from '../bspline-frame-builder/b-spline-gen/html/main/plot-controller.js';
+import { TerrainPreview } from '../bspline-frame-builder/b-spline-gen/html/core/preview.js';
 
 const HTML = readFileSync('bspline-frame-builder/b-spline-gen/html/bspline_gen_palette.html', 'utf8');
 const PY = readFileSync('bspline-frame-builder/b-spline-gen/cam_stock.py', 'utf8');
@@ -64,6 +67,67 @@ describe('the reading in the board’s own words', () => {
     const other = { ...JEAN.setups[1], name: 'Other', mine: false, carves: false };
     expect(stockRecord({ ...JEAN, setups: [...JEAN.setups, other] }, OPTS).chosen).toBe('Setup2 (2)');
     expect(stockRecord({ ...JEAN, setups: [other, other] }, OPTS).setups.map((s) => s.name)).toEqual(['Other', 'Other #2']);
+  });
+});
+
+describe('the outline in the 3D view (Fred 2027-01-02)', () => {
+  it('the stock box round the board: its 12 edges, turned with the setup', () => {
+    for (const s of stockRecord(JEAN, OPTS).setups) {
+      const o = stockOutline(s), pts = o.edges.flat();
+      expect(o.edges.length).toBe(12);
+      const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
+      near(lo, [-2.75, -6.375, -0.19121]);
+      near(hi, [2.75, 6.375, 0.80879]);
+      near(o.reach, [2.75, 6.375, 0.80879]);
+      for (const [a, b] of o.edges) expect(a.filter((v, k) => Math.abs(v - b[k]) > 1e-6).length).toBe(1); // along one axis
+    }
+  });
+
+  it('shows while the board holds a stock and a Plot; Get stock brings it into view', () => {
+    const calls = [];
+    const was = AppState.preview;
+    AppState.preview = { setStockOutline: (o, opt) => calls.push([o, opt]) };
+    document.body.innerHTML = '';
+    Object.assign(P, { fusionStock: null, widthIn: 3.5, heightIn: 5.5, exportOrientation: 'z-up', plotLayers: [{ id: 'p1', show: false }] });
+    bindFusionStock({});
+    expect(calls.at(-1)[0]).toBe(null);
+    onStockPulled(JSON.stringify(JEAN));
+    expect(calls.at(-1)[0].zero).toEqual([2.75, -6.375, 0.80879]);
+    expect(calls.at(-1)[1]).toEqual({ reveal: true });
+    P.plotLayers = [];
+    syncPlot();
+    expect(calls.at(-1)[0]).toBe(null);
+    AppState.preview = was;
+  });
+
+  it('drawn and replaced in the scene, left out of a snapshot; Home fits the stock', () => {
+    class Box { constructor(a) { Object.assign(this, a); } dispose() { this.gone = true; } }
+    const THREE = {
+      Group: class { constructor() { this.children = []; this.visible = true; } add(o) { this.children.push(o); } },
+      BufferGeometry: class extends Box { setAttribute(n, a) { this[n] = a; } }, Float32BufferAttribute: class { constructor(a) { this.array = a; } },
+      LineBasicMaterial: Box, LineSegments: class { constructor(g, m) { this.geometry = g; this.material = m; } },
+    };
+    const scene = [], home = vi.fn(), seen = [];
+    const pv = Object.assign(Object.create(TerrainPreview.prototype), {
+      _THREE: THREE, _scene: { add: (o) => scene.push(o), remove: (o) => scene.splice(scene.indexOf(o), 1) },
+      _orbit: { goHome: home, reveal: vi.fn() }, _lastWidth: 3.5, _lastHeight: 5.5, _canvas: {}, _camera: { updateProjectionMatrix() {} },
+      _renderer: { setSize() {}, render: () => seen.push(scene[0].visible), domElement: { toDataURL: () => 'x' } },
+    });
+    const o = stockOutline(chosenSetup(stockRecord(JEAN, OPTS)));
+    pv.setStockOutline(o, { reveal: true });
+    expect(pv._orbit.reveal).toHaveBeenCalledWith(o.reach);
+    const first = scene[0];
+    expect(first.children.map((c) => c.geometry.position.array.length)).toEqual([72, 6, 6, 6]);
+    pv.getSnapshot();
+    expect([seen, first.visible]).toEqual([[false], true]);
+    pv.goHome();
+    near(home.mock.calls[0], [5.5, 12.75]);
+    pv.setStockOutline(o);
+    expect([scene.length, scene[0] === first, first.children[0].geometry.gone]).toEqual([1, false, true]);
+    pv.setStockOutline(null);
+    expect(scene.length).toBe(0);
+    pv.goHome();
+    expect(home.mock.calls[1]).toEqual([3.5, 5.5]);
   });
 });
 

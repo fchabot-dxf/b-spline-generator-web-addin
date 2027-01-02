@@ -100,3 +100,15 @@ export function toSetup(s, p) {
   const d = [p[0] - s.zero[0], p[1] - s.zero[1], p[2] - s.zero[2]];
   return s.axes.map((a) => dot(d, a));
 }
+
+/** The stock box drawn round the board (core/preview/stock-outline.js): { edges: 12 [a, b], zero, axes, size: its longest side,
+ *  reach: [x, y, z] = how far it goes from the board's centre }, board inches. */
+export function stockOutline(s) {
+  const at = (bits) => s.zero.map((v, k) => clean(v + s.axes.reduce((sum, a, j) => sum + a[k] * (bits >> j & 1 ? s.stock.hi[j] : s.stock.lo[j]), 0)));
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(at), edges = [];
+  for (let c = 0; c < 8; c++) for (let j = 0; j < 3; j++) if (!(c >> j & 1)) edges.push([corners[c], corners[c | 1 << j]]);
+  return {
+    edges, zero: s.zero, axes: s.axes, size: Math.max(...s.stock.hi.map((v, j) => v - s.stock.lo[j])),
+    reach: [0, 1, 2].map((k) => Math.max(...corners.map((c) => Math.abs(c[k])))),
+  };
+}

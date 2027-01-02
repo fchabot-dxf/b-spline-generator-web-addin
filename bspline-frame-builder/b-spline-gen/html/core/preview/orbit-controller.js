@@ -146,6 +146,15 @@ export class OrbitController {
     return view;
   }
 
+  /** Zoom out (never in) until the box of half-extents `half` round the board's centre is in view, from where the camera looks. */
+  reveal(half) {
+    const w = this._canvas.clientWidth, h = this._canvas.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const V = this._THREE.Vector3, q = this._targetOrb.q;
+    const right = new V(1, 0, 0).applyQuaternion(q), up = new V(0, 1, 0).applyQuaternion(q);
+    this._targetOrb.r = Math.max(this._targetOrb.r, boxFitRadius(half, [right.x, right.y, right.z], [up.x, up.y, up.z], w / h));
+  }
+
   /** Animate to a specific theta/phi (used by ViewCube clicks). */
   animateTo(theta, phi) {
     this._targetOrb.q.setFromEuler(new this._THREE.Euler(phi, 0, theta, 'ZXY'));

@@ -5,8 +5,10 @@
  * (P.fusionStock), so the website shows it too. The maths: core/fusion-stock.js.
  */
 import { P, isFusionMode } from '../core/state.js';
-import { FUSION_STOCK, STOCK_REASONS, STOCK_SIDES, stockRecord, chosenSetup, stockFacts, zeroWords } from '../core/fusion-stock.js';
+import { AppState } from './app-state.js';
+import { FUSION_STOCK, STOCK_REASONS, STOCK_SIDES, stockRecord, chosenSetup, stockFacts, zeroWords, stockOutline } from '../core/fusion-stock.js';
 import { setFusionStatus } from '../core/fusion-bridge.js';
+import { onPlotChange } from './plot-controller.js';
 
 let _snapshot = null;
 const inches = (v) => String(Math.round(v * 1000) / 1000);
@@ -26,6 +28,7 @@ export function onStockPulled(raw) {
   if (!rec) { setFusionStatus(STOCK_REASONS[r && r.reason] || STOCK_REASONS.error, 'warn'); return null; }
   P.fusionStock = rec;
   syncFusionStock();
+  syncStockOutline({ reveal: true });
   if (_snapshot) _snapshot('fusionStock', 'Stock from Fusion');
   setFusionStatus(`Stock read from Fusion: ${rec.chosen}`, 'ok');
   return rec;
@@ -41,8 +44,16 @@ const ROW = 'display:flex; justify-content:space-between; gap:8px; font-size:11p
 const row = (name, value) => { const d = el('div', ROW); d.append(el('span', 'opacity:0.65;', name), el('span', 'text-align:right;', value)); return d; };
 const note = (text) => el('div', 'font-size:10px; margin-top:4px; color:#b45309;', text);
 
+/** The stock's outline in the 3D view (Fred 2027-01-02: "a preview of the stock outline when there is one"): while the board holds
+ *  a Plot, whose card is where the stock is read and picked. */
+export function syncStockOutline(opt) {
+  const pv = AppState.preview, s = (P.plotLayers || []).length ? chosenSetup(P.fusionStock) : null;
+  if (pv && typeof pv.setStockOutline === 'function') pv.setStockOutline(s ? stockOutline(s) : null, opt);
+}
+
 /** Paints the block from P.fusionStock. Without a reading: a hint in Fusion, nothing on the website. */
 export function syncFusionStock(doc = typeof document !== 'undefined' ? document : null) {
+  syncStockOutline();
   const body = doc && doc.getElementById('fusionStockBody');
   if (!body) return;
   const rec = P.fusionStock, s = chosenSetup(rec);
@@ -78,6 +89,7 @@ export function syncFusionStock(doc = typeof document !== 'undefined' ? document
 export function bindFusionStock({ snapshot } = {}, doc = document) {
   _snapshot = snapshot || null;
   doc.getElementById('btnPullStock')?.addEventListener('click', pullStock);
+  onPlotChange(() => syncStockOutline()); // a Plot added, removed, loaded or undone
   for (const id of ['widthIn', 'heightIn']) doc.getElementById(id)?.addEventListener('change', () => syncFusionStock(doc));
   syncFusionStock(doc);
 }
