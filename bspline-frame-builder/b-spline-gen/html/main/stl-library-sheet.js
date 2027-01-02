@@ -23,7 +23,7 @@
  */
 import { SMITHSONIAN_SOURCE } from '../core/stl/smithsonian.js';
 import { CATALOG_FILTER, CATALOG_SHAPES, filterCatalog, catalogTiles, fetchCatalog, shapeOf } from '../core/stl/catalog.js';
-import { ALL_LIBRARIES, LIBRARY_SHEET_LABEL, opsOf, fetchLibraryPage, downloadLibrarySoup, fetchDownloadSize, mbText, mbNumber, libraryById } from '../core/stl/libraries.js';
+import { ALL_LIBRARIES, LIBRARY_SHEET_LABEL, opsOf, fetchLibraryPage, downloadLibrarySoup, fetchDownloadSize, mbText, mbNumber, libraryById, traitsOf } from '../core/stl/libraries.js';
 import { transformSoup } from '../core/stl/gltf.js';
 import { cropBoxIn, isFullCropBox, normaliseCropBox } from '../core/stl/crop.js';
 import { RECENT_LIBRARY, LOCAL_LIBRARY, readRecent, localModels } from '../core/stl/recent.js';
@@ -377,7 +377,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
   function showCropInView() {
     if (!view || typeof view.setCropBox !== 'function') return;
     if (!cropOn) { view.setCropBox(null); return; }
-    const q = (selected && selected.lib.previewTurn) || null;
+    const q = (selected && traitsOf(selected.lib, selected.tile).previewTurn) || null;
     const stored = turnedBox(view.bounds, inverseTurn(q));
     view.setCropBox(turnedBox(cropBoxIn(stored, cropCtl.get()), q));
   }
@@ -418,10 +418,11 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
     paneInfo.hidden = !multi;
     if (!multi) return;
     const sizeLine = el('div', { class: 'stl-lib-pane-size' });
-    const fileWord = lib.format === 'stl' ? 'STL download' : 'GLB file';
+    const fmt3d = t.format || lib.format; // a tile's own format (NASA lists both), else its library's
+    const fileWord = fmt3d === 'stl' ? 'STL download' : 'GLB file';
     const setSize = (n) => {
       sizeLine.hidden = n == null; // an unknown value is not a line ('size unknown' is dropped)
-      sizeLine.textContent = n != null ? `${fileWord}: ${mbText(n)}${lib.format === 'glb' ? ' (only its geometry downloads)' : ''}` : '';
+      sizeLine.textContent = n != null ? `${fileWord}: ${mbText(n)}${fmt3d === 'glb' ? ' (only its geometry downloads)' : ''}` : '';
     };
     const dims = t.dims ? ['w', 'h', 'd'].filter((k) => k in t.dims) : [];
     paneInfo.append(
@@ -442,7 +443,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
         if (my !== selSeq || closed) return;
         if (n != null) meta.size = n;
         setSize(n);
-        if (lib.format === 'stl' && !view) setPaneNote(stlTurnNote(n));
+        if (fmt3d === 'stl' && !view) setPaneNote(stlTurnNote(n));
       });
     }, SIZE_LOOKUP_DELAY_MS);
   }
@@ -471,7 +472,7 @@ export function openStlLibrarySheet({ source = SMITHSONIAN_SOURCE, libraries = n
       }
     } catch (_) { /* not scrollable here */ }
     paneTitle.textContent = t.title;
-    setPaneNote(lib.format === 'stl' ? stlTurnNote(meta.size) : '');
+    setPaneNote((t.format || lib.format) === 'stl' ? stlTurnNote(meta.size) : '');
     turnBtn.disabled = false;
     // a Recent model comes back with the crop it was inserted with (Insert re-applies it); any other starts uncropped
     cropCtl.set(meta.crop || null);

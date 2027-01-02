@@ -262,7 +262,7 @@ describe('C3. Recent: a display list per device', () => {
   it('the sheet has no Recent choice when nothing was inserted (All libraries first, as before)', async () => {
     const f = bothFetch();
     await openSheetFromPanel(f);
-    expect([...$('stlLibLibrary').options].map((o) => o.value)).toEqual(['all', 'smithsonian', 'smk']);
+    expect([...$('stlLibLibrary').options].map((o) => o.value)).toEqual(['all', 'smithsonian', 'smk', 'nasa']);
   });
 });
 

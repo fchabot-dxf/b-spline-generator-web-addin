@@ -23,7 +23,7 @@ import { soupFromGlbBuffer } from '../core/stl/gltf.js';
 import { prepareStlMesh, meshImportStepLabel } from '../core/stl/import-pipeline.js';
 import { prepareStlMeshAsync } from '../core/stl/import-client.js'; // MESH-WORKER: the heavy part in a Web Worker
 import { SMITHSONIAN_SOURCE } from '../core/stl/smithsonian.js';
-import { STL_LIBRARIES, opsOf, downloadLibrarySoup, libraryOfRecordSource, mbNumber } from '../core/stl/libraries.js';
+import { STL_LIBRARIES, opsOf, downloadLibrarySoup, libraryOfRecordSource, mbNumber, traitsOf } from '../core/stl/libraries.js';
 import { openStlLibrarySheet } from './stl-library-sheet.js';
 import {
   createStlLayer, restoreAtDetail, normaliseStlLayer, stlHealth, totalStoredTris, getStlErrors, STL_WARN_TOTAL_TRIS,
@@ -786,7 +786,7 @@ export async function addStlFromLibrary(tile, lib = SMITHSONIAN_SOURCE, opts = {
       if (epoch !== _projectEpoch) { stale = true; return; }
       const prepared = await prepareStlMeshAsync({ soup, crop }, { onStep: showImportStep }); // MESH-WORKER: in the import worker
       if (epoch !== _projectEpoch) { stale = true; return; }
-      done = addStlPrepared(prepared, tile.title, { source: ops.sourceRecord(tile), orient: lib.orient, ...(crop ? { crop } : {}) });
+      done = addStlPrepared(prepared, tile.title, { source: ops.sourceRecord(tile), orient: traitsOf(lib, tile).orient, ...(crop ? { crop } : {}) });
     });
     if (stale) status(STALE_IMPORT, true);
     else if (done) status(openLoopsNote(done.crop ? done.crop.openLoops : 0)); // '' hides it
