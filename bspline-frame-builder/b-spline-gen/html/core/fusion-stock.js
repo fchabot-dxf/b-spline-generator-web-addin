@@ -43,7 +43,12 @@ function toBoard(v, orientation) {
 
 export const cutsTop = (s) => !!s && s.axes[2][2] >= FUSION_STOCK.upDot;
 
-/** The setup to show: the one picked before, else the last that carves this board from the top, else the last on this board. */
+/** What a setup does to this board, for its name in the list (Fred 2027-01-02: "I have 2 or 3 setup sometimes"). */
+export const setupSide = (s) => (!s.carves ? 'other part' : cutsTop(s) ? 'top' : s.axes[2][2] <= -FUSION_STOCK.upDot ? 'back' : 'side');
+/** The setups a pen could draw in: they carve this board from the top. More than one = the app's own pick is a guess. */
+export const penSetups = (rec) => rec.setups.filter((s) => s.carves && cutsTop(s));
+
+/** The setup to show: the one the user picked before (`previous`), else the last that carves this board from the top, else the last on this board. */
 export function pickSetup(setups, previous) {
   if (setups.some((s) => s.name === previous)) return previous;
   const rank = (s) => (s.carves ? 4 : 0) + (s.mine ? 2 : 0) + (cutsTop(s) ? 1 : 0);
@@ -62,7 +67,9 @@ export function stockRecord(reply, { orientation = 'z-up', widthIn, heightIn, pr
     name: unique(String(r.name)), zero: toBoard(r.zero, orientation), axes: r.axes.map((a) => toBoard(a, orientation)),
     stock: r.stock, model: r.model, mine: !!r.mine, carves: !!r.carves, checked: r.checked ?? null,
   }));
-  return { doc: reply.doc || null, board: { w: widthIn, h: heightIn }, chosen: pickSetup(setups, previous), setups };
+  // `picked`: the user chose it. The app's own choice is made afresh at each reading: a top setup added since wins over the back
+  const picked = setups.some((s) => s.name === previous);
+  return { doc: reply.doc || null, board: { w: widthIn, h: heightIn }, chosen: pickSetup(setups, previous), picked, setups };
 }
 
 export const chosenSetup = (rec) => (rec && (rec.setups || []).find((s) => s.name === rec.chosen)) || null;

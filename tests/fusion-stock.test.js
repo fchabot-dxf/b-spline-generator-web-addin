@@ -155,6 +155,27 @@ describe('the panel', () => {
     expect(snapshot).toHaveBeenCalledTimes(2);
   });
 
+  it('2 or 3 setups: each says its side; the top one added later wins, unless another was picked', () => {
+    const [back, top] = JEAN.setups, read = (setups) => onStockPulled(JSON.stringify({ ...JEAN, setups }));
+    read([back]);
+    expect(text()).toContain('does not cut the top');
+    read([back, top]);
+    expect(P.fusionStock.chosen).toBe('Setup2 (2)');
+    expect(text()).not.toContain('does not cut the top');
+    expect(text()).not.toContain('setups cut the top');
+    expect([...document.getElementById('fusionStockSetup').options].map((o) => o.textContent)).toEqual(['Setup2 · back', 'Setup2 (2) · top']);
+    const three = [back, top, { ...top, name: 'Finish' }, { ...top, name: 'Frame', carves: false }];
+    read(three);
+    expect(P.fusionStock.chosen).toBe('Finish');
+    expect(text()).toContain('2 setups cut the top of this board');
+    const sel = document.getElementById('fusionStockSetup');
+    sel.value = 'Setup2 (2)';
+    sel.dispatchEvent(new Event('change'));
+    expect(text()).not.toContain('setups cut the top');
+    read(three);
+    expect(P.fusionStock.chosen).toBe('Setup2 (2)');
+  });
+
   it('nothing read: the reason is said and the last reading stays', () => {
     onStockPulled(JSON.stringify(JEAN));
     const kept = P.fusionStock;

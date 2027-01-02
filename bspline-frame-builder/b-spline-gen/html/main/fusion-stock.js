@@ -6,7 +6,7 @@
  */
 import { P, isFusionMode } from '../core/state.js';
 import { AppState } from './app-state.js';
-import { FUSION_STOCK, STOCK_REASONS, STOCK_SIDES, stockRecord, chosenSetup, stockFacts, zeroWords, stockOutline } from '../core/fusion-stock.js';
+import { FUSION_STOCK, STOCK_REASONS, STOCK_SIDES, stockRecord, chosenSetup, stockFacts, zeroWords, stockOutline, setupSide, penSetups } from '../core/fusion-stock.js';
 import { setFusionStatus } from '../core/fusion-bridge.js';
 import { onPlotChange } from './plot-controller.js';
 
@@ -24,7 +24,7 @@ export function pullStock() {
 export function onStockPulled(raw) {
   let r = null;
   try { r = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (_) { /* said below */ }
-  const rec = stockRecord(r, { orientation: P.exportOrientation || 'z-up', widthIn: P.widthIn, heightIn: P.heightIn, previous: P.fusionStock?.chosen });
+  const rec = stockRecord(r, { orientation: P.exportOrientation || 'z-up', widthIn: P.widthIn, heightIn: P.heightIn, previous: P.fusionStock?.picked ? P.fusionStock.chosen : null });
   if (!rec) { setFusionStatus(STOCK_REASONS[r && r.reason] || STOCK_REASONS.error, 'warn'); return null; }
   P.fusionStock = rec;
   syncFusionStock();
@@ -64,14 +64,17 @@ export function syncFusionStock(doc = typeof document !== 'undefined' ? document
     const sel = el('select', 'width:100%; min-height:28px; font-size:11px; margin-bottom:4px;');
     sel.id = 'fusionStockSetup';
     sel.setAttribute('aria-label', 'CAM setup');
-    for (const x of rec.setups) { const o = el('option', '', x.name); o.value = x.name; o.selected = x === s; sel.append(o); }
+    for (const x of rec.setups) { const o = el('option', '', `${x.name} · ${setupSide(x)}`); o.value = x.name; o.selected = x === s; sel.append(o); }
     sel.addEventListener('change', () => {
-      P.fusionStock = { ...P.fusionStock, chosen: sel.value };
+      P.fusionStock = { ...P.fusionStock, chosen: sel.value, picked: true };
       syncFusionStock(doc);
       if (_snapshot) _snapshot('fusionStock', 'Stock setup');
     });
     body.append(sel);
   } else body.append(row('Setup', s.name));
+  const pens = penSetups(rec);
+  if (!pens.includes(s)) body.append(note('This setup does not cut the top of this board, where the pen draws.'));
+  else if (!rec.picked && pens.length > 1) body.append(note(`${pens.length} setups cut the top of this board. Check that this is the right one.`));
   const f = stockFacts(s);
   if (f) {
     body.append(row('Size (X × Y × Z)', `${f.dims.map(inches).join(' × ')} in`));
